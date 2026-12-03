@@ -74,20 +74,24 @@ function cms_content_page_active_sql(string $alias='p'): string {
     return "NOT EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
         JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>unixepoch() OR NOT ".cms_content_group_gate_sql()."))";
 }
-// This checks both a managed section landing page and a typed page.
-function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null,?string $host=null): bool {
+// The same live scope predicate is used by route checks and by a bound
+// placement selection. Anonymous policy keeps its indexed fast path.
+function cms_content_page_scope_predicate(string $alias='p',?int $actor=null): array {
+    if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
+    if ($actor===null) return [cms_content_page_scope_public_sql($alias),[]];
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
-    $sql='WITH sources(type_key,kind) AS (
-        SELECT it.type_key,1 FROM core_site_sections s CROSS JOIN '.cms_site_section_instances_sql().' WHERE s.page_uid=? AND '.cms_site_section_instance_match_sql().'
+    $sql="(WITH sources(type_key,kind) AS (
+        SELECT it.type_key,1 FROM core_site_sections s CROSS JOIN ".cms_site_section_instances_sql()." WHERE s.page_uid=$alias.uid AND ".cms_site_section_instance_match_sql()."
             AND ib.enabled=1 AND it.enabled=1
-        UNION ALL SELECT e.type_key,0 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=?),
-        readable(kind,allowed) AS (SELECT kind,('.$read.') FROM sources e)
+        UNION ALL SELECT e.type_key,0 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=$alias.uid),
+        readable(kind,allowed) AS (SELECT kind,($read) FROM sources e)
         SELECT NOT EXISTS(SELECT 1 FROM readable WHERE kind=0 AND NOT allowed)
-            AND (NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid) OR EXISTS(SELECT 1 FROM readable WHERE kind=1 AND allowed))
-        FROM core_pages p WHERE p.uid=?';
-    $bind=[$uid,$uid,...$args,$uid];
-    // The readable instance CTE already excludes disabled instances. Route
-    // and scope can therefore be verified together without another route read.
+            AND (NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=$alias.uid) OR EXISTS(SELECT 1 FROM readable WHERE kind=1 AND allowed)))";
+    return [$sql,$args];
+}
+function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null,?string $host=null): bool {
+    [$scope,$args]=cms_content_page_scope_predicate('p',$actor);
+    $sql="SELECT ($scope) FROM core_pages p WHERE p.uid=?";$bind=[...$args,$uid];
     if ($host!==null) {
         $sql.=" AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.page_uid=p.uid AND coalesce(s.host_origin,'')<>?) AND ".cms_content_page_active_sql();
         $bind[]=$host;

@@ -309,7 +309,8 @@ for count in (1,20,100):
 for count in (1,20,100):
     db.execute('DELETE FROM core_content_members')
     db.executemany("INSERT INTO core_content_members VALUES('fixture',?)",[(x,) for x in ids[:count]])
-    out,queries=call('search',[config]);ck(len(out)==count,'search returns all selected records')
+    row=dict(db.execute('SELECT * FROM core_page_blocks WHERE id=?',(blocks[0],)).fetchone());row['config']=config
+    out,queries=call('search',[row]);ck(len(out)==count,'search returns all selected records')
     ck(all('Search '+str(i) in row['text'] and '/files/field-'+str(i)+'.txt' in [f['url'] for f in row['files']] for i,row in enumerate(out)),'search keeps text and attachment projection')
     ck(len(queries)==1+2*((count+31)//32),'search grows by batch, not by record')
     marks,queries=call('marks',[[f'field-{i}.txt' for i in range(count)]]);ck(len(marks)==count and all(marks.values()),'live delivery marks all authorized files')
@@ -422,17 +423,76 @@ rootRecord=entry(1,'root');secondaryRecord=entry(2,'secondary');reply='c-'+'3'*3
 db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'root','','reply','en','published',0,1,1,?,1)",(reply,rootRecord))
 db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'actor','actor@example.test','fixture',1,1),(2,'banned','banned@example.test','fixture',1,1)")
 db.execute('UPDATE core_accounts SET banned_until=4102444800 WHERE id=2')
+def bound_row(block_id):
+    row=dict(db.execute('SELECT * FROM core_page_blocks WHERE id=?',(block_id,)).fetchone())
+    row['config']=json.loads(row['config_json']);return row
+def bound_block(config,seq):
+    place_uid=page(1000+seq,'bound-'+str(seq),1000+seq)
+    return bound_row(block(place_uid,config))
+mask_blocks={key:bound_block({'type':key,'set':'','view':'list'},i) for i,key in enumerate(('root','secondary',''))}
 for actor,kind,target,permission in [(1,'root',rootRecord,'view'),(1,'root',rootRecord,'comment'),(1,'root',rootRecord,'edit'),(1,'root',secondaryRecord,'view'),(1,'',secondaryRecord,'view'),(1,'',reply,'view'),(2,'root',rootRecord,'comment'),(1,'root','c-'+'4'*32,'view')]:
-    args=[actor,{'module_id':'@content','config':{'type':kind}},permission,target]
+    args=[actor,mask_blocks[kind],permission,target]
     new,nq=call('place-mask',args);old,oq=call('place-mask-reference',args)
     ck(new==old and len(nq)==1,'target ACL agrees with original type policy')
     if kind=='root' and target==rootRecord and actor==1 and permission=='view': print(f'SQL-OPT-14 record-target ACL: {len(oq)} -> {len(nq)} SELECT; VM {vm_budget(oq)} -> {vm_budget(nq)}.')
 db.execute("INSERT INTO core_content_account_roles VALUES('secondary',1,'editor')")
-ck(call('place-mask',[1,{'module_id':'@content','config':{'type':'secondary'}},'edit',secondaryRecord])[0] is True,'new grant observed immediately')
+ck(call('place-mask',[1,mask_blocks['secondary'],'edit',secondaryRecord])[0] is True,'new grant observed immediately')
 ck(call('place-scope',[uid,1,''])[0] is True,'assigned private place readable by allowed user')
 db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
-ck(call('place-mask',[1,{'module_id':'@content','config':{'type':'secondary'}},'edit',secondaryRecord])[0] is False,'live grant revocation')
+ck(call('place-mask',[1,mask_blocks['secondary'],'edit',secondaryRecord])[0] is False,'live grant revocation')
 ck(call('place-scope',[uid,1,''])[0] is False,'revoked place access closes route')
+# The same material definition can be displayed by independent live blocks.
+# Identity, scope hash and revision are verified inside the actual SELECT,
+# including the page's current access; no user-supplied context is accepted.
+left=mask_blocks['root'];right=bound_block(left['config'],3)
+ck(left['scope_key']==right['scope_key'] and left['id']!=right['id'],'identical definition, independent placement identity')
+ck(call('bound-scope',[left])[0]==left['scope_key'],'runtime context is not persisted in the definition hash')
+plans,_=call('bound-plan',[[left,right]])
+ck(len(plans)==2 and plans[0][0]==plans[1][0] and plans[0][1]!=plans[1][1],'compiled sources distinguish the two placements')
+def bound_total(row,actor=None,extra=None):
+    return call('bound-page',[row,extra or {},actor])[0]['total']
+def found(row):
+    return bool(call('search',[row])[0])
+ck(bound_total(left)==bound_total(right)==1,'both active placements read the same object')
+ck(found(left) and found(right),'search reads live placement')
+ck(len(call('feed-bound',[left,rootRecord])[0])==1,'feed source reads live placement')
+ck(call('delivery-bound',[left,rootRecord])[0]==rootRecord,'delivery source reads live placement')
+ck(call('content-page',[{'type':'root','_placement':{'id':left['id']}},1,10])[0]=={'rejected':True},'JSON cannot forge a placement context')
+ck(call('bound-page',[left|{'scope_key':'0'*64}])[0]=={'rejected':True},'invalid definition hash rejected before reading')
+ck(call('bound-page',[left|{'config':left['config']|{'_placement':None}}])[0]=={'rejected':True},'configuration cannot inject runtime placement identity')
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(left['id'],))
+ck(bound_total(left)==0 and bound_total(right)==1,'disabled placement does not suppress independent identical source')
+ck(not found(left) and found(right),'search rejects stale disabled source')
+ck(not call('feed-bound',[left,rootRecord])[0],'feed rejects stale disabled source')
+ck(call('delivery-bound',[left,rootRecord])[0] is False,'delivery rejects stale disabled source')
+ck(call('place-mask',[1,left,'comment',rootRecord])[0] is False,'action rejects stale disabled placement')
+ck(call('place-mask',[1,right,'comment',rootRecord])[0] is True,'other placement still allows action')
+db.execute('UPDATE core_page_blocks SET enabled=1,revision=revision+1 WHERE id=?',(left['id'],))
+ck(bound_total(left)==0 and bound_total(bound_row(left['id']))==1,'stale revision denied, current revision reads')
+ck(call('place-mask',[1,left,'comment',rootRecord])[0] is False,'stale revision cannot authorize action')
+left=bound_row(left['id'])
+db.execute('UPDATE core_pages SET published=0 WHERE uid=?',(left['page_uid'],))
+ck(bound_total(left)==0 and bound_total(right)==1,'unpublished page invalidates only its placement')
+ck(call('place-mask',[1,left,'comment',rootRecord])[0] is False,'unpublished page cannot authorize action')
+db.execute('UPDATE core_pages SET published=1,access=2 WHERE uid=?',(left['page_uid'],))
+ck(bound_total(left)==0 and bound_total(left,1)==0,'type grant cannot bypass restricted page')
+db.execute("INSERT INTO core_roles(role_id,title) VALUES('bound-role','Bound role')")
+db.execute("INSERT INTO core_role_permissions VALUES('bound-role','page.restricted')")
+db.execute("INSERT INTO core_account_roles VALUES(1,'bound-role')")
+ck(bound_total(left,1)==1 and bound_total(left)==0,'live site permission admits only authorized user')
+ck(call('place-mask',[1,left,'comment',rootRecord])[0] is True,'same page permission allows action')
+db.execute("DELETE FROM core_account_roles WHERE account_id=1 AND role_id='bound-role'")
+ck(bound_total(left,1)==0 and call('place-mask',[1,left,'comment',rootRecord])[0] is False,'page grant revocation immediate')
+db.execute('UPDATE core_pages SET access=1 WHERE uid=?',(left['page_uid'],))
+db.execute('UPDATE core_page_blocks SET page_uid=?,position=1 WHERE id=?',(right['page_uid'],left['id']))
+ck(bound_total(left)==0 and bound_total(bound_row(left['id']))==1,'old page binding rejected after moving ordinary block')
+left=bound_row(left['id'])
+db.execute('DELETE FROM core_page_blocks WHERE id=?',(left['id'],))
+ck(bound_total(left)==0 and bound_total(right)==1,'deleted placement cannot read while surviving source still works')
+ck(call('place-mask',[1,left,'comment',rootRecord])[0] is False,'deleted placement cannot authorize action')
+# A material query without a page-bound context remains a distinct domain
+# operation; it is not falsely associated with some arbitrary placement.
+ck(call('content-page',[{'type':'root'},1,10])[0]['total']==1,'standalone material query retains type-based contract')
 # The bound batch is not a limit on the number of placements. Reuse an
 # existing data definition and catalog in ordinary views without copies.
 extra=[place(ordinary,i,'secondary','secondary') for i in range(1,402)]

@@ -54,7 +54,7 @@ function cms_selection_sources_by_ids(PDO $db,array $ids,?int $actor): array {
     if ($actor!==null) {
         $allowed=cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
         foreach(array_chunk($ids,400) as $batch) {
-            $sql="SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
+            $sql="SELECT b.id,b.revision,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
                 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
                 LEFT JOIN core_site_sections s ON s.page_uid=p.uid WHERE b.id IN (".implode(',',array_fill(0,count($batch),'?')).")
                 AND b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module'
@@ -73,8 +73,9 @@ function cms_selection_sources_by_ids(PDO $db,array $ids,?int $actor): array {
         }
     }
     $out=[];
-    foreach($ids as $id) if(isset($sources[$id])&&isset(cms_theme_collection_contracts()[$sources[$id]['config']['view']??'']))
-        $out[$id]=$sources[$id];
+    foreach($ids as $id) if(isset($sources[$id])&&isset(cms_theme_collection_contracts()[$sources[$id]['config']['view']??''])) {
+        $row=$sources[$id];$row['config']=cms_content_placed_selection($row);$out[$id]=$row;
+    }
     return $out;
 }
 function cms_selection_order_sql(string $order): string {

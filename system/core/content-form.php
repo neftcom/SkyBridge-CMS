@@ -54,7 +54,7 @@ function cms_content_form_delivery(array $d): array {
 function cms_content_form_model(PDO $db,array $block,?int $actor,string $locale): array {
     $d=cms_content_form_definition($db,$block['config'],$locale);
     $allowed=$d['config']['form_audience']==='public'||($actor!==null&&
-        cms_content_access_allowed($db,$actor,$d['type']['type_key'],'submit'));
+        cms_content_access_block($db,$actor,$block,'submit'));
     $model=['mode'=>'form','title'=>$d['title'],'form_input'=>null,
         'login'=>!$allowed&&$actor===null&&cms_login_public_accounts()?cms_local_path('/account.php',$locale):null];
     if (!$allowed||!defined('HTTPS')||!HTTPS) return $model;
@@ -86,7 +86,7 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     if ((int)$d['type']['revision']!==$schema) throw new DomainException('Form fields changed.');
     if ($d['config']['form_audience']==='registered') {
         if ($actor===null) throw new DomainException('Sign-in required.');
-        cms_content_access_require($db,$actor,$d['type']['type_key'],'submit');
+        if (!cms_content_access_block($db,$actor,$row,'submit')) throw new DomainException('Access denied.');
     }
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     $values=cms_form_checked_values($d,$post['values']??null);

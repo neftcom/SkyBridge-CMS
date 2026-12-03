@@ -233,29 +233,28 @@ function cms_account_creation_links(PDO $db,object $user,object $config): array 
     if (!($user->authorized??false)||!is_int($user->id??null)) return [];
     $labels=['blog'=>'account_create_blog_entry','gallery'=>'account_create_gallery_entry','news'=>'account_create_news'];
     $policy=cms_function_policy($db,$db->inTransaction());
-    $grants=cms_content_access_effective_all($db,$user->id);
     $out=[];
-    foreach(cms_query($db,"SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
-            b.id,b.scope_key,b.config_json,p.slug,p.title
+    foreach(cms_query($db,"WITH masks AS (".cms_content_access_query(null).") SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
+            b.id,b.revision,b.scope_key,b.config_json,p.slug,p.title,m.permissions AS mask
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-        JOIN core_page_blocks b ON b.id=s.block_id
-        WHERE s.preset IN ('blog','gallery','news') AND b.module_id='@content'
+        JOIN core_page_blocks b ON b.id=s.block_id JOIN masks m ON m.type_key=s.type_key
+        WHERE (m.permissions&32)<>0 AND s.preset IN ('blog','gallery','news') AND b.module_id='@content'
         AND b.enabled=1 AND p.published=1 AND coalesce(s.host_origin,'')=?
-        ORDER BY p.position,b.position,b.id",[cms_site_section_host_key()]) as $row) {
-        $mask=$grants[$row['type_key']]??0;
-        if (($mask&32)===0) continue;
+        ORDER BY p.position,b.position,b.id",[$user->id,time(),cms_site_section_host_key()]) as $row) {
         $page=Page::find($row['slug'],$config);
         if (!$page||!$page->visibleTo($user)) continue;
         $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
         if (!is_array($c)||($c['type']??null)!==$row['type_key']||($c['set']??null)!==$row['set_key']||
             cms_content_selection_scope($c)!==$row['scope_key']) continue;
+        $block=$row+['module_id'=>'@content','config'=>$c];
+        $mask=(int)$row['mask'];
         $canCreate=($mask&2)!==0&&cms_content_submission_model($db,$c,$policy)!==null;
         $id=(int)$row['id'];$personal=in_array($row['preset'],['blog','gallery'],true);
         $title=($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
         if ($personal) {
-            if (cms_content_personal_kind($db,['id'=>$id,'module_id'=>'@content','page_uid'=>$row['page_uid'],'config'=>$c],$user->id)===null) continue;
+            if (cms_content_personal_kind($db,$block,$user->id)===null) continue;
             $ownUrl=$row['route_path'].'?own_'.$id.'=1';
-            $mine=cms_content_page($db,$c+['author_only'=>true],1,1,true,null,null,$user->id);
+            $mine=cms_content_page($db,cms_content_placed_selection($row+['config'=>$c])+['author_only'=>true],1,1,true,null,null,$user->id);
             if ($mine['total']>0) $out[]=['kind'=>$row['preset'],'label'=>$row['preset']==='blog'?'account_my_blog':'account_my_gallery',
                 'title'=>$title,'href'=>cms_local_path($ownUrl.'#block-'.$id)];
             if ($canCreate) $out[]=['kind'=>$row['preset'],'label'=>$mine['total']===0?

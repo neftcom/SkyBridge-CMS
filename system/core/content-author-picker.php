@@ -85,7 +85,7 @@ function cms_content_author_picker(PDO $db,array $block,object $user,array $post
     if ($block['module_id']!=='@content'||!in_array($act,['content_submit','content_comment'],true)||
         !cms_block_actor_current($db,$block,$user,$reply?'comment':'submit',$reply?cms_content_id($post['entry_id']??null):null)||
         cms_content_selection_scope($block['config'])!==$block['scope_key']) throw new DomainException('Placement changed.');
-    $field=cms_content_author_picker_field($db,$block['config'],$user->id,$post);
+    $field=cms_content_author_picker_field($db,cms_content_placed_selection($block),$user->id,$post);
     $after=cms_content_author_picker_cursor($field['field_type'],$post['after']??'');
     $query=cms_plain_text($post['query']??'',4096,true);$locale=cms_language($post['ui_language']??null);
     return cms_content_author_picker_page(cms_content_author_picker_candidates($db,$field,$locale,$after,$query),$query);

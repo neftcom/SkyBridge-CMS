@@ -149,9 +149,10 @@ function cms_content_block_contract(): array {
         },
         'scope'=>static fn(array $c): string=>cms_content_selection_scope($c),
         'model'=>static function(array $block,object $page): ?array {
-            $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
+            $id=(int)$block['id'];$db=cms_db();$c=cms_content_placed_selection($block);
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
                 $actor=cms_content_access_actor($GLOBALS['User']??null);
+                if (!cms_content_selection_placement($c)->readable($db,$actor)) return null;
                 $personal=null;
                 if (array_key_exists('own_'.$id,$_GET)) {
                     if ($_GET['own_'.$id]!=='1'||!($personal=cms_content_personal_kind($db,$block,$actor))) return null;
@@ -241,7 +242,7 @@ function cms_content_block_contract(): array {
                     }
                     if ($categories||$fields||$invalid) $browse=compact('categories','fields','choices','input','invalid','reset','keep','path');
                 }
-                $tools=cms_inline_access($db,$c['type'],$actor);
+                $tools=cms_inline_access($db,$c['type'],$actor,$block);
                 $review=$tools['moderate'];
                 $collectionPage=cms_block_number($id);
                 $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
@@ -304,7 +305,7 @@ function cms_content_block_contract(): array {
                 unset($item);
                 $inline=null;
                 if ($detail&&$slice['items']) {
-                    $scope=cms_inline_access($db,$slice['items'][0]['type_key'],$actor);
+                    $scope=cms_inline_access($db,$slice['items'][0]['type_key'],$actor,$block,$selected);
                     if ($scope['edit']||$scope['moderate']) $inline=cms_inline_model($db,['block_id'=>$id,'block_revision'=>$block['revision']],$slice['items'][0],$scope,$locale);
                 }
                 $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments']&&cms_content_author_action_available($c,'content_comment',$policy);
@@ -384,10 +385,10 @@ function cms_content_block_contract(): array {
         'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null): iterable {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             if (($block['config']['view']??'')==='form') return;
-            $locale=cms_content_locale();
-            $component=($block['config']['view']??'')==='component';
-            if ($component&&!cms_component_model($db,$block['config'],$locale,$actor)) return;
-            if ($kind!=='core-comment') foreach(cms_content_read_batches(cms_content_public_entries($db,$block['config'],$locale,$actor)) as $batch) {
+            $locale=cms_content_locale();$selection=cms_content_placed_selection($block);
+            $component=($selection['view']??'')==='component';
+            if ($component&&!cms_component_model($db,$selection,$locale,$actor)) return;
+            if ($kind!=='core-comment') foreach(cms_content_read_batches(cms_content_public_entries($db,$selection,$locale,$actor)) as $batch) {
                 // The page provider owns canonical typed-page results.
                 $batch=array_values(array_filter($batch,static fn($e)=>$e['page_slug']===null));
                 $values=cms_content_values_many($db,$batch,true,true,$locale);
@@ -402,7 +403,7 @@ function cms_content_block_contract(): array {
             }
             if (!$component&&$kind!=='core-content'&&cms_content_author_action_available($block['config'],'content_comment',cms_function_policy($db))) {
                 $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,cms_collection_defaults()['comment_size']);
-                foreach(cms_content_read_batches(cms_content_comment_search_rows($db,$block['config'],$locale,$actor)) as $batch) {
+                foreach(cms_content_read_batches(cms_content_comment_search_rows($db,$selection,$locale,$actor)) as $batch) {
                     $values=cms_content_values_many($db,array_map(static fn($c)=>['type_key'=>$c['type_key'],'entry_id'=>$c['object_id']],$batch),true,true,$locale);
                     foreach($batch as $comment) {
                         $fields=$values[$comment['type_key']][$comment['object_id']]??[];
@@ -445,7 +446,7 @@ function cms_content_block_contract(): array {
                     throw new DomainException('Placement changed.');
                 $values=$post['values']??[];
                 if (($post['complete']??null)!=='1'||!is_array($values)) throw new InvalidArgumentException('Incomplete reply form.');
-                $comment=cms_content_comment_inside($db,$block['config'],$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()),$values,cms_content_revision($post['type_revision']??null,1));
+                $comment=cms_content_comment_inside($db,cms_content_placed_selection($block),$id,$user->id,$parent,$post['body']??null,cms_language($post['ui_language']??cms_locale()),$values,cms_content_revision($post['type_revision']??null,1));
                 $state=cms_query($db,'SELECT state FROM core_content_entries WHERE thread_id=? AND reply_no=?',[$id,$comment])->fetchColumn();
                 $params=['pi_'.$block['id']=>$id];
                 if (($post['personal']??null)==='1'&&cms_content_personal_kind($db,$block,$user->id)!==null&&

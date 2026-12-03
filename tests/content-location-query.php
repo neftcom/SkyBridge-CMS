@@ -198,7 +198,20 @@ try {
         'place-mask'=>cms_content_access_block($db,...$request['args']),
         'place-mask-reference'=>fixture_previous_access($db,...$request['args']),
         'place-definitions'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return array_keys(cms_site_builder_definitions($db));})(),
-        'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
+        'search'=>iterator_to_array(cms_content_block_contract()['search']($db,$request['args'][0],'core-content')),
+        'bound-page'=>cms_content_page($db,cms_content_placed_selection($request['args'][0])+($request['args'][1]??[]),1,100,true,null,null,$request['args'][2]??null),
+        'bound-scope'=>cms_content_selection_scope(cms_content_placed_selection($request['args'][0])),
+        'feed-bound'=>iterator_to_array(cms_content_feed_rows($db,[['entry_id'=>$request['args'][1]]],[$request['args'][0]],'en',false),false),
+        'delivery-bound'=>(static function()use($db,$request){
+            require_once dirname(__DIR__).'/system/core/content-delivery.php';
+            $row=$request['args'][0];$source=$row+['source'=>'block-'.$row['id'],'block'=>$row['id']];
+            [$from,$args]=cms_delivery_from($db,$source,'en',$request['args'][1]);
+            return cms_query($db,'SELECT e.entry_id'.$from,$args)->fetchColumn();
+        })(),
+        'bound-plan'=>(static function()use($db,$request){
+            $sources=array_map(static fn(array $b)=>['config'=>cms_content_placed_selection($b),'actor'=>null],$request['args'][0]);
+            return cms_content_source_plan($db,$sources);
+        })(),
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')
     };

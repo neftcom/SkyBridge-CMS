@@ -27,11 +27,52 @@ function cms_content_scope_definition(array $input): array {
 function cms_content_selection_scope(array $input): string {
     return hash('sha256',json_encode(cms_content_scope_definition($input),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
+// A placement is not a type or a selection hash. Bind its live identity to
+// the server-loaded configuration before adding runtime narrowing. The object
+// is not a persisted field and cannot be supplied by JSON/API request data.
+final class CmsContentPlacementScope {
+    private function __construct(private int $id,private string $page,private int $revision,private string $scope) {}
+    public static function fromRow(array $row): self {
+        $config=$row['config']??null;$scope=$row['scope_key']??null;$page=$row['page_uid']??$row['uid']??null;
+        if (!is_array($config)||array_key_exists('_placement',$config)||!is_string($scope)||
+            !is_string($page)||!preg_match('/^[a-f0-9]{32}$/D',$page)||cms_content_selection_scope($config)!==$scope||
+            ($row['module_id']??'@content')!=='@content') throw new InvalidArgumentException('Invalid placement selection.');
+        return new self(cms_content_revision($row['id']??null,1),$page,cms_content_revision($row['revision']??null,1),$scope);
+    }
+    public function predicate(?int $actor=null): array {
+        require_once __DIR__.'/site-section-routes.php';
+        // Recheck identity, publication and live route scope in the actual
+        // material SELECT. A disabled/deleted/changed/moved block or closed
+        // page cannot keep an earlier selection alive.
+        [$scope,$scopeArgs]=cms_content_page_scope_predicate('p',$actor);
+        $access=$actor===null?'p.access=1':'(p.access=1 OR (p.access=2 AND EXISTS('.cms_access_allowed_sql().')))';
+        $accessArgs=$actor===null?[]:[$actor,time(),'page.restricted'];
+        return ["EXISTS(SELECT 1 FROM core_page_blocks place JOIN core_pages p ON p.uid=place.page_uid
+            WHERE place.id=? AND place.page_uid=? AND place.revision=? AND place.scope_key=?
+            AND place.enabled=1 AND place.module_id='@content' AND p.published=1 AND $access
+            AND ".cms_content_page_active_sql()." AND ($scope))",
+            [$this->id,$this->page,$this->revision,$this->scope,...$accessArgs,...$scopeArgs]];
+    }
+    public function readable(PDO $db,?int $actor=null): bool {
+        [$where,$args]=$this->predicate($actor);
+        return (bool)cms_query($db,'SELECT '.$where,$args)->fetchColumn();
+    }
+}
+function cms_content_placed_selection(array $row): array {
+    return $row['config']+['_placement'=>CmsContentPlacementScope::fromRow($row)];
+}
+function cms_content_selection_placement(array $input): ?CmsContentPlacementScope {
+    if (!array_key_exists('_placement',$input)) return null;
+    if (!$input['_placement'] instanceof CmsContentPlacementScope) throw new InvalidArgumentException('Invalid placement context.');
+    return $input['_placement'];
+}
+
 // All runtime narrowing belongs to the same predicate input. A compiled
 // source is reusable only with identical input and the same actor.
 function cms_content_predicate_input(array $input): array {
     return cms_content_scope_definition($input)+['author_only'=>!empty($input['author_only']),
-        'browse_category'=>$input['browse_category']??'','forum_node'=>$input['forum_node']??null];
+        'browse_category'=>$input['browse_category']??'','forum_node'=>$input['forum_node']??null,
+        'placement'=>cms_content_selection_placement($input)];
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null,bool $moderating=false): array {
     if ($public&&($selection['view']??'')==='form') return ['0',[]];
@@ -43,6 +84,9 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         $where[]=cms_content_page_public_gate($db,$actor);$where[]=cms_content_group_gate_sql();
         [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
         $where[]=$read;$args=[...$args,...$readArgs];
+        if ($s['placement']!==null) {
+            [$place,$placeArgs]=$s['placement']->predicate($actor);$where[]=$place;array_push($args,...$placeArgs);
+        }
     }
     if ($s['author_only']) {
         if (!$public||$actor===null||$actor<1) return ['0',[]];
@@ -195,7 +239,7 @@ function cms_content_source_batches(array $plan,string $locale): iterable {
 function cms_content_public_placement_sql(bool $localOnly,int $count=1): string {
     if ($count<1) throw new InvalidArgumentException('Empty placement batch.');
     $ids=implode(',',array_fill(0,$count,'?'));
-    return "SELECT b.id,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
+    return "SELECT b.id,b.revision,b.scope_key,b.config_json,p.uid,p.slug,s.host_origin,s.route_path
         FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         LEFT JOIN core_site_sections s ON s.page_uid=p.uid
         WHERE b.id IN ($ids) AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
@@ -304,7 +348,7 @@ function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bo
         $args[]=$host;
     }
     $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";$scope=[];
-    $rows=cms_query($db,"SELECT b.id,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin,s.route_path FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+    $rows=cms_query($db,"SELECT b.id,b.revision,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin,s.route_path FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
         WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null)).$localPages." ORDER BY ".$order,$args);
     foreach($rows as $b) {
         try {
@@ -318,7 +362,7 @@ function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bo
                 $extra=' AND t.comments<>0';
             }
             if (($c['view']??'')==='component') $extra.=" AND e.component_json<>'{}'";
-            [$from,$bind]=cms_content_from($db,$c,true,null,$locale,$actor);
+            [$from,$bind]=cms_content_from($db,cms_content_placed_selection($b+['config'=>$c]),true,null,$locale,$actor);
             foreach(array_chunk(array_keys($remaining),400) as $batch) {
                 $sql='SELECT e.entry_id,'.$title.' AS title'.$from.$extra.' AND e.entry_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';
                 foreach(cms_query($db,$sql,[...$bind,...$batch]) as $entry) {

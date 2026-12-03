@@ -230,7 +230,7 @@ function cms_module_capability_registry(string $tool): array {
 function cms_tool_capabilities(string $id): array {
     if ($id!=='@content') return cms_module_capabilities($id);
     return [
-        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,
+        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'placement','files'=>true,
             'types'=>['core-content'=>['fields'=>['title','summary','text'],'label'=>'content_records'],
                 'core-comment'=>['fields'=>['title','text'],'label'=>'content_comments']]],
         'sitemap'=>['api'=>1,'types'=>['core-content']],

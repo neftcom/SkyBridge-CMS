@@ -76,21 +76,31 @@ function cms_content_access_type_for_block(PDO $db,array $block,?string $entryId
     }
     return is_string($key)?$key:'';
 }
+function cms_content_placement_mask(PDO $db,int $actor,array $block,?string $entryId=null): int {
+    require_once __DIR__.'/content-query.php';
+    try {$selection=cms_content_placed_selection($block);}
+    catch(InvalidArgumentException $e) {return 0;}
+    $type=$selection['type']??'';
+    if (!is_string($type)) return 0;
+    [$gate,$gateArgs]=cms_content_selection_placement($selection)->predicate($actor);
+    if ($entryId===null) {
+        if ($type==='') return 0;
+        return (int)cms_query($db,'SELECT ('.cms_content_access_sql().') WHERE '.$gate,
+            [$actor,time(),cms_material_field_key($type),...$gateArgs])->fetchColumn();
+    }
+    // Resolve the target and current type/placement policy together. The
+    // action still uses the shared content predicate to verify membership,
+    // conditions, publication and the actual selection of this placement.
+    $sql="SELECT (".cms_content_access_query('target.type_key').") FROM core_content_entries target
+        WHERE target.entry_id=? AND target.thread_id IS NULL AND (?='' OR target.type_key=?) AND ".$gate;
+    return (int)cms_query($db,$sql,[$actor,time(),cms_content_id($entryId),$type,$type,...$gateArgs])->fetchColumn();
+}
 function cms_content_access_block(PDO $db,int $actor,array $block,string $permission,?string $entryId=null): bool {
     if ($block['module_id']!=='@content')
         return !str_starts_with($block['module_id'],'@')&&cms_access_allowed($db,$actor,cms_block_permission($block['module_id']));
-    $config=$block['config']??json_decode($block['config_json']??'{}',true,32,JSON_THROW_ON_ERROR);
-    $type=$config['type']??'';
-    if (!is_string($type)) return false;
-    if ($entryId===null) return $type!==''&&cms_content_access_allowed($db,$actor,$type,$permission);
     $bit=cms_content_access_permissions()[$permission]??0;
     if (!$bit) return false;
-    // Resolve the target and its current policy in the same statement. Only
-    // identity is read here; the action's shared content predicate still checks
-    // group membership, publication state and the actual placement selection.
-    $sql="SELECT (".cms_content_access_query('target.type_key').") FROM core_content_entries target
-        WHERE target.entry_id=? AND target.thread_id IS NULL AND (?='' OR target.type_key=?)";
-    $mask=(int)cms_query($db,$sql,[$actor,time(),cms_content_id($entryId),$type,$type])->fetchColumn();
+    $mask=cms_content_placement_mask($db,$actor,$block,$entryId);
     return ($mask&32)!==0&&($mask&$bit)===$bit;
 }
 function cms_content_access_visibility($value): string {
