@@ -551,6 +551,12 @@
       [],
       [],
       []
+    ],
+    "account-menu.js": [
+      "theme_file_account_menu_js",
+      [],
+      [],
+      []
     ]
   },
   "variants": {

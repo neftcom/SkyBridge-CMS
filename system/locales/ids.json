@@ -1190,5 +1190,16 @@
   "selection_variant_cards": 1176,
   "selection_reply": 1177,
   "reserved_1155": 1155,
-  "admin_download": 126
+  "admin_download": 126,
+  "account_profile": 1178,
+  "account_about": 1179,
+  "account_security": 1180,
+  "account_change_password": 1181,
+  "account_current_password": 1182,
+  "account_new_password": 1183,
+  "account_password_rules": 1184,
+  "account_password_wrong": 1185,
+  "account_password_changed": 1186,
+  "account_admin_panel": 1187,
+  "theme_file_account_menu_js": 1188
 }

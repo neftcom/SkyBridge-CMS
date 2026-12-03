@@ -1075,7 +1075,8 @@
       "file": -205,
       "list": -412,
       "navigation": -406,
-      "technical.permissions": -1050
+      "technical.permissions": -1050,
+      "theme_file_account_menu_js": -1188
     }
   }
 }

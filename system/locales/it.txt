@@ -1175,3 +1175,14 @@ Anteprime testuali
 Immagini
 Schede combinate
 Risposta
+Profilo
+Informazioni su di me
+Sicurezza dell'account
+Cambia password
+Password attuale
+Nuova password
+La password deve contenere da 12 a 4096 byte.
+La password attuale non è corretta.
+Password modificata. Accedi di nuovo.
+Pannello di amministrazione
+Menu del profilo utente

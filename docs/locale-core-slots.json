@@ -1176,7 +1176,18 @@
     "selection_variant_text",
     "selection_variant_images",
     "selection_variant_cards",
-    "selection_reply"
+    "selection_reply",
+    "account_profile",
+    "account_about",
+    "account_security",
+    "account_change_password",
+    "account_current_password",
+    "account_new_password",
+    "account_password_rules",
+    "account_password_wrong",
+    "account_password_changed",
+    "account_admin_panel",
+    "theme_file_account_menu_js"
   ],
   "aliases": {
     "content_files": "files",
