@@ -21,6 +21,8 @@ foreach(['index'=>$site,'access'=>$access] as $scope=>$keys) {
     }
 }
 $post=array_intersect_key($raw,array_fill_keys($access,true));$post['adminLoginMode']='hidden';
+try {sps_admin_settings_input($config,array_replace($post,['adminEmail'=>'unverified@example.test']),'access');throw new LogicException('Unverified email accepted');}
+catch(InvalidArgumentException $expected) {scope_check(true,'owner email must be verified');}
 $changed=scope_validate(sps_admin_settings_input($config,$post,'access'));
 scope_check(preg_match('/^login-[a-f0-9]{32}$/D',$changed['adminLoginSlug'])===1,'hidden route generated');
 scope_check($changed['header']===$config->header&&$changed['template']===$config->template,'site settings preserved');
