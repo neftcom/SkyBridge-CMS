@@ -3,12 +3,10 @@
 from pathlib import Path
 import shutil
 import subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 fixture = subprocess.check_output(['php', str(root/'tests/content-author-picker.php'), '--fixture'], text=True)
-chrome = shutil.which('chromium') or shutil.which('chromium-browser')
-if not chrome:
-    raise SystemExit('Chromium unavailable')
 checks = 0
 def ck(ok, label):
     global checks
@@ -17,7 +15,7 @@ def ck(ok, label):
 first = 'c-'+'1'*32
 second = 'c-'+'2'*32
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=chrome,headless=True,args=['--no-sandbox'])
+    browser = launch_chromium(p)
     page = browser.new_page()
     page.route('**/*',lambda route:route.abort())
     page.set_content('<!doctype html><meta charset="UTF-8">'+fixture)

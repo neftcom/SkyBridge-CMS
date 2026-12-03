@@ -2,6 +2,7 @@
 """Tablet-first layout: real shared stylesheet, representative controls and tabs."""
 from pathlib import Path
 import shutil, subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -37,7 +38,7 @@ module_html = json.loads(subprocess.check_output(['php', str(root/'tests/admin-m
 module_target = html[html.index('<form class="core-field-form"'):html.index('</section></main>')]
 n = 0
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser'), args=['--no-sandbox'])
+    browser = launch_chromium(p)
     for width,height in [(800,480),(1024,600),(1280,800),(360,800)]:
         page = browser.new_page(viewport={'width':width,'height':height}, has_touch=True)
         page.set_content(html)

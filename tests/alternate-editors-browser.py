@@ -7,6 +7,7 @@ Real reviewed Jodit/SunEditor distributions require a separate acceptance run.
 from pathlib import Path
 import shutil
 from urllib.parse import urlsplit
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright, Error
 
 root = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ def ck(ok, label):
     n += 1
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser'), headless=True, args=['--no-sandbox'])
+    browser = launch_chromium(p)
     page = browser.new_page()
     failed = set()
     errors = []

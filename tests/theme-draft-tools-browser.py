@@ -1,5 +1,6 @@
 from pathlib import Path
 import shutil, subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 fixture = subprocess.check_output(['php', str(root/'tests/theme-draft-tools.php'), '--fixture'], text=True)
@@ -11,7 +12,7 @@ def ck(ok,label):
     n+=1
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=shutil.which('chromium'),headless=True,args=['--no-sandbox'])
+    browser=launch_chromium(p)
     page=browser.new_page();requests=[];dialogs=[]
     page.route('**/*',lambda route:(requests.append(route.request.url),route.abort()))
     page.on('dialog',lambda dialog:(dialogs.append(dialog.message),dialog.dismiss()))

@@ -2,6 +2,7 @@
 """Exercise real templates and workspace controls; no live CMS or DB writes."""
 from pathlib import Path
 import json, shutil, subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 fixtures=json.loads(subprocess.check_output(['php','-d','display_errors=stderr',str(root/'tests/admin-workspace-fixtures.php')],text=True))
@@ -10,7 +11,7 @@ js=(root/'templates/admin/assets/workspace.js').read_text()
 file_html=subprocess.check_output(['php','-d','display_errors=stderr',str(root/'tests/admin-file-list-fixture.php')],text=True)
 counts={'views':0,'panes':0,'forms':0,'pagination':0,'validation':0,'file_lists':0}
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(pw)
     for width,height in [(800,480),(1024,600),(1280,800),(360,800)]:
         page=browser.new_page(viewport={'width':width,'height':height},has_touch=True)
         page.route('**/*',lambda route:route.abort())

@@ -2,6 +2,7 @@
 """Real server-rendered sidebar and folder tree, shared stylesheet; no live CMS."""
 from pathlib import Path
 import json, shutil, subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 nav=json.loads(subprocess.check_output(['php',str(root/'tests/admin-navigation-branches.php'),'render'],text=True))
@@ -10,7 +11,7 @@ nav['folders']=nav['settings'].replace('</details></nav>',tree+'</details></nav>
 css=(root/'templates/admin/assets/style.min.css').read_text()+(root/'templates/admin/assets/panel.css').read_text()
 count=0
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(pw)
     for w,h in [(800,480),(1024,600),(1280,800),(360,800)]:
         page=browser.new_page(viewport={'width':w,'height':h},has_touch=True)
         for name,fragment in nav.items():

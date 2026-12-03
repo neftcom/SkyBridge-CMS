@@ -2,6 +2,7 @@
 """Exercise the shared disclosure controller without moving or disabling controls."""
 from pathlib import Path
 import shutil
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ def ck(ok, message):
     checks += 1
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser = launch_chromium(pw)
     for width,height in [(360,800),(800,480),(1280,800)]:
         page = browser.new_page(viewport={'width':width,'height':height}, has_touch=True)
         page.set_content(f'<style>{css}</style>'+fixture)

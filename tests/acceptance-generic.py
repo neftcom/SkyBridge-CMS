@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Offline neutral-install gate; deliberately separate from legacy corpus tests."""
 import argparse
-import importlib.util
 import json
 from pathlib import Path
 import shutil
 import sys
 sys.dont_write_bytecode = True
 from gate_runner import Gate
+from browser_runtime import probe as browser_probe
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--development", action="store_true", help="Run the development gate; HTTPS and browser release acceptance remain separate")
@@ -235,12 +235,13 @@ if args.browser or not args.development:
     browser_tests = ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py")
     # Missing an optional test dependency is an explicit failed prerequisite,
     # never evidence that the actual browser scenarios passed.
-    if importlib.util.find_spec("playwright") is None:
-        for test in browser_tests:
-            gate.record("browser", test, "BLOCKED", "Python Playwright not installed in the selected test interpreter.")
-    else:
-        for test in browser_tests:
+    browser_ready, browser_detail = browser_probe()
+    gate.record("environment", "Chromium and Python Playwright", "PASS" if browser_ready else "BLOCKED", browser_detail)
+    for test in browser_tests:
+        if browser_ready:
             gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
+        else:
+            gate.record("browser", test, "BLOCKED", "Chromium/Playwright prerequisite failed; fixture not executed.")
 else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")
 if args.https_origin:

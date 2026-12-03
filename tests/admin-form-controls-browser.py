@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Optional Chromium regression: real form submission and DOM control contracts."""
 import hashlib,json,pathlib,subprocess,shutil
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[1]
 fixtures=json.loads(subprocess.check_output(["php","-d","error_reporting=-1",str(root/"tests/admin-form-controls.php"),"render"],text=True))
@@ -17,7 +18,7 @@ SCRIPT='''() => {
  return {data,bindings,changed,scripts:Array.from(document.scripts).map(attrs),bad:document.querySelectorAll('script:not([src])').length};
 }'''
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(pw)
     context=browser.new_context();context.route('**/*',lambda route:route.abort());page=context.new_page();out={};forms=controls=0
     for name,html in fixtures.items():
         page.set_content(html,wait_until='domcontentloaded');a=page.evaluate(SCRIPT)

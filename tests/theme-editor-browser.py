@@ -1,12 +1,13 @@
 """Exercise the editor JS in Chromium without executing any template source."""
 from pathlib import Path
 import shutil
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 js = (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
 fixture = '''<form data-theme-editor data-theme-dirty="0">
 <input type="checkbox" data-theme-wrap checked><input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
-<div data-theme-code data-language="php"><pre data-theme-colors></pre><textarea name="source">\nalpha\nbeta\nalpha</textarea></div>
+<div class="cms-theme-code" data-theme-code data-language="php"><pre data-theme-colors aria-hidden="true"></pre><textarea class="cms-theme-source" name="source" rows="24" wrap="soft" spellcheck="false">\nalpha\nbeta\nalpha</textarea></div>
 <div data-theme-completions hidden><select data-theme-completion-list size="5"></select><button type="button" data-theme-completion-apply>Insert</button><output data-theme-completion-status data-empty="No match"></output></div>
 <select name="history_revision"><option value="">—</option><option value="new" data-matching-base="1">New</option><option value="old" data-matching-base="0">Old</option></select>
 <button type="button" data-theme-inspect disabled>Inspect</button><button type="button" data-theme-restore data-allowed="1" disabled>Restore</button>
@@ -21,7 +22,7 @@ def ck(ok,label):
     assert ok,label
     n+=1
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=shutil.which('chromium'),headless=True,args=['--no-sandbox'])
+    browser=launch_chromium(p)
     page=browser.new_page();page.set_content(fixture);page.add_script_tag(content=js)
     source=page.locator('[name=source]');restore=page.locator('[data-theme-restore]');inspect=page.locator('[data-theme-inspect]');history=page.locator('[name=history_revision]')
     ck(restore.is_disabled() and inspect.is_disabled(),'no version selected')

@@ -10,6 +10,7 @@ import sys
 import uuid
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse, urlencode
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -26,7 +27,7 @@ if not password:
     parser.error("Supply the local test owner's password on stdin.")
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox', '--disable-dev-shm-usage'])
+    browser = launch_chromium(pw)
     ctx = browser.new_context(ignore_https_errors=True, java_script_enabled=False)
     page = ctx.new_page()
     page.goto(base + '/vid/')
