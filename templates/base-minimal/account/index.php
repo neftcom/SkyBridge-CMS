@@ -48,7 +48,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <?php endif; ?></section>
 <?php if($vm['management']!==null) require __DIR__.'/content-management.php'; ?>
 <?php elseif(!$vm['owner']&&$vm['tab']==='files'): ?>
-<?php if($vm['personal']!==null) require __DIR__.'/personal-files.php';else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
+<?php if($vm['personal']!==null): require __DIR__.'/personal-files.php';else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php endif; ?>
 <?php else: ?>
 <form class="base-form" method="post" action="/account.php" style="max-width:28rem">

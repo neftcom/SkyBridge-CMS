@@ -537,3 +537,17 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-main .admin-disclosure-enhanced>details.admin-disclosure-pane{border:0;margin:0;padding:0}
 .sps-panel .panel-main .admin-disclosure-enhanced>details.admin-disclosure-pane[open]{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
 .sps-panel .panel-main :is(summary,.admin-disclosure-list>button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* Compact file rows on tablet: reserve room for three touch targets, wrap only actions. */
+@container (min-width:460px) and (max-width:680px){
+ .sps-panel .media-table{table-layout:fixed;width:100%}
+ .sps-panel .media-table :is(td,th):first-child{width:2.2rem}
+ .sps-panel .media-table :is(td,th):nth-child(3){width:3.5rem}
+ .sps-panel .media-table :is(td,th):nth-child(4){width:6rem}
+ .sps-panel .media-table :is(td,th):last-child{width:calc(3 * var(--admin-target) + .9rem)}
+ .sps-panel .media-table td img{display:none}
+ .sps-panel .media-table .media-row-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.1rem;justify-items:end}
+ .sps-panel .media-table .media-row-tools>details[open]{grid-column:1/-1;width:100%}
+ .sps-panel .media-table .media-row-tools>details:not([open]){width:var(--admin-target)}
+ .sps-panel .media-table td{padding:.15rem .25rem}
+}
