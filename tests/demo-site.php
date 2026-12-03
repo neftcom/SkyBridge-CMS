@@ -25,6 +25,8 @@ sps_install_site($root,'Demo fixture','demo@example.test','https://example.test'
 $db=cms_db();
 $sections=array_column(cms_site_builder_rows($db),null,'preset');
 demo_check(count($sections)===3,'three demo sections');
+require_once $source.'/system/core/site-builder-admin.php';
+$choices=cms_site_builder_definitions($db);
 foreach (['forum','blog','gallery'] as $preset) {
     $row=$sections[$preset];
     demo_check($row['route_path']==='/'.$preset,'demo route '.$preset);
@@ -33,6 +35,12 @@ foreach (['forum','blog','gallery'] as $preset) {
     [$a,$b]=array_map(static fn($r)=>json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR),$blocks);
     if ($preset==='forum') {
         demo_check($a['type']!==$b['type']&&$a['set']!==$b['set'],'independent forums');
+        demo_check(isset($choices['forum'])&&!isset($choices[$a['type']],$choices[$b['type']])&&!isset($choices[$b['type']]),'forum instances do not become constructor presets');
+        foreach($blocks as $placement) {
+            $links=cms_structure_theme_links($source.'/templates/base-minimal',(int)$placement['id'],'forum');
+            demo_check(array_keys($links)===['blocks/forum/forum.php','blocks/forum/forum-topic.php'],'real forum templates');
+            foreach($links as $file=>$url) {parse_str(parse_url($url,PHP_URL_QUERY),$query);demo_check($query['file']===$file&&$query['placement']===$placement['id'].':'.basename($file,'.php'),'exact contextual template');}
+        }
         demo_check($a['forum_order']==='position'&&$b['forum_order']==='activity','different forum ordering');
         demo_check((int)$a['size']===1&&(int)$b['size']===1&&(int)$a['comment_size']===1&&(int)$b['comment_size']===1,'forum pagination');
     } else {

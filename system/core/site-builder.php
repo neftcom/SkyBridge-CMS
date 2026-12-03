@@ -49,10 +49,28 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
     }
     return $rows;
 }
-// Type choices are shared by the matrix and the complete constructor.
-function cms_site_builder_choices(?PDO $db,array $rows): array {
-    $managed=array_fill_keys(array_column($rows,'type_key'),true);
-    $definitions=$db?array_diff_key(cms_content_types($db,true),$managed):[];
+// Additional forum blocks are instances of the forum structure. Their
+// independent content types must not become new constructor tabs.
+function cms_site_builder_definitions(PDO $db): array {
+    $builtins=cms_content_presets();$definitions=[];
+    $sql="SELECT t.*, t.type_key IN (
+        SELECT json_extract(b.config_json,'$.type') FROM core_site_sections s
+        JOIN core_page_blocks b ON b.page_uid=s.page_uid AND b.id<>s.block_id
+        WHERE s.preset='forum' AND b.module_id='@content'
+            AND json_extract(b.config_json,'$.view')='forum'
+            AND json_type(b.config_json,'$.type')='text'
+    ) AS builder_forum_child FROM core_content_types t WHERE t.enabled=1
+        AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.type_key=t.type_key)
+        ORDER BY t.type_key";
+    foreach($db->query($sql) as $row) {
+        $nested=(bool)$row['builder_forum_child'];unset($row['builder_forum_child']);
+        if (!$nested||isset($builtins[$row['type_key']])) $definitions[$row['type_key']]=$row;
+    }
+    return $definitions;
+}
+// Use the same definition contract in navigation and creation.
+function cms_site_builder_choices(?PDO $db): array {
+    $definitions=$db?cms_site_builder_definitions($db):[];
     $presets=cms_content_presets();$choices=[];
     if ($db) $presets=array_intersect_key($presets,$definitions)+array_fill_keys(array_keys($definitions),'list');
     foreach($presets as $preset=>$mode) $choices[$preset]=isset($definitions[$preset])?cms_content_type_title($definitions[$preset]):cms_t('ctype_'.$preset);
@@ -62,7 +80,7 @@ function cms_site_builder_choices(?PDO $db,array $rows): array {
 // Tokens and projection use the same explicit policy snapshot.
 function cms_site_builder_matrix_model(PDO $db,string $primary,?string $uid,array $policy): array {
     $rows=cms_site_builder_columns($db,$primary,cms_language_view_settings()['default'],$uid,$policy);
-    $presets=$uid===null?cms_site_builder_choices($db,$rows)['choices']:[];
+    $presets=$uid===null?cms_site_builder_choices($db)['choices']:[];
     return compact('rows','presets','policy');
 }
 function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array {
@@ -73,7 +91,7 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
             UNION SELECT substr(route_path,2) FROM core_site_sections WHERE host_origin IS NULL")->fetchAll(PDO::FETCH_COLUMN)),true);
         $rows=cms_site_builder_columns($db,$primary,$defaultLocale);
     }
-    ['definitions'=>$definitions,'presets'=>$presets,'choices'=>$choices]=cms_site_builder_choices($db,$rows);
+    ['definitions'=>$definitions,'presets'=>$presets,'choices'=>$choices]=cms_site_builder_choices($db);
     $offerAll=!$rows;
     foreach($presets as $preset=>$mode) {
         $definition=$definitions[$preset]??null;
@@ -109,7 +127,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
     if (($input['sections_complete']??null)!=='1'||!is_array($rows)) throw new InvalidArgumentException('Incomplete site builder form.');
     $editing=$single&&count($rows)===1&&is_string(array_key_first($rows))&&!str_starts_with(array_key_first($rows),'new-');
     $existing=cms_site_builder_rows($db,$editing?array_key_first($rows):null);
-    $presets=$editing?[]:array_diff_key(cms_content_types($db,true),array_fill_keys(array_column($existing,'type_key'),true));
+    $presets=$editing?[]:cms_site_builder_definitions($db);
     $out=[];
     if ($single?count($rows)!==1:(bool)array_diff_key($existing,$rows)) throw new DomainException('Section list changed. Reload the builder.');
     foreach($rows as $id=>$item) {
