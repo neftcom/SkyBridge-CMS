@@ -7,22 +7,20 @@ function cms_site_section_host_key(): string {
     $host=$GLOBALS['cms_host']??null;
     return $host&&!($host['primary']??false)?(string)$host['origin']:'';
 }
-// A route owns the address. Managed instances use one relation across
-// routing and the constructor. Until placement ACL migration, a secondary
-// instance needs its own type and catalog. Reused views remain blocks.
+// A route owns the address; explicit membership owns the placement identity.
+// A normal projection is never promoted by its type, catalog or appearance.
 function cms_site_section_instances_sql(): string {
-    return "core_page_blocks ib JOIN core_content_types it ON it.type_key=json_extract(ib.config_json,'$.type')
+    return "core_site_instances ir JOIN core_page_blocks ib ON ib.id=ir.block_id
+        JOIN core_content_types it ON it.type_key=json_extract(ib.config_json,'$.type')
         JOIN core_content_access ia ON ia.type_key=it.type_key";
 }
 function cms_site_section_instance_match_sql(): string {
-    $profiles=cms_presentation_sql_keys(cms_presentation_capability_keys('section_instances',true));
-    $views=cms_presentation_sql_keys(cms_presentation_capability_keys('section_instances'));
-    return "ib.page_uid=s.page_uid AND ib.module_id='@content' AND
-        (ib.id=s.block_id OR (s.preset IN ($profiles) AND ib.id<>s.block_id
-        AND json_extract(ib.config_json,'$.view') IN ($views)
-        AND it.type_key<>s.type_key AND json_extract(ib.config_json,'$.set')<>s.set_key
-        AND EXISTS(SELECT 1 FROM core_content_sets g WHERE g.set_key=json_extract(ib.config_json,'$.set') AND g.kind='catalog')
-        AND NOT EXISTS(SELECT 1 FROM core_site_sections other WHERE other.type_key=it.type_key OR other.set_key=json_extract(ib.config_json,'$.set'))))";
+    return "ir.page_uid=s.page_uid AND ib.page_uid=ir.page_uid AND ib.module_id='@content'";
+}
+function cms_site_section_register_instance_inside(PDO $db,int $block): void {
+    if (!$db->inTransaction()) throw new LogicException('Structure transaction required.');
+    if (cms_query($db,'INSERT INTO core_site_instances(block_id,page_uid) SELECT id,page_uid FROM core_page_blocks WHERE id=?',[$block])->rowCount()!==1)
+        throw new DomainException('Placement unavailable.');
 }
 // The normalized relation uses the existing block ID, not a copied type
 // identity, to identify an instance. A caller may restrict it to one route.

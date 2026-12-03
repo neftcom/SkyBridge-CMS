@@ -16,7 +16,7 @@ readme = read('docs/README.md')
 assert f'| Версия приложения | [VERSION](../VERSION): {version} |' in readme
 assert f'| Целевая схема ядра SQLite | **{schema}**' in readme
 assert f'| База цепочки миграций ядра | **{base}**' in readme
-assert f'| Исходная схема новой установки | **{base}**' in readme
+assert f'| Исходная схема новой установки | **{schema}**' in readme
 assert int(base) == 40 <= int(schema)
 assert chat['schema_base'] == chat['schema_version'] == 3
 assert (root/'install/demo/site.json').is_file()

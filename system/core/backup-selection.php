@@ -226,7 +226,8 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
     }
     // Expand only metadata dependencies. Imported objects are explicit
     // contributions; targets of ordinary object links remain external.
-    $db->exec("INSERT OR IGNORE INTO backup_types SELECT e.type_key,0 FROM core_content_entries e JOIN backup_entries s USING(entry_id);
+    $db->exec("INSERT OR IGNORE INTO backup_blocks SELECT s.block_id FROM core_site_instances i JOIN backup_blocks b ON b.id=i.block_id JOIN core_site_sections s ON s.page_uid=i.page_uid;
+        INSERT OR IGNORE INTO backup_types SELECT e.type_key,0 FROM core_content_entries e JOIN backup_entries s USING(entry_id);
         INSERT OR IGNORE INTO backup_types SELECT DISTINCT t.type_key,0 FROM core_content_types t
             JOIN core_page_blocks b ON json_extract(b.config_json,'$.type')=t.type_key JOIN backup_blocks s USING(id);
         INSERT OR IGNORE INTO backup_types WITH RECURSIVE deps(type_key) AS (
@@ -282,6 +283,7 @@ function cms_backup_table_specs(): array {
         'core_content_pages'=>$entries.' OR '.$pages,
         'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages) OR (home_uid IS NULL AND origin IN (SELECT host_origin FROM core_site_sections WHERE block_id IN (SELECT id FROM backup_blocks)))',
         'core_site_sections'=>'block_id IN (SELECT id FROM backup_blocks)',
+        'core_site_instances'=>'block_id IN (SELECT id FROM backup_blocks)',
         'core_media_claims'=>'path IN (SELECT path FROM backup_media)',
         'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE ($objects))) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
         'core_module_schema'=>$mod,'core_module_migrations'=>$mod,'core_module_objects'=>$mod

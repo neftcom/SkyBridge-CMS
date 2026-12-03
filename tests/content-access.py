@@ -103,6 +103,7 @@ check(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']+' ORDER BY sl
 db.execute("INSERT INTO core_content_types(type_key,title) VALUES('forum-sibling','Sibling')")
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('sibling','Sibling','catalog')")
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled) VALUES(?,'@content',1,?,1)",(uid,json.dumps({'type':'forum-sibling','set':'sibling','view':'forum'})))
+db.execute("INSERT INTO core_site_instances(block_id,page_uid) SELECT id,page_uid FROM core_page_blocks WHERE page_uid=? AND position=1",(uid,))
 def shared_visible():
     return db.execute('SELECT slug FROM core_pages p WHERE slug=\'closed\' AND '+q['pages']).fetchone() is not None
 check(shared_visible(),'public sibling keeps private primary address available')

@@ -30,8 +30,55 @@ CREATE TRIGGER core_site_section_host_home BEFORE UPDATE OF home_uid ON core_sit
 WHEN EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin=OLD.origin AND route_path='/' AND page_uid IS NOT NEW.home_uid)
 BEGIN SELECT RAISE(ABORT,'Use site builder for managed root'); END;
 
-CREATE TRIGGER core_site_section_block BEFORE UPDATE OF page_uid,module_id,config_json ON core_page_blocks
-WHEN EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=OLD.id AND
-    (NEW.page_uid<>s.page_uid OR NEW.module_id<>'@content' OR NOT json_valid(NEW.config_json)
-     OR json_extract(NEW.config_json,'$.type') IS NOT s.type_key OR json_extract(NEW.config_json,'$.set') IS NOT s.set_key))
-BEGIN SELECT RAISE(ABORT,'Section block identity is immutable'); END;
+-- Explicit managed membership. The primary block is also registered here;
+-- core_site_sections.block_id identifies the routing anchor only.
+CREATE TABLE core_site_instances (
+ block_id INTEGER PRIMARY KEY REFERENCES core_page_blocks(id) ON DELETE CASCADE,
+ page_uid TEXT NOT NULL REFERENCES core_site_sections(page_uid) DEFERRABLE INITIALLY DEFERRED
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX core_site_instances_page ON core_site_instances(page_uid,block_id);
+
+CREATE TRIGGER core_site_instance_insert BEFORE INSERT ON core_site_instances
+WHEN NOT EXISTS(SELECT 1 FROM core_page_blocks b JOIN core_site_sections s ON s.page_uid=b.page_uid
+    JOIN core_content_types t ON t.type_key=json_extract(b.config_json,'$.type')
+    JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
+    WHERE b.id=NEW.block_id AND b.page_uid=NEW.page_uid AND b.module_id='@content')
+BEGIN SELECT RAISE(ABORT,'Invalid managed placement'); END;
+
+CREATE TRIGGER core_site_instance_identity BEFORE UPDATE ON core_site_instances
+WHEN OLD.block_id<>NEW.block_id OR OLD.page_uid<>NEW.page_uid
+BEGIN SELECT RAISE(ABORT,'Managed placement identity is immutable'); END;
+
+CREATE TRIGGER core_site_instance_primary AFTER INSERT ON core_site_sections
+BEGIN
+    INSERT INTO core_site_instances(block_id,page_uid) VALUES(NEW.block_id,NEW.page_uid)
+    ON CONFLICT(block_id) DO NOTHING;
+END;
+
+CREATE TRIGGER core_site_instance_primary_delete BEFORE DELETE ON core_site_instances
+WHEN EXISTS(SELECT 1 FROM core_site_sections WHERE block_id=OLD.block_id)
+BEGIN SELECT RAISE(ABORT,'Primary placement must remain registered'); END;
+
+CREATE TRIGGER core_site_instance_block BEFORE UPDATE OF page_uid,module_id,config_json ON core_page_blocks
+WHEN EXISTS(SELECT 1 FROM core_site_instances i WHERE i.block_id=OLD.id AND
+    (NEW.page_uid<>i.page_uid OR NEW.module_id<>'@content' OR NOT json_valid(NEW.config_json)
+     OR json_extract(NEW.config_json,'$.type') IS NOT json_extract(OLD.config_json,'$.type')
+     OR json_extract(NEW.config_json,'$.set') IS NOT json_extract(OLD.config_json,'$.set')))
+BEGIN SELECT RAISE(ABORT,'Managed placement definition is immutable'); END;
+
+CREATE TRIGGER core_site_instance_type_delete BEFORE DELETE ON core_content_types
+WHEN EXISTS(SELECT 1 FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE json_extract(b.config_json,'$.type')=OLD.type_key)
+BEGIN SELECT RAISE(ABORT,'Material type is used by a managed placement'); END;
+
+CREATE TRIGGER core_site_instance_type_key BEFORE UPDATE OF type_key ON core_content_types
+WHEN OLD.type_key<>NEW.type_key AND EXISTS(SELECT 1 FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE json_extract(b.config_json,'$.type')=OLD.type_key)
+BEGIN SELECT RAISE(ABORT,'Material type is used by a managed placement'); END;
+
+CREATE TRIGGER core_site_instance_set_delete BEFORE DELETE ON core_content_sets
+WHEN EXISTS(SELECT 1 FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE json_extract(b.config_json,'$.set')=OLD.set_key)
+BEGIN SELECT RAISE(ABORT,'Catalog is used by a managed placement'); END;
+
+CREATE TRIGGER core_site_instance_set_key BEFORE UPDATE OF set_key ON core_content_sets
+WHEN OLD.set_key<>NEW.set_key AND EXISTS(SELECT 1 FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE json_extract(b.config_json,'$.set')=OLD.set_key)
+BEGIN SELECT RAISE(ABORT,'Catalog is used by a managed placement'); END;

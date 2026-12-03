@@ -123,8 +123,7 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,array
     $uid=cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-forum'=>$draft]],$primaryOrigin,true)[0];
     $first=$sections['forum'];
     $second=cms_site_builder_rows($db,$uid)[$uid];
-    $third=cms_content_preset_create($db,$uid,['complete'=>'1','preset'=>'forum','view'=>'forum',
-        'title'=>$demo['forums'][2]['title'],'independent_type'=>1,'independent_catalog'=>1,'enabled'=>1]);
+    $third=cms_site_builder_add_instance_inside($db,$uid,$demo['forums'][2]['title']);
     $forums=[
         ['page_uid'=>$first['page_uid'],'block_id'=>(int)$first['block_id'],'type'=>$first['type_key'],'set'=>$first['set_key']],
         ['page_uid'=>$second['page_uid'],'block_id'=>(int)$second['block_id'],'type'=>$second['type_key'],'set'=>$second['set_key']],

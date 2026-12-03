@@ -327,6 +327,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute("INSERT INTO core_content_account_roles VALUES('secondary',1,'administrator')")
             second=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",
                 (uid,json.dumps(dict(type='secondary',set='second-set',view='forum',title='Secondary',accept_entries=1)))).lastrowid
+            db.execute('INSERT INTO core_site_instances VALUES(?,?)',(second,uid))
             projection=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',2,?)",
                 (uid,json.dumps(dict(type=key,set='set-000',view='forum')))).lastrowid
             placements,queries=call('placements',1)

@@ -372,9 +372,11 @@ primary=place(uid,0,'root','root');g=place(gallery,0,'gallery','gallery','galler
 db.execute("INSERT INTO core_site_sections VALUES(?,?, 'forum','root','root',NULL,'/managed')",(uid,primary))
 db.execute("INSERT INTO core_site_sections VALUES(?,?, 'gallery','gallery','gallery',NULL,'/photos')",(gallery,g))
 second=place(uid,1,'secondary','secondary')
+db.execute('INSERT INTO core_site_instances VALUES(?,?)',(second,uid))
 for i in range(2,101):
     key=f'instance-{i}'
-    add_type(key);db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key));place(uid,i,key,key)
+    add_type(key);db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key));instance=place(uid,i,key,key)
+    db.execute('INSERT INTO core_site_instances VALUES(?,?)',(instance,uid))
 # Independent instances are shown by the same classifier used by route ACL.
 rows,new=call('place-catalog',['forum']);old,scalar=call('place-catalog-reference',[])
 normalized=[{k:r[k] for k in ('id','available','public_route')} for r in rows]

@@ -198,10 +198,7 @@ function cms_structure_nested_placements(PDO $db,string $page): array {
 function cms_structure_add_forum_block(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use($post) {
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
-        if (!in_array($row['preset'],cms_presentation_capability_keys('section_instances',true),true)) throw new DomainException(cms_t('request_rejected'));
-        $title=cms_plain_text($post['forum_title']??null,4096);
-        cms_content_preset_create($db,$row['page_uid'],['complete'=>'1','preset'=>$row['preset'],'view'=>cms_content_presets()[$row['preset']],'title'=>$title,
-            'independent_type'=>1,'independent_catalog'=>1,'enabled'=>1]);
+        cms_site_builder_add_instance_inside($db,$row['page_uid'],cms_plain_text($post['forum_title']??null,4096));
     });
 }
 function cms_structure_create_subforum(PDO $db,array $post): void {

@@ -2,6 +2,7 @@
 """Verify the single core baseline and transaction boundaries independently of PDO."""
 import re
 import sqlite3
+import hashlib
 import tempfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
@@ -20,7 +21,9 @@ def base_db(db):
     db.execute("PRAGMA foreign_keys=ON")
     for schema_file in base:
         db.executescript((root/schema_file).read_text())
-    db.execute(f"PRAGMA user_version={baseline}")
+    db.execute(f"PRAGMA user_version={target}")
+    for v in range(baseline+1,target+1):
+        db.execute("INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)",(v,hashlib.sha256((root.parent.parent/'install/update/core'/f'{v:06d}.sql').read_bytes()).hexdigest()))
     db.commit()
 check(baseline == 40 <= target)
 check(not (root/'content-schema-40.sql').exists())
@@ -32,8 +35,8 @@ with tempfile.TemporaryDirectory() as temp:
     expected = sqlite3.connect(":memory:")
     base_db(expected)
     check(objects(db)==objects(expected))
-    check(db.execute("PRAGMA user_version").fetchone()==(baseline,))
-    check(db.execute("SELECT count(*) FROM core_schema_migrations").fetchone()==(0,))
+    check(db.execute("PRAGMA user_version").fetchone()==(target,))
+    check(db.execute("SELECT count(*) FROM core_schema_migrations").fetchone()==(target-baseline,))
     indexes={r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type='index'")}
     check({'core_content_entries_public','core_content_reply_order','core_media_public_path','core_content_entries_moderation_type','core_page_blocks_module'}<=indexes)
     check(db.execute("SELECT sql FROM sqlite_schema WHERE name='core_content_entries_public'").fetchone()==
@@ -49,20 +52,20 @@ with tempfile.TemporaryDirectory() as temp:
     copy.commit()
     copy.execute("VACUUM")
     check(objects(copy)==objects(expected))
-    check(copy.execute("PRAGMA user_version").fetchone()==(baseline,))
+    check(copy.execute("PRAGMA user_version").fetchone()==(target,))
     check(copy.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(0,))
     check(db.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(1,))
     check(copy.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
     # Exercise generic transactional DDL using an isolated prospective step,
-    # never ship a synthetic migration 41 in the actual package.
+    # never ship a synthetic next migration in the actual package.
     db.execute("BEGIN IMMEDIATE")
     db.execute("CREATE INDEX core_fixture_future ON core_accounts(created_at)")
-    db.execute(f"PRAGMA user_version={baseline+1}")
-    db.execute("INSERT INTO core_schema_migrations VALUES(?,?,1,'checkpoint')",(baseline+1,"a"*64))
+    db.execute(f"PRAGMA user_version={target+1}")
+    db.execute("INSERT INTO core_schema_migrations VALUES(?,?,1,'checkpoint')",(target+1,"a"*64))
     db.rollback()
     check(objects(db)==objects(expected))
-    check(db.execute("PRAGMA user_version").fetchone()==(baseline,))
-    check(db.execute("SELECT count(*) FROM core_schema_migrations").fetchone()==(0,))
+    check(db.execute("PRAGMA user_version").fetchone()==(target,))
+    check(db.execute("SELECT count(*) FROM core_schema_migrations").fetchone()==(target-baseline,))
     check(db.execute("SELECT login FROM core_accounts").fetchone()==("fixture",))
     check(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
     check(db.execute("PRAGMA foreign_key_check").fetchall()==[])

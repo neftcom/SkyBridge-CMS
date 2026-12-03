@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only U2.2 baseline inventory; run against a consistent schema-40 copy."""
+"""Read-only U2.2 baseline inventory; run against a consistent schema-40/41 copy."""
 import argparse
 import hashlib
 import json
@@ -21,11 +21,16 @@ ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles
        'core_account_individual_scopes', 'core_account_groups')
 
 
-def relation():
-    # Use the existing U2.1 classifier, not another definition of a structure.
-    return subprocess.check_output(['php', '-r',
-        'require $argv[1]; echo cms_site_section_instance_relation_sql();',
-        str(ROOT / 'system/core/site-section-routes.php')], text=True)
+def relation(schema=40):
+    if schema == 40:
+        # Read the pinned source relation from the actual forward migration.
+        migration = (ROOT / 'install/update/core/000041.sql').read_text()
+        return migration.split('-- BEGIN SCHEMA 40 MEMBERSHIP\n', 1)[1].split('\n-- END SCHEMA 40 MEMBERSHIP', 1)[0]
+    if schema == 41:
+        return subprocess.check_output(['php', '-r',
+            'require $argv[1]; echo cms_site_section_instance_relation_sql();',
+            str(ROOT / 'system/core/site-section-routes.php')], text=True)
+    raise ValueError('Unsupported placement inventory schema')
 
 
 def receipt(db, table):
@@ -45,8 +50,9 @@ def receipt(db, table):
 
 
 def audit(db, instance_sql):
-    if db.execute('PRAGMA user_version').fetchone()[0] != 40:
-        raise ValueError('U2.1 schema 40 required')
+    schema = db.execute('PRAGMA user_version').fetchone()[0]
+    if schema not in (40, 41):
+        raise ValueError('Unsupported placement inventory schema')
     if db.execute('PRAGMA quick_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite integrity or foreign key check failed')
     problems = {
@@ -60,7 +66,12 @@ def audit(db, instance_sql):
     blockers = {key: db.execute(sql).fetchone()[0] for key, sql in problems.items()}
     primary, secondary = db.execute(f"SELECT count(*) FILTER(WHERE block_id=primary_id), count(*) FILTER(WHERE block_id<>primary_id) FROM ({instance_sql})").fetchone()
     total = db.execute("SELECT count(*) FROM core_page_blocks WHERE module_id='@content'").fetchone()[0]
-    return {'schema': 40, 'sqlite': sqlite3.sqlite_version,
+    membership = hashlib.sha256()
+    for row in db.execute(f'SELECT block_id,page_uid FROM ({instance_sql}) ORDER BY block_id'):
+        membership.update((json.dumps(row, separators=(',', ':')) + '\n').encode())
+    if schema == 41:
+        blockers['unresolved_membership'] = db.execute(f'SELECT count(*) FROM core_site_instances i WHERE NOT EXISTS(SELECT 1 FROM ({instance_sql}) r WHERE r.block_id=i.block_id AND r.page_uid=i.page_uid)').fetchone()[0]
+    return {'schema': schema, 'membership_sha256': membership.hexdigest(), 'sqlite': sqlite3.sqlite_version,
             'status': 'BLOCKED' if any(blockers.values()) else 'BASELINE_OK',
             'blockers': blockers, 'placements': {'primary': primary, 'secondary': secondary,
             'other_content_blocks': total-primary-secondary},
@@ -76,7 +87,7 @@ def read_copy(path):
     db = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)
     try:
         db.executescript('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; BEGIN;')
-        return audit(db, relation())
+        return audit(db, relation(db.execute('PRAGMA user_version').fetchone()[0]))
     finally:
         db.close()
 
@@ -89,7 +100,7 @@ def main():
         result = read_copy(args.database)
     except (OSError, sqlite3.Error, ValueError, subprocess.SubprocessError):
         # Never disclose raw database values or private paths on failure.
-        result = {'status': 'BLOCKED', 'error': 'Unable to verify schema-40 baseline'}
+        result = {'status': 'BLOCKED', 'error': 'Unable to verify schema-40/41 inventory'}
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result['status'] == 'BASELINE_OK' else 1
 

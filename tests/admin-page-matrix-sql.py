@@ -202,6 +202,7 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
             db.execute("INSERT INTO core_content_types(type_key,title,comments,allow_create) VALUES('forum-child','Technical forum',1,1)")
             db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('forum-child-set','Technical forum','catalog')")
             db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",(uid,json.dumps(dict(type='forum-child',set='forum-child-set',view='forum',size=20))))
+            db.execute("INSERT INTO core_site_instances(block_id,page_uid) SELECT id,page_uid FROM core_page_blocks WHERE page_uid=? AND position=1",(uid,))
             db.execute("INSERT INTO core_content_types(type_key,title) VALUES('custom-unplaced','Custom type')")
         previous=count
         p,oq,_=call('pages-before');q,nq,_=call('pages-after')

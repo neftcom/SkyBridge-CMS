@@ -116,6 +116,18 @@ function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $en
     }
     return $uid;
 }
+// Explicitly register an additional managed instance. General content
+// presets remain ordinary blocks. All data and the membership share one commit.
+function cms_site_builder_add_instance_inside(PDO $db,string $uid,string $title): array {
+    if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
+    $preset=cms_query($db,'SELECT preset FROM core_site_sections WHERE page_uid=?',[$uid])->fetchColumn();
+    if (!in_array($preset,cms_presentation_capability_keys('section_instances',true),true))
+        throw new DomainException(cms_t('request_rejected'));
+    $created=cms_content_preset_create($db,$uid,['complete'=>'1','preset'=>$preset,'view'=>cms_content_presets()[$preset],
+        'title'=>$title,'independent_type'=>1,'independent_catalog'=>1,'enabled'=>1]);
+    cms_site_section_register_instance_inside($db,$created['block_id']);
+    return $created;
+}
 function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool $single=false): array {
     if (!$db->inTransaction()) throw new LogicException('Section transaction required.');
     $policy=cms_function_policy($db,true);

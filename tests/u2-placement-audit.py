@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
     for name in ('schema.sql', 'access-schema.sql', 'content-schema.sql', 'content-language.sql',
                  'site-sections.sql', 'content-pages.sql', 'content-access.sql'):
-        db.executescript((root / 'system/core' / name).read_text())
+        db.executescript((root / ('tests/fixtures/site-sections-40.sql' if name == 'site-sections.sql' else 'system/core/' + name)).read_text())
     db.execute('PRAGMA user_version=40')
     a, b = '1'*32, '2'*32
     for uid, slug in ((a, 'forum'), (b, 'ordinary')):
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.commit()
     blocked = tool['read_copy'](path)
     assert blocked['status'] == 'BLOCKED' and blocked['blockers']['unresolved_block_type'] == 1
-    db.execute('PRAGMA user_version=41')
+    db.execute('PRAGMA user_version=42')
     try:
         tool['audit'](db, q)
     except ValueError:
