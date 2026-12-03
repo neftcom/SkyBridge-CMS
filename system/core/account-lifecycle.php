@@ -81,7 +81,7 @@ function cms_account_challenge_finish(PDO $db,string $purpose,$email,string $ori
 // ID, login, email, password hash, role, group or verification flag.
 require_once __DIR__.'/plain-text.php';
 function cms_account_self_row(PDO $db,int $id,bool $owner): array {
-    $row=cms_query($db,'SELECT a.id,a.login,a.email,a.password_hash,a.profile_json,a.revision
+    $row=cms_query($db,'SELECT a.id,a.login,a.email,a.password_hash,a.profile_json,a.revision,a.created_at
         FROM core_accounts a WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=?
         AND (EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id))=?',[$id,time(),$owner?1:0])->fetch();
     if (!$row) throw new DomainException(cms_t('access_denied'));
@@ -92,9 +92,38 @@ function cms_account_self_profile(array $row): array {
     if (!is_array($profile)||!is_array($profile['data']??[])) throw new RuntimeException('Invalid profile.');
     return $profile;
 }
+function cms_account_profile_fields(): array {
+    return ['display_name'=>['account_display_name',120],'first_name'=>['account_first_name',120],
+        'last_name'=>['account_last_name',120],'city'=>['account_city',160],
+        'organization'=>['account_organization',240],'website'=>['account_website',2048]];
+}
+function cms_account_timezones(): array {
+    $zones=DateTimeZone::listIdentifiers(DateTimeZone::ALL);if (!in_array('UTC',$zones,true)) $zones[]='UTC';
+    sort($zones,SORT_STRING);return $zones;
+}
+function cms_account_timezone($value): string {
+    if (!is_string($value)||!in_array($value,cms_account_timezones(),true)) throw new InvalidArgumentException('Invalid time zone.');
+    return $value;
+}
+function cms_account_password_current(array $row,$current): void {
+    $hash=$row['password_hash'];
+    if (!is_string($current)||$current===''||strlen($current)>4096||str_contains($current,"\0")||
+        !str_starts_with($hash,'sps-v2:')||!password_verify(hash('sha256',$current),substr($hash,7)))
+        throw new DomainException(cms_t('account_password_wrong'));
+}
+function cms_account_self_revision(array $row,array $post): void {
+    $revision=$post['revision']??null;
+    if ((!is_string($revision)&&!is_int($revision))||(string)$revision!==(string)$row['revision'])
+        throw new DomainException(cms_t('settings_conflict'));
+}
 function cms_account_self_model(PDO $db,int $id,bool $owner): array {
     $row=cms_account_self_row($db,$id,$owner);$profile=cms_account_self_profile($row);
+    $fields=[];foreach(cms_account_profile_fields() as $key=>$spec)
+        $fields[$key]=is_string($profile['data'][$key]??null)?$profile['data'][$key]:'';
+    try {$zone=cms_account_timezone($profile['data']['timezone']??'UTC');}catch(InvalidArgumentException $e){$zone='UTC';}
+    $created=(new DateTimeImmutable('@'.(int)$row['created_at']))->setTimezone(new DateTimeZone($zone));
     return ['login'=>$row['login'],'email'=>$row['email'],'revision'=>(int)$row['revision'],
+        'fields'=>$fields,'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
         'birthday'=>is_string($profile['birthday']??null)?$profile['birthday']:'',
         'about'=>is_string($profile['about']??null)?$profile['about']:'',
         'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??''];
@@ -108,15 +137,10 @@ function cms_account_self_language_cookie($value): void {
 function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,array $post): void {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
     $row=cms_account_self_row($db,$id,$owner);
-    $revision=$post['revision']??null;
-    if ((!is_string($revision)&&!is_int($revision))||(string)$revision!==(string)$row['revision'])
-        throw new DomainException(cms_t('settings_conflict'));
+    cms_account_self_revision($row,$post);
     if ($act==='account_password') {
-        $current=$post['current_password']??null;$password=$post['new_password']??null;
-        $hash=$row['password_hash'];
-        if (!is_string($current)||$current===''||strlen($current)>4096||str_contains($current,"\0")||
-            !str_starts_with($hash,'sps-v2:')||!password_verify(hash('sha256',$current),substr($hash,7)))
-            throw new DomainException(cms_t('account_password_wrong'));
+        $password=$post['new_password']??null;
+        cms_account_password_current($row,$post['current_password']??null);
         if (!is_string($password)||$password!==($post['confirm_password']??null))
             throw new DomainException(cms_t('setup_password_match'));
         try {$next=cms_account_password($password);}
@@ -135,13 +159,29 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         try {$birthday=cms_account_birthday($post['birthday']??null);}
         catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_birthday_invalid'));}
         $profile['birthday']=$birthday;
-        try {$profile['about']=cms_plain_text($post['about']??null,4096,true);}
-        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
+        try {
+            $profile['about']=cms_plain_text($post['about']??null,4096,true);
+            $profile['data']??=[];
+            foreach(cms_account_profile_fields() as $key=>[$label,$max]) if (array_key_exists($key,$post)) {
+                $value=cms_plain_text($post[$key],$max,true);
+                if (preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid profile field.');
+                if ($key==='website'&&$value!=='') {
+                    $url=parse_url($value);
+                    if (!filter_var($value,FILTER_VALIDATE_URL)||!is_array($url)||!in_array(strtolower($url['scheme']??''),['http','https'],true)||isset($url['user'],$url['pass'])||isset($url['user'])||isset($url['pass']))
+                        throw new InvalidArgumentException('Invalid website.');
+                }
+                $profile['data'][$key]=$value;
+            }
+        } catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
     } elseif ($act==='account_preferences') {
         $language=$post['ui_language']??null;
         if (!is_string($language)||!isset(cms_ui_languages()[$language])) throw new DomainException(cms_t('request_rejected'));
         $profile['data']??=[];
         $profile['data']['ui_language']=$language;
+        if (array_key_exists('timezone',$post)) {
+            try {$profile['data']['timezone']=cms_account_timezone($post['timezone']);}
+            catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
+        }
     } else throw new DomainException(cms_t('access_denied'));
     if (cms_query($db,'UPDATE core_accounts SET profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
         [json_encode((object)$profile,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,(int)$row['revision']])->rowCount()!==1)
@@ -149,5 +189,5 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
 }
 function cms_account_self_tab(array $query,bool $owner): string {
     $tab=$query['tab']??(isset($query['manage_type'])?'structures':(isset($query['p'])?'files':'profile'));
-    return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security']:['profile','preferences','security','structures','files'],true)?$tab:'profile';
+    return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files'],true)?$tab:'profile';
 }

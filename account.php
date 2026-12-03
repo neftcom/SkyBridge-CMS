@@ -3,6 +3,7 @@ require __DIR__.'/system/global.dat';
 require_once DR.'/system/admin-entry.php';
 require_once DR.'/system/site-templates.php';
 require_once DR.'/system/core/account-lifecycle.php';
+require_once DR.'/system/core/account-email-change.php';
 if (!cms_login_public_accounts($Config)&&$status!=='admin') {http_response_code(404);header('Cache-Control: no-store');exit;}
 header('Cache-Control: private, no-store');header('Content-Type: text/html; charset=utf-8');
 header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex, nofollow');
@@ -26,29 +27,40 @@ try {
     if (isset($_GET['download'])) cms_personal_download($_GET['download']);
     if ($method==='POST') {
         if (!sps_same_origin()) throw new DomainException(cms_t('access_denied'));
-        if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password'],true)) {
+        if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish'],true)) {
             if ($owner) sps_admin_post();else cms_user_require_post();
             require_once DR.'/system/content-backup.php';
             $lock=sps_backup_lock(false);
             try {
-                if ($act==='account_password'&&!cms_rate_reserve('account-password',(string)$actor,8,600)) {
+                if (in_array($act,['account_password','account_email_request','account_email_finish'],true)&&
+                    !cms_rate_reserve($act==='account_password'?'account-password':'account-email-change',(string)$actor,8,600)) {
                     http_response_code(429);throw new DomainException(cms_t('j0044'));
                 }
-                cms_transaction(cms_db(),static function(PDO $db) use($owner,$actor,$act,$Config) {
+                $authorize=static function() use($owner,$actor,$Config) {
                     if ($owner) {
                         if (!sps_is_admin($Config)||($_SESSION['account_id']??null)!==$actor) throw new DomainException(cms_t('access_denied'));
                     } else cms_user_require_post();
-                    cms_account_self_write_inside($db,$actor,$owner,$act,$_POST);
+                };
+                if ($act==='account_email_request') {
+                    $authorize();
+                    cms_account_email_change_request(cms_db(),$actor,$owner,$_POST,cms_current_origin(),time());
+                } elseif ($act==='account_email_finish') {
+                    cms_account_email_change_finish(cms_db(),$actor,$owner,$_POST,cms_current_origin(),time(),null,$authorize);
+                } else cms_transaction(cms_db(),static function(PDO $db) use($authorize,$owner,$actor,$act) {
+                    $authorize();cms_account_self_write_inside($db,$actor,$owner,$act,$_POST);
                 });
             } finally {fclose($lock);}
-            if ($act==='account_password') {
+            if ($act==='account_email_request') {
+                header('Location: '.cms_local_path('/account.php?tab=security&email_sent=1'),true,303);exit;
+            }
+            if (in_array($act,['account_password','account_email_finish'],true)) {
                 if ($owner) {
                     $_SESSION=[];session_destroy();
                     setcookie(cms_security_admin_cookie(HTTPS),'',['expires'=>1,'path'=>'/','domain'=>'','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
                 }
                 setcookie('__Host-cms_user','',['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
                 $return=$owner?cms_login_owner_return($Config):'/account.php';
-                header('Location: '.$return.($return==='/account.php'?'?password_changed=1':''),true,303);exit;
+                header('Location: '.$return.($return==='/account.php'?($act==='account_email_finish'?'?email_changed=1':'?password_changed=1'):''),true,303);exit;
             }
             if ($act==='account_preferences') {
                 cms_account_self_language_cookie($_POST['ui_language']);
@@ -109,13 +121,15 @@ try {
 } catch(Throwable $e) {
     if (isset($_GET['download'])) {http_response_code(404);exit;}
     $error=true;$notice=$e instanceof DomainException?$e->getMessage():cms_t('j0397');
-    $tab=match($act) {'account_profile'=>'profile','account_preferences'=>'preferences','account_password'=>'security',default=>$tab};
+    $tab=match($act) {'account_profile'=>'profile','account_preferences'=>'preferences','account_password','account_email_request','account_email_finish'=>'security',default=>$tab};
     if (http_response_code()<400) http_response_code($e instanceof DomainException?403:503);
 }
 $csrf=$owner?(string)$_SESSION['csrf']:($User->authorized?cms_user_csrf():bin2hex(random_bytes(32)));
 if ($actor===0) setcookie('__Host-cms_login',$csrf,['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 if ($notice===''&&$actor>0&&($_GET['saved']??null)==='1') $notice=cms_t('saved');
 if ($notice===''&&$actor===0&&($_GET['password_changed']??null)==='1') $notice=cms_t('account_password_changed');
+if ($notice===''&&$actor===0&&($_GET['email_changed']??null)==='1') $notice=cms_t('account_email_changed');
+if ($notice===''&&$actor>0&&($_GET['email_sent']??null)==='1') $notice=cms_t('account_email_code_sent');
 $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(string)$User->login:''),
     'authorized'=>$actor>0,'owner'=>$owner,'tab'=>$tab,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
