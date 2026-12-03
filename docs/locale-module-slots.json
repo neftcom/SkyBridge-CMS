@@ -556,7 +556,7 @@
       "select_page",
       "modified_mode",
       "pagination",
-      "images",
+      "reserved_0055",
       "archives",
       "av",
       "other_files",
@@ -733,7 +733,7 @@
       "backup_catalog_categories",
       "backup_page_groups",
       "backup_content_translations",
-      "backup_placements",
+      "reserved_0232",
       "backup_page_files",
       "backup_page_history",
       "backup_module_system",
@@ -788,7 +788,9 @@
       "technical.storage": -426,
       "technical.upload": -427,
       "technical.text-files": -428,
-      "technical.backups": -429
+      "technical.backups": -429,
+      "images": -1175,
+      "backup_placements": -1159
     }
   },
   "system/core/mod.sitemap": {

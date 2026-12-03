@@ -52,7 +52,7 @@ Ordner: %d · Dateien: %d · Gesamtgröße: %s. Seite %d von %d.
 Alle auf dieser Seite auswählen
 Geändert / Rechte
 Listenseiten
-Bilder
+
 Archive
 Audio und Video
 Sonstige Dateien
@@ -229,7 +229,7 @@ Builder-Strukturen
 Kataloge und Kategorien aller Typen
 Seiten und ihre Datengruppen
 Inhalt und Übersetzungen
-Platzierungen
+
 Seitendateien
 Seitenverlauf
 Modulsystem

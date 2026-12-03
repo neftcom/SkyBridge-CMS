@@ -52,7 +52,7 @@ Cartelle: %d · File: %d · Dimensione totale: %s. Pagina %d di %d.
 Seleziona tutto nella pagina
 Modificato / permessi
 Pagine dell’elenco
-Immagini
+
 Archivi
 Audio e video
 Altri file
@@ -229,7 +229,7 @@ Strutture del costruttore
 Cataloghi e categorie di tutti i tipi
 Pagine e relativi gruppi di dati
 Contenuto e traduzioni
-Posizionamenti
+
 File della pagina
 Cronologia pagina
 Sistema moduli

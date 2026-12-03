@@ -52,7 +52,7 @@ Dossiers : %d · Fichiers : %d · Taille totale : %s. Page %d sur %d.
 Tout sélectionner sur cette page
 Modifié / droits
 Pages de la liste
-Images
+
 Archives
 Audio et vidéo
 Autres fichiers
@@ -229,7 +229,7 @@ Structures du constructeur
 Catalogues et catégories de tous types
 Pages et leurs groupes de données
 Contenu et traductions
-Emplacements
+
 Fichiers de page
 Historique de la page
 Système de modules
