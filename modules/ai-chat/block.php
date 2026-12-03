@@ -31,7 +31,7 @@ return [
     },
     'action'=>'cms_chat_action',
     'model'=>static function(array $block,object $page): array {
-        $c=$block['config'];$id=(int)$block['id'];$form=cms_block_form($block);
+        $c=$block['config'];$id=(int)$block['id'];$form=cms_block_form($block,cms_content_access_actor($GLOBALS['User']??null));
         if (!($GLOBALS['User']->authorized??false)) return cms_chat_guest_model($block,$page);
         $history=['items'=>[],'pages'=>1,'number'=>1];$inbox=[];$selected=null;$people=[];$ready=false;$send=false;
         $mode=$c['mode']??'all';$path=sps_site_page_path($page->id);

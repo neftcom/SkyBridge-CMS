@@ -30,9 +30,8 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     $path=sps_site_page_path($slug,$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
     return ['block'=>$row,'provider'=>$provider,'path'=>$path];
 }
-function cms_block_form(array $block,string $permission='comment',?string $entryId=null): array {
-    $user=$GLOBALS['User']??null;
-    $ok=defined('HTTPS')&&HTTPS&&($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_content_access_block(cms_db(),$user->id,$block,$permission,$entryId);
+function cms_block_form(array $block,?int $actor,string $permission='comment',?string $entryId=null): array {
+    $ok=defined('HTTPS')&&HTTPS&&$actor!==null&&cms_db_exists()&&cms_content_access_block(cms_db(),$actor,$block,$permission,$entryId);
     if ($ok) header('Cache-Control: private, no-store');
     return ['allowed'=>$ok,'id'=>(int)$block['id'],'revision'=>(int)$block['revision'],
         'csrf'=>$ok?cms_user_csrf():'','lang'=>cms_locale()];

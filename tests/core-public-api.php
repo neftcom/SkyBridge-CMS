@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -17,6 +17,12 @@ foreach(['structures.catalog','content.management'] as $name) {
 }
 api_reject(fn()=>cms_core_api_call('content.management',['manage_block'=>'1']));
 api_reject(fn()=>cms_core_api_call('structures.catalog',['actor'=>1]));
+$render=['block_id'=>1,'revision'=>2];
+api_check(cms_core_api_input('content.placement.render',$render)===$render&&$catalog['content.placement.render']['transport']==='page_render','typed internal render operation');
+api_reject(fn()=>cms_core_api_requirements(['content'],['content.placement.render'=>1]));
+foreach([$render+['actor'=>1],$render+['config'=>[]],array_replace($render,['revision'=>0])] as $bad) api_reject(fn()=>cms_core_api_input('content.placement.render',$bad));
+try {cms_core_api_call('content.placement.render',$render);throw new LogicException('Browser model exposed outside page context.');}
+catch(DomainException $e) {api_check(true,'render-only operation denies ordinary API context');}
 $rules=['comments'=>1,'moderated'=>0,'allow_create'=>1,'submit_moderated'=>0];
 $write=['type_key'=>'test','revision'=>1,'rules'=>$rules];
 api_check(cms_core_api_input('types.rules.write',$write)===$write,'typed rule replacement');

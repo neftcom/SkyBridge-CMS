@@ -315,7 +315,7 @@ function cms_block_models(object $page): array {
     if ($groups) {
         require_once __DIR__.'/api.php';
         $db=cms_db_exists()?cms_db():null;
-        $context=$db!==null?CmsCoreApiContext::session($db):CmsCoreApiContext::anonymous();
+        $context=$db!==null?CmsCoreApiContext::pageRender($db,$page):CmsCoreApiContext::anonymous();
         try {
             $plan=cms_core_api_read_plan(array_map(static fn(array $requests): array=>array_column($requests,'input'),$groups),$context);
             foreach($groups as $operation=>$requests) foreach($requests as $i=>$request) {

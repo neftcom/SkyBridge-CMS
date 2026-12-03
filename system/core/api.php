@@ -6,9 +6,13 @@ require_once dirname(__DIR__).'/public-search.php';
 // A server adapter chooses anonymous or current browser session. Neither the
 // operation arguments nor a model can construct a principal by account ID.
 final class CmsCoreApiContext {
-    private function __construct(private ?PDO $db,private ?string $siteOrigin) {}
+    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null) {}
     public static function anonymous(?string $origin=null): self {return new self(null,$origin);}
     public static function session(PDO $db,?string $origin=null): self {return new self($db,$origin);}
+    // Only the server page renderer constructs this context. It is not a
+    // module or external API grant: browser models can contain CSRF tokens.
+    public static function pageRender(PDO $db,object $page): self {return new self($db,null,$page);}
+    public function renderPage(): ?object {return $this->page;}
     public function database(): ?PDO {return $this->db;}
     public function origin(): string {
         require_once dirname(__DIR__).'/site-origin.php';
@@ -24,7 +28,7 @@ function cms_core_api_type(mixed $value,string|array $type): bool {
         return true;
     }
     return match($type) {'string'=>is_string($value),'integer'=>is_int($value),'array'=>is_array($value),
-        'positive'=>is_int($value)&&$value>0,'flag'=>$value===0||$value===1,default=>false};
+        'positive'=>is_int($value)&&$value>0,'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),default=>false};
 }
 function cms_core_api_input(string $operation,array $input): array {
     $contract=cms_core_api_definitions()[$operation]??null;
@@ -79,6 +83,7 @@ function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null):
             $def=$defs[$operation];$public=$def['access']==='public';
             try {
                 if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
+                if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
                 $results[$operation]=cms_core_api_dispatch($def,$inputs,$context,$public?null:$db,$public?null:$actor);
             } catch(Throwable $e) {$failed[$operation]=$e;}
         }
@@ -156,4 +161,11 @@ function cms_core_api_type_rules_write(array $input,CmsCoreApiContext $context,?
 function cms_core_api_placement_submission_write(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-management.php';
     return cms_content_manage_placement_inside($db,$actor,$input['block_id'],$input['revision'],$input['accept_entries']);
+}
+function cms_core_api_content_placement_render_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/content-block.php';
+    require_once __DIR__.'/blocks.php';
+    $page=$context->renderPage();
+    if ($page===null||$db===null||$db!==cms_db()||!$db->inTransaction()) throw new DomainException('Invalid placement render context.');
+    return cms_content_block_models($db,$page,$inputs,$actor);
 }

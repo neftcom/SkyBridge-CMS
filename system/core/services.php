@@ -47,7 +47,11 @@ function cms_core_api_definitions(): array {
         'placements.submission.write'=>['service'=>'site_builder','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
             'description'=>'Change whether a delegated placement accepts submissions at the expected block revision.',
             'required'=>['block_id','revision','accept_entries'],'fields'=>['block_id'=>'positive','revision'=>'positive','accept_entries'=>'flag'],
-            'result'=>['block_id'=>'positive','revision'=>'positive','accept_entries'=>'flag'],'handler'=>'cms_core_api_placement_submission_write']
+            'result'=>['block_id'=>'positive','revision'=>'positive','accept_entries'=>'flag'],'handler'=>'cms_core_api_placement_submission_write'],
+        'content.placement.render'=>['service'=>'content','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
+            'description'=>'Internal browser projection of a live material placement, including form and editor state.',
+            'required'=>['block_id','revision'],'fields'=>['block_id'=>'positive','revision'=>'positive'],
+            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_content_placement_render_batch']
     ];
 }
 function cms_core_api_catalog(): array {
@@ -75,7 +79,7 @@ function cms_core_api_requirements(array $uses,$requirements): array {
     $catalog=cms_core_api_catalog();
     foreach($requirements as $name=>$version) {
         $operation=$catalog[$name]??null;
-        if (!$operation||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
+        if (!$operation||($operation['transport']??null)==='page_render'||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
             throw new InvalidArgumentException('Incompatible core API operation or undeclared service.');
     }
     return $requirements;

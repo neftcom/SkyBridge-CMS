@@ -37,7 +37,7 @@ try {
     if (!is_string($action)) throw new InvalidArgumentException('Invalid block action.');
     $response=($ctx['provider']['action'])($ctx['block'],$User,$action,$_POST);
     if (($response['view']??null)==='chat-search'&&$ctx['block']['module_id']==='ai-chat'&&$action==='chat_search') {
-        $form=cms_block_form($ctx['block']);
+        $form=cms_block_form($ctx['block'],cms_content_access_actor($User));
         if (!$form['allowed']) throw new DomainException('Conversation unavailable.');
         header('Content-Type: text/html; charset=UTF-8');
         header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');
