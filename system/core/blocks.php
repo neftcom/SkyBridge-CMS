@@ -242,7 +242,7 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     $params=cms_block_query($_GET);
     $key='bp_'.$id;
     if ($number>1) $params[$key]=$number;else unset($params[$key]);
-    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)) {
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv|own)_[1-9]\d*$/D',$key,$m)) {
         if (in_array($m[1],['bp','ft'],true)&&is_int($v)) $v=(string)$v;
         if (cms_block_query_value($m[1],$v)) $params[$key]=$v;else unset($params[$key]);
     }
@@ -254,6 +254,12 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
 // request belongs to a single enabled forum placement of the current page.
 // Other kinds of placements retain their independently configured behavior.
 function cms_block_context_rows(array $rows,array $query): array {
+    $own=[];
+    foreach($rows as $row) if ($row['module_id']==='@content'&&array_key_exists('own_'.(int)$row['id'],$query)) $own[]=(int)$row['id'];
+    if ($own) {
+        $focus=count($own)===1?$own[0]:null;
+        return array_values(array_filter($rows,static fn(array $row): bool=>$row['module_id']!=='@content'||(int)$row['id']===$focus));
+    }
     $forum=static fn(array $row): bool=>$row['module_id']==='@content'&&($row['config']['view']??'')==='forum';
     $topics=[];$branches=[];
     foreach($rows as $row) {

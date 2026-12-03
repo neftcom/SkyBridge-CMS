@@ -137,6 +137,7 @@ function cms_block_query_value(string $kind,$value): bool {
     if (!is_string($value)||$value==='') return false;
     return (bool)match($kind) {
         'bp','ft'=>preg_match('/^[1-9]\d*$/D',$value),
+        'own'=>$value==='1',
         'pi'=>preg_match('/^c-[a-f0-9]{32}$/D',$value),
         'ch'=>preg_match('/^[a-f0-9]{32}$/D',$value),
         'mc'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$value),
@@ -147,7 +148,7 @@ function cms_block_query_value(string $kind,$value): bool {
 }
 function cms_block_query(array $query): array {
     $out=[];
-    foreach($query as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)&&cms_block_query_value($m[1],$v)) $out[$key]=$v;
+    foreach($query as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv|own)_[1-9]\d*$/D',$key,$m)&&cms_block_query_value($m[1],$v)) $out[$key]=$v;
     return $out;
 }
 // Visitor input is validated, not silently discarded and widened.

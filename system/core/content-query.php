@@ -35,6 +35,10 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
         $where[]=$read;$args=[...$args,...$readArgs];
     }
+    if (!empty($selection['author_only'])) {
+        if (!$public||$actor===null||$actor<1) return ['0',[]];
+        $where[]='e.author_id=?';$args[]=$actor;
+    }
     if ($s['type']!=='') {$where[]='e.type_key=?';$args[]=$s['type'];}
     if ($s['set']!=='') {
         $where[]=cms_content_group_predicate($public);

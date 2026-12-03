@@ -75,3 +75,16 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array
     ],$actor);
     return ['id'=>$id,'state'=>$state];
 }
+
+// A personal blog or gallery is a projection of the author's materials in
+// one existing managed structure. It is not a new type, grant or storage.
+function cms_content_personal_kind(PDO $db,array $block,?int $actor): ?string {
+    if ($actor===null||$actor<1||($block['module_id']??null)!=='@content') return null;
+    $c=$block['config'];
+    $row=cms_query($db,"SELECT preset,type_key,set_key FROM core_site_sections
+        WHERE block_id=? AND page_uid=? AND preset IN ('blog','gallery')",
+        [(int)$block['id'],$block['page_uid']])->fetch();
+    if (!$row||$row['type_key']!==($c['type']??null)||$row['set_key']!==($c['set']??null)||
+        !cms_content_access_allowed($db,$actor,$row['type_key'],'view')) return null;
+    return $row['preset'];
+}
