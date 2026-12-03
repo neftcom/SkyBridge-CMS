@@ -63,6 +63,57 @@ foreach (['forum','blog','gallery'] as $preset) {
 // Exercise the real aggregate source resolver, live ACL and rendering.
 require_once $source.'/system/core/selection-block.php';
 $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'primary_origin'=>'https://example.test','locale'=>null];
+// Exercise the real two-forum fixture through the public placement models.
+require_once $source.'/system/core/blocks.php';
+$forumPage=(object)['id'=>'forum','uid'=>$sections['forum']['page_uid']];
+$forumTheme=$source.'/templates/base-minimal';
+$forumRender=static function(array $models) use($forumTheme): string {
+    ob_start();try {foreach($models as $model) cms_theme_render_block($forumTheme,$model);return ob_get_contents();}
+    finally {ob_end_clean();}
+};
+$_GET=[];
+$forumIndex=array_column(cms_block_models($forumPage),null,'id');
+demo_check(count($forumIndex)===2,'both independent forums at the section index');
+foreach($forumIndex as $forumId=>$indexModel) {
+    $data=$indexModel['data'];$children=array_values(array_filter($data['subforums'],static fn($node)=>!$node['parent']));
+    demo_check(count($children)===3&&$data['items']===[]&&$data['pages']===1&&$data['page_links']===[],'complete unpaginated directory; no descendant topics');
+    demo_check(!str_contains($forumRender([$indexModel]),'class="base-pager"'),'no topic pager on directory-only level');
+    foreach($children as $child) {
+        parse_str(parse_url($child['href'],PHP_URL_QUERY)??'',$_GET);
+        $boardQuery=$_GET;$boardKey=$boardQuery['mc_'.$forumId];
+        $models=array_column(cms_block_models($forumPage),null,'id');
+        demo_check(array_keys($models)===[$forumId],'only selected forum in subforum view');
+        $board=$models[$forumId]['data'];
+        demo_check($board['title']===$child['title']&&count($board['items'])===1&&$board['pages']===2&&count($board['page_links'])===2,'selected board has two topic pages');
+        demo_check(count(array_filter($board['subforums'],static fn($node)=>!$node['parent']))===0,'leaf board shows topics not sibling boards');
+        $first=$board['items'][0]['id'];$secondUrl=$board['page_links'][2];
+        parse_str(parse_url($secondUrl,PHP_URL_QUERY)??'',$_GET);
+        demo_check($_GET['mc_'.$forumId]===$boardKey,'topic pagination retains subforum');
+        $second=array_column(cms_block_models($forumPage),null,'id')[$forumId]['data'];
+        demo_check(count($second['items'])===1&&$second['items'][0]['id']!==$first&&$second['number']===2,'next page is a different topic of same board');
+        $_GET=$boardQuery;
+        parse_str(parse_url($board['items'][0]['href'],PHP_URL_QUERY)??'',$_GET);
+        $threadModels=array_column(cms_block_models($forumPage),null,'id');
+        $thread=$threadModels[$forumId]['data'];
+        demo_check(array_keys($threadModels)===[$forumId]&&$thread['detail']&&$thread['items'][0]['id']===$first&&$thread['pages']===1,'topic detail does not render another forum or topic pager');
+        demo_check(str_contains($forumRender($threadModels),'data-content-view="forum-topic"'),'actual topic template rendered');
+        parse_str(parse_url($thread['back'],PHP_URL_QUERY)??'',$_GET);
+        demo_check($_GET['mc_'.$forumId]===$boardKey&&!isset($_GET['pi_'.$forumId]),'topic back restores board');
+        $_GET=['pi_'.$forumId=>$first];
+        $direct=array_column(cms_block_models($forumPage),null,'id')[$forumId]['data'];
+        parse_str(parse_url($direct['back'],PHP_URL_QUERY)??'',$back);
+        demo_check(($back['mc_'.$forumId]??null)===$boardKey,'direct topic link restores actual board');
+        if ($thread['comment_pager']['pages']>1) {
+            parse_str(parse_url($thread['comment_pager']['page_links'][2],PHP_URL_QUERY)??'',$_GET);
+            $replyModels=array_column(cms_block_models($forumPage),null,'id');$reply=$replyModels[$forumId]['data'];
+            demo_check(array_keys($replyModels)===[$forumId]&&$reply['items'][0]['id']===$first&&$reply['comment_pager']['number']===2,'reply pagination retains topic and forum');
+        }
+        $_GET=$boardQuery;$rootLink=$board['subforums'][0]['href'];
+        parse_str(parse_url($rootLink,PHP_URL_QUERY)??'',$_GET);
+        demo_check(count(cms_block_models($forumPage))===2,'parent link restores complete forum directory');
+    }
+}
+$_GET=[];
 $home=cms_page_seed()['uid'];
 $widgets=cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@selection' AND enabled=1 ORDER BY position,id",[$home])->fetchAll();
 demo_check(count($widgets)===2,'two independent read-only home widgets');

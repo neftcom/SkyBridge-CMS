@@ -47,9 +47,13 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
     if (isset($selection['forum_node'])) {
         $node=cms_content_key($selection['forum_node']);
         $where[]='EXISTS(SELECT 1 FROM core_content_members m WHERE m.entry_id=e.entry_id AND m.set_key=?)';$args[]=$node;
-        // A grouped topic can also belong to its parent catalog for access and publication.
-        $where[]="NOT EXISTS(SELECT 1 FROM core_content_members m JOIN core_content_sets g USING(set_key)
-            WHERE m.entry_id=e.entry_id AND g.parent_key=? AND g.kind='category')";$args[]=$node;
+        // A topic assigned to a descendant is not a direct topic of this node,
+        // even when it also carries a parent catalog membership. This applies
+        // to nested catalogs as well as companion topic-group memberships.
+        $where[]="NOT EXISTS(WITH RECURSIVE descendants(set_key) AS (
+            SELECT set_key FROM core_content_sets WHERE parent_key=?
+            UNION SELECT g.set_key FROM core_content_sets g JOIN descendants d ON d.set_key=g.parent_key
+            ) SELECT 1 FROM core_content_members m JOIN descendants d USING(set_key) WHERE m.entry_id=e.entry_id)";$args[]=$node;
     }
     if (isset($s['entry'])) {$where[]='e.entry_id=?';$args[]=$s['entry'];}
     if ($id!==null) {$where[]='e.entry_id=?';$args[]=cms_content_id($id);}

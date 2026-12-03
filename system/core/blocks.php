@@ -250,13 +250,32 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     if (isset($_GET['lang'])&&is_string($_GET['lang'])&&isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
     return $pagePath.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
 }
+// Forum instances are siblings only on the section index. A branch or topic
+// request belongs to a single enabled forum placement of the current page.
+// Other kinds of placements retain their independently configured behavior.
+function cms_block_context_rows(array $rows,array $query): array {
+    $forum=static fn(array $row): bool=>$row['module_id']==='@content'&&($row['config']['view']??'')==='forum';
+    $topics=[];$branches=[];
+    foreach($rows as $row) {
+        if (!$forum($row)||(int)$row['enabled']!==1) continue;
+        $id=(int)$row['id'];
+        if (array_key_exists('pi_'.$id,$query)) $topics[$id]=true;
+        if (array_key_exists('mc_'.$id,$query)&&$query['mc_'.$id]!=='') $branches[$id]=true;
+    }
+    // A topic link has precedence over stale branch state. Ambiguous
+    // selections cannot expand the view to the unrelated forum indexes.
+    $selected=$topics?:$branches;
+    if (!$selected) return $rows;
+    $focus=count($selected)===1?array_key_first($selected):null;
+    return array_values(array_filter($rows,static fn(array $row): bool=>!$forum($row)||(int)$row['id']===$focus));
+}
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];
-    foreach (cms_block_rows($page->uid,true) as $block) {
+    foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
         try {

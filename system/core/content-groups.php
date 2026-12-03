@@ -51,6 +51,20 @@ function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array
     }
     return $groups;
 }
+// Resolve the deepest visible membership inside the requested forum branch.
+// Used after the topic has passed the normal read predicate, including direct
+// search/aggregate links and last-activity links to topics in deeper branches.
+function cms_forum_topic_group(PDO $db,string $topic,array $groups,string $branch): string {
+    $best=$branch;$depth=-1;
+    foreach(cms_content_members($db,$topic) as $key) {
+        $cursor=$key;$steps=0;$seen=[];
+        while($cursor!==$branch&&isset($groups[$cursor])&&!isset($seen[$cursor])) {
+            $seen[$cursor]=true;$cursor=$groups[$cursor]['parent'];++$steps;
+        }
+        if ($cursor===$branch&&$steps>$depth) {$best=$key;$depth=$steps;}
+    }
+    return $best;
+}
 // Summarize visible topics and visible reply chains for all immediate children in one query.
 function cms_forum_order_config(array $config): array {
     $order=$config['forum_order']??'title';$raw=$config['forum_positions']??'';
