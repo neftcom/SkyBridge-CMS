@@ -77,15 +77,14 @@ function cms_nav_projection(object $page,object $config,string $group='gorizont'
     require_once __DIR__.'/api.php';
     return cms_core_api_call('navigation.group.render',['group'=>$group],CmsCoreApiContext::pageRender(cms_page_db(),$page,$config));
 }
-function cms_nav_model(object $page,object $config,string $group,?string $root=null): array {
-    if ($root!==null&&$root!==sps_site_template_root($config->template??'')) throw new InvalidArgumentException('Mismatched navigation theme.');
+function cms_nav_model(object $page,object $config,string $group): array {
     return cms_nav_projection($page,$config,$group)['model'];
 }
 
 // Only a registered theme and its declared navigation file can supply executable markup.
 function cms_nav_block(object $page,object $config,string $group='gorizont',?string $form=null,?string &$currentLabel=null,?array $model=null): string {
     $root=sps_site_template_root($config->template??'');
-    $model??=cms_nav_model($page,$config,$group,$root);
+    $model??=cms_nav_model($page,$config,$group);
     $currentLabel=$model['items'][$model['current']]['label']??$currentLabel;
     return cms_nav_render_model($root,$model,$form==='breadcrumbs'?'breadcrumbs':'navigation',$form==='breadcrumbs'?null:$form);
 }

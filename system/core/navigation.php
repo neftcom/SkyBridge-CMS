@@ -257,6 +257,7 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
     return $db&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
 }
 function cms_nav_public_menus(?PDO $db,object $page,object $config,array $groups,?int $actor): array {
+    if ($db!==null&&($db!==cms_db()||!$db->inTransaction())) throw new LogicException('Navigation snapshot required.');
     require_once __DIR__.'/site-section-routes.php';
     require_once __DIR__.'/content-pages.php';
     $user=(object)['authorized'=>$actor!==null,'id'=>$actor];

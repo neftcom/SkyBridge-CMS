@@ -329,16 +329,16 @@ function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor)
     });
 }
 function cms_block_models(object $page,?array &$navigation=null,?object $config=null): array {
+    if ($config!==null) {
+        require_once __DIR__.'/navigation-view.php';
+        $navigation=cms_nav_empty_projection();
+    }
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];$prepared=[];$groups=[];$failed=[];$data=[];
-    if ($config!==null) {
-        require_once __DIR__.'/navigation-view.php';
-        $navigation=cms_nav_empty_projection();
-        $groups['navigation.group.render'][]=['id'=>0,'key'=>'shell','input'=>['group'=>'gorizont']];
-    }
+    if ($config!==null) $groups['navigation.group.render'][]=['id'=>0,'key'=>'shell','input'=>['group'=>'gorizont']];
     foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
@@ -365,7 +365,10 @@ function cms_block_models(object $page,?array &$navigation=null,?object $config=
             foreach($groups as $requests) foreach($requests as $request) $failed[$request['id']]=$e;
         }
     }
-    if ($config!==null&&isset($data[0]['shell'])) $navigation=$data[0]['shell'];
+    if ($config!==null) {
+        if (isset($data[0]['shell'])) $navigation=$data[0]['shell'];
+        elseif (isset($failed[0])) error_log('CMS: navigation shell unavailable: '.get_class($failed[0]));
+    }
     foreach($prepared as $id=>[$block,$provider]) {
         try {
             if (isset($failed[$id])) throw $failed[$id];
