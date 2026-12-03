@@ -71,9 +71,17 @@ $forumRender=static function(array $models) use($forumTheme): string {
     ob_start();try {foreach($models as $model) cms_theme_render_block($forumTheme,$model);return ob_get_contents();}
     finally {ob_end_clean();}
 };
+// A topic may carry a companion parent membership. It must still be
+// counted only in the subforum, not appear again on the root directory.
+$rootPlacement=cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@content' ORDER BY position,id LIMIT 1",[$forumPage->uid])->fetch();
+$rootSet=json_decode($rootPlacement['config_json'],true,32,JSON_THROW_ON_ERROR)['set'];
+$nestedTopic=cms_query($db,"SELECT m.entry_id FROM core_content_members m JOIN core_content_sets g USING(set_key) WHERE g.parent_key=? ORDER BY m.entry_id LIMIT 1",[$rootSet])->fetchColumn();
+demo_check(is_string($nestedTopic),'fixture has a nested topic');
+cms_query($db,'INSERT OR IGNORE INTO core_content_members(set_key,entry_id) VALUES(?,?)',[$rootSet,$nestedTopic]);
 $_GET=[];
 $forumIndex=array_column(cms_block_models($forumPage),null,'id');
 demo_check(count($forumIndex)===2,'both independent forums at the section index');
+$replyPagingChecks=0;
 foreach($forumIndex as $forumId=>$indexModel) {
     $data=$indexModel['data'];$children=array_values(array_filter($data['subforums'],static fn($node)=>!$node['parent']));
     demo_check(count($children)===3&&$data['items']===[]&&$data['pages']===1&&$data['page_links']===[],'complete unpaginated directory; no descendant topics');
@@ -104,6 +112,7 @@ foreach($forumIndex as $forumId=>$indexModel) {
         parse_str(parse_url($direct['back'],PHP_URL_QUERY)??'',$back);
         demo_check(($back['mc_'.$forumId]??null)===$boardKey,'direct topic link restores actual board');
         if ($thread['comment_pager']['pages']>1) {
+            ++$replyPagingChecks;
             parse_str(parse_url($thread['comment_pager']['page_links'][2],PHP_URL_QUERY)??'',$_GET);
             $replyModels=array_column(cms_block_models($forumPage),null,'id');$reply=$replyModels[$forumId]['data'];
             demo_check(array_keys($replyModels)===[$forumId]&&$reply['items'][0]['id']===$first&&$reply['comment_pager']['number']===2,'reply pagination retains topic and forum');
@@ -113,6 +122,17 @@ foreach($forumIndex as $forumId=>$indexModel) {
         demo_check(count(cms_block_models($forumPage))===2,'parent link restores complete forum directory');
     }
 }
+demo_check($replyPagingChecks>0,'reply pagination was exercised');
+$forumIds=array_keys($forumIndex);
+$_GET=['bp_'.$forumIds[0]=>'999'];
+$rootModels=cms_block_models($forumPage);
+demo_check(count($rootModels)===2&&$rootModels[0]['data']['number']===1&&$rootModels[0]['data']['pages']===1,'forged root page number cannot paginate subforums');
+$foreignChild=array_values(array_filter($forumIndex[$forumIds[1]]['data']['subforums'],static fn($node)=>!$node['parent']))[0];
+parse_str(parse_url($foreignChild['href'],PHP_URL_QUERY)??'',$foreignQuery);
+$_GET=['mc_'.$forumIds[0]=>$foreignQuery['mc_'.$forumIds[1]]];
+$foreignModels=array_column(cms_block_models($forumPage),null,'id');
+demo_check(array_keys($foreignModels)===[$forumIds[0]]&&$foreignModels[$forumIds[0]]['data']['items']===[],'foreign subforum cannot leak topics or render sibling forum');
+cms_query($db,'DELETE FROM core_content_members WHERE set_key=? AND entry_id=?',[$rootSet,$nestedTopic]);
 $_GET=[];
 $home=cms_page_seed()['uid'];
 $widgets=cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@selection' AND enabled=1 ORDER BY position,id",[$home])->fetchAll();
