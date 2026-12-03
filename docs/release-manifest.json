@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "badc82e535c3c1edb6e55f01d6afe38654a11b0a",
+  "base_code_commit": "d7af60767d571817f1102430d1d63b787afcae13",
   "files": [
     {
       "path": ".gitignore",
@@ -921,8 +921,8 @@
     },
     {
       "path": "system/admin-entry.php",
-      "bytes": 4084,
-      "git_blob_sha1": "b77c661d9b3e9c9879ed7b6aed22af814002b877"
+      "bytes": 4281,
+      "git_blob_sha1": "99c33b34a4b4fbeb812544cc064996c4fcf109ae"
     },
     {
       "path": "system/admin-factor.php",
@@ -1216,8 +1216,8 @@
     },
     {
       "path": "system/core/account-lifecycle.php",
-      "bytes": 10221,
-      "git_blob_sha1": "073333061a74ba1f862491ed9790e73f3c5a59ed"
+      "bytes": 10307,
+      "git_blob_sha1": "089985a86a9382ecf318a87773f63eccf1c573d3"
     },
     {
       "path": "system/core/accounts.php",
@@ -3601,8 +3601,8 @@
     },
     {
       "path": "tests/base-minimal.php",
-      "bytes": 5356,
-      "git_blob_sha1": "c494de12f4ad438e45abb82abdbb098d1f25ad3c"
+      "bytes": 5822,
+      "git_blob_sha1": "31a6776fad7b070c7ef2ed229dfaea9727bbb6ba"
     },
     {
       "path": "tests/block-variants.py",
@@ -4706,8 +4706,8 @@
     },
     {
       "path": "vid/upload.php",
-      "bytes": 2181,
-      "git_blob_sha1": "ac0910821a606a3c4b2540e4299862587b40d796"
+      "bytes": 2191,
+      "git_blob_sha1": "f294556b9b88b1603b68ed2a7a3ef700f260c4f5"
     }
   ]
 }
