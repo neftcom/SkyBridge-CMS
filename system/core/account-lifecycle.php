@@ -246,6 +246,7 @@ function cms_account_creation_links(PDO $db,object $user,object $config): array 
         $id=(int)$row['id'];$personal=in_array($row['preset'],['blog','gallery'],true);
         $title=($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
         if ($personal) {
+            if (cms_content_personal_kind($db,['id'=>$id,'module_id'=>'@content','page_uid'=>$row['page_uid'],'config'=>$c],$user->id)===null) continue;
             $ownUrl=$row['route_path'].'?own_'.$id.'=1';
             $mine=cms_content_page($db,$c+['author_only'=>true],1,1,true,null,null,$user->id);
             if ($mine['total']>0) $out[]=['kind'=>$row['preset'],'label'=>$row['preset']==='blog'?'account_my_blog':'account_my_gallery',

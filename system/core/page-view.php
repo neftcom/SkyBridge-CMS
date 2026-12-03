@@ -50,7 +50,10 @@ $params=[];
 if ($active && $active['id']!==$tabs[0]['id']) {$params['tab']=$active['id'];$title=$active['title'].' · '.$title;}
 if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
 if ($params) $url.='?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
-$private=$scopedPrivate||($page->show ?? '0')!=='1';
+$personalRequest=false;
+foreach($_GET as $key=>$value) if (is_string($key)&&preg_match('/^own_[1-9]\\d*$/D',$key)) {$personalRequest=true;break;}
+if ($personalRequest) header('Cache-Control: private, no-store');
+$private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
 
     $translation=!$page->clear && !$tabs?cms_translation($page->uid,cms_content_locale()):null;
     $description=base_minimal_plain($page->description);

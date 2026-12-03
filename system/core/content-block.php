@@ -152,13 +152,13 @@ function cms_content_block_contract(): array {
             $id=(int)$block['id'];$db=cms_db();$c=$block['config'];
             return cms_transaction($db,static function(PDO $db) use($block,$page,$id,$c): ?array {
                 $actor=cms_content_access_actor($GLOBALS['User']??null);
-                if (($c['view']??'')==='form') return cms_content_form_model($db,$block,$actor,cms_content_locale());
-                if (($c['view']??'')==='component') return cms_component_model($db,$c,cms_content_locale(),$actor);
-                if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
                 $personal=null;
                 if (array_key_exists('own_'.$id,$_GET)) {
                     if ($_GET['own_'.$id]!=='1'||!($personal=cms_content_personal_kind($db,$block,$actor))) return null;
                 }
+                if (($c['view']??'')==='form') return cms_content_form_model($db,$block,$actor,cms_content_locale());
+                if (($c['view']??'')==='component') return cms_component_model($db,$c,cms_content_locale(),$actor);
+                if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
                 // One fresh policy per read-only model transaction. No provisional
                 // policy is put into the request cache or reused for an action.
                 $policy=cms_function_policy($db,true);

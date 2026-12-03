@@ -81,10 +81,13 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array
 function cms_content_personal_kind(PDO $db,array $block,?int $actor): ?string {
     if ($actor===null||$actor<1||($block['module_id']??null)!=='@content') return null;
     $c=$block['config'];
+    if (in_array($c['view']??'',['component','form'],true)) return null;
     $row=cms_query($db,"SELECT preset,type_key,set_key FROM core_site_sections
         WHERE block_id=? AND page_uid=? AND preset IN ('blog','gallery')",
         [(int)$block['id'],$block['page_uid']])->fetch();
     if (!$row||$row['type_key']!==($c['type']??null)||$row['set_key']!==($c['set']??null)||
         !cms_content_access_allowed($db,$actor,$row['type_key'],'view')) return null;
+    $type=cms_content_type($db,$row['type_key']);
+    if (!$type||!(int)$type['enabled']||!cms_content_group_available($db,$row['set_key'],(bool)$type['catalog_required'])) return null;
     return $row['preset'];
 }
