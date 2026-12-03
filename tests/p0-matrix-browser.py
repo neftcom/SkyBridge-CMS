@@ -177,6 +177,18 @@ with sync_playwright() as pw:
     page.wait_for_url('**/*saved=1*')
     assert rss_row.locator('button[data-icon=external]').is_disabled()
     assert json_row.locator('a[data-icon=external]').count() == 1
+    feed_title = placement.locator('input[name="feed[feed_title]"]')
+    original_title = feed_title.input_value()
+    feed_title.fill('Combined feed regression')
+    feed_title.press('Enter')
+    page.wait_for_url('**/*saved=1*')
+    assert placement.evaluate('(e) => e.open')
+    assert feed_title.input_value() == 'Combined feed regression'
+    assert rss_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'false'
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    feed_title.fill(original_title)
+    placement.locator('button[data-icon=save]').click()
+    page.wait_for_url('**/*saved=1*')
     site_form = page.locator('form').filter(has=page.locator('input[name=discovery_action][value=site]'))
     def select_site_json(value):
         page.goto(global_matrix)

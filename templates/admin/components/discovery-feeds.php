@@ -7,6 +7,8 @@ $selected=$_GET['feed_block']??$_POST['block_id']??null; ?>
 <summary><?=cms_h($row['title'])?> · #<?=$row['id']?> · <?=cms_h(!$row['public']?cms_t('unavailable'):($row['formats']?implode(' / ',array_map(static fn($format)=>strtoupper($format),$row['formats'])):cms_t('settings_disabled')))?></summary>
 <form method="post" action="core.php?view=feed_catalog" class="core-field-form">
 <?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_discovery','discovery_action'=>'placement','block_id'=>$row['id'],'revision'=>$row['revision'],'catalog'=>$d['catalog_token']])?>
+<!-- Implicit Enter submission saves metadata, never toggles a format. -->
+<button type="submit" hidden tabindex="-1" aria-hidden="true"><?=cms_h(cms_t('save'))?></button>
 <div class="admin-feed-addresses">
 <?php foreach($row['controls'] as $format=>$control):
     $label=strtoupper($format);$address=$row['addresses'][$format]??'';$live=isset($row['urls'][$format]);
