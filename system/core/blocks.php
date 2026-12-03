@@ -286,7 +286,7 @@ function cms_block_context_rows(array $rows,array $query): array {
 // Only the kernel groups requests. The provider returns typed inputs, not SQL.
 function cms_block_data_requests(array $provider,array $block,object $page): array {
     $operations=$provider['data_requests']['page.render']??[];
-    if (!$operations) return [];
+    if (!$operations&&!isset($provider['requests'])) return [];
     require_once __DIR__.'/api.php';
     $own=in_array('module.placement.render',$operations,true);
     $requests=isset($provider['requests'])?($provider['requests'])($block,$page):[];

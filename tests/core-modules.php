@@ -215,6 +215,28 @@ foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) {
 }
 mod_check(count(cms_chat_history($db,$ids[$account],$account,1,20)['items'])===2,'chat history isolation');
 mod_check(cms_chat_member($db,$ids[$other],$account)===null,'foreign chat denied');
+// The page dispatcher now uses one authenticated module plan. Two placements
+// share the same private conversation but retain independent form and links.
+if (!defined('HTTPS')) define('HTTPS',true);
+$chatTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>3,'enabled'=>1,'config'=>['mode'=>'ai','size'=>20]]);
+$chatUsers=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>4,'enabled'=>1,'config'=>['mode'=>'users']]);
+$token=str_repeat('a',64);
+cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$token),$account,'https://example.test',time()+300]);
+$_COOKIE['__Host-cms_user']=$token;$GLOBALS['User']=(object)['authorized'=>true,'id'=>$account];
+$page=(object)['id'=>'index','uid'=>$uid];$_GET=['ch_'.$chat=>$ids[$account],'ch_'.$chatTwo=>$ids[$account]];
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['actor']===$account&&$models[$chatTwo]['actor']===$account&&$models[$chat]['items']===$models[$chatTwo]['items'],'same authorized history across planned placements');
+mod_check(count($models[$chat]['items'])===2&&str_contains(json_encode($models[$chat],JSON_THROW_ON_ERROR),'alice-private')&&!str_contains(json_encode($models[$chat],JSON_THROW_ON_ERROR),'bob-private'),'planned private history isolated');
+mod_check($models[$chat]['form']['id']===$chat&&$models[$chatTwo]['form']['id']===$chatTwo&&$models[$chat]['form']['csrf']!==''&&$models[$chat]['request_key']!==$models[$chatTwo]['request_key'],'independent forms and request keys');
+mod_check($models[$chatUsers]['inbox']===[]&&$models[$chatUsers]['items']===[],'users-only view does not inherit AI inbox');
+$_GET=['ch_'.$chat=>$ids[$other],'ch_'.$chatTwo=>$ids[$account]];
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['selected']===null&&$models[$chat]['items']===[]&&count($models[$chatTwo]['items'])===2,'foreign selection does not affect neighboring placement');
+cms_query($db,'UPDATE core_user_sessions SET expires_at=? WHERE token_hash=?',[time()-1,hash('sha256',$token)]);
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['items']===[]&&!$models[$chat]['form']['allowed'],'expired session denies history even with stale User object');
+unset($_COOKIE['__Host-cms_user'],$GLOBALS['User']);$_GET=[];
+cms_block_delete($uid,$chatTwo,1);cms_block_delete($uid,$chatUsers,1);
 $m=cms_chat_ai_input('ai',cms_chat_ai_history($db,$ids[$account],$account,PHP_INT_MAX,12),'question',$prompt,65536);
 mod_check(str_contains($m[1]['content'],'alice-private')&&!str_contains($m[1]['content'],'bob-private'),'chat context isolation');
 mod_check(cms_chat_reply('{"answer":"line one\\nline two"}')==="line one\nline two",'multiline model result');
