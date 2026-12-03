@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -23,6 +23,11 @@ api_reject(fn()=>cms_core_api_requirements(['content'],['content.placement.rende
 foreach([$render+['actor'=>1],$render+['config'=>[]],array_replace($render,['revision'=>0])] as $bad) api_reject(fn()=>cms_core_api_input('content.placement.render',$bad));
 try {cms_core_api_call('content.placement.render',$render);throw new LogicException('Browser model exposed outside page context.');}
 catch(DomainException $e) {api_check(true,'render-only operation denies ordinary API context');}
+api_check(cms_core_api_input('module.placement.render',$render)===$render&&$catalog['module.placement.render']['transport']==='page_render','typed private module render');
+api_reject(fn()=>cms_core_api_requirements(['modules'],['module.placement.render'=>1]));
+api_reject(fn()=>cms_core_api_input('module.placement.render',$render+['module_id'=>'ai-chat']));
+try {cms_core_api_call('module.placement.render',$render);throw new LogicException('Private model exposed outside page context.');}
+catch(DomainException $e) {api_check(true,'private module render denies ordinary API context');}
 $rules=['comments'=>1,'moderated'=>0,'allow_create'=>1,'submit_moderated'=>0];
 $write=['type_key'=>'test','revision'=>1,'rules'=>$rules];
 api_check(cms_core_api_input('types.rules.write',$write)===$write,'typed rule replacement');
@@ -59,6 +64,10 @@ foreach([
     ['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20],'handler'=>'phpinfo']],
     ['../slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]
 ] as $bad) api_reject(fn()=>cms_block_data_requests(array_replace($provider,['requests'=>static fn()=>$bad]),[],(object)[]));
+$own=['data_requests'=>['page.render'=>['module.placement.render']]];
+api_check(cms_block_data_requests($own,['id'=>7,'revision'=>3],(object)[])===['placement'=>['operation'=>'module.placement.render','input'=>['block_id'=>7,'revision'=>3]]],'kernel binds own placement');
+api_reject(fn()=>cms_block_data_requests($own+['requests'=>static fn()=>['foreign'=>['operation'=>'module.placement.render','input'=>['block_id'=>8,'revision'=>1]]]],['id'=>7,'revision'=>3],(object)[]));
+api_reject(fn()=>cms_block_data_requests(['data_requests'=>['page.render'=>['module.placement.render','search.query']],'requests'=>static fn()=>['placement'=>['operation'=>'search.query','input'=>['q'=>'***']]]],['id'=>7,'revision'=>3],(object)[]));
 api_reject(fn()=>cms_core_api_read_many('sitemap.page',[['number'=>1,'size'=>0]]));
 $token=str_repeat('a',64);$origin='https://example.test';$csrf=cms_security_user_csrf($token,$origin);
 $server=['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>$origin,'HTTP_SEC_FETCH_SITE'=>'same-origin'];

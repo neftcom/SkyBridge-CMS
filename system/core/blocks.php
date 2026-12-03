@@ -46,8 +46,12 @@ function cms_block_contract(string $module): array {
     if (isset($capabilities['media'])&&!is_callable($provider['scope']??null))
         throw new RuntimeException('Declared media capability has no scope resolver.');
     $declarations=cms_module_package($module)['data_requests']??[];
-    if (isset($provider['data_requests'])||isset($provider['requests'])!==isset($declarations['page.render'])||
-        (isset($provider['requests'])&&!is_callable($provider['requests']))) throw new RuntimeException('Invalid block data request contract.');
+    $operations=$declarations['page.render']??[];
+    $own=in_array('module.placement.render',$operations,true);
+    $external=(bool)array_diff($operations,['module.placement.render']);
+    if (isset($provider['data_requests'])||isset($provider['read_models'])!==$own||isset($provider['requests'])!==$external||
+        ($own&&!is_callable($provider['read_models']))||($external&&!is_callable($provider['requests'])))
+        throw new RuntimeException('Invalid block data request contract.');
     return $cache[$module]=['view'=>$contract['view'],'data_requests'=>$declarations]+$provider;
 }
 function cms_block_types(array $modes=[],?array $policy=null): array {
@@ -281,18 +285,48 @@ function cms_block_context_rows(array $rows,array $query): array {
 }
 // Only the kernel groups requests. The provider returns typed inputs, not SQL.
 function cms_block_data_requests(array $provider,array $block,object $page): array {
-    if (!isset($provider['requests'])) return [];
+    $operations=$provider['data_requests']['page.render']??[];
+    if (!$operations) return [];
     require_once __DIR__.'/api.php';
-    $requests=($provider['requests'])($block,$page);
+    $own=in_array('module.placement.render',$operations,true);
+    $requests=isset($provider['requests'])?($provider['requests'])($block,$page):[];
     if (!is_array($requests)) throw new InvalidArgumentException('Invalid block requests.');
     foreach($requests as $key=>$request) {
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($request)||
             array_diff(array_keys($request),['operation','input'])||!is_string($request['operation']??null)||
-            !in_array($request['operation'],$provider['data_requests']['page.render']??[],true)||!is_array($request['input']??null))
+            !in_array($request['operation'],$operations,true)||$request['operation']==='module.placement.render'||
+            ($own&&$key==='placement')||!is_array($request['input']??null))
             throw new InvalidArgumentException('Undeclared block data request.');
         cms_core_api_input($request['operation'],$request['input']);
     }
+    // The kernel, never a provider callback, binds the private operation
+    // to the current placement. A module cannot request another module's model.
+    if ($own) {
+        $input=['block_id'=>(int)$block['id'],'revision'=>(int)$block['revision']];
+        cms_core_api_input('module.placement.render',$input);
+        $requests['placement']=['operation'=>'module.placement.render','input'=>$input];
+    }
     return $requests;
+}
+function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor): array {
+    require_once __DIR__.'/module-render-plan.php';
+    require_once __DIR__.'/site-section-routes.php';
+    if (!$db->inTransaction()) throw new LogicException('Module render snapshot required.');
+    $access=cms_query($db,'SELECT access FROM core_pages WHERE uid=? AND published=1',[$page->uid])->fetchColumn();
+    if (!in_array((int)$access,[1,2],true)||((int)$access===2&&($actor===null||!cms_access_allowed($db,$actor,'page.restricted')))||
+        !cms_site_section_page_allowed($db,$page->uid)||!cms_content_page_scope_allowed($db,$page->uid,$actor,cms_site_section_host_key()))
+        return array_fill(0,count($inputs),['model'=>null,'failed'=>0]);
+    $rows=array_column(cms_block_rows($page->uid,true),null,'id');
+    return cms_module_render_plan($inputs,$rows,static function(string $module) use($db,$page,$actor): ?callable {
+        if (!cms_module_placement_current($db,$page->uid,$module)) return null;
+        $provider=cms_block_contract($module);
+        if (!in_array('module.placement.render',$provider['data_requests']['page.render']??[],true)) return null;
+        return static function(array $rows) use($provider,$db,$page,$actor): array {
+            foreach($rows as $row) if (isset($provider['scope'])&&($provider['scope'])($row['config'])!==$row['scope_key'])
+                throw new RuntimeException('Invalid placement scope.');
+            return ($provider['read_models'])($db,$rows,$page,$actor);
+        };
+    });
 }
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
@@ -329,7 +363,7 @@ function cms_block_models(object $page): array {
     foreach($prepared as $id=>[$block,$provider]) {
         try {
             if (isset($failed[$id])) throw $failed[$id];
-            $model=isset($provider['requests'])?($provider['model'])($block,$page,$data[$id]??[]):($provider['model'])($block,$page);
+            $model=!empty($provider['data_requests']['page.render'])?($provider['model'])($block,$page,$data[$id]??[]):($provider['model'])($block,$page);
         } catch(Throwable $e) {
             // A disabled, incomplete or damaged module must not take down
             // unrelated page content. Do not expose paths or SQL errors.

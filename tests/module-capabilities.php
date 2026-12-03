@@ -15,6 +15,12 @@ cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=
 cap_check(cms_module_package('mod.sitemap')['data_requests']===['page.render'=>['sitemap.page']]);
 $planned=$api;$planned['data_requests']=['page.render'=>['search.query']];
 cap_check(cms_module_manifest_validate($planned,'notes')['data_requests']===$planned['data_requests']);
+$own=$planned;$own['uses'][]='modules';$own['data_requests']['page.render'][]='module.placement.render';
+cap_check(cms_module_manifest_validate($own,'notes')['data_requests']===$own['data_requests']);
+$bad=$own;$bad['uses']=array_values(array_diff($bad['uses'],['modules']));cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$own;$bad['api_operations']['module.placement.render']=1;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$own;$bad['block']=false;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('ai-chat')['data_requests']===['page.render'=>['module.placement.render']]);
 foreach([['page.render'=>['database.raw']],['page.render'=>['search.query','search.query']],['page.render'=>['search.evidence'=>1]],['after.write'=>['search.query']],['page.render'=>[]]] as $bad) {
     $next=$planned;$next['data_requests']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
 }

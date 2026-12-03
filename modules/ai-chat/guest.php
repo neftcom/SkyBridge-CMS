@@ -99,7 +99,8 @@ function cms_chat_guest_history(PDO $db,string $chat,int $page,int $size): array
     unset($r);
     return ['items'=>array_reverse($rows),'pages'=>$pages,'number'=>$page];
 }
-function cms_chat_guest_model(array $block,object $page): array {
+function cms_chat_guest_model(PDO $db,array $block,object $page): array {
+    if (!$db->inTransaction()) throw new LogicException('Guest render snapshot required.');
     $c=$block['config'];$id=(int)$block['id'];
     $m=['audience'=>'guest','actor'=>0,'title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','j0391'),
         'form'=>['allowed'=>false],'items'=>[],'selected'=>null,'inbox'=>[],'people'=>[],'send'=>false,'ready'=>false,'kinds'=>[],
@@ -108,16 +109,12 @@ function cms_chat_guest_model(array $block,object $page): array {
     if (($c['guest_mode']??'off')==='off'||!defined('HTTPS')||!HTTPS) return $m;
     // Never use guest mode as fallback for authenticated but unauthorized users.
     if (($GLOBALS['User']->authorized??false)) return $m;
-    $db=cms_chat_db();
     try {$ctx=cms_chat_guest_live($db,$id,(int)$block['revision']);}
     catch(DomainException $e) {return $m;}
     header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
     $token=cms_chat_guest_cookie(true);if ($token===null) return $m;
-    $history=cms_transaction($db,static function() use($db,$ctx,$token,$id,$c) {
-        $live=cms_chat_guest_live($db,$id,(int)$ctx['block']['revision']);
-        $r=cms_chat_guest_thread($db,$live,$token);
-        return $r?cms_chat_guest_history($db,$r['chat_id'],cms_block_number($id),(int)$c['size']):['items'=>[],'pages'=>1,'number'=>1];
-    });
+    $r=cms_chat_guest_thread($db,$ctx,$token);
+    $history=$r?cms_chat_guest_history($db,$r['chat_id'],cms_block_number($id),(int)$c['size']):['items'=>[],'pages'=>1,'number'=>1];
     $ready=$ctx['mode']==='duty'||cms_ai_allowed('ai-chat','guest-chat');
     return array_replace($m,[
         'guest_mode'=>$ctx['mode'],'items'=>$history['items'],'send'=>$ready,'ready'=>$ready,

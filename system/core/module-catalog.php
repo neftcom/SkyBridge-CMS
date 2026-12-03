@@ -103,9 +103,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations']);
     if (array_key_exists('data_requests',$m)) {
         require_once __DIR__.'/presentation-functions.php';
-        if (($m['block']??null)!==true&&!(cms_core_package($id)&&isset(cms_presentation_catalog()['module_blocks'][$id])))
+        if (($m['block']??null)!==true&&!isset(cms_presentation_catalog()['module_blocks'][$id]))
             throw new InvalidArgumentException('Page requests require a block.');
-        $m['data_requests']=cms_core_api_data_requests($m['api_operations']??[],$m['data_requests']);
+        $m['data_requests']=cms_core_api_data_requests($m['api_operations']??[],$m['data_requests'],!cms_core_package($id)&&in_array('modules',$uses,true));
     }
     if (in_array('ai',$uses,true)!==isset($m['capabilities']['ai']))
         throw new InvalidArgumentException('AI use requires an explicit task request.');

@@ -51,7 +51,11 @@ function cms_core_api_definitions(): array {
         'content.placement.render'=>['service'=>'content','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
             'description'=>'Internal browser projection of a live material placement, including form and editor state.',
             'required'=>['block_id','revision'],'fields'=>['block_id'=>'positive','revision'=>'positive'],
-            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_content_placement_render_batch']
+            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_content_placement_render_batch'],
+        'module.placement.render'=>['service'=>'modules','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
+            'description'=>'Internal projection of a live placement by its own declared module provider.',
+            'required'=>['block_id','revision'],'fields'=>['block_id'=>'positive','revision'=>'positive'],
+            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_module_placement_render_batch']
     ];
 }
 function cms_core_api_catalog(): array {
@@ -59,7 +63,7 @@ function cms_core_api_catalog(): array {
 }
 // Manifest declares the phase and allowed operations; actual typed arguments
 // depend on the current placement. Only implemented phases are accepted.
-function cms_core_api_data_requests(array $requirements,$phases): array {
+function cms_core_api_data_requests(array $requirements,$phases,bool $ownRender=false): array {
     if (!is_array($phases)||!$phases||array_diff(array_keys($phases),['page.render']))
         throw new InvalidArgumentException('Invalid data request phase.');
     $catalog=cms_core_api_catalog();
@@ -67,7 +71,9 @@ function cms_core_api_data_requests(array $requirements,$phases): array {
         if (!is_array($operations)||!array_is_list($operations)||!$operations) throw new InvalidArgumentException('Invalid data requests.');
         $seen=[];
         foreach($operations as $operation) {
-            if (!is_string($operation)||isset($seen[$operation])||!isset($requirements[$operation])||($catalog[$operation]['effect']??null)!=='read')
+            if (!is_string($operation)||isset($seen[$operation])||
+                (!isset($requirements[$operation])&&!($ownRender&&$operation==='module.placement.render'))||
+                ($catalog[$operation]['effect']??null)!=='read')
                 throw new InvalidArgumentException('Undeclared or non-read data request.');
             $seen[$operation]=true;
         }

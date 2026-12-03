@@ -169,3 +169,9 @@ function cms_core_api_content_placement_render_batch(array $inputs,CmsCoreApiCon
     if ($page===null||$db===null||$db!==cms_db()||!$db->inTransaction()) throw new DomainException('Invalid placement render context.');
     return cms_content_block_models($db,$page,$inputs,$actor);
 }
+function cms_core_api_module_placement_render_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/blocks.php';
+    $page=$context->renderPage();
+    if ($page===null||$db===null||$db!==cms_db()||!$db->inTransaction()) throw new DomainException('Invalid module render context.');
+    return cms_block_module_models($db,$page,$inputs,$actor);
+}
