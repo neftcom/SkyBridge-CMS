@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "e83a78a3ca4b1629cc96acdc1e0d18804b89a36a",
+  "base_code_commit": "175b27d4d69884d2c2947258acc54aa728bd5d61",
   "files": [
     {
       "path": ".gitignore",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 28779,
-      "git_blob_sha1": "abc0d742cfe2a81dfae3dba5ccef47501cda82b5"
+      "bytes": 29716,
+      "git_blob_sha1": "9ead28ad7d75e0ceda4808e5aae88d4587d3ee7e"
     },
     {
       "path": "docs/development-plan.md",
@@ -1276,8 +1276,8 @@
     },
     {
       "path": "system/core/blocks.php",
-      "bytes": 17799,
-      "git_blob_sha1": "3860cba522055f8300393a03c64701228db64090"
+      "bytes": 18947,
+      "git_blob_sha1": "e520d079bc4e04890211be387d2ee775005f7d31"
     },
     {
       "path": "system/core/branding-format.php",
@@ -1326,8 +1326,8 @@
     },
     {
       "path": "system/core/content-block.php",
-      "bytes": 38381,
-      "git_blob_sha1": "dfdcf40167539f058911da7b58947fc7e2e55fb4"
+      "bytes": 39125,
+      "git_blob_sha1": "72b95e55124e6a8babc41ac0e30625960b4a18b4"
     },
     {
       "path": "system/core/content-blocks/block.php",
@@ -1426,8 +1426,8 @@
     },
     {
       "path": "system/core/content-groups.php",
-      "bytes": 12960,
-      "git_blob_sha1": "50d3a6f263c411c12f2cf171a58f4e44232cbbf3"
+      "bytes": 13684,
+      "git_blob_sha1": "6358fea1a4f7a7665455e7ee2bf2c66adb82b662"
     },
     {
       "path": "system/core/content-import.php",
@@ -1501,8 +1501,8 @@
     },
     {
       "path": "system/core/content-query.php",
-      "bytes": 17817,
-      "git_blob_sha1": "87f6fb2d56eb15b5cc6da60fefb5e60f1d937ac0"
+      "bytes": 18129,
+      "git_blob_sha1": "e367f5856cba17ed191f06756f932f39c7c498f0"
     },
     {
       "path": "system/core/content-schema.sql",
@@ -3946,8 +3946,8 @@
     },
     {
       "path": "tests/demo-site.php",
-      "bytes": 7880,
-      "git_blob_sha1": "6a5813d816e2e876a0aff5b0e467617b5ad0da22"
+      "bytes": 11898,
+      "git_blob_sha1": "24282419d0798977a639d70884c9b98476a54605"
     },
     {
       "path": "tests/deployment-http.py",
