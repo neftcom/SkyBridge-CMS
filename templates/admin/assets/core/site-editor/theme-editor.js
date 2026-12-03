@@ -83,8 +83,8 @@
       const start=source.selectionStart,end=source.selectionEnd,before=source.value.slice(0,start);
       const tag=start===end?before.match(/<\?(?:=|php)?[^<>\r\n]*$/):null;
       const prefix=tag?tag[0]:'',from=tag?start-prefix.length:start;
-      const available=[...document.querySelectorAll('[data-theme-insert]:not(:disabled)')].map(button=>({
-        text:button.dataset.themeInsert,label:button.closest('.cms-theme-snippet')?.querySelector('strong')?.textContent||button.dataset.themeInsert
+      const available=[...document.querySelectorAll('[data-theme-snippet-copy][data-completion="1"]')].map(button=>({
+        text:button.dataset.themeSnippetCopy,label:button.closest('.cms-theme-snippet')?.querySelector('strong')?.textContent||button.dataset.themeSnippetCopy
       })).filter(item=>!prefix||item.text.startsWith(prefix));
       choices.replaceChildren();
       for(const item of available){const option=document.createElement('option');option.value=item.text;option.textContent=item.label+' · '+item.text;choices.append(option);}
@@ -152,10 +152,23 @@
     };
     comparison.addEventListener('toggle',refresh);source.addEventListener('input',refresh);refresh();
   }
-  document.querySelectorAll('[data-theme-insert]').forEach(button=>button.addEventListener('click',()=>{
-    if(source.readOnly)return;
-    source.setRangeText(button.dataset.themeInsert,source.selectionStart,source.selectionEnd,'end');
-    source.focus();source.dispatchEvent(new Event('input',{bubbles:true}));
+  // The sidebar is a reference catalog, not an editing operation. Copy
+  // exactly the displayed snippet; never modify the draft or its selection.
+  const copyStatus=document.querySelector('[data-theme-copy-status]');
+  document.querySelectorAll('[data-theme-snippet-copy]').forEach(button=>button.addEventListener('click',async()=>{
+    const snippet=button.dataset.themeSnippetCopy;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      if(copyStatus)copyStatus.textContent=copyStatus.dataset.copied;
+    } catch {
+      const code=button.closest('.cms-theme-snippet')?.querySelector('code');
+      if(code) {
+        const range=document.createRange();range.selectNodeContents(code);
+        const selected=window.getSelection();
+        if(selected){selected.removeAllRanges();selected.addRange(range);}
+      }
+      if(copyStatus)copyStatus.textContent=copyStatus.dataset.manual;
+    }
   }));
   form.querySelector('[data-theme-copy]').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(source.value);}catch{source.focus();source.select();}

@@ -190,13 +190,13 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 </section>
 <details class="cms-theme-panel cms-theme-inserts" data-theme-panel="inserts"><summary><?=cms_h(cms_mt('site-editor','theme_functions'))?></summary><div class="cms-theme-panel-body">
 <label><?=cms_h(cms_t('search'))?><input type="search" data-theme-find-snippet></label>
-<output data-theme-snippet-count aria-live="polite"></output>
+<output data-theme-snippet-count aria-live="polite"></output><output data-theme-copy-status data-copied="<?=cms_h(cms_t('admin_copied'))?>" data-manual="<?=cms_h(cms_t('admin_copy_manual'))?>" aria-live="polite"></output>
 <?php if($placementError): ?><p role="alert"><?=cms_h(cms_mt('site-editor','theme_placement_error'))?></p><?php endif; ?>
 <?php if($choices): ?><form method="get" action="core.php"><input type="hidden" name="view" value="theme_editor"><input type="hidden" name="theme" value="<?=$h($theme)?>"><input type="hidden" name="file" value="<?=$h($file)?>"><label><?=cms_h(cms_mt('site-editor','theme_placement'))?><select name="placement"><?php foreach($choices as $key=>$label): ?><option value="<?=$h($key)?>"<?=$selected&&$key===$selected['row']['id'].':'.$selected['view']?' selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('component_value_open'))?></button></form><?php endif; ?>
 <?php if($selected): $placementRow=$selected['row'];$backQuery=['view'=>'blocks',($placementRow['structure_block']===null?'page_uid':'section_uid')=>$placementRow['page_uid'],'block_id'=>$placementRow['id']]; ?><p><a href="<?=$h('core.php?'.http_build_query($backQuery,'','&',PHP_QUERY_RFC3986))?>"><?=cms_h(cms_mt('site-editor','theme_output_settings'))?></a></p><?php endif; ?>
-<?php foreach($snippets as $snippet=>[$label,$description]): ?><div class="cms-theme-snippet"><strong><?=$h($label)?></strong><?php if($description!==''): ?><small><?=$h($description)?></small><?php endif; ?><code><?=$h($snippet)?></code><button type="button" data-theme-insert="<?=$h($snippet)?>"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_insert'))?></button></div><?php endforeach; ?>
+<?php foreach($snippets as $snippet=>[$label,$description]): ?><div class="cms-theme-snippet"><strong><?=$h($label)?></strong><?php if($description!==''): ?><small><?=$h($description)?></small><?php endif; ?><code><?=$h($snippet)?></code><button type="button" data-theme-snippet-copy="<?=$h($snippet)?>" data-completion="<?=$secure?'1':'0'?>" aria-label="<?=cms_h(cms_t('admin_icon_copy').' — '.$label)?>"><?=cms_h(cms_t('admin_icon_copy'))?></button></div><?php endforeach; ?>
 <?php if(!$snippets): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_no_insertions'))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_insert_help'))?></p>
 </div></details></div>
-<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=6" defer></script>
+<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=7" defer></script>
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=2" defer></script>

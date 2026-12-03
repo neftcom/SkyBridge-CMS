@@ -198,7 +198,7 @@ Impossibile caricare il contesto di posizionamento.
 Impostazioni dei parametri visualizzati
 Inserisci frammento
 Nessun inserimento disponibile nel contesto selezionato.
-Inserire i campi nel ciclo con $m, $view e $item e le funzioni di posizionamento all’esterno. Gli esempi generali richiedono le variabili del file corrente. Il catalogo non è una sandbox PHP.
+Copiate il frammento desiderato, scegliete la posizione del cursore nel file sorgente aperto e incollate il codice. Il contesto di posizionamento determina le funzioni disponibili, non il punto di inserimento. I campi richiedono il ciclo con $m, $view e $item; le funzioni di posizionamento stanno fuori. Gli esempi usano le variabili del file corrente. Il catalogo non è una sandbox PHP.
 Sintassi PHP valida. Nessun codice eseguito.
 Testo letto. CSS e JavaScript richiedono un controllo sintattico separato.
 Errore di sintassi PHP:
