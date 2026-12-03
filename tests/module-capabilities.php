@@ -12,6 +12,14 @@ foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.
 }
 $bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
+cap_check(cms_module_package('mod.sitemap')['data_requests']===['page.render'=>['sitemap.page']]);
+$planned=$api;$planned['data_requests']=['page.render'=>['search.query']];
+cap_check(cms_module_manifest_validate($planned,'notes')['data_requests']===$planned['data_requests']);
+foreach([['page.render'=>['database.raw']],['page.render'=>['search.query','search.query']],['page.render'=>['search.evidence'=>1]],['after.write'=>['search.query']],['page.render'=>[]]] as $bad) {
+    $next=$planned;$next['data_requests']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
+}
+$next=$planned;$next['uses'][]='content_types';$next['api_operations']['types.rules.write']=1;$next['data_requests']['page.render']=['types.rules.write'];
+cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
 cap_check(cms_module_manifest_validate($m,'notes')['capabilities']['search']['files']===false);
 foreach(['core'=>true,'grants'=>['admin'],'storage'=>'core','uses'=>['missing']] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($m,[$k=>$v]),'notes'));
 foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'label'=>'title']],'deduplicate'=>'global','files'=>'yes'] as $k=>$v) {

@@ -65,7 +65,7 @@ function api_fixture(CmsCoreApiContext $context,array $req): array {
     if (isset($req['token'])) $_COOKIE['__Host-cms_user']=$req['token'];
     $_SERVER=['REQUEST_METHOD'=>$req['method']??'GET','HTTP_ORIGIN'=>$req['request_origin']??'https://example.test','HTTP_SEC_FETCH_SITE'=>$req['fetch_site']??'same-origin'];
     $_POST=['csrf'=>$req['csrf']??null];
-    try {return ['value'=>cms_core_api_call($req['operation'],$req['input']??[],$context)];}
+    try {return ['value'=>isset($req['batch'])?cms_core_api_read_many($req['operation'],$req['batch'],$context):cms_core_api_call($req['operation'],$req['input']??[],$context)];}
     catch(DomainException|InvalidArgumentException $e) {return ['denied'=>true];}
     catch(PDOException $e) {return ['failed'=>true];}
 }
@@ -347,6 +347,11 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             catalog=api('structures.catalog',token)['value']['structures']
             ck(catalog==call('dashboard-after',1)[0],'session API uses common structure catalog')
             ck(api('structures.catalog',token,transaction=True)['value']['structures']==catalog,'existing snapshot reused')
+            value,sqls=call('api',operation='structures.catalog',token=token,batch=[{},{}])
+            ck(value=={'value':[{'structures':catalog},{'structures':catalog}]},'batch reuses live authorized context')
+            ck(sum('FROM core_user_sessions s JOIN core_accounts' in sql for sql in sqls)==1,'one session check per batch')
+            ck(api('structures.catalog',None,batch=[{},{}])=={'denied':True},'batch rejects anonymous account read')
+            ck(api('structures.catalog',token,batch=[{}, {'actor':2}])=={'denied':True},'invalid later input rejects batch before execution')
             model=api('content.management',token)['value']['model']
             ck(len(model['placements'])==100 and all('config' not in p for p in model['placements'].values()),'authorized settings projection excludes internal configuration')
             selected=api('content.management',token,{'manage_type':key})['value']['model']

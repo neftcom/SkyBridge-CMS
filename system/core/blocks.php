@@ -45,7 +45,10 @@ function cms_block_contract(string $module): array {
         throw new RuntimeException('Declared scope search has no scope resolver.');
     if (isset($capabilities['media'])&&!is_callable($provider['scope']??null))
         throw new RuntimeException('Declared media capability has no scope resolver.');
-    return $cache[$module]=['view'=>$contract['view']]+$provider;
+    $declarations=cms_module_package($module)['data_requests']??[];
+    if (isset($provider['data_requests'])||isset($provider['requests'])!==isset($declarations['page.render'])||
+        (isset($provider['requests'])&&!is_callable($provider['requests']))) throw new RuntimeException('Invalid block data request contract.');
+    return $cache[$module]=['view'=>$contract['view'],'data_requests'=>$declarations]+$provider;
 }
 function cms_block_types(array $modes=[],?array $policy=null): array {
     $core=cms_block_contract('@content');
@@ -275,12 +278,27 @@ function cms_block_context_rows(array $rows,array $query): array {
     $focus=count($selected)===1?array_key_first($selected):null;
     return array_values(array_filter($rows,static fn(array $row): bool=>!$forum($row)||(int)$row['id']===$focus));
 }
+// Only the kernel groups requests. The provider returns typed inputs, not SQL.
+function cms_block_data_requests(array $provider,array $block,object $page): array {
+    if (!isset($provider['requests'])) return [];
+    require_once __DIR__.'/api.php';
+    $requests=($provider['requests'])($block,$page);
+    if (!is_array($requests)) throw new InvalidArgumentException('Invalid block requests.');
+    foreach($requests as $key=>$request) {
+        if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($request)||
+            array_diff(array_keys($request),['operation','input'])||!is_string($request['operation']??null)||
+            !in_array($request['operation'],$provider['data_requests']['page.render']??[],true)||!is_array($request['input']??null))
+            throw new InvalidArgumentException('Undeclared block data request.');
+        cms_core_api_input($request['operation'],$request['input']);
+    }
+    return $requests;
+}
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
-    $out=[];
+    $out=[];$prepared=[];$groups=[];$failed=[];$data=[];
     foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
@@ -288,7 +306,33 @@ function cms_block_models(object $page): array {
             $provider=cms_block_contract($block['module_id']);
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
                 throw new RuntimeException('Invalid placement scope.');
-            $model=($provider['model'])($block,$page);
+            $requests=cms_block_data_requests($provider,$block,$page);
+            foreach($requests as $key=>$request) $groups[$request['operation']][]=['id'=>$block['id'],'key'=>$key,'input'=>$request['input']];
+            $prepared[$block['id']]=[$block,$provider];
+        } catch(Throwable $e) {$prepared[$block['id']]=[$block,[]];$failed[$block['id']]=$e;}
+    }
+    if ($groups) {
+        require_once __DIR__.'/api.php';
+        $db=cms_db_exists()?cms_db():null;
+        $context=$db!==null?CmsCoreApiContext::session($db):CmsCoreApiContext::anonymous();
+        $read=static function() use($groups,$context,&$data,&$failed): void {
+            foreach($groups as $operation=>$requests) {
+                try {
+                    $results=cms_core_api_read_many($operation,array_column($requests,'input'),$context);
+                    foreach($requests as $i=>$request) $data[$request['id']][$request['key']]=$results[$i];
+                } catch(Throwable $e) {foreach($requests as $request) $failed[$request['id']]=$e;}
+            }
+        };
+        try {
+            if ($db!==null&&!$db->inTransaction()) cms_transaction($db,$read);else $read();
+        } catch(Throwable $e) {
+            foreach($groups as $requests) foreach($requests as $request) $failed[$request['id']]=$e;
+        }
+    }
+    foreach($prepared as $id=>[$block,$provider]) {
+        try {
+            if (isset($failed[$id])) throw $failed[$id];
+            $model=isset($provider['requests'])?($provider['model'])($block,$page,$data[$id]??[]):($provider['model'])($block,$page);
         } catch(Throwable $e) {
             // A disabled, incomplete or damaged module must not take down
             // unrelated page content. Do not expose paths or SQL errors.

@@ -29,4 +29,15 @@ foreach(['en-US','en-','../en','en&part=1','x','en_uk'] as $bad) {
     try {cms_sitemap_render($rows,$origin.'/sitemap.xml?lang='.$bad);throw new LogicException('Invalid locale accepted');}
     catch(InvalidArgumentException $e){sitemap_check(true);}
 }
+$visits=0;$source=static function() use($rows,&$visits): iterable {foreach($rows as $row) {++$visits;yield $row;}};
+$inputs=[['number'=>1,'size'=>2],['number'=>2,'size'=>2],['number'=>999,'size'=>2],['number'=>2,'size'=>3],['number'=>1,'size'=>2]];
+$slices=cms_sitemap_pages($source(),$inputs);
+sitemap_check($visits===5&&count($slices)===5);
+sitemap_check($slices[0]===['items'=>array_slice($rows,0,2),'number'=>1,'pages'=>3]);
+sitemap_check($slices[1]===['items'=>array_slice($rows,2,2),'number'=>2,'pages'=>3]);
+sitemap_check($slices[2]===['items'=>array_slice($rows,4),'number'=>3,'pages'=>3]);
+sitemap_check($slices[3]===['items'=>array_slice($rows,3),'number'=>2,'pages'=>2]);
+sitemap_check($slices[0]===$slices[4]);
+sitemap_check(cms_sitemap_pages([], [['number'=>9,'size'=>2]])===[['items'=>[],'number'=>1,'pages'=>1]]);
+try {cms_sitemap_pages($source(),[['number'=>1,'size'=>0]]);throw new LogicException('Invalid size accepted');}catch(InvalidArgumentException $e){sitemap_check(true);}
 echo "PASS: $count sitemap XML, parts and URL checks.\n";

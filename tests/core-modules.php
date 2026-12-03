@@ -140,6 +140,13 @@ $decoded=json_decode(cms_query($db,'SELECT config_json FROM core_page_blocks WHE
 mod_check(!isset($decoded['display_variant'])&&$decoded['pagination_variant']==='compact','reset only submitted appearance');
 
 mod_check(cms_sitemap_page(2,1)['number']===2&&count(cms_sitemap_page(2,1)['items'])===1,'HTML sitemap pagination');
+// The page planner sends both sitemap requests to the same API operation.
+$mapTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>3,'enabled'=>1,'config'=>['size'=>2]]);
+$_GET=['bp_'.$mapBlock=>'2','bp_'.$mapTwo=>'999'];
+$maps=array_column(cms_block_models((object)['id'=>'index','uid'=>$uid]),null,'id');
+mod_check($maps[$mapBlock]['view']==='sitemap'&&$maps[$mapBlock]['data']['number']===2&&count($maps[$mapBlock]['data']['items'])===1,'planned first sitemap slice');
+mod_check($maps[$mapTwo]['view']==='sitemap'&&$maps[$mapTwo]['data']['number']===1&&count($maps[$mapTwo]['data']['items'])===2,'planned second sitemap slice');
+$_GET=[];cms_block_delete($uid,$mapTwo,1);
 cms_block_delete($uid,$mapBlock,(int)$stored['revision']+1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');

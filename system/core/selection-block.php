@@ -209,6 +209,19 @@ function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): 
     }
     return ['title'=>$c['title']!==''?$c['title']:cms_t('selection_block',$locale),'items'=>$items];
 }
+// Only equal normalized data requests share a model. Titles are presentation
+// fields; random widgets are intentionally independent, even when equal.
+function cms_selection_models(array $configs,callable $read): array {
+    $out=[];$shared=[];
+    foreach($configs as $config) {
+        $config=cms_selection_config($config);$title=$config['title'];$config['title']='';
+        if ($config['selection_order']==='random') $model=$read($config);
+        else {$key=json_encode($config,JSON_THROW_ON_ERROR);$model=$shared[$key]??=$read($config);}
+        if ($title!=='') $model['title']=$title;
+        $out[]=$model;
+    }
+    return $out;
+}
 function cms_selection_block_contract(): array {
     return [
         'view'=>'selection','options'=>static fn()=>cms_db_exists()?cms_selection_source_catalog(cms_db()):[],
@@ -224,9 +237,8 @@ function cms_selection_block_contract(): array {
                 ['show_date','show_author','show_summary'],['material_date','content_author','description'])
         ],
         'validate'=>'cms_selection_config','scope'=>'cms_selection_scope',
-        'model'=>static function(array $block,object $page): array {
-            $db=cms_db();$read=static fn(PDO $db)=>cms_selection_model($db,$block['config'],cms_content_locale(),cms_content_access_actor($GLOBALS['User']??null));
-            return $db->inTransaction()?$read($db):cms_transaction($db,$read);
-        }
+        'data_requests'=>['page.render'=>['selection.query']],
+        'requests'=>static fn(array $block,object $page): array=>['selection'=>['operation'=>'selection.query','input'=>['config'=>cms_selection_config($block['config'])]]],
+        'model'=>static fn(array $block,object $page,array $data): array=>$data['selection']
     ];
 }

@@ -125,14 +125,5 @@ function cms_sitemap_serve(array $query): void {
     } catch(Throwable $e) {http_response_code(503);header('Cache-Control: no-store');error_log('CMS: sitemap unavailable');}
 }
 function cms_sitemap_page(int $number,int $size): array {
-    $count=0;$items=[];$last=[];
-    foreach(sps_sitemap_rows() as $row) {
-        $group=intdiv($count,$size)+1;
-        if ($count%$size===0) $last=[];
-        ++$count;$last[]=$row;
-        if ($group===$number) $items[]=$row;
-    }
-    $pages=max(1,(int)ceil($count/$size));
-    if ($number>$pages) {$number=$pages;$items=$last;}
-    return ['items'=>$items,'number'=>$number,'pages'=>$pages];
+    return cms_sitemap_pages(sps_sitemap_rows(),[['number'=>$number,'size'=>$size]])[0];
 }

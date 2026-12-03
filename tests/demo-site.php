@@ -153,6 +153,8 @@ $render=static function(array $row,array $config,array $model) use($theme): stri
     ob_start();try {cms_theme_render_block($theme,['id'=>$row['id'],'view'=>'selection','data'=>$model,'display_variant'=>$config['display_variant']]);return ob_get_contents();}
     finally {ob_end_clean();}
 };
+$planned=array_column(cms_block_models((object)['id'=>'index','uid'=>$home]),null,'id');
+foreach($widgets as $row) demo_check(($planned[$row['id']]['view']??null)==='selection'&&!empty($planned[$row['id']]['data']['items']),'planned home selection renders');
 $expectedRoutes=['/forum1','/news','/blog','/gallery'];$expectedCounts=[4,1,1,1];$expectedOrders=['newest','random','newest','random'];
 foreach($widgets as $i=>$row) {
     $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);

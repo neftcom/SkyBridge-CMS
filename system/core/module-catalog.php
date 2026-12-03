@@ -70,7 +70,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
@@ -101,6 +101,12 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations']);
+    if (array_key_exists('data_requests',$m)) {
+        require_once __DIR__.'/presentation-functions.php';
+        if (($m['block']??null)!==true&&!(cms_core_package($id)&&isset(cms_presentation_catalog()['module_blocks'][$id])))
+            throw new InvalidArgumentException('Page requests require a block.');
+        $m['data_requests']=cms_core_api_data_requests($m['api_operations']??[],$m['data_requests']);
+    }
     if (in_array('ai',$uses,true)!==isset($m['capabilities']['ai']))
         throw new InvalidArgumentException('AI use requires an explicit task request.');
     if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
