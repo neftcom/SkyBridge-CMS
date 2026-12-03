@@ -12,7 +12,11 @@ function cms_update_select_root(string $root): void {
     define('CMS_UPDATE_SOURCE',$root);
 }
 function cms_update_root(): string {
-    return defined('CMS_UPDATE_SOURCE')?CMS_UPDATE_SOURCE:dirname(__DIR__,2).'/update';
+    if (defined('CMS_UPDATE_SOURCE')) return CMS_UPDATE_SOURCE;
+    // The verified removable installer runs target code in its private
+    // staging tree. Released agents also supply an explicit CLI update root.
+    if (defined('SPS_FOLDER_LIVE_SITE')) return dirname(__DIR__,2).'/update';
+    return dirname(__DIR__,2).'/install/update';
 }
 function cms_update_manifest(string $root): array {
     $path=$root.'/manifest.json';

@@ -25,7 +25,7 @@ def fresh(end):
     for file in base: db.executescript((core/file).read_text())
     db.execute(f'PRAGMA user_version={base_version}')
     for version in range(base_version+1,end+1):
-        raw=(core.parent.parent/'update/core'/f'{version:06d}.sql').read_bytes()
+        raw=(core.parent.parent/'install/update/core'/f'{version:06d}.sql').read_bytes()
         db.executescript(raw.decode('utf-8'))
         db.execute('INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)',(version,hashlib.sha256(raw).hexdigest()))
         db.execute(f'PRAGMA user_version={version}')

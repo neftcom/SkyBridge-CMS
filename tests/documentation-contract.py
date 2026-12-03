@@ -19,7 +19,9 @@ assert f'| База цепочки миграций ядра | **{base}**' in re
 assert f'| Исходная схема новой установки | **{base}**' in readme
 assert int(base) == 40 <= int(schema)
 assert chat['schema_base'] == chat['schema_version'] == 3
-assert (root/'update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
+assert (root/'install/demo/site.json').is_file()
+assert not (root/'demo').exists() and not (root/'update').exists()
+assert (root/'install/update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
 assert not (root/'modules/ai-chat/migrations').exists()
 assert f'| Схема ai-chat | **{chat["schema_version"]}**' in readme
 assert f'SQLite {sqlite}+' in readme
