@@ -1186,3 +1186,4 @@ Le mot de passe actuel est incorrect.
 Mot de passe modifié. Reconnectez-vous.
 Panneau d'administration
 Menu du profil utilisateur
+Ordre aléatoire

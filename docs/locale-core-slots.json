@@ -1187,7 +1187,8 @@
     "account_password_wrong",
     "account_password_changed",
     "account_admin_panel",
-    "theme_file_account_menu_js"
+    "theme_file_account_menu_js",
+    "selection_random"
   ],
   "aliases": {
     "content_files": "files",

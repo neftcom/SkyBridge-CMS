@@ -1186,3 +1186,4 @@ The current password is incorrect.
 Password changed. Sign in again.
 Administration panel
 User profile menu
+Random order

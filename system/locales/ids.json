@@ -1201,5 +1201,6 @@
   "account_password_wrong": 1185,
   "account_password_changed": 1186,
   "account_admin_panel": 1187,
-  "theme_file_account_menu_js": 1188
+  "theme_file_account_menu_js": 1188,
+  "selection_random": 1189
 }

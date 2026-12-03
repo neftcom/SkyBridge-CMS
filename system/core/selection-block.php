@@ -16,7 +16,7 @@ function cms_selection_source_ids($raw): array {
 function cms_selection_config(array $input): array {
     $out=['title'=>cms_plain_text($input['title']??'',4096,true)];
     foreach(['source_scope'=>['all','selected'],'record_kind'=>['materials','replies','both','images'],
-        'selection_order'=>['newest','oldest','updated','title'],'selection_text'=>['summary','full'],
+        'selection_order'=>['newest','oldest','updated','title','random'],'selection_text'=>['summary','full'],
         'show_date'=>['auto','0','1'],'show_author'=>['auto','0','1'],'show_summary'=>['auto','0','1']] as $key=>$choices) {
         $v=$input[$key]??$choices[0];
         if (!is_string($v)||!in_array($v,$choices,true)) throw new InvalidArgumentException('Invalid selection option: '.$key);
@@ -85,6 +85,7 @@ function cms_selection_order_sql(string $order): string {
         'oldest'=>'stamp ASC,identity',
         'updated'=>'changed DESC,identity',
         'title'=>'title COLLATE NOCASE,stamp DESC,identity',
+        'random'=>'random_rank,identity',
         default=>throw new InvalidArgumentException('Invalid selection order.')
     };
 }
@@ -96,6 +97,7 @@ function cms_selection_compare(array $a,array $b,string $order): int {
         'oldest'=>(int)$a['stamp']<=>(int)$b['stamp'],
         'updated'=>(int)$b['changed']<=>(int)$a['changed'],
         'title'=>strcasecmp($a['title'],$b['title'])?:((int)$b['stamp']<=>(int)$a['stamp']),
+        'random'=>strcmp($a['random_rank'],$b['random_rank']),
         default=>throw new InvalidArgumentException('Invalid selection order.')
     };
     return $cmp?:strcmp($a['identity'],$b['identity']);
@@ -109,6 +111,9 @@ function cms_selection_rows(PDO $db,array $source,array $c,string $locale,array 
     $config=$source['config'];$actor=$source['actor'];
     [$from,$args]=cms_content_from($db,$config,true,null,$locale,$actor);
     $order=cms_selection_order_sql($c['selection_order']);$rows=[];
+    $random=$c['selection_order']==='random';
+    $materialRank=$random?',cms_selection_rank(e.entry_id) AS random_rank':'';
+    $replyRank=$random?',cms_selection_rank(v.object_id) AS random_rank':'';
     if ($c['record_kind']!=='replies') {
         $images=$c['record_kind']==='images'?" AND EXISTS(SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
             WHERE v.entry_id=e.entry_id AND f.field_type='image' AND f.public=1 AND f.archived=0 AND v.value<>'')":'';
@@ -116,7 +121,7 @@ function cms_selection_rows(PDO $db,array $source,array $c,string $locale,array 
         $sql="SELECT e.entry_id,e.entry_id AS identity,e.type_key,coalesce(nullif(tr.title,''),e.title) AS title,
             coalesce(nullif(tr.summary,''),e.summary) AS summary,$body AS body,
             coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,e.updated_at AS changed,
-            (SELECT login FROM core_accounts WHERE id=e.author_id) AS author,0 AS reply_no,0 AS reply_position"
+            (SELECT login FROM core_accounts WHERE id=e.author_id) AS author,0 AS reply_no,0 AS reply_position$materialRank"
             .$from.$images.' ORDER BY '.$order.' LIMIT ?';
         $rows=cms_query($db,$sql,[...$args,$c['size']])->fetchAll();
     }
@@ -124,7 +129,7 @@ function cms_selection_rows(PDO $db,array $source,array $c,string $locale,array 
         $replySql=cms_content_comment_search_sql($from);
         $sql="SELECT v.entry_id,v.object_id AS identity,v.type_key,v.title,'' AS summary,v.body,
             v.created_at AS stamp,r.updated_at AS changed,(SELECT login FROM core_accounts WHERE id=r.author_id) AS author,
-            v.id AS reply_no,v.position AS reply_position FROM ($replySql) v
+            v.id AS reply_no,v.position AS reply_position$replyRank FROM ($replySql) v
             JOIN core_content_entries r ON r.entry_id=v.object_id ORDER BY ".$order.' LIMIT ?';
         array_push($rows,...cms_query($db,$sql,[...$args,$c['size']])->fetchAll());
     }
@@ -142,6 +147,14 @@ function cms_selection_href(array $row,string $locale): string {
 function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): array {
     $c=cms_selection_config($config);$locale=cms_language($locale);
     $policy=cms_function_policy($db,$db->inTransaction());
+    // A fresh keyed rank per widget request gives every distinct identity the
+    // same ordering across overlapping sources. Bounded top-N per source
+    // remains exact for the deduplicated union; no full result set in PHP.
+    if ($c['selection_order']==='random') {
+        $seed=random_bytes(32);
+        if (!$db->sqliteCreateFunction('cms_selection_rank',static fn(string $identity): string=>hash_hmac('sha256',$identity,$seed),1,PDO::SQLITE_DETERMINISTIC))
+            throw new RuntimeException('Random selection unavailable.');
+    }
     $rows=[];
     foreach(cms_selection_sources($db,$c,$actor) as $source)
         $rows=cms_selection_merge($rows,cms_selection_rows($db,$source,$c,$locale,$policy),$c['selection_order'],$c['size']);
@@ -183,7 +196,7 @@ function cms_selection_block_contract(): array {
             ['key'=>'source_scope','label'=>cms_t('selection_scope'),'type'=>'select','options'=>['all'=>cms_t('selection_all'),'selected'=>cms_t('selection_selected')],'default'=>'all','required'=>true],
             ['key'=>'selection_sources','label'=>cms_t('selection_sources'),'type'=>'textarea','source_choices'=>$o,'default'=>''],
             ['key'=>'record_kind','label'=>cms_t('selection_kind'),'type'=>'select','options'=>['materials'=>cms_t('content_records'),'replies'=>cms_t('content_comments'),'both'=>cms_t('selection_both'),'images'=>cms_t('selection_images')],'default'=>'materials','required'=>true],
-            ['key'=>'selection_order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'updated'=>cms_t('selection_updated'),'title'=>cms_t('title')],'default'=>'newest','required'=>true],
+            ['key'=>'selection_order','label'=>cms_t('material_order'),'type'=>'select','options'=>['newest'=>cms_t('material_newest'),'oldest'=>cms_t('material_oldest'),'updated'=>cms_t('selection_updated'),'title'=>cms_t('title'),'random'=>cms_t('selection_random')],'default'=>'newest','required'=>true],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>10,'required'=>true],
             ['key'=>'selection_text','label'=>cms_t('selection_text'),'type'=>'select','options'=>['summary'=>cms_t('description'),'full'=>cms_t('content_feed_full')],'default'=>'summary','required'=>true],
             ...array_map(static fn($key,$label)=>['key'=>$key,'label'=>cms_t($label),'type'=>'select',

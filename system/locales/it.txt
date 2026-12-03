@@ -1186,3 +1186,4 @@ La password attuale non è corretta.
 Password modificata. Accedi di nuovo.
 Pannello di amministrazione
 Menu del profilo utente
+Ordine casuale
