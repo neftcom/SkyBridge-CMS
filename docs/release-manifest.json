@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "f2ba431e81227fa67ae737cf0901deca6ff5e2df",
+  "base_code_commit": "e83a78a3ca4b1629cc96acdc1e0d18804b89a36a",
   "files": [
     {
       "path": ".gitignore",
@@ -27,7 +27,7 @@
     {
       "path": "VERSION",
       "bytes": 12,
-      "git_blob_sha1": "0cc50c1f0ae9e02b7ac78c36aa68c254ec2accf0"
+      "git_blob_sha1": "a24a31384ed39656c5d156e56d7501f52c74bae9"
     },
     {
       "path": "account.php",
@@ -142,7 +142,7 @@
     {
       "path": "docs/README.md",
       "bytes": 10443,
-      "git_blob_sha1": "2979773f7cd53da3d7781dd6a66f79b2056cd9d6"
+      "git_blob_sha1": "4b85b2b403a0aaf81bc657be6c7c9518a48c270e"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -166,13 +166,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 28417,
-      "git_blob_sha1": "381b55e36ce047315c7b6dddc055885451f2d04d"
+      "bytes": 28779,
+      "git_blob_sha1": "abc0d742cfe2a81dfae3dba5ccef47501cda82b5"
     },
     {
       "path": "docs/development-plan.md",
       "bytes": 101019,
-      "git_blob_sha1": "16b6be3210c911c01603ecc042dbbded44491a94"
+      "git_blob_sha1": "effbd83ea87e427ca0e9d5813c3c56c39d1f668f"
     },
     {
       "path": "docs/license-audit.json",
@@ -1057,7 +1057,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "a97e55fd1fb2699ccb9214f4c38c700de91c253a"
+      "git_blob_sha1": "96eedcbbd45de1853ab13b41961079bbe777174c"
     },
     {
       "path": "system/classes/EngineStorage.dat",
