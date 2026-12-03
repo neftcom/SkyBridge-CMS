@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "d7af60767d571817f1102430d1d63b787afcae13",
+  "base_code_commit": "5c10071b9f2ab40e795d713e86f3d1ea344a396d",
   "files": [
     {
       "path": ".gitignore",
@@ -31,8 +31,8 @@
     },
     {
       "path": "account.php",
-      "bytes": 9813,
-      "git_blob_sha1": "93df35475a2a6f7e9cd4ff7d7946677150a1294c"
+      "bytes": 9821,
+      "git_blob_sha1": "3db22941b1ce326c881b718007f445e90bdad150"
     },
     {
       "path": "block-action.php",
