@@ -59,8 +59,8 @@ try {
             if (!cms_security_token_match($_COOKIE['__Host-cms_login']??null,$_POST['csrf']??null)) throw new DomainException(cms_t('access_denied'));
             [$purpose,$phase]=explode('_',$act,2);
             if (!cms_account_challenge_allowed($purpose,$Config)) throw new DomainException(cms_t('access_denied'));
-            $actor=hash('sha256',IP);
-            if (!cms_rate_reserve('account-'.$phase,$actor,8,600)) {
+            $rateActor=hash('sha256',IP);
+            if (!cms_rate_reserve('account-'.$phase,$rateActor,8,600)) {
                 http_response_code(429);throw new DomainException(cms_t('j0044'));
             }
             if ($phase==='request') {
