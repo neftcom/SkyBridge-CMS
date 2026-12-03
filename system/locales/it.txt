@@ -1230,3 +1230,7 @@ Crea contenuto
 Crea articolo del blog
 Aggiungi alla galleria
 Crea notizia
+Il mio blog
+La mia galleria
+Crea un blog
+Crea una galleria personale

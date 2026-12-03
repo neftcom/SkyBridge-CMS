@@ -1230,3 +1230,7 @@ Créer un contenu
 Créer un article de blog
 Ajouter un élément à la galerie
 Créer une actualité
+Mon blog
+Ma galerie
+Créer un blog
+Créer une galerie personnelle

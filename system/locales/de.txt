@@ -1230,3 +1230,7 @@ Inhalt erstellen
 Blogbeitrag erstellen
 Galerieeintrag hinzufügen
 Nachricht erstellen
+Mein Blog
+Meine Galerie
+Blog erstellen
+Persönliche Galerie erstellen

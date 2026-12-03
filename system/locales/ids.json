@@ -1245,5 +1245,9 @@
   "account_create_material": 1229,
   "account_create_blog_entry": 1230,
   "account_create_gallery_entry": 1231,
-  "account_create_news": 1232
+  "account_create_news": 1232,
+  "account_my_blog": 1233,
+  "account_my_gallery": 1234,
+  "account_create_blog": 1235,
+  "account_create_gallery": 1236
 }

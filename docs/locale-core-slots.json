@@ -1231,7 +1231,11 @@
     "account_create_material",
     "account_create_blog_entry",
     "account_create_gallery_entry",
-    "account_create_news"
+    "account_create_news",
+    "account_my_blog",
+    "account_my_gallery",
+    "account_create_blog",
+    "account_create_gallery"
   ],
   "aliases": {
     "content_files": "files",

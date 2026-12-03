@@ -1230,3 +1230,7 @@ Create content
 Create blog post
 Add gallery item
 Create news item
+My blog
+My gallery
+Create a blog
+Create a personal gallery
