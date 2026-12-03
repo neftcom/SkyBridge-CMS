@@ -34,7 +34,11 @@ api_check(cms_core_api_read_many('search.query',[['q'=>'***'],['q'=>'***']])===[
 api_reject(fn()=>cms_core_api_read_many('types.rules.write',[$write]));
 api_reject(fn()=>cms_core_api_read_many('search.query',[]));
 api_reject(fn()=>cms_core_api_read_many('search.query',[null]));
-api_check($catalog['search.evidence']['batch']===true&&$catalog['structures.catalog']['coalesce']===true,'declared batching and coalescing');
+api_check($catalog['search.query']['batch']===true&&!isset($catalog['search.query']['batch_handler'])&&$catalog['search.evidence']['batch']===true&&$catalog['structures.catalog']['coalesce']===true,'declared batching and coalescing');
+$searchInputs=[['q'=>'***','size'=>12],['q'=>'???','size'=>24,'p'=>9],['q'=>'***','size'=>1,'match'=>'any']];
+$searchBatch=cms_core_api_read_many('search.query',$searchInputs);
+foreach($searchInputs as $i=>$input) api_check($searchBatch[$i]===cms_core_api_call('search.query',$input),'search batch preserves independent metadata');
+api_reject(fn()=>cms_core_api_read_many('search.query',[['q'=>'***'],['q'=>'***','sort'=>'invalid']]));
 $plan=cms_core_api_read_plan(['structures.catalog'=>[[]],'search.query'=>[['q'=>'***']],'search.evidence'=>[['question'=>'***']]],CmsCoreApiContext::anonymous('https://example.test'));
 api_check(isset($plan['failed']['structures.catalog'])&&$plan['failed']['structures.catalog'] instanceof DomainException&&count($plan['results'])===2,'denied account group does not suppress public groups');
 api_check($plan['results']['search.query'][0]['total']===0&&$plan['results']['search.evidence']===[['sources'=>[]]],'read plan result routing');

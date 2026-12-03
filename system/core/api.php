@@ -52,7 +52,7 @@ function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiConte
 // A failed group cannot release another group's private data to its consumer.
 function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null): array {
     if (!$groups) throw new InvalidArgumentException('Empty read plan.');
-    $context??=CmsCoreApiContext::anonymous();$db=$context->database();$defs=[];$needsActor=false;
+    $context??=CmsCoreApiContext::anonymous();$sessionDb=$context->database();$db=$sessionDb;$defs=[];$needsActor=false;
     foreach($groups as $operation=>$inputs) {
         $def=cms_core_api_definitions()[$operation]??null;
         if (!$def||$def['effect']!=='read'||!in_array($def['access'],['public','viewer','account'],true)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
@@ -63,11 +63,17 @@ function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null):
         }
         $defs[$operation]=$def;$needsActor=$needsActor||$def['access']!=='public';
     }
-    $read=static function() use($groups,$defs,$db,$context,$needsActor): array {
+    // Anonymous site reads also share a snapshot, but acquiring the site
+    // database is not a session grant. CLI format tests have no site root.
+    if ($db===null&&defined('DR')) {
+        require_once __DIR__.'/db.php';
+        if (cms_db_exists()) $db=cms_db();
+    }
+    $read=static function() use($groups,$defs,$db,$sessionDb,$context,$needsActor): array {
         $actor=null;$results=[];$failed=[];
-        if ($db!==null&&$needsActor) {
+        if ($sessionDb!==null&&$needsActor) {
             require_once __DIR__.'/content-access.php';
-            $actor=cms_content_access_session_actor($db);
+            $actor=cms_content_access_session_actor($sessionDb);
         }
         foreach($groups as $operation=>$inputs) {
             $def=$defs[$operation];$public=$def['access']==='public';
@@ -115,12 +121,12 @@ function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $c
         return cms_core_api_dispatch($definition,[$input],$context,$db,$actor)[0];
     });} finally {fclose($lock);}
 }
-function cms_core_api_search_query(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+function cms_core_api_search_query_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/search.php';
     // Search resolves files and pages in the current site's connection; never
     // authorize against a different database supplied by a trusted adapter.
     if ($db!==null&&$db!==cms_db()) throw new LogicException('Mismatched API site database.');
-    return cms_search_query($input,$actor);
+    return cms_search_queries($inputs,$actor);
 }
 function cms_core_api_search_evidence_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/search.php';

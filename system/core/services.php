@@ -23,7 +23,7 @@ function cms_core_api_definitions(): array {
         'search.query'=>['service'=>'search','version'=>1,'access'=>'viewer','effect'=>'read',
             'description'=>'Search visible materials using an anonymous or server-verified session context.',
             'required'=>['q'],'fields'=>['q'=>'string','kind'=>'string','match'=>'string','sort'=>'string','size'=>'integer','p'=>'integer'],
-            'result'=>['items'=>'array','total'=>'integer','number'=>'integer','pages'=>'integer','terms'=>'array','labels'=>'array'],'coalesce'=>true,'handler'=>'cms_core_api_search_query'],
+            'result'=>['items'=>'array','total'=>'integer','number'=>'integer','pages'=>'integer','terms'=>'array','labels'=>'array'],'batch_handler'=>'cms_core_api_search_query_batch'],
         'search.evidence'=>['service'=>'search','version'=>1,'access'=>'public','effect'=>'read',
             'description'=>'Find exclusively public source excerpts for a natural-language question.',
             'required'=>['question'],'fields'=>['question'=>'string','limit'=>'integer'],'result'=>['sources'=>'array'],'batch_handler'=>'cms_core_api_search_evidence_batch'],

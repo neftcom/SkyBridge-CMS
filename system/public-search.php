@@ -55,9 +55,14 @@ function sps_search_excerpt_at(string $text,?int $at): string {
 }
 function sps_search_match_modes(): array {return ['all'=>'search_match_all','any'=>'search_match_any','phrase'=>'search_match_phrase'];}
 function sps_search_sort_modes(): array {return ['relevance'=>'search_relevance','newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title'];}
+function sps_search_fold_fields(array $item): array {
+    return [sps_search_fold($item['title']),sps_search_fold($item['summary']??''),sps_search_fold($item['text']??'')];
+}
 function sps_search_match(array $item,array $terms,string $mode='all',string $phrase=''): ?array {
+    return sps_search_match_folded($item,$terms,$mode,$phrase,sps_search_fold_fields($item));
+}
+function sps_search_match_folded(array $item,array $terms,string $mode,string $phrase,array $folded): ?array {
     $title=$item['title'];$summary=$item['summary'] ?? '';$body=$item['text'] ?? '';
-    $folded=[sps_search_fold($title),sps_search_fold($summary),sps_search_fold($body)];
     if (!isset(sps_search_match_modes()[$mode])) throw new InvalidArgumentException('Invalid match mode.');
     if ($mode==='phrase') {
         if ($phrase==='') return null;
@@ -91,16 +96,51 @@ function sps_search_match(array $item,array $terms,string $mode='all',string $ph
     if ($fromBody && $bodyHits>0 && !empty($item['pdf_text'])) $result['pdf_text']=true;
     return $result;
 }
+// All scalar and planned searches use the same matcher, URL deduplication
+// and ordering. The caller supplies a visibility-checked stream for each kind.
 function sps_search_results(iterable $items,array $terms,string $kind='all',string $mode='all',string $sort='relevance',string $phrase=''): array {
-    if (!isset(sps_search_kinds()[$kind])) throw new InvalidArgumentException('Неизвестный тип материала.');
-    if (!isset(sps_search_match_modes()[$mode])||!isset(sps_search_sort_modes()[$sort])) throw new InvalidArgumentException('Invalid search options.');
-    if (!$terms) return [];
-    $out=[];
-    foreach ($items as $item) {
-        if ($kind!=='all' && $item['kind']!==$kind) continue;
-        $match=sps_search_match($item,$terms,$mode,$phrase);
-        if ($match!==null && (!isset($out[$match['url']]) || $out[$match['url']]['score']<$match['score'])) $out[$match['url']]=$match;
+    return sps_search_results_many(static fn(string $kind): iterable=>$items,[compact('terms','kind','mode','sort','phrase')])[0];
+}
+function sps_search_results_many(callable $source,array $queries,?array $labels=null): array {
+    if (!array_is_list($queries)) throw new InvalidArgumentException('Invalid search plan.');
+    $labels??=sps_search_kinds();$groups=[];$out=array_fill(0,count($queries),[]);
+    // Validate every request before reading any source. Empty searches do not
+    // enumerate providers. Different kinds keep their original source paths.
+    foreach($queries as $i=>$query) {
+        if (!is_array($query)||!is_array($query['terms']??null)||!is_string($query['kind']??null)||
+            !is_string($query['mode']??null)||!is_string($query['sort']??null)||!is_string($query['phrase']??null))
+            throw new InvalidArgumentException('Invalid search request.');
+        ['terms'=>$terms,'kind'=>$kind,'mode'=>$mode,'sort'=>$sort,'phrase'=>$phrase]=$query;
+        if (!isset($labels[$kind])||!isset(sps_search_match_modes()[$mode])||!isset(sps_search_sort_modes()[$sort]))
+            throw new InvalidArgumentException('Invalid search options.');
+        foreach($terms as $term) if (!is_string($term)||$term==='') throw new InvalidArgumentException('Invalid search term.');
+        if (!$terms) continue;
+        $phrase=$mode==='phrase'?$phrase:'';
+        $key=serialize([$terms,$mode,$phrase]);
+        if (!isset($groups[$kind][$key])) $groups[$kind][$key]=compact('terms','mode','phrase')+['sorts'=>[]];
+        $groups[$kind][$key]['sorts'][$sort][]=$i;
     }
+    foreach($groups as $kind=>$jobs) {
+        $ranked=array_fill_keys(array_keys($jobs),[]);
+        foreach($source($kind) as $item) {
+            if ($kind!=='all'&&$item['kind']!==$kind) continue;
+            $folded=sps_search_fold_fields($item);
+            foreach($jobs as $key=>$job) {
+                $match=sps_search_match_folded($item,$job['terms'],$job['mode'],$job['phrase'],$folded);
+                if ($match!==null&&(!isset($ranked[$key][$match['url']])||$ranked[$key][$match['url']]['score']<$match['score']))
+                    $ranked[$key][$match['url']]=$match;
+            }
+        }
+        foreach($jobs as $key=>$job) {
+            foreach($job['sorts'] as $sort=>$targets) {
+                $rows=sps_search_order($ranked[$key],$sort);
+                foreach($targets as $i) $out[$i]=$rows;
+            }
+        }
+    }
+    return $out;
+}
+function sps_search_order(array $out,string $sort): array {
     $out=array_values($out);
     usort($out,static function($a,$b) use($sort) {
         // Unknown dates sort last in both date directions.

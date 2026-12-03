@@ -126,9 +126,9 @@ function cms_search_items(string $kind='all',?int $actor=null): iterable {
 }
 // Query and pagination are shared by HTML, modules and the public API. The
 // actor is passed by a verified server controller, never by request data.
-function cms_search_query_input(array $query): array {
+function cms_search_query_input(array $query,?array $labels=null): array {
     $q=$query['q']??'';$kind=$query['kind']??'all';$mode=$query['match']??'all';$sort=$query['sort']??'relevance';$size=$query['size']??'12';
-    $terms=sps_search_terms($q);$labels=sps_search_kinds();
+    $terms=sps_search_terms($q);$labels??=sps_search_kinds();
     if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
     $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     if ($number===false) throw new InvalidArgumentException('Invalid result page.');
@@ -137,12 +137,26 @@ function cms_search_query_input(array $query): array {
     return ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>(int)$size,'p'=>$number,'terms'=>$terms,'labels'=>$labels];
 }
 function cms_search_query(array $input,?int $actor=null): array {
-    $request=cms_search_query_input($input);
-    ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>$size,'p'=>$number,'terms'=>$terms]=$request;
-    $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
-    $results=$terms?sps_search_results(cms_search_items($kind,$actor),$terms,$kind,$mode,$sort,$phrase):[];
-    $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
-    return $request+['items'=>array_slice($results,($number-1)*$size,$size),'total'=>$total,'number'=>$number,'pages'=>$pages];
+    return cms_search_queries([$input],$actor)[0];
+}
+function cms_search_queries(array $inputs,?int $actor=null): array {
+    if (!array_is_list($inputs)) throw new InvalidArgumentException('Invalid search plan.');
+    $labels=sps_search_kinds();$requests=[];$queries=[];
+    foreach($inputs as $input) {
+        if (!is_array($input)) throw new InvalidArgumentException('Invalid search input.');
+        $request=cms_search_query_input($input,$labels);$requests[]=$request;
+        ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'terms'=>$terms]=$request;
+        $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
+        $queries[]=compact('terms','kind','mode','sort','phrase');
+    }
+    $ranked=sps_search_results_many(static fn(string $kind): iterable=>cms_search_items($kind,$actor),$queries,$labels);
+    $out=[];
+    foreach($requests as $i=>$request) {
+        ['size'=>$size,'p'=>$number]=$request;$results=$ranked[$i];
+        $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
+        $out[]=$request+['items'=>array_slice($results,($number-1)*$size,$size),'total'=>$total,'number'=>$number,'pages'=>$pages];
+    }
+    return $out;
 }
 // The HTML controller adds presentation details, never a separate query engine.
 function cms_search_view(array $query): array {
