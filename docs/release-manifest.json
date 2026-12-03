@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "5c10071b9f2ab40e795d713e86f3d1ea344a396d",
+  "base_code_commit": "7174104eee84a09b750680b5affbf86aafaf9daf",
   "files": [
     {
       "path": ".gitignore",
@@ -2691,8 +2691,8 @@
     },
     {
       "path": "templates/admin/assets/panel.css",
-      "bytes": 62659,
-      "git_blob_sha1": "6c823b9c64cf4ba5219f93985a787de026424223"
+      "bytes": 63541,
+      "git_blob_sha1": "c8f83b5ab7e67aac0ac78d6925eed2f3498da91b"
     },
     {
       "path": "templates/admin/assets/site-builder.js",
@@ -3001,8 +3001,8 @@
     },
     {
       "path": "templates/base-minimal/account/index.php",
-      "bytes": 6616,
-      "git_blob_sha1": "5f34af09d5d413edafd43c2a4fa22f2d0385f3c9"
+      "bytes": 6617,
+      "git_blob_sha1": "93a73d96059e9c55f6de5a7ed525cdb2077d2e95"
     },
     {
       "path": "templates/base-minimal/account/personal-files.php",
@@ -3601,8 +3601,8 @@
     },
     {
       "path": "tests/base-minimal.php",
-      "bytes": 5822,
-      "git_blob_sha1": "31a6776fad7b070c7ef2ed229dfaea9727bbb6ba"
+      "bytes": 6040,
+      "git_blob_sha1": "c806d4d8115a6ce949fbe35b997033c961139dd7"
     },
     {
       "path": "tests/block-variants.py",
@@ -4186,8 +4186,8 @@
     },
     {
       "path": "tests/locale-dictionaries.php",
-      "bytes": 3982,
-      "git_blob_sha1": "88f44a5d890121b2ba8b0b38715caac0451e7e9b"
+      "bytes": 4144,
+      "git_blob_sha1": "0574600dfb91ff7a7551f47c4c5901c6c8e63b36"
     },
     {
       "path": "tests/locale-dictionaries.py",
