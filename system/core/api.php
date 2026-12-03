@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/services.php';
+require_once __DIR__.'/api-read-plan.php';
 require_once __DIR__.'/security.php';
 require_once dirname(__DIR__).'/public-search.php';
 
@@ -52,43 +53,61 @@ function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiConte
     if (isset($plan['failed'][$operation])) throw $plan['failed'][$operation];
     return $plan['results'][$operation];
 }
-// Internal plan: validate all inputs before executing any read. The live
-// session is resolved once in this snapshot; public operations stay anonymous.
-// A failed group cannot release another group's private data to its consumer.
+// Existing scalar and flat batch calls lower into the same graph as page
+// placements. Keep their result/error contract, not a second executor.
 function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null): array {
     if (!$groups) throw new InvalidArgumentException('Empty read plan.');
-    $context??=CmsCoreApiContext::anonymous();$sessionDb=$context->database();$db=$sessionDb;$defs=[];$needsActor=false;
+    $jobs=[];$targets=[];
     foreach($groups as $operation=>$inputs) {
-        $def=cms_core_api_definitions()[$operation]??null;
-        if (!$def||$def['effect']!=='read'||!in_array($def['access'],['public','viewer','account'],true)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
+        if (!is_string($operation)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
             throw new InvalidArgumentException('Invalid read plan group.');
         foreach($inputs as $input) {
             if (!is_array($input)) throw new InvalidArgumentException('Invalid operation input.');
-            cms_core_api_input($operation,$input);
+            $targets[$operation][]=count($jobs);
+            $jobs[]=['read'=>['operation'=>$operation,'input'=>$input]];
         }
-        $defs[$operation]=$def;$needsActor=$needsActor||$def['access']!=='public';
     }
-    // Anonymous site reads also share a snapshot, but acquiring the site
-    // database is not a session grant. CLI format tests have no site root.
+    $plan=cms_core_api_read_jobs($jobs,$context);$results=[];$failed=[];
+    foreach($targets as $operation=>$ids) {
+        $rows=[];
+        foreach($ids as $id) {
+            if (isset($plan['failed'][$id])) {$failed[$operation]=$plan['failed'][$id];break;}
+            $rows[]=$plan['results'][$id]['read'];
+        }
+        if (!isset($failed[$operation])) $results[$operation]=$rows;
+    }
+    return compact('results','failed');
+}
+function cms_core_api_compile_read_job(array $requests): array {
+    return cms_read_job_compile($requests,cms_core_api_definitions(),'cms_core_api_type');
+}
+// Compile every job before opening the snapshot. One actor is resolved for
+// all waves; a public operation deliberately receives neither actor nor db.
+function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): array {
+    if (!$jobs) throw new InvalidArgumentException('Empty read plan.');
+    $context??=CmsCoreApiContext::anonymous();$sessionDb=$context->database();$db=$sessionDb;
+    $defs=cms_core_api_definitions();$compiled=[];$needsActor=false;
+    foreach($jobs as $id=>$requests) {
+        if (!is_array($requests)) throw new InvalidArgumentException('Invalid read job.');
+        $compiled[$id]=cms_read_job_compile($requests,$defs,'cms_core_api_type');
+        foreach($requests as $node) $needsActor=$needsActor||$defs[$node['operation']]['access']!=='public';
+    }
     if ($db===null&&defined('DR')) {
         require_once __DIR__.'/db.php';
         if (cms_db_exists()) $db=cms_db();
     }
-    $read=static function() use($groups,$defs,$db,$sessionDb,$context,$needsActor): array {
-        $actor=null;$results=[];$failed=[];
+    $read=static function() use($compiled,$defs,$db,$sessionDb,$context,$needsActor): array {
+        $actor=null;
         if ($sessionDb!==null&&$needsActor) {
             require_once __DIR__.'/content-access.php';
             $actor=cms_content_access_session_actor($sessionDb);
         }
-        foreach($groups as $operation=>$inputs) {
+        return cms_read_jobs_execute($compiled,static function(string $operation,array $inputs) use($defs,$db,$context,$actor): array {
             $def=$defs[$operation];$public=$def['access']==='public';
-            try {
-                if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
-                if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
-                $results[$operation]=cms_core_api_dispatch($def,$inputs,$context,$public?null:$db,$public?null:$actor);
-            } catch(Throwable $e) {$failed[$operation]=$e;}
-        }
-        return compact('results','failed');
+            if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
+            if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
+            return cms_core_api_dispatch($def,$inputs,$context,$public?null:$db,$public?null:$actor);
+        },'cms_core_api_input');
     };
     return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
 }

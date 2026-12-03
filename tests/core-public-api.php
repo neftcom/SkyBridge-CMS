@@ -65,6 +65,19 @@ foreach([[],['search.query'=>[]],['search.query'=>[['q'=>'***'],['actor'=>1]]],[
 require_once dirname(__DIR__).'/system/core/blocks.php';
 $provider=['data_requests'=>['page.render'=>['sitemap.page']],'requests'=>static fn()=>['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]];
 api_check(cms_block_data_requests($provider,[],(object)[])===($provider['requests'])(),'typed declared render demand');
+// Both stages use the actual registry and dispatcher, not a fixture handler.
+$dependent=['first'=>['operation'=>'search.query','input'=>['q'=>'***']],
+    'next'=>['operation'=>'search.query','input'=>['q'=>'???','size'=>12],
+        'bindings'=>['p'=>['request'=>'first','field'=>'number']]]];
+$provider=['data_requests'=>['page.render'=>['search.query']],'requests'=>static fn()=>$dependent];
+api_check(cms_block_data_requests($provider,[],(object)[])===$dependent,'module declares typed local dependency');
+$jobs=cms_core_api_read_jobs([1=>$dependent,2=>['denied'=>['operation'=>'structures.catalog','input'=>[]]]],
+    CmsCoreApiContext::anonymous('https://example.test'));
+api_check(!$jobs['results'][1]['first']['items']&&$jobs['results'][1]['next']===cms_core_api_call('search.query',['q'=>'???','size'=>12,'p'=>1]),
+    'actual dispatcher resolves dependency');
+api_check(isset($jobs['failed'][2])&&!isset($jobs['results'][2]),'denied graph job does not suppress independent graph');
+api_reject(fn()=>cms_core_api_read_jobs([1=>$dependent,2=>['bad'=>['operation'=>'search.query','input'=>['q'=>'***'],'bindings'=>['p'=>['request'=>'missing','field'=>'number']]]]]));
+$provider=['data_requests'=>['page.render'=>['sitemap.page']],'requests'=>static fn()=>['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]];
 foreach([
     ['slice'=>['operation'=>'search.query','input'=>['q'=>'***']]],
     ['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20,'sql'=>'SELECT 1']]],

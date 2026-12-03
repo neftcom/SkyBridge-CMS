@@ -293,11 +293,10 @@ function cms_block_data_requests(array $provider,array $block,object $page): arr
     if (!is_array($requests)) throw new InvalidArgumentException('Invalid block requests.');
     foreach($requests as $key=>$request) {
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($request)||
-            array_diff(array_keys($request),['operation','input'])||!is_string($request['operation']??null)||
+            array_diff(array_keys($request),['operation','input','bindings'])||!is_string($request['operation']??null)||
             !in_array($request['operation'],$operations,true)||$request['operation']==='module.placement.render'||
             ($own&&$key==='placement')||!is_array($request['input']??null))
             throw new InvalidArgumentException('Undeclared block data request.');
-        cms_core_api_input($request['operation'],$request['input']);
     }
     // The kernel, never a provider callback, binds the private operation
     // to the current placement. A module cannot request another module's model.
@@ -306,6 +305,7 @@ function cms_block_data_requests(array $provider,array $block,object $page): arr
         cms_core_api_input('module.placement.render',$input);
         $requests['placement']=['operation'=>'module.placement.render','input'=>$input];
     }
+    if ($requests) cms_core_api_compile_read_job($requests);
     return $requests;
 }
 function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor): array {
@@ -337,8 +337,8 @@ function cms_block_models(object $page,?array &$navigation=null,?object $config=
     if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
-    $out=[];$prepared=[];$groups=[];$failed=[];$data=[];
-    if ($config!==null) $groups['navigation.group.render'][]=['id'=>0,'key'=>'shell','input'=>['group'=>'gorizont']];
+    $out=[];$prepared=[];$jobs=[];$failed=[];$data=[];
+    if ($config!==null) $jobs[0]=['shell'=>['operation'=>'navigation.group.render','input'=>['group'=>'gorizont']]];
     foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
@@ -347,22 +347,19 @@ function cms_block_models(object $page,?array &$navigation=null,?object $config=
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
                 throw new RuntimeException('Invalid placement scope.');
             $requests=cms_block_data_requests($provider,$block,$page);
-            foreach($requests as $key=>$request) $groups[$request['operation']][]=['id'=>$block['id'],'key'=>$key,'input'=>$request['input']];
+            if ($requests) $jobs[$block['id']]=$requests;
             $prepared[$block['id']]=[$block,$provider];
         } catch(Throwable $e) {$prepared[$block['id']]=[$block,[]];$failed[$block['id']]=$e;}
     }
-    if ($groups) {
+    if ($jobs) {
         require_once __DIR__.'/api.php';
         $db=cms_db_exists()?cms_db():null;
         $context=CmsCoreApiContext::pageRender($db,$page,$config);
         try {
-            $plan=cms_core_api_read_plan(array_map(static fn(array $requests): array=>array_column($requests,'input'),$groups),$context);
-            foreach($groups as $operation=>$requests) foreach($requests as $i=>$request) {
-                if (isset($plan['failed'][$operation])) $failed[$request['id']]=$plan['failed'][$operation];
-                else $data[$request['id']][$request['key']]=$plan['results'][$operation][$i];
-            }
+            $plan=cms_core_api_read_jobs($jobs,$context);
+            $data=$plan['results'];$failed+=$plan['failed'];
         } catch(Throwable $e) {
-            foreach($groups as $requests) foreach($requests as $request) $failed[$request['id']]=$e;
+            foreach($jobs as $id=>$requests) $failed[$id]=$e;
         }
     }
     if ($config!==null) {
