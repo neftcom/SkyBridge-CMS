@@ -15,6 +15,16 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <?php if($vm['profile']!==null&&in_array($vm['tab'],['profile','preferences','security'],true)): $profile=$vm['profile']; ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t($tabs[$vm['tab']]))?>">
 <?php if($vm['tab']==='profile'): ?>
+<div class="base-account-avatar-row">
+<?php if($profile['has_avatar']): ?><img class="base-account-avatar" src="/account.php?avatar=1&amp;r=<?=$profile['revision']?>" alt="<?=cms_h(cms_t('account_avatar'))?>"><?php else: ?><span class="base-account-avatar base-account-avatar-empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><?php endif; ?>
+<div>
+<?php if($vm['avatar_upload']): ?><form class="base-form base-account-form" method="post" action="/account.php?tab=profile" enctype="multipart/form-data">
+<?=cms_field_hidden(['act'=>'account_avatar','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
+<label><?=cms_h(cms_t('account_avatar'))?><input type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
+<button><?=cms_h(cms_t('account_avatar_save'))?></button></form>
+<?php else: ?><p class="base-account-note"><?=cms_h(cms_t('upload_disabled'))?></p><?php endif; ?>
+<?php if($profile['has_avatar']): ?><form method="post" action="/account.php?tab=profile" class="base-account-avatar-remove"><?=cms_field_hidden(['act'=>'account_avatar_remove','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?><button><?=cms_h(cms_t('account_avatar_remove'))?></button></form><?php endif; ?>
+</div></div>
 <dl class="base-account-facts"><dt><?=cms_h(cms_t('username'))?></dt><dd><?=cms_h($profile['login'])?></dd>
 <dt><?=cms_h(cms_t('email'))?></dt><dd><?=cms_h($profile['email'])?> <a href="<?=cms_h(cms_local_path('/account.php?tab=security#account-email'))?>"><?=cms_h(cms_t('account_change_email'))?></a></dd>
 <dt><?=cms_h(cms_t('account_registered_at'))?></dt><dd><?=cms_h($profile['created'])?></dd></dl>
@@ -22,7 +32,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <?=cms_field_hidden(['act'=>'account_profile','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <div class="base-account-fields">
 <?php foreach(cms_account_profile_fields() as $key=>[$label,$max]): ?>
-<label><?=cms_h(cms_t($label))?><input name="<?=cms_h($key)?>" type="<?=$key==='website'?'url':'text'?>" maxlength="<?=$max?>" value="<?=cms_h($profile['fields'][$key])?>"<?php if($key==='website'): ?> placeholder="https://example.com" autocomplete="url"<?php elseif($key==='first_name'): ?> autocomplete="given-name"<?php elseif($key==='last_name'): ?> autocomplete="family-name"<?php elseif($key==='organization'): ?> autocomplete="organization"<?php elseif($key==='city'): ?> autocomplete="address-level2"<?php elseif($key==='display_name'): ?> autocomplete="nickname"<?php endif; ?>></label>
+<label><?=cms_h(cms_t($label))?><input name="<?=cms_h($key)?>" type="<?=match($key){'website'=>'url','phone'=>'tel',default=>'text'}?>" maxlength="<?=$max?>" value="<?=cms_h($profile['fields'][$key])?>"<?php if($key==='website'): ?> placeholder="https://example.com" autocomplete="url"<?php elseif($key==='first_name'): ?> autocomplete="given-name"<?php elseif($key==='last_name'): ?> autocomplete="family-name"<?php elseif($key==='organization'): ?> autocomplete="organization"<?php elseif($key==='city'): ?> autocomplete="address-level2"<?php elseif($key==='phone'): ?> autocomplete="tel" placeholder="+31 6 12345678"<?php elseif($key==='telegram'): ?> placeholder="@username"<?php elseif($key==='max_contact'): ?> placeholder="https://max.ru/…"<?php endif; ?>></label>
 <?php endforeach; ?>
 <label><?=cms_h(cms_t('account_birthday'))?><input type="date" name="birthday" max="<?=gmdate('Y-m-d')?>" value="<?=cms_h($profile['birthday'])?>" autocomplete="bday"></label>
 <label class="base-account-wide"><?=cms_h(cms_t('account_about'))?><textarea name="about" rows="4" maxlength="4096"><?=cms_h($profile['about'])?></textarea></label>
@@ -45,7 +55,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <p class="base-account-note"><?=cms_h(cms_t('account_email_help'))?></p>
 <form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=security'))?>">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
-<label><?=cms_h(cms_t('account_new_email'))?><input type="email" name="new_email" maxlength="254" autocomplete="email" required></label>
+<label><?=cms_h(cms_t('account_new_email'))?><input type="email" name="new_email" maxlength="254" autocomplete="email" value="<?=cms_h($vm['email_pending']??'')?>" required></label>
 <label><?=cms_h(cms_t('account_current_password'))?><input type="password" name="current_password" maxlength="4096" autocomplete="current-password" required></label>
 <label><?=cms_h(cms_t('account_email_code'))?><input name="code" maxlength="64" autocomplete="one-time-code" spellcheck="false"></label>
 <div class="base-account-actions"><button type="submit" name="act" value="account_email_request"><?=cms_h(cms_t('account_request_code'))?></button><button type="submit" name="act" value="account_email_finish"><?=cms_h(cms_t('account_confirm_email'))?></button></div>

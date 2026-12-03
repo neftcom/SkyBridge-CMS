@@ -93,9 +93,10 @@ function cms_account_self_profile(array $row): array {
     return $profile;
 }
 function cms_account_profile_fields(): array {
-    return ['display_name'=>['account_display_name',120],'first_name'=>['account_first_name',120],
+    return ['first_name'=>['account_first_name',120],
         'last_name'=>['account_last_name',120],'city'=>['account_city',160],
-        'organization'=>['account_organization',240],'website'=>['account_website',2048]];
+        'organization'=>['account_organization',240],'website'=>['account_website',2048],
+        'phone'=>['account_phone',64],'telegram'=>['account_telegram',256],'max_contact'=>['account_max',256]];
 }
 function cms_account_timezones(): array {
     $zones=DateTimeZone::listIdentifiers(DateTimeZone::ALL);if (!in_array('UTC',$zones,true)) $zones[]='UTC';
@@ -123,7 +124,7 @@ function cms_account_self_model(PDO $db,int $id,bool $owner): array {
     try {$zone=cms_account_timezone($profile['data']['timezone']??'UTC');}catch(InvalidArgumentException $e){$zone='UTC';}
     $created=(new DateTimeImmutable('@'.(int)$row['created_at']))->setTimezone(new DateTimeZone($zone));
     return ['login'=>$row['login'],'email'=>$row['email'],'revision'=>(int)$row['revision'],
-        'fields'=>$fields,'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
+        'fields'=>$fields,'has_avatar'=>!empty($profile['data']['avatar_png']),'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
         'birthday'=>is_string($profile['birthday']??null)?$profile['birthday']:'',
         'about'=>is_string($profile['about']??null)?$profile['about']:'',
         'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??''];
@@ -162,6 +163,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         try {
             $profile['about']=cms_plain_text($post['about']??null,4096,true);
             $profile['data']??=[];
+            unset($profile['data']['display_name']);
             foreach(cms_account_profile_fields() as $key=>[$label,$max]) if (array_key_exists($key,$post)) {
                 $value=cms_plain_text($post[$key],$max,true);
                 if (preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid profile field.');
@@ -170,6 +172,8 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
                     if (!filter_var($value,FILTER_VALIDATE_URL)||!is_array($url)||!in_array(strtolower($url['scheme']??''),['http','https'],true)||isset($url['user'])||isset($url['pass']))
                         throw new InvalidArgumentException('Invalid website.');
                 }
+                if ($key==='phone'&&$value!==''&&!preg_match('/^\+?[0-9][0-9 ().-]*$/D',$value))
+                    throw new InvalidArgumentException('Invalid phone.');
                 $profile['data'][$key]=$value;
             }
         } catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}

@@ -8,6 +8,15 @@ function cms_account_email_change_path(int $id): string {
     if ($id<1) throw new InvalidArgumentException('Invalid account.');
     return sps_private_mkdir(sps_data_path('temp/account-email-change')).'/'.$id.'.json';
 }
+function cms_account_email_change_pending(PDO $db,int $id,bool $owner,string $origin,int $now): ?string {
+    $row=cms_account_self_row($db,$id,$owner);$origin=cms_account_challenge_origin($origin);
+    $proof=sps_storage_json_read(cms_account_email_change_path($id),[]);
+    if (($proof['account']??null)!==$id||($proof['owner']??null)!==$owner||
+        ($proof['origin']??null)!==$origin||($proof['expires']??0)<=$now||
+        ($proof['revision']??null)!==(int)$row['revision']||
+        ($proof['credential']??null)!==hash('sha256',$row['password_hash'])) return null;
+    try {return cms_account_email($proof['email']??null);}catch(InvalidArgumentException $e){return null;}
+}
 function cms_account_email_change_input(PDO $db,int $id,bool $owner,array $post): array {
     $row=cms_account_self_row($db,$id,$owner);
     cms_account_self_revision($row,$post);

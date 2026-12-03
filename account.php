@@ -15,6 +15,15 @@ $method=$_SERVER['REQUEST_METHOD']??'GET';
 $owner=$status==='admin';
 $actor=$owner?(int)($_SESSION['account_id']??0):($User->authorized?(int)$User->id:0);
 $tab=cms_account_self_tab($_GET,$owner);
+if (array_key_exists('avatar',$_GET)) {
+    if (!in_array($method,['GET','HEAD'],true)||$actor<1||$_GET['avatar']!=='1') {http_response_code(404);exit;}
+    require_once DR.'/system/core/account-avatar.php';
+    try {$png=cms_account_avatar_read(cms_db(),$actor,$owner);}
+    catch(Throwable $e) {$png=null;}
+    if ($png===null) {http_response_code(404);exit;}
+    header('Content-Type: image/png');header('X-Content-Type-Options: nosniff');
+    header('Content-Length: '.strlen($png));if ($method==='GET') echo $png;exit;
+}
 // The unqualified account address is the public login form; old links to
 // private management views are not login entrypoints. Downloads keep 404.
 if (!$User->authorized&&$status!=='admin'&&!array_key_exists('download',$_GET)&&
@@ -27,7 +36,7 @@ try {
     if (isset($_GET['download'])) cms_personal_download($_GET['download']);
     if ($method==='POST') {
         if (!sps_same_origin()) throw new DomainException(cms_t('access_denied'));
-        if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish'],true)) {
+        if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish','account_avatar','account_avatar_remove'],true)) {
             if ($owner) sps_admin_post();else cms_user_require_post();
             require_once DR.'/system/content-backup.php';
             $lock=sps_backup_lock(false);
@@ -46,6 +55,13 @@ try {
                     cms_account_email_change_request(cms_db(),$actor,$owner,$_POST,cms_current_origin(),time());
                 } elseif ($act==='account_email_finish') {
                     cms_account_email_change_finish(cms_db(),$actor,$owner,$_POST,cms_current_origin(),time(),null,$authorize);
+                } elseif (in_array($act,['account_avatar','account_avatar_remove'],true)) {
+                    require_once DR.'/system/core/account-avatar.php';
+                    $authorize();
+                    $encoded=$act==='account_avatar'?cms_account_avatar_upload($_FILES['avatar']??[],$owner):null;
+                    cms_transaction(cms_db(),static function(PDO $db) use($authorize,$owner,$actor,$encoded) {
+                        $authorize();cms_account_avatar_write_inside($db,$actor,$owner,$_POST,$encoded);
+                    });
                 } else cms_transaction(cms_db(),static function(PDO $db) use($authorize,$owner,$actor,$act) {
                     $authorize();cms_account_self_write_inside($db,$actor,$owner,$act,$_POST);
                 });
@@ -121,7 +137,7 @@ try {
 } catch(Throwable $e) {
     if (isset($_GET['download'])) {http_response_code(404);exit;}
     $error=true;$notice=$e instanceof DomainException?$e->getMessage():cms_t('j0397');
-    $tab=match($act) {'account_profile'=>'profile','account_preferences'=>'preferences','account_password','account_email_request','account_email_finish'=>'security',default=>$tab};
+    $tab=match($act) {'account_profile','account_avatar','account_avatar_remove'=>'profile','account_preferences'=>'preferences','account_password','account_email_request','account_email_finish'=>'security',default=>$tab};
     if (http_response_code()<400) http_response_code($e instanceof DomainException?403:503);
 }
 $csrf=$owner?(string)$_SESSION['csrf']:($User->authorized?cms_user_csrf():bin2hex(random_bytes(32)));
@@ -134,9 +150,16 @@ $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(strin
     'authorized'=>$actor>0,'owner'=>$owner,'tab'=>$tab,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
-    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[]];
+    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[]];
 if ($actor>0) {
-    try {$vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);}
+    try {
+        $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
+        if ($tab==='security') $vm['email_pending']=cms_account_email_change_pending(cms_db(),$actor,$owner,cms_current_origin(),time());
+        if ($tab==='profile') {
+            require_once DR.'/system/core/file-policy.php';
+            $vm['avatar_upload']=cms_file_upload_allowed($owner?'admin':'user');
+        }
+    }
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
 }
 if (!$owner&&$User->authorized&&$tab==='chat') {
