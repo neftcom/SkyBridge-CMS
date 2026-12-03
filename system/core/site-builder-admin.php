@@ -7,6 +7,39 @@ require_once __DIR__.'/theme-fields.php';
 function cms_structure_url(string $tab,array $extra=[]): string {
     return 'core.php?'.http_build_query(['view'=>'site_builder','structure'=>$tab]+$extra,'','&',PHP_QUERY_RFC3986);
 }
+// The constructor enumerates forum placements separately from managed page
+// routes. Supplementary forums keep their own block, type and catalog IDs.
+function cms_structure_forum_catalog_rows(PDO $db,string $primary): array {
+    $rows=[];
+    $sql="SELECT b.id,b.page_uid,b.enabled,b.revision,b.config_json,p.slug,p.title AS page_title,p.published,p.access,
+        s.host_origin,s.route_path,s.preset AS section_preset,s.block_id AS primary_block,t.enabled AS type_enabled,a.visibility
+        FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        JOIN core_content_types t ON t.type_key=json_extract(b.config_json,'$.type')
+        JOIN core_content_access a ON a.type_key=t.type_key
+        LEFT JOIN core_site_sections s ON s.page_uid=b.page_uid
+        WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum'
+            AND (s.block_id IS NULL OR s.block_id<>b.id)
+        ORDER BY p.position,b.position,b.id";
+    foreach($db->query($sql) as $r) {
+        $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $id=(int)$r['id'];$page=$r['page_uid'];
+        $route=$r['route_path']!==null?($r['host_origin']??$primary).$r['route_path']:$primary.sps_site_page_path($r['slug']);
+        $settings=$r['route_path']!==null?cms_admin_structure_route_url('blocks',['id'=>$page]).'&block_id='.$id:
+            'core.php?'.http_build_query(['view'=>'blocks','page_uid'=>$page,'block_id'=>$id]);
+        $rows['forum-'.$id]=[
+            'id'=>$id,'instance_block'=>true,'page_uid'=>$page,'revision'=>(int)$r['revision'],
+            'title'=>($c['title']??'')!==''?$c['title']:cms_t('forum'),
+            'location'=>html_entity_decode($r['page_title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'address'=>$route.'#block-'.$id,'settings_url'=>$settings,
+            'enabled'=>(int)$r['enabled'],'published'=>(int)$r['published'],'access'=>(int)$r['access'],
+            'active'=>(int)($r['published']&&$r['enabled']),
+            'available'=>(bool)$r['type_enabled']&&cms_module_placement_allowed(cms_section_output_modes($db,$page),'@content'),
+            'visibility'=>$r['visibility'],
+            'public_route'=>cms_site_section_page_allowed($db,$page,$r['host_origin']??'')&&cms_content_page_scope_allowed($db,$page)
+        ];
+    }
+    return $rows;
+}
 function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaultsFor=null): array {
     $requested=is_string($tab)?$tab:'forum';
     if ($requested==='@blocks'&&$edit!==null) throw new DomainException(cms_t('request_rejected'));
@@ -41,7 +74,8 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         $types=cms_block_types();
         foreach($db->query("SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin,s.route_path FROM core_page_blocks b
             JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-            WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id) ORDER BY p.position,b.position,b.id") as $row) {
+            WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id)
+            AND NOT (b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum') ORDER BY p.position,b.position,b.id") as $row) {
             $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
             $row['title']=($c['title']??'')!==''?$c['title']:($types[$row['module_id']]['label']??$row['module_id']);
             $row['address']=($row['route_path']!==null?($row['host_origin']??$primary).$row['route_path']:$primary.sps_site_page_path($row['slug'])).'#block-'.$row['id'];
@@ -59,6 +93,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     foreach($model['rows'] as $id=>$row) if ($row['token']!==''&&$row['preset']===$tab) {
         $rows[$id]=$row;
     }
+    if ($tab==='forum'&&$edit===null) $rows+=cms_structure_forum_catalog_rows($db,$primary);
     $draft=$model['rows']['new-'.$tab]??null;
     if ($draft===null&&$requested!==$tab&&isset($model['presets'][$tab]))
         $draft=cms_site_builder_model($db,$primary,$tab)['rows']['new-'.$tab]??null;
@@ -307,9 +342,10 @@ function cms_structure_delete(PDO $db,array $post): string {
         return $old['preset'];
     });
 }
-function cms_structure_block_action(PDO $db,string $action,array $post): void {
-    cms_transaction($db,static function(PDO $db) use($action,$post) {
+function cms_structure_block_action(PDO $db,string $action,array $post,bool $forumOnly=false): void {
+    cms_transaction($db,static function(PDO $db) use($action,$post,$forumOnly) {
         if ($action==='create_structure_block') {
+            if ($forumOnly) throw new DomainException('Select a forum instance.');
             $uid=$post['page_uid']??null;$module=$post['module_id']??null;
             if (!is_string($uid)||!is_string($module)) throw new InvalidArgumentException('Select a page and a block type.');
             $types=cms_block_types(cms_section_output_modes($db,$uid),cms_function_policy($db,true));
@@ -323,6 +359,8 @@ function cms_structure_block_action(PDO $db,string $action,array $post): void {
         $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['revision']??null,1);
         $row=cms_query($db,'SELECT b.* FROM core_page_blocks b WHERE b.id=? AND b.revision=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id)',[$id,$rev])->fetch();
         if (!$row) throw new DomainException('Block changed or is a managed section.');
+        if ($forumOnly&&($row['module_id']!=='@content'||(json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR)['view']??null)!=='forum'))
+            throw new DomainException('Select a forum instance.');
         if ($action==='toggle_structure_block') {
             $active=cms_site_builder_bool($post['active']??null);
             if ($active&&(!cms_block_available($row['module_id'])||!cms_module_placement_current($db,$row['page_uid'],$row['module_id'])))

@@ -173,7 +173,7 @@ with sync_playwright() as pw:
     editor = page.locator('form[data-theme-editor]')
     feed_sample = "<?= cms_theme_feature($m, $view, $block, 'feed_links') ?>"
     def editor_samples():
-        return page.locator('[data-theme-insert]').evaluate_all('(xs) => xs.map(x => x.dataset.themeInsert)')
+        return page.locator('[data-theme-snippet-copy]').evaluate_all('(xs) => xs.map(x => x.dataset.themeSnippetCopy)')
     assert feed_sample in editor_samples()
     editor_form = {key: editor.locator(f'[name="{key}"]').input_value() for key in ('csrf', 'base', 'revision', 'placement_revision', 'source')}
     editor_form['action'] = 'check'

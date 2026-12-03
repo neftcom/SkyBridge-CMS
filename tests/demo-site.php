@@ -27,6 +27,10 @@ $sections=array_column(cms_site_builder_rows($db),null,'route_path');
 demo_check(count($sections)===5&&array_diff(['/news','/forum1','/forum2','/blog','/gallery'],array_keys($sections))===[],'five demo sections');
 require_once $source.'/system/core/site-builder-admin.php';
 $choices=cms_site_builder_definitions($db);
+$catalog=cms_structure_catalog($db,'https://example.test','forum');
+demo_check(count($catalog['rows'])===3,'constructor lists all three forum instances on two pages');
+$additional=array_values(array_filter($catalog['rows'],static fn($r)=>!empty($r['instance_block'])));
+demo_check(count($additional)===1&&str_contains($additional[0]['address'],'/forum2#block-')&&str_contains($additional[0]['settings_url'],'block_id='.$additional[0]['id']),'secondary forum settings and address identify the actual block');
 foreach (['forum','blog','gallery'] as $preset) {
     $path=$preset==='forum'?'/forum2':'/'.$preset;
     $row=$sections[$path];
