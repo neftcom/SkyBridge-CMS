@@ -119,19 +119,25 @@ try {
             cms_user_require_post();
             sps_user_session_revoke($_COOKIE['__Host-cms_user']??null);
             setcookie('__Host-cms_user','',['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
-        } elseif (!$owner&&$User->authorized&&$act==='scope_placement_settings') {
-            require_once DR.'/system/content-backup.php';
-            $lock=sps_backup_lock(false);
-            try {$params=cms_content_manage_placement_action(cms_db(),$User->id,$_POST);}
-            finally {fclose($lock);}
+        } elseif (!$owner&&$User->authorized&&in_array($act,['scope_placement_settings','scope_settings'],true)) {
+            require_once DR.'/system/core/api.php';
+            if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete settings form.');
+            $common=['csrf'=>true,'act'=>true,'complete'=>true];
+            $context=CmsCoreApiContext::session(cms_db());
+            if ($act==='scope_placement_settings') {
+                if (array_diff_key($_POST,$common+array_flip(['block_id','block_revision','accept_entries']))) throw new InvalidArgumentException('Invalid placement settings form.');
+                $result=cms_core_api_call('placements.submission.write',[
+                    'block_id'=>cms_content_revision($_POST['block_id']??null,1),'revision'=>cms_content_revision($_POST['block_revision']??null,1),
+                    'accept_entries'=>cms_content_policy_flag($_POST['accept_entries']??null)],$context);
+                $params=['manage_block'=>$result['block_id']];
+            } else {
+                if (array_diff_key($_POST,$common+cms_content_rule_labels()+array_flip(['manage_type','type_revision']))) throw new InvalidArgumentException('Invalid type settings form.');
+                $result=cms_core_api_call('types.rules.write',[
+                    'type_key'=>cms_content_key($_POST['manage_type']??null),'revision'=>cms_content_revision($_POST['type_revision']??null,1),
+                    'rules'=>cms_content_rule_values($_POST)],$context);
+                $params=['manage_type'=>$result['type_key']];
+            }
             header('Location: '.cms_local_path('/account.php?'.http_build_query(['saved'=>1]+$params)),true,303);exit;
-        } elseif (!$owner&&$User->authorized&&$act==='scope_settings') {
-            $type=cms_content_key($_POST['manage_type']??null);
-            require_once DR.'/system/content-backup.php';
-            $lock=sps_backup_lock(false);
-            try {$params=cms_content_manage_action(cms_db(),$User->id,$type,$act,$_POST);}
-            finally {fclose($lock);}
-            header('Location: '.cms_local_path('/account.php?'.http_build_query(['manage_type'=>$type,'saved'=>1]+$params)),true,303);exit;
         } elseif (!$owner&&$User->authorized&&$act==='delete_file') {
             cms_personal_delete($_POST['file_id']??null);
             header('Location: '.cms_local_path('/account.php?tab=files'),true,303);exit;

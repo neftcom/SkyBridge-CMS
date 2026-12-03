@@ -17,9 +17,7 @@ function cms_content_manage_types(PDO $db,int $actor): array {
     return $out;
 }
 function cms_content_manage_session(PDO $db,int $actor): void {
-    $hash=sps_user_session_key($_COOKIE['__Host-cms_user']??null);
-    if (!$hash||!cms_query($db,'SELECT 1 FROM core_user_sessions WHERE token_hash=? AND account_id=? AND origin=? AND expires_at>?',
-        [$hash,$actor,cms_current_origin(),time()])->fetchColumn()) throw new DomainException('Access denied.');
+    if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('Access denied.');
 }
 function cms_content_manage_entry(PDO $db,string $type,$id): array {
     $entry=cms_content_entry($db,cms_content_id($id));
@@ -48,48 +46,38 @@ function cms_content_manage_placements(PDO $db,int $actor,?int $id=null): array 
     }
     return $out;
 }
-function cms_content_placement_submission_choice(array $placement,array $post): int {
-    if (cms_content_revision($post['block_id']??null,1)!==$placement['id']||cms_content_revision($post['block_revision']??null,1)!==$placement['revision'])
-        throw new DomainException('Placement changed.');
-    return cms_content_policy_flag($post['accept_entries']??null);
+function cms_content_placement_submission_choice(array $placement,int $id,int $revision,int $accept): int {
+    if ($id!==$placement['id']||$revision!==$placement['revision']) throw new DomainException('Placement changed.');
+    return cms_content_policy_flag($accept);
 }
-function cms_content_manage_placement_inside(PDO $db,int $actor,array $post): array {
+function cms_content_manage_placement_inside(PDO $db,int $actor,int $id,int $revision,int $accept): array {
     if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
-    if (($post['complete']??null)!=='1'||array_intersect_key($post,cms_content_rule_labels()+['type_revision'=>true,'manage_type'=>true]))
-        throw new InvalidArgumentException('Invalid placement settings form.');
-    $id=cms_content_revision($post['block_id']??null,1);
     $block=cms_content_manage_placements($db,$actor,$id)[$id]??null;
     if ($block===null) throw new DomainException('Access denied.');
-    $accept=cms_content_placement_submission_choice($block,$post);
+    $accept=cms_content_placement_submission_choice($block,$id,$revision,$accept);
     if ($accept!==$block['accept_entries']) {
         $config=$block['config'];$config['accept_entries']=$accept;
         cms_content_submission_change($db,$block['config'],$config);
         if (cms_query($db,"UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'",
-            [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,$block['page_uid'],$block['revision']])->rowCount()!==1)
+            [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,$block['page_uid'],$revision])->rowCount()!==1)
             throw new DomainException('Placement changed.');
+        ++$revision;
     }
-    return ['manage_block'=>$id];
+    return ['block_id'=>$id,'revision'=>$revision,'accept_entries'=>$accept];
 }
-function cms_content_manage_placement_action(PDO $db,int $actor,array $post): array {
-    cms_user_require_post();
-    return cms_transaction($db,static function(PDO $db) use($actor,$post) {
-        cms_content_manage_session($db,$actor);
-        return cms_content_manage_placement_inside($db,$actor,$post);
-    });
+function cms_content_manage_type_rules_inside(PDO $db,int $actor,string $type,int $revision,array $rules): array {
+    if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
+    $key=cms_content_key($type);
+    cms_content_access_require($db,$actor,$key,'settings');
+    if (array_diff_key($rules,cms_content_rule_labels())) throw new InvalidArgumentException('Unknown type rule.');
+    $rules=cms_content_rule_values($rules);
+    cms_content_type_rules_write_inside($db,$key,$revision,$rules);
+    return ['type_key'=>$key,'revision'=>$revision+1,'rules'=>$rules];
 }
 function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string $action,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     $key=cms_content_key($type);
-    if ($action==='scope_settings') {
-        cms_content_access_require($db,$actor,$key,'settings');
-        $rev=cms_content_revision($post['type_revision']??null,1);
-        $rules=cms_content_rule_values($post);
-        if (array_intersect_key($post,array_flip(['block_id','block_revision','accept_entries','manage_block'])))
-            throw new InvalidArgumentException('Type settings cannot change a placement.');
-        cms_content_type_rules_write_inside($db,$key,$rev,$rules);
-        return [];
-    }
     if (!in_array($action,['scope_moderate_entry','scope_moderate_comment','scope_edit_entry'],true))
         throw new InvalidArgumentException('Unknown management action.');
     cms_content_access_require($db,$actor,$key,$action==='scope_edit_entry'?'edit':'moderate');
@@ -142,13 +130,6 @@ function cms_content_manage_object_inside(PDO $db,string $key,string $action,arr
         return ['entry_id'=>$id];
     }
     return ['state'=>cms_content_moderation_state($post['queue_state']??'pending')];
-}
-function cms_content_manage_action(PDO $db,int $actor,string $type,string $action,array $post): array {
-    cms_user_require_post();
-    return cms_transaction($db,static function(PDO $db) use($actor,$type,$action,$post) {
-        cms_content_manage_session($db,$actor);
-        return cms_content_manage_action_inside($db,$actor,$type,$action,$post);
-    });
 }
 function cms_content_manage_model(PDO $db,int $actor,array $query): array {
     $types=array_filter(cms_content_manage_types($db,$actor),static fn(array $t): bool=>(bool)($t['mask']&16));

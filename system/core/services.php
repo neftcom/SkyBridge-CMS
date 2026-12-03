@@ -17,6 +17,8 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 // Core-owned operation contracts: module dependencies, discovery and execution
 // use the same registry. Handlers are never supplied by a module or model.
 function cms_core_api_definitions(): array {
+    require_once __DIR__.'/presentation-functions.php';
+    $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
     return [
         'search.query'=>['service'=>'search','version'=>1,'access'=>'viewer','effect'=>'read',
             'description'=>'Search visible materials using an anonymous or server-verified session context.',
@@ -30,7 +32,15 @@ function cms_core_api_definitions(): array {
             'required'=>[],'fields'=>[],'result'=>['structures'=>'array'],'handler'=>'cms_core_api_structure_catalog'],
         'content.management'=>['service'=>'content_types','version'=>1,'access'=>'account','effect'=>'read',
             'description'=>'Read delegated settings and allowed type/placement targets; select at most one type or block.',
-            'required'=>[],'fields'=>['manage_type'=>'string','manage_block'=>'integer'],'result'=>['model'=>'array'],'handler'=>'cms_core_api_content_management']
+            'required'=>[],'fields'=>['manage_type'=>'string','manage_block'=>'integer'],'result'=>['model'=>'array'],'handler'=>'cms_core_api_content_management'],
+        'types.rules.write'=>['service'=>'content_types','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Replace delegated material-type rules at the expected revision.',
+            'required'=>['type_key','revision','rules'],'fields'=>['type_key'=>'string','revision'=>'positive','rules'=>$rules],
+            'result'=>['type_key'=>'string','revision'=>'positive','rules'=>$rules],'handler'=>'cms_core_api_type_rules_write'],
+        'placements.submission.write'=>['service'=>'site_builder','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Change whether a delegated placement accepts submissions at the expected block revision.',
+            'required'=>['block_id','revision','accept_entries'],'fields'=>['block_id'=>'positive','revision'=>'positive','accept_entries'=>'flag'],
+            'result'=>['block_id'=>'positive','revision'=>'positive','accept_entries'=>'flag'],'handler'=>'cms_core_api_placement_submission_write']
     ];
 }
 function cms_core_api_catalog(): array {

@@ -9,14 +9,33 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management'],'canonical operation catalog');
-foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&$contract['effect']==='read'&&count($contract['result'])>0,'registered typed read-only service');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','placements.submission.write'],'canonical operation catalog');
+foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
     catch(DomainException $e) {api_check(true,'account operation denies anonymous');}
 }
 api_reject(fn()=>cms_core_api_call('content.management',['manage_block'=>'1']));
 api_reject(fn()=>cms_core_api_call('structures.catalog',['actor'=>1]));
+$rules=['comments'=>1,'moderated'=>0,'allow_create'=>1,'submit_moderated'=>0];
+$write=['type_key'=>'test','revision'=>1,'rules'=>$rules];
+api_check(cms_core_api_input('types.rules.write',$write)===$write,'typed rule replacement');
+api_check(cms_core_api_requirements(['content_types'],['types.rules.write'=>1])===['types.rules.write'=>1],'write dependency declares compatibility only');
+foreach([array_replace($write,['revision'=>0]),array_replace($write,['revision'=>'1']),array_replace($write,['rules'=>$rules+['actor'=>1]]),array_replace($write,['rules'=>array_diff_key($rules,['comments'=>1])]),array_replace($write,['rules'=>array_replace($rules,['comments'=>'1'])]),$write+['actor'=>1],$write+['accept_entries'=>1]] as $bad) api_reject(fn()=>cms_core_api_input('types.rules.write',$bad));
+$placement=['block_id'=>17,'revision'=>4,'accept_entries'=>1];
+api_check(cms_core_api_input('placements.submission.write',$placement)===$placement,'typed placement write');
+foreach([array_replace($placement,['block_id'=>0]),array_replace($placement,['revision'=>-1]),array_replace($placement,['accept_entries'=>true]),array_replace($placement,['accept_entries'=>2]),$placement+['type_key'=>'test']] as $bad) api_reject(fn()=>cms_core_api_input('placements.submission.write',$bad));
+foreach(['types.rules.write'=>$write,'placements.submission.write'=>$placement] as $name=>$args) {
+    try {cms_core_api_call($name,$args);throw new LogicException('Anonymous write accepted.');}
+    catch(DomainException $e) {api_check(true,'anonymous write denied');}
+}
+$token=str_repeat('a',64);$origin='https://example.test';$csrf=cms_security_user_csrf($token,$origin);
+$server=['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>$origin,'HTTP_SEC_FETCH_SITE'=>'same-origin'];
+api_check(cms_security_user_post($server,true,$origin,$token,$csrf),'valid browser write proof');
+foreach([array_replace($server,['REQUEST_METHOD'=>'GET']),array_replace($server,['HTTP_ORIGIN'=>'https://other.test']),array_replace($server,['HTTP_SEC_FETCH_SITE'=>'same-site'])] as $bad) api_check(!cms_security_user_post($bad,true,$origin,$token,$csrf),'invalid browser transport');
+api_check(!cms_security_user_post($server,false,$origin,$token,$csrf),'insecure transport');
+api_check(!cms_security_user_post($server,true,$origin,$token,'invalid'),'invalid CSRF');
+api_check(!cms_security_user_post($server,true,$origin,[],$csrf),'invalid cookie');
 api_check(cms_core_api_input('search.query',['q'=>'test','size'=>12])===['q'=>'test','size'=>12],'typed query');
 foreach([['actor'=>1],['sql'=>'SELECT *'],['callback'=>'phpinfo'],['origin'=>'https://other.test'],['size'=>'12'],['q'=>[]]] as $bad) api_reject(fn()=>cms_core_api_call('search.query',array_replace(['q'=>'test'],$bad)));
 api_reject(fn()=>cms_core_api_call('system.exec',[]));

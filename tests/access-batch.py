@@ -16,15 +16,16 @@ if NATIVE:
     require_native_sqlite(ROOT)
 
 PHP = r'''
-$root=$argv[1];define('DR',$root);$_GET=['lang'=>'en'];$_COOKIE=[];
+$root=$argv[1];define('DR',$root);define('HTTPS',true);$_GET=['lang'=>'en'];$_COOKIE=[];
 require $root.'/system/core/db.php';
 class HealthStatement extends PDOStatement {
-    private array $args=[],$rows=[];
+    private array $args=[],$rows=[];private int $changed=0;
     public function __construct(private string $sql) {}
     public function bindValue(string|int $param,mixed $value,int $type=PDO::PARAM_STR): bool {$this->args[$param]=$value;return true;}
     public function execute(?array $params=null): bool {
-        ksort($this->args);$this->rows=HealthPDO::exchange(['sql'=>$this->sql,'args'=>$params??array_values($this->args)]);return true;
+        ksort($this->args);$answer=HealthPDO::response(['sql'=>$this->sql,'args'=>$params??array_values($this->args)]);$this->rows=$answer['rows'];$this->changed=$answer['changed']??0;return true;
     }
+    public function rowCount(): int {return $this->changed;}
     public function getIterator(): Iterator {return new ArrayIterator($this->rows);}
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return array_shift($this->rows)??false;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[$args[0]??0],$this->rows):$this->rows;}
@@ -33,12 +34,13 @@ class HealthStatement extends PDOStatement {
 class HealthPDO extends PDO {
     private bool $active=false;
     public function __construct() {}
-    public static function exchange(array $message): array {
+    public static function response(array $message): array {
         echo json_encode($message,JSON_THROW_ON_ERROR)."\n";flush();
         $answer=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);
         if (isset($answer['error'])) throw new PDOException('Fixture SQL rejected.');
-        return $answer['rows'];
+        return $answer;
     }
+    public static function exchange(array $message): array {return self::response($message)['rows'];}
     public function prepare(string $query,array $options=[]): PDOStatement|false {return new HealthStatement($query);}
     public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false {$q=$this->prepare($query);$q->execute();return $q;}
     public function inTransaction(): bool {return $this->active;}
@@ -61,8 +63,11 @@ $apiContext=CmsCoreApiContext::session($db,'https://example.test');
 function api_fixture(CmsCoreApiContext $context,array $req): array {
     $_COOKIE=[];$GLOBALS['cms_host']=['origin'=>$req['origin']??'https://example.test'];
     if (isset($req['token'])) $_COOKIE['__Host-cms_user']=$req['token'];
+    $_SERVER=['REQUEST_METHOD'=>$req['method']??'GET','HTTP_ORIGIN'=>$req['request_origin']??'https://example.test','HTTP_SEC_FETCH_SITE'=>$req['fetch_site']??'same-origin'];
+    $_POST=['csrf'=>$req['csrf']??null];
     try {return ['value'=>cms_core_api_call($req['operation'],$req['input']??[],$context)];}
     catch(DomainException|InvalidArgumentException $e) {return ['denied'=>true];}
+    catch(PDOException $e) {return ['failed'=>true];}
 }
 function previous_global(PDO $db,int $id,string $permission): bool {
     if (!isset(cms_permission_catalog()[$permission])||!cms_access_current($db,$id)) return false;
@@ -208,14 +213,21 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                 if 'result' in msg: return msg['result'], msg['queries'] if NATIVE else queries
                 assert not NATIVE,msg
                 if 'transaction' in msg:
-                    sql=msg['transaction'];assert sql in ('BEGIN','COMMIT','ROLLBACK');db.execute(sql);reply=dict(rows=[])
+                    sql=msg['transaction'];assert sql in ('BEGIN','COMMIT','ROLLBACK')
+                    try:
+                        db.execute(sql);reply=dict(rows=[])
+                    except sqlite3.IntegrityError:
+                        reply=dict(error='transaction failed')
                 else:
                     sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ')) or sql in (
                         'INSERT INTO core_account_individual(account_id) VALUES(?)',
                         'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',
-                        'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)'),sql
+                        'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
+                        'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                        "UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'"),sql
                     queries.append(sql)
-                    try: reply=dict(rows=[dict(r) for r in db.execute(sql,msg['args'])])
+                    try:
+                        cursor=db.execute(sql,msg['args']);reply=dict(rows=[dict(r) for r in cursor],changed=max(cursor.rowcount,0))
                     except sqlite3.Error as exc: raise AssertionError((sql,str(exc))) from exc
                 proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
             raise AssertionError(proc.stderr.read())
@@ -330,8 +342,8 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             for account,secret in ((1,token),(2,bob),(4,owner),(3,unchecked)):
                 db.execute('INSERT INTO core_user_sessions VALUES(?,?,?,?)',
                     (hashlib.sha256(secret.encode()).hexdigest(),account,'https://example.test',int(time.time())+600))
-            def api(op,secret=None,args=None,origin='https://example.test',transaction=False):
-                return call('api',operation=op,token=secret,input=args or {},origin=origin,transaction=transaction)[0]
+            def api(op,secret=None,args=None,origin='https://example.test',transaction=False,**transport):
+                return call('api',operation=op,token=secret,input=args or {},origin=origin,transaction=transaction,**transport)[0]
             catalog=api('structures.catalog',token)['value']['structures']
             ck(catalog==call('dashboard-after',1)[0],'session API uses common structure catalog')
             ck(api('structures.catalog',token,transaction=True)['value']['structures']==catalog,'existing snapshot reused')
@@ -352,14 +364,60 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             for secret in (None,'invalid',owner,unchecked):
                 ck(api('structures.catalog',secret)=={'denied':True},'missing or ineligible session denied')
             ck(api('structures.catalog',token,origin='https://other.test')=={'denied':True},'cross-origin session denied')
+            # The real API owns its write transaction; a valid browser request is
+            # necessary but not sufficient (live actor, scope, revision, full schema).
+            import hmac
+            proof=hmac.new(token.encode(),b'cms-user-csrf:https://example.test',hashlib.sha256).hexdigest()
+            def write(op,args,secret=token,**options):
+                return api(op,secret,args,**(dict(method='POST',csrf=proof)|options))
+            type_input={'type_key':key,'revision':selected['settings']['revision'],
+                        'rules':{r:selected['settings'][r] for r in rules}}
+            type_input['rules']['allow_create']=1-type_input['rules']['allow_create']
+            place_input={'block_id':second,'revision':placement['revision'],'accept_entries':0}
+            before=db.execute('SELECT revision,allow_create FROM core_content_types WHERE type_key=?',(key,)).fetchone()
+            place_before=db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone()
+            for opts in ({'method':'GET'},{'csrf':'invalid'},{'request_origin':'https://other.test'},{'fetch_site':'same-site'},{'transaction':True}):
+                ck(write('types.rules.write',type_input,**opts)=={'denied':True},'invalid write transport or nested transaction denied')
+            ck(tuple(db.execute('SELECT revision,allow_create FROM core_content_types WHERE type_key=?',(key,)).fetchone())==tuple(before),'rejected writes preserve type')
+            receipt=write('types.rules.write',type_input)['value']
+            ck(receipt=={'type_key':key,'revision':before['revision']+1,'rules':type_input['rules']},'typed type-write receipt')
+            ck(db.execute('SELECT allow_create FROM core_content_types WHERE type_key=?',(key,)).fetchone()[0]==type_input['rules']['allow_create'],'type write persisted')
+            ck(write('types.rules.write',type_input)=={'denied':True},'stale type revision denied')
+            ck(tuple(db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone())==tuple(place_before),'type write preserves placement')
+            bad={'block_id':second,'revision':placement['revision'],'accept_entries':2}
+            ck(write('placements.submission.write',bad)=={'denied':True},'invalid placement flag denied')
+            ck(write('placements.submission.write',place_input,secret=bob)=={'denied':True},'foreign session CSRF denied')
+            bob_proof=hmac.new(bob.encode(),b'cms-user-csrf:https://example.test',hashlib.sha256).hexdigest()
+            ck(write('placements.submission.write',place_input,secret=bob,csrf=bob_proof)=={'denied':True},'foreign placement with valid CSRF denied')
+            receipt=write('placements.submission.write',place_input)['value']
+            ck(receipt=={'block_id':second,'revision':placement['revision']+1,'accept_entries':0},'typed placement-write receipt')
+            ck(write('placements.submission.write',place_input)=={'denied':True},'stale placement revision denied')
+            ck(db.execute('SELECT revision FROM core_content_types WHERE type_key=?',(key,)).fetchone()[0]==before['revision']+1,'placement write preserves type revision')
+            new_place=place_input|{'revision':receipt['revision']}
+            ck(write('placements.submission.write',new_place)['value']==receipt,'unchanged placement is not rewritten')
+            # Force an error at COMMIT, after the actual domain UPDATE succeeds.
+            # The API must own rollback of both the changed revision and trigger write.
+            db.executescript("""CREATE TABLE test_parent(id INTEGER PRIMARY KEY);
+                CREATE TABLE test_child(id INTEGER REFERENCES test_parent(id) DEFERRABLE INITIALLY DEFERRED);
+                CREATE TRIGGER test_fail_commit AFTER UPDATE ON core_page_blocks
+                BEGIN INSERT INTO test_child VALUES(1); END;""")
+            snapshot=tuple(db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone())
+            ck(write('placements.submission.write',new_place|{'accept_entries':1})=={'failed':True},'commit failure reported')
+            ck(tuple(db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone())==snapshot,'commit failure rolled back placement and revision')
+            ck(db.execute('SELECT count(*) FROM test_child').fetchone()[0]==0,'deferred FK rollback removed trigger write')
+            db.executescript('DROP TRIGGER test_fail_commit; DROP TABLE test_child; DROP TABLE test_parent;')
+            # Use a valid catalog and current type definition for re-enabling.
+            ck(write('placements.submission.write',new_place|{'accept_entries':1})['value']['revision']==receipt['revision']+1,'placement restored')
             db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
             ck(api('content.management',token,{'manage_block':second})=={'denied':True},'same context observes grant revocation')
+            ck(write('placements.submission.write',new_place|{'revision':receipt['revision']+1})=={'denied':True},'write observes grant revocation')
             db.execute('UPDATE core_accounts SET banned_until=9999999999 WHERE id=1')
             ck(api('content.management',token)=={'denied':True},'same context observes ban')
             db.execute('UPDATE core_accounts SET banned_until=0 WHERE id=1')
             ck('value' in api('content.management',token),'restored eligible session')
             db.execute('UPDATE core_user_sessions SET expires_at=1 WHERE token_hash=?',(hashlib.sha256(token.encode()).hexdigest(),))
             ck(api('content.management',token)=={'denied':True},'same context observes expiry')
+            ck(write('types.rules.write',type_input|{'revision':before['revision']+1})=={'denied':True},'expired session cannot write')
             ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
         finally:
             proc.stdin.close();err=proc.stderr.read();assert proc.wait()==0,err;assert not err,err

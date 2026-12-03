@@ -239,31 +239,31 @@ require_once $source.'/system/core/content-management.php';
 $delegated=cms_account_create('p0-rule-admin','p0-rule-admin@example.test','fixture-password-rules',true);
 $typeKey=$visible['type_key'];
 cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$typeKey,$delegated]);
-$settingsPost=static function() use($db,$typeKey,$delegated): array {
+$settingsInput=static function() use($db,$typeKey,$delegated): array {
     $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);
-    return array_map('strval',cms_content_rule_values($m['settings']))+['complete'=>'1','type_revision'=>$m['settings']['revision']];
+    return [$typeKey,$m['settings']['revision'],cms_content_rule_values($m['settings'])];
 };
-$placementPost=static function() use($db,$visible,$delegated): array {
+$placementInput=static function() use($db,$visible,$delegated): array {
     $m=cms_content_manage_model($db,$delegated,['manage_block'=>(string)$visible['block_id']]);$p=$m['placement'];
-    return ['complete'=>'1','block_id'=>$p['id'],'block_revision'=>$p['revision'],'accept_entries'=>(string)$p['accept_entries']];
+    return [$p['id'],$p['revision'],$p['accept_entries']];
 };
-$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$delegated,$typeKey,'scope_settings',$p));
-$savePlacement=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_placement_inside($db,$delegated,$p));
-$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'0']));
+$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_type_rules_inside($db,$delegated,...$p));
+$savePlacement=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_placement_inside($db,$delegated,...$p));
+$input=$settingsInput();$input[2]['allow_create']=0;$saveRules($input);
 generic_check($readConfig()['accept_entries']===1&&cms_content_submission_model($db,$readConfig())===null,'delegated type denial preserves placement');
-$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'1']));
-$stale=$placementPost();$savePlacement(array_replace($stale,['accept_entries'=>'0']));
+$input=$settingsInput();$input[2]['allow_create']=1;$saveRules($input);
+$stale=$placementInput();$input=$stale;$input[2]=0;$savePlacement($input);
 generic_check((int)cms_content_type($db,$typeKey)['allow_create']===1&&$readConfig()['accept_entries']===0,'delegated placement denial preserves type permission');
-$post=$placementPost();
-foreach([array_replace($post,['block_id'=>$forum['block_id']]),array_replace($post,['block_revision'=>$stale['block_revision']]),array_diff_key($post,['accept_entries'=>true]),$post+['type_revision'=>1],$post+['allow_create'=>'1']] as $bad) {
+$input=$placementInput();
+foreach([[$forum['block_id'],$input[1],1],$stale,[$input[0],$input[1],2]] as $bad) {
     $before=cms_site_builder_rows($db,$uid)[$uid];
     try {$savePlacement($bad);throw new LogicException('Invalid delegated placement accepted');}
     catch(DomainException|InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'invalid delegated write is atomic');}
 }
-$before=cms_site_builder_rows($db,$uid)[$uid];
-try {$saveRules($settingsPost()+$post);throw new LogicException('Mixed scope accepted');}
+$before=cms_site_builder_rows($db,$uid)[$uid];$mixed=$settingsInput();$mixed[2]['accept_entries']=1;
+try {$saveRules($mixed);throw new LogicException('Mixed scope accepted');}
 catch(InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'mixed scope changes neither object');}
-$savePlacement(array_replace($post,['accept_entries'=>'1']));
+$input[2]=1;$savePlacement($input);
 generic_check(cms_content_submission_model($db,$readConfig())!==null,'delegated placement restored');
 // A hidden group keeps its configuration but never becomes an author target.
 cms_query($db,'UPDATE core_content_sets SET public=0,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
