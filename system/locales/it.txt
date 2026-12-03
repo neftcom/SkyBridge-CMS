@@ -1200,3 +1200,24 @@ Non verificata
 Compatibilità API, versione rilevata e versione qualificata sono informazioni distinte. I candidati senza adattatore non vengono eseguiti; le funzioni native restano disponibili.
 Frammento copiato
 Frammento selezionato. Copiatelo manualmente.
+Nome visualizzato
+Nome
+Cognome
+Città
+Organizzazione
+Sito personale
+Data di registrazione
+Questi dati sono conservati nel profilo privato e non sono pubblicati automaticamente.
+Il fuso orario viene usato per la data di registrazione visualizzata nell’account.
+Cambia email
+Nuovo indirizzo email
+Conferma la nuova email
+Inserisci il nuovo indirizzo e la password attuale, richiedi un codice e inserisci il codice ricevuto per confermare. Il codice scade dopo 30 minuti. Il vecchio indirizzo resta attivo fino alla conferma.
+Inserisci un altro indirizzo email disponibile.
+Un codice per questo indirizzo è già stato inviato. Controlla la posta o attendi la scadenza.
+Impossibile inviare il codice. Controlla le impostazioni di posta del sito.
+Un codice è stato inviato al nuovo indirizzo. Inseriscilo per confermare.
+Email modificata. Accedi di nuovo.
+Il proprietario gestisce le chat nel pannello di amministrazione protetto. Per conversare usa un account ordinario separato con il permesso di chat.
+Configura il posizionamento della chat
+Nessuna chat disponibile per te.

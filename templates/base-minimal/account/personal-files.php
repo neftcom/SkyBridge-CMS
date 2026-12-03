@@ -1,7 +1,6 @@
 <?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
 <?php $personal=$vm['personal']; ?>
-<section class="cms-block">
-<h2><?=cms_h(cms_t('j0524'))?></h2>
+<section class="cms-block" aria-label="<?=cms_h(cms_t('j0524'))?>">
 <p><?=cms_h(cms_t('j0532'))?>: <?=cms_h(number_format($personal['used'],0,'.',' '))?> / <?=cms_h(number_format($personal['quota'],0,'.',' '))?> B</p>
 <?php if(!$personal['items']): ?><p><?=cms_h(cms_t('j0396'))?></p><?php endif; ?>
 <?php foreach($personal['items'] as $file): ?>

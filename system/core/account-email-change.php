@@ -34,7 +34,7 @@ function cms_account_email_change_request(PDO $db,int $id,bool $owner,array $pos
             'credential'=>hash('sha256',$row['password_hash']),'token_hash'=>hash('sha256',$token),'expires'=>$now+1800];
         sps_storage_json_write($path,$proof);
         $sent=false;
-        try {$sent=($mail??'addmail')($email,cms_t('account_change_email'),cms_t('account_email_code_mail')."\n".$origin."\n\n".$token);}
+        try {$sent=($mail??'addmail')($email,cms_t('account_change_email'),cms_t('account_code_mail')."\n".$origin."\n\n".$token);}
         catch(Throwable $e) {}
         if (!$sent) {
             if (is_file($path)) unlink($path);

@@ -1200,3 +1200,24 @@ Non vérifiée
 La compatibilité API, la version détectée et la version qualifiée sont distinctes. Les candidats sans adaptateur ne sont pas exécutés ; les fonctions natives restent disponibles.
 Fragment copié
 Fragment sélectionné. Copiez-le manuellement.
+Nom affiché
+Prénom
+Nom
+Ville
+Organisation
+Site personnel
+Date d’inscription
+Ces informations sont conservées dans le profil privé et ne sont pas publiées automatiquement.
+Le fuseau horaire s’applique à la date d’inscription affichée dans votre compte.
+Changer l’adresse e-mail
+Nouvelle adresse e-mail
+Confirmer la nouvelle adresse
+Saisissez la nouvelle adresse et le mot de passe actuel, demandez un code puis saisissez le code reçu par e-mail. Le code expire après 30 minutes. L’ancienne adresse reste active jusqu’à la confirmation.
+Indiquez une autre adresse e-mail disponible.
+Un code a déjà été envoyé à cette adresse. Vérifiez vos e-mails ou attendez son expiration.
+Le code n’a pas pu être envoyé. Vérifiez les paramètres de messagerie du site.
+Un code a été envoyé à la nouvelle adresse. Saisissez-le pour confirmer.
+Adresse e-mail modifiée. Reconnectez-vous.
+Le propriétaire gère les conversations dans l’administration protégée. Pour discuter, utilisez un compte ordinaire distinct disposant des droits nécessaires.
+Configurer le placement du chat
+Aucun espace de chat ne vous est accessible.

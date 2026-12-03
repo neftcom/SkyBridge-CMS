@@ -1200,3 +1200,24 @@ Not verified
 API compatibility, detected version and qualified version are separate facts. Candidates without an adapter are not executed; native CMS functions remain available.
 Snippet copied
 Snippet selected. Copy it manually.
+Display name
+First name
+Last name
+City
+Organization
+Personal website
+Registration date
+These details are stored in your private profile and are not published automatically.
+The time zone is used for the registration date displayed in your account.
+Change email
+New email address
+Confirm new email
+Enter your new address and current password, request a code, then enter the code from the email to confirm. The code expires in 30 minutes. Your old address remains active until confirmation.
+Enter a different, available email address.
+A code for this address has already been sent. Check your email or wait until it expires.
+The code could not be sent. Check the site's mail settings.
+A code was sent to your new address. Enter it to confirm.
+Email changed. Sign in again.
+The owner manages chats through the protected administration panel. To chat with participants, use a separate ordinary account with chat permission.
+Configure chat placement
+No chat placements are available to you.
