@@ -1257,3 +1257,6 @@ No differences in the saved data.
 Changed field
 System record fields
 Material parameters
+Load text, fields and groups into the editor
+Text, active fields and groups from revision #%s are loaded. Review and save the form; status, translations and layout are unchanged.
+Historical fields or groups are unavailable in the current schema. Load text only or correct the definitions.

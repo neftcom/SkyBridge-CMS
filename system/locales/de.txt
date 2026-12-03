@@ -1257,3 +1257,6 @@ Keine Unterschiede in den gespeicherten Daten.
 Geändertes Feld
 Systemfelder des Eintrags
 Materialparameter
+Text, Felder und Gruppen in den Editor laden
+Text, aktive Felder und Gruppen aus Revision #%s sind geladen. Prüfen und speichern Sie das Formular; Status, Übersetzungen und Layout bleiben unverändert.
+Historische Felder oder Gruppen sind im aktuellen Schema nicht verfügbar. Laden Sie nur den Text oder korrigieren Sie die Definitionen.

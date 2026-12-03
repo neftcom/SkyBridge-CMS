@@ -241,7 +241,7 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC LIMIT ? OFFSET ?',[$id,$historySize,($historyPage-1)*$historySize])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['revision_text']=null;$out['revision_number']=$rev;$out['revision_loaded']=false;
-        $out['revision_stale']=false;$out['comparison']=null;
+        $out['revision_stale']=false;$out['comparison']=null;$out['material_loaded']=false;$out['material_unavailable']=false;
         $target=$query['compare_revision']??'';
         $target=$target===''?(int)$entry['revision']:($target==='previous'?'previous':filter_var($target,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]));
         $pair=cms_content_history_pair($db,$id,$rev?:0,$target);
@@ -259,8 +259,21 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
                 if (isset($query['edit_version'])) {
                     $out['revision_stale']=(string)$entry['revision']!==$query['edit_version'];
                     if (!$out['revision_stale']) {
-                        $out['revision_text']=cms_content_editor_record($out['revision_text']);
-                        $out['revision_loaded']=true;
+                        if (($query['restore_scope']??null)==='material') {
+                            $out['revision_stale']=(string)$type['revision']!==($query['restore_schema']??null);
+                            if (!$out['revision_stale']) {
+                                try {
+                                    $stage=cms_content_history_stage_fields($left,$entry,$out['fields'],$sets);
+                                    cms_content_validate_values($db,$out['fields'],$stage['values'],$entry['state']==='published',$id);
+                                    $out['revision_text']=cms_content_editor_record($out['revision_text']);
+                                    $out['values']=$stage['values'];$out['members']=$stage['members'];
+                                    $out['material_loaded']=$out['revision_loaded']=true;
+                                } catch (DomainException|InvalidArgumentException $e) {$out['material_unavailable']=true;}
+                            }
+                        } else {
+                            $out['revision_text']=cms_content_editor_record($out['revision_text']);
+                            $out['revision_loaded']=true;
+                        }
                     }
                 }
             }

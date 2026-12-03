@@ -359,9 +359,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
             [$title,$body,$summary,$locale,$state,$date,$now,$closed,$position,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
         cms_content_write_values($db,$key,$id,$active,$normalized);
         cms_content_write_members($db,$id,$sets);
-        require_once __DIR__.'/content-media.php';
-        cms_content_media_sync($db,$id);
-        cms_content_history_append($db,$id);
+        cms_content_finalize($db,$id);
         return $id;
     };
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);
@@ -421,8 +419,6 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
         'body'=>$body,'locale'=>cms_language($locale??$entry['locale']),'state'=>(int)$entry['moderated']?'pending':'published',
         'thread_id'=>$id,'reply_no'=>$number,'parent_reply'=>$parent]);
     cms_content_write_values($db,$key,$object,$fields,$values);
-    require_once __DIR__.'/content-media.php';
-    cms_content_media_sync($db,$object);
-    cms_content_history_append($db,$object);
+    cms_content_finalize($db,$object);
     return $number;
 }

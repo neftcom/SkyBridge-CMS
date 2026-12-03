@@ -112,7 +112,7 @@ foreach($typeForms as $t): ?>
 </details><?php endif; ?>
 <form method="post" action="<?=$h($actionUrl)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['cset'=>$c['group'],'act'=>'save_entry','type_key'=>$key,'type_revision'=>$type['revision'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision']])?>
-<?php if(!empty($c['revision_loaded'])): ?><p role="status"><?=$h(sprintf($tr('editor_revision_loaded'),$c['revision_number']))?></p><?php endif; ?>
+<?php if(!empty($c['revision_loaded'])): ?><p role="status"><?=$h(sprintf($tr(!empty($c['material_loaded'])?'history_material_loaded':'editor_revision_loaded'),$c['revision_number']))?></p><?php endif; ?>
 <?=cms_content_input_controls(cms_content_editor_fields(true),!empty($c['revision_loaded'])?$c['revision_text']+$e:$e)?>
 <label><?=$h($tr('status'))?><select name="state"><?php foreach(['draft','pending','published','archived'] as $state): ?><option value="<?=$h($state)?>" <?=$state===$e['state']?'selected':''?>><?=$h($tr('content_'.$state))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('content_publish_at'))?><input type="datetime-local" name="publish_time" value="<?=$h($e['publish_at']?gmdate('Y-m-d\TH:i',(int)$e['publish_at']):'')?>"></label>
@@ -168,6 +168,8 @@ foreach($typeForms as $t): ?>
 </tbody></table></div><?php endif; ?>
 <?php if($c['revision_stale']): ?><p role="alert"><?=$h($tr('editor_revision_changed'))?></p><?php endif; ?>
 <?php if($c['revision_text']!==null&&array_diff_assoc($c['revision_text'],$e)): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$c['revision_number'],'edit_version'=>(string)$e['revision']]))?>"><?=$h($tr('editor_revision_text'))?></a><?php endif; ?>
+<?php if(!empty($c['material_unavailable'])): ?><p role="alert"><?=$h($tr('history_material_unavailable'))?></p><?php endif; ?>
+<?php if($c['revision_text']!==null&&(int)$c['revision_number']!==(int)$e['revision']): ?><p><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$c['revision_number'],'edit_version'=>(string)$e['revision'],'restore_scope'=>'material','restore_schema'=>(string)$type['revision']]))?>"><?=$h($tr('history_material_restore'))?></a></p><?php endif; ?>
 <?php if($c['snapshot']!==false): ?><details><summary>JSON · #<?=$h($c['revision_number'])?></summary><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre></details><?php endif; ?>
 <?php endif; ?></details>
 <?php endif; ?></section></div><?php endif; ?>

@@ -1258,7 +1258,10 @@
     "history_no_changes",
     "history_field",
     "history_system_fields",
-    "history_parameters"
+    "history_parameters",
+    "history_material_restore",
+    "history_material_loaded",
+    "history_material_unavailable"
   ],
   "aliases": {
     "content_files": "files",

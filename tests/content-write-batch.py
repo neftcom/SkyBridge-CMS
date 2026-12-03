@@ -61,6 +61,14 @@ while (($line=fgets(STDIN))!==false) {
         $out=cms_transaction($db,static function(PDO $db) use($req) {
             $mode=$req['mode'];$id=$req['id'];
             if ($mode==='history') return cms_content_history_pair($db,$id,$req['revision'],$req['target']);
+            if ($mode==='translation') {
+                cms_content_write_translation($db,'fixture',$id,$req['locale'],$req['system'],$req['fields'],$req['values'],$req['clear']??false);
+                if (!empty($req['rollback'])) throw new DomainException('Fixture rollback.');
+                return true;
+            }
+            if ($mode==='read_translation') return cms_content_translation($db,$id,$req['locale']);
+            if ($mode==='append') {cms_content_history_append($db,$id);return true;}
+            if ($mode==='finalize') {cms_content_finalize($db,$id);return true;}
             if ($mode==='validate') return cms_content_validate_values($db,$req['fields'],$req['values'],false,$id);
             if ($mode==='members') {cms_content_write_members($db,$id,$req['sets']);return true;}
             if ($mode==='write') {
@@ -141,6 +149,42 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             result,q=call('write',fields=fields,values=values)
             check(result.get('result') is True and len(q)==5,'initial values use one read and four insert batches')
             print('204 active fields (200 text, one number, two relation fields, one choice field): initial write',len(q),'SQL statements')
+            tr_fields={k:f for k,f in fields.items() if f['field_type']=='text'}
+            tr_values={k:'Tr '+k for k in tr_fields}
+            tr_system=dict(title='Titre',summary='',body='<p>Texte</p>')
+            tr=dict(locale='fr',system=tr_system,fields=tr_fields,values=tr_values)
+            result,q=call('translation',**tr)
+            check(result.get('result') is True and len(q)==4,'200 translated fields grouped into one read and three writes')
+            print('200 translated fields: initial',len(q),'SQL statements')
+            result,q=call('read_translation',locale='fr')
+            check(result['result']==dict(tr_system,values=tr_values) and len(q)==1,'complete translation projected in one query')
+            result,q=call('translation',**tr)
+            check(result.get('result') is True and len(q)==1,'unchanged translation fields and header do not write')
+            print('200 unchanged translated fields:',len(q),'SQL statement (read only)')
+            db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'archived','fr','Archived translation')",(root,))
+            changed_tr=dict(tr_values);del changed_tr['f003'];changed_tr['f004']='Changed'
+            result,q=call('translation',**dict(tr,values=changed_tr))
+            check(result.get('result') is True and len(q)==3,'one deletion and one update batched')
+            check(db.execute("SELECT value FROM core_content_value_translations WHERE entry_id=? AND locale='fr' AND field_key='archived'",(root,)).fetchone()[0]=='Archived translation','archive untouched')
+            result,_=call('translation',**dict(tr,values=tr_values,rollback=True))
+            check(result.get('rejected'),'translation transaction rollback')
+            result,_=call('read_translation',locale='fr')
+            check(result['result']['values']==dict(changed_tr,archived='Archived translation'),'rolled back to exact saved translation')
+            result,q=call('translation',**dict(tr,clear=True))
+            check(result.get('result') is True and len(q)==1,'explicit language removal cascades once')
+            result,q=call('read_translation',locale='fr')
+            check(result['result']==dict(title='',summary='',body='',values=[]),'removed language returns empty model')
+            result,q=call('translation',**dict(tr,values={},system=dict(title='',summary='',body='')))
+            check(result.get('result') is True and len(q)==1 and db.execute("SELECT 1 FROM core_content_translations WHERE entry_id=? AND locale='fr'",(root,)).fetchone() is None,'empty absent language no write')
+            # Keep archived translations when all active ones are removed, then clear explicitly.
+            result,q=call('translation',**tr)
+            db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'archived','fr','Archived translation')",(root,))
+            result,q=call('translation',**dict(tr,values={},system=dict(title='',summary='',body='')))
+            check(result.get('result') is True and len(q)==3,'blank header plus removal of active values')
+            result,_=call('read_translation',locale='fr')
+            check(result['result']==dict(title='',summary='',body='',values={'archived':'Archived translation'}),'archived translation prevents removing language')
+            result,_=call('translation',**dict(tr,clear=True))
+            check(result.get('result') is True,'explicit cleanup')
             db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",(root,))
             db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'f000','de','Übersetzung')",(root,))
             db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'f002','de','Entfernen')",(root,))
@@ -192,6 +236,32 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
                 result,q=call('history',revision=revision,target=target)
                 pair=result['result'];check(len(q)==1 and pair['target']==expected,'single-statement comparison')
                 check(pair['other'] is False if expected in (False,7) else json.loads(pair['other'])['entry']['revision']==expected,'same record, real predecessor, or absent target')
+            # Use two unused revisions to measure the actual immutable history writer
+            # and the integrated media/history finalizer with the same data.
+            db.execute("UPDATE core_content_entries SET revision=20,body=? WHERE entry_id=?",('<p><img src="/files/current.png"></p>',root))
+            db.execute("UPDATE core_content_translations SET body=? WHERE entry_id=? AND locale='de'",('<a href="/files/translated.pdf">File</a>',root))
+            db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('fixture','photo','Photo','image')")
+            db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'photo','/files/field.png')",(root,))
+            db.execute("INSERT INTO core_media_claims(path) VALUES('/files/current.png'),('/files/translated.pdf'),('/files/field.png'),('/files/old.pdf')")
+            db.executemany("INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES('@content','catalog',?,?,?,1)",[(root,p,p) for p in ('/files/current.png','/files/translated.pdf','/files/field.png','/files/old.pdf')])
+            result,q=call('append')
+            check(result.get('result') is True and len(q)==4,'history capture: three reads and one insert')
+            print('Snapshot append:',len(q),'SQL statements')
+            original=json.loads(db.execute('SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=20',(root,)).fetchone()[0])
+            check(original['sets']==groups[801:] and original['values']['archived']=='Retain' and original['values']['links']=='\n'.join(targets),'snapshot contains groups, archived values and complete ordered links')
+            check(original['translations']['de']['values']['f000']=='Übersetzung' and original['translations']['de']['body']=='<a href="/files/translated.pdf">File</a>','snapshot contains translation fields and body')
+            db.execute('UPDATE core_content_entries SET revision=21 WHERE entry_id=?',(root,))
+            result,q=call('finalize')
+            check(result.get('result') is True and len(q)==8,'combined media and history: five reads and three writes with one historical media demotion')
+            print('Combined media/history finalizer (one demotion):',len(q),'SQL statements')
+            snapshot=json.loads(db.execute('SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=21',(root,)).fetchone()[0])
+            check(snapshot==dict(original,entry=dict(original['entry'],revision=21)),'combined finalizer preserves exact snapshot')
+            flags=dict(db.execute("SELECT path,public FROM core_media_references WHERE module_id='@content' AND record_key=?",(root,)))
+            check(flags=={'/files/current.png':1,'/files/translated.pdf':1,'/files/field.png':1,'/files/old.pdf':0},'media references from live text, translation and fields; historical path private')
+            # A duplicate revision fails the entire finalizer, including media writes.
+            db.execute("UPDATE core_media_references SET public=1 WHERE record_key=? AND path='/files/old.pdf'",(root,))
+            result,_=call('finalize')
+            check(result.get('rejected') and db.execute("SELECT public FROM core_media_references WHERE record_key=? AND path='/files/old.pdf'",(root,)).fetchone()[0]==1,'failed history insert rolls back media changes')
             check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'all constraints intact')
         finally:
             proc.stdin.close()

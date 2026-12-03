@@ -18,4 +18,18 @@ ck(cms_content_history_display($a['entry']['body'],true)===$a['entry']['body']);
 ck(cms_content_history_changes($b,$a)[0]['after']===null);
 $b['sets']=['a'];ck(in_array('groups',array_column(cms_content_history_changes($a,$b),'section'),true));
 ck($a['entry']['revision']===1&&$b['entry']['revision']===2);
-echo "PASS: $n snapshot identity, comparison, missing/empty values and immutable projection checks.\n";
+$stageEntry=['entry_id'=>$id,'type_key'=>'forum','locale'=>'en','revision'=>2,'state'=>'archived'];
+$stage=['entry'=>['entry_id'=>$id,'type_key'=>'forum','locale'=>'en','revision'=>1,'state'=>'published'],
+    'sets'=>['b','a','a'],'values'=>['same'=>'historical','archived'=>'ignore','reference'=>'c-'.str_repeat('c',32)],'translations'=>[]];
+$fields=['same'=>['archived'=>0],'new'=>['archived'=>0],'archived'=>['archived'=>1],'reference'=>['archived'=>0]];
+$sets=['a'=>[],'b'=>[]];
+$staged=cms_content_history_stage_fields($stage,$stageEntry,$fields,$sets);
+ck($staged===['values'=>['same'=>'historical','new'=>'','reference'=>'c-'.str_repeat('c',32)],'members'=>['b','a']]);
+ck($stageEntry['state']==='archived'&&$stageEntry['revision']===2&&!isset($staged['state'],$staged['translations']));
+function rejected_stage(callable $fn): void {try {$fn();} catch(DomainException|InvalidArgumentException $e) {ck(true);return;}ck(false);}
+foreach(['entry_id'=>'c-'.str_repeat('b',32),'type_key'=>'blog','locale'=>'fr'] as $key=>$value)
+    rejected_stage(fn()=>cms_content_history_stage_fields($stage,array_replace($stageEntry,[$key=>$value]),$fields,$sets));
+rejected_stage(fn()=>cms_content_history_stage_fields($stage,$stageEntry,$fields,['a'=>[]]));
+rejected_stage(fn()=>cms_content_history_stage_fields(array_replace($stage,['sets'=>['x'=>'a']]),$stageEntry,$fields,$sets));
+foreach([null,[],42] as $bad) rejected_stage(fn()=>cms_content_history_stage_fields(array_replace($stage,['values'=>['same'=>$bad]]),$stageEntry,$fields,$sets));
+echo "PASS: $n snapshot identity, comparison, staging and immutable projection checks.\n";

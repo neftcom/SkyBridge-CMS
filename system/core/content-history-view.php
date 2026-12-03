@@ -62,3 +62,26 @@ function cms_content_history_display($value,bool $present): string {
     if (is_string($value)) return $value;
     return json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT);
 }
+
+// Stage current-schema parameters and memberships only. The caller still
+// validates references/choices and uses the ordinary complete editor writer.
+// Inactive parameters are not restored or deleted by this operation.
+function cms_content_history_stage_fields(array $snapshot,array $entry,array $fields,array $sets): array {
+    $saved=$snapshot['entry'];
+    foreach(['entry_id','type_key','locale'] as $key)
+        if (!isset($saved[$key],$entry[$key])||$saved[$key]!==$entry[$key]) throw new DomainException('Material identity changed.');
+    if (!array_is_list($snapshot['sets'])) throw new InvalidArgumentException('Invalid history membership.');
+    $members=[];
+    foreach($snapshot['sets'] as $set) {
+        if (!is_string($set)||!isset($sets[$set])) throw new DomainException('Historical group unavailable.');
+        $members[$set]=true;
+    }
+    $values=[];
+    foreach($fields as $key=>$field) {
+        if (!empty($field['archived'])) continue;
+        $value=array_key_exists($key,$snapshot['values'])?$snapshot['values'][$key]:'';
+        if (!is_string($value)) throw new InvalidArgumentException('Invalid history value.');
+        $values[$key]=$value;
+    }
+    return ['values'=>$values,'members'=>array_keys($members)];
+}

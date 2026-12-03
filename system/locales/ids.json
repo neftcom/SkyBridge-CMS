@@ -1272,5 +1272,8 @@
   "history_no_changes": 1256,
   "history_field": 1257,
   "history_system_fields": 1258,
-  "history_parameters": 1259
+  "history_parameters": 1259,
+  "history_material_restore": 1260,
+  "history_material_loaded": 1261,
+  "history_material_unavailable": 1262
 }
