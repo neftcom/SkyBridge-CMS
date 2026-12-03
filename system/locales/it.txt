@@ -1146,7 +1146,7 @@ Modalità di installazione
 Sito normale
 Sito dimostrativo
 File JSON dimostrativo separato
-Per il sito dimostrativo scegliere demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
+Per il sito dimostrativo scegliere install/demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
 Modalità journal SQLite
 Ottimizzazione database
 Feed

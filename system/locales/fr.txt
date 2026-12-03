@@ -1146,7 +1146,7 @@ Mode d’installation
 Site normal
 Site de démonstration
 Fichier JSON de démonstration séparé
-Pour le site de démonstration, choisissez demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
+Pour le site de démonstration, choisissez install/demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
 Mode de journal SQLite
 Optimisation de la base
 Flux

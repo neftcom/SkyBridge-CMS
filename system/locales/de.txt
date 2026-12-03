@@ -1146,7 +1146,7 @@ Installationsart
 Normale Website
 Testwebsite
 Separate JSON-Testdatei
-Für die Testwebsite demo/site.json auswählen. Zwei Foren, ein Blog und eine Galerie werden erstellt. Die normale Installation nutzt diese Datei nicht.
+Für die Testwebsite install/demo/site.json auswählen. Zwei Foren, ein Blog und eine Galerie werden erstellt. Die normale Installation nutzt diese Datei nicht.
 SQLite-Journalmodus
 Datenbankoptimierung
 Feed

@@ -1146,7 +1146,7 @@ Installation mode
 Regular site
 Demo site
 Separate demo JSON file
-For a demo site select demo/site.json. Two forums, a blog and a gallery will be created. Regular setup does not use this file.
+For a demo site select install/demo/site.json. Two forums, a blog and a gallery will be created. Regular setup does not use this file.
 SQLite journal mode
 Database optimization
 Feed

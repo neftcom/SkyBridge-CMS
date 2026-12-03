@@ -20,7 +20,7 @@ foreach ($it as $file) {
     else {if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);copy($file->getPathname(),$dest);}
 }
 
-$demo=sps_install_demo_decode(file_get_contents($source.'/demo/site.json'));
+$demo=sps_install_demo_decode(file_get_contents($source.'/install/demo/site.json'));
 sps_install_site($root,'Demo fixture','demo@example.test','https://example.test','fixture-'.bin2hex(random_bytes(12)),['site_language'=>'ru'],$demo);
 $db=cms_db();
 $sections=array_column(cms_site_builder_rows($db),null,'preset');
