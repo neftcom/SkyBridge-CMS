@@ -127,7 +127,7 @@ function cms_backup_core_tables(): array {
         'core_content_value_translations','core_content_sets','core_content_members',
         'core_content_history','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages',
-        'core_page_translations','core_page_blocks','core_site_hosts','core_site_sections','core_site_instances',
+        'core_page_translations','core_page_blocks','core_site_hosts','core_site_sections','core_site_instances','core_placement_access','core_placement_roles','core_placement_account_roles','core_placement_group_roles',
         'core_media_claims','core_media_references','core_records','core_record_rows','core_module_schema','core_module_migrations','core_module_objects'];
 }
 function cms_backup_stream_write($stream,array $record): void {

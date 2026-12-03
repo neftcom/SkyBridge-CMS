@@ -57,6 +57,7 @@ $db=$argv[2]!==''?new HealthNativePDO('sqlite:'.$argv[2],null,null,[PDO::ATTR_ER
 require $root.'/system/core/content-management.php';
 require_once $root.'/system/core/site-section-routes.php';
 require_once $root.'/system/core/access-admin.php';
+require_once $root.'/system/core/content-access-admin.php';
 require_once $root.'/system/core/api.php';
 $apiContext=CmsCoreApiContext::session($db,'https://example.test');
 // The fixture simulates transport credentials, never a caller-provided API principal.
@@ -154,6 +155,10 @@ while (($line=fgets(STDIN))!==false) {
     $run=static function() use($db,$actor,$key,$mode,$req,$apiContext) {
         return match($mode) {
             'api'=>api_fixture($apiContext,$req),
+            'acl-editor'=>(static function()use($db,$req){
+                try {return cms_transaction($db,static fn(PDO $db)=>cms_access_editor_write_inside($db,$req['post']));}
+                catch(DomainException|InvalidArgumentException $e) {return ['denied'=>true];}
+            })(),
             'global-before'=>previous_global($db,$actor,$key),
             'global-after'=>cms_access_allowed($db,$actor,$key),
             'mask-before'=>previous_mask($db,$actor,$key),
@@ -225,7 +230,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     except sqlite3.IntegrityError:
                         reply=dict(error='transaction failed')
                 else:
-                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ')) or sql in (
+                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ','INSERT INTO core_placement_','UPDATE core_placement_','DELETE FROM core_placement_')) or sql in (
                         'INSERT INTO core_account_individual(account_id) VALUES(?)',
                         'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',
                         'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
@@ -434,6 +439,32 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.executescript('DROP TRIGGER test_fail_commit; DROP TABLE test_child; DROP TABLE test_parent;')
             # Use a valid catalog and current type definition for re-enabling.
             ck(write('placements.submission.write',new_place|{'accept_entries':1})['value']['revision']==receipt['revision']+1,'placement restored')
+            # Real owner editor domain transaction: separate policy revision,
+            # roles and assignments; ordinary session cannot edit the ACL.
+            policy=dict(complete='1',act='save_default',placement_id=second,revision=0,policy_mode='local',visibility='assigned',default_role='blocked')
+            def acl(post): return call('acl-editor',post=post)[0]
+            ck(acl(policy)=={'placement_id':second},'owner policy writer initializes local policy')
+            ck(acl(policy)=={'denied':True},'stale initial revision rejected')
+            ck(api('content.management',token,{'manage_block':second})=={'denied':True},'local policy removes settings grant')
+            ck(all('#block-'+str(second) not in row['url'] for row in api('structures.catalog',token)['value']['structures']),'local closed placement omitted from catalog')
+            grant=dict(complete='1',act='assign_account',placement_id=second,revision=1,login='1',role_key='administrator')
+            ck(acl(grant)=={'placement_id':second},'owner assigns local role')
+            ck(api('content.management',token,{'manage_block':second})['value']['model']['placement']['id']==second,'local grant restores settings')
+            ck(acl(grant)=={'denied':True},'stale assignment rejected')
+            ck(acl(grant|{'revision':2,'ctype':key})=={'denied':True},'mixed access scope rejected')
+            ck(acl(grant|{'revision':2,'login':'4'})=={'denied':True},'owner assignment denied')
+            ck(db.execute('SELECT revision FROM core_placement_access WHERE block_id=?',(second,)).fetchone()[0]==2,'rejected grant rolls back revision')
+            group=dict(complete='1',act='assign_group',placement_id=second,revision=2,group_id='staff',role_key='blocked')
+            ck(acl(group)=={'placement_id':second},'local group assignment')
+            ck('value' in api('content.management',token,{'manage_block':second}),'personal role overrides blocked group')
+            ck(acl(grant|{'revision':3,'role_key':''})=={'placement_id':second},'remove local personal role')
+            ck(api('content.management',token,{'manage_block':second})=={'denied':True},'blocked group denies local settings')
+            ck(acl(policy|{'revision':4,'policy_mode':'inherit'})=={'placement_id':second},'owner restores inheritance')
+            ck('value' in api('content.management',token,{'manage_block':second}),'inherited policy restores type grant')
+            ck(acl(policy|{'revision':4})=={'denied':True},'stale policy toggle rejected')
+            ck(acl(policy|{'revision':5})=={'placement_id':second},'reactivate local assignments')
+            ck(api('content.management',token,{'manage_block':second})=={'denied':True},'reactivation restores group denial')
+            ck(acl(policy|{'revision':6,'policy_mode':'inherit'})=={'placement_id':second},'restore inherited policy for legacy checks')
             db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
             ck(api('content.management',token,{'manage_block':second})=={'denied':True},'same context observes grant revocation')
             ck(write('placements.submission.write',new_place|{'revision':receipt['revision']+1})=={'denied':True},'write observes grant revocation')

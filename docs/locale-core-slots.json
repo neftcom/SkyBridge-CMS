@@ -1261,7 +1261,9 @@
     "history_parameters",
     "history_material_restore",
     "history_material_loaded",
-    "history_material_unavailable"
+    "history_material_unavailable",
+    "placement_access_help",
+    "placement_access_own"
   ],
   "aliases": {
     "content_files": "files",

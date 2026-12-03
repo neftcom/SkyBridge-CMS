@@ -30,7 +30,10 @@ if (in_array($cmsSectionScope??null,['blocks','type'],true)&&array_key_exists('s
                 if (($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&($act!=='save_block'||($_POST['block_id']??null)!==$id||($_POST['module_id']??null)!==$module))
                     throw new DomainException(cms_t('request_rejected'));
             }
-        } else $_GET['ctype']=$settingsScope['type_key'];
+        } else {
+            if (isset($_GET['placement_id'])||isset($_POST['placement_id'])) throw new DomainException(cms_t('request_rejected'));
+            $_GET['ctype']=$settingsScope['type_key'];
+        }
     } catch (DomainException $failure) {
         http_response_code(($_SERVER['REQUEST_METHOD']??'GET')==='POST'?409:404);exit(cms_t('request_rejected'));
     }
@@ -164,7 +167,8 @@ try {
             case 'section_access:save_scope_role':
             case 'section_access:assign_account':
             case 'section_access:assign_group':
-                $contentReturn=['ctype'=>cms_content_access_admin_save($_POST)];break;
+                if ($settingsScope!==null&&isset($_POST['placement_id'])) throw new DomainException(cms_t('request_rejected'));
+                $contentReturn=cms_content_access_admin_save($_POST);break;
             case 'access:save_role': cms_access_role_save($_POST);break;
             case 'access:save_group': cms_access_group_save($_POST);break;
             case 'access:delete_role': cms_access_delete('role',$_POST);break;

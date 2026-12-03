@@ -413,7 +413,7 @@ function cms_content_comment_inside(PDO $db,array $selection,string $id,int $act
     $body=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$body])['body'];
     $entry=cms_content_public_entry($db,$selection,$id,$actor);
     if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
-    $key=$entry['type_key'];cms_content_access_require($db,$actor,$key,'comment');
+    $key=$entry['type_key'];cms_content_selection_require($db,$actor,$selection,'comment',$id);
     if ($schema!==null&&(int)cms_content_type($db,$key)['revision']!==$schema) throw new DomainException('Reply form changed.');
     $fields=cms_content_reply_fields($db,$key);
     $values=cms_content_author_validate_values($db,$fields,$input,true);

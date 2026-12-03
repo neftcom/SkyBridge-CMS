@@ -51,12 +51,13 @@
 <?php foreach($s['rows'] as $r):
 $rowBlock=$blocks||!empty($r['instance_block']);
 $active=(bool)($rowBlock?$r['enabled']:$r['active']);$available=$rowBlock?$r['available']:(bool)$r['type_enabled'];
-$public=$active&&$available&&($rowBlock?((bool)$r['published']&&(int)$r['access']===1&&($r['visibility']??'public')==='public'&&($r['public_route']??true)):((int)$r['page_access']===1&&$r['visibility']==='public'));
+$public=$active&&$available&&($rowBlock?((bool)$r['published']&&(int)$r['access']===1&&($r['visibility']??'public')==='public'&&($r['public_route']??true)):((int)$r['page_access']===1&&$r['visibility']==='public'&&($r['placement_public']??true)));
 $settings=$rowBlock?$r['settings_url']:cms_structure_url($tab,['section_uid'=>$r['id']]);
 $identity=$rowBlock?['block_id'=>$r['id'],'revision'=>$r['revision']]:['section_uid'=>$r['id'],'token'=>$r['token']]; ?>
 <tr><td><?php if($blocks): ?><?=$h($r['title'])?><?php else: ?><a href="<?=$h($settings)?>"><?=$h($r['title'])?></a><?php endif; ?></td><td><?=$h($r['location']??$tr('site'))?></td><td><?php if($public): ?><a href="<?=$h($r['address'])?>" target="_blank" rel="noopener"><?=$h($r['address'])?></a><?php else: ?><?=$h($r['address'])?><?php endif; ?></td>
 <td><?=$h($tr($active?'enabled':'structure_off'))?><?php if(!$available): ?><small> · <?=$h($tr($rowBlock?'structure_not_available':'structure_type_disabled'))?></small><?php endif; ?></td>
 <td><div class="structure-actions">
+<?php if(!$rowBlock||($r['module_id']??'')==='@content'): ?><a href="<?=$h('core.php?view=section_access&placement_id='.(int)($rowBlock?$r['id']:$r['block_id']))?>"><?=$h($tr('placement_access_own'))?></a><?php endif; ?>
 <?php if(!$rowBlock||$available): ?><a<?=cms_admin_icon_control('setting',$tr('settings').' — '.$r['title'])?> href="<?=$h($settings)?>"><?=cms_admin_icon('setting')?></a><?php endif; ?>
 <form method="post" action="<?=$h($url)?>"><?=sps_admin_csrf_input()?><?php foreach($identity as $key=>$value): ?><input type="hidden" name="<?=$h($key)?>" value="<?=$h($value)?>"><?php endforeach; ?>
 <input type="hidden" name="act" value="<?=$rowBlock?'toggle_structure_block':'toggle_structure'?>"><input type="hidden" name="active" value="<?=$active?'0':'1'?>"><button type="submit"<?=cms_admin_icon_control($active?'eye-off':'eye',$tr($active?'structure_disable':'structure_enable').' — '.$r['title'])?> data-display="<?=$active?'on':'off'?>" <?=$active||$available?'':'disabled'?>><?=cms_admin_icon($active?'eye-off':'eye')?></button></form>

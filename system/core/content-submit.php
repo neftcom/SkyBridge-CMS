@@ -59,7 +59,7 @@ function cms_content_submission_change(PDO $db,array $before,array $after): void
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array $additionalSets=[]): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
     $m=cms_content_submission_model($db,$c,cms_function_policy($db,true));
-    if ($m) cms_content_access_require($db,$actor,$m['type']['type_key'],'submit');
+    if ($m) cms_content_selection_require($db,$actor,$c,'submit');
     if (!$m||cms_content_revision($post['type_revision']??null,1)!==(int)$m['type']['revision'])
         throw new DomainException('Submission form changed.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete submission.');

@@ -234,13 +234,13 @@ function cms_account_creation_links(PDO $db,object $user,object $config): array 
     $labels=['blog'=>'account_create_blog_entry','gallery'=>'account_create_gallery_entry','news'=>'account_create_news'];
     $policy=cms_function_policy($db,$db->inTransaction());
     $out=[];
-    foreach(cms_query($db,"WITH masks AS (".cms_content_access_query(null).") SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
-            b.id,b.revision,b.scope_key,b.config_json,p.slug,p.title,m.permissions AS mask
+    foreach(cms_query($db,"WITH masks AS (".cms_content_access_query(null)."), local_masks AS (".cms_placement_access_query(null).") SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
+            b.id,b.revision,b.scope_key,b.config_json,p.slug,p.title,(m.permissions & coalesce(l.permissions,63)) AS mask
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-        JOIN core_page_blocks b ON b.id=s.block_id JOIN masks m ON m.type_key=s.type_key
-        WHERE (m.permissions&32)<>0 AND s.preset IN ('blog','gallery','news') AND b.module_id='@content'
+        JOIN core_page_blocks b ON b.id=s.block_id JOIN masks m ON m.type_key=s.type_key LEFT JOIN local_masks l ON l.block_id=b.id
+        WHERE (m.permissions & coalesce(l.permissions,63) & 32)<>0 AND s.preset IN ('blog','gallery','news') AND b.module_id='@content'
         AND b.enabled=1 AND p.published=1 AND coalesce(s.host_origin,'')=?
-        ORDER BY p.position,b.position,b.id",[$user->id,time(),cms_site_section_host_key()]) as $row) {
+        ORDER BY p.position,b.position,b.id",[$user->id,time(),$user->id,time(),cms_site_section_host_key()]) as $row) {
         $page=Page::find($row['slug'],$config);
         if (!$page||!$page->visibleTo($user)) continue;
         $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);

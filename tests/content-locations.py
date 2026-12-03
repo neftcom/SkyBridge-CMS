@@ -493,6 +493,34 @@ ck(call('place-mask',[1,left,'comment',rootRecord])[0] is False,'deleted placeme
 # A material query without a page-bound context remains a distinct domain
 # operation; it is not falsely associated with some arbitrary placement.
 ck(call('content-page',[{'type':'root'},1,10])[0]['total']==1,'standalone material query retains type-based contract')
+# Local policy is independent of the reusable definition, without changing
+# the type grant. All public and signed source paths must agree.
+peer=bound_block(right['config'],4)
+place_id=right['id']; peer_id=peer['id']
+ck(bound_total(right)==bound_total(peer)==1,'both placements inherit existing rights')
+db.execute("INSERT INTO core_placement_access(block_id) VALUES(?)",(place_id,))
+ck(bound_total(right)==0 and bound_total(peer)==1,'assigned policy closes only selected block')
+ck(not found(right) and found(peer),'search does not disclose closed placement')
+ck(not call('feed-bound',[right,rootRecord])[0],'feed excludes closed local source')
+ck(call('delivery-bound',[right,rootRecord])[0] is False,'delivery excludes closed local source')
+ck(bound_total(right,1)==0 and call('place-mask',[1,right,'comment',rootRecord])[0] is False,'missing local assignment denies even type grant')
+db.execute("INSERT INTO core_placement_account_roles VALUES(?,1,'reader')",(place_id,))
+ck(bound_total(right,1)==1 and bound_total(right)==0,'local reader sees assigned placement')
+ck(call('place-mask',[1,right,'view',rootRecord])[0] is True and call('place-mask',[1,right,'comment',rootRecord])[0] is False,'reader cannot comment')
+db.execute("UPDATE core_placement_account_roles SET role_key='administrator' WHERE block_id=? AND account_id=1",(place_id,))
+ck(call('place-mask',[1,right,'comment',rootRecord])[0] is True,'local grant within type cap')
+ck(call('place-mask',[1,right,'settings',rootRecord])[0] == call('place-mask',[1,peer,'settings',rootRecord])[0],'local administrator cannot exceed material cap')
+db.execute("UPDATE core_placement_account_roles SET role_key='blocked' WHERE block_id=? AND account_id=1",(place_id,))
+ck(bound_total(right,1)==0 and bound_total(peer,1)==1,'revocation affects only target placement')
+db.execute("UPDATE core_placement_access SET mode='inherit',revision=revision+1 WHERE block_id=?",(place_id,))
+ck(bound_total(right)==1 and call('place-mask',[1,right,'comment',rootRecord])[0] is True,'inherit ignores stored local assignments')
+db.execute("UPDATE core_placement_access SET mode='local',revision=revision+1 WHERE block_id=?",(place_id,))
+ck(bound_total(right,1)==0,'reactivated local policy retains assignment')
+db.execute('DELETE FROM core_page_blocks WHERE id=?',(place_id,))
+ck(db.execute('SELECT count(*) FROM core_placement_access WHERE block_id=?',(place_id,)).fetchone()[0]==0,'deletion cascades local policy')
+ck(db.execute('SELECT count(*) FROM core_placement_account_roles WHERE block_id=?',(place_id,)).fetchone()[0]==0,'deletion cascades local assignments')
+ck(bound_total(peer)==1,'surviving placement unaffected by local deletion')
+
 # The bound batch is not a limit on the number of placements. Reuse an
 # existing data definition and catalog in ordinary views without copies.
 extra=[place(ordinary,i,'secondary','secondary') for i in range(1,402)]

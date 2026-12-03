@@ -26,15 +26,15 @@ function cms_content_manage_entry(PDO $db,string $type,$id): array {
 }
 // The managed instance is a block, not a type. The U2.1 relation is the
 // authority for membership; a normal projection is not a settings target.
-// Until U2.2 ACL migration, the existing type grant authorizes both surfaces.
+// A local policy narrows the type grant independently for each placement.
 function cms_content_manage_placements(PDO $db,int $actor,?int $id=null): array {
     require_once __DIR__.'/site-section-routes.php';
-    $sql='WITH instances AS ('.cms_site_section_instance_relation_sql().'), masks AS ('.cms_content_access_query(null).')
+    $sql='WITH instances AS ('.cms_site_section_instance_relation_sql().'), masks AS ('.cms_content_access_query(null).'), local_masks AS ('.cms_placement_access_query(null).')
         SELECT i.block_id AS id,i.revision,i.page_uid,i.type_key,i.config_json,s.route_path,
-            s.host_origin,i.primary_id,p.title FROM instances i JOIN masks m ON m.type_key=i.type_key
+            s.host_origin,i.primary_id,p.title FROM instances i JOIN masks m ON m.type_key=i.type_key LEFT JOIN local_masks l ON l.block_id=i.block_id
         JOIN core_site_sections s ON s.page_uid=i.page_uid JOIN core_pages p ON p.uid=i.page_uid
-        WHERE i.enabled=1 AND (m.permissions&48)=48'.($id===null?'':' AND i.block_id=?').' ORDER BY p.position,p.uid,i.position,i.block_id';
-    $args=[$actor,time()];if ($id!==null) $args[]=$id;
+        WHERE i.enabled=1 AND (m.permissions & coalesce(l.permissions,63) & 48)=48'.($id===null?'':' AND i.block_id=?').' ORDER BY p.position,p.uid,i.position,i.block_id';
+    $now=time();$args=[$actor,$now,$actor,$now];if ($id!==null) $args[]=$id;
     $out=[];
     foreach(cms_query($db,$sql,$args) as $row) {
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);

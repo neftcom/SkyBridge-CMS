@@ -80,7 +80,7 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     $viewer=(object)['authorized'=>$actor!==null,'id'=>$actor];
     $slug=cms_page_by_uid($row['page_uid']);
     $page=$slug===null?null:Page::find($slug,$config);
-    if (!$page||!$page->visibleTo($viewer)) throw new DomainException('Page unavailable.');
+    if (!$page||!$page->visibleTo($viewer)||!cms_content_selection_placement(cms_content_placed_selection($row))->readable($db,$actor)) throw new DomainException('Page unavailable.');
     $locale=cms_language($post['ui_language']??null);
     $d=cms_content_form_definition($db,$row['config'],$locale);
     if ((int)$d['type']['revision']!==$schema) throw new DomainException('Form fields changed.');

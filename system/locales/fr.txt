@@ -1260,3 +1260,5 @@ Paramètres du contenu
 Charger le texte, les champs et les groupes dans l’éditeur
 Le texte, les champs actifs et les groupes de la révision #%s sont chargés. Vérifiez et enregistrez le formulaire ; le statut, les traductions et la mise en page restent inchangés.
 Les champs ou groupes historiques sont indisponibles dans le schéma actuel. Chargez uniquement le texte ou corrigez les définitions.
+Les droits du placement complètent les restrictions du type de contenu. Les deux doivent autoriser l’accès. En mode hérité, les affectations locales ne s’appliquent pas.
+Droits propres

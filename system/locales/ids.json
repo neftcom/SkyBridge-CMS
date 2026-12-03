@@ -1275,5 +1275,7 @@
   "history_parameters": 1259,
   "history_material_restore": 1260,
   "history_material_loaded": 1261,
-  "history_material_unavailable": 1262
+  "history_material_unavailable": 1262,
+  "placement_access_help": 1263,
+  "placement_access_own": 1264
 }

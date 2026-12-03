@@ -39,19 +39,21 @@ final class CmsContentPlacementScope {
             ($row['module_id']??'@content')!=='@content') throw new InvalidArgumentException('Invalid placement selection.');
         return new self(cms_content_revision($row['id']??null,1),$page,cms_content_revision($row['revision']??null,1),$scope);
     }
+    public function id(): int {return $this->id;}
     public function predicate(?int $actor=null): array {
         require_once __DIR__.'/site-section-routes.php';
         // Recheck identity, publication and live route scope in the actual
         // material SELECT. A disabled/deleted/changed/moved block or closed
         // page cannot keep an earlier selection alive.
         [$scope,$scopeArgs]=cms_content_page_scope_predicate('p',$actor);
+        [$local,$localArgs]=cms_placement_access_read_predicate('place.id',$actor);
         $access=$actor===null?'p.access=1':'(p.access=1 OR (p.access=2 AND EXISTS('.cms_access_allowed_sql().')))';
         $accessArgs=$actor===null?[]:[$actor,time(),'page.restricted'];
         return ["EXISTS(SELECT 1 FROM core_page_blocks place JOIN core_pages p ON p.uid=place.page_uid
             WHERE place.id=? AND place.page_uid=? AND place.revision=? AND place.scope_key=?
             AND place.enabled=1 AND place.module_id='@content' AND p.published=1 AND $access
-            AND ".cms_content_page_active_sql()." AND ($scope))",
-            [$this->id,$this->page,$this->revision,$this->scope,...$accessArgs,...$scopeArgs]];
+            AND ".cms_content_page_active_sql()." AND ($scope) AND ($local))",
+            [$this->id,$this->page,$this->revision,$this->scope,...$accessArgs,...$scopeArgs,...$localArgs]];
     }
     public function readable(PDO $db,?int $actor=null): bool {
         [$where,$args]=$this->predicate($actor);
@@ -243,7 +245,7 @@ function cms_content_public_placement_sql(bool $localOnly,int $count=1): string 
         FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         LEFT JOIN core_site_sections s ON s.page_uid=p.uid
         WHERE b.id IN ($ids) AND b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1
-        AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql('p'));
+        AND p.module='no/module' AND ".cms_placement_access_read_predicate('b.id')[0]." AND ".($localOnly?cms_site_section_visible_sql():cms_site_section_active_sql('p'));
 }
 // Decode and validate the same placement scope, then read the live anonymous
 // type and group visibility in sets. Never reuse a snapshot across calls.

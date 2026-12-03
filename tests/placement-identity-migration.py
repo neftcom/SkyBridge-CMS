@@ -29,6 +29,7 @@ def schema(version):
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
     for name in base:
         path = root / 'tests/fixtures/site-sections-40.sql' if version == 40 and name == 'site-sections.sql' else core / name
+        if name == 'content-access.sql': path = root / 'tests/fixtures/content-access-41.sql'
         db.executescript(path.read_text())
     db.execute(f'PRAGMA user_version={version}')
     if version == 41:
@@ -80,7 +81,7 @@ def migrate(db,commit):
     if commit:
         db.commit()
 
-ck(contract['base']==40 and contract['target']==41 and contract['steps']['41']==digest==manifest['files']['core/000041.sql'],'pinned migration digest')
+ck(contract['base']==40 and contract['target']>=41 and contract['steps']['41']==digest==manifest['files']['core/000041.sql'],'pinned migration digest')
 db=schema(40);current=schema(41)
 ck(objects(db)==contract['objects']['40'],'exact schema 40 object receipt')
 a,b,c,main,second,third,foreign,copy,reuse_set,ordinary,other_module,block=fixture(db)

@@ -17,7 +17,8 @@ function cms_site_builder_rows(PDO $db,?string $uid=null): array {
     $sql="SELECT s.*,p.sitemap,p.slug,p.name AS page_name,p.title,p.access,p.published,p.revision AS page_revision,".cms_site_section_shared_route_sql()." AS shared_route,
         b.enabled,b.position,b.config_json,b.revision AS block_revision,
         t.author_profile,t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
-        h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision
+        h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision,
+        (".cms_placement_access_read_predicate('b.id')[0].") AS placement_public
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id
         JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key LEFT JOIN core_site_hosts h ON h.origin=s.host_origin ";
     $rows=cms_query($db,$sql.($uid===null?'ORDER BY p.position,p.uid':'WHERE s.page_uid=?'),$uid===null?[]:[$uid])->fetchAll();
@@ -41,7 +42,7 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
         $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
             'title'=>in_array($r['preset'],cms_presentation_capability_keys('section_instances',true),true)&&($c['title']??'')!==''?$c['title']:html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
             'address'=>($r['host_origin']??$primary).$r['route_path'],
-            'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
+            'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],'placement_public'=>(bool)$r['placement_public'],
             'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
             'display_variant'=>$c['display_variant']??'','pagination_variant'=>$c['pagination_variant']??'',
             'feed_inherit'=>$c['feed_inherit']??[],'search_index'=>$c['search_index']??'auto','module_output'=>$c['module_output']??[],'sitemap'=>(int)$r['sitemap'],'visibility'=>$r['visibility'],'default_role'=>$r['default_role'],'accept_entries'=>(int)($c['accept_entries']??0),'filter_text'=>$c['filter_text']??'','view'=>$c['view'],'size'=>$c['size'],'comment_size'=>$c['comment_size']??30,'show_fields'=>$c['show_fields']??0,

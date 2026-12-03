@@ -421,7 +421,7 @@ function cms_content_block_contract(): array {
                 return cms_transaction(cms_db(),static function(PDO $db) use($block,$user,$post) {
                     if (!cms_block_actor_current($db,$block,$user,'submit')||cms_content_selection_scope($block['config'])!==$block['scope_key'])
                         throw new DomainException('Placement changed.');
-                    $config=$block['config'];
+                    $config=cms_content_placed_selection($block);
                     if (($post['subforum']??'')!=='') {
                         $target=cms_content_key($post['subforum']);
                         $groups=cms_content_placement_groups($db,(int)$block['id'],cms_content_locale(),true);
