@@ -26,10 +26,11 @@ function cms_content_translation(PDO $db,string $id,string $locale): array {
         WHERE entry_id=? AND locale=? ORDER BY field_key',[$id,$locale])->fetchAll(),'value','field_key');
     return $row;
 }
-function cms_content_translatable_fields(PDO $db,array $entry): array {
-    $fields=cms_content_fields($db,$entry['type_key']);
-    $values=cms_content_values($db,$entry['type_key'],$entry['entry_id']);
+function cms_content_translatable_projection(array $fields,array $values): array {
     return array_filter(array_intersect_key($fields,$values),static fn($f)=>!(int)$f['archived']&&in_array($f['field_type'],['text','textarea'],true));
+}
+function cms_content_translatable_fields(PDO $db,array $entry): array {
+    return cms_content_translatable_projection(cms_content_fields($db,$entry['type_key']),cms_content_values($db,$entry['type_key'],$entry['entry_id']));
 }
 function cms_content_history_append(PDO $db,string $id): void {
     if (!$db->inTransaction()) throw new LogicException('Content history requires a transaction.');

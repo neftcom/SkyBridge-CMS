@@ -232,18 +232,40 @@ function cms_content_entry(PDO $db,string $id): ?array {return cms_content_objec
 function cms_content_members(PDO $db,string $id): array {
     return cms_query($db,'SELECT set_key FROM core_content_members WHERE entry_id=? ORDER BY set_key',[cms_content_id($id)])->fetchAll(PDO::FETCH_COLUMN);
 }
+// Update the same membership relation without rewriting unchanged rows.
+// The caller validates group identities and authority within this transaction.
+function cms_content_write_members(PDO $db,string $id,array $sets): void {
+    if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
+    $old=cms_content_members($db,$id);
+    foreach(array_chunk(array_values(array_diff($old,$sets)),799) as $batch)
+        cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$id,...$batch]);
+    cms_content_insert_batches($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES',
+        array_map(static fn($set)=>[$set,$id],array_values(array_diff($sets,$old))));
+}
 // One definition and validation path for creating, editing and publishing.
 function cms_content_active_fields(PDO $db,string $key): array {
     return array_filter(cms_content_fields($db,$key),static fn($f)=>!(int)$f['archived']);
 }
 function cms_content_validate_values(PDO $db,array $fields,$values,bool $published,string $id='',bool $complete=true): array {
     $normalized=cms_material_value_map($fields,$values,$published,$complete,'cms_content_field_value');
+    $references=[];
     foreach($normalized as $key=>$value) {
         $f=$fields[$key];$kind=$f['field_type'];
         if (cms_content_choice_type($kind)) cms_content_choice_validate($f,$value);
         if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $related) {
-            $target=cms_content_entry($db,$related);
-            if (!$target||$related===$id||($f['target_type']!==null&&$target['type_key']!==$f['target_type']))
+            if ($related===$id) throw new DomainException('Invalid related object.');
+            $references[$related][]=$f['target_type'];
+        }
+    }
+    // All references still require a live root record and matching type.
+    // Repeated targets across fields are checked in one indexed batch.
+    foreach(array_chunk(array_keys($references),800) as $batch) {
+        $found=[];
+        foreach(cms_query($db,'SELECT entry_id,type_key FROM core_content_entries WHERE thread_id IS NULL AND entry_id IN ('.implode(',',array_fill(0,count($batch),'?')).')',$batch) as $target)
+            $found[$target['entry_id']]=$target['type_key'];
+        foreach($batch as $related) {
+            if (!isset($found[$related])) throw new DomainException('Invalid related object.');
+            foreach($references[$related] as $expected) if ($expected!==null&&$found[$related]!==$expected)
                 throw new DomainException('Invalid related object.');
         }
     }
@@ -251,14 +273,16 @@ function cms_content_validate_values(PDO $db,array $fields,$values,bool $publish
 }
 // Only anonymous-public targets may be copied into an author's publication.
 // A private/assigned reader grant must not become a public publication grant.
-function cms_content_author_check_targets(array $fields,array $values,callable $publicEntry,callable $publicFiles): void {
-    $paths=[];
+function cms_content_author_check_targets(array $fields,array $values,callable $publicEntries,callable $publicFiles): void {
+    $paths=$ids=[];
     foreach($values as $key=>$value) {
         $kind=$fields[$key]['field_type'];
-        if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $id) {
-            if (!$publicEntry($id)) throw new DomainException('Related object unavailable.');
-        }
+        if (cms_content_reference_type($kind)) foreach(cms_content_reference_ids($kind,$value) as $id) $ids[$id]=true;
         if (cms_content_media_type($kind)) $paths[cms_media_reference_key($value)]=true;
+    }
+    if ($ids) {
+        $visible=$publicEntries(array_keys($ids));
+        foreach($ids as $id=>$_) if (empty($visible[$id])) throw new DomainException('Related object unavailable.');
     }
     if ($paths) {
         $marks=$publicFiles(array_keys($paths));
@@ -271,7 +295,7 @@ function cms_content_author_validate_values(PDO $db,array $fields,$input,bool $p
     require_once __DIR__.'/content-query.php';
     require_once __DIR__.'/media-references.php';
     cms_content_author_check_targets($fields,$values,
-        static fn($id)=>cms_content_public_location($db,$id)!==null,
+        static fn($ids)=>cms_content_public_locations($db,$ids),
         static fn($paths)=>cms_media_marks(DR,array_map(static fn($p)=>rawurldecode(substr($p,7)),$paths),$db,false));
     return $values;
 }
@@ -334,9 +358,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,position=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=? AND thread_id IS NULL',
             [$title,$body,$summary,$locale,$state,$date,$now,$closed,$position,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
         cms_content_write_values($db,$key,$id,$active,$normalized);
-        $old=cms_content_members($db,$id);
-        foreach(array_diff($old,$sets) as $set) cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key=?',[$id,$set]);
-        foreach(array_diff($sets,$old) as $set) cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?)',[$set,$id]);
+        cms_content_write_members($db,$id,$sets);
         require_once __DIR__.'/content-media.php';
         cms_content_media_sync($db,$id);
         cms_content_history_append($db,$id);

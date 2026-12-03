@@ -12,6 +12,25 @@ function cms_content_history_decode(string $raw,string $id,int $revision): ?arra
         if (!is_array($translation)||!is_array($translation['values']??[])) return null;
     return $snapshot;
 }
+// Fetch two revisions of the same record in one indexed statement. For the
+// previous mode choose the preceding stored revision, not revision minus one.
+function cms_content_history_pair(PDO $db,string $id,int $revision,int|false|string $target): array {
+    if ($revision<1) return ['snapshot'=>false,'target'=>$target==='previous'?false:$target,'other'=>false];
+    if ($target==='previous') {
+        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,(SELECT max(revision) FROM core_content_history WHERE entry_id=? AND revision<?))';
+        $args=[$id,$revision,$id,$revision];
+    } else {
+        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,?)';
+        $args=[$id,$revision,$target===false?$revision:$target];
+    }
+    $snapshots=[];
+    foreach(cms_query($db,$sql,$args) as $row) $snapshots[(int)$row['revision']]=$row['snapshot'];
+    if ($target==='previous') {
+        $others=array_diff(array_keys($snapshots),[$revision]);
+        $target=$others?max($others):false;
+    }
+    return ['snapshot'=>$snapshots[$revision]??false,'target'=>$target,'other'=>$target===false?false:($snapshots[$target]??false)];
+}
 function cms_content_history_changes(array $left,array $right): array {
     $out=[];
     $compare=static function(string $section,array $a,array $b,string $prefix='') use (&$out): void {

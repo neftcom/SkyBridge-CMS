@@ -87,6 +87,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")]
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
 check([sys.executable, "-B", str(root / "tests/content-filter-options.py")])
 check([sys.executable, "-B", str(root / "tests/content-values.py")])
+check([sys.executable, "-B", str(root / "tests/content-write-batch.py")])
+gate.run("functional", "native material writer SQL budget", [sys.executable, "-B", str(root / "tests/content-write-batch.py"), "--native"])
 check([php, "-d", "error_reporting=-1", str(root / "tests/content-projection.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
