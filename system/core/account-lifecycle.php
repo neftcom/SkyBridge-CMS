@@ -124,7 +124,7 @@ function cms_account_self_model(PDO $db,int $id,bool $owner): array {
     try {$zone=cms_account_timezone($profile['data']['timezone']??'UTC');}catch(InvalidArgumentException $e){$zone='UTC';}
     $created=(new DateTimeImmutable('@'.(int)$row['created_at']))->setTimezone(new DateTimeZone($zone));
     return ['login'=>$row['login'],'email'=>$row['email'],'revision'=>(int)$row['revision'],
-        'fields'=>$fields,'has_avatar'=>!empty($profile['data']['avatar_png']),'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
+        'fields'=>$fields,'gender'=>in_array($profile['data']['gender']??null,['male','female'],true)?$profile['data']['gender']:'','has_avatar'=>!empty($profile['data']['avatar_png']),'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
         'birthday'=>is_string($profile['birthday']??null)?$profile['birthday']:'',
         'about'=>is_string($profile['about']??null)?$profile['about']:'',
         'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??''];
@@ -164,6 +164,10 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
             $profile['about']=cms_plain_text($post['about']??null,4096,true);
             $profile['data']??=[];
             unset($profile['data']['display_name']);
+            if (array_key_exists('gender',$post)) {
+                if (!in_array($post['gender'],['','male','female'],true)) throw new InvalidArgumentException('Invalid gender.');
+                $profile['data']['gender']=$post['gender'];
+            }
             foreach(cms_account_profile_fields() as $key=>[$label,$max]) if (array_key_exists($key,$post)) {
                 $value=cms_plain_text($post[$key],$max,true);
                 if (preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid profile field.');

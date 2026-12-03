@@ -16,7 +16,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <section class="base-account-card" aria-label="<?=cms_h(cms_t($tabs[$vm['tab']]))?>">
 <?php if($vm['tab']==='profile'): ?>
 <div class="base-account-avatar-row">
-<?php if($profile['has_avatar']): ?><img class="base-account-avatar" src="/account.php?avatar=1&amp;r=<?=$profile['revision']?>" alt="<?=cms_h(cms_t('account_avatar'))?>"><?php else: ?><span class="base-account-avatar base-account-avatar-empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></span><?php endif; ?>
+<img class="base-account-avatar" src="/account.php?avatar=1&amp;r=<?=$profile['revision']?>" alt="<?=cms_h(cms_t('account_avatar'))?>">
 <div>
 <?php if($vm['avatar_upload']): ?><form class="base-form base-account-form" method="post" action="/account.php?tab=profile" enctype="multipart/form-data">
 <?=cms_field_hidden(['act'=>'account_avatar','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
@@ -34,6 +34,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <?php foreach(cms_account_profile_fields() as $key=>[$label,$max]): ?>
 <label><?=cms_h(cms_t($label))?><input name="<?=cms_h($key)?>" type="<?=match($key){'website'=>'url','phone'=>'tel',default=>'text'}?>" maxlength="<?=$max?>" value="<?=cms_h($profile['fields'][$key])?>"<?php if($key==='website'): ?> placeholder="https://example.com" autocomplete="url"<?php elseif($key==='first_name'): ?> autocomplete="given-name"<?php elseif($key==='last_name'): ?> autocomplete="family-name"<?php elseif($key==='organization'): ?> autocomplete="organization"<?php elseif($key==='city'): ?> autocomplete="address-level2"<?php elseif($key==='phone'): ?> autocomplete="tel" placeholder="+31 6 12345678"<?php elseif($key==='telegram'): ?> placeholder="@username"<?php elseif($key==='max_contact'): ?> placeholder="https://max.ru/…"<?php endif; ?>></label>
 <?php endforeach; ?>
+<label><?=cms_h(cms_t('account_gender'))?><select name="gender"><?php foreach([''=>'account_gender_unspecified','male'=>'account_gender_male','female'=>'account_gender_female'] as $value=>$label): ?><option value="<?=cms_h($value)?>"<?=$profile['gender']===$value?' selected':''?>><?=cms_h(cms_t($label))?></option><?php endforeach; ?></select></label>
 <label><?=cms_h(cms_t('account_birthday'))?><input type="date" name="birthday" max="<?=gmdate('Y-m-d')?>" value="<?=cms_h($profile['birthday'])?>" autocomplete="bday"></label>
 <label class="base-account-wide"><?=cms_h(cms_t('account_about'))?><textarea name="about" rows="4" maxlength="4096"><?=cms_h($profile['about'])?></textarea></label>
 </div>

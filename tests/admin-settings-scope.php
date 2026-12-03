@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/admin-settings.php';
 $n=0;function scope_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
-$raw=['template'=>'base-minimal','header'=>'A & B','slogan'=>'','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'owner@example.test','timeAuth'=>'1800','ticketSalt'=>'fixture&salt','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','registration'=>'0','userNewPassword'=>'0','adminLoginMode'=>'auto','adminLoginSlug'=>''];
+$raw=['template'=>'base-minimal','header'=>'A & B','slogan'=>'','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'owner@example.test','timeAuth'=>'1800','ticketSalt'=>'fixture&salt','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','registration'=>'0','userNewPassword'=>'0','adminLoginMode'=>'auto','adminLoginSlug'=>'','userAvatarUpload'=>'0'];
 function scope_validate(array $p): array {return sps_admin_settings_validate($p,['UTC'],static fn($v)=>$v==='base-minimal',static fn($v)=>$v==='index');}
 $config=(object)scope_validate($raw);
 $site=sps_admin_settings_scope('index');$access=sps_admin_settings_scope('access');

@@ -21,7 +21,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-2"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-4"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page,?string &$currentLabel=null): void {
@@ -38,7 +38,7 @@ function base_minimal_account_menu(object $config): void {
     $user=$GLOBALS['User']??null;$authorized=$owner||($user->authorized??false);
     if (!$owner&&!cms_login_public_accounts($config)) return;
     $label=cms_t('account');$account=static fn(string $query='')=>cms_h(cms_local_path('/account.php'.$query));
-    ?><details class="base-account" data-account-menu><summary aria-label="<?=cms_h($label)?>" title="<?=cms_h($label)?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary>
+    ?><details class="base-account" data-account-menu><summary aria-label="<?=cms_h($label)?>" title="<?=cms_h($label)?>"><?php if($authorized): ?><img class="base-account-menu-avatar" src="/account.php?avatar=1" alt="" width="32" height="32"><?php else: ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><?php endif; ?></summary>
 <nav class="base-account-menu" aria-label="<?=cms_h($label)?>">
 <?php if($authorized): ?>
 <a href="<?=$account('?tab=profile')?>"><?=cms_h(cms_t('account_profile'))?></a>

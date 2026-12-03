@@ -18,11 +18,11 @@ $tab=cms_account_self_tab($_GET,$owner);
 if (array_key_exists('avatar',$_GET)) {
     if (!in_array($method,['GET','HEAD'],true)||$actor<1||$_GET['avatar']!=='1') {http_response_code(404);exit;}
     require_once DR.'/system/core/account-avatar.php';
-    try {$png=cms_account_avatar_read(cms_db(),$actor,$owner);}
-    catch(Throwable $e) {$png=null;}
-    if ($png===null) {http_response_code(404);exit;}
-    header('Content-Type: image/png');header('X-Content-Type-Options: nosniff');
-    header('Content-Length: '.strlen($png));if ($method==='GET') echo $png;exit;
+    try {$avatar=cms_account_avatar_display(cms_db(),$actor,$owner);}
+    catch(Throwable $e) {http_response_code(404);exit;}
+    header('Content-Type: '.$avatar['mime']);header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+    header('Content-Length: '.strlen($avatar['bytes']));if ($method==='GET') echo $avatar['bytes'];exit;
 }
 // The unqualified account address is the public login form; old links to
 // private management views are not login entrypoints. Downloads keep 404.
@@ -156,8 +156,8 @@ if ($actor>0) {
         $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
         if ($tab==='security') $vm['email_pending']=cms_account_email_change_pending(cms_db(),$actor,$owner,cms_current_origin(),time());
         if ($tab==='profile') {
-            require_once DR.'/system/core/file-policy.php';
-            $vm['avatar_upload']=cms_file_upload_allowed($owner?'admin':'user');
+            require_once DR.'/system/core/account-avatar.php';
+            $vm['avatar_upload']=cms_account_avatar_upload_allowed($owner,$Config);
         }
     }
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}

@@ -39,9 +39,10 @@ ac(!cms_account_challenge_finish($db,'reset',$email,$origin,$reset,null,'other-p
 $a=cms_account_get('visitor');$actor=$a->id;$revision=$a->revision;
 $write=static fn($id,$owner,$act,$post)=>cms_transaction($db,static fn(PDO $db)=>cms_account_self_write_inside($db,$id,$owner,$act,$post));
 $reject=static function(callable $fn): void {try {$fn();} catch(DomainException $e) {return;} throw new LogicException('Invalid profile action accepted');};
-$write($actor,false,'account_profile',['revision'=>$revision,'birthday'=>'2000-02-29','about'=>'<private>','login'=>'forged','email'=>'forged@example.test']);
+$write($actor,false,'account_profile',['revision'=>$revision,'birthday'=>'2000-02-29','about'=>'<private>','gender'=>'female','login'=>'forged','email'=>'forged@example.test']);
 $profile=cms_account_self_model($db,$actor,false);
-ac($profile['login']==='visitor'&&$profile['email']===$email&&$profile['about']==='<private>'&&$profile['birthday']==='2000-02-29'&&!isset($profile['password_hash']),'private self projection');
+ac($profile['login']==='visitor'&&$profile['email']===$email&&$profile['about']==='<private>'&&$profile['birthday']==='2000-02-29'&&$profile['gender']==='female'&&!isset($profile['password_hash']),'private self projection');
+$reject(fn()=> $write($actor,false,'account_profile',['revision'=>$profile['revision'],'birthday'=>'','about'=>'','gender'=>['male']]));
 $reject(fn()=> $write($actor,false,'account_profile',['revision'=>$revision,'birthday'=>'','about'=>'stale']));
 $reject(fn()=> $write($actor,false,'account_profile',['revision'=>$profile['revision'],'birthday'=>'2001-02-29','about'=>'invalid']));
 $reject(fn()=> $write((int)cms_owner_row($db)['id'],false,'account_profile',['revision'=>1,'birthday'=>'','about'=>'forged']));

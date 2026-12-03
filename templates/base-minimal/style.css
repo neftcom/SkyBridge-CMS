@@ -319,3 +319,5 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .base-account-create-link{display:grid;gap:.2rem;min-height:44px;padding:.65rem .9rem;border:1px solid var(--line);border-radius:.4rem;color:var(--text);text-decoration:none}
 .base-account-create-link:hover,.base-account-create-link:focus-visible{background:var(--soft)}
 .base-account-create-link small{overflow-wrap:anywhere}
+
+.base-account-menu-avatar{width:2rem;height:2rem;border-radius:50%;object-fit:cover;display:block}

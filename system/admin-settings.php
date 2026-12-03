@@ -4,10 +4,10 @@ require_once __DIR__.'/core/login-policy.php';
 function sps_admin_settings_fields(): array {
     return ['template','header','slogan','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage',
-        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug'];
+        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','userAvatarUpload'];
 }
 function sps_admin_settings_scope(string $scope): array {
-    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt'];
+    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt','userAvatarUpload'];
     return match($scope) {
         'access'=>$access,
         'index'=>array_values(array_diff(sps_admin_settings_fields(),$access,['template'])),
@@ -48,7 +48,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (trim($values[$key])==='') throw new InvalidArgumentException('Заполните обязательные поля.');
     foreach (['slashRule'=>['1','2'],'uriRule'=>['1','2'],'gzip'=>['0','1'],'httpsRule'=>['0','1'],
         'wwwRule'=>['0','1'],'errorReporting'=>['0','1'],'idToLowerCase'=>['0','1'],
-        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'registration'=>['0','1'],'userNewPassword'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
+        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'userAvatarUpload'=>['0','1'],'registration'=>['0','1'],'userNewPassword'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }

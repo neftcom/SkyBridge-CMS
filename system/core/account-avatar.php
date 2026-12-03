@@ -38,8 +38,15 @@ function cms_account_avatar_normalize(string $path): string {
     if (cms_account_avatar_decode($encoded)!==$png) throw new RuntimeException('Invalid avatar derivative.');
     return $encoded;
 }
+function cms_account_avatar_upload_allowed(bool $owner,?object $config=null): bool {
+    $config??=(object)cms_site_config();
+    return in_array($config->userAvatarUpload??0,[1,'1'],true)&&cms_file_upload_allowed($owner?'admin':'user');
+}
+function cms_account_avatar_require_upload(bool $owner): void {
+    if (!cms_account_avatar_upload_allowed($owner)) throw new CmsUploadForbidden(cms_t('upload_disabled'));
+}
 function cms_account_avatar_upload(array $file,bool $owner): string {
-    cms_file_require_upload($owner?'admin':'user');
+    cms_account_avatar_require_upload($owner);
     $v=cms_file_upload_validate($file,'image');
     return cms_account_avatar_normalize($v['tmp']);
 }
@@ -49,7 +56,7 @@ function cms_account_avatar_write_inside(PDO $db,int $id,bool $owner,array $post
     $profile=cms_account_self_profile($row);$profile['data']??=[];
     if ($encoded===null) unset($profile['data']['avatar_png']);
     else {
-        cms_file_require_upload($owner?'admin':'user');
+        cms_account_avatar_require_upload($owner);
         if (cms_account_avatar_decode($encoded)===null) throw new InvalidArgumentException('Invalid avatar derivative.');
         $profile['data']['avatar_png']=$encoded;
     }
@@ -60,4 +67,23 @@ function cms_account_avatar_write_inside(PDO $db,int $id,bool $owner,array $post
 function cms_account_avatar_read(PDO $db,int $id,bool $owner): ?string {
     $profile=cms_account_self_profile(cms_account_self_row($db,$id,$owner));
     return cms_account_avatar_decode($profile['data']['avatar_png']??null);
+}
+
+function cms_account_avatar_neutral(): string {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#eef2f5"/><g fill="none" stroke="#526679" stroke-width="7" stroke-linecap="round"><circle cx="80" cy="57" r="25"/><path d="M32 132v-9a48 48 0 0 1 96 0v9"/></g></svg>';
+}
+// Optional provider. The module does not own profiles, uploads or credentials.
+function cms_account_avatar_display(PDO $db,int $id,bool $owner): array {
+    $row=cms_account_self_row($db,$id,$owner);$profile=cms_account_self_profile($row);
+    $png=cms_account_avatar_decode($profile['data']['avatar_png']??null);
+    if ($png!==null) return ['mime'=>'image/png','bytes'=>$png];
+    try {
+        $path=dirname(__DIR__,2).'/modules/avatars/model.php';
+        if (is_callable(['Module','enabled'])&&Module::enabled('avatars')&&is_file($path)&&realpath($path)===$path) {
+            require_once $path;
+            $svg=cms_avatars_image(cms_avatars_settings()['mode'],$profile['data']['gender']??'', $profile['birthday']??'');
+            if ($svg!==null) return ['mime'=>'image/svg+xml','bytes'=>$svg];
+        }
+    } catch(Throwable $e) {error_log('CMS: optional avatar provider unavailable');}
+    return ['mime'=>'image/svg+xml','bytes'=>cms_account_avatar_neutral()];
 }
