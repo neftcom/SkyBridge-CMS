@@ -22,7 +22,7 @@ Kanal verwenden
 Empfänger
 Link für Besucher
 Für einen privaten Dialog muss der Empfänger zuerst dem Bot schreiben. Standardmäßig wird die E-Mail-Adresse aus den Website-Einstellungen verwendet.
-Prüfen und speichern
+
 Zurück zum Posteingang
 Zustelleinstellungen
 Öffentliche Kontaktdaten im Website-Builder

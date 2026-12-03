@@ -94,7 +94,7 @@
       "recipient",
       "public_link",
       "delivery_help",
-      "verify_save",
+      "reserved_0025",
       "back_inbox",
       "delivery_settings",
       "public_contacts",
@@ -138,7 +138,8 @@
       "delivery": -420,
       "message": -394,
       "send": -388,
-      "no_channels": -449
+      "no_channels": -449,
+      "verify_save": -1069
     }
   },
   "modules/indexnow": {

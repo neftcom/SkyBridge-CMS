@@ -22,7 +22,7 @@ Usa canale
 Destinatario
 Link per i visitatori
 Per una conversazione privata, il destinatario deve prima scrivere al bot. Il campo email usa per impostazione predefinita l’indirizzo del sito.
-Verifica e salva
+
 Torna alla posta in arrivo
 Impostazioni di consegna
 Contatti pubblici nel costruttore del sito

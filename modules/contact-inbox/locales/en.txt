@@ -22,7 +22,7 @@ Use channel
 Recipient
 Link for visitors
 For a private conversation, the recipient must first message the bot. The email field defaults to the site settings address.
-Verify and save
+
 Back to inbox
 Delivery settings
 Public contact details in the site builder
