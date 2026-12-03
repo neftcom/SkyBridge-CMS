@@ -23,13 +23,14 @@ foreach ($it as $file) {
 $demo=sps_install_demo_decode(file_get_contents($source.'/install/demo/site.json'));
 sps_install_site($root,'Demo fixture','demo@example.test','https://example.test','fixture-'.bin2hex(random_bytes(12)),['site_language'=>'ru'],$demo);
 $db=cms_db();
-$sections=array_column(cms_site_builder_rows($db),null,'preset');
-demo_check(count($sections)===3,'three demo sections');
+$sections=array_column(cms_site_builder_rows($db),null,'route_path');
+demo_check(count($sections)===5&&array_diff(['/news','/forum1','/forum2','/blog','/gallery'],array_keys($sections))===[],'five demo sections');
 require_once $source.'/system/core/site-builder-admin.php';
 $choices=cms_site_builder_definitions($db);
 foreach (['forum','blog','gallery'] as $preset) {
-    $row=$sections[$preset];
-    demo_check($row['route_path']==='/'.$preset,'demo route '.$preset);
+    $path=$preset==='forum'?'/forum2':'/'.$preset;
+    $row=$sections[$path];
+    demo_check($row['route_path']===$path,'demo route '.$preset);
     $blocks=cms_query($db,'SELECT id,scope_key,config_json FROM core_page_blocks WHERE page_uid=? AND module_id=? ORDER BY position,id',[$row['page_uid'],'@content'])->fetchAll();
     demo_check(count($blocks)===2,'two placements '.$preset);
     [$a,$b]=array_map(static fn($r)=>json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR),$blocks);
@@ -41,7 +42,7 @@ foreach (['forum','blog','gallery'] as $preset) {
             demo_check(array_keys($links)===['blocks/forum/forum.php','blocks/forum/forum-topic.php'],'real forum templates');
             foreach($links as $file=>$url) {parse_str(parse_url($url,PHP_URL_QUERY),$query);demo_check($query['file']===$file&&$query['placement']===$placement['id'].':'.basename($file,'.php'),'exact contextual template');}
         }
-        demo_check($a['forum_order']==='position'&&$b['forum_order']==='activity','different forum ordering');
+        demo_check($a['forum_order']==='activity'&&$b['forum_order']==='activity','different forum ordering');
         demo_check((int)$a['size']===1&&(int)$b['size']===1&&(int)$a['comment_size']===1&&(int)$b['comment_size']===1,'forum pagination');
     } else {
         demo_check($a['type']===$b['type']&&$a['set']===$b['set']&&$blocks[0]['scope_key']===$blocks[1]['scope_key'],'same content scope '.$preset);
@@ -63,9 +64,12 @@ foreach (['forum','blog','gallery'] as $preset) {
 // Exercise the real aggregate source resolver, live ACL and rendering.
 require_once $source.'/system/core/selection-block.php';
 $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'primary_origin'=>'https://example.test','locale'=>null];
+$newsPage=(object)['id'=>$sections['/news']['slug'],'uid'=>$sections['/news']['page_uid']];
+$_GET=[];$newsModels=cms_block_models($newsPage);
+demo_check(count($newsModels)===1&&$newsModels[0]['data']['mode']==='catalog'&&$newsModels[0]['data']['layout']['navigation']==='vertical'&&count($newsModels[0]['data']['items'])===count($demo['news'])&&$newsModels[0]['data']['pages']===1,'scrollable news catalog contains all fixture records');
 // Exercise the real two-forum fixture through the public placement models.
 require_once $source.'/system/core/blocks.php';
-$forumPage=(object)['id'=>'forum','uid'=>$sections['forum']['page_uid']];
+$forumPage=(object)['id'=>$sections['/forum2']['slug'],'uid'=>$sections['/forum2']['page_uid']];
 $forumTheme=$source.'/templates/base-minimal';
 $forumRender=static function(array $models) use($forumTheme): string {
     ob_start();try {foreach($models as $model) cms_theme_render_block($forumTheme,$model);return ob_get_contents();}
@@ -79,6 +83,9 @@ $nestedTopic=cms_query($db,"SELECT m.entry_id FROM core_content_members m JOIN c
 demo_check(is_string($nestedTopic),'fixture has a nested topic');
 cms_query($db,'INSERT OR IGNORE INTO core_content_members(set_key,entry_id) VALUES(?,?)',[$rootSet,$nestedTopic]);
 $_GET=[];
+$singlePage=(object)['id'=>$sections['/forum1']['slug'],'uid'=>$sections['/forum1']['page_uid']];
+$singleIndex=cms_block_models($singlePage);
+demo_check(count($singleIndex)===1&&count($singleIndex[0]['data']['subforums'])===3&&$singleIndex[0]['data']['pages']===1,'one independent forum at /forum1');
 $forumIndex=array_column(cms_block_models($forumPage),null,'id');
 demo_check(count($forumIndex)===2,'both independent forums at the section index');
 $replyPagingChecks=0;
@@ -136,38 +143,52 @@ cms_query($db,'DELETE FROM core_content_members WHERE set_key=? AND entry_id=?',
 $_GET=[];
 $home=cms_page_seed()['uid'];
 $widgets=cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@selection' AND enabled=1 ORDER BY position,id",[$home])->fetchAll();
-demo_check(count($widgets)===2,'two independent read-only home widgets');
+demo_check(count($widgets)===4,'four independent read-only home widgets');
 $theme=$source.'/templates/base-minimal';
 $render=static function(array $row,array $config,array $model) use($theme): string {
     ob_start();try {cms_theme_render_block($theme,['id'=>$row['id'],'view'=>'selection','data'=>$model,'display_variant'=>$config['display_variant']]);return ob_get_contents();}
     finally {ob_end_clean();}
 };
-foreach($widgets as $row) {
+$expectedRoutes=['/forum1','/news','/blog','/gallery'];$expectedCounts=[4,1,1,1];$expectedOrders=['newest','random','newest','random'];
+foreach($widgets as $i=>$row) {
     $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
     $model=cms_selection_model($db,$config,'ru',null);
-    demo_check(count($model['items'])===8,'visible home widget entries');
+    demo_check(count($model['items'])===$expectedCounts[$i]&&$config['selection_order']===$expectedOrders[$i],'visible home widget entries and order');
     $html=$render($row,$config,$model);
     demo_check(str_contains($html,'cms-selection-'.$config['display_variant']),'actual widget template');
+    foreach($model['items'] as $item) demo_check(str_starts_with($item['href'],$expectedRoutes[$i].'?'),'widget points to the original collection');
     if ($config['record_kind']==='images') {
         demo_check(count(cms_selection_source_ids($config['selection_sources']))===2,'gallery sources intentionally overlap');
-        demo_check(count(array_unique(array_column($model['items'],'href')))===8,'shared gallery objects deduplicated');
-        foreach($model['items'] as $item) demo_check($item['kind']==='material'&&str_starts_with($item['href'],'/gallery?')&&str_starts_with($item['image'],'/files/demo-'),'authorized image and original material address');
+        demo_check(str_starts_with($model['items'][0]['image'],'/files/demo-'),'authorized image and original material address');
+        $randomConfig=array_replace($config,['size'=>100]);$randomItems=cms_selection_model($db,$randomConfig,'ru',null)['items'];
+        demo_check(count($randomItems)===8&&count(array_unique(array_column($randomItems,'href')))===8,'random union deduplicates all eight gallery entries');
+        demo_check(count(array_unique(array_column($randomItems,'image')))===4,'random gallery uses distinct image files');
     }
 }
+foreach(['/blog','/gallery'] as $path) {
+    $page=(object)['id'=>$sections[$path]['slug'],'uid'=>$sections[$path]['page_uid']];
+    $blockId=(int)$sections[$path]['block_id'];
+    $type=$sections[$path]['type_key'];$topic=cms_query($db,'SELECT thread_id FROM core_content_entries WHERE type_key=? AND thread_id IS NOT NULL LIMIT 1',[$type])->fetchColumn();
+    demo_check(is_string($topic),'collection has real comments '.$path);
+    $_GET=['pi_'.$blockId=>$topic];
+    $detail=array_column(cms_block_models($page),null,'id')[$blockId]['data'];
+    demo_check($detail['detail']&&$detail['discussion']&&count($detail['comments'])>0,'detail renders discussion '.$path);
+}
+$_GET=[];
 $all=['source_scope'=>'all','record_kind'=>'both','size'=>100];
 $items=cms_selection_model($db,$all,'ru',null)['items'];
-demo_check(count($items)===36&&count(array_unique(array_column($items,'href')))===36,'all materials and replies from overlapping sources without duplicate identities');
+demo_check(count($items)===57&&count(array_unique(array_column($items,'href')))===57,'all materials and replies from overlapping sources without duplicate identities');
 $replies=array_values(array_filter($items,static fn($item)=>$item['kind']==='reply'));
-demo_check(count($replies)===10,'all visible replies');
+demo_check(count($replies)===19,'all visible replies');
 foreach($replies as $item) demo_check(str_contains($item['href'],'&ft_')&&str_contains($item['href'],'-comment-'),'reply link has page and anchor');
-$galleryType=$sections['gallery']['type_key'];
+$galleryType=$sections['/gallery']['type_key'];
 cms_query($db,"UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",[$galleryType]);
-$galleryConfig=json_decode($widgets[1]['config_json'],true,32,JSON_THROW_ON_ERROR);
+$galleryConfig=json_decode($widgets[3]['config_json'],true,32,JSON_THROW_ON_ERROR);
 demo_check(cms_selection_model($db,$galleryConfig,'ru',null)['items']===[],'revoked gallery is absent from aggregate');
 cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$galleryType]);
-demo_check(count(cms_selection_model($db,$galleryConfig,'ru',null)['items'])===8,'next read restores permitted images');
-demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NULL')->fetchColumn()===26,'no duplicated root materials');
-demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NOT NULL')->fetchColumn()===10,'ten replies');
-demo_check(count(glob($root.'/data/media/demo-*.png'))===1,'one shared image');
+demo_check(count(cms_selection_model($db,$galleryConfig,'ru',null)['items'])===1,'next read restores permitted images');
+demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NULL')->fetchColumn()===38,'no duplicated root materials');
+demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NOT NULL')->fetchColumn()===19,'nineteen replies');
+demo_check(count(glob($root.'/data/media/demo-*.png'))===4,'four shared library images');
 demo_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: $n demo installation and shared presentation checks.\n";
