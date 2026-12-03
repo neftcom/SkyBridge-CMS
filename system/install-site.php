@@ -41,10 +41,10 @@ function sps_install_site(string $site,string $title,string $email,string $origi
     $configured=sps_site_origin_configured($site);
     if ($configured!==''&&$configured!==$origin) throw new DomainException('Installation primary origin does not match deployment.');
     sps_storage_assert_layout();
-    $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);$createdImage=null;
+    $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);$createdImages=[];
     try {
         $db=cms_db();
-        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$demo,&$createdImage) {
+        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$demo,&$createdImages) {
             if (cms_owner_row($db)!==null||(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==0)
                 throw new DomainException('Site already contains accounts.');
             $config=cms_site_config($db);
@@ -64,13 +64,13 @@ function sps_install_site(string $site,string $title,string $email,string $origi
                 $sections=sps_install_demo_plan(cms_site_builder_model(null,$origin),$demo,$sections['site_language']??'ru');
             }
             $pages=$sections!==null?cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin)):[];
-            if ($demo!==null) sps_install_demo_fill($db,$demo,$pages,(int)$owner['id'],$createdImage);
+            if ($demo!==null) sps_install_demo_fill($db,$demo,$pages,(int)$owner['id'],$createdImages,$origin);
             $profile=sps_site_profile_record();$profile['origin']=$origin;
             sps_storage_json_write(sps_data_path('config/site-profile.json'),$profile);
             cms_site_config_write_inside($db,$config);
         });
     } catch(Throwable $e) {
-        if ($createdImage!==null&&is_file($createdImage)&&!is_link($createdImage)) unlink($createdImage);
+        foreach($createdImages as $createdImage) if (is_file($createdImage)&&!is_link($createdImage)) unlink($createdImage);
         throw $e;
     } finally {fclose($lock);}
 }
