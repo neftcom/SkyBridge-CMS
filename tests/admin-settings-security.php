@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 require __DIR__.'/../system/admin-settings.php';
 require __DIR__.'/../system/admin-credentials.php';
 $n=0;function check($ok,$name){global $n;if(!$ok) throw new RuntimeException($name);++$n;}
-$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','registration'=>'0','userNewPassword'=>'0','adminLoginMode'=>'auto','adminLoginSlug'=>''];
+$p=['template'=>'base-minimal','header'=>'A & B','slogan'=>'Text','timeZone'=>'UTC','slashRule'=>'1','gzip'=>'0','adminEmail'=>'a@example.org','timeAuth'=>'1800','ticketSalt'=>'secret','uriRule'=>'1','protocol'=>'https','httpsRule'=>'1','wwwRule'=>'0','errorReporting'=>'0','idToLowerCase'=>'1','spaceCharacter'=>'-','indexPage'=>'index','publicAccounts'=>'1','registration'=>'0','userNewPassword'=>'0','adminLoginMode'=>'auto','adminLoginSlug'=>'','userAvatarUpload'=>'0'];
 function validate($p){return sps_admin_settings_validate($p,['UTC'],fn($v)=>$v==='base-minimal',fn($v)=>$v==='index');}
 $hidden=validate(array_replace($p,['publicAccounts'=>'0']));
 check(preg_match('/^login-[a-f0-9]{32}$/D',$hidden['adminLoginSlug'])===1,'hidden route automatically assigned');

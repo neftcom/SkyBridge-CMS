@@ -4,10 +4,10 @@ require_once __DIR__.'/core/login-policy.php';
 function sps_admin_settings_fields(): array {
     return ['template','header','slogan','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage',
-        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug'];
+        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','userAvatarUpload'];
 }
 function sps_admin_settings_scope(string $scope): array {
-    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt'];
+    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt','userAvatarUpload'];
     return match($scope) {
         'access'=>$access,
         'index'=>array_values(array_diff(sps_admin_settings_fields(),$access,['template'])),
@@ -25,7 +25,7 @@ function sps_admin_settings_input(object $config,array $post,string $scope): arr
             $input[$key]=$post[$key];
         } else {
             if (array_key_exists($key,$post)) throw new InvalidArgumentException('Setting belongs to another section.');
-            $value=(string)($config->$key??'');
+            $value=(string)($config->$key??($key==='userAvatarUpload'?0:''));
             $input[$key]=in_array($key,['header','slogan','ticketSalt'],true)?html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'):$value;
         }
     }
@@ -33,7 +33,7 @@ function sps_admin_settings_input(object $config,array $post,string $scope): arr
 }
 function sps_admin_settings_revision(object $config): string {
     $values=[];
-    foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? null;
+    foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? ($key==='userAvatarUpload'?0:null);
     return hash('sha256',json_encode($values,JSON_THROW_ON_ERROR));
 }
 function sps_admin_settings_validate(array $post,array $timezones,callable $template,callable $page): array {
@@ -48,7 +48,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (trim($values[$key])==='') throw new InvalidArgumentException('Заполните обязательные поля.');
     foreach (['slashRule'=>['1','2'],'uriRule'=>['1','2'],'gzip'=>['0','1'],'httpsRule'=>['0','1'],
         'wwwRule'=>['0','1'],'errorReporting'=>['0','1'],'idToLowerCase'=>['0','1'],
-        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'registration'=>['0','1'],'userNewPassword'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
+        'timeAuth'=>['1800','10800','86400'],'publicAccounts'=>['0','1'],'userAvatarUpload'=>['0','1'],'registration'=>['0','1'],'userNewPassword'=>['0','1'],'protocol'=>['http','https']] as $key=>$allowed) {
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }
