@@ -562,3 +562,13 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
  .sps-panel .sps-media-panel>p{margin:.35rem 0}
  .sps-panel .sps-media-panel .page-editor-toolbar{margin:.3rem 0;gap:.3rem}
 }
+
+/* Keep the compact file workspace readable without reducing touch targets. */
+@container (min-width:460px){
+ .sps-panel .panel-main .sps-media-panel .media-table :is(td,th){padding-block:2px}
+ .sps-panel .panel-main .sps-media-panel .media-tools{margin-block:2px 4px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel .module-list-filter{margin-block:0 4px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel .page-editor-toolbar{margin-block:2px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel>p{margin-block:2px}
+ .sps-panel .panel-main .sps-media-panel>p[data-media-copy-status]:empty{margin:0}
+}
