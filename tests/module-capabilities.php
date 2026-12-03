@@ -5,6 +5,13 @@ function cap_check(bool $ok): void {if (!$ok) throw new LogicException('Capabili
 function cap_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid capability accepted.');}
 $m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'sitemap'=>['api'=>1,'types'=>['notes']]]];
 cap_check(cms_module_manifest_validate($m,'notes')['uses']===$m['uses']);
+$api=$m;$api['api_operations']=['search.query'=>1,'search.evidence'=>1];
+cap_check(cms_module_manifest_validate($api,'notes')['api_operations']===$api['api_operations']);
+foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.query'],null] as $requirements) {
+    $bad=$api;$bad['api_operations']=$requirements;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
+$bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
 cap_check(cms_module_manifest_validate($m,'notes')['capabilities']['search']['files']===false);
 foreach(['core'=>true,'grants'=>['admin'],'storage'=>'core','uses'=>['missing']] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($m,[$k=>$v]),'notes'));
 foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'label'=>'title']],'deduplicate'=>'global','files'=>'yes'] as $k=>$v) {

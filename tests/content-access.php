@@ -65,6 +65,11 @@ scope_check(count(scope_search('RegisteredNeedle','core-content'))===1,'register
 scope_check(count(scope_search('CommentNeedle','core-comment'))===1,'assigned reader finds comments');
 scope_check(count(scope_search('closed','document'))===1,'assigned reader finds permitted attachment');
 scope_check(iterator_to_array(sps_search_public_items('core-content'),false)===[],'public adapter never inherits signed session');
+require_once dirname(__DIR__).'/system/core/api.php';
+scope_check(cms_core_api_call('search.query',['q'=>'AssignedNeedle','kind'=>'core-content'])['items']===[],'public query API never inherits signed session');
+scope_check(cms_core_api_call('search.evidence',['question'=>'AssignedNeedle'],'https://example.test')['sources']===[],'public evidence API never inherits signed session');
+try {cms_core_api_call('search.query',['q'=>'AssignedNeedle','actor'=>$alice]);throw new LogicException('Actor injection accepted');}
+catch(InvalidArgumentException $e) {scope_check(true,'public API rejects actor injection');}
 scope_check(iterator_to_array(cms_search_block_items('core-content',true,[],null,null,$alice),false)===[],'sitemap never inherits actor');
 cms_query($db,"UPDATE core_content_entries SET state='archived' WHERE reply_no=?",[$comment]);
 scope_check(scope_search('NestedNeedle','core-comment')===[],'hidden ancestor excludes nested reply');

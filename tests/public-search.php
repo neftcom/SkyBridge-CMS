@@ -24,8 +24,8 @@ search_check(count(sps_search_results($items,$terms,'document'))===1,'Type filte
 search_check(sps_search_results($items,[])===[],'Empty query does not scan');
 search_reject(fn()=>sps_search_results($items,$terms,'unknown'));
 search_check(count(sps_search_results($items,$terms,'all','any'))===4,'any terms, same authorization input');
-search_check(count(sps_search_results($items,$terms,'all','phrase','геомеханика и расчеты'))===1,'ordered exact phrase');
-search_check(sps_search_results($items,$terms,'all','phrase','расчеты геомеханика')===[],'phrase does not reverse or cross fields');
+search_check(count(sps_search_results($items,$terms,'all','phrase','relevance','геомеханика и расчеты'))===1,'ordered exact phrase');
+search_check(sps_search_results($items,$terms,'all','phrase','relevance','расчеты геомеханика')===[],'phrase does not reverse or cross fields');
 $dated=[['kind'=>'page','url'=>'/a','title'=>'Zulu','text'=>'common','modified'=>100],['kind'=>'page','url'=>'/b','title'=>'Alpha','text'=>'common','modified'=>200],['kind'=>'page','url'=>'/c','title'=>'Beta','text'=>'common']];
 search_check(array_column(sps_search_results($dated,['common'],'all','all','newest'),'url')===['/b','/a','/c'],'newest unknown last');
 search_check(array_column(sps_search_results($dated,['common'],'all','all','oldest'),'url')===['/a','/b','/c'],'oldest unknown last');

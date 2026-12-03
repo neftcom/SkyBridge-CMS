@@ -13,3 +13,30 @@ function cms_core_packages(): array {
     return ['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'];
 }
 function cms_core_package(string $id): bool {return in_array($id,cms_core_packages(),true);}
+
+// Core-owned operation contracts: module dependencies, discovery and execution
+// use the same registry. Handlers are never supplied by a module or model.
+function cms_core_api_definitions(): array {
+    return [
+        'search.query'=>['service'=>'search','version'=>1,'access'=>'public','effect'=>'read',
+            'description'=>'Search visible materials and return a page of results.',
+            'required'=>['q'],'fields'=>['q'=>'string','kind'=>'string','match'=>'string','sort'=>'string','size'=>'integer','p'=>'integer'],
+            'result'=>['items','total','number','pages'],'handler'=>'cms_core_api_search_query'],
+        'search.evidence'=>['service'=>'search','version'=>1,'access'=>'public','effect'=>'read',
+            'description'=>'Find visible source excerpts for a natural-language question.',
+            'required'=>['question'],'fields'=>['question'=>'string','limit'=>'integer'],'result'=>['sources'],'handler'=>'cms_core_api_search_evidence']
+    ];
+}
+function cms_core_api_catalog(): array {
+    return array_map(static function(array $definition): array {unset($definition['handler']);return $definition;},cms_core_api_definitions());
+}
+function cms_core_api_requirements(array $uses,$requirements): array {
+    if (!is_array($requirements)) throw new InvalidArgumentException('Invalid API requirements.');
+    $catalog=cms_core_api_catalog();
+    foreach($requirements as $name=>$version) {
+        $operation=$catalog[$name]??null;
+        if (!$operation||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
+            throw new InvalidArgumentException('Incompatible core API operation or undeclared service.');
+    }
+    return $requirements;
+}

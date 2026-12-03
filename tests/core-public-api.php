@@ -1,0 +1,39 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+require_once dirname(__DIR__).'/system/core/api.php';
+$n=0;
+function api_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function api_reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException $e) {api_check(true,'rejected');return;}throw new LogicException('Invalid operation accepted.');}
+$catalog=cms_core_api_catalog();
+api_check(!isset($catalog['search.query']['handler']),'discovery excludes executable handler');
+api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
+foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
+api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
+api_check(array_keys($catalog)===['search.query','search.evidence'],'canonical operation catalog');
+foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&$contract['access']==='public'&&$contract['effect']==='read','registered read-only service');
+api_check(cms_core_api_input('search.query',['q'=>'test','size'=>12])===['q'=>'test','size'=>12],'typed query');
+foreach([['actor'=>1],['sql'=>'SELECT *'],['callback'=>'phpinfo'],['origin'=>'https://other.test'],['size'=>'12'],['q'=>[]]] as $bad) api_reject(fn()=>cms_core_api_call('search.query',array_replace(['q'=>'test'],$bad)));
+api_reject(fn()=>cms_core_api_call('system.exec',[]));
+api_reject(fn()=>cms_core_api_call('search.evidence',[]));
+api_reject(fn()=>cms_core_api_call('search.evidence',['question'=>'test','items'=>[]]));
+$origin='https://example.test';
+$rows=[['kind'=>'page','url'=>'/services','title'=>'Геомеханические расчеты','text'=>'Геомеханические расчеты и моделирование массива.'],
+    ['kind'=>'page','url'=>'/services','title'=>'Расчеты','text'=>'lower rank'],['kind'=>'page','url'=>'/data/private','title'=>'Геомеханические расчеты','text'=>'secret'],
+    ['kind'=>'page','url'=>'/%2576id/settings.php','title'=>'Геомеханические расчеты','text'=>'secret'],['kind'=>'page','url'=>'//other.test/x','title'=>'Геомеханические расчеты','text'=>'secret']];
+$result=cms_search_evidence_rank($rows,'геомеханические расчеты',$origin);
+api_check(count($result)===1&&$result[0]['url']===$origin.'/services'&&$result[0]['hits']===2,'Cyrillic, duplicate and private route filtering');
+api_check(cms_search_evidence_terms('Геомеханические расчеты')===['геомеханические'=>'геомеханическ','расчеты'=>'расче'],'same stemming as previous assistant');
+foreach(['/data/private','/vid/modules.php','//example.org/a','/foo/%2e%2e/data/private','/%76id/settings.php','/%2576id/settings.php','/foo/%252fdata'] as $path) api_check(cms_search_evidence_url($path,$origin)==='','invalid path');
+api_check(cms_search_evidence_url('/files/a.pdf?lang=en',$origin)===$origin.'/files/a.pdf?lang=en','public link');
+api_reject(fn()=>cms_search_evidence_rank($rows,'test','http://example.test'));
+api_reject(fn()=>cms_search_evidence_rank($rows,str_repeat('я',1201),$origin));
+api_check(cms_search_evidence_rank($rows,'***',$origin)===[],'empty terms');
+$rows=[];for($i=0;$i<9;$i++) $rows[]=['kind'=>'page','url'=>'/p'.$i,'title'=>'test','text'=>str_repeat('я',1200)];
+api_check(count(cms_search_evidence_rank($rows,'test',$origin))===5,'preserve ranked evidence projection');
+api_check(count(cms_search_evidence_rank($rows,'test',$origin,20))===9,'modules select evidence result count');
+api_reject(fn()=>cms_search_evidence_rank($rows,'test',$origin,0));
+api_check(cms_core_api_call('search.query',['q'=>'***','size'=>250])===['items'=>[],'total'=>0,'number'=>1,'pages'=>1],'execute shared query with caller page size');
+api_check(cms_core_api_call('search.evidence',['question'=>'***','limit'=>20],$origin)===['sources'=>[]],'execute shared evidence operation');
+api_reject(fn()=>cms_core_api_call('search.query',['q'=>'***','size'=>0]));
+api_reject(fn()=>cms_core_api_call('search.evidence',['question'=>'***','limit'=>0],$origin));
+echo "PASS: $n shared public API and evidence checks.\n";

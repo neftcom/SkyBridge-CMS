@@ -74,14 +74,14 @@ check_bot(sps_assistant_claim(sps_assistant_message($make(4,11,'геомехан
 check_bot(sps_assistant_claim(sps_assistant_message($make(5,11,'/stop')),$cfg,$now+12)['mode']==='stop','revoke consent');
 check_bot(!sps_assistant_consent_current($q,$cfg,$now+12),'revocation persisted');
 check_bot(sps_assistant_claim(sps_assistant_message($make(6,11,'геомеханика')),$cfg,$now+15)['mode']==='search','no AI after revocation');
-check_bot(sps_assistant_public_url('/files/a.pdf',$origin)===$origin.'/files/a.pdf','public link');
+check_bot(cms_search_evidence_url('/files/a.pdf',$origin)===$origin.'/files/a.pdf','public link');
 foreach (['/data/private/token','/vid/modules.php','//example.org/a','/foo/%2e%2e/data/private','/%76id/settings.php'] as $path)
-    check_bot(sps_assistant_public_url($path,$origin)==='','non-public link rejected');
+    check_bot(cms_search_evidence_url($path,$origin)==='','non-public link rejected');
 check_bot(sps_assistant_private_text('email test@example.test') && sps_assistant_private_text('+7 (999) 123-45-67'),'contact detection');
 $items=static fn()=>[
     ['url'=>'/services','title'=>'Геомеханические расчеты','text'=>'Геомеханические расчеты и моделирование массива.','kind'=>'page'],
     ['url'=>'/data/private','title'=>'Геомеханические расчеты','text'=>'Секрет','kind'=>'page']];
-$results=sps_assistant_find($items(),'геомеханические расчеты',$origin);
+$results=cms_search_evidence_rank($items(),'геомеханические расчеты',$origin);
 check_bot(count($results)===1 && $results[0]['url']===$origin.'/services','only eligible public link');
 $model=static fn($messages)=>json_encode(['supported'=>true,'answer'=>'Компания выполняет геомеханические расчеты.','sources'=>[['id'=>0,'evidence'=>'Геомеханические расчеты']]],JSON_UNESCAPED_UNICODE);
 check_bot(sps_assistant_ai_answer('Расчеты',$results,$model)['sources']===[0],'evidence and source validated');
