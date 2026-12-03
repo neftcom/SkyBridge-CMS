@@ -195,4 +195,43 @@ demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thre
 demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NOT NULL')->fetchColumn()===19,'nineteen replies');
 demo_check(count(glob($root.'/data/media/demo-*.png'))===4,'four shared library images');
 demo_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
+// Personal collections use the existing material author, not a second store.
+require_once $source.'/system/core/account-lifecycle.php';
+$alice=cms_account_create('demoalice','demoalice@example.test','demo-password-one',true);
+$bob=cms_account_create('demobob','demobob@example.test','demo-password-two',true);
+foreach(['/blog','/gallery'] as $path) {
+    $section=$sections[$path];$config=json_decode($section['config_json'],true,32,JSON_THROW_ON_ERROR);
+    $one=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE type_key=? AND thread_id IS NULL ORDER BY entry_id LIMIT 1',[$section['type_key']])->fetchColumn();
+    cms_query($db,'UPDATE core_content_entries SET author_id=? WHERE entry_id=?',[$alice,$one]);
+    $selection=$config+['author_only'=>true];
+    $mine=cms_content_page($db,$selection,1,20,true,null,'ru',$alice);
+    demo_check($mine['total']===1&&$mine['items'][0]['entry_id']===$one,'personal selection is exactly one authored material '.$path);
+    demo_check(cms_content_page($db,$selection,1,20,true,null,'ru',$bob)['total']===0&&cms_content_page($db,$selection,1,20,true,null,'ru',null)['total']===0,'personal selection never widens '.$path);
+    $block=['id'=>(int)$section['block_id'],'module_id'=>'@content','page_uid'=>$section['page_uid'],'config'=>$config];
+    demo_check(cms_content_personal_kind($db,$block,$alice)===$section['preset']&&cms_content_personal_kind($db,$block,null)===null,'personal route requires scoped account '.$path);
+}
+// The shared address must survive the primary forum's independent state.
+$uid=$forumPage->uid;$primary=$sections['/forum2'];$first=(int)$primary['block_id'];
+$second=(int)cms_query($db,"SELECT id FROM core_page_blocks WHERE page_uid=? AND module_id='@content' AND id<>?",[$uid,$first])->fetchColumn();
+$token=static fn()=>cms_site_builder_token(cms_site_builder_rows($db,$uid)[$uid],cms_function_policy($db));
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token(),'active'=>0]);
+demo_check(cms_site_section_page_allowed($db,$uid,'')&&cms_content_page_scope_allowed($db,$uid),'primary disabled while sibling remains public');
+demo_check((int)cms_query($db,'SELECT published FROM core_pages WHERE uid=?',[$uid])->fetchColumn()===1,'shared page publication preserved');
+demo_check(array_keys(array_column(cms_block_models($forumPage),null,'id'))===[$second],'only enabled sibling rendered');
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token(),'active'=>1]);
+cms_query($db,"UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",[$primary['type_key']]);
+demo_check(cms_content_page_scope_allowed($db,$uid)&&array_keys(array_column(cms_block_models($forumPage),null,'id'))===[$second],'primary ACL does not block or expose sibling');
+cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$primary['type_key']]);
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token(),'active'=>0]);
+$secondRevision=static fn()=>(int)cms_query($db,'SELECT revision FROM core_page_blocks WHERE id=?',[$second])->fetchColumn();
+cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>0],true);
+demo_check(!cms_site_section_page_allowed($db,$uid,''),'both forums disabled close the address');
+cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>1],true);
+demo_check(cms_site_section_page_allowed($db,$uid,''),'sibling can reopen the shared address');
+$materials=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
+cms_structure_delete($db,['section_uid'=>$uid,'token'=>$token(),'confirm'=>'1']);
+$promoted=cms_site_builder_rows($db,$uid)[$uid];
+demo_check((int)$promoted['block_id']===$second&&$promoted['route_path']==='/forum2','primary removal transfers address to remaining instance');
+demo_check(cms_query($db,'SELECT 1 FROM core_page_blocks WHERE id=?',[$first])->fetchColumn()===false&&(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===$materials,'only removed placement deleted, all materials retained');
+demo_check(cms_site_section_page_allowed($db,$uid,'')&&$db->query('PRAGMA foreign_key_check')->fetch()===false,'promoted route and foreign keys');
 echo "PASS: $n demo installation and shared presentation checks.\n";

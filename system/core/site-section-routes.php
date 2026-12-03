@@ -131,7 +131,7 @@ function cms_account_structure_catalog(PDO $db,int $actor,string $primary): arra
     // Both scoped and site-wide grants are read in this single statement.
     $sql="WITH masks AS (".cms_content_access_query(null)."), restricted AS (".cms_access_allowed_sql().")
         SELECT s.page_uid,it.type_key,s.host_origin,s.route_path,
-            coalesce(nullif(json_extract(ib.config_json,'$.title'),''),p.title) AS title,p.access,m.permissions AS mask,
+            CASE WHEN s.preset='forum' THEN coalesce(nullif(json_extract(ib.config_json,'$.title'),''),p.title) ELSE p.title END AS title,p.access,m.permissions AS mask,
             ib.id AS instance_id,s.block_id AS primary_id
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
         CROSS JOIN ".cms_site_section_instances_sql()." JOIN masks m ON m.type_key=it.type_key

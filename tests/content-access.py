@@ -99,6 +99,24 @@ db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('closed','C
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps({'type':'forum-c','set':'closed'})))
 db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,1,'forum','forum-c','closed','/forum')",(uid,))
 check(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']+' ORDER BY slug').fetchall()==[('forum-a',)],'private landing page excluded')
+# One independently configured public sibling keeps a shared address available.
+db.execute("INSERT INTO core_content_types(type_key,title) VALUES('forum-sibling','Sibling')")
+db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('sibling','Sibling','catalog')")
+db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled) VALUES(?,'@content',1,?,1)",(uid,json.dumps({'type':'forum-sibling','set':'sibling','view':'forum'})))
+def shared_visible():
+    return db.execute('SELECT slug FROM core_pages p WHERE slug=\'closed\' AND '+q['pages']).fetchone() is not None
+check(shared_visible(),'public sibling keeps private primary address available')
+db.execute("UPDATE core_page_blocks SET enabled=0 WHERE id=1")
+check(shared_visible(),'disabled primary does not close public sibling')
+db.execute("UPDATE core_content_types SET enabled=0 WHERE type_key='forum-sibling'")
+check(not shared_visible(),'disabled sibling type does not open the address')
+db.execute("UPDATE core_content_types SET enabled=1 WHERE type_key='forum-sibling'")
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='forum-sibling'")
+check(not shared_visible(),'all active instances restricted')
+db.execute("DELETE FROM core_page_blocks WHERE page_uid=? AND id<>1",(uid,))
+db.execute("DELETE FROM core_content_types WHERE type_key='forum-sibling'")
+db.execute("DELETE FROM core_content_sets WHERE set_key='sibling'")
+db.execute("UPDATE core_page_blocks SET enabled=1 WHERE id=1")
 # Explicit individual allow/deny has precedence over role assignments.
 db.execute("INSERT INTO core_account_individual VALUES(2)")
 db.execute("INSERT INTO core_account_individual_scopes VALUES(2,'forum-a',32)")

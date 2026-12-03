@@ -39,7 +39,7 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
     foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
         $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
         $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
-            'title'=>(int)$r['shared_forum']&&($c['title']??'')!==''?$c['title']:html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'title'=>$r['preset']==='forum'&&($c['title']??'')!==''?$c['title']:html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
             'address'=>($r['host_origin']??$primary).$r['route_path'],
             'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
             'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
