@@ -143,13 +143,21 @@ function cms_search_evidence_terms(string $question): array {
 // Internal ranker: only the public API supplies production input from the
 // visibility-checked core search. Tests can pass synthetic records here.
 function cms_search_evidence_rank(iterable $items,string $question,string $origin,int $limit=5): array {
-    if ($limit<1) throw new InvalidArgumentException('Invalid evidence count.');
+    return cms_search_evidence_rank_many($items,[['question'=>$question,'limit'=>$limit]],$origin)[0]['sources'];
+}
+function cms_search_evidence_rank_many(iterable $items,array $inputs,string $origin): array {
     require_once __DIR__.'/core/security.php';
     $origin=cms_security_origin($origin);
     if ($origin===null||!str_starts_with($origin,'https://')) throw new InvalidArgumentException('Invalid evidence origin.');
-    $terms=cms_search_evidence_terms($question);$ranked=[];
-    if (!$terms) return [];
-    foreach ($items as $item) {
+    $queries=[];$keys=[];$limits=[];$ranked=[];
+    foreach($inputs as $i=>$input) {
+        $limit=$input['limit']??5;
+        if (!is_int($limit)||$limit<1) throw new InvalidArgumentException('Invalid evidence count.');
+        $terms=cms_search_evidence_terms($input['question']);$key=serialize($terms);
+        $keys[$i]=$key;$limits[$i]=$limit;$ranked[$key]=[];
+        if ($terms) $queries[$key]=$terms;
+    }
+    if ($queries) foreach ($items as $item) {
         if (!is_array($item) || !is_string($item['url'] ?? null) || !is_string($item['title'] ?? null)) continue;
         $url=cms_search_evidence_url($item['url'],$origin);
         if ($url==='') continue;
@@ -157,29 +165,35 @@ function cms_search_evidence_rank(iterable $items,string $question,string $origi
         $body=(string)($item['text'] ?? '');
         if (!preg_match('//u',$title.$summary.$body)) continue;
         $fields=[sps_search_fold($title),sps_search_fold($summary),sps_search_fold($body)];
-        $score=0;$hits=0;$first=null;
-        foreach ($terms as $term=>$stem) {
-            $found=0;
-            foreach ([0=>12,1=>5,2=>2] as $i=>$weight) {
-                $at=strpos($fields[$i],$term);
-                $exact=$at!==false;
-                if (!$exact && $stem!==$term) $at=strpos($fields[$i],$stem);
-                if ($at===false) continue;
-                $found+=($exact?$weight:max(1,intdiv($weight,2)));
-                if ($i===2 && ($first===null || $at<$first)) $first=$at;
+        foreach($queries as $key=>$terms) {
+            $score=0;$hits=0;$first=null;
+            foreach ($terms as $term=>$stem) {
+                $found=0;
+                foreach ([0=>12,1=>5,2=>2] as $i=>$weight) {
+                    $at=strpos($fields[$i],$term);
+                    $exact=$at!==false;
+                    if (!$exact && $stem!==$term) $at=strpos($fields[$i],$stem);
+                    if ($at===false) continue;
+                    $found+=($exact?$weight:max(1,intdiv($weight,2)));
+                    if ($i===2 && ($first===null || $at<$first)) $first=$at;
+                }
+                if ($found) {++$hits;$score+=$found;}
             }
-            if ($found) {++$hits;$score+=$found;}
+            if (!$hits) continue;
+            if ($hits===count($terms)) $score+=12;
+            $excerpt=$first!==null?sps_search_excerpt_at($body,$first):cms_search_evidence_prefix($body,600);
+            $entry=['url'=>$url,'title'=>cms_search_evidence_prefix($title,240),'kind'=>(string)($item['kind'] ?? 'page'),
+                'text'=>cms_search_evidence_prefix(trim($summary.' '.$excerpt),1000),'score'=>$score,'hits'=>$hits];
+            if (!isset($ranked[$key][$url]) || $ranked[$key][$url]['score']<$score) $ranked[$key][$url]=$entry;
         }
-        if (!$hits) continue;
-        if ($hits===count($terms)) $score+=12;
-        $excerpt=$first!==null?sps_search_excerpt_at($body,$first):cms_search_evidence_prefix($body,600);
-        $entry=['url'=>$url,'title'=>cms_search_evidence_prefix($title,240),'kind'=>(string)($item['kind'] ?? 'page'),
-            'text'=>cms_search_evidence_prefix(trim($summary.' '.$excerpt),1000),'score'=>$score,'hits'=>$hits];
-        if (!isset($ranked[$url]) || $ranked[$url]['score']<$score) $ranked[$url]=$entry;
     }
-    $ranked=array_values($ranked);
-    usort($ranked,static fn($a,$b)=>($b['score']<=>$a['score'])?:($b['hits']<=>$a['hits'])?:strcmp($a['url'],$b['url']));
-    return array_slice($ranked,0,$limit);
+    foreach($ranked as &$rows) {
+        $rows=array_values($rows);
+        usort($rows,static fn($a,$b)=>($b['score']<=>$a['score'])?:($b['hits']<=>$a['hits'])?:strcmp($a['url'],$b['url']));
+    }
+    unset($rows);$out=[];
+    foreach($keys as $i=>$key) $out[]=['sources'=>array_slice($ranked[$key],0,$limits[$i])];
+    return $out;
 }
 function cms_search_evidence_prefix(string $value,int $length): string {
     return preg_match('/^.{0,'.$length.'}/us',$value,$m)?$m[0]:'';

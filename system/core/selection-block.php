@@ -46,9 +46,7 @@ function cms_selection_source_catalog(PDO $db): array {
 // Public sources use the same live placement resolver as RSS/JSON. Additional
 // authenticated sources are confined to the current origin and current ACL.
 // A foreign origin must not receive the current origin's private projection.
-function cms_selection_sources(PDO $db,array $c,?int $actor): array {
-    $ids=$c['source_scope']==='selected'?cms_selection_source_ids($c['selection_sources']):
-        array_map('intval',$db->query("SELECT id FROM core_page_blocks WHERE module_id='@content' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN));
+function cms_selection_sources_by_ids(PDO $db,array $ids,?int $actor): array {
     if (!$ids) return [];
     $host=cms_site_section_host_key();$sources=cms_content_public_placements($db,$ids,false);
     foreach($sources as &$row) $row['actor']=($row['host_origin']??'')===$host?$actor:null;
@@ -166,22 +164,48 @@ function cms_selection_href(array $row,string $locale): string {
     $page=cms_content_comment_number((int)$row['reply_position'],cms_block_bounded_int($source['config']['comment_size']??null,1,200,cms_collection_defaults()['comment_size']));
     return explode('#',$href,2)[0].'&ft_'.$id.'='.$page.'#block-'.$id.'-comment-'.(int)$row['reply_no'];
 }
-function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): array {
-    $c=cms_selection_config($config);$locale=cms_language($locale);
-    $policy=cms_function_policy($db,$db->inTransaction());
-    // A fresh keyed rank per widget request gives every distinct identity the
-    // same ordering across overlapping sources. Bounded top-N per source
-    // remains exact for the deduplicated union; no full result set in PHP.
-    if ($c['selection_order']==='random') {
-        $seed=random_bytes(32);
-        if (!$db->sqliteCreateFunction('cms_selection_rank',static fn(string $identity): string=>hash_hmac('sha256',$identity,$seed),1,PDO::SQLITE_DETERMINISTIC))
-            throw new RuntimeException('Random selection unavailable.');
+// Source order is part of the selection semantics: overlapping placements
+// keep the first authorized origin. Resolve the union once, then restore each
+// consumer's original order, without substituting a source from another block.
+function cms_selection_source_plan(array $configs,callable $all,callable $resolve): array {
+    $ids=[];$union=[];$allIds=null;
+    foreach($configs as $i=>$c) {
+        $ids[$i]=$c['source_scope']==='selected'?cms_selection_source_ids($c['selection_sources']):($allIds??=$all());
+        foreach($ids[$i] as $id) $union[$id]=true;
     }
-    $rows=cms_selection_rows_many($db,cms_selection_sources($db,$c,$actor),$c,$locale,$policy);
-    // Resolve only selected public image fields. The media endpoint still
-    // rechecks authorization at delivery time; never expose storage paths.
-    $mediaEntries=array_map(static fn($r)=>['entry_id'=>$r['identity'],'type_key'=>$r['type_key']],array_values($rows));
-    $fields=cms_content_values_many($db,$mediaEntries,true,false,$locale);
+    $resolved=$union?$resolve(array_keys($union)):[];$out=[];
+    foreach($ids as $i=>$wanted) {
+        $out[$i]=[];
+        foreach($wanted as $id) if (isset($resolved[$id])) $out[$i][$id]=$resolved[$id];
+    }
+    return $out;
+}
+// Requests that differ only in presentation or size share the larger raw
+// top-N. Slice BEFORE filtering inaccessible media, as in the single path.
+// A different source order, kind, text projection or random seed is distinct.
+function cms_selection_row_plan(array $configs,array $sources,callable $read): array {
+    $groups=[];$out=[];
+    foreach($configs as $i=>$c) {
+        $key=$c['selection_order']==='random'?'random:'.$i:json_encode([array_keys($sources[$i]),$c['record_kind'],$c['selection_order'],$c['selection_text']],JSON_THROW_ON_ERROR);
+        $groups[$key]['indices'][]=$i;
+        if (!isset($groups[$key]['config'])||$groups[$key]['config']['size']<$c['size']) $groups[$key]['config']=$c;
+        $groups[$key]['sources']=$sources[$i];
+    }
+    foreach($groups as $g) {
+        $rows=$read($g['sources'],$g['config']);
+        foreach($g['indices'] as $i) $out[$i]=array_slice($rows,0,$configs[$i]['size'],true);
+    }
+    ksort($out);return $out;
+}
+function cms_selection_media_entries(array $rowSets): array {
+    $entries=[];
+    foreach($rowSets as $rows) foreach($rows as $r) $entries[$r['type_key']][$r['identity']]=['entry_id'=>$r['identity'],'type_key'=>$r['type_key']];
+    return array_merge([], ...array_map('array_values',array_values($entries)));
+}
+function cms_selection_media(PDO $db,array $rowSets,string $locale,?int $actor): array {
+    // Values and marks are computed only for the already authorized union.
+    $fields=cms_content_values_many($db,cms_selection_media_entries($rowSets),true,false,$locale);
+    $rows=[];foreach($rowSets as $set) foreach($set as $id=>$row) $rows[$id]=$row;
     $images=[];$relative=[];
     foreach($rows as $id=>$row) {
         foreach($fields[$row['type_key']][$id]??[] as $f) if($f['field_type']==='image'&&$f['value']!=='') {
@@ -193,6 +217,10 @@ function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): 
     }
     $publicMarks=$relative?cms_media_marks(DR,array_keys($relative),$db,false):[];
     $localMarks=$actor!==null&&$relative?cms_media_marks(DR,array_keys($relative),$db,true):$publicMarks;
+    return [$images,$publicMarks,$localMarks];
+}
+function cms_selection_project(array $rows,array $c,string $locale,array $policy,array $media): array {
+    [$images,$publicMarks,$localMarks]=$media;
     $items=[];$flags=[
         'date'=>cms_content_layout_flag($c,'show_date',true,$policy),
         'author'=>cms_content_layout_flag($c,'show_author',false,$policy),
@@ -209,18 +237,30 @@ function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): 
     }
     return ['title'=>$c['title']!==''?$c['title']:cms_t('selection_block',$locale),'items'=>$items];
 }
-// Only equal normalized data requests share a model. Titles are presentation
-// fields; random widgets are intentionally independent, even when equal.
-function cms_selection_models(array $configs,callable $read): array {
-    $out=[];$shared=[];
-    foreach($configs as $config) {
-        $config=cms_selection_config($config);$title=$config['title'];$config['title']='';
-        if ($config['selection_order']==='random') $model=$read($config);
-        else {$key=json_encode($config,JSON_THROW_ON_ERROR);$model=$shared[$key]??=$read($config);}
-        if ($title!=='') $model['title']=$title;
-        $out[]=$model;
-    }
-    return $out;
+function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): array {
+    return cms_selection_models($db,[$config],$locale,$actor)[0];
+}
+function cms_selection_models(PDO $db,array $configs,string $locale,?int $actor): array {
+    $locale=cms_language($locale);$configs=array_map('cms_selection_config',$configs);
+    $read=static function(PDO $db) use($configs,$locale,$actor): array {
+        $policy=cms_function_policy($db,true);
+        $sources=cms_selection_source_plan($configs,
+            static fn(): array=>array_map('intval',$db->query("SELECT id FROM core_page_blocks WHERE module_id='@content' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN)),
+            static fn(array $ids): array=>cms_selection_sources_by_ids($db,$ids,$actor));
+        $rows=cms_selection_row_plan($configs,$sources,static function(array $sources,array $c) use($db,$locale,$policy): array {
+            // Every random widget receives an independent keyed ordering.
+            if ($c['selection_order']==='random') {
+                $seed=random_bytes(32);
+                if (!$db->sqliteCreateFunction('cms_selection_rank',static fn(string $identity): string=>hash_hmac('sha256',$identity,$seed),1,PDO::SQLITE_DETERMINISTIC))
+                    throw new RuntimeException('Random selection unavailable.');
+            }
+            return cms_selection_rows_many($db,$sources,$c,$locale,$policy);
+        });
+        $media=cms_selection_media($db,$rows,$locale,$actor);$out=[];
+        foreach($configs as $i=>$c) $out[]=cms_selection_project($rows[$i],$c,$locale,$policy,$media);
+        return $out;
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
 function cms_selection_block_contract(): array {
     return [

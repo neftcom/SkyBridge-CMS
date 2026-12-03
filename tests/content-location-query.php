@@ -182,6 +182,8 @@ try {
         'discussion'=>cms_content_discussion_page($db,...$request['args']),
         'content-page'=>cms_content_page($db,...$request['args']),
         'sort-field'=>cms_content_sort_field($db,cms_content_selection($request['args'][0])),
+        'selection-models'=>cms_selection_models($db,...$request['args']),
+        'selection-models-scalar'=>array_map(static fn(array $c): array=>cms_selection_model($db,$c,$request['args'][1],$request['args'][2]),$request['args'][0]),
         'selection-rows'=>fixture_selection($db,...[...$request['args'],false]),
         'selection-reference'=>fixture_selection($db,...[...$request['args'],true]),
         'group-defined'=>cms_content_group_defined($db,...$request['args']),

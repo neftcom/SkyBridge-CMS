@@ -65,7 +65,13 @@ function api_fixture(CmsCoreApiContext $context,array $req): array {
     if (isset($req['token'])) $_COOKIE['__Host-cms_user']=$req['token'];
     $_SERVER=['REQUEST_METHOD'=>$req['method']??'GET','HTTP_ORIGIN'=>$req['request_origin']??'https://example.test','HTTP_SEC_FETCH_SITE'=>$req['fetch_site']??'same-origin'];
     $_POST=['csrf'=>$req['csrf']??null];
-    try {return ['value'=>isset($req['batch'])?cms_core_api_read_many($req['operation'],$req['batch'],$context):cms_core_api_call($req['operation'],$req['input']??[],$context)];}
+    try {
+        if (isset($req['plan'])) {
+            $plan=cms_core_api_read_plan($req['plan'],$context);
+            return ['results'=>$plan['results'],'failed'=>array_keys($plan['failed'])];
+        }
+        return ['value'=>isset($req['batch'])?cms_core_api_read_many($req['operation'],$req['batch'],$context):cms_core_api_call($req['operation'],$req['input']??[],$context)];
+    }
     catch(DomainException|InvalidArgumentException $e) {return ['denied'=>true];}
     catch(PDOException $e) {return ['failed'=>true];}
 }
@@ -354,6 +360,20 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(api('structures.catalog',token,batch=[{}, {'actor':2}])=={'denied':True},'invalid later input rejects batch before execution')
             model=api('content.management',token)['value']['model']
             ck(len(model['placements'])==100 and all('config' not in p for p in model['placements'].values()),'authorized settings projection excludes internal configuration')
+            single,one=call('api',operation='structures.catalog',token=token)
+            double,two=call('api',operation='structures.catalog',token=token,batch=[{},{}])
+            ck(double['value']==[single['value']]*2 and len(one)==len(two),'identical deterministic reads execute once')
+            plan={'structures.catalog':[{},{}],'content.management':[{}]}
+            value,sqls=call('api',plan=plan,token=token)
+            ck(value=={'results':{'structures.catalog':[{'structures':catalog}]*2,'content.management':[{'model':model}]},'failed':[]},'different operations share a verified snapshot')
+            ck(sum('FROM core_user_sessions s JOIN core_accounts' in sql for sql in sqls)==1,'one session check across operations')
+            value,sqls=call('api',plan=plan|{'content.management':[{'actor':1}]},token=token)
+            ck(value=={'denied':True} and not sqls,'invalid later group prevents all execution')
+            value,sqls=call('api',plan={'structures.catalog':[{}],'content.management':[{'manage_block':second}]},token=token)
+            ck(value=={'results':{'structures.catalog':[{'structures':catalog}]},'failed':['content.management']},'denied placement isolated from other group')
+            value,_=call('api',plan=plan)
+            ck(not value['results'] and set(value['failed'])==set(plan),'anonymous plan has no account results')
+
             selected=api('content.management',token,{'manage_type':key})['value']['model']
             rules=json.loads((root/'system/core/presentation-functions.json').read_text())['type_rules']
             ck(set(selected['settings'])==({'revision'}|set(rules)),'only type rule fields returned')

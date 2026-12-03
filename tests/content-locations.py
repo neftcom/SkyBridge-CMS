@@ -101,6 +101,38 @@ private=page(8,'private',6);pb=block(private,{'type':'private','set':'','view':'
 closedpage=page(9,'closed',7);block(closedpage,{'type':'closed','set':'','view':'list'})
 no_comment_page=page(10,'no-comments',8);block(no_comment_page,{'type':'no-comments','set':'','view':'list'})
 db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Translated')",(items[0],))
+# Cross-widget plan: different sizes, display flags, ordered overlapping
+# sources, and unauthorized/malformed/disabled placements. Check the real
+# models and SQL count, not just the callback planner.
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','plan-image','Image','image',1)")
+for i in range(1,7):
+    image=f'/files/plan-{i}.png'
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'plan-image',?)",(items[i-1],image))
+    db.execute('INSERT INTO core_media_claims VALUES(?)',(image,))
+    db.execute("INSERT INTO core_media_references VALUES('@content','catalog',?,'plan-image',?,1)",(items[i-1],image))
+base_plan={'source_scope':'selected','selection_sources':[lb,fb,pb],'selection_order':'oldest','size':4,'show_author':'1'}
+plan=[base_plan|{'title':'One','size':2},base_plan|{'title':'Two','size':6,'show_summary':'0'},
+      base_plan|{'title':'Reversed','selection_sources':[fb,lb,pb]},
+      base_plan|{'record_kind':'images','size':6},base_plan|{'selection_sources':[pb]},
+      {'source_scope':'selected','selection_sources':[]}, {'size':4}, {'size':8}]
+args=[plan,'de',None]
+models,batch=call('selection-models',args);scalar,individual=call('selection-models-scalar',args)
+ck(models==scalar and len(models)==len(plan),'planned selection models equal independent reads')
+ck(models[0]['title']=='One' and models[1]['title']=='Two' and models[1]['items'][0]['text']=='','different presentation retained')
+ck(models[4]['items']==[] and models[5]['items']==[],'private or empty source does not widen selection')
+ck(models[0]['items'][0]['href']!=models[2]['items'][0]['href'],'source order preserves first authorized placement')
+ck(models[3]['items'] and all(row['image'] for row in models[3]['items']),'image authorization retained')
+ck(len(batch)<len(individual),'shared source, material and media queries reduce SQL')
+print(f'Page data plan {len(plan)} widgets: {len(individual)} -> {len(batch)} SELECT.')
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='fixture'")
+revoked,_=call('selection-models',[[plan[0],plan[1],plan[3]],'de',None]);ck(all(not m['items'] for m in revoked),'new plan observes access revocation')
+db.execute("UPDATE core_content_access SET visibility='public' WHERE type_key='fixture'")
+# Restore fixture for the remaining, independent SQL budgets.
+db.execute("DELETE FROM core_media_references WHERE field_key='plan-image'")
+db.execute("DELETE FROM core_media_claims WHERE path LIKE '/files/plan-%.png'")
+db.execute("DELETE FROM core_content_values WHERE type_key='fixture' AND field_key='plan-image'")
+db.execute("DELETE FROM core_content_fields WHERE type_key='fixture' AND field_key='plan-image'")
+
 # SQL-OPT-09: exact identity uses only the authorized SELECT; an empty
 # collection does not execute its item query. Full collection totals remain exact.
 def page_reads(queries):

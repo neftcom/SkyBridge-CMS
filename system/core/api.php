@@ -38,53 +38,82 @@ function cms_core_api_input(string $operation,array $input): array {
 // trusted browser transport and an owned transaction. No model or module
 // declaration can turn a read or a request parameter into a write grant.
 function cms_core_api_call(string $operation,array $input,?CmsCoreApiContext $context=null): array {
-    return cms_core_api_execute($operation,[$input],$context)[0];
+    if ((cms_core_api_definitions()[$operation]['effect']??null)==='read') return cms_core_api_read_many($operation,[$input],$context)[0];
+    return cms_core_api_write($operation,$input,$context);
 }
 function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiContext $context=null): array {
     if ((cms_core_api_definitions()[$operation]['effect']??null)!=='read') throw new InvalidArgumentException('Batch requires a read operation.');
-    return cms_core_api_execute($operation,$inputs,$context);
+    $plan=cms_core_api_read_plan([$operation=>$inputs],$context);
+    if (isset($plan['failed'][$operation])) throw $plan['failed'][$operation];
+    return $plan['results'][$operation];
 }
-function cms_core_api_execute(string $operation,array $inputs,?CmsCoreApiContext $context): array {
-    if (!array_is_list($inputs)||!$inputs) throw new InvalidArgumentException('Invalid operation batch.');
-    foreach($inputs as $input) if (!is_array($input)) throw new InvalidArgumentException('Invalid operation input.');
-    $inputs=array_map(static fn(array $input): array=>cms_core_api_input($operation,$input),$inputs);
-    $definition=cms_core_api_definitions()[$operation];$context??=CmsCoreApiContext::anonymous();
-    $write=$definition['effect']==='write';
-    if ((!$write&&$definition['effect']!=='read')||!in_array($definition['access'],['public','viewer','account'],true)) throw new DomainException('API access denied.');
-    $db=$definition['access']==='public'?null:$context->database();
-    if ($definition['access']==='account'&&$db===null) throw new DomainException('API access denied.');
-    if ($write) {
-        if (count($inputs)!==1||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$db===null||$db->inTransaction())
-            throw new DomainException('Write context denied.');
-        $origin=$GLOBALS['cms_host']['origin']??'';
-        if (!is_string($origin)||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
-            throw new DomainException('Request denied.');
+// Internal plan: validate all inputs before executing any read. The live
+// session is resolved once in this snapshot; public operations stay anonymous.
+// A failed group cannot release another group's private data to its consumer.
+function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null): array {
+    if (!$groups) throw new InvalidArgumentException('Empty read plan.');
+    $context??=CmsCoreApiContext::anonymous();$db=$context->database();$defs=[];$needsActor=false;
+    foreach($groups as $operation=>$inputs) {
+        $def=cms_core_api_definitions()[$operation]??null;
+        if (!$def||$def['effect']!=='read'||!in_array($def['access'],['public','viewer','account'],true)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
+            throw new InvalidArgumentException('Invalid read plan group.');
+        foreach($inputs as $input) {
+            if (!is_array($input)) throw new InvalidArgumentException('Invalid operation input.');
+            cms_core_api_input($operation,$input);
+        }
+        $defs[$operation]=$def;$needsActor=$needsActor||$def['access']!=='public';
     }
-    $execute=static function() use($definition,$context,$db,$inputs): array {
-        $actor=null;
-        if ($db!==null) {
+    $read=static function() use($groups,$defs,$db,$context,$needsActor): array {
+        $actor=null;$results=[];$failed=[];
+        if ($db!==null&&$needsActor) {
             require_once __DIR__.'/content-access.php';
             $actor=cms_content_access_session_actor($db);
         }
-        if ($definition['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
-        $results=isset($definition['batch_handler'])?($definition['batch_handler'])($inputs,$context,$db,$actor):
-            array_map(static fn(array $input): array=>($definition['handler'])($input,$context,$db,$actor),$inputs);
-        if (!array_is_list($results)||count($results)!==count($inputs)) throw new LogicException('Invalid core API batch result.');
-        return array_map(static function(array $result) use($definition): array {
-            foreach($definition['result'] as $name=>$type) if (!array_key_exists($name,$result)||!cms_core_api_type($result[$name],$type))
-                throw new LogicException('Invalid core API result.');
-            return array_intersect_key($result,$definition['result']);
-        },$results);
+        foreach($groups as $operation=>$inputs) {
+            $def=$defs[$operation];$public=$def['access']==='public';
+            try {
+                if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
+                $results[$operation]=cms_core_api_dispatch($def,$inputs,$context,$public?null:$db,$public?null:$actor);
+            } catch(Throwable $e) {$failed[$operation]=$e;}
+        }
+        return compact('results','failed');
     };
-    if ($write) {
-        require_once dirname(__DIR__).'/content-backup.php';
-        $lock=sps_backup_lock(false);
-        try {return cms_transaction($db,static fn(PDO $db)=>$execute());}
-        finally {fclose($lock);}
+    return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
+}
+function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    if (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
+    else {
+        $results=[];$shared=[];
+        foreach($inputs as $input) {
+            if (!empty($definition['coalesce'])) {
+                ksort($input);$key=serialize($input);
+                $results[]=$shared[$key]??=$definition['handler']($input,$context,$db,$actor);
+            } else $results[]=$definition['handler']($input,$context,$db,$actor);
+        }
     }
-    // A public read uses no actor, but may share the trusted page snapshot.
-    $snapshot=$context->database();
-    return $snapshot!==null&&!$snapshot->inTransaction()?cms_transaction($snapshot,static fn(PDO $db)=>$execute()):$execute();
+    if (!array_is_list($results)||count($results)!==count($inputs)) throw new LogicException('Invalid core API batch result.');
+    return array_map(static function(array $result) use($definition): array {
+        foreach($definition['result'] as $name=>$type) if (!array_key_exists($name,$result)||!cms_core_api_type($result[$name],$type))
+            throw new LogicException('Invalid core API result.');
+        return array_intersect_key($result,$definition['result']);
+    },$results);
+}
+function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {
+    $input=cms_core_api_input($operation,$input);
+    $definition=cms_core_api_definitions()[$operation];$db=$context?->database();
+    if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$db===null||$db->inTransaction())
+        throw new DomainException('Write context denied.');
+    $origin=$GLOBALS['cms_host']['origin']??'';
+    if (!is_string($origin)||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
+        throw new DomainException('Request denied.');
+    require_once dirname(__DIR__).'/content-backup.php';
+    $lock=sps_backup_lock(false);
+    try {return cms_transaction($db,static function(PDO $db) use($definition,$context,$input): array {
+        require_once __DIR__.'/content-access.php';
+        $actor=cms_content_access_session_actor($db);
+        if ($actor===null) throw new DomainException('API access denied.');
+        return cms_core_api_dispatch($definition,[$input],$context,$db,$actor)[0];
+    });} finally {fclose($lock);}
 }
 function cms_core_api_search_query(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/search.php';
@@ -93,9 +122,9 @@ function cms_core_api_search_query(array $input,CmsCoreApiContext $context,?PDO 
     if ($db!==null&&$db!==cms_db()) throw new LogicException('Mismatched API site database.');
     return cms_search_query($input,$actor);
 }
-function cms_core_api_search_evidence(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+function cms_core_api_search_evidence_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/search.php';
-    return ['sources'=>cms_search_evidence_rank(sps_search_public_items('all'),$input['question'],$context->origin(),$input['limit']??5)];
+    return cms_search_evidence_rank_many(sps_search_public_items('all'),$inputs,$context->origin());
 }
 function cms_core_api_structure_catalog(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/site-section-routes.php';
@@ -112,10 +141,7 @@ function cms_core_api_sitemap_batch(array $inputs,CmsCoreApiContext $context,?PD
 function cms_core_api_selection_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/selection-block.php';
     $db??=cms_db();if ($db!==cms_db()) throw new LogicException('Mismatched API site database.');
-    $locale=cms_content_locale();
-    $read=static fn(PDO $db): array=>cms_selection_models(array_column($inputs,'config'),
-        static fn(array $config): array=>cms_selection_model($db,$config,$locale,$actor));
-    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+    return cms_selection_models($db,array_column($inputs,'config'),cms_content_locale(),$actor);
 }
 function cms_core_api_type_rules_write(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-management.php';

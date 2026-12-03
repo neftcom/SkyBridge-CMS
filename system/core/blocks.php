@@ -315,16 +315,12 @@ function cms_block_models(object $page): array {
         require_once __DIR__.'/api.php';
         $db=cms_db_exists()?cms_db():null;
         $context=$db!==null?CmsCoreApiContext::session($db):CmsCoreApiContext::anonymous();
-        $read=static function() use($groups,$context,&$data,&$failed): void {
-            foreach($groups as $operation=>$requests) {
-                try {
-                    $results=cms_core_api_read_many($operation,array_column($requests,'input'),$context);
-                    foreach($requests as $i=>$request) $data[$request['id']][$request['key']]=$results[$i];
-                } catch(Throwable $e) {foreach($requests as $request) $failed[$request['id']]=$e;}
-            }
-        };
         try {
-            if ($db!==null&&!$db->inTransaction()) cms_transaction($db,$read);else $read();
+            $plan=cms_core_api_read_plan(array_map(static fn(array $requests): array=>array_column($requests,'input'),$groups),$context);
+            foreach($groups as $operation=>$requests) foreach($requests as $i=>$request) {
+                if (isset($plan['failed'][$operation])) $failed[$request['id']]=$plan['failed'][$operation];
+                else $data[$request['id']][$request['key']]=$plan['results'][$operation][$i];
+            }
         } catch(Throwable $e) {
             foreach($groups as $requests) foreach($requests as $request) $failed[$request['id']]=$e;
         }

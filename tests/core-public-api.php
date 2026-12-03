@@ -34,6 +34,12 @@ api_check(cms_core_api_read_many('search.query',[['q'=>'***'],['q'=>'***']])===[
 api_reject(fn()=>cms_core_api_read_many('types.rules.write',[$write]));
 api_reject(fn()=>cms_core_api_read_many('search.query',[]));
 api_reject(fn()=>cms_core_api_read_many('search.query',[null]));
+api_check($catalog['search.evidence']['batch']===true&&$catalog['structures.catalog']['coalesce']===true,'declared batching and coalescing');
+$plan=cms_core_api_read_plan(['structures.catalog'=>[[]],'search.query'=>[['q'=>'***']],'search.evidence'=>[['question'=>'***']]],CmsCoreApiContext::anonymous('https://example.test'));
+api_check(isset($plan['failed']['structures.catalog'])&&$plan['failed']['structures.catalog'] instanceof DomainException&&count($plan['results'])===2,'denied account group does not suppress public groups');
+api_check($plan['results']['search.query'][0]['total']===0&&$plan['results']['search.evidence']===[['sources'=>[]]],'read plan result routing');
+foreach([[],['search.query'=>[]],['search.query'=>[['q'=>'***'],['actor'=>1]]],['types.rules.write'=>[$write]],['system.exec'=>[[]]]] as $bad) api_reject(fn()=>cms_core_api_read_plan($bad));
+
 require_once dirname(__DIR__).'/system/core/blocks.php';
 $provider=['data_requests'=>['page.render'=>['sitemap.page']],'requests'=>static fn()=>['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]];
 api_check(cms_block_data_requests($provider,[],(object)[])===($provider['requests'])(),'typed declared render demand');
@@ -72,6 +78,14 @@ $rows=[];for($i=0;$i<9;$i++) $rows[]=['kind'=>'page','url'=>'/p'.$i,'title'=>'te
 api_check(count(cms_search_evidence_rank($rows,'test',$origin))===5,'preserve ranked evidence projection');
 api_check(count(cms_search_evidence_rank($rows,'test',$origin,20))===9,'modules select evidence result count');
 api_reject(fn()=>cms_search_evidence_rank($rows,'test',$origin,0));
+$visits=0;$stream=static function() use($rows,&$visits): iterable {foreach($rows as $row){++$visits;yield $row;}};
+$inputs=[['question'=>'test','limit'=>2],['question'=>'test','limit'=>20],['question'=>'no-match','limit'=>3],['question'=>'***']];
+$evidence=cms_search_evidence_rank_many($stream(),$inputs,$origin);
+api_check($visits===count($rows),'different questions traverse sources once');
+foreach($inputs as $i=>$input) api_check($evidence[$i]['sources']===cms_search_evidence_rank($rows,$input['question'],$origin,$input['limit']??5),'batched evidence equals scalar');
+$visits=0;api_reject(fn()=>cms_search_evidence_rank_many($stream(),[['question'=>'test'],['question'=>'test','limit'=>0]],$origin));
+api_check($visits===0,'invalid later evidence request rejected before reading');
+
 $empty=cms_core_api_call('search.query',['q'=>'***','size'=>250]);
 api_check($empty['items']===[]&&$empty['total']===0&&$empty['number']===1&&$empty['pages']===1&&$empty['terms']===[]&&isset($empty['labels']['all']),'execute shared query with typed metadata');
 api_check(cms_core_api_call('search.evidence',['question'=>'***','limit'=>20],CmsCoreApiContext::anonymous($origin))===['sources'=>[]],'execute shared evidence operation');
