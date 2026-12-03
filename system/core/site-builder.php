@@ -14,7 +14,7 @@ function cms_site_builder_bool($value): int {
     return (int)$value;
 }
 function cms_site_builder_rows(PDO $db,?string $uid=null): array {
-    $sql="SELECT s.*,p.sitemap,p.slug,p.title,p.access,p.published,p.revision AS page_revision,
+    $sql="SELECT s.*,p.sitemap,p.slug,p.title,p.access,p.published,p.revision AS page_revision,".cms_site_section_shared_forum_sql()." AS shared_forum,
         b.enabled,b.position,b.config_json,b.revision AS block_revision,
         t.author_profile,t.title AS type_title,t.enabled AS type_enabled,t.comments,t.moderated,t.allow_create,t.submit_moderated,t.revision AS type_revision,
         h.locale AS host_locale,h.revision AS host_revision,a.visibility,a.default_role,a.revision AS access_revision
@@ -39,7 +39,7 @@ function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,
     foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
         $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
         $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
-            'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'title'=>(int)$r['shared_forum']&&($c['title']??'')!==''?$c['title']:html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
             'address'=>($r['host_origin']??$primary).$r['route_path'],
             'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],
             'author_profile'=>(int)$r['author_profile'],'page_access'=>(int)$r['access'],'location'=>$r['host_origin']??$siteLabel,'type_key'=>$r['type_key'],'block_id'=>(int)$r['block_id'],'set_key'=>$r['set_key'],
@@ -139,6 +139,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $active=$old&&$single?(int)($old['published']&&$old['enabled']):cms_site_builder_bool($item['active']??null);
         if (!$old&&!$active&&!$single) continue;
         $pageActive=$old&&$single?(int)$old['published']:$active;
+        if ($old&&(int)$old['shared_forum']) $pageActive=max($pageActive,(int)$old['published']);
         $blockActive=$old&&$single?(int)$old['enabled']:$active;
         $title=cms_plain_text($item['title']??null,4096);
         if (preg_match('/\R/u',$title)) throw new InvalidArgumentException('Section title must be a single line.');
@@ -170,9 +171,11 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
             $config=json_decode($old['config_json'],true,32,JSON_THROW_ON_ERROR);$blockRevision=(int)$old['block_revision'];
             $position=(int)$old['position'];$previousOrigin=$old['host_origin'];
             if (cms_query($db,"UPDATE core_pages SET slug=?,name=?,title=?,published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?",
-                [$slug,cms_h($title),cms_h($title),$pageActive,time(),$uid,(int)$old['page_revision']])->rowCount()!==1) throw new DomainException('Section page changed.');
+                [$slug,(int)$old['shared_forum']?$old['title']:cms_h($title),(int)$old['shared_forum']?$old['title']:cms_h($title),$pageActive,time(),$uid,(int)$old['page_revision']])->rowCount()!==1) throw new DomainException('Section page changed.');
+            if (!(int)$old['shared_forum']) {
             cms_query($db,"UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=? AND label=?)",[$uid,html_entity_decode($old['title'],ENT_QUOTES|ENT_HTML5,'UTF-8')]);
             cms_query($db,"UPDATE core_navigation_links SET label=? WHERE page_uid=? AND label=?",[$title,$uid,html_entity_decode($old['title'],ENT_QUOTES|ENT_HTML5,'UTF-8')]);
+            }
         }
         // Type policies are shared by all placements of this section's type.
         cms_query($db,'UPDATE core_content_access SET visibility=?,default_role=?,revision=revision+1 WHERE type_key=?',[$visibility,$defaultRole,$key]);

@@ -299,10 +299,10 @@ function cms_structure_toggle(PDO $db,array $post): string {
         if ($active&&!(int)$old['type_enabled']) throw new DomainException('Enable the content definition separately before publishing.');
         if ($active&&$old['host_origin']!==null&&$old['route_path']==='/'&&(int)$old['access']!==1)
             throw new DomainException('The homepage of an independent host must be public.');
-        if (!$active&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
+        if (!$active&&!(int)$old['shared_forum']&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
             throw new DomainException('Select another main page first.');
         if (cms_query($db,'UPDATE core_pages SET published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?',
-            [$active,time(),$uid,(int)$old['page_revision']])->rowCount()!==1||
+            [(int)$old['shared_forum']?max($active,(int)$old['published']):$active,time(),$uid,(int)$old['page_revision']])->rowCount()!==1||
             cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
             [$active,(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1) throw new DomainException('Section changed.');
         return $old['preset'];
@@ -310,9 +310,12 @@ function cms_structure_toggle(PDO $db,array $post): string {
 }
 // Do not leave an invalid source ID in a combined feed when deleting a placement.
 function cms_structure_check_block_dependencies(PDO $db,int $id): void {
-    foreach(cms_query($db,"SELECT config_json FROM core_page_blocks WHERE module_id='@content' AND id<>?",[$id]) as $r) {
+    require_once __DIR__.'/selection-block.php';
+    foreach(cms_query($db,"SELECT module_id,config_json FROM core_page_blocks WHERE module_id IN ('@content','@selection') AND id<>?",[$id]) as $r) {
         $config=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (in_array($id,cms_content_feed_source_ids($config['feed_sources']??''),true))
+        if ($r['module_id']==='@selection'&&($config['source_scope']??'')==='selected'&&in_array($id,cms_selection_source_ids($config['selection_sources']??''),true))
+            throw new DomainException('Remove this placement from selected widgets first.');
+        if ($r['module_id']==='@content'&&in_array($id,cms_content_feed_source_ids($config['feed_sources']??''),true))
             throw new DomainException('Remove this placement from combined feeds first.');
     }
 }
@@ -320,6 +323,28 @@ function cms_structure_delete(PDO $db,array $post): string {
     if (($post['confirm']??null)!=='1') throw new DomainException('Confirm section deletion.');
     return cms_transaction($db,static function(PDO $db) use($post) {
         $old=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);$uid=$old['page_uid'];
+        // Transfer the routing anchor only. The shared page, its address,
+        // other instances, navigation and both material catalogs survive.
+        $peer=cms_query($db,"SELECT ib.id,ib.revision,ib.config_json,it.type_key,json_extract(ib.config_json,'$.set') AS set_key
+            FROM core_site_sections s CROSS JOIN ".cms_site_section_instances_sql()." WHERE s.page_uid=? AND ".cms_site_section_instance_match_sql()."
+            AND ib.id<>s.block_id ORDER BY ib.enabled DESC,it.enabled DESC,ib.position,ib.id LIMIT 1",[$uid])->fetch();
+        if ($peer) {
+            cms_structure_check_block_dependencies($db,(int)$old['block_id']);
+            $before=json_decode($old['config_json'],true,32,JSON_THROW_ON_ERROR);
+            $after=json_decode($peer['config_json'],true,32,JSON_THROW_ON_ERROR);
+            // Section-wide module output belongs to the address, not the removed forum.
+            if (array_key_exists('module_output',$before)) $after['module_output']=$before['module_output'];
+            else unset($after['module_output']);
+            if (cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND revision=?',
+                [json_encode($after,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),(int)$peer['id'],(int)$peer['revision']])->rowCount()!==1)
+                throw new DomainException('Forum changed.');
+            cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
+            cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',
+                [$uid,(int)$peer['id'],'forum',$peer['type_key'],$peer['set_key'],$old['host_origin'],$old['route_path']]);
+            if (cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1)
+                throw new DomainException('Forum changed.');
+            return 'forum';
+        }
         if (sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index')) throw new DomainException('Select another main page first.');
         $page=cms_query($db,'SELECT body_json,description,keywords FROM core_pages WHERE uid=?',[$uid])->fetch();
         $seed=json_decode(cms_page_seed()['body_json'],true,32,JSON_THROW_ON_ERROR);$seed['source_html']='';
@@ -371,5 +396,7 @@ function cms_structure_block_action(PDO $db,string $action,array $post,bool $for
             $q=cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[$id,$rev]);
         } else throw new InvalidArgumentException('Invalid block action or confirmation.');
         if ($q->rowCount()!==1) throw new DomainException('Block changed.');
+        if ($forumOnly&&$action==='toggle_structure_block'&&$active&&cms_site_section_shared_forum($db,$row['page_uid']))
+            cms_query($db,'UPDATE core_pages SET published=1,modified=?,revision=revision+1 WHERE uid=? AND published=0',[time(),$row['page_uid']]);
     });
 }
