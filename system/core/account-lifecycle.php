@@ -76,3 +76,78 @@ function cms_account_challenge_finish(PDO $db,string $purpose,$email,string $ori
         });
     } catch(InvalidArgumentException|PDOException $e) {return false;}
 }
+
+// Personal account writes use the authenticated actor, never a posted account
+// ID, login, email, password hash, role, group or verification flag.
+require_once __DIR__.'/plain-text.php';
+function cms_account_self_row(PDO $db,int $id,bool $owner): array {
+    $row=cms_query($db,'SELECT a.id,a.login,a.email,a.password_hash,a.profile_json,a.revision
+        FROM core_accounts a WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=?
+        AND (EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id))=?',[$id,time(),$owner?1:0])->fetch();
+    if (!$row) throw new DomainException(cms_t('access_denied'));
+    return $row;
+}
+function cms_account_self_profile(array $row): array {
+    $profile=json_decode($row['profile_json'],true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($profile)||!is_array($profile['data']??[])) throw new RuntimeException('Invalid profile.');
+    return $profile;
+}
+function cms_account_self_model(PDO $db,int $id,bool $owner): array {
+    $row=cms_account_self_row($db,$id,$owner);$profile=cms_account_self_profile($row);
+    return ['login'=>$row['login'],'email'=>$row['email'],'revision'=>(int)$row['revision'],
+        'birthday'=>is_string($profile['birthday']??null)?$profile['birthday']:'',
+        'about'=>is_string($profile['about']??null)?$profile['about']:'',
+        'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??''];
+}
+function cms_account_self_language_cookie($value): void {
+    if (!is_string($value)||!isset(cms_ui_languages()[$value])) return;
+    // Failure of an optional display preference must not invalidate an
+    // already authenticated session or a committed profile mutation.
+    if (!headers_sent()) setcookie('cms_lang',$value,['expires'=>time()+31536000,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+}
+function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,array $post): void {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    $row=cms_account_self_row($db,$id,$owner);
+    $revision=$post['revision']??null;
+    if ((!is_string($revision)&&!is_int($revision))||(string)$revision!==(string)$row['revision'])
+        throw new DomainException(cms_t('settings_conflict'));
+    if ($act==='account_password') {
+        $current=$post['current_password']??null;$password=$post['new_password']??null;
+        $hash=$row['password_hash'];
+        if (!is_string($current)||$current===''||strlen($current)>4096||str_contains($current,"\0")||
+            !str_starts_with($hash,'sps-v2:')||!password_verify(hash('sha256',$current),substr($hash,7)))
+            throw new DomainException(cms_t('account_password_wrong'));
+        if (!is_string($password)||$password!==($post['confirm_password']??null))
+            throw new DomainException(cms_t('setup_password_match'));
+        try {$next=cms_account_password($password);}
+        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_password_rules'));}
+        if (cms_query($db,'UPDATE core_accounts SET password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
+            [$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
+        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
+        cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=? OR email=?',[$id,$row['email']]);
+        // Existing administrator sessions are bound to the old credential.
+        // Old recovery codes must not survive the owner's password change.
+        if ($owner) cms_query($db,"UPDATE core_site_owner SET recovery_hash='' WHERE account_id=?",[$id]);
+        return;
+    }
+    $profile=cms_account_self_profile($row);
+    if ($act==='account_profile') {
+        try {$birthday=cms_account_birthday($post['birthday']??null);}
+        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_birthday_invalid'));}
+        $profile['birthday']=$birthday;
+        try {$profile['about']=cms_plain_text($post['about']??null,4096,true);}
+        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
+    } elseif ($act==='account_preferences') {
+        $language=$post['ui_language']??null;
+        if (!is_string($language)||!isset(cms_ui_languages()[$language])) throw new DomainException(cms_t('request_rejected'));
+        $profile['data']??=[];
+        $profile['data']['ui_language']=$language;
+    } else throw new DomainException(cms_t('access_denied'));
+    if (cms_query($db,'UPDATE core_accounts SET profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
+        [json_encode((object)$profile,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,(int)$row['revision']])->rowCount()!==1)
+        throw new DomainException(cms_t('settings_conflict'));
+}
+function cms_account_self_tab(array $query,bool $owner): string {
+    $tab=$query['tab']??(isset($query['manage_type'])?'structures':(isset($query['p'])?'files':'profile'));
+    return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security']:['profile','preferences','security','structures','files'],true)?$tab:'profile';
+}

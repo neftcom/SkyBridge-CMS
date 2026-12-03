@@ -1175,3 +1175,14 @@ Aperçus textuels
 Images
 Cartes combinées
 Réponse
+Profil
+À propos de moi
+Sécurité du compte
+Modifier le mot de passe
+Mot de passe actuel
+Nouveau mot de passe
+Le mot de passe doit contenir entre 12 et 4096 octets.
+Le mot de passe actuel est incorrect.
+Mot de passe modifié. Reconnectez-vous.
+Panneau d'administration
+Menu du profil utilisateur

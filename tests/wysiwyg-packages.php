@@ -1,6 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/wysiwyg.php';
+require dirname(__DIR__).'/system/core/vendor-apps.php';
 function editor_check(bool $ok): void {if (!$ok) throw new LogicException('Editor package check failed.');}
 $root=sys_get_temp_dir().'/cms-editors-'.bin2hex(random_bytes(6));
 $dir=$root.'/vendor/jodit';mkdir($dir.'/es2021',0700,true);
@@ -23,4 +24,16 @@ foreach(['dist/suneditor.min.js','dist/suneditor.min.css','LICENSE'] as $name) f
 editor_check(cms_wysiwyg_assets('suneditor',$root)['ready']);
 unlink($other.'/dist/suneditor.min.css');
 editor_check(!cms_wysiwyg_assets('suneditor',$root)['ready']);
-echo "PASS: optional editor inventory, missing files and tampering.\n";
+// Only real vendor packages and reviewed external adapters belong here.
+$library=$root.'/vendor/library-fixture';mkdir($library,0700);
+file_put_contents($library.'/package.json','{"version":"1.0.0"}');
+mkdir($root.'/vendor/native',0700);
+$external=['rows'=>[cms_wysiwyg_assets('jodit',$root)+['enabled'=>true,'approved'=>true],
+    cms_wysiwyg_assets('suneditor',$root)+['enabled'=>false,'approved'=>false]]];
+$vendors=array_column(cms_vendor_apps($external,$root.'/vendor'),null,'id');
+editor_check(array_keys($vendors)===['jodit','library-fixture','suneditor']);
+editor_check($vendors['jodit']['adapter']==='editor'&&$vendors['jodit']['state']==='editor_ready');
+editor_check($vendors['suneditor']['state']==='editor_missing');
+editor_check($vendors['library-fixture']['adapter']===null&&$vendors['library-fixture']['version']==='1.0.0');
+editor_check(cms_vendor_apps(['rows'=>[]],$root.'/absent')===[]);
+echo "PASS: external-only vendor inventory, optional editor files and tampering.\n";

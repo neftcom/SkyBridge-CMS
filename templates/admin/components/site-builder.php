@@ -14,9 +14,9 @@
 <?php endforeach; ?>
 <?php elseif($tab==='subforums'): ?>
 <?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
-<div class="structure-table"><table class="tables"><thead><tr><th><?=$h($tr('forum'))?></th><th><?=$h($tr('forum_subforums'))?></th></tr></thead><tbody>
+<div class="structure-table"><table class="tables"><thead><tr><th><?=$h($tr('forum'))?></th><th><?=$h($tr('forum_subforums'))?></th><th><?=$h($tr('theme'))?></th></tr></thead><tbody>
 <?php foreach($builder['forum_blocks'] as $forum): ?><tr><td><?=$h($forum['title'])?></td><td><ul><?php foreach($builder['subforums'] as $key=>$node): if($node['block_id']!==$forum['id']||$node['root'])continue; ?>
-<li><?=$h($node['path'])?> <small><code><?=$h($key)?></code></small></li><?php endforeach; ?></ul></td></tr><?php endforeach; ?></tbody></table></div>
+<li><?=$h($node['path'])?> <small><code><?=$h($key)?></code></small></li><?php endforeach; ?></ul></td><td><?php foreach($forum['theme_links']??[] as $file=>$link): ?><div><a href="<?=$h($link)?>"><?=$h($file)?></a></div><?php endforeach; ?></td></tr><?php endforeach; ?></tbody></table></div>
 <div class="structure-actions"><label><?=$h($tr('forum_add_block'))?><input form="forum-block-create" name="forum_title" required maxlength="4096" placeholder="<?=$h($tr('forum'))?>"></label>
 <button form="forum-block-create" type="submit"<?=cms_admin_icon_control('plus',$tr('forum_add_block'))?>><?=cms_admin_icon('plus')?></button></div>
 <div data-structure-create<?=$creating?' data-structure-open':''?>>

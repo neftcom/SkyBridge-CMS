@@ -29,6 +29,12 @@ function cms_owner_login_attempt(object $config,string $entry,$login,$password,$
         setcookie('__Host-cms_user','',['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
         sps_login_window($directory,IP,time(),true);
         sps_admin_login($config,$factor);
+        // The owner's protected session is independent of display preferences.
+        try {
+            require_once __DIR__.'/core/account-lifecycle.php';
+            $profile=cms_account_self_model(cms_db(),(int)$_SESSION['account_id'],true);
+            cms_account_self_language_cookie($profile['language']);
+        } catch(Throwable $e) {error_log('CMS: account language preference unavailable');}
         sps_admin_login_token_clear();
         setcookie('__Host-cms_login','',['expires'=>1,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         return 'ok';

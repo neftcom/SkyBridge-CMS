@@ -31,10 +31,8 @@ function cms_admin_pages(): array {
 function cms_admin_account_save(array $post): int {
     $old=$post['old_login']??'';$login=cms_account_login($post['login']??null);$email=cms_account_email($post['email']??null);
     $password=$post['password']??null;if(!is_string($old)||!is_string($password))throw new InvalidArgumentException('Invalid account.');
-    $birthday=$post['birthday']??'';
-    if ($birthday!==''&&(!is_string($birthday)||!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$birthday,$parts)
-        ||!checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])||$birthday>gmdate('Y-m-d')))
-        throw new InvalidArgumentException(cms_t('account_birthday_invalid'));
+    try {$birthday=cms_account_birthday($post['birthday']??'');}
+    catch(InvalidArgumentException $e) {throw new InvalidArgumentException(cms_t('account_birthday_invalid'));}
     if ($old==='') {
         $hash=cms_account_password($password);
         return cms_transaction(cms_db(),static function(PDO $db) use($login,$email,$hash,$post,$birthday) {

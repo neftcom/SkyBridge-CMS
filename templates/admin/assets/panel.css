@@ -537,3 +537,38 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
 .sps-panel .panel-main .admin-disclosure-enhanced>details.admin-disclosure-pane{border:0;margin:0;padding:0}
 .sps-panel .panel-main .admin-disclosure-enhanced>details.admin-disclosure-pane[open]{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
 .sps-panel .panel-main :is(summary,.admin-disclosure-list>button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* File manager: five full-size actions fit in one row on landscape tablets.
+   On narrow screens retain wrapping and native inline confirmation forms. */
+@container (min-width:460px){
+ .sps-panel .panel-main .media-table{table-layout:fixed;width:100%}
+ .sps-panel .panel-main .media-table :is(td,th):first-child{width:2rem}
+ .sps-panel .panel-main .media-table :is(td,th):nth-child(2){width:auto}
+ .sps-panel .panel-main .media-table :is(td,th):nth-child(3){width:3.4rem}
+ .sps-panel .panel-main .media-table :is(td,th):nth-child(4){width:6rem}
+ .sps-panel .panel-main .media-table :is(td,th):last-child{width:calc(5 * var(--admin-target) + 1.2rem)}
+ .sps-panel .panel-main .media-table :is(td,th){padding:.2rem .25rem;vertical-align:middle}
+ .sps-panel .media-table .media-row-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px}
+ .sps-panel .media-table .media-row-tools>details:not([open]){flex:0 0 var(--admin-target);width:var(--admin-target);padding:0;border:0}
+ .sps-panel .media-table .media-row-tools>details[open]{flex:1 0 100%;min-width:0}
+ .sps-panel .media-table .media-row-tools>.cms-icon-action{flex:0 0 var(--admin-target);margin:0}
+ .sps-panel .media-table .sps-catalog-list-entry{display:block}
+ .sps-panel .media-table .sps-catalog-list-entry img{display:none}
+ .sps-panel .sps-media-panel .media-tools{gap:.25rem;margin:.3rem 0 .45rem}
+ .sps-panel .sps-media-panel .media-tools>details{padding:0;border:0}
+ .sps-panel .sps-media-panel .media-tools>details>summary{padding:.3rem .45rem}
+ .sps-panel .sps-media-panel .module-list-filter{gap:.3rem;margin-bottom:.3rem}
+ .sps-panel .sps-media-panel .module-list-filter>label{flex:1 1 8rem}
+ .sps-panel .sps-media-panel>p{margin:.35rem 0}
+ .sps-panel .sps-media-panel .page-editor-toolbar{margin:.3rem 0;gap:.3rem}
+}
+
+/* Keep the compact file workspace readable without reducing touch targets. */
+@container (min-width:460px){
+ .sps-panel .panel-main .sps-media-panel .media-table :is(td,th){padding-block:2px}
+ .sps-panel .panel-main .sps-media-panel .media-tools{margin-block:2px 4px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel .module-list-filter{margin-block:0 4px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel .page-editor-toolbar{margin-block:2px;row-gap:2px}
+ .sps-panel .panel-main .sps-media-panel>p{margin-block:2px}
+ .sps-panel .panel-main .sps-media-panel>p[data-media-copy-status]:empty{margin:0}
+}

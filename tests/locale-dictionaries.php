@@ -19,6 +19,7 @@ foreach($packages as $path) {
     ck(isset($local['title'],$local['description']),'module metadata '.$id);
     foreach($local as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) {
         $slot=cms_locale_slot($path,$key);$code=sprintf($slot<0?'j%04d':'m%04d',abs($slot));
+        if ($row[$lang]==='') {ck(cms_mt($id,$key,'',$lang)===$key&&cms_mt($id,$code,'',$lang)===$code,'reserved module slot '.$id.'/'.$key.'/'.$lang);continue;}
         ck(cms_mt($id,$key,'',$lang)===$row[$lang]&&cms_mt($id,$code,'',$lang)===$row[$lang],'module '.$id.'/'.$key.'/'.$lang);
     }
     foreach(CMS_LOCALE_IDS as $lang) ck(cms_mt($id,'save','',$lang)===cms_t('save',$lang),'inherited shared key');

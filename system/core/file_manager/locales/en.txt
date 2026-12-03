@@ -52,7 +52,7 @@ Folders: %d · Files: %d · File size total: %s. Page %d of %d.
 Select all on this page
 Modified / permissions
 List pages
-Images
+
 Archives
 Audio and video
 Other files
@@ -229,7 +229,7 @@ Builder structures
 Catalogs and categories of all types
 Pages and their data groups
 Content and translations
-Placements
+
 Page files
 Page history
 Module system

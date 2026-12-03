@@ -1175,3 +1175,14 @@ Textvorschauen
 Bilder
 Kombinierte Karten
 Antwort
+Profil
+Über mich
+Kontosicherheit
+Passwort ändern
+Aktuelles Passwort
+Neues Passwort
+Das Passwort muss zwischen 12 und 4096 Byte enthalten.
+Das aktuelle Passwort ist falsch.
+Passwort geändert. Melden Sie sich erneut an.
+Administrationsbereich
+Benutzerprofilmenü

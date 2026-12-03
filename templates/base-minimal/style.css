@@ -265,3 +265,21 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 
 /* One source-independent selection model, four replaceable presentation forms. */
 .cms-selection .cms-selection-items{list-style:none;padding:0;margin:.5rem 0;display:grid;gap:.65rem;min-width:0}.cms-selection-item{min-width:0;overflow-wrap:anywhere}.cms-selection-title{font-weight:600}.cms-selection-meta{display:flex;flex-wrap:wrap;gap:.25rem .75rem;font-size:.85em;color:var(--muted,#526679)}.cms-selection-text{white-space:pre-wrap;margin:.35rem 0}.cms-selection-list .cms-selection-item,.cms-selection-text .cms-selection-item{padding:.45rem 0;border-bottom:1px solid var(--line,#dbe2ea)}.cms-selection-images .cms-selection-items,.cms-selection-cards .cms-selection-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}.cms-selection-picture{display:block;min-width:0}.cms-selection-picture img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}.cms-selection-cards .cms-selection-item{border:1px solid var(--line,#dbe2ea);border-radius:.35rem;overflow:hidden}.cms-selection-cards .cms-selection-caption{padding:.65rem}.cms-selection-images .cms-selection-caption{padding:.35rem 0}
+
+/* Account actions belong to a user menu, not an administrative shortcut. */
+.base-account{position:relative;display:block;min-width:2.5rem;min-height:2.5rem}
+.base-account>summary{display:grid;place-items:center;min-height:2.5rem;cursor:pointer;list-style:none;border-radius:.4rem}
+.base-account>summary::-webkit-details-marker{display:none}
+.base-account>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.base-account-menu{position:absolute;z-index:20;inset-inline-end:0;top:calc(100% + .3rem);width:max-content;max-width:min(18rem,calc(100vw - 2rem));min-width:12rem;background:#fff;border:1px solid var(--line);border-radius:.5rem;padding:.3rem;box-shadow:0 .4rem 1.2rem #0002}
+.base-account-menu>a,.base-account-menu button{display:block;width:100%;text-align:start;padding:.55rem .65rem;color:var(--text);background:transparent;border:0;border-radius:.3rem;font:inherit;white-space:normal;overflow-wrap:anywhere}
+.base-account-menu>a:hover,.base-account-menu button:hover,.base-account-menu>a:focus-visible,.base-account-menu button:focus-visible{background:var(--soft)}
+.base-account-menu form{margin:0;border-top:1px solid var(--line)}
+.base-account-tabs{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.25rem}
+.base-account-tabs a{padding:.45rem .7rem;border:1px solid var(--line);border-radius:.35rem}
+.base-account-tabs a[aria-current=page]{font-weight:650;background:var(--soft)}
+.base-account-card{max-width:38rem;min-width:0}
+.base-account-card dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem 1rem;margin-block:1rem}
+.base-account-card dd{margin:0;overflow-wrap:anywhere}
+.base-account-card .base-form button{justify-self:start}
+@media(max-width:480px){.base-account-card dl{grid-template-columns:1fr;gap:.25rem}.base-account-menu{inset-inline-end:-2.5rem}}

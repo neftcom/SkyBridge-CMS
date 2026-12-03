@@ -22,7 +22,7 @@ Utiliser le canal
 Destinataire
 Lien pour les visiteurs
 Pour une conversation privée, le destinataire doit d’abord écrire au bot. Le champ e-mail utilise par défaut l’adresse des réglages du site.
-Vérifier et enregistrer
+
 Retour aux demandes reçues
 Réglages de transmission
 Coordonnées publiques dans le constructeur de site

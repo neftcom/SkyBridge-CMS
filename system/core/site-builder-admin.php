@@ -79,22 +79,16 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         $root=cms_active_theme_root();
         $editor['navigation']=cms_nav_admin_model($selected['id'],$root);
         $variant=cms_theme_choose_form(cms_theme_block_forms($root,'core-content'),$selected['display_variant']);
-        $wrapper=cms_theme_manifest($root)['variant_files']['core-content'][$variant??'']??null;
-        $editor['theme_links']=[];
-        foreach ([false,true] as $detail) {
-            $view=cms_theme_content_view(['mode'=>$selected['view'],'detail'=>$detail]);
-            $file=is_string($wrapper)?$wrapper:cms_theme_content_path($view,$root,$variant);
-            if ($file===null||isset($editor['theme_links'][$file])) continue;
-            $context=in_array($view,cms_theme_file_views($file,$root),true)?$selected['block_id'].':'.$view:null;
-            $editor['theme_links'][$file]=cms_theme_editor_url($root,$file,$context);
-        }
+        $editor['theme_links']=cms_structure_theme_links($root,(int)$selected['block_id'],$selected['view'],$variant);
         if ($tab==='forum') {
             $editor['forum_blocks']=cms_structure_forum_blocks($db,$selected['id']);
             $editor['subforums']=[];
-            foreach($editor['forum_blocks'] as $forum) {
+            foreach($editor['forum_blocks'] as &$forum) {
+                $forum['theme_links']=cms_structure_theme_links($root,$forum['id'],'forum',$forum['display_variant']);
                 $tree=cms_structure_forum_tree(cms_forum_groups($db,$forum['id'],cms_content_locale(),false),$forum['set']);
                 foreach($tree as $key=>$node) $editor['subforums'][$key]=$node+['block_id'=>$forum['id'],'root'=>$key===$forum['set']];
             }
+            unset($forum);
         }
     }
     return compact('tabs','tab','rows','draft','selected','editor');
@@ -156,12 +150,25 @@ function cms_structure_row(PDO $db,$uid,$token): array {
     if (!$row||!hash_equals(cms_site_builder_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
+// The wrapper and the actual collection/detail files are different
+// presentation layers. Always expose the real collection and detail paths.
+function cms_structure_theme_links(string $root,int $id,string $mode,?string $variant=null): array {
+    $variant=cms_theme_choose_form(cms_theme_block_forms($root,'core-content'),$variant);
+    $links=[];
+    foreach([false,true] as $detail) {
+        $view=cms_theme_content_view(['mode'=>$mode,'detail'=>$detail]);
+        $file=cms_theme_content_path($view,$root,$variant);
+        if ($file!==null&&in_array($view,cms_theme_file_views($file,$root),true))
+            $links[$file]=cms_theme_editor_url($root,$file,$id.':'.$view);
+    }
+    return $links;
+}
 function cms_structure_forum_blocks(PDO $db,string $page): array {
     $rows=[];
     foreach(cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@content' AND json_extract(config_json,'$.view')='forum' ORDER BY position,id",[$page]) as $r) {
         $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
         if (!is_string($c['set']??null)||$c['set']===''||!is_string($c['type']??null)||$c['type']==='') continue;
-        $rows[]=['id'=>(int)$r['id'],'set'=>$c['set'],'type'=>$c['type'],'title'=>($c['title']??'')?:cms_t('forum')];
+        $rows[]=['id'=>(int)$r['id'],'set'=>$c['set'],'type'=>$c['type'],'title'=>($c['title']??'')?:cms_t('forum'),'display_variant'=>$c['display_variant']??null];
     }
     return $rows;
 }

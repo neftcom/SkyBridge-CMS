@@ -194,6 +194,13 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
             block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps(cfg))).lastrowid
             if i==0: db.execute('INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',('https://forum.example.test','fr',uid))
             db.execute('INSERT INTO core_site_sections VALUES(?,?,?,?,?,?,?)',(uid,block,'forum',key,setkey,'https://forum.example.test' if i==0 else None,'/' if i==0 else '/forum-'+str(i)))
+        if previous==0:
+            # A real second forum block, not a separate structure or preset.
+            uid=f'{1:032x}'
+            db.execute("INSERT INTO core_content_types(type_key,title,comments,allow_create) VALUES('forum-child','Technical forum',1,1)")
+            db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('forum-child-set','Technical forum','catalog')")
+            db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",(uid,json.dumps(dict(type='forum-child',set='forum-child-set',view='forum',size=20))))
+            db.execute("INSERT INTO core_content_types(type_key,title) VALUES('custom-unplaced','Custom type')")
         previous=count
         p,oq,_=call('pages-before');q,nq,_=call('pages-after')
         assert p==q and len(q)==count+2 and len(oq)==1+3*(count+2) and len(nq)==1,(len(oq),len(nq))
@@ -201,6 +208,7 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
         assert q['0'*31+'1']['label']=='Forum & 0 · https://forum.example.test/'
         old,oq,op=call('matrix-before');new,nq,np=call('matrix-after')
         assert '@blocks' not in new['tabs'] and '@functions' in new['tabs']
+        assert 'forum' in new['tabs'] and 'forum-child' not in new['tabs'] and 'custom-unplaced' in new['tabs']
         assert old==new and len(new['columns'])==count,([k for k in old if old[k]!=new.get(k)],len(oq),len(nq))
         assert len(nq)<len(oq),(oq,nq)
         print(f'{count} structures: {len(oq)} -> {len(nq)} matrix SELECT/PRAGMA reads; {count+2} pages: {1+3*(count+2)} -> 1 SELECT')
