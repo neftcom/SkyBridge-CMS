@@ -7,7 +7,7 @@ if (($_POST['scope']??null)==='personal') {
     require_once DR.'/system/core/personal-files.php';
     try {
         cms_personal_upload($_FILES['file']??[]);
-        header('Location: '.cms_local_path('/account.php'),true,303);exit;
+        header('Location: '.cms_local_path('/account.php?tab=files'),true,303);exit;
     } catch(Throwable $e) {
         http_response_code($e instanceof DomainException?403:($e instanceof LengthException?413:($e instanceof InvalidArgumentException?422:503)));
         header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: no-store');

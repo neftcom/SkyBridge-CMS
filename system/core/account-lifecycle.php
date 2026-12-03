@@ -101,8 +101,9 @@ function cms_account_self_model(PDO $db,int $id,bool $owner): array {
 }
 function cms_account_self_language_cookie($value): void {
     if (!is_string($value)||!isset(cms_ui_languages()[$value])) return;
-    if (!setcookie('cms_lang',$value,['expires'=>time()+31536000,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']))
-        throw new RuntimeException('Cannot save language preference.');
+    // Failure of an optional display preference must not invalidate an
+    // already authenticated session or a committed profile mutation.
+    if (!headers_sent()) setcookie('cms_lang',$value,['expires'=>time()+31536000,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
 }
 function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,array $post): void {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
