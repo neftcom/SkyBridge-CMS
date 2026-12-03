@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "d2d312a6efe5c557e1c37105987015f82f87c0d7",
+  "base_code_commit": "49d89785245229674c406654fa210022db86bc34",
   "files": [
     {
       "path": ".gitignore",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 151896,
-      "git_blob_sha1": "2b061ef3a704d7f8d9a1b2e08b745d978237af6a"
+      "bytes": 153946,
+      "git_blob_sha1": "d74cb5f17dfe380b2077ccfb008b46673662d4ed"
     },
     {
       "path": "docs/license-audit.json",
@@ -181,8 +181,8 @@
     },
     {
       "path": "docs/module-structure.md",
-      "bytes": 84136,
-      "git_blob_sha1": "3412be25052c576f662c65dcd00adb630cf79854"
+      "bytes": 86322,
+      "git_blob_sha1": "7430e052ea6183293f073f9b8a6c39e84e672916"
     },
     {
       "path": "docs/non-ai-development.md",
@@ -1350,9 +1350,14 @@
       "git_blob_sha1": "27fc8db49d9ed0b0c9e79974276568cdf7dd694f"
     },
     {
+      "path": "system/core/api-read-plan.php",
+      "bytes": 5555,
+      "git_blob_sha1": "ebc83badffaaa3f9737bae61cc442dddc3fdaf34"
+    },
+    {
       "path": "system/core/api.php",
-      "bytes": 12204,
-      "git_blob_sha1": "04883919abb4c0b6ac9629e98885d88d739e21d7"
+      "bytes": 13113,
+      "git_blob_sha1": "6a2f1307da08229cb62e35444961cbceb49a8b8d"
     },
     {
       "path": "system/core/backup-recovery.php",
@@ -1386,8 +1391,8 @@
     },
     {
       "path": "system/core/blocks.php",
-      "bytes": 25076,
-      "git_blob_sha1": "f0cf0491be05b23c8314ce9781ae4640d646cfaa"
+      "bytes": 24623,
+      "git_blob_sha1": "9ce1b43da5ae577f0235cb426bf3c7b1301e96d8"
     },
     {
       "path": "system/core/branding-format.php",
@@ -3506,8 +3511,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 21955,
-      "git_blob_sha1": "b55fba5d3ddd9d633e03a85a50b05ad0738ba489"
+      "bytes": 22039,
+      "git_blob_sha1": "943eed351a8365e93d4421d44c8a3fdab7e20915"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -3708,6 +3713,11 @@
       "path": "tests/api-cleanup.php",
       "bytes": 3275,
       "git_blob_sha1": "c4786dea3ec722b0c7c9cfb52af860189271f79b"
+    },
+    {
+      "path": "tests/api-read-plan.php",
+      "bytes": 4703,
+      "git_blob_sha1": "9c61d6c5cc7fc623f91a7b504885bd7ea104828d"
     },
     {
       "path": "tests/article-format.php",
@@ -4086,8 +4096,8 @@
     },
     {
       "path": "tests/core-public-api.php",
-      "bytes": 14017,
-      "git_blob_sha1": "a56a903bc6a21c1b8c251d3eda6617a9df281e0b"
+      "bytes": 15357,
+      "git_blob_sha1": "5d8a38513a79f639d83d98f6ae53917d4ac69328"
     },
     {
       "path": "tests/core-security.php",
