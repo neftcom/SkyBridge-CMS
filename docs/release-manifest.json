@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "175b27d4d69884d2c2947258acc54aa728bd5d61",
+  "base_code_commit": "f77930a3ca4d172aaf70c42ab40b269fb1fa6194",
   "files": [
     {
       "path": ".gitignore",
@@ -171,8 +171,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 101019,
-      "git_blob_sha1": "effbd83ea87e427ca0e9d5813c3c56c39d1f668f"
+      "bytes": 101426,
+      "git_blob_sha1": "023d3cfa39d296d1744632dcb1af639afcf31081"
     },
     {
       "path": "docs/license-audit.json",
@@ -3946,8 +3946,8 @@
     },
     {
       "path": "tests/demo-site.php",
-      "bytes": 11898,
-      "git_blob_sha1": "24282419d0798977a639d70884c9b98476a54605"
+      "bytes": 13688,
+      "git_blob_sha1": "68e97b1ddfaef5fd18e654611012b60f75178f2a"
     },
     {
       "path": "tests/deployment-http.py",
