@@ -21,7 +21,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-menu-1"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-2"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page,?string &$currentLabel=null): void {
@@ -43,7 +43,8 @@ function base_minimal_account_menu(object $config): void {
 <?php if($authorized): ?>
 <a href="<?=$account('?tab=profile')?>"><?=cms_h(cms_t('account_profile'))?></a>
 <a href="<?=$account('?tab=preferences')?>"><?=cms_h(cms_t('settings'))?></a>
-<a href="<?=$account('?tab=security')?>"><?=cms_h(cms_t('account_change_password'))?></a>
+<a href="<?=$account('?tab=security')?>"><?=cms_h(cms_t('account_security'))?></a>
+<a href="<?=$account('?tab=chat')?>"><?=cms_h(cms_t('chat'))?></a>
 <?php if($owner): ?><a href="/vid/index.php"><?=cms_h(cms_t('account_admin_panel'))?></a><?php endif; ?>
 <form method="post" action="<?=$owner?'/vid/out.php':'/account.php'?>">
 <input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($owner?($_SESSION['csrf']??''):cms_user_csrf())?>">

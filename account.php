@@ -134,9 +134,13 @@ $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(strin
     'authorized'=>$actor>0,'owner'=>$owner,'tab'=>$tab,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
-    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null];
+    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[]];
 if ($actor>0) {
     try {$vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);}
+    catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
+}
+if (!$owner&&$User->authorized&&$tab==='chat') {
+    try {$vm['chats']=cms_account_chat_links(cms_db(),$User,$Config);}
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
 }
 if (!$owner&&$User->authorized&&$tab==='structures') {

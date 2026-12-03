@@ -283,3 +283,25 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .base-account-card dd{margin:0;overflow-wrap:anywhere}
 .base-account-card .base-form button{justify-self:start}
 @media(max-width:480px){.base-account-card dl{grid-template-columns:1fr;gap:.25rem}.base-account-menu{inset-inline-end:-2.5rem}}
+
+/* Account workspace uses the public site's ordinary tabs and form tokens. */
+.base-account-main{padding-block:clamp(1.25rem,3vw,2.4rem)}
+.base-account-main>h1{font-size:clamp(1.6rem,3vw,2rem);margin-bottom:1rem}
+.base-account>summary{padding:0;border:0}
+.base-account-tabs{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin:0 0 1.2rem;border-bottom:1px solid var(--line);overflow:visible}
+.base-account-tabs a{display:block;min-height:44px;padding:.6rem 0;border:0;border-bottom:2px solid transparent;border-radius:0;text-decoration:none;background:transparent;color:var(--muted)}
+.base-account-tabs a[aria-current=page]{color:var(--text);background:transparent;border-color:var(--link);font-weight:650}
+.base-account-card{max-width:100%;min-width:0}
+.base-account-facts{background:var(--soft);border:1px solid var(--line);border-radius:.5rem;padding:.8rem 1rem;margin:0 0 1rem!important}
+.base-account-fields,.base-account-security{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.25rem;align-items:start}
+.base-account-fields input,.base-account-fields select,.base-account-fields textarea,.base-account-form input,.base-account-form select{min-width:0;width:100%;max-width:100%}
+.base-account-fields .base-account-wide{grid-column:1/-1}
+.base-account-form{max-width:56rem;gap:.8rem}
+.base-account-note{font-size:.875rem;color:var(--muted);margin:0}
+.base-account-section{border:1px solid var(--line);border-radius:.5rem;padding:1rem;min-width:0}
+.base-account-section h2{font-size:1.15rem;margin:0 0 .7rem}
+.base-account-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.base-account-actions button{white-space:normal;max-width:100%}
+.base-account-links{margin:0;padding:0;list-style:none}
+.base-account-links li{padding:.75rem 0;border-bottom:1px solid var(--line)}
+@media(max-width:680px){.base-account-fields,.base-account-security{grid-template-columns:minmax(0,1fr)}.base-account-tabs{gap:0 .9rem}.base-account-section{padding:.8rem}}

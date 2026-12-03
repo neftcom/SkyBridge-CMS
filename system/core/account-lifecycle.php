@@ -167,7 +167,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
                 if (preg_match('/\R/u',$value)) throw new InvalidArgumentException('Invalid profile field.');
                 if ($key==='website'&&$value!=='') {
                     $url=parse_url($value);
-                    if (!filter_var($value,FILTER_VALIDATE_URL)||!is_array($url)||!in_array(strtolower($url['scheme']??''),['http','https'],true)||isset($url['user'],$url['pass'])||isset($url['user'])||isset($url['pass']))
+                    if (!filter_var($value,FILTER_VALIDATE_URL)||!is_array($url)||!in_array(strtolower($url['scheme']??''),['http','https'],true)||isset($url['user'])||isset($url['pass']))
                         throw new InvalidArgumentException('Invalid website.');
                 }
                 $profile['data'][$key]=$value;
@@ -190,4 +190,26 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
 function cms_account_self_tab(array $query,bool $owner): string {
     $tab=$query['tab']??(isset($query['manage_type'])?'structures':(isset($query['p'])?'files':'profile'));
     return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files'],true)?$tab:'profile';
+}
+
+ // Link to existing enabled placements using exactly the ordinary account's
+ // current visibility and permissions. Never create a public owner session.
+function cms_account_chat_links(PDO $db,object $user,object $config): array {
+    require_once __DIR__.'/presentation-functions.php';
+    if (!($user->authorized??false)||!is_int($user->id??null)||
+        !cms_access_allowed($db,$user->id,'module.ai-chat.interact')||!cms_presentation_provider_ready('ai-chat')) return [];
+    $out=[];
+    foreach($db->query("SELECT b.id,b.page_uid,b.config_json,p.slug,p.title FROM core_page_blocks b
+        JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='ai-chat' AND b.enabled=1 AND p.published=1
+        ORDER BY p.position,b.position,b.id") as $row) {
+        if (!cms_module_placement_current($db,$row['page_uid'],'ai-chat')) continue;
+        $page=Page::find($row['slug'],$config);
+        if (!$page||!$page->visibleTo($user)) continue;
+        $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $home=$GLOBALS['cms_host']['home_uid']??'';
+        $path=sps_site_page_path($row['slug'],$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
+        $out[]=['title'=>($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'href'=>cms_local_path($path).'#block-'.(int)$row['id']];
+    }
+    return $out;
 }
