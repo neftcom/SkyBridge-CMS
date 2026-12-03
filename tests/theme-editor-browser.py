@@ -76,8 +76,9 @@ with sync_playwright() as p:
     </div></main></div></body>'''
     for width,height in [(360,800),(800,480),(1024,600),(1280,800)]:
         view=browser.new_page(viewport={'width':width,'height':height},has_touch=True)
-        view.route('https://fixture.test/editor',lambda route:route.fulfill(content_type='text/html',body='<style>'+css+'</style>'+html))
+        view.route('https://fixture.test/editor',lambda route:route.fulfill(content_type='text/html',body=html.replace('<body class=','<style>'+css+'</style><body class=',1)))
         view.goto('https://fixture.test/editor')
+        ck(view.evaluate('document.compatMode')=='CSS1Compat','standards mode like the live admin')
         view.add_script_tag(content=js)
         editor=view.locator('[name=source]')
         workspace=view.locator('.cms-theme-workspace')

@@ -33,13 +33,31 @@ python3 -B system/cli/package-site.py . --tree
 
 ### Нативный прогон 0.1b.21-dev / 2026120307
 
-Для SHA `6341910ce738609231d3012cd47ccc4fa9049900` получение по HTTPS подтверждено; Node.js 18.19.1 установлен в /usr/bin/node. Проверка Git выполняется владельцем checkout (`runuser -u cms-acceptance -- git -C /путь/к/source rev-parse HEAD`), без отключения safe.directory. Предварительная диагностика под этой учётной записью: PHP 8.4.28, SQLite 3.54.1, release_ready=true, additional_missing=[], опись 937 файлов / 6036504 байта PASS. Запущена служба `skybridge-cms-test-20261202-233811.service`; журнал `/var/tmp/skybridge-cms-test.6p5bhs2a/results/gate.log`, итоговый report.json рядом. Первый подтверждённый FAIL: синтаксис system/ai/client.php, строка 24, строковое значение по умолчанию для callable. До завершения gate не менять это дерево и не смешивать журналы разных SHA. Исправление исходника в последующем коммите требует повторного прогона; итоговый отчёт первоначального прогона пока не получен.
+Для SHA `6341910ce738609231d3012cd47ccc4fa9049900` получение по HTTPS подтверждено; Node.js 18.19.1 установлен в /usr/bin/node. Проверка Git выполняется владельцем checkout (`runuser -u cms-acceptance -- git -C /путь/к/source rev-parse HEAD`), без отключения safe.directory. Предварительная диагностика под этой учётной записью: PHP 8.4.28, SQLite 3.54.1, release_ready=true, additional_missing=[], опись 937 файлов / 6036504 байта PASS. Запущена служба `skybridge-cms-test-20261202-233811.service`; журнал `/var/tmp/skybridge-cms-test.6p5bhs2a/results/gate.log`, итоговый report.json рядом. Первый подтверждённый FAIL: синтаксис system/ai/client.php, строка 24, строковое значение по умолчанию для callable. До завершения gate не менять это дерево и не смешивать журналы разных SHA. Исправление исходника в последующем коммите требует повторного прогона; итоговый отчёт получен, см. следующий раздел.
 
 ### Полный исходный gate: 835 проверок
 
 Отчёт SHA 6341910: PASS 790, FAIL 43, NOT_RUN 2; syntax 616/1, functional 155/28, recovery 11/0, package 5/1, integrity 2/0, environment 1/0, browser 0/13, deployment/external по одному NOT_RUN. Не считать 43 строки независимыми дефектами. Причины: общий PHP callable fatal (исправлен), Node 18 (неявный CommonJS и experimental File), Playwright отсутствует, дубль admin_download и неполная опись слотов site-editor, старые фикстуры навигации/админки/схемы чата/манифеста, неполная фикстура принятого установочного пакета, неверное предположение о php -n, VM-бюджет block-scope. Результаты относятся только к 6341910.
 
 Для следующего прогона нужен Node.js >=22 (установить отдельный поддерживаемый runtime, не менять системный Node). Python Playwright и Chromium — из отдельной тестовой venv; запускать браузер непривилегированным пользователем. Отсутствие Playwright считается BLOCKED для всех обязательных браузерных сценариев. Для измерения VM steps необходима Python SQLite 3.54.1+; если Python связан с системной старой библиотекой, выбрать существующий каталог целевого libsqlite3.so.0 и передать CMS_TEST_SQLITE_LIB_DIR. Тест index-plans.py изолированно перезапускается с этой библиотекой, проверяет фактическую версию, планы и прежние бюджеты. Не менять системный linker или PHP. Если подходящей библиотеки нет, подготовить её из уже установленного/проверенного SQLite, не повышать бюджет. Фактический результат повторного прогона ещё неизвестен.
+
+### Единый запуск повторной приёмки
+
+Начиная со сборки 2026120309 все браузерные сценарии используют общий `tests/browser_runtime.py`. При установленном Python Playwright можно выбрать `CMS_TEST_CHROMIUM=managed` после `python -m playwright install chromium` либо конкретный абсолютный путь к исполняемому Chromium. Если переменная не задана, используется доступный системный chromium/chromium-browser или управляемый Playwright браузер. Проверка запуска: `python3 -B tests/browser_runtime.py`; при её ошибке все обязательные браузерные проверки получают BLOCKED. Не использовать браузерные фикстуры для открытия внешних недоверенных сайтов.
+
+На сервере применить уже установленный PHP /opt/skybridge-cms/php-8.4.28/bin/php, отдельный Node.js 24.23.0 LTS (официальный архив Node.js от 30.11.2026, контроль SHA-256 по SHASUMS256.txt), отдельный Python venv с Playwright 1.65.3 и его Chromium. Системные зависимости Chromium можно поставить штатной командой Playwright install-deps chromium из доверенной root-owned venv, загрузку браузера и сами испытания проводить под cms-acceptance. Не заменять системный PHP/SQLite/Node.
+
+В новом Git checkout, под cms-acceptance, после установки зависимостей:
+
+```sh
+export PATH="/opt/skybridge-cms/php-8.4.28/bin:$PATH"
+export CMS_TEST_CHROMIUM=managed
+python3 -B docs/tools/acceptance-runtime.py check
+python3 -B tests/browser_runtime.py
+python3 -B docs/tools/run-native-gate.py --sha "$(git rev-parse HEAD)" --output /private/new-result
+```
+
+Последний аргумент — новый каталог вне исходников; родитель должен существовать и принадлежать испытательной учётной записи. Для systemd-run передавать Python и имя launcher напрямую, без оболочки с PIPESTATUS. В новом каталоге сохраняются gate.log, report.json (если gate успел его записать), receipt.json с source_sha/build/exit/log_sha256/report_sha256. Прежние отчёты не перезаписываются. Не принимать выход 0 при противоречивом/отсутствующем отчёте. Команда является gate разработки, HTTPS и живые интеграции остаются отдельными.
 
 ## Подготовка
 

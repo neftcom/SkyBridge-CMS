@@ -68,9 +68,16 @@ def run_gate(root, expected_sha, output):
             except OSError as exc:
                 emit(("LAUNCHER_ERROR=" + str(exc) + "\n").encode())
                 rc = 1
-            if rc == 0 and not report.is_file():
-                emit(b"LAUNCHER_ERROR=Gate returned success without report\n")
-                rc = 1
+            if rc == 0:
+                try:
+                    result = json.loads(report.read_text())
+                    if result["schema"] != 1 or result["failed"] is not False or not result["results"]:
+                        raise ValueError("Gate success contradicts its report.")
+                    if any(row["status"] in ("FAIL", "BLOCKED") for row in result["results"]):
+                        raise ValueError("Gate success contains unsuccessful required checks.")
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    emit(("LAUNCHER_ERROR=" + str(exc) + "\n").encode())
+                    rc = 1
             emit(("ACCEPTANCE_EXIT=" + str(rc) + "\n").encode())
     finally:
         receipt.update(exit=rc, finished_utc=utc(), log_sha256=sha256(log), report_sha256=sha256(report))
