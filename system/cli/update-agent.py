@@ -185,7 +185,9 @@ class Backend:
 
     def helper(self,op,site,*args,**kw): return self.run([self.agent_dir/'update-agent-db.php',op,site,*args],**kw)
 
-    def cli(self,site,*args): return C['decode'](self.run([site/'system/cli/database-update.php',*args],stdout=subprocess.PIPE).stdout)
+    def cli(self,site,*args,update_root=None):
+        extra=[] if update_root is None else ['--update-root',str(update_root)]
+        return C['decode'](self.run([site/'system/cli/database-update.php',*args,*extra],stdout=subprocess.PIPE).stdout)
 
     def idle(self,site): self.helper('idle',site,self.c['maintenance_dir'],stdout=subprocess.PIPE)
 
@@ -204,9 +206,9 @@ class Backend:
         plan=self.cli(site,'plan');report=self.cli(site,'check')
         need(plan['from']==plan['target']==schema and plan['changed'] is False and report['version']==schema and report['schema'] is True and report['integrity'] is True and report['foreign_keys'] is True,'Database or module verification failed')
 
-    def migrate(self,site,source,target,expected=None):
-        plan=self.cli(site,'plan');need(plan['from']==source and plan['target']==target and (expected is None or plan['id']==expected),'Migration plan changed')
-        if plan['changed']: self.cli(site,'apply',plan['id'],'--offline')
+    def migrate(self,site,source,target,expected=None,update_root=None):
+        plan=self.cli(site,'plan',update_root=update_root);need(plan['from']==source and plan['target']==target and (expected is None or plan['id']==expected),'Migration plan changed')
+        if plan['changed']: self.cli(site,'apply',plan['id'],'--offline',update_root=update_root)
         self.current(site,target);return plan['id']
 
     def rehearse(self,stage,payload,backup,sha,source,target):
@@ -220,7 +222,7 @@ class Backend:
         self.restore(stage,backup,sha)
         runtime=C['decode'](self.run([stage/'system/cli/runtime-check.php','--release'],stdout=subprocess.PIPE).stdout)
         need(runtime['release_ready'] is True,'Candidate CLI runtime is not ready')
-        return self.migrate(stage,source,target)
+        return self.migrate(stage,source,target,update_root=stage/'migration-work/update')
 
     def probe(self,site,target):
         result=fcgi_probe(self.c['fpm_socket'],site,lambda p:in_unit(p[0],self.fpm))
@@ -320,7 +322,7 @@ def bootstrap_review(p,req,agent_dir=HERE,supervisor=None):
     bundle=bootstrap_path(state,req['sha256']);C['trusted_root'](bundle,private=True)
     with tempfile.TemporaryDirectory(dir=state,prefix='bootstrap-review-') as name:
         target=E['verified_bundle'](bundle,req['sha256'],Path(name))
-    need(target['build']==req['build'] and target['build']>old['build'] and C['VERSION'].fullmatch(target['version']) and
+    need(40<=target['base']<=old['schema']<=target['schema'] and target['build']==req['build'] and target['build']>old['build'] and C['VERSION'].fullmatch(target['version']) and
          'system/update-agent.php' in target['files'],'Invalid first managed release')
     expected={n:target['files'].get('system/cli/'+n) for n in T['AGENT_FILES']}
     need(expected==active['files']=={n:digest(agent_dir/n) for n in T['AGENT_FILES']},'Bootstrap cannot replace privileged agent bytes')

@@ -101,6 +101,44 @@ private=page(8,'private',6);pb=block(private,{'type':'private','set':'','view':'
 closedpage=page(9,'closed',7);block(closedpage,{'type':'closed','set':'','view':'list'})
 no_comment_page=page(10,'no-comments',8);block(no_comment_page,{'type':'no-comments','set':'','view':'list'})
 db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Translated')",(items[0],))
+# SQL-OPT-09: exact identity uses only the authorized SELECT; an empty
+# collection does not execute its item query. Full collection totals remain exact.
+def page_reads(queries):
+    return [q[0] for q in queries if q[0].startswith(('SELECT count(*) FROM core_content_entries e','SELECT e.entry_id,e.type_key,e.title,e.summary'))]
+selection={'type':'fixture','set':'fixture','order':'title'}
+result,queries=call('content-page',[selection,999,20,True,items[0],'de'])
+ck(result['total']==result['pages']==result['number']==1 and result['items'][0]['title']=='Translated','localized authorized detail with clamped page')
+ck(len(page_reads(queries))==1 and not page_reads(queries)[0].startswith('SELECT count(*)'),'detail no redundant count')
+for target,scope in [(pending,{'type':'fixture'}),(future,{'type':'fixture'}),(secret,{'type':'private'}),(items[0],{'type':'no-comments'})]:
+    result,queries=call('content-page',[scope,3,20,True,target,'de'])
+    ck(result=={'items':[],'total':0,'pages':1,'number':1} and len(page_reads(queries))==1,'detail does not bypass identity, state or ACL')
+result,queries=call('content-page',[{'type':'private'},5,20,True,None,'de'])
+ck(result=={'items':[],'total':0,'pages':1,'number':1} and len(page_reads(queries))==1,'empty collection skips item query')
+result,queries=call('content-page',[selection,999,20,True,None,'de'])
+ck(result['total']==402 and result['pages']==result['number']==21 and len(result['items'])==2 and len(page_reads(queries))==2,'nonempty collection keeps exact count and clamped paging')
+# Read a single sort definition even when the type has many unrelated fields.
+# Both public and private definitions resolve; only the sort policy can use
+# an active public date or number. Revocation must affect the very next read.
+for key,kind,public,archived in [('sort-day','date',1,0),('sort-hidden','number',0,0),('sort-archived','number',1,1),('sort-text','text',1,0),('sort-choice','choice',1,0)]:
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,archived) VALUES(?,?,?,?,?,?)',('fixture',key,key,kind,public,archived))
+for i in range(64):
+    key='sort-extra-'+str(i)
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',('fixture',key,key,'text'))
+for key,kind,public,archived in [('sort-day','date',1,0),('sort-hidden','number',0,0),('sort-archived','number',1,1),('sort-text','text',1,0),('sort-choice','choice',1,0)]:
+    result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':key}])
+    ck(result['field_key']==key and result['field_type']==kind and result['public']==public and result['archived']==archived,'exact definition including private and archived state')
+    ck(len(queries)==1 and 'type_key=? AND field_key=?' in queries[0][0],'one point lookup, no unrelated choice reads')
+result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':'missing'}])
+ck(result is None and len(queries)==1,'missing sort definition')
+result,queries=call('sort-field',[{'type':'fixture','order':'newest'}])
+ck(result is None and not queries,'ordinary sort has no field lookup')
+for group,expected in [('fixture',True),('missing',False)]:
+    result,queries=call('group-defined',[group])
+    ck(result is expected and len(queries)==1 and 'WHERE set_key=?' in queries[0][0],'point lookup of group identity')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='sort-day'")
+result,queries=call('sort-field',[{'type':'fixture','order':'field_asc','sort_field':'sort-day'}])
+ck(result['public']==0 and len(queries)==1,'sort field revocation read live')
+db.execute("DELETE FROM core_content_fields WHERE type_key='fixture' AND field_key LIKE 'sort-%'")
 for count,expected_entry_queries in [(0,0),(1,1),(20,1),(401,2)]:
     out,queries=resolve(items[:count],prefer=True)
     out=out or {};ck(len(out)==count and all(x['block']==lb for x in out.values()),f'local priority {count}')

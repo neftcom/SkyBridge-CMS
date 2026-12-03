@@ -34,12 +34,14 @@ function cms_content_group_available(PDO $db,string $key,bool $catalog=false): b
     return cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT 1 FROM visible_groups v
         JOIN core_content_sets g USING(set_key) WHERE g.set_key=?'.($catalog?" AND g.kind='catalog'":''),[$key])->fetchColumn()!==false;
 }
-// Only the catalog owned by the selected forum can supply subforums to its block.
+// Every forum placement selects its own catalog. A page may render more
+// than one independent forum; the managed section is not the only root.
 function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array {
     $visible=$public?cms_content_public_sets_sql().',':'';
     $gate=$public?' JOIN visible_groups v ON v.set_key=g.set_key':'';
     $sql="WITH RECURSIVE ".$visible." tree(set_key) AS (
-        SELECT s.set_key FROM core_site_sections s WHERE s.block_id=? AND s.preset='forum'
+        SELECT g.set_key FROM core_page_blocks b JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
+        WHERE b.id=? AND b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum' AND g.kind='catalog'
         UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
         WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
     ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
@@ -50,6 +52,28 @@ function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array
     return $groups;
 }
 // Summarize visible topics and visible reply chains for all immediate children in one query.
+function cms_forum_order_config(array $config): array {
+    $order=$config['forum_order']??'title';$raw=$config['forum_positions']??'';
+    if (!is_string($order)||!in_array($order,['title','position','activity'],true)||!is_string($raw))
+        throw new InvalidArgumentException('Invalid subforum order.');
+    $ids=[];
+    foreach(preg_split('/[\s,]+/u',trim($raw),-1,PREG_SPLIT_NO_EMPTY) as $key) {
+        cms_content_key($key);$ids[$key]=true;
+    }
+    return ['forum_order'=>$order,'forum_positions'=>implode("\n",array_keys($ids))];
+}
+function cms_forum_sort_children(array $keys,array $groups,array $activity,array $config): array {
+    $c=cms_forum_order_config($config);$positions=array_flip(explode("\n",$c['forum_positions']));
+    usort($keys,static function($a,$b) use($groups,$activity,$c,$positions) {
+        $rank=match($c['forum_order']) {
+            'position'=>($positions[$a]??PHP_INT_MAX)<=>($positions[$b]??PHP_INT_MAX),
+            'activity'=>(int)($activity[$b]['stamp']??0)<=>(int)($activity[$a]['stamp']??0),
+            default=>0
+        };
+        return $rank?:strcmp($groups[$a]['title'],$groups[$b]['title'])?:strcmp($a,$b);
+    });
+    return $keys;
+}
 function cms_forum_branch_activity(PDO $db,array $config,string $current,string $locale,?int $actor): array {
     [$from,$args]=cms_content_from($db,$config,true,null,$locale,$actor);
     $replyTree=cms_content_comment_tree(cms_content_comment_root('thread_id IN (SELECT entry_id FROM owned WHERE comments=1)'));

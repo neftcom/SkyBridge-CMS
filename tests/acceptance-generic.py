@@ -7,6 +7,7 @@ import shutil
 import sys
 sys.dont_write_bytecode = True
 from gate_runner import Gate
+from browser_runtime import probe as browser_probe
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--development", action="store_true", help="Run the development gate; HTTPS and browser release acceptance remain separate")
@@ -66,6 +67,7 @@ check([sys.executable, "-B", str(root / "tests/package-budget.py")])
 check([sys.executable, "-B", str(root / "tests/release-package.py")])
 check([sys.executable, "-B", str(root / "tests/gate-runner-test.py")])
 check([sys.executable, "-B", str(root / "tests/acceptance-runtime-tool.py")])
+check([sys.executable, "-B", str(root / "tests/native-gate-launcher.py")])
 check(["python3", str(root / "tests/asset-policy.py")])
 check(["python3", str(root / "tests/core-structure.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")])
@@ -117,7 +119,7 @@ check([sys.executable, "-B", str(root / "tests" / "module-health-batch.py")])
 gate.run("functional", "native module health and navigation SQL budget", [sys.executable, "-B", str(root / "tests" / "module-health-batch.py"), "--native"])
 check([sys.executable, "-B", str(root / "tests" / "admin-page-matrix-sql.py")])
 gate.run("functional", "native administrative page and matrix SQL budget", [sys.executable, "-B", str(root / "tests" / "admin-page-matrix-sql.py"), "--native"])
-for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
+for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "selection-block.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "component-editor.mjs")])
 check([node, str(root / "tests" / "digest-queue-refresh.mjs")])
@@ -126,6 +128,10 @@ check(["python3", str(root / "tests/content-delivery-schema.py")])
 check(["python3", str(root / "tests/content-import-schema.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-feeds.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "request-core.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "navigation-fallback.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-overview.php")])
+check([sys.executable, "-B", str(root / "tests" / "navigation-fallback-http.py")])
+check([node, str(root / "tests" / "update-agent-navigation.cjs"), str(root / "templates" / "admin" / "assets" / "update-agent.js")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-settings-security.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-recovery.php")])
 gate.run("recovery", "owner credential transaction", [php, "-d", "error_reporting=-1", str(root / "tests" / "admin-recovery.php"), "--integration"])
@@ -138,6 +144,7 @@ for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-sc
 check(["python3", str(root / "tests/content-schema.py")])
 check(["python3", str(root / "tests/content-parameters.py")])
 check(["python3", str(root / "tests/content-language.py")])
+check([sys.executable, "-B", str(root / "tests/update-flat-worker.py")])
 check(["python3", str(root / "tests/install-maintenance.py")])
 check([sys.executable, "-B", str(root / "tests/folder-package.py")])
 check(["python3", str(root / "tests/content-discussion.py")])
@@ -176,7 +183,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discover
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
 check([node, str(root / "tests" / "alternate-frame.mjs")])
-for test in ("generic-install.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
+for test in ("generic-install.php", "demo-site.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "branding.mjs")])
 check([node, str(root / "tests" / "editor-preview.mjs")])
@@ -226,8 +233,16 @@ gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root /
 for test in ("admin-page-list.php", "admin-module-list.php", "admin-folder-tree.php", "admin-navigation-branches.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 if args.browser or not args.development:
-    for test in ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py"):
-        gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
+    browser_tests = ("admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py")
+    # Missing an optional test dependency is an explicit failed prerequisite,
+    # never evidence that the actual browser scenarios passed.
+    browser_ready, browser_detail = browser_probe()
+    gate.record("environment", "Chromium and Python Playwright", "PASS" if browser_ready else "BLOCKED", browser_detail)
+    for test in browser_tests:
+        if browser_ready:
+            gate.run("browser", test, [sys.executable, "-B", str(root / "tests" / test)])
+        else:
+            gate.record("browser", test, "BLOCKED", "Chromium/Playwright prerequisite failed; fixture not executed.")
 else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")
 if args.https_origin:

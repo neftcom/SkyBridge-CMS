@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare schemas 38, 39 and 40 on the same populated SQLite fixture.
+"""Verify current schema 40 on a populated SQLite fixture against retained measured VM budgets.
 VM steps count SQLite instructions, not network requests or wall-clock time.
 """
 import json
@@ -14,6 +14,24 @@ import tempfile
 import threading
 import time
 import math
+import os
+
+# Allow an operator-selected target shared library in this test process only.
+# Re-exec before importing the engine again, never affect the web runtime.
+lib = os.environ.get('CMS_TEST_SQLITE_LIB_DIR')
+if lib and os.environ.get('CMS_TEST_SQLITE_REEXEC') != '1':
+    directory = Path(lib).resolve(strict=True)
+    if not directory.is_dir() or not (directory/'libsqlite3.so.0').is_file():
+        raise ValueError('Invalid target SQLite library directory')
+    env = dict(os.environ, LD_LIBRARY_PATH=str(directory), CMS_TEST_SQLITE_REEXEC='1')
+    os.execve(sys.executable, [sys.executable, '-B', *sys.argv], env)
+
+# VM budgets were measured on the target engine, not the distro Python's
+# possibly older linked SQLite. Do not silently relax the threshold.
+if sqlite3.sqlite_version_info < (3,54,1):
+    print('BLOCKED: VM budgets require Python SQLite 3.54.1+; actual '+sqlite3.sqlite_version+'.')
+    raise SystemExit(1)
+print('Index-plan SQLite version: '+sqlite3.sqlite_version, flush=True)
 
 assert sys.argv[1:] in ([], ['--load'])
 LOAD = sys.argv[1:] == ['--load']
@@ -21,7 +39,7 @@ LOAD = sys.argv[1:] == ['--load']
 root = Path(__file__).resolve().parents[1]
 core = root / 'system/core'
 schema = runpy.run_path(str(root/'tests/content-unified-chain.py'))
-db = schema['fresh'](38)
+db = schema['fresh'](schema['target'])
 # Capture the actual runtime page queries without requiring native PDO_SQLITE.
 php = r'''require $argv[1].'/content-query.php';
 class PlanPDO extends PDO {
@@ -85,12 +103,9 @@ queries.update({'media-public':(f'SELECT r.module_id,r.scope_key,r.record_key,r.
     'block-scope':('SELECT 1 FROM core_page_blocks WHERE module_id=? AND scope_key=? AND enabled=1 LIMIT 1',['@content','scope-1'])})
 unordered={'media-public','media-usage','block-module'}
 
-def measure(conn, legacy=False):
+def measure(conn):
     out={}
     for name,(sql,args) in queries.items():
-        if legacy and name=='discussion':
-            assert 'FROM ranked v CROSS JOIN core_content_entries c' in sql
-            sql=sql.replace('FROM ranked v CROSS JOIN core_content_entries c','FROM ranked v JOIN core_content_entries c')
         plan=[r[3] for r in conn.execute('EXPLAIN QUERY PLAN '+sql,args)]
         steps=0
         def tick():
@@ -135,11 +150,11 @@ def write_steps(conn):
         conn.rollback()
 
 
-# Workload comparison on isolated file-backed copies. Use the same queries and
-# data for both schemas; never open a real CMS database. Python SQLite timings
+# Workload measurement on isolated file-backed copies of the current schema.
+# Never open a real CMS database. Python SQLite timings
 # exclude PHP, the web server, and the network. DELETE is the default journal
 # for a new CMS database; WAL is a separate diagnostic, not a deployment change.
-def load_trial(source, expected, legacy, readers, writers, journal):
+def load_trial(source, expected, readers, writers, journal):
     with tempfile.TemporaryDirectory(prefix='cms-sql-load-') as tmp:
         path = Path(tmp)/'fixture.sqlite3'
         with closing(sqlite3.connect(path,isolation_level=None)) as target:
@@ -159,8 +174,6 @@ def load_trial(source, expected, legacy, readers, writers, journal):
                 barrier.wait(timeout=15)
                 for i in range(24):
                     name=read_names[(i+index)%len(read_names)];sql,args=queries[name]
-                    if legacy and name=='discussion':
-                        sql=sql.replace('FROM ranked v CROSS JOIN core_content_entries c','FROM ranked v JOIN core_content_entries c')
                     start=time.perf_counter_ns();c.execute('BEGIN')
                     try:
                         if name.endswith('-newest'):
@@ -207,50 +220,32 @@ def load_trial(source, expected, legacy, readers, writers, journal):
         def stats(samples):
             samples=sorted(samples)
             return {'n':len(samples),'p50_ms':round(samples[math.ceil(len(samples)*.5)-1],3),'p95_ms':round(samples[math.ceil(len(samples)*.95)-1],3),'max_ms':round(samples[-1],3)}
-        return {'journal':journal,'schema':38 if legacy else 40,'readers':readers,'writers':writers,
+        return {'journal':journal,'schema':schema['target'],'readers':readers,'writers':writers,
                 'reads':stats(rt),'writes':stats(wt),'transactions_per_second':round((len(rt)+len(wt))/seconds,2),'errors':0}
 
-# Compare the same snapshot with and without planner statistics. Do not force indexes.
-old_cold=measure(db,True)
-db.execute('ANALYZE');old=measure(db,True)
-old_bytes=occupied(db);old_write=write_steps(db)
-if LOAD:
-    old_snapshot=sqlite3.connect(':memory:',isolation_level=None)
-    db.backup(old_snapshot)
-raw=(core/'migrations/000039.sql').read_text()
-db.executescript(raw)
-# Previously existing stats are still present but new index stats are absent.
-cold39=measure(db)
-db.execute('ANALYZE');schema39=measure(db)
-db.executescript((core/'migrations/000040.sql').read_text())
-new_cold=measure(db)
+# Historical comparison evidence stays in docs/database-scaling.md and Git.
+# These measured schema-40 ceilings keep the regression gate without old DDL.
+budgets={"type-1-newest":1622,"type-1-count":28456,"type-1-oldest":2396,"type-1-position":36908,"all-newest":6143,"all-count":360341,"all-oldest":470466,"all-position":434645,"admin-replies":270,"discussion":3533,"moderation":20994,"media-public":1511,"media-picker":1252,"media-usage":5312,"block-module":14007,"block-scope":16}
+cold=measure(db)
 db.execute('ANALYZE');new=measure(db)
 check(db.execute("SELECT sql FROM sqlite_schema WHERE name='core_page_blocks_module'").fetchone()==
-      ('CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id)',),'restored narrow index')
-print(f'Occupied SQLite bytes: {old_bytes} -> {occupied(db)}; insert workload VM steps: {old_write} -> {write_steps(db)}.')
+      ('CREATE INDEX core_page_blocks_module ON core_page_blocks(module_id)',),'narrow index')
+print(f'Occupied SQLite bytes: {occupied(db)}; insert workload VM steps: {write_steps(db)}.')
 for name in queries:
-    rows,before,_=old[name];actual,after,plan=new[name]
-    check(rows==actual==old_cold[name][0]==cold39[name][0]==schema39[name][0]==new_cold[name][0],name+' rows unchanged')
-    print(f'{name}: {before} -> {after} VM steps; {len(rows)} rows; {"; ".join(p for p in plan if "ORDER BY" in p or "core_content_entries_public" in p or "core_content_reply_order" in p or "core_media_public_path" in p or "core_page_blocks_scope" in p or "core_page_blocks_module" in p)}')
-for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path')]:
+    actual,steps,plan=new[name]
+    check(actual==cold[name][0],name+' rows unchanged by ANALYZE')
+    # Allow modest instruction-count changes between SQLite versions.
+    check(steps<=math.ceil(budgets[name]*1.25),f'{name} schema-40 VM budget: {steps} > {math.ceil(budgets[name]*1.25)}; {plan}')
+    print(f'{name}: {steps} VM steps; {len(actual)} rows; {"; ".join(p for p in plan if "ORDER BY" in p or "core_content_entries_public" in p or "core_content_reply_order" in p or "core_media_public_path" in p or "core_page_blocks_scope" in p or "core_page_blocks_module" in p)}')
+for name,index in [('type-1-newest','core_content_entries_public'),('admin-replies','core_content_reply_order'),('media-public','core_media_public_path'),('media-picker','core_media_public_path'),('block-scope','core_page_blocks_scope')]:
     check(any(index in p for p in new[name][2]),name+' expected index selected')
-for name in ('type-1-newest','admin-replies','media-public','media-picker','discussion'):
-    check(new[name][1]<old[name][1],name+' lower VM budget')
 check(not any('ORDER BY' in p for p in new['type-1-newest'][2]),'newest no temporary ordering')
 check(not any('ORDER BY' in p for p in new['admin-replies'][2]),'admin replies no temporary ordering')
-check(new['media-usage'][1]<=old['media-usage'][1]*1.05,'private usage index retained')
-print(f"block-module VM steps 38/39/40: {old['block-module'][1]}/{schema39['block-module'][1]}/{new['block-module'][1]}; plan 40: {new['block-module'][2]}")
-check(new['block-module'][1]<=old['block-module'][1]*1.05,'restored module index budget')
-check(new['block-module'][1]<=schema39['block-module'][1]*1.05,'no new module scan regression')
-check(new['moderation'][1]<=old['moderation'][1]*1.05,'moderation budget retained')
 check(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'integrity')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 print(f'PASS: {n} plan, result, budget and integrity checks; SQLite {sqlite3.sqlite_version}.')
-
 if LOAD:
     for journal in ('DELETE','WAL'):
         for readers,writers in ((1,1),(4,2)):
-            for source,expected,legacy in ((old_snapshot,old,True),(db,new,False)):
-                print(json.dumps(load_trial(source,expected,legacy,readers,writers,journal)),flush=True)
-    old_snapshot.close()
-    print('PASS: eight isolated concurrent trials; all read results, committed rows and FK/integrity checks verified.')
+            print(json.dumps(load_trial(db,new,readers,writers,journal)),flush=True)
+    print('PASS: four isolated concurrent trials on the current schema; all read results, committed rows and FK/integrity checks verified.')

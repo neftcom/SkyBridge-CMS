@@ -5,6 +5,10 @@ require_once DR.'/system/core/db-update.php';
 try {
     sps_storage_assert_layout();
     $cmd=$argv[1]??'plan';$n=count($argv);
+    if ($n>=4&&$argv[$n-2]==='--update-root') {
+        if (!in_array($cmd,['plan','apply'],true)) throw new InvalidArgumentException('Unexpected migration source.');
+        cms_update_select_root($argv[$n-1]);array_splice($argv,-2);$n=count($argv);
+    }
     if ($cmd==='plan'&&$n<=2) {
         $result=cms_db_update_preflight();
     } elseif ($cmd==='check'&&$n<=2) {

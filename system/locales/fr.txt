@@ -1047,3 +1047,131 @@ Vérification du démarrage de la nouvelle version PHP-FPM.
 Une récupération inachevée a été détectée. Le site reste fermé jusqu’à vérification.
 Un service dédié effectue la mise à jour et vérifie la signature avant le téléchargement.
 Envoi de la demande. Les vérifications d’état continuent même si PHP-FPM est temporairement indisponible.
+Autorisations IA
+Paramètres IA enregistrés.
+Impossible de traiter les paramètres IA.
+Impossible de charger les modèles. Vérifiez l’adresse et la clé API.
+Ajouter une connexion
+Adresse API
+Clé API
+Charger les modèles
+Choisissez un modèle ou saisissez son identifiant via « … ». Les modèles disponibles dépendent de la clé API. La vérification n’envoie aucun contenu et ne remplace pas la connexion principale.
+Modèles chargés :
+Vérifier et ajouter
+Connexions IA
+Aucune connexion IA.
+Liste des modèles vérifiée
+Vérification requise
+Principale
+Supplémentaire
+Définir comme principale
+Nouvelle clé API
+Vérifier et enregistrer
+Supprimer la connexion et la clé enregistrée ?
+Supprimer la connexion
+Toute modification de l’adresse, du modèle, de la clé ou des options exige de nouvelles autorisations. Aucun basculement automatique.
+Effort de raisonnement
+Désactivé
+Faible
+Élevé
+Maximum
+Les autorisations sont attribuées par tâche. Les nouvelles tâches sont interdites par défaut. Toute modification ou désactivation suspend les autorisations associées.
+Appels autorisés actifs
+Tous les appels bloqués
+Bloquer tous les appels
+Activer les appels autorisés
+Attribuer l’IA principale
+Les tâches prises en charge sont autorisées, les autres restent non attribuées. Les autorisations précédentes sont remplacées. Les nouvelles tâches ne sont pas autorisées automatiquement.
+Je confirme les tâches et classes de données
+Sélectionnez et vérifiez d’abord une connexion principale.
+Données
+Tâche
+Autorisé
+Interdit
+Suspendu
+Autorisé, IA désactivée
+Non pris en charge
+Connexion
+Interdire / révoquer
+Enregistrer l’autorisation
+Catalogue des autorisations indisponible. Appels IA interdits.
+Demande retirée du manifeste
+Contenu en cours d’édition
+Question et contenus publics
+Sources autorisées
+Conversation personnelle
+Message explicitement envoyé
+Indicateurs agrégés anonymisés
+Mettre en forme et résumer l’article
+Traduire le champ ou libellé sélectionné
+Rechercher les mots-clés publics saisis
+Lire la source publique sélectionnée
+Analyser les diagnostics agrégés sans journaux ni secrets
+Répondre au visiteur consentant avec les contenus publics
+Classer les sources autorisées
+Brouillon à partir de contenus autorisés
+Répondre dans le dialogue personnel après consentement
+Répondre uniquement au message explicitement envoyé
+Répondre dans le dialogue invité après consentement
+Les clés API restent dans le noyau ; les droits et consentements sont vérifiés séparément.
+Recherche et flux
+Applications
+Environnement
+Services
+Diagnostic
+Base de données
+Exigences principales
+Fonctions supplémentaires
+Recommandations
+Données et stockage
+Contenus et présentation
+Accès et environnement
+Intégrations
+Requêtes de contenus
+Les applications tierces locales nécessitent un adaptateur CMS vérifié.
+Détecté, adaptateur non connecté
+Adresse copiée
+Adresse sélectionnée. Copiez-la manuellement.
+Paramètres généraux du site
+Correspondance
+Tous les mots
+Au moins un mot
+Expression exacte
+Pertinence
+Sujets épinglés (un identifiant par ligne)
+Tri des sous-forums
+Ordre des sous-forums (un identifiant par ligne)
+Ajouter un forum à la page
+Mode d’installation
+Site normal
+Site de démonstration
+Fichier JSON de démonstration séparé
+Pour le site de démonstration, choisissez demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
+Mode de journal SQLite
+Optimisation de la base
+Flux
+Général
+Fonction
+
+Blocs de page
+Blocs et widgets
+Widgets
+Emplacements
+Par page
+Paramètres généraux des widgets intégrés. Les réglages individuels appartiennent à chaque emplacement ou structure.
+Sélection universelle
+Périmètre des sources
+Tous les emplacements accessibles
+Emplacements sélectionnés
+Sources de contenus
+En mode sélection, choisissez les emplacements. Une sélection vide ne s’étend pas à tout le site.
+Contenu à afficher
+Contenus et réponses
+Contenus avec images
+Dernière modification
+Contenu du texte
+Liste
+Aperçus textuels
+Images
+Cartes combinées
+Réponse

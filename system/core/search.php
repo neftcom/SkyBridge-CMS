@@ -127,6 +127,8 @@ function cms_search_items(string $kind='all',?int $actor=null): iterable {
 // The controller prepares the view model; the template only displays it.
 function cms_search_view(array $query): array {
     $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$results=[];$terms=[];$error='';
+    $mode=$query['match']??'all';$sort=$query['sort']??'relevance';$size=$query['size']??'12';
+    $matches=sps_search_match_modes();$sorts=sps_search_sort_modes();$sizes=[12,24,48,96];
     $labels=['all'=>cms_t('j0452')];
     try {
         $labels=sps_search_kinds();
@@ -134,13 +136,18 @@ function cms_search_view(array $query): array {
         if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
         $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if ($number===false) throw new InvalidArgumentException('Invalid result page.');
-        if ($terms) $results=sps_search_results(cms_search_items($kind,cms_search_request_actor()),$terms,$kind);
+        if (!is_string($mode)||!isset($matches[$mode])||!is_string($sort)||!isset($sorts[$sort])||
+            (!is_string($size)&&!is_int($size))||!in_array((string)$size,array_map('strval',$sizes),true)) throw new InvalidArgumentException('Invalid search options.');
+        $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
+        if ($terms) $results=sps_search_results(cms_search_items($kind,cms_search_request_actor()),$terms,$kind,$mode,$sort,$phrase);
     } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('j0363');$number=1;}
     catch(Throwable $e) {http_response_code(503);$error=cms_t('j0397');$number=1;error_log('CMS: search unavailable');}
     $q=is_string($q)&&strlen($q)<=480?$q:'';$kind=is_string($kind)&&isset($labels[$kind])?$kind:'all';
-    $total=count($results);$size=12;$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
-    $pager=static fn($p)=>cms_local_path('/search?'.http_build_query(['q'=>$q,'kind'=>$kind,'p'=>$p],'','&',PHP_QUERY_RFC3986));
-    return ['q'=>$q,'kind'=>$kind,'labels'=>$labels,'terms'=>$terms,'error'=>$error,'total'=>$total,
+    $mode=is_string($mode)&&isset($matches[$mode])?$mode:'all';$sort=is_string($sort)&&isset($sorts[$sort])?$sort:'relevance';
+    $size=(is_int($size)||is_string($size))&&in_array((string)$size,array_map('strval',$sizes),true)?(int)$size:12;
+    $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
+    $pager=static fn($p)=>cms_local_path('/search?'.http_build_query(['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>$size,'p'=>$p],'','&',PHP_QUERY_RFC3986));
+    return ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>$size,'sizes'=>$sizes,'matches'=>array_map('cms_t',$matches),'sorts'=>array_map('cms_t',$sorts),'labels'=>$labels,'terms'=>$terms,'error'=>$error,'total'=>$total,
         'items'=>array_slice($results,($number-1)*$size,$size),'number'=>$number,'pages'=>$pages,
         'previous'=>$number>1?$pager($number-1):null,'next'=>$number<$pages?$pager($number+1):null,
         'language'=>cms_content_locale()];

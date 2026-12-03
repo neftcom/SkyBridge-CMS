@@ -176,8 +176,10 @@ class Module {
         $prefix=cms_package_relative($id);$needed=[];
         $p=cms_module_discovery()['packages'][$id]??null;
         if (!$p) $needed[]=$prefix.'/module.json';
-        elseif ($p['storage']==='sql') for($v=1;$v<=$p['schema_version'];++$v)
-            $needed[]=$prefix.($v===1?'/schema.sql':'/migrations/'.sprintf('%06d',$v).'.sql');
+        elseif ($p['storage']==='sql') {
+            $needed[]=$prefix.'/schema.sql';
+            if ($p['schema_version']>cms_module_schema_base($p)) $needed[]=$prefix.'/schema-current.sql';
+        }
         foreach($d['hooks'] as $hook) if (($path=self::hookFile($id,$hook))!==false) $needed[]=$path;
         foreach(array_keys($d['http']??[]) as $name) $needed[]=$prefix.'/'.$name;
         if (isset($d['block'])) {

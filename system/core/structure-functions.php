@@ -45,6 +45,12 @@ function cms_structure_function_catalog(): array {
     unset($spec);
     return $out;
 }
+// These are the existing presentation slots, not a second widget engine.
+function cms_admin_widget_specs(array $catalog): array {
+    $keys=[];
+    foreach(cms_content_output_functions() as $name=>[$flag]) $keys[$flag??$name]=true;
+    return array_intersect_key($catalog,$keys);
+}
 function cms_structure_function_states(array $row,array $catalog,bool $typical=false,?array $policy=null): array {
     $policy??=cms_function_policy();
     if ($typical) return cms_structure_function_projection($row,$catalog,true,$policy)['states'];

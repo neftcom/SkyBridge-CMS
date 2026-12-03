@@ -260,3 +260,5 @@ Das Paket enthält Quellhashes und neuen Text. Prüfen und erstellen Sie eine se
 Zeile des Vorlagenwörterbuchs
 Bearbeiten Sie das gespeicherte Entwurfspaket. Die KI erhält nur die ausgewählte Zeile. Speichern aktualisiert die Sprachentwürfe gemeinsam, nicht die aktive Vorlage.
 Speichern und prüfen Sie zuerst ein konsistentes Wörterbuchpaket.
+Zeilenumbruch
+Weitere Aktionen

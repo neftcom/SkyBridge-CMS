@@ -22,6 +22,8 @@
 <?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_view','group_id'=>$g['group_id'],'revision'=>$g['revision'],'section_uid'=>$s['selected']['id'],'builder'=>'1'])?>
 </form><?php endforeach; ?>
 <?php if($s['tab']==='forum'): ?>
+<form id="forum-block-create" method="post" action="<?=$h(cms_structure_url($s['tab'],['section_uid'=>$s['selected']['id']]))?>">
+<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'create_forum_block','section_uid'=>$s['selected']['id'],'token'=>$s['selected']['token']])?></form>
 <form id="subforum-create" method="post" action="<?=$h(cms_structure_url($s['tab'],['section_uid'=>$s['selected']['id']]))?>">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="create_subforum"><input type="hidden" name="section_uid" value="<?=$h($s['selected']['id'])?>"><input type="hidden" name="token" value="<?=$h($s['selected']['token'])?>"><input type="hidden" name="draft_key" value="sf_<?=bin2hex(random_bytes(16))?>">
 </form><?php endif; ?>

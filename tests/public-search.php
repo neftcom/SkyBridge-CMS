@@ -23,6 +23,15 @@ search_check(count($result)===3&&$result[0]['kind']==='jobs','All terms and titl
 search_check(count(sps_search_results($items,$terms,'document'))===1,'Type filter');
 search_check(sps_search_results($items,[])===[],'Empty query does not scan');
 search_reject(fn()=>sps_search_results($items,$terms,'unknown'));
+search_check(count(sps_search_results($items,$terms,'all','any'))===4,'any terms, same authorization input');
+search_check(count(sps_search_results($items,$terms,'all','phrase','геомеханика и расчеты'))===1,'ordered exact phrase');
+search_check(sps_search_results($items,$terms,'all','phrase','расчеты геомеханика')===[],'phrase does not reverse or cross fields');
+$dated=[['kind'=>'page','url'=>'/a','title'=>'Zulu','text'=>'common','modified'=>100],['kind'=>'page','url'=>'/b','title'=>'Alpha','text'=>'common','modified'=>200],['kind'=>'page','url'=>'/c','title'=>'Beta','text'=>'common']];
+search_check(array_column(sps_search_results($dated,['common'],'all','all','newest'),'url')===['/b','/a','/c'],'newest unknown last');
+search_check(array_column(sps_search_results($dated,['common'],'all','all','oldest'),'url')===['/a','/b','/c'],'oldest unknown last');
+search_check(array_column(sps_search_results($dated,['common'],'all','all','title'),'url')===['/b','/c','/a'],'alphabetic');
+search_reject(fn()=>sps_search_results($items,$terms,'all','invalid'));
+search_reject(fn()=>sps_search_results($items,$terms,'all','all','invalid'));
 $pdf=['url'=>'/files/a.pdf','title'=>'Документ расчет','kind'=>'document','summary'=>'Расчет','text'=>'Геомеханика грунта расчет','pdf_text'=>true];
 $match=sps_search_match($pdf,['геомеханика','расчет']);
 search_check($match['excerpt']===$pdf['text']&&!empty($match['pdf_text']),'Prefer body when it covers more terms');

@@ -1,12 +1,13 @@
 """Exercise the editor JS in Chromium without executing any template source."""
 from pathlib import Path
 import shutil
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 js = (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
 fixture = '''<form data-theme-editor data-theme-dirty="0">
-<input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
-<div data-theme-code data-language="php"><pre data-theme-colors></pre><textarea name="source">\nalpha\nbeta\nalpha</textarea></div>
+<input type="checkbox" data-theme-wrap checked><input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
+<div class="cms-theme-code" data-theme-code data-language="php"><pre data-theme-colors aria-hidden="true"></pre><textarea class="cms-theme-source" name="source" rows="24" wrap="soft" spellcheck="false">\nalpha\nbeta\nalpha</textarea></div>
 <div data-theme-completions hidden><select data-theme-completion-list size="5"></select><button type="button" data-theme-completion-apply>Insert</button><output data-theme-completion-status data-empty="No match"></output></div>
 <select name="history_revision"><option value="">—</option><option value="new" data-matching-base="1">New</option><option value="old" data-matching-base="0">Old</option></select>
 <button type="button" data-theme-inspect disabled>Inspect</button><button type="button" data-theme-restore data-allowed="1" disabled>Restore</button>
@@ -21,7 +22,7 @@ def ck(ok,label):
     assert ok,label
     n+=1
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=shutil.which('chromium'),headless=True,args=['--no-sandbox'])
+    browser=launch_chromium(p)
     page=browser.new_page();page.set_content(fixture);page.add_script_tag(content=js)
     source=page.locator('[name=source]');restore=page.locator('[data-theme-restore]');inspect=page.locator('[data-theme-inspect]');history=page.locator('[name=history_revision]')
     ck(restore.is_disabled() and inspect.is_disabled(),'no version selected')
@@ -54,5 +55,52 @@ with sync_playwright() as p:
     source.fill('changed');ck(page.locator('[data-theme-completions]').is_hidden(),'edit invalidates completion')
     page.locator('[data-theme-highlight]').uncheck();page.wait_for_function("!document.querySelector('[data-theme-code]').classList.contains('cms-theme-colored')")
     ck(source.input_value()=='changed','disable coloring preserves source')
+    original = "a"*300 + "\n" + "    indented"
+    source.fill(original)
+    wrap=page.locator("[data-theme-wrap]")
+    ck(source.get_attribute("wrap")=="soft","soft wrap enabled by default")
+    wrap.uncheck()
+    ck(source.get_attribute("wrap")=="off" and page.locator("[data-theme-code]").evaluate("(e)=>e.classList.contains('cms-theme-nowrap')"),"horizontal scroll mode")
+    wrap.check()
+    ck(source.get_attribute("wrap")=="soft" and source.input_value()==original,"wrap preserves text and line breaks")
+    # Use the actual stylesheet and native disclosures, at the same widths as
+    # the supported tablet/phone administration tests. Check FormData rather
+    # than merely checking the textarea property.
+    css=(root/'templates/admin/assets/style.min.css').read_text()+'\n'+(root/'templates/admin/assets/panel.css').read_text()
+    html='''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <body class="sps-panel"><div class="panel-frame"><nav class="panel-nav"><a href="#">Navigation</a></nav><main class="panel-main">
+    <div class="content cms-theme-workspace">
+    <details class="cms-theme-panel cms-theme-files" data-theme-panel="files"><summary>Files</summary><div class="cms-theme-panel-body"><a href="#">site/page.php</a></div></details>
+    <section class="cms-theme-main">'''+fixture+'''</section>
+    <details class="cms-theme-panel cms-theme-inserts" data-theme-panel="inserts"><summary>Insertions</summary><div class="cms-theme-panel-body"><code>'''+('long_identifier_'*40)+'''</code></div></details>
+    </div></main></div></body>'''
+    for width,height in [(360,800),(800,480),(1024,600),(1280,800)]:
+        view=browser.new_page(viewport={'width':width,'height':height},has_touch=True)
+        view.route('https://fixture.test/editor',lambda route:route.fulfill(content_type='text/html',body=html.replace('<body class=','<style>'+css+'</style><body class=',1)))
+        view.goto('https://fixture.test/editor')
+        ck(view.evaluate('document.compatMode')=='CSS1Compat','standards mode like the live admin')
+        view.add_script_tag(content=js)
+        editor=view.locator('[name=source]')
+        workspace=view.locator('.cms-theme-workspace')
+        files=view.locator('[data-theme-panel=files]')
+        inserts=view.locator('[data-theme-panel=inserts]')
+        ck(not files.evaluate('(e)=>e.open') and not inserts.evaluate('(e)=>e.open'),'auxiliary panels collapsed initially')
+        ck(editor.bounding_box()['width']>=workspace.bounding_box()['width']-40,'editor occupies available workspace')
+        text='<?php echo "'+('long_identifier_'*50)+'"; ?>\n    next line\n'
+        editor.fill(text)
+        view.wait_for_function("(s)=>document.querySelector('[data-theme-colors]').textContent===s+'\\n'",arg=text)
+        ck(editor.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),'soft wrap has no horizontal overflow')
+        ck(editor.evaluate("(e)=>new FormData(e.form).get('source')")==text,'soft wrapping does not introduce stored line breaks')
+        view.locator('[data-theme-wrap]').uncheck()
+        ck(editor.evaluate('(e)=>e.scrollWidth>e.clientWidth'),'no-wrap allows internal horizontal scrolling')
+        ck(editor.evaluate("(e)=>new FormData(e.form).get('source')")==text,'no-wrap preserves submission')
+        files.locator('summary').click();inserts.locator('summary').click()
+        ck(view.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'expanded panels do not overflow page')
+        view.wait_for_function("sessionStorage.getItem('sps.theme.editor.panel.files')==='1' && sessionStorage.getItem('sps.theme.editor.panel.inserts')==='1'")
+        view.reload();view.add_script_tag(content=js)
+        ck(files.evaluate('(e)=>e.open') and inserts.evaluate('(e)=>e.open'),'panel preference survives file navigation')
+        ck(not view.locator('[data-theme-wrap]').is_checked(),'wrap preference survives navigation')
+        ck(view.evaluate("!Object.values(sessionStorage).some(v=>v.includes('long_identifier'))"),'no source text stored')
+        view.close()
     browser.close()
 print(f'PASS: {n} Chromium source search, history, syntax decoration and contextual completion checks.')

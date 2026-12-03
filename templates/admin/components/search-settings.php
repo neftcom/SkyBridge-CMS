@@ -1,7 +1,6 @@
-<p><a href="core.php?view=site_builder&amp;structure=%40functions"><?=cms_h(cms_t('structure_functions'))?> · RSS · JSON Feed</a></p>
 <?php require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php'; ?>
-<h3><?=cms_h(cms_t('j0379'))?></h3>
-<p><?=cms_h(cms_t('j0331'))?></p>
+<?php require __DIR__.'/discovery-policy.php'; ?>
+<p><?=cms_h(cms_t('search_policy_help'))?></p>
 <form method="post" action="core.php?view=search" class="core-field-form">
 <?=cms_field_hidden(['act'=>'save_search','csrf'=>$vm['csrf'],'revision'=>$vm['search']['revision']])?>
 <?php foreach($vm['search']['rows'] as $row): ?>
@@ -13,3 +12,5 @@
 <?php endforeach; ?></fieldset>
 <?php endforeach; ?><button><?=cms_h(cms_t('j0389'))?></button>
 </form>
+
+<?php require __DIR__.'/discovery-structures.php'; ?>

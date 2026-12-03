@@ -209,7 +209,7 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
                     FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id<? AND status='complete' ORDER BY id DESC LIMIT ?",
                     [$chat,$message,(int)$c['context_turns']*2]);
                 $messages=cms_chat_ai_input('ai',$history,$r['body'],$job['prompt'],65536);$history=null;
-                $answer=cms_chat_reply(cms_ai_model('ai-chat','guest-chat',$messages));
+                $answer=cms_chat_reply(cms_ai_model('ai-chat','guest-chat',$messages,$job['stamp']));
                 cms_transaction($db,static function() use($db,$current,$token,$chat,$message,$answer,$r,$job) {
                     $live=cms_chat_guest_thread($db,$current(),$token);
                     if (!$live||$live['chat_id']!==$chat) throw new DomainException('Guest conversation changed.');

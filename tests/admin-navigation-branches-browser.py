@@ -2,6 +2,7 @@
 """Real server-rendered sidebar and folder tree, shared stylesheet; no live CMS."""
 from pathlib import Path
 import json, shutil, subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 nav=json.loads(subprocess.check_output(['php',str(root/'tests/admin-navigation-branches.php'),'render'],text=True))
@@ -10,7 +11,7 @@ nav['folders']=nav['settings'].replace('</details></nav>',tree+'</details></nav>
 css=(root/'templates/admin/assets/style.min.css').read_text()+(root/'templates/admin/assets/panel.css').read_text()
 count=0
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(pw)
     for w,h in [(800,480),(1024,600),(1280,800),(360,800)]:
         page=browser.new_page(viewport={'width':w,'height':h},has_touch=True)
         for name,fragment in nav.items():
@@ -31,16 +32,17 @@ with sync_playwright() as pw:
             elif name=='module':
                 back=page.locator('.panel-nav-group').last.locator('a').first
                 assert 'group=output' in back.get_attribute('href') and 'p=2' in back.get_attribute('href')
-            else:
+            elif name!='settings':
                 assert page.locator('.panel-nav-route-group a[aria-current=page]').count()==1
+            else:
+                assert page.locator('.panel-nav-route-group').count()==0
             assert page.locator('.panel-domains a[aria-current=location]').count()==1
             if name=='settings':
                 drawer=page.locator('.panel-drawer')
                 summary=drawer.locator('summary').first
                 style="e=>[getComputedStyle(e).fontSize,getComputedStyle(e).color]"
                 domain=page.locator('.panel-domains a:not([aria-current])').first.evaluate(style)
-                branch=page.locator('.panel-nav-route-group a:not([aria-current])').first.evaluate(style)
-                assert domain==branch and domain[0]==page.locator('.panel-main input').evaluate(style)[0]
+                assert domain[0]==page.locator('.panel-main input').evaluate(style)[0]
                 assert drawer.evaluate('d=>d.open')  # Server-rendered fallback.
                 page.add_script_tag(content=(root/'templates/admin/assets/workspace.js').read_text())
                 assert drawer.evaluate('d=>d.open')==(w>=700)

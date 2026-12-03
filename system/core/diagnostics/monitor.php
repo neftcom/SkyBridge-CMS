@@ -34,6 +34,19 @@ function cms_diag_save(array $post): void {
             'nvd'=>($post['nvd']??'0')==='1','source'=>($post['source']??'0')==='1','backup'=>($post['backup']??'0')==='1','interval'=>$interval,'db_optimize_load'=>(float)$optLoad,'db_optimize_interval'=>$optInterval,'revision'=>bin2hex(random_bytes(16))]));
     } finally {fclose($lock);}
 }
+// Both forms update the same versioned settings. The existing save routine
+// checks the revision again under the monitor lock; no concurrent overwrite.
+function cms_diag_save_scope(array $post,string $scope): void {
+    $old=cms_diag_settings();
+    $monitor=['enabled','ai','nvd','source','backup','interval'];
+    $db=['db_optimize_load','db_optimize_interval'];
+    if (!in_array($scope,['monitor','database'],true)) throw new InvalidArgumentException('Unknown settings scope.');
+    $input=['revision'=>$post['revision']??null];
+    foreach($monitor as $key) $input[$key]=$scope==='monitor'?($post[$key]??'0'):(string)(int)$old[$key];
+    if ($scope==='database') $input['interval']=(string)$old['interval'];
+    foreach($db as $key) $input[$key]=$scope==='database'?($post[$key]??null):(string)$old[$key];
+    cms_diag_save($input);
+}
 function cms_diag_history_iter(): iterable {
     $dir=sps_data_path('private/diagnostics');
     if (!is_dir($dir)) return;

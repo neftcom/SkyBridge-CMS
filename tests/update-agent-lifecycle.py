@@ -149,7 +149,7 @@ if '--root-fixture' in __import__('sys').argv[1:]:
         files={'VERSION':b'0.1b.2-dev\n','system/build-id.txt':b'2\n','system/core/db.php':b'<?php const CMS_DB_SCHEMA=40;',
                'system/cli/database-update.php':b'<?php','index.php':b'<?php','.htaccess':b'fixture','data/layout.json':b'{}','data/.htaccess':b'fixture'}
         files.update({'system/cli/'+n:trial if n=='update-agent.py' else n.encode() for n in T['AGENT_FILES']})
-        payload=pack(files);hashes={k:hashlib.sha256(v).hexdigest() for k,v in files.items()};meta={'base':38,'target':40,'version':'0.1b.2-dev','zip':hashlib.sha256(payload).hexdigest(),'files':hashes,'prior':{}}
+        payload=pack(files);hashes={k:hashlib.sha256(v).hexdigest() for k,v in files.items()};meta={'base':40,'target':40,'version':'0.1b.2-dev','zip':hashlib.sha256(payload).hexdigest(),'files':hashes,'prior':{}}
         outer=pack({'release.json':json.dumps(meta).encode(),'release.zip':payload,'.htaccess':b'a','folder.php':b'b','index.php':b'c','template.php':b'd'})
         bundle=top/'fixture.zip';bundle.write_bytes(outer);channel={'build':2,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2-folder.zip','bytes':len(outer),'sha256':hashlib.sha256(outer).hexdigest(),'changes':'fixture'}
         raw=O['encoded'](channel);sig=O['sign'](raw,r3[0],openssl);ch=top/'channel.json';cs=top/'channel.json.sig';ch.write_bytes(raw);cs.write_bytes(sig)

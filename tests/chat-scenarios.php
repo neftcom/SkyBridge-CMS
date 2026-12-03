@@ -70,6 +70,8 @@ reject(fn()=>cms_chat_history($db,$group,$bob,1,20));
 $private=$write(fn()=>cms_chat_open($db,$alice,'ai','Private AI'));
 $job=['prompt_revision'=>str_repeat('b',64),'stamp'=>str_repeat('c',64)];
 $q=$write(fn()=>cms_chat_message($db,$private,$alice,'AI-PRIVATE','en',bin2hex(random_bytes(16)),null,$job));
+$busy=$write(fn()=>cms_chat_message($db,$private,$alice,'Second concurrent question','en',bin2hex(random_bytes(16)),null,$job));
+ck(!$busy['new']&&$busy['status']==='pending'&&count(cms_chat_history($db,$private,$alice,1,20)['items'])===1);
 $write(fn()=>cms_chat_finish($db,$private,$alice,$q['id'],'AI answer','en'));
 ck(count(cms_chat_history($db,$private,$alice,1,20)['items'])===2);
 ck(cms_chat_member($db,$private,$bob)===null);

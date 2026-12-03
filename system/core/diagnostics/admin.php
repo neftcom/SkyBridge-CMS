@@ -6,9 +6,8 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         if (!$secure) throw new DomainException('Откройте панель управления по HTTPS.');
-        if (($_POST['action']??null)==='save') cms_diag_save($_POST);
+        if (($_POST['action']??null)==='save') cms_diag_save_scope($_POST,'monitor');
         elseif (($_POST['action']??null)==='run') cms_diag_run(true);
-        elseif (($_POST['action']??null)==='full') cms_diag_run(true,true);
         else throw new InvalidArgumentException('Unknown diagnostic action.');
         header('Location: core.php?view=diagnostics&saved=1',true,303);exit;
     }
@@ -63,9 +62,6 @@ $valueText=static function(string $key,$v): string {
 <?=sps_admin_csrf_input()?><input type="hidden" name="revision" value="<?=$h($cfg['revision'])?>">
 <label><input type="checkbox" name="enabled" value="1" <?=$cfg['enabled']?'checked':''?>> Автоматический мониторинг (требуется планировщик хостинга)</label>
 <label>Интервал, минут <input type="number" name="interval" min="1" required value="<?=$h($cfg['interval'])?>"></label>
-<label><?=cms_h(cms_t('db_optimize_load'))?><input type="number" name="db_optimize_load" min="0" step="any" required value="<?=$h($cfg['db_optimize_load'])?>"></label>
-<label><?=cms_h(cms_t('db_optimize_interval'))?><input type="number" name="db_optimize_interval" min="1" required value="<?=$h($cfg['db_optimize_interval'])?>"></label>
-<p><?=cms_h(cms_t('db_optimize_help'))?></p>
 <label><input type="checkbox" name="ai" value="1" <?=$cfg['ai']?'checked':''?>> Анализировать изменения с помощью подключенного ИИ</label>
 <label><input type="checkbox" name="nvd" value="1" <?=$cfg['nvd']?'checked':''?>> Сверять версии PHP и SQLite с базой CVE NIST NVD</label>
 <label><input type="checkbox" name="source" value="1" <?=$cfg['source']?'checked':''?>> Сверять файлы программы с доверенной описью</label>
@@ -75,7 +71,7 @@ $valueText=static function(string $key,$v): string {
 <p>ИИ получает только сводные показатели. Для передачи необходимо разрешение diagnostics/health-analysis в разделе ИИ. Исходные журналы, ключи и данные пользователей не передаются. Анализ не выполняет исправления.</p>
 <button name="action" value="save"<?=$secure?'':' disabled'?>>Сохранить</button>
 </form></details>
-<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button> <button name="action" value="full"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('db_check_full'))?></button></form>
+<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button></form>
 <?php endif; ?>
 <p>Для автоматической проверки настройте на хостинге запуск <code>php system/cli/diagnostics.php</code> от пользователя сайта, например каждую минуту. Интервал и отключение учитывает сама CMS; переключатель не устанавливает cron.</p>
 <?php if($report!==null): ?>

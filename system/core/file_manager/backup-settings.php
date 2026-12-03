@@ -4,7 +4,7 @@ require_once DR.'/system/core/backup-recovery.php';
 $notice='';$preview=null;$recovery=null;$updatePlan=null;$dates=[];$points=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
 try {
     $dir=sps_private_area('backups');
-    $dates=sps_backup_list($dir);$points=cms_db_checkpoint_list();
+    $dates=sps_backup_list($dir);
     // A damaged policy must not enable automatic jobs or prevent the
     // administrator from replacing it with an explicitly saved valid one.
     try {$policy=sps_backup_policy();}
@@ -18,30 +18,10 @@ try {
         // the inherited lock or invert that ordering in this controller.
         if (isset($contentBackupGate)&&is_resource($contentBackupGate)) {fclose($contentBackupGate);$contentBackupGate=null;}
         $action=$_POST['action'] ?? '';
-        if (in_array($action,['checkpoint-verify','checkpoint-stage','checkpoint-download','update-plan','restore-full','merge-plan','merge-stage','stage-verify'],true)) {
+        if (in_array($action,['restore-full','merge-plan','merge-stage','stage-verify'],true)) {
             if ($action==='stage-verify') {
                 $recovery=cms_recovery_verify_stage(cms_recovery_name($_POST['restore_name']??null));
                 $notice=cms_mt('file_manager','backup_tree_verified');
-            } elseif ($action==='update-plan') {
-                $db=cms_db_open_existing();$db->exec('PRAGMA query_only=ON');$updatePlan=cms_db_update_plan($db);$db=null;
-            } elseif (str_starts_with($action,'checkpoint-')) {
-                $id=cms_db_checkpoint_id($_POST['checkpoint']??null);
-                $recovery=cms_db_checkpoint_verify($id);
-                if ($action==='checkpoint-download') {
-                    // A checkpoint is a sensitive database, never a public URL.
-                    $path=cms_db_checkpoint_directory($id).'/site.sqlite3';
-                    while(ob_get_level()) if (!ob_end_clean()) throw new RuntimeException('Cannot start protected download.');
-                    header('Content-Type: application/vnd.sqlite3');
-                    header('Content-Disposition: attachment; filename="'.$id.'.sqlite3"');
-                    header('Content-Length: '.filesize($path));header('Cache-Control: no-store');
-                    header('X-Content-Type-Options: nosniff');readfile($path);exit;
-                }
-                if ($action==='checkpoint-stage') {
-                    $name=cms_recovery_name($_POST['restore_name']??null);
-                    cms_db_checkpoint_stage($id,$name);
-                    $notice=sprintf(cms_mt('file_manager','backup_checkpoint_restored'),$name);
-                } else $notice=cms_mt('file_manager','backup_checkpoint_verified');
-                $recovery=null; // Do not display the full checkpoint manifest.
             } elseif ($action==='restore-full') {
                 $recovery=cms_recovery_stage_full(sps_backup_id($_POST['base_archive']??null),cms_recovery_name($_POST['restore_name']??null));
                 $notice=cms_mt('file_manager','backup_stage_ready');

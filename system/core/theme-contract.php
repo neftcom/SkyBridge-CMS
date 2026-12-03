@@ -180,7 +180,7 @@ function cms_theme_module_ready(string $id,?string $root=null): bool {
 }
 function cms_theme_block_file(string $root,$view): ?string {
     if (!is_string($view)) return null;
-    if (!in_array($view,['core-content','unavailable',...array_column(cms_presentation_catalog()['module_blocks'],0)],true)) {
+    if (!in_array($view,['core-content','selection','unavailable',...array_column(cms_presentation_catalog()['module_blocks'],0)],true)) {
         if (!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view)||!class_exists('Module')) return null;
         foreach(Module::registry() as $id=>$def) if (($def['block']['view']??null)===$view&&Module::enabled($id)&&cms_theme_module_ready($id,$root))
             return cms_theme_file($root,'blocks/'.$view.'.php');

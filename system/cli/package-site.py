@@ -159,7 +159,7 @@ def install_records(expected):
     # Exclude development-only files. Preserve data placeholders, .htaccess,
     # the CLI tools and every other file from the verified source inventory.
     selected = {path: record for path, record in expected.items()
-                if path != '.gitignore' and path.split('/', 1)[0] not in ('docs', 'tests', 'downloads')}
+                if path not in ('.gitignore', 'package.json') and path.split('/', 1)[0] not in ('docs', 'tests', 'downloads', 'update', 'demo')}
     if any(path.startswith('system/core/locales/') for path in selected):
         raise ValueError('Obsolete shared locale directory is not permitted')
     logical_inventory(selected)

@@ -260,3 +260,5 @@ Télécharger le lot de modifications
 Ligne du dictionnaire du modèle
 Modifiez le lot de brouillons enregistré. L’IA reçoit uniquement la ligne choisie. L’enregistrement actualise ensemble les brouillons de langue, pas le modèle actif.
 Enregistrez et vérifiez d’abord un lot de dictionnaires cohérent.
+Retour à la ligne
+Autres actions

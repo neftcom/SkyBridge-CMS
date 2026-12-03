@@ -79,7 +79,8 @@ function previous_matrix(PDO $db,?string $edit): array {
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
-    $tabs=['@blocks'=>cms_t('j0393'),'@functions'=>cms_t('structure_functions')]+$tabs;
+    // Compare against the current navigation contract. Blocks have their own workspace.
+    $tabs=['@functions'=>cms_t('structure_functions')]+$tabs;
     $policy=cms_function_policy($db,true);$functions=cms_structure_function_catalog();
     $columns=array_filter($model['rows'],static fn($r)=>$r['token']!=='');
     if ($edit!==null) $selected=cms_structure_admin_context($db,$columns[$edit],$policy,$functions);
@@ -199,7 +200,8 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
         assert q[typed]['label']=='Typed <title> & text · /typed' and not q[typed]['public']
         assert q['0'*31+'1']['label']=='Forum & 0 · https://forum.example.test/'
         old,oq,op=call('matrix-before');new,nq,np=call('matrix-after')
-        assert old==new and len(new['columns'])==count,(len(oq),len(nq))
+        assert '@blocks' not in new['tabs'] and '@functions' in new['tabs']
+        assert old==new and len(new['columns'])==count,([k for k in old if old[k]!=new.get(k)],len(oq),len(nq))
         assert len(nq)<len(oq),(oq,nq)
         print(f'{count} structures: {len(oq)} -> {len(nq)} matrix SELECT/PRAGMA reads; {count+2} pages: {1+3*(count+2)} -> 1 SELECT')
         profile(f'{count}:all',op,np,nq)

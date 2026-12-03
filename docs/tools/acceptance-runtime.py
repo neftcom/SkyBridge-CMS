@@ -77,6 +77,12 @@ def check_runtime(prefix=None):
     for tool in ('node', 'pdftotext'):
         if shutil.which(tool, path=env['PATH']) is None:
             extra.append(tool)
+    if 'node' not in extra:
+        node = subprocess.run(['node', '-p', 'process.versions.node'], env=env,
+                              capture_output=True, text=True, check=False)
+        version = node.stdout.strip().split('.')
+        if node.returncode or node.stderr.strip() or len(version) != 3 or not all(v.isdigit() for v in version) or int(version[0]) < 22:
+            extra.append('Node.js >=22 (stable File API and module tests)')
     if not hasattr(os, 'geteuid') or os.geteuid() == 0:
         extra.append('non-root Linux account')
     print(json.dumps({'php_runtime': report, 'additional_missing': extra}, ensure_ascii=False, indent=2), flush=True)
@@ -116,14 +122,15 @@ def build(archives, work, jobs):
     run(['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
          '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--enable-cli',
          '--without-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-gd',
-         '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite', '--with-sqlite3',
+         '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite=shared', '--with-sqlite3=shared',
          '--enable-exif', '--enable-pcntl', '--enable-dom', '--disable-simplexml'], php, env)
     run(['make', '-j'+str(jobs)], php, env)
     run(['make', 'install'], php, env)
     (prefix/'etc/conf.d').mkdir(parents=True, exist_ok=True)
     (prefix/'etc/php.ini').write_text('expose_php=Off\ndisplay_errors=Off\nlog_errors=On\n'
                                       'session.save_handler=files\nsession.use_cookies=1\n'
-                                      'session.use_only_cookies=1\nsession.use_trans_sid=0\nsession.auto_start=0\n', encoding='ascii')
+                                      'session.use_only_cookies=1\nsession.use_trans_sid=0\nsession.auto_start=0\n'
+                                      'extension=pdo_sqlite.so\nextension=sqlite3.so\n', encoding='ascii')
     actual = subprocess.check_output([str(prefix/'bin/php'), '-r', 'echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn();'],
                                      env=env_for(prefix), text=True).strip()
     if actual != '8.4.28 3.54.1':

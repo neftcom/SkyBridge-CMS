@@ -53,7 +53,7 @@ $technical=[
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
     'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
     'file_manager'=>['storage','upload','text-files','backups'],
-    'site-editor'=>['ai','prompts'],'indexnow'=>['index','history'],
+    'site-editor'=>['ai','permissions','prompts'],'indexnow'=>['index','history'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=array_combine($views,$views);
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
@@ -68,7 +68,7 @@ $registry['file_manager']['work_url']='files.php';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['mod.sitemap']['work_url']='core.php?view=blocks';
-$registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','prompts'=>'core.php?view=ai_prompts'];
+$registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','permissions'=>'core.php?view=ai_permissions','prompts'=>'core.php?view=ai_prompts'];
 
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
@@ -81,7 +81,7 @@ $relations=[
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
 $health=[
-    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/migrations/000002.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
+    'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['system/telegram-webhook.php','modules/telegram/client.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','modules/contact-inbox/public.php','modules/contact-inbox/delivery.php'],

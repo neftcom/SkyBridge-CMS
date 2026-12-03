@@ -5,6 +5,8 @@ from pathlib import Path
 db=sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys=ON")
 db.execute("CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NULL)")
+# The consolidated guest schema references the placement table, including on account deletion.
+db.execute("CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY)")
 db.executemany("INSERT INTO core_accounts VALUES(?,?)",[(1,"alice"),(2,"bob"),(3,"carol")])
 db.executescript((Path(__file__).resolve().parents[1]/"modules/ai-chat/schema.sql").read_text())
 n=0

@@ -150,7 +150,10 @@ CREATE INDEX core_content_entries_moderation ON core_content_entries(state,creat
 
 CREATE INDEX core_content_entries_position ON core_content_entries(type_key,position,entry_id);
 
-CREATE INDEX core_content_entries_public ON core_content_entries(type_key,state,publish_at DESC,entry_id);
+CREATE INDEX core_content_entries_public ON core_content_entries(type_key,state,publish_at DESC,created_at DESC,entry_id) WHERE thread_id IS NULL;
+CREATE INDEX core_content_reply_order ON core_content_entries(thread_id,reply_no DESC) WHERE thread_id IS NOT NULL;
+CREATE INDEX core_media_public_path ON core_media_references(path,module_id,scope_key,record_key) WHERE public=1;
+CREATE INDEX core_content_entries_moderation_type ON core_content_entries(type_key,state);
 
 CREATE UNIQUE INDEX core_content_field_parameter ON core_content_fields(type_key,parameter_key);
 

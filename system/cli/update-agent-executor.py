@@ -17,7 +17,7 @@ import zipfile
 HEX = re.compile(r'[a-f0-9]{64}\Z')
 ID = re.compile(r'[a-f0-9]{32}\Z')
 OUTER = {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}
-EXCLUDED = {'data','install','.git','.well-known','docs','tests','downloads','.cms-update-fence','.cms-update-agent'}
+EXCLUDED = {'data','install','update','migration-work','.git','.well-known','docs','tests','downloads','demo','.cms-update-fence','.cms-update-agent'}
 PROTECTED_DATA = {'data/layout.json','data/.htaccess'}
 
 
@@ -87,16 +87,27 @@ def verified_bundle(outer, sha, work):
         need(isinstance(files,dict) and set(names)==set(files),'Payload inventory mismatch')
         need(PROTECTED_DATA|{'VERSION','system/build-id.txt','system/core/db.php','system/cli/database-update.php','index.php','.htaccess'}<=set(files),'Incomplete package')
         for name,sha256 in files.items():
-            need(name.split('/')[0] not in EXCLUDED-{'data'} and isinstance(sha256,str) and HEX.fullmatch(sha256),'Unexpected payload path')
+            need(name.split('/')[0] not in EXCLUDED-{'data','update'} and isinstance(sha256,str) and HEX.fullmatch(sha256),'Unexpected payload path')
             with z.open(name) as f: need(hashlib.file_digest(f,'sha256').hexdigest()==sha256,'Payload member digest mismatch')
         build=int(z.read('system/build-id.txt').strip())
         need(build>0 and z.read('VERSION').decode().strip()==meta['version'],'Build metadata mismatch')
         match=re.search(rb'const CMS_DB_SCHEMA=(\d+);',z.read('system/core/db.php'))
         need(match and int(match[1])==meta['target'],'Schema metadata mismatch')
-    return {'build':build,'version':meta['version'],'schema':meta['target'],'base':meta['base'],'files':files,'bundle':sha,'payload':meta['zip'],'launchers':launchers|{'release.zip':meta['zip']}}
+        updates={n:h for n,h in files.items() if n.startswith('update/')}
+        if updates:
+            need({'update/.htaccess','update/manifest.json'}<=set(updates),'Missing temporary update manifest')
+            manifest=json.loads(z.read('update/manifest.json'))
+            need(isinstance(manifest,dict) and set(manifest)=={'format','files'} and manifest['format']==1 and isinstance(manifest['files'],dict),'Invalid migration manifest')
+            need(updates=={'update/.htaccess':updates['update/.htaccess'],'update/manifest.json':updates['update/manifest.json']}|
+                 {'update/'+n:h for n,h in manifest['files'].items()},'Temporary update inventory mismatch')
+            for n,h in manifest['files'].items():
+                need(re.fullmatch(r'(?:core|modules/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*)/[0-9]{6}\.sql',n) and isinstance(h,str) and HEX.fullmatch(h),'Invalid migration member')
+            need(z.read('update/.htaccess')==b'Require all denied\nOptions -Indexes\n','Unprotected update source')
+        files={n:h for n,h in files.items() if n not in updates}
+    return {'build':build,'version':meta['version'],'schema':meta['target'],'base':meta['base'],'files':files,'bundle':sha,'payload':meta['zip'],'launchers':launchers|{'release.zip':meta['zip']},'update_files':updates}
 
 
-def code_files(record): return {n:h for n,h in record['files'].items() if not n.startswith('data/')}
+def code_files(record): return {n:h for n,h in record['files'].items() if not n.startswith(('data/','update/'))}
 
 
 def node(path):
@@ -139,6 +150,37 @@ def sync_tree(path):
         fsync_dir(path)
     else:
         with path.open('rb') as f: os.fsync(f.fileno())
+
+
+def stage_updates(stage,payload,target,role):
+    # Keep migration sources separate from code-switch roots and from FPM.
+    root=stage/'migration-work';root.mkdir(mode=0o755)
+    with zipfile.ZipFile(payload) as z:
+        for name,h in target.get('update_files',{}).items():
+            path=root/name;path.parent.mkdir(parents=True,exist_ok=True)
+            data=z.read(name);need(hashlib.sha256(data).hexdigest()==h,'Migration staging digest mismatch')
+            with path.open('xb') as f: f.write(data);f.flush();os.fsync(f.fileno())
+            path.chmod(0o644)
+    if not (root/'update').exists(): (root/'update').mkdir(mode=0o755)
+    for path in [root,*root.rglob('*')]:
+        if path.is_dir(): path.chmod(0o755)
+        os.chown(path,role['uid'],role['gid'],follow_symlinks=False)
+    secure_tree(root,role);sync_tree(root);fsync_dir(stage)
+    return root/'update'
+
+
+def installed_update(site,target,role):
+    path=site/'update'
+    if node(path) is None: return False
+    need(path.is_dir() and not path.is_symlink(),'Unexpected update directory')
+    secure_tree(path,role)
+    expected=target.get('update_files',{})
+    found={str(p.relative_to(site)):digest(p) for p in path.rglob('*') if p.is_file()}
+    need(bool(expected) and found==expected,'Update directory is not the verified release; preserve it')
+    dirs={str(p.relative_to(site)) for p in path.rglob('*') if p.is_dir()}
+    allowed={str(p) for n in expected for p in Path(n).parents if str(p) not in ('.','update')}
+    need(dirs==allowed,'Unexpected update subdirectory')
+    return True
 
 
 def prepare_code(site, stage, old, target, payload, role):
@@ -185,7 +227,7 @@ def exchange(a,b):
 
 def switch(site,stage,entries,forward):
     for name,old,new in entries if forward else reversed(entries):
-        need(valid_name(name) and '/' not in name and name not in EXCLUDED-{'install'},'Invalid journal entry')
+        need(valid_name(name) and '/' not in name and name not in EXCLUDED-{'install','update'},'Invalid journal entry')
         a,b=site/name,stage/name
         src=(old,new) if forward else (new,old)
         seen=(node(a),node(b))
@@ -238,9 +280,13 @@ class Engine:
         journal=None
         try:
             target=verified_bundle(bundle,offer['sha256'],job)
-            need(target['build']==offer['build'] and target['version']==offer['version'] and target['build']>old['build'] and target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
+            need(target['build']==offer['build'] and target['version']==offer['version'] and target['build']>old['build'] and 40<=target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
             need(all(old['files'].get(n)==target['files'].get(n) for n in PROTECTED_DATA),'Storage layout requires an explicit migration')
             entries,initial=prepare_code(self.site,stage,old,target,job/'payload.zip',self.role)
+            migration_root=stage_updates(stage,job/'payload.zip',target,self.role)
+            has_update=installed_update(self.site,target,self.role)
+            if has_update:
+                initial.update(code_stamp(self.site,['update'],self.role));entries.append(['update',node(self.site/'update'),None])
             has_install=installed_folder(self.site,old,target,self.role,previous_installer)
             if has_install:
                 initial.update(code_stamp(self.site,['install'],self.role));entries.append(['install',node(self.site/'install'),None])
@@ -248,12 +294,12 @@ class Engine:
             self.save(journal,'quiescing');atomic(self.fence,{'job':ident},0o644)
             self.backend.stop_units(journal['services']);self.backend.idle(self.site)
             self.backend.protected_data(self.site,old['files']);verify_code(self.site,old,self.role)
-            need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role,previous_installer)==has_install,'Code changed during preparation')
+            need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role,previous_installer)==has_install and installed_update(self.site,target,self.role)==has_update,'Code changed during preparation')
             self.backend.current(self.site,old['schema'])
             self.backend.snapshot(self.site,job/'before.sqlite3');journal['backup_sha']=digest(job/'before.sqlite3');self.save(journal,'backup')
             plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],old['schema'],target['schema'])
             self.save(journal,'switching');switch(self.site,stage,entries,True)
-            self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id)
+            self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id,update_root=migration_root)
             verify_code(self.site,target,self.role);self.backend.current(self.site,target['schema'])
             self.save(journal,'starting');self.backend.start_fpm();self.backend.probe(self.site,target)
             self.save(journal,'committed');self.finish(journal)
@@ -274,7 +320,10 @@ class Engine:
         if j['phase']=='committed':
             atomic(self.state/'baseline.json',j['target']);self.backend.sync_baseline(self.site,j['target'])
             # The verified, superseded installer is not kept after success.
-            if (stage/'install').is_dir(): shutil.rmtree(stage/'install');fsync_dir(stage)
+            for name in ('install','update','migration-work'):
+                if (stage/name).is_dir(): shutil.rmtree(stage/name)
+            fsync_dir(stage)
+            remove(job/'payload.zip')
             final='accepted'
         else:
             need(j['phase']=='restored','Not a terminal journal');final='rolled_back'

@@ -45,6 +45,24 @@ foreach([null,$bind(array_replace($g,['generation'=>str_repeat('d',32)]),$decl)]
     reject(fn()=>cms_ai_exchange([],$resolve,$send));
 }
 reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),static fn()=>['choices'=>[]]));
+// DeepSeek blank JSON is retried once, with a live grant check per attempt.
+$deep=array_replace($c,['provider'=>'deepseek','url'=>'https://api.deepseek.com/chat/completions','model'=>'deepseek-flash']);
+$deepBinding=['connection'=>$deep,'stamp'=>str_repeat('e',64)];
+$blank=['choices'=>[['finish_reason'=>'stop','message'=>['content'=>'   ']]]];
+$valid=['choices'=>[['finish_reason'=>'stop','message'=>['content'=>'{"answer":"ok"}']]]];
+$attempts=0;$resolves=0;
+$live=static function() use(&$resolves,$deepBinding) {++$resolves;return $deepBinding;};
+$retrySend=static function() use(&$attempts,$blank,$valid) {return ++$attempts===1?$blank:$valid;};
+ck(cms_ai_exchange([],$live,$retrySend)==='{"answer":"ok"}'&&$attempts===2&&$resolves===4);
+$attempts=0;
+$sendBlank=static function() use(&$attempts,$blank) {++$attempts;return $blank;};
+reject(fn()=>cms_ai_exchange([],static fn()=>$deepBinding,$sendBlank));ck($attempts===2);
+foreach([null,['connection'=>$deep,'stamp'=>str_repeat('f',64)],['connection'=>array_replace($deep,['key'=>'rotated']),'stamp'=>$deepBinding['stamp']]] as $changedBinding) {
+    $attempts=0;$resolves=0;
+    $resolver=static function() use(&$resolves,$deepBinding,$changedBinding) {return ++$resolves<=2?$deepBinding:$changedBinding;};
+    reject(fn()=>cms_ai_exchange([],$resolver,$sendBlank));ck($attempts===1);
+}
+$attempts=0;reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),$sendBlank));ck($attempts===1);
 // One verified provider can serve the entire explicitly reviewed catalog.
 $catalog=['ai-chat'=>['private-chat'=>$decl],'news-digest'=>['draft'=>['data'=>'editorial','description'=>'Draft']]];
 $verified=array_replace($c,['verified'=>true]);
@@ -69,4 +87,9 @@ $changed=$catalog;$changed['news-digest']['selection']=$catalog['news-digest']['
 ck($rev!==cms_ai_primary_revision($changed,$choices,$profile,'epoch'));
 ck(cms_ai_binding('ai-chat','private-chat',$decl,$batch['ai-chat']['private-chat'],[$profile=>array_replace($verified,['key'=>'rotated'])],true)===null);
 ck(cms_ai_permission_revision($batch['ai-chat']['private-chat'])!==cms_ai_permission_revision(cms_ai_primary_grants($catalog,$choices,$profile)['ai-chat']['private-chat']));
+$attempts=0;
+$expectedSend=static function() use(&$attempts,$valid) {++$attempts;return $valid;};
+reject(fn()=>cms_ai_exchange([],static fn()=>$deepBinding,$expectedSend,str_repeat('1',64)));
+ck($attempts===0);
+ck(cms_ai_exchange([],static fn()=>$deepBinding,$expectedSend,$deepBinding['stamp'])==='{"answer":"ok"}'&&$attempts===1);
 echo "PASS: $n declaration, approval, destination and revocation checks.\n";

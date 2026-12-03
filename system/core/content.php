@@ -353,7 +353,7 @@ function cms_content_delete(PDO $db,array $post): string {
         if (!$entry||$entry['state']!=='archived'||(int)$entry['revision']!==$rev) throw new DomainException('Archive the current object before removing it.');
         if (cms_query($db,"SELECT 1 FROM core_content_pages WHERE entry_id=? UNION ALL
             SELECT 1 FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id WHERE l.target_id=? AND (e.thread_id IS NULL OR e.thread_id<>?) UNION ALL
-            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND (json_extract(config_json,'$.entry')=? OR json_extract(config_json,'$.pin')=?) LIMIT 1",[$id,$id,$id,$id,$id])->fetchColumn()!==false)
+            SELECT 1 FROM core_page_blocks WHERE module_id='@content' AND (json_extract(config_json,'$.entry')=? OR instr(char(10)||coalesce(json_extract(config_json,'$.pin'),'')||char(10),char(10)||?||char(10))>0) LIMIT 1",[$id,$id,$id,$id,$id])->fetchColumn()!==false)
             throw new DomainException('Remove the object references first.');
         require_once __DIR__.'/media-references.php';
         // Outgoing links from doomed replies must not restrict deletion of their own root.

@@ -16,6 +16,11 @@ readme = read('docs/README.md')
 assert f'| Версия приложения | [VERSION](../VERSION): {version} |' in readme
 assert f'| Целевая схема ядра SQLite | **{schema}**' in readme
 assert f'| База цепочки миграций ядра | **{base}**' in readme
+assert f'| Исходная схема новой установки | **{base}**' in readme
+assert int(base) == 40 <= int(schema)
+assert chat['schema_base'] == chat['schema_version'] == 3
+assert (root/'update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
+assert not (root/'modules/ai-chat/migrations').exists()
 assert f'| Схема ai-chat | **{chat["schema_version"]}**' in readme
 assert f'SQLite {sqlite}+' in readme
 settings = read('docs/settings.md')

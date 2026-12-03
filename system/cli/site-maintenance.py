@@ -65,8 +65,9 @@ def inventory(package):
         members = packaging.archive_members(archive)
         if not packaging.REQUIRED - {packaging.MANIFEST} <= set(packaging.logical_inventory(members)):
             raise ValueError("Incomplete flat installation ZIP")
-        if any(name.split("/")[0] in {"tests", "docs", "downloads", ".git", ".well-known"} for name in members):
-            raise ValueError("Expected a flat installation ZIP")
+        if any(name.split("/")[0] in {"tests", "docs", "downloads", ".git", ".well-known", "update", "demo"}
+               or re.match(r"(?:system/core/migrations|modules/[^/]+/migrations)/", name) for name in members):
+            raise ValueError("Expected a flat code-only ZIP; use the verified folder bundle for migrations")
         result = {}
         for name, info in members.items():
             with archive.open(info) as reader:
@@ -75,6 +76,8 @@ def inventory(package):
         match = re.search(rb"\bconst\s+CMS_DB_SCHEMA\s*=\s*(\d+)\s*;", archive.read("system/core/db.php"), re.M)
         if not match or not re.fullmatch(r"[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9.-]+)?", version):
             raise ValueError("Invalid version metadata")
+        if int(match[1]) < 40:
+            raise ValueError("Unsupported database schema below 40")
         return result, version, int(match[1])
 
 
@@ -176,6 +179,8 @@ def review_package(site, old, target):
 
 
 def publish_package(command, package, checksum, site, state):
+    if command == "offer" and not (site / "install/index.php").is_file():
+        raise ValueError("Use the removable installer or enrolled update agent")
     if not re.fullmatch("[a-f0-9]{64}", checksum) or file_hash(package) != checksum:
         raise ValueError("Wrong package SHA-256")
     with tempfile.NamedTemporaryFile(dir=state, delete=False) as temp, package.open("rb") as source:
@@ -265,11 +270,15 @@ def trial(site, state, update):
         archive = state / "candidate.zip"  # Pending offer from an earlier worker.
     if file_hash(archive) != update["sha"]:
         raise ValueError("Candidate changed")
-    files, _, _ = inventory(archive)
+    files, _, schema = inventory(archive)
     if site.stat().st_dev != state.stat().st_dev:
         raise ValueError("Live site and private staging must use the same filesystem")
     update["operation"] = "source_db"
-    cli(site, "check")
+    current = cli(site, "check")
+    if current.get("version") != schema or schema < 40:
+        raise ValueError("Database schema changes require the verified folder bundle")
+    if (site / "update").exists() or (site / "update").is_symlink():
+        raise ValueError("Temporary migration tree belongs to the verified folder bundle")
     update["operation"] = "copy"
     stage = Path(tempfile.mkdtemp(prefix="revision-", dir=state))
     try:
@@ -277,13 +286,14 @@ def trial(site, state, update):
         overlay(stage, archive, record(state, "baseline")["files"], files)
         update["operation"] = "migration"
         plan = cli(stage, "plan")
-        result = cli(stage, "apply", plan["id"], "--offline")
+        if plan.get("from") != schema or plan.get("target") != schema or plan.get("changed") is not False:
+            raise ValueError("Module or core migrations require the verified folder bundle")
         cli(stage, "check")
         save(state, "candidate-inventory", {"sha": update["sha"], "files": files})
         update["operation"] = "switch"
         update.update(phase="switching", backup=stage.name, old_inode=site.stat().st_ino,
                       new_inode=stage.stat().st_ino, deadline=int(time.time()) + 900,
-                      checkpoint=result.get("checkpoint"))
+                      checkpoint=None)
         save(state, "update", update)
         exchange(site, stage)
     except Exception:
@@ -316,6 +326,62 @@ def finish_transition(site, state, update):
         save(state, "update", update)
 
 
+def accept_flat_code(site, state, update):
+    # The flat worker cannot own migration files. Retire only the exact
+    # reviewed installer; never erase an unrelated local directory.
+    candidate = record(state, "candidate-inventory")
+    if not re.fullmatch(r"[a-f0-9]{64}", update.get("sha", "")) or candidate.get("sha") != update["sha"]:
+        raise ValueError("Candidate receipt mismatch")
+    files = candidate["files"]
+    expected = {name[8:]: value for name, value in files.items() if name.startswith("install/")}
+    installer = site / "install"
+    detached = state / ("accepted-install-" + update["sha"])
+    def verify(path, partial=False):
+        if path.is_symlink() or not path.is_dir():
+            raise LocalConflict("install")
+        seen = set()
+        for entry in path.rglob("*"):
+            name = entry.relative_to(path).as_posix()
+            if entry.is_symlink():
+                raise LocalConflict("install/" + name)
+            if entry.is_dir():
+                if not any(item.startswith(name + "/") for item in expected):
+                    raise LocalConflict("install/" + name)
+            elif not entry.is_file() or file_hash(entry) != expected.get(name):
+                raise LocalConflict("install/" + name)
+            else:
+                seen.add(name)
+        if not partial and seen != set(expected):
+            raise LocalConflict("install")
+    update["cleanup"] = "complete"
+    try:
+        if (site / "update").exists() or (site / "update").is_symlink():
+            raise LocalConflict("update")
+        if installer.exists() or installer.is_symlink():
+            if detached.exists() or detached.is_symlink():
+                raise LocalConflict("install")
+            verify(installer)
+            os.rename(installer, detached)
+            for directory in (site, state):
+                fd = os.open(directory, os.O_DIRECTORY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+        if detached.exists() or detached.is_symlink():
+            verify(detached, partial=True)
+            shutil.rmtree(detached)
+    except (OSError, ValueError):
+        # Do not keep a healthy accepted site behind the maintenance gate
+        # when cleanup needs a human decision. Unknown files remain intact.
+        update["cleanup"] = "pending"
+    save(state, "baseline", {"sha": candidate["sha"], "files": {
+        name: value for name, value in files.items() if not name.startswith("install/")
+    }})
+    update["phase"] = "accepted"
+    save(state, "update", update)
+
+
 def process_update(site, state):
     u = record(state, "update")
     req = record(state, "update-request")
@@ -324,9 +390,7 @@ def process_update(site, state):
         return
     with lock(state, "traffic"):
         if phase == "accepting":
-            save(state, "baseline", record(state, "candidate-inventory"))
-            u["phase"] = "accepted"
-            save(state, "update", u)
+            accept_flat_code(site, state, u)
         if phase in {"switching", "reverting"}:
             finish_transition(site, state, u)
         if req.get("ticket") == u.get("ticket") and phase == "ready" and req.get("action") == "apply":
@@ -354,9 +418,7 @@ def process_update(site, state):
             if action == "accept" and type(submitted) is int and 0 < submitted <= now and submitted < u["deadline"]:
                 u["phase"] = "accepting"
                 save(state, "update", u)
-                save(state, "baseline", record(state, "candidate-inventory"))
-                u["phase"] = "accepted"
-                save(state, "update", u)
+                accept_flat_code(site, state, u)
             elif now >= u["deadline"] or action == "rollback":
                 u.update(phase="reverting", reason="manual" if action=="rollback" else "expired")
                 save(state, "update", u)
@@ -412,7 +474,7 @@ def main():
     site, state = args.site, args.state
     if os.geteuid() == 0 or site.resolve() != site or state.resolve() != state or site == state or site in state.parents or state in site.parents:
         raise ValueError("Use the dedicated site account and independent absolute paths")
-    if not (site / "install/index.php").is_file():
+    if not (site / "install/index.php").is_file() and not (args.command == "run" and (state / "baseline.json").is_file()):
         raise ValueError("Missing visual installer")
     os.umask(0o077)
     state.mkdir(mode=0o700, exist_ok=True)

@@ -31,7 +31,7 @@ function sps_install_home_language(PDO $db,string $language): void {
         $seed['uid'],$seed['slug'],$seed['name'],$seed['title'],$seed['body_json']]);
 }
 
-function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null): void {
+function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null,?array $demo=null): void {
     if ($site!==(defined('DR')?DR:dirname(__DIR__))||realpath($site)!==$site) throw new InvalidArgumentException('Invalid site root.');
     $title=trim($title);$email=cms_account_email(trim($email));
     if ($title===''||!preg_match('//u',$title)||preg_match('/[\x00-\x1f\x7f]/',$title)) throw new InvalidArgumentException('Invalid site name.');
@@ -41,10 +41,10 @@ function sps_install_site(string $site,string $title,string $email,string $origi
     $configured=sps_site_origin_configured($site);
     if ($configured!==''&&$configured!==$origin) throw new DomainException('Installation primary origin does not match deployment.');
     sps_storage_assert_layout();
-    $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);
+    $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);$createdImage=null;
     try {
         $db=cms_db();
-        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections) {
+        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$demo,&$createdImage) {
             if (cms_owner_row($db)!==null||(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==0)
                 throw new DomainException('Site already contains accounts.');
             $config=cms_site_config($db);
@@ -59,10 +59,18 @@ function sps_install_site(string $site,string $title,string $email,string $origi
                 sps_install_home_language($db,$language);
                 sps_storage_json_write(sps_data_path('config/languages.json'),['default'=>$language,'digest'=>$language]);
             }
-            if ($sections!==null) cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin));
+            if ($demo!==null) {
+                require_once __DIR__.'/install-demo.php';
+                $sections=sps_install_demo_plan(cms_site_builder_model(null,$origin),$demo,$sections['site_language']??'ru');
+            }
+            $pages=$sections!==null?cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin)):[];
+            if ($demo!==null) sps_install_demo_fill($db,$demo,$pages,(int)$owner['id'],$createdImage);
             $profile=sps_site_profile_record();$profile['origin']=$origin;
             sps_storage_json_write(sps_data_path('config/site-profile.json'),$profile);
             cms_site_config_write_inside($db,$config);
         });
+    } catch(Throwable $e) {
+        if ($createdImage!==null&&is_file($createdImage)&&!is_link($createdImage)) unlink($createdImage);
+        throw $e;
     } finally {fclose($lock);}
 }

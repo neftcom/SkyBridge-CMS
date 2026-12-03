@@ -9,7 +9,6 @@ $act='index';
 require DR.'/templates/admin/start.php'; // Guest requests end at the login view.
 require_once DR.'/system/core/admin-dashboard.php';
 $sections=cms_db_exists()?cms_admin_dashboard_sections(cms_db()):[];
-$schema=cms_db_exists()?(int)cms_db()->query('PRAGMA user_version')->fetchColumn():null;
 if (($_SERVER['REQUEST_METHOD']??'GET')==='GET') {
     require_once DR.'/system/content-backup.php';
     if (sps_backup_enabled()) register_shutdown_function('sps_backup_dashboard');
@@ -21,7 +20,6 @@ if (!is_writable(sps_data_root().'/private')||!is_writable(sps_data_root().'/mod
     $dashboardAlerts[]=['dashboard_storage_write',null,null];
 if ($Config->errorReporting) $dashboardAlerts[]=['dashboard_logging','settings','setting.php'];
 $hasDigest=Module::isAdminPage('news-digest');
-$build=trim(file_get_contents(DR.'/system/build-id.txt'));
 require DR.'/templates/admin/dashboard.php';
 foreach(System::listModules() as $id)
     if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');

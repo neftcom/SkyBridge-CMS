@@ -1047,3 +1047,131 @@ Verifica dell’avvio della nuova versione PHP-FPM.
 È stato rilevato un ripristino incompleto. Il sito rimane chiuso fino alla verifica.
 Un servizio dedicato esegue l’aggiornamento e verifica la firma prima del download.
 Invio della richiesta. Il controllo dello stato continua anche se PHP-FPM non è temporaneamente disponibile.
+Autorizzazioni IA
+Impostazioni IA salvate.
+Impossibile elaborare le impostazioni IA.
+Impossibile caricare i modelli. Verificare indirizzo e chiave API.
+Aggiungi connessione
+Indirizzo API
+Chiave API
+Carica modelli
+Scegli un modello o inserisci un ID con «…». I modelli disponibili dipendono dalla chiave API. La verifica non invia materiali né sostituisce la connessione principale.
+Modelli caricati:
+Verifica e aggiungi
+Connessioni IA
+Nessuna connessione IA.
+Elenco modelli verificato
+Verifica necessaria
+Principale
+Aggiuntiva
+Imposta come principale
+Nuova chiave API
+Verifica e salva
+Eliminare connessione e chiave salvata?
+Elimina connessione
+Modificare indirizzo, modello, chiave o opzioni richiede nuove autorizzazioni. Nessun passaggio automatico.
+Intensità del ragionamento
+Disattivato
+Bassa
+Alta
+Massima
+Le autorizzazioni sono assegnate per attività. Le nuove attività sono negate per impostazione predefinita. Modifiche o disattivazione sospendono le autorizzazioni collegate.
+Chiamate autorizzate attive
+Tutte le chiamate bloccate
+Blocca tutte le chiamate
+Attiva le chiamate autorizzate
+Assegna IA principale
+Le attività supportate ricevono autorizzazioni, le altre restano non assegnate. Le autorizzazioni precedenti vengono sostituite. Le nuove attività non sono autorizzate automaticamente.
+Confermo attività e classi di dati
+Seleziona e verifica prima una connessione principale.
+Dati
+Attività
+Autorizzato
+Negato
+Sospeso
+Autorizzato, IA disattivata
+Non supportato
+Connessione
+Nega / revoca
+Salva autorizzazione
+Catalogo autorizzazioni non disponibile. Chiamate IA negate.
+Richiesta rimossa dal manifesto
+Materiale in modifica
+Domanda e contenuti pubblici
+Fonti autorizzate
+Conversazione personale
+Messaggio inviato esplicitamente
+Metriche aggregate anonime
+Formatta e riassumi l’articolo
+Traduci il campo o l’etichetta selezionati
+Cerca parole chiave pubbliche esplicite
+Leggi la fonte pubblica selezionata
+Analizza diagnostica aggregata senza registri o segreti
+Rispondi al visitatore consenziente usando contenuti pubblici
+Classifica le fonti autorizzate
+Bozza da materiali autorizzati
+Rispondi nella chat personale dopo consenso
+Rispondi solo al messaggio inviato esplicitamente
+Rispondi nella chat ospite dopo consenso
+Le chiavi API restano nel nucleo; diritti e consensi degli utenti sono verificati separatamente.
+Ricerca e feed
+Applicazioni
+Ambiente
+Servizi
+Diagnostica
+Database
+Requisiti principali
+Funzioni aggiuntive
+Raccomandazioni
+Dati e archiviazione
+Contenuti e presentazione
+Accesso e ambiente
+Integrazioni
+Query dei contenuti
+Le applicazioni locali di terze parti richiedono un adattatore CMS verificato.
+Rilevata, adattatore non collegato
+Indirizzo copiato
+Indirizzo selezionato. Copiarlo manualmente.
+Impostazioni generali del sito
+Corrispondenza
+Tutte le parole
+Qualsiasi parola
+Frase esatta
+Pertinenza
+Argomenti fissati (un ID per riga)
+Ordine dei sottoforum
+Ordine dei sottoforum (un ID per riga)
+Aggiungi un forum alla pagina
+Modalità di installazione
+Sito normale
+Sito dimostrativo
+File JSON dimostrativo separato
+Per il sito dimostrativo scegliere demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
+Modalità journal SQLite
+Ottimizzazione database
+Feed
+Generali
+Funzione
+
+Blocchi di pagina
+Blocchi e widget
+Widget
+Posizionamenti
+Per pagina
+Impostazioni generali dei widget integrati. Le impostazioni individuali appartengono al posizionamento o alla struttura.
+Selezione universale
+Ambito delle fonti
+Tutti i posizionamenti accessibili
+Posizionamenti selezionati
+Fonti dei contenuti
+In modalità selezionata scegliere i posizionamenti. Una selezione vuota non include tutto il sito.
+Contenuto da mostrare
+Contenuti e risposte
+Contenuti con immagini
+Ultimo aggiornamento
+Contenuto del testo
+Elenco
+Anteprime testuali
+Immagini
+Schede combinate
+Risposta

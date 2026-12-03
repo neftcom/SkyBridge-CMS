@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the actual guest migration, identity relations and snapshot scrub."""
+"""Exercise the consolidated guest schema, identity relations and snapshot scrub."""
 import sqlite3
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -7,7 +7,6 @@ db=sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys=ON")
 db.executescript("CREATE TABLE core_accounts(id INTEGER PRIMARY KEY); CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY); INSERT INTO core_accounts VALUES(1),(2); INSERT INTO core_page_blocks VALUES(1),(2);")
 db.executescript((root/"modules/ai-chat/schema.sql").read_text())
-db.executescript((root/"modules/ai-chat/migrations/000002.sql").read_text())
 n=0
 def check(ok):
     global n

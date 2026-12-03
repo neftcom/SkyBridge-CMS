@@ -260,3 +260,5 @@ Download change set
 Template dictionary row
 Edit the saved draft bundle. AI receives only the selected row. Save updates the language drafts together, not the live template.
 Save and check a consistent dictionary bundle first.
+Wrap lines
+More actions

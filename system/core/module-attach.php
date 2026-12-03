@@ -44,16 +44,27 @@ function cms_module_zip_unpack(string $path,array $files,string $dir): void {
     } finally {$zip->close();}
 }
 function cms_module_zip_check_schema(PDO $db,array $review,string $stage): void {
-    $m=json_decode(file_get_contents($stage.'/module.json'),true,32,JSON_THROW_ON_ERROR);
+    $rawManifest=json_decode(file_get_contents($stage.'/module.json'),true,32,JSON_THROW_ON_ERROR);
+    $m=cms_module_manifest_validate($rawManifest,$review['id']);
     $installed=cms_module_installed($db,$m['id']);
     // Released databases use the maintenance updater for a schema transition.
     if ($installed&&(int)$installed['version']!==$m['schema_version']) throw new DomainException(cms_t('module_zip_maintenance'));
     if ($m['storage']!=='sql') return;
     $receipts=cms_query($db,'SELECT version,sha256 FROM core_module_migrations WHERE module_id=?',[$m['id']])->fetchAll(PDO::FETCH_KEY_PAIR);
-    for ($v=1;$v<=$m['schema_version'];++$v) {
-        $raw=file_get_contents($stage.($v===1?'/schema.sql':sprintf('/migrations/%06d.sql',$v)));
-        if (!is_string($raw)||!cms_module_migration_plan($raw,cms_module_prefix($m['id']),$v>1)||
-            ($installed&&!hash_equals($receipts[$v]??'',hash('sha256',$raw)))) throw new DomainException(cms_t('module_zip_storage'));
+    $base=cms_module_schema_base($m);
+    $raw=file_get_contents($stage.'/schema.sql');
+    if (!is_string($raw)||!cms_module_ddl($raw,cms_module_prefix($m['id']))) throw new DomainException(cms_t('module_zip_storage'));
+    $hash=hash('sha256',$raw);
+    if ($installed&&!hash_equals($receipts[$base]??'',$hash)) throw new DomainException(cms_t('module_zip_storage'));
+    if ($m['schema_version']>$base) {
+        $current=file_get_contents($stage.'/schema-current.sql');
+        if (!is_string($current)||!cms_module_ddl($current,cms_module_prefix($m['id']))) throw new DomainException(cms_t('module_zip_storage'));
+        foreach($m['schema_steps'] as $v=>$digest)
+            if ($installed&&!hash_equals($receipts[$v]??'',$digest)) throw new DomainException(cms_t('module_zip_storage'));
+        // A code-only ZIP must preserve the already reviewed current DDL.
+        if ($installed&&(!is_file(cms_package_directory($m['id']).'/schema-current.sql')||
+            !hash_equals(hash_file('sha256',cms_package_directory($m['id']).'/schema-current.sql'),hash('sha256',$current))))
+            throw new DomainException(cms_t('module_zip_storage'));
     }
 }
 function cms_module_zip_cleanup(string $dir): void {

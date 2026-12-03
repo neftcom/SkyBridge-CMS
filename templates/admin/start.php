@@ -24,10 +24,10 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <?php
 if ($status==='admin') {
     echo $ADMIN_HEAD_HTML;
-    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script>';
+    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script><script type="module" src="/templates/admin/assets/disclosures.js?v=1"></script><script type="module" src="/templates/admin/assets/copy-address.js?v=1"></script>';
 }
 ?>
-<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261201-11">
+<link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261203-editor2">
 </head><body class="sps-panel" id="body" data-upload-enabled="<?=($status==='admin' && cms_file_upload_enabled_for_request())?'1':'0'?>">
 <?php
 if ($status!=='admin') {
@@ -52,7 +52,7 @@ require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<a class="panel-identity" href="index.php"><img src="/templates/base-minimal/components/icons/site.svg" alt="" width="30" height="30"><span><?=cms_h(sps_panel_site_name())?><small>SkyBridge CMS</small></span></a>
+<div class="panel-identity"><img src="/templates/base-minimal/components/icons/site.svg" alt="" width="30" height="30"><div class="panel-identity-text"><a class="panel-identity-name" href="index.php"><?=cms_h(sps_panel_site_name())?></a><small>SkyBridge CMS <?=cms_h(VERSION)?> · <?=cms_h(trim((string)file_get_contents(DR.'/system/build-id.txt')))?></small></div></div>
 <div class="panel-actions"><a class="panel-site-link" aria-label="<?=cms_h(cms_t('site_link'))?>" href="/" target="_blank" rel="noopener"><?=cms_admin_icon('external')?><span><?=cms_h(cms_t('site_link'))?></span></a><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>

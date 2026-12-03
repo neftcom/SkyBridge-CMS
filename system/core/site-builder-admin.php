@@ -17,7 +17,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     $tabs=$model['presets'];
     foreach($model['rows'] as $r) if ($r['token']!=='')
         $tabs[$r['preset']]??=cms_t('ctype_'.$r['preset'])==='ctype_'.$r['preset']?$r['preset']:cms_t('ctype_'.$r['preset']);
-    $tabs=['@blocks'=>cms_t('j0393'),'@functions'=>cms_t('structure_functions')]+$tabs;
+    $tabs=$requested==='@blocks'?['@blocks'=>cms_t('admin_page_blocks')]:['@functions'=>cms_t('structure_functions')]+$tabs;
     if (!is_string($tab)||!isset($tabs[$tab])) $tab=isset($tabs['forum'])?'forum':array_key_first($tabs);
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@functions') {
@@ -89,8 +89,12 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             $editor['theme_links'][$file]=cms_theme_editor_url($root,$file,$context);
         }
         if ($tab==='forum') {
-            $groups=cms_forum_groups($db,$selected['block_id'],cms_content_locale(),false);
-            $editor['subforums']=cms_structure_forum_tree($groups,$selected['set_key']);
+            $editor['forum_blocks']=cms_structure_forum_blocks($db,$selected['id']);
+            $editor['subforums']=[];
+            foreach($editor['forum_blocks'] as $forum) {
+                $tree=cms_structure_forum_tree(cms_forum_groups($db,$forum['id'],cms_content_locale(),false),$forum['set']);
+                foreach($tree as $key=>$node) $editor['subforums'][$key]=$node+['block_id'=>$forum['id'],'root'=>$key===$forum['set']];
+            }
         }
     }
     return compact('tabs','tab','rows','draft','selected','editor');
@@ -114,9 +118,13 @@ function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,
     $modes??=$section['module_output']??cms_section_output_modes($db,$section['id']);
     $providers=cms_structure_provider_choices($modes,$policy??cms_function_policy($db),$catalog);
     $blocks=[];
-    if ($providers) foreach(cms_query($db,'SELECT id,module_id,config_json FROM core_page_blocks WHERE page_uid=? ORDER BY position,id',[$section['id']]) as $b) {
-        if (!isset($providers[$b['module_id']])) continue;
+    foreach(cms_query($db,'SELECT id,module_id,config_json FROM core_page_blocks WHERE page_uid=? ORDER BY position,id',[$section['id']]) as $b) {
         $config=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if ($b['module_id']==='@content'&&($config['view']??null)==='forum'&&(int)$b['id']!==(int)($section['block_id']??0)) {
+            $blocks[(int)$b['id']]=['owner'=>'@content','label'=>($config['title']??cms_t('forum')).' · #'.$b['id']];
+            continue;
+        }
+        if (!isset($providers[$b['module_id']])) continue;
         $title=$config['title']??'';
         $blocks[(int)$b['id']]=['owner'=>$b['module_id'],'label'=>$providers[$b['module_id']].' · '.($title!==''?$title.' · ':'').'#'.$b['id']];
     }
@@ -148,6 +156,26 @@ function cms_structure_row(PDO $db,$uid,$token): array {
     if (!$row||!hash_equals(cms_site_builder_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
+function cms_structure_forum_blocks(PDO $db,string $page): array {
+    $rows=[];
+    foreach(cms_query($db,"SELECT id,config_json FROM core_page_blocks WHERE page_uid=? AND module_id='@content' AND json_extract(config_json,'$.view')='forum' ORDER BY position,id",[$page]) as $r) {
+        $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_string($c['set']??null)||$c['set']===''||!is_string($c['type']??null)||$c['type']==='') continue;
+        $rows[]=['id'=>(int)$r['id'],'set'=>$c['set'],'type'=>$c['type'],'title'=>($c['title']??'')?:cms_t('forum')];
+    }
+    return $rows;
+}
+// A new block has its own independent type and catalog. It inherits the
+// page boundary but not the first forum's data or per-type permissions.
+function cms_structure_add_forum_block(PDO $db,array $post): void {
+    cms_transaction($db,static function(PDO $db) use($post) {
+        $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
+        if ($row['preset']!=='forum') throw new DomainException(cms_t('request_rejected'));
+        $title=cms_plain_text($post['forum_title']??null,4096);
+        cms_content_preset_create($db,$row['page_uid'],['complete'=>'1','preset'=>'forum','view'=>'forum','title'=>$title,
+            'independent_type'=>1,'independent_catalog'=>1,'enabled'=>1]);
+    });
+}
 function cms_structure_create_subforum(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use($post) {
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
@@ -155,7 +183,13 @@ function cms_structure_create_subforum(PDO $db,array $post): void {
         $title=cms_plain_text($post['title']??null,4096);
         $key=cms_content_key($post['draft_key']??null);
         $kind=$post['node_kind']??'catalog';
-        $groups=cms_forum_groups($db,(int)$row['block_id'],cms_content_locale(),false);
+        // Resolve the submitted parent within this page's forum blocks.
+        // Never allow a parent catalog from another page.
+        $groups=[];
+        foreach(cms_structure_forum_blocks($db,$row['page_uid']) as $forum) {
+            $candidate=cms_forum_groups($db,$forum['id'],cms_content_locale(),false);
+            if (isset($candidate[$parent])) {$groups=$candidate;break;}
+        }
         if (!in_array($kind,['catalog','category'],true)||($groups[$parent]['kind']??null)!=='catalog'||$title===''
             ||!preg_match('/^sf_[a-f0-9]{32}$/D',$key)||$row['preset']!=='forum')
             throw new DomainException(cms_t('mt_stale'));

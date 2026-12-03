@@ -8,7 +8,7 @@ function cms_db_update_plan(PDO $db): array {
     $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
     cms_core_verify_schema($db,$from);
     cms_db_integrity($db,true);
-    $core=array_map(static fn($s)=>$s['sha256'],cms_core_migration_steps($from));
+    $core=cms_core_migration_hashes($from);
     $installed=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
     $ordered=[];
     foreach($installed as $id=>$row)
@@ -111,7 +111,9 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         $checkpoint=cms_db_checkpoint_create($db,$plan);
         // VACUUM INTO cannot run inside a write transaction. Refuse an
         // intervening commit; reserve the SQLite writer before rechecking.
-        $rebuild=isset($plan['modules']['ai-chat']['steps'][3]);
+        $rebuild=false;
+        foreach($plan['modules'] as $id=>$step) foreach(cms_module_pending_steps(cms_module_package($id),$step['from']) as $migration)
+            if (in_array('expand-locale',array_column($migration['operations'],'op'),true)) $rebuild=true;
         $transaction=$rebuild?'cms_schema_rebuild_transaction':'cms_transaction';
         $transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
             $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');

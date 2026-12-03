@@ -19,7 +19,7 @@ else:
     raise AssertionError("Retired shared catalog layout accepted")
 assert package.install_records({"system/core/diagnostics/locales/ru.txt": (1, fake)}) == {"system/core/diagnostics/locales/ru.txt": (1, fake)}
 assert package.install_records({"index.php": (3*1024**2, fake), "tests/test.php": (99, fake), "docs/readme.md": (1, fake), "downloads/release.zip": (3*1024**2, fake)}) == {"index.php": (3*1024**2, fake)}
-assert set(package.install_records({"index.php": (3*1024**2, fake), "modules/example/module.json": (1, fake)})) == {"index.php", "modules/example/module.json"}
+assert set(package.install_records({"index.php": (3*1024**2, fake), "modules/example/module.json": (1, fake), "package.json": (99, fake)})) == {"index.php", "modules/example/module.json"}
 for path in ("modules/example/icon.PNG", "templates/default.jpg", "templates/favicon.ico",
              "templates/example.webp", "data/media/sample.gif"):
     try:

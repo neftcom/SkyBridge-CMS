@@ -64,7 +64,7 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {
 }
 $advanced=($_GET['advanced']??'')==='1'||defined('SPS_SETUP_ADVANCED');
 $vm=['ready'=>$ready,'notice'=>'','origin'=>$origin,'advanced'=>$advanced,'title'=>'SkyBridge CMS','email'=>'',
-    'language'=>cms_ui_locale(),'profiles'=>[]];
+    'language'=>cms_ui_locale(),'profiles'=>[],'setup_mode'=>'clean'];
 if (!$ready) {
     $vm['new_key']=bin2hex(random_bytes(24));
     $vm['proof']=json_encode(['origin'=>cms_current_origin(),'token_sha256'=>hash('sha256',$vm['new_key'])],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
@@ -93,7 +93,14 @@ if ($method==='POST') {
             sps_login_window($rateDirectory,IP,time(),true);
             foreach (['title','email'] as $name) $vm[$name]=is_string($_POST[$name]??null)?$_POST[$name]:'';
             $vm['language']=cms_ui_language($_POST['site_language']??$vm['language']);
-            if ($advanced) {
+            $mode=$_POST['setup_mode']??'clean';
+            if (!in_array($mode,['clean','demo'],true)) throw new InvalidArgumentException('Unknown setup mode.');
+            $vm['setup_mode']=$mode;$demo=null;
+            if ($mode==='demo') {
+                require_once DR.'/system/install-demo.php';
+                $demo=sps_install_demo_upload($_FILES['demo_package']??[]);
+                $plan=sps_install_demo_plan($vm['builder'],$demo,$vm['language']);
+            } elseif ($advanced) {
                 if (!is_array($_POST['sections']??null)||array_diff_key($_POST['sections'],$vm['builder']['rows']))
                     throw new InvalidArgumentException('Unknown installation section.');
                 // Only editable scalar values are redisplayed. Model identity, choices and tokens stay server-owned.
@@ -116,13 +123,14 @@ if ($method==='POST') {
                 http_response_code(422);$vm['notice']=cms_t('setup_password_match');
             } else {
                 $plan['site_language']=$vm['language'];
-                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan);
+                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan,$demo);
                 if (defined('SPS_FOLDER_PACKAGE')) {
                     $dir=folder_dir(DR,true);
                     $control=folder_lock($dir,'control');
                     try {
                         folder_open_site($dir,['kind'=>'install','package'=>SPS_FOLDER_PACKAGE],true,folder_files());
                     } finally {fclose($control);}
+                    if (folder_auto_cleanup(DR)) {header('Location: /',true,303);exit;}
                     folder_page('installed');exit;
                 }
                 header('Location: /vid/',true,303);exit;

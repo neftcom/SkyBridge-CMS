@@ -3,6 +3,7 @@
 from pathlib import Path
 import shutil
 import subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ html = {
 }
 count=0
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('chromium-browser'),args=['--no-sandbox'])
+    browser=launch_chromium(p)
     for kind in styles:
         for width,height in [(800,480),(1024,600),(1280,800),(360,640)]:
             page=browser.new_page(viewport={'width':width,'height':height})

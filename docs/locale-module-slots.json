@@ -1061,7 +1061,9 @@
       "theme_review_download",
       "theme_locale_row",
       "theme_locale_row_help",
-      "theme_locale_row_unavailable"
+      "theme_locale_row_unavailable",
+      "theme_wrap",
+      "theme_tools"
     ],
     "shared": {
       "technical.ai": -417,
@@ -1072,7 +1074,8 @@
       "heading": -118,
       "file": -205,
       "list": -412,
-      "navigation": -406
+      "navigation": -406,
+      "technical.permissions": -1050
     }
   }
 }

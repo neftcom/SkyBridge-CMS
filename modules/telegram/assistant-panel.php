@@ -14,7 +14,7 @@ function sps_assistant_panel(string $csrf,?array $result=null): void {
         '<label>'.$h(cms_mt('telegram','daily_all')).'<input type="number" min="1" max="10000" name="assistant_daily" value="'.$h($cfg['daily']).'" required></label>'.
         '<label>'.$h(cms_mt('telegram','daily_per_chat')).'<input type="number" min="1" max="10000" name="assistant_per_chat" value="'.$h($cfg['per_chat']).'" required></label>'.
         '<label class="settings-checkbox"><span><input type="checkbox" name="assistant_ai" value="1"'.($cfg['ai']?' checked':'').'> '.$h(cms_mt('telegram','allow_ai')).'</span></label></div>'.
-        '<p>'.$h(cms_mt('telegram','assistant_permissions')).' <a href="core.php?view=ai_connections#ai-permissions">'.$h(cms_t('ai_connections')).'</a></p>'.
+        '<p>'.$h(cms_mt('telegram','assistant_permissions')).' <a href="core.php?view=ai_permissions">'.$h(cms_t('ai_permissions')).'</a></p>'.
         '<div class="page-editor-toolbar"><button name="assistant_action" value="connect">'.$h(cms_mt('telegram','assistant_connect')).'</button> '.
         '<button name="assistant_action" value="status" formnovalidate>'.$h(cms_t('settings_check_needed')).'</button> '.
         '<button name="assistant_action" value="disconnect" formnovalidate>'.$h(cms_t('structure_disable')).'</button> '.

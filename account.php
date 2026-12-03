@@ -12,6 +12,12 @@ require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 if ($status==='admin'&&in_array($method,['GET','HEAD'],true)) {header('Location: /vid/index.php',true,303);exit;}
+// The unqualified account address is the public login form; old links to
+// private management views are not login entrypoints. Downloads keep 404.
+if (!$User->authorized&&$status!=='admin'&&!array_key_exists('download',$_GET)&&
+    (array_key_exists('manage_type',$_GET)||array_key_exists('p',$_GET))&&
+    cms_request_redirect_home('/account.php',$_SERVER)) exit;
+
 $notice='';$error=false;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 try {

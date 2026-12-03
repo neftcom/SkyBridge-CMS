@@ -6,15 +6,20 @@ require_once __DIR__.'/locale.php';
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
 const CMS_NAVIGATION_PLACEMENTS=['@navigation'=>'navigation','@breadcrumbs'=>'nav_trail'];
-function cms_block_available(string $id): bool {return $id==='@content'||isset(CMS_NAVIGATION_PLACEMENTS[$id])||Module::enabled($id);}
+function cms_block_available(string $id): bool {return in_array($id,['@content','@selection'],true)||isset(CMS_NAVIGATION_PLACEMENTS[$id])||Module::enabled($id);}
 function cms_block_permission(string $id): string {
     if ($id==='@content') throw new LogicException('Content permissions require a structure.');
+    if ($id==='@selection') throw new LogicException('Read-only selection has no interaction permission.');
     return 'module.'.$id.'.interact';
 }
 function cms_block_contract(string $module): array {
     if ($module==='@content') {
         require_once __DIR__.'/content-block.php';
         return cms_content_block_contract();
+    }
+    if ($module==='@selection') {
+        require_once __DIR__.'/selection-block.php';
+        return cms_selection_block_contract();
     }
     if (isset(CMS_NAVIGATION_PLACEMENTS[$module])) {
         require_once __DIR__.'/navigation-view.php';
@@ -44,7 +49,9 @@ function cms_block_contract(string $module): array {
 }
 function cms_block_types(array $modes=[],?array $policy=null): array {
     $core=cms_block_contract('@content');
-    $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())]];
+    $selection=cms_block_contract('@selection');
+    $out=['@content'=>['label'=>cms_t('j0215'),'fields'=>($core['fields'])(($core['options'])())],
+        '@selection'=>['label'=>cms_t('selection_block'),'fields'=>($selection['fields'])(($selection['options'])())]];
     foreach (CMS_NAVIGATION_PLACEMENTS as $id=>$label) {
         $p=cms_block_contract($id);
         $out[$id]=['label'=>cms_t($label),'fields'=>($p['fields'])(($p['options'])())];

@@ -4,21 +4,19 @@ from pathlib import Path
 import json
 import shutil
 import subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 command = [shutil.which('php') or 'php', str(root/'tests/typical-settings.php')]
 fixture = subprocess.check_output(command+['--fixture'], text=True)
 profiles = json.loads(subprocess.check_output(command+['--profiles'], text=True))
-chrome = shutil.which('chromium') or shutil.which('chromium-browser')
-if not chrome:
-    raise SystemExit('Chromium unavailable')
 n=0
 def ck(ok,label):
     global n
     assert ok,label
     n+=1
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=chrome,headless=True,args=['--no-sandbox'])
+    browser=launch_chromium(p)
     page=browser.new_page()
     page.route('**/*',lambda route:route.abort())
     page.set_content('<!doctype html><meta charset="UTF-8">'+fixture)

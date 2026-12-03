@@ -1,10 +1,6 @@
 <?php
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $accessView=$act==='access';
-if (!$accessView) {
-    require_once DR.'/system/runtime-check.php';
-    $runtime=sps_runtime_report();
-}
 $h='cms_h';
 $decode=static fn($value)=>html_entity_decode((string)$value,ENT_QUOTES|ENT_HTML5,'UTF-8');
 require_once DR.'/templates/base-minimal/components/field-control.php';
@@ -15,7 +11,7 @@ $zones=['default'=>cms_t('settings_server')];
 foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 ?>
 <section class="content" aria-labelledby="settings-main-heading">
-<h2 id="settings-main-heading"><?=cms_h(cms_t($accessView?'admin_login_settings':'settings'))?></h2>
+<h2 id="settings-main-heading" class="panel-sr-only"><?=cms_h(cms_t($accessView?'admin_login_settings':'settings'))?></h2>
 <form method="post" action="setting.php" class="settings-fields">
 <?=sps_admin_csrf_input()?>
 <input type="hidden" name="act" value="<?=$accessView?'addaccess':'addsetting'?>"><input type="hidden" name="settings_revision" value="<?=$h($revision)?>">
@@ -56,20 +52,3 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <div class="page-editor-toolbar"><button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button></div>
 </form></section>
 
-<?php if(!$accessView): ?>
-<section class="content" aria-labelledby="runtime-heading">
-<h2 id="runtime-heading"><?=cms_h(cms_t('settings_runtime'))?></h2>
-<p><strong>PHP <?=$h($runtime['version'])?></strong> · <?=$h($runtime['sapi'])?>.
-<?=cms_h($runtime['core_ready']?cms_t('settings_runtime_ready'):cms_t('settings_runtime_setup'))?></p>
-<p>PHP / CMS · <?=cms_h('Core')?>: <?=cms_h($runtime['core_ready']?cms_t('schema_ready'):cms_t('settings_setup_needed'))?> · <?=cms_h('Full')?>: <?=cms_h($runtime['full_ready']?cms_t('schema_ready'):cms_t('settings_check_needed'))?></p>
-<details class="settings-advanced"><summary><?=cms_h(cms_t('settings_runtime_check'))?></summary>
-<p class="comment"><?=cms_h(cms_t('settings_runtime_help'))?></p>
-<table><thead><tr><th><?=cms_h(cms_t('settings_check'))?></th><th><?=cms_h(cms_t('status'))?></th><th><?=cms_h(cms_t('settings_explanation'))?></th></tr></thead><tbody>
-<?php foreach ($runtime['checks'] as $check): ?>
-<tr><td><?=$h($check['label'])?> <small><?=$h($check['scope'])?></small></td><td><?=$h(['ok'=>cms_t('schema_ready'),'warn'=>cms_t('settings_check_needed'),'error'=>cms_t('settings_setup_needed')][$check['status']])?></td><td><?=$h($check['detail'])?></td></tr>
-<?php endforeach; ?>
-</tbody></table>
-<p class="comment"><?=cms_h(cms_t('settings_cli_help'))?> <code>php system/cli/runtime-check.php --release</code>. <?=cms_h(cms_t('settings_separate_checks'))?></p>
-</details>
-</section>
-<?php endif; ?>

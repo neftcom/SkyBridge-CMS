@@ -9,7 +9,7 @@ $canRead=$secure&&$search!==null&&$fetch!==null&&($state['access']??null)===$sea
 <h2><?=$t('ai_research')?></h2>
 <p><?=$t('research_notice')?></p>
 <?php if($message!==''): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
-<?php if($search===null||$fetch===null): ?><p><?=$t('research_unavailable')?> <a href="core.php?view=ai_connections#ai-permissions"><?=$t('ai_connections')?></a></p><?php endif; ?>
+<?php if($search===null||$fetch===null): ?><p><?=$t('research_unavailable')?> <a href="core.php?view=ai_permissions"><?=$t('ai_permissions')?></a></p><?php endif; ?>
 <form method="post" action="core.php?view=ai_research" class="settings-fields">
 <?=sps_admin_csrf_input()?><input type="hidden" name="stamp" value="<?=$h($search['stamp']??'')?>">
 <label><?=$t('research_query')?> <input name="query" value="<?=$h($state['query']??'')?>" required></label>

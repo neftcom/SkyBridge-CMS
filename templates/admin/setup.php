@@ -11,7 +11,7 @@
 <?php else: ?>
 <?php if(!empty($vm['runtime_features'])): ?><details><summary><?=cms_h(cms_t('settings_runtime_check'))?></summary><ul><?php foreach($vm['runtime_features'] as $check): ?><li><?=cms_h($check['label'])?> · <?=cms_h($check['detail'])?></li><?php endforeach; ?></ul></details><?php endif; ?>
 <nav class="panel-tabs" aria-label="<?=cms_h(cms_t('j0534'))?>"><?php foreach([0=>'setup_quick',1=>'setup_advanced'] as $mode=>$label): ?><a href="/install/<?=$mode?'?advanced=1':''?>" <?=$mode===(int)$vm['advanced']?'aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?></nav>
-<form method="post" action="/install/<?=$vm['advanced']?'?advanced=1':''?>">
+<form method="post" enctype="multipart/form-data" action="/install/<?=$vm['advanced']?'?advanced=1':''?>">
 <label><?=cms_h(cms_t('primary_origin'))?><input type="url" name="primary_origin" value="<?=cms_h($vm['origin'])?>" readonly></label>
 <label><?=cms_h(cms_t('j0454'))?><input name="title" value="<?=cms_h($vm['title'])?>" required></label>
 <label><?=cms_h(cms_t('setup_language'))?><select name="site_language"><?php foreach(cms_ui_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>" <?=$code===$vm['language']?'selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>
@@ -19,6 +19,11 @@
 <label><?=cms_h(cms_t('j0535'))?><input type="password" name="setup_token" autocomplete="off" required></label>
 <label><?=cms_h(cms_t('j0386'))?><input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
 <label><?=cms_h(cms_t('j0537'))?><input type="password" name="confirm" autocomplete="new-password" minlength="12" required></label>
+<fieldset class="setup-profiles"><legend><?=cms_h(cms_t('setup_mode'))?></legend>
+<label><input type="radio" name="setup_mode" value="clean" <?=($vm['setup_mode']??'clean')==='clean'?'checked':''?>> <?=cms_h(cms_t('setup_clean'))?></label>
+<label><input type="radio" name="setup_mode" value="demo" <?=($vm['setup_mode']??'clean')==='demo'?'checked':''?>> <?=cms_h(cms_t('setup_demo'))?></label>
+<label><?=cms_h(cms_t('setup_demo_file'))?><input type="file" name="demo_package" accept=".json,application/json"><small><?=cms_h(cms_t('setup_demo_help'))?></small></label>
+</fieldset>
 <?php if($vm['advanced']): require __DIR__.'/components/site-builder.php'; else: ?>
 <fieldset class="setup-profiles"><legend><?=cms_h(cms_t('site_builder_sections'))?></legend>
 <?php foreach($vm['builder']['presets'] as $code=>$name): ?><label><input type="checkbox" name="profiles[]" value="<?=cms_h($code)?>" <?=in_array($code,$vm['profiles'],true)?'checked':''?>> <?=cms_h($name)?></label><?php endforeach; ?>

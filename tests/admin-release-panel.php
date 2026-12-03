@@ -12,7 +12,9 @@ function release_panel(bool $hasInstall,bool $writable,bool $completed,bool $sho
     $offer=['version'=>'test','build'=>$offeredBuild,'changes'=>'Changes','bytes'=>16384,'sha256'=>str_repeat('f',64),'file'=>'SkyBridge-CMS-test-folder.zip'];
     ob_start();
     require dirname(__DIR__).'/templates/admin/update.php';
-    return ob_get_clean();
+    $html=ob_get_clean();
+    if (str_contains($html,'class="menu_page"')||str_contains($html,'href="/vid/"')||str_contains($html,'href="/"')) throw new RuntimeException('Duplicate overview/site navigation');
+    return $html;
 }
 function expect_panel(string $html,array $shown,array $absent): void {
     foreach ($shown as $text) if (!str_contains($html,$text)) throw new RuntimeException('Missing '.$text);

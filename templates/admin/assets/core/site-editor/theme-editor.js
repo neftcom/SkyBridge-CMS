@@ -13,6 +13,35 @@
   // Syntax decoration is deliberately lexical, never an evaluator. The textarea
   // is the only editable/submitted source; all highlighted tokens are text nodes.
   const code=form.querySelector('[data-theme-code]'), colors=form.querySelector('[data-theme-colors]'), highlight=form.querySelector('[data-theme-highlight]');
+  // Store display preferences only, for the current browser tab. Never store
+  // source text, selection, draft identity, credentials or snippet content.
+  const preference=(key,value)=>{
+    try{
+      const name='sps.theme.editor.'+key;
+      if(value===undefined)return sessionStorage.getItem(name);
+      sessionStorage.setItem(name,value);
+    }catch{}
+    return null;
+  };
+  document.querySelectorAll('[data-theme-panel]').forEach(panel=>{
+    const key='panel.'+panel.dataset.themePanel;
+    const saved=preference(key);
+    if(saved==='0'||saved==='1')panel.open=saved==='1';
+    panel.addEventListener('toggle',()=>preference(key,panel.open?'1':'0'));
+  });
+  const wrap=form.querySelector('[data-theme-wrap]');
+  if(code&&wrap){
+    const applyWrap=()=>{
+      source.wrap=wrap.checked?'soft':'off';
+      code.classList.toggle('cms-theme-nowrap',!wrap.checked);
+      if(wrap.checked)source.scrollLeft=0;
+      source.dispatchEvent(new Event('scroll'));
+    };
+    const saved=preference('wrap');
+    if(saved==='0'||saved==='1')wrap.checked=saved==='1';
+    wrap.addEventListener('change',()=>{applyWrap();preference('wrap',wrap.checked?'1':'0');});
+    applyWrap();
+  }
   if(code&&colors&&highlight) {
     const rules={
       php:/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|<\?(?:php|=)?|\?>|<\/?[A-Za-z][A-Za-z0-9:-]*|\$[A-Za-z_][A-Za-z0-9_]*|\b(?:if|else|elseif|endif|foreach|endforeach|function|return|require_once|require|include|echo|match|true|false|null|throw|try|catch|finally|static|new|class|as|isset|empty)\b|\b\d+(?:\.\d+)?\b/g,
@@ -37,7 +66,7 @@
       fragment.append(document.createTextNode(value.slice(at)+'\n'));colors.append(fragment);resize();
     };
     const refresh=()=>{if(!frame)frame=requestAnimationFrame(paint);};
-    source.addEventListener('input',refresh);source.addEventListener('scroll',sync);highlight.addEventListener('change',refresh);
+    source.addEventListener('input',refresh);source.addEventListener('scroll',sync);highlight.addEventListener('change',refresh);wrap?.addEventListener('change',resize);
     if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(source);
     if(!rules[code.dataset.language]){highlight.checked=false;highlight.disabled=true;}paint();
   }

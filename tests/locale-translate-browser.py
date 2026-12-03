@@ -1,5 +1,6 @@
 from pathlib import Path
 import json,shutil,subprocess
+from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 fixture=subprocess.check_output(['php',str(root/'tests/theme-localization.php'),'--fixture'],text=True)
@@ -10,7 +11,7 @@ def ck(ok,label):
     assert ok,label
     n+=1
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=shutil.which('chromium'),headless=True,args=['--no-sandbox'])
+    b=launch_chromium(p)
     page=b.new_page();page.set_content(fixture)
     page.evaluate('''() => {window.requests=[];window.mode='good';window.fetch=async (url,options)=>{
         const body=Object.fromEntries(options.body);requests.push({url,body});

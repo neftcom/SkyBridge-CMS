@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Exercise the code-only worker's package boundary and accepted cleanup without PHP or a live site."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+worker = load("worker", root / "system/cli/site-maintenance.py")
+worker.packaging = load("packaging_cms", root / "system/cli/package-site.py")
+checks = 0
+
+with tempfile.TemporaryDirectory() as work:
+    package = Path(work) / "fixture.zip"
+    for version, extra, allowed in (
+        (40, None, True), (39, None, False), (38, None, False),
+        (40, "update/manifest.json", False),
+        (40, "system/core/migrations/000040.sql", False),
+        (40, "modules/ai-chat/migrations/000003.sql", False),
+    ):
+        entries = {name: b"fixture" for name in worker.packaging.REQUIRED}
+        entries["VERSION"] = b"0.1b.17-dev"
+        entries["system/core/db.php"] = f"<?php const CMS_DB_SCHEMA={version};".encode()
+        if extra:
+            entries[extra] = b"temporary"
+        with zipfile.ZipFile(package, "w") as archive:
+            for name, value in entries.items():
+                archive.writestr(name, value)
+        try:
+            worker.inventory(package)
+            accepted = True
+        except ValueError:
+            accepted = False
+        assert accepted == allowed, (version, extra)
+        checks += 1
+
+for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
+    with tempfile.TemporaryDirectory() as work:
+        base = Path(work)
+        site, state = base / "site", base / "private"
+        site.mkdir()
+        state.mkdir()
+        install = site / "install"
+        install.mkdir()
+        (install / "index.php").write_bytes(b"fixture")
+        (site / "VERSION").write_text("0.1b.17-dev")
+        sha = "a" * 64
+        detached = state / ("accepted-install-" + sha)
+        worker.save(state, "candidate-inventory", {"sha": sha, "files": {
+            "install/index.php": worker.file_hash(install / "index.php"),
+            "VERSION": worker.file_hash(site / "VERSION"),
+        }})
+        if mode == "unknown":
+            (install / "custom.txt").write_text("preserve")
+        elif mode == "resume":
+            install.rename(detached)
+            (detached / "index.php").unlink()
+        elif mode == "symlink":
+            (install / "link").symlink_to(site / "VERSION")
+        elif mode == "foreign-update":
+            (site / "update").mkdir()
+            (site / "update/local").write_text("preserve")
+        worker.accept_flat_code(site, state, {"sha": sha, "phase": "accepting"})
+        accepted = worker.record(state, "update")
+        assert accepted["phase"] == "accepted"
+        if mode in ("normal", "resume"):
+            assert accepted["cleanup"] == "complete" and not install.exists() and not detached.exists()
+        else:
+            assert accepted["cleanup"] == "pending" and install.is_dir()
+            if mode == "unknown":
+                assert (install / "custom.txt").read_text() == "preserve"
+            elif mode == "symlink":
+                assert (install / "link").is_symlink()
+            else:
+                assert (site / "update/local").read_text() == "preserve"
+        assert "install/index.php" not in worker.record(state, "baseline")["files"]
+        assert (site / "VERSION").read_text() == "0.1b.17-dev"
+        checks += 1
+
+print(f"PASS: {checks} isolated flat-package schema/cleanup scenarios")

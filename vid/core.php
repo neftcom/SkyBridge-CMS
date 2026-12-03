@@ -78,14 +78,16 @@ $uid=$view==='blocks'&&$settingsScope!==null?$settingsScope['id']:($_GET['page_u
 $uid=is_string($uid)?$uid:'';
 $language=$_GET['language']??$_POST['language']??cms_locale();
 if(!is_string($language)||!isset(cms_languages()[$language]))$language=cms_locale();
-if (isset($_GET['download'])&&$view==='backups'&&($_SERVER['REQUEST_METHOD']??'')==='GET')cms_admin_snapshot_download($_GET['download']);
 try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         if ($view==='site_builder'&&array_key_exists('section_uid',$_GET)&&
-            (!in_array($act,['save_functions','save_structure','create_subforum','toggle_structure','delete_structure'],true)||
+            (!in_array($act,['save_functions','save_structure','create_subforum','create_forum_block','toggle_structure','delete_structure'],true)||
              !is_string($_GET['section_uid'])||$_GET['section_uid']!==($_POST['section_uid']??null))) throw new DomainException(cms_t('request_rejected'));
         switch($view.':'.$act) {
+            case 'site_builder:create_forum_block':
+                cms_structure_add_forum_block(cms_db(),$_POST);
+                $contentReturn=['structure'=>'forum','section_uid'=>$_POST['section_uid']];break;
             case 'site_builder:create_subforum':
                 if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
                 cms_structure_create_subforum(cms_db(),$_POST);
@@ -168,12 +170,19 @@ try {
             case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'widgets:save_widgets':
+                $changes=$_POST['policy']??null;$specs=cms_admin_widget_specs(cms_structure_function_catalog());
+                if (!is_array($changes)||!$changes||array_diff_key($changes,$specs)) throw new DomainException(cms_t('request_rejected'));
+                cms_structure_save_site_policy(cms_db(),$_POST);break;
             case 'search:save_search':
                 cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
             case 'sitemap:save_sitemap':
                 cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
-            case 'backups:snapshot': cms_db_snapshot();break;
+            case 'feed_catalog:save_discovery':case 'rss:save_discovery':case 'json_feed:save_discovery':
+                require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);break;
+            case 'search:save_discovery':case 'sitemap:save_discovery':
+                require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);break;
             default:
                 if (!cms_content_admin_view($view)) throw new InvalidArgumentException('Unknown action.');
                 $contentReturn=cms_content_admin_action(cms_db(),$view,$act,$_POST);
@@ -197,7 +206,7 @@ if(isset($_GET['saved'])&&$notice==='')$notice=cms_t('saved');
 $vm=['view'=>$view,'views'=>$views,'notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'ready'=>false,'languages'=>cms_languages()];
 try {
     $version=cms_sqlite_version();$vm['sqlite']=$version??'—';$vm['target']=CMS_SQLITE_TARGET;
-    if(!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
+    if($view!=='runtime'&&!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
     $vm['ready']=true;
     if(in_array($view,['blocks','hosts','translations'],true)) {
         $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];
@@ -232,18 +241,28 @@ try {
             // Type definitions and authoring share the content read model.
         case 'content_records':
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
+        case 'runtime':
+            require_once DR.'/system/runtime-check.php';$vm['runtime']=sps_runtime_report();break;
         case 'services':
             $vm['services']=cms_core_services();
             require_once DR.'/system/module-health.php';
             $report=sps_module_health_report();
             $vm['core_packages']=array_intersect_key($report['modules'],array_fill_keys(cms_core_packages(),true));
             $vm['core_health_labels']=sps_module_health_labels();
-            $vm['providers']=cms_tool_registry('search');break;
+            break;
+        case 'widgets':
+            $policy=cms_function_policy(cms_db(),true);$catalog=cms_structure_function_catalog();
+            $vm['widgets']=['specs'=>cms_admin_widget_specs($catalog),'policy'=>$policy,'token'=>cms_structure_catalog_token($catalog,$policy)];
+            break;
         case 'search':
-            $vm['search']=cms_search_policy_model();break;
-        case 'sitemap': $vm['sitemap']=cms_sitemap_model();break;
+            $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
+        case 'sitemap': $vm['sitemap']=cms_sitemap_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
+        case 'feed_catalog':case 'rss':case 'json_feed':
+            require_once DR.'/system/core/admin-discovery.php';
+            $vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
         case 'editors':
-            $vm['editors']=cms_wysiwyg_model();break;
+            require_once DR.'/system/core/vendor-apps.php';
+            $vm['editors']=cms_wysiwyg_model();$vm['vendors']=cms_vendor_apps($vm['editors']);break;
         case 'blocks':
             $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];
             $blockPolicy=cms_function_policy(cms_db());
@@ -286,8 +305,6 @@ try {
             $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
         case 'translations':
             $vm['language']=$language;$vm['translation']=$uid!==''?cms_translation($uid,$language):null;break;
-        case 'backups':
-            $vm['snapshots']=cms_admin_snapshots();break;
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
     $resolvedType=match($view){'content_types'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};
