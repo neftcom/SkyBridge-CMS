@@ -44,7 +44,7 @@ function cms_presentation_validate_profiles(array $data): void {
     if (array_diff(array_keys($data['order_modes']),['newest','oldest','activity','title','position','field_asc','field_desc'])||
         !isset($data['order_modes'][$defaults['order']])) throw new RuntimeException('Invalid ordering contract.');
     foreach($data['order_modes'] as $label) if (!is_string($label)) throw new RuntimeException('Invalid order label.');
-    $caps=['visual','thumbnail','fields','nested_groups','discussion_stats','discussion_count','event_date','local_detail','ordinal','table_columns'];
+    $caps=['visual','thumbnail','fields','nested_groups','discussion_stats','discussion_count','event_date','local_detail','ordinal','table_columns','section_instances'];
     foreach($data['collections'] as $spec) {
         if (!is_array($spec)||!array_is_list($spec)||count($spec)!==4||!is_string($spec[0])||!is_string($spec[1])||
             !is_array($spec[2])||!array_is_list($spec[2])||array_diff($spec[2],$caps)||count($spec[2])!==count(array_unique($spec[2]))||
@@ -75,6 +75,18 @@ function cms_presentation_validate_profiles(array $data): void {
 function cms_collection_defaults(): array {return cms_presentation_catalog()['collection_defaults'];}
 function cms_presentation_has(string $view,string $capability): bool {
     return in_array($capability,cms_presentation_catalog()['collections'][$view][2]??[],true);
+}
+// Deployment-owned identities only; never interpolate submitted SQL keys.
+function cms_presentation_capability_keys(string $capability,bool $profiles=false): array {
+    $catalog=cms_presentation_catalog();$keys=[];
+    foreach($profiles?$catalog['presets']:$catalog['collections'] as $key=>$spec)
+        if (cms_presentation_has($profiles?$spec['view']:$key,$capability)) $keys[]=$key;
+    return $keys;
+}
+function cms_presentation_sql_keys(array $keys): string {
+    foreach($keys as $key) if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$key))
+        throw new LogicException('Invalid catalog identity.');
+    return $keys?implode(',',array_map(static fn($key)=>"'".$key."'",$keys)):'NULL';
 }
 function cms_presentation_default(bool|array $auto,string $mode): bool {
     return is_bool($auto)?$auto:in_array($mode,$auto,true);

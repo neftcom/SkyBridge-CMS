@@ -311,5 +311,98 @@ for count in (1,20,100):
     ck(len(new)==1 and len(scalar)==count,'typed page query budget')
     print(f'SQL-OPT-05 {count} typed pages: {len(scalar)} -> {len(new)}.')
 out,queries=call('discussion',[ids[0],1,10,True]);ck(out=={'items':[],'total':0,'pages':1,'number':1} and len(queries)==1,'public discussion empty result and one query')
+# VM counts are sampled in steps of 100 on exactly the SQL emitted by PHP.
+# Native tests separately check counts and results on target PDO SQLite.
+def vm_budget(queries):
+    if native: return 'native (VM not measured)'
+    steps=0
+    def tick():
+        nonlocal steps
+        steps+=100
+        return 0
+    db.set_progress_handler(tick,100)
+    try:
+        for sql,args in queries: db.execute(sql,args).fetchall()
+    finally: db.set_progress_handler(None,0)
+    return steps
+
+# U2: stable managed placement identity; reuse of a data definition in an
+# ordinary view does not create an independent route or hide the definition.
+db = schema['fresh'](schema['target']); db.row_factory = sqlite3.Row
+for key in ('forum','root','secondary','ordinary','private','gallery'):
+    add_type(key)
+    db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))
+uid=page(1,'managed',1); gallery=page(2,'photos',2); ordinary=page(3,'ordinary-page',3)
+def place(uid,pos,kind,group,view='forum',enabled=1):
+    c={'type':kind,'set':group,'view':view,'title':kind}
+    return db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled) VALUES(?,'@content',?,?,?)",(uid,pos,json.dumps(c),enabled)).lastrowid
+primary=place(uid,0,'root','root');g=place(gallery,0,'gallery','gallery','gallery')
+db.execute("INSERT INTO core_site_sections VALUES(?,?, 'forum','root','root',NULL,'/managed')",(uid,primary))
+db.execute("INSERT INTO core_site_sections VALUES(?,?, 'gallery','gallery','gallery',NULL,'/photos')",(gallery,g))
+second=place(uid,1,'secondary','secondary')
+for i in range(2,101):
+    key=f'instance-{i}'
+    add_type(key);db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key));place(uid,i,key,key)
+# Independent instances are shown by the same classifier used by route ACL.
+rows,new=call('place-catalog',['forum']);old,scalar=call('place-catalog-reference',[])
+normalized=[{k:r[k] for k in ('id','available','public_route')} for r in rows]
+ck(normalized==old and len(rows)==100 and all(r['instance_block'] for r in rows),'canonical secondary instance list equals previous valid list')
+ck(len(new)==1 and len(scalar)==401,'100 secondary catalog rows read in one SQL')
+print(f'SQL-OPT-14 100 valid secondary instances: {len(scalar)} -> {len(new)} SELECT; VM {vm_budget(scalar)} -> {vm_budget(new)}.')
+# Batch recursive trees keep independent roots, visible branches and translations.
+for row in rows:
+    key=json.loads(row['config_json'])['set']
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'catalog')",(key+'-child',key,'Child'))
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind,public) VALUES(?,?,?,'category',0)",(key+'-hidden',key,'Hidden'))
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'category')",(key+'-desc',key+'-hidden','Hidden descendant'))
+ids=[r['id'] for r in rows]
+for count in (1,20,100):
+    for public in (False,True):
+        args=[ids[:count],'de',public];out,batch=call('place-groups',args);old,scalar=call('place-groups-reference',args)
+        ck(out==old and len(out)==count,'batch group projection identical to scalar')
+        ck(len(batch)==1 and len(scalar)==count,'group tree SQL budget')
+        ck(all(len(tree)==(2 if public else 4) for tree in out.values()),'closed ancestors stay closed')
+    print(f'SQL-OPT-14 {count} public group trees: {len(scalar)} -> {len(batch)} SELECT; VM {vm_budget(scalar)} -> {vm_budget(batch)}.')
+ck(call('place-groups',[[],'de',True])==([],[]),'empty group tree list reads nothing')
+# A copy of the primary's source and a forum view on a non-forum route
+# remain ordinary blocks. They must not acquire independent route identity.
+copy=place(uid,101,'root','root');sameSet=place(uid,102,'ordinary','root');foreignType=place(uid,103,'gallery','gallery');wrongRoute=place(gallery,1,'ordinary','ordinary');freeView=place(ordinary,0,'private','private');db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'")
+rows,new=call('place-catalog',['forum']);ck(len(rows)==100 and not set([copy,sameSet,foreignType,wrongRoute,freeView])&{r['id'] for r in rows},'ordinary view cannot be classified as independent instance')
+ordinaryRows,_=call('place-catalog',[None]);ck({r['id'] for r in ordinaryRows}=={copy,sameSet,foreignType,wrongRoute,freeView},'all reused views remain accessible from block catalog')
+ck(next(r for r in ordinaryRows if r['id']==freeView)['visibility']=='assigned','private type remains private in ordinary catalog')
+definitions,_=call('place-definitions',[]);ck('ordinary' in definitions and 'secondary' not in definitions and 'root' not in definitions,'only actual managed instances consume definitions')
+# Live route and scoped gate have the same meaning as the two previous
+# checks; unknown identities fail closed. No rights are stored in the list.
+for target,host,actor in [(uid,'',None),(gallery,'',None),(ordinary,'',None),(uid,'https://wrong.test',None)]:
+    args=[target,actor,host];new,nq=call('place-scope',args);old,oq=call('place-gate-reference',args)
+    ck(new==old and len(nq)==1,'combined route and scope agrees with previous checks')
+    if target==uid and host=='': print(f'SQL-OPT-14 combined route/scope: {len(oq)} -> {len(nq)} SELECT; VM {vm_budget(oq)} -> {vm_budget(nq)}.')
+    result,nq=call('place-route',[target,host]);old,oq=call('place-route-reference',[target,host]);ck(result==old and len(nq)==1,'single route gate agrees with previous route check')
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE page_uid=?',(uid,));ck(call('place-scope',[uid,None,''])[0] is False,'all managed instances disabled close the route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(copy,));ck(call('place-scope',[uid,None,''])[0] is False,'reused view cannot reopen disabled route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(second,));ck(call('place-scope',[uid,None,''])[0] is True,'enabled independent instance restores route')
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='secondary'");ck(call('place-scope',[uid,None,''])[0] is False,'private surviving instance does not open anonymous route')
+ck(call('place-scope',['f'*32,None,''])[0] is False,'unknown page denies')
+# Live target + policy uses one indexed query without reading record body.
+rootRecord=entry(1,'root');secondaryRecord=entry(2,'secondary');reply='c-'+'3'*32
+db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'root','','reply','en','published',0,1,1,?,1)",(reply,rootRecord))
+db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'actor','actor@example.test','fixture',1,1),(2,'banned','banned@example.test','fixture',1,1)")
+db.execute('UPDATE core_accounts SET banned_until=4102444800 WHERE id=2')
+for actor,kind,target,permission in [(1,'root',rootRecord,'view'),(1,'root',rootRecord,'comment'),(1,'root',rootRecord,'edit'),(1,'root',secondaryRecord,'view'),(1,'',secondaryRecord,'view'),(1,'',reply,'view'),(2,'root',rootRecord,'comment'),(1,'root','c-'+'4'*32,'view')]:
+    args=[actor,{'module_id':'@content','config':{'type':kind}},permission,target]
+    new,nq=call('place-mask',args);old,oq=call('place-mask-reference',args)
+    ck(new==old and len(nq)==1,'target ACL agrees with original type policy')
+    if kind=='root' and target==rootRecord and actor==1 and permission=='view': print(f'SQL-OPT-14 record-target ACL: {len(oq)} -> {len(nq)} SELECT; VM {vm_budget(oq)} -> {vm_budget(nq)}.')
+db.execute("INSERT INTO core_content_account_roles VALUES('secondary',1,'editor')")
+ck(call('place-mask',[1,{'module_id':'@content','config':{'type':'secondary'}},'edit',secondaryRecord])[0] is True,'new grant observed immediately')
+ck(call('place-scope',[uid,1,''])[0] is True,'assigned private place readable by allowed user')
+db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
+ck(call('place-mask',[1,{'module_id':'@content','config':{'type':'secondary'}},'edit',secondaryRecord])[0] is False,'live grant revocation')
+ck(call('place-scope',[uid,1,''])[0] is False,'revoked place access closes route')
+# The bound batch is not a limit on the number of placements. Reuse an
+# existing data definition and catalog in ordinary views without copies.
+extra=[place(ordinary,i,'secondary','secondary') for i in range(1,402)]
+out,queries=call('place-groups',[extra+[extra[0]],'de',True]);ck(len(out)==401 and all(len(tree)==2 for tree in out.values()) and len(queries)==2,'401 group trees without truncation or duplicate request work')
+ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'context fixture foreign keys intact')
 environment=f'native PDO SQLite {native_version}' if native else f'SQLite {sqlite3.sqlite_version}, PHP PDO test adapter'
 print(f'PASS: {n} batched location, final URLs, UID routing, ACL and query-count checks; {environment}.')

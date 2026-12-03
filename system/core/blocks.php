@@ -277,7 +277,7 @@ function cms_block_context_rows(array $rows,array $query): array {
 }
 function cms_block_models(object $page): array {
     require_once __DIR__.'/site-section-routes.php';
-    if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
+    if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];

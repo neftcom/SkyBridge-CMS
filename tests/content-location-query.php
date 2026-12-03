@@ -109,6 +109,56 @@ function fixture_selection(PDO $db,array $sources,array $c,string $locale,array 
     $out=[];foreach($sources as $source) $out=cms_selection_merge($out,fixture_selection_rows($db,$source,$c,$locale,$policy),$c['selection_order'],$c['size']);
     return array_values($out);
 }
+// Scalar reference for the previous per-placement tree reader. Kept only in
+// the comparison fixture, never in the runtime.
+function fixture_groups_scalar(PDO $db,array $blocks,string $locale,bool $public): array {
+    $out=[];$visible=$public?cms_content_public_sets_sql().',':'';
+    $gate=$public?' JOIN visible_groups v ON v.set_key=g.set_key':'';
+    $sql="WITH RECURSIVE ".$visible."tree(set_key) AS (
+        SELECT g.set_key FROM core_page_blocks b JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
+        WHERE b.id=? AND b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum' AND g.kind='catalog'
+        UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
+        WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+    ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
+    foreach(array_unique($blocks) as $block) foreach(cms_query($db,$sql,[$block]) as $r)
+        $out[$block][$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
+    return $out;
+}
+function fixture_previous_route_allowed(PDO $db,string $uid,string $host): bool {
+    if (cms_query($db,"SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
+        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=? AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>? OR NOT ".cms_content_group_gate_sql().")",[$uid,time()])->fetchColumn()!==false) return false;
+    $row=cms_site_section_route($db,$uid);
+    return !$row||((int)$row['route_active']===1&&($row['host_origin']??'')===$host);
+}
+function fixture_previous_access(PDO $db,int $actor,array $block,string $permission,?string $entryId): bool {
+    $key=$block['config']['type']??'';
+    if ($entryId!==null) {
+        $entry=cms_content_entry($db,$entryId);
+        if (!$entry||($key!==''&&$key!==$entry['type_key'])) return false;
+        $key=$entry['type_key'];
+    }
+    return $key!==''&&cms_content_access_allowed($db,$actor,$key,$permission);
+}
+function fixture_previous_catalog(PDO $db): array {
+    $out=[];
+    $sql="SELECT b.id,b.page_uid,p.published,p.access,s.host_origin,s.route_path,t.enabled AS type_enabled,a.visibility
+        FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        JOIN core_content_types t ON t.type_key=json_extract(b.config_json,'$.type')
+        JOIN core_content_access a ON a.type_key=t.type_key LEFT JOIN core_site_sections s ON s.page_uid=b.page_uid
+        WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum'
+            AND (s.block_id IS NULL OR s.block_id<>b.id) ORDER BY p.position,b.position,b.id";
+    foreach($db->query($sql) as $r) {
+        $page=$r['page_uid'];$available=(bool)$r['type_enabled']&&cms_module_placement_allowed(cms_section_output_modes($db,$page),'@content');
+        $public=fixture_previous_route_allowed($db,$page,$r['host_origin']??'')&&cms_content_page_scope_allowed($db,$page);
+        $out[]=['id'=>(int)$r['id'],'available'=>$available,'public_route'=>$public];
+    }
+    return $out;
+}
+function fixture_catalog(PDO $db,?string $profile): array {
+    require_once dirname(__DIR__).'/system/core/site-builder-admin.php';
+    require_once dirname(__DIR__).'/system/page-routes.php';
+    return array_values(cms_structure_block_catalog($db,'https://primary.example.test',$profile,['@content'=>['label'=>'Content']],[],[]));
+}
 try {
     if (isset($request['native_db'])) {
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('Target PDO SQLite required.');
@@ -135,6 +185,17 @@ try {
         'selection-rows'=>fixture_selection($db,...[...$request['args'],false]),
         'selection-reference'=>fixture_selection($db,...[...$request['args'],true]),
         'group-defined'=>cms_content_group_defined($db,...$request['args']),
+        'place-groups'=>cms_content_placement_groups_many($db,...$request['args']),
+        'place-groups-reference'=>fixture_groups_scalar($db,...$request['args']),
+        'place-catalog'=>fixture_catalog($db,$request['args'][0]),
+        'place-catalog-reference'=>fixture_previous_catalog($db),
+        'place-route'=>cms_site_section_page_allowed($db,...$request['args']),
+        'place-scope'=>cms_content_page_scope_allowed($db,...$request['args']),
+        'place-route-reference'=>fixture_previous_route_allowed($db,...$request['args']),
+        'place-gate-reference'=>fixture_previous_route_allowed($db,$request['args'][0],$request['args'][2])&&cms_content_page_scope_allowed($db,$request['args'][0],$request['args'][1]),
+        'place-mask'=>cms_content_access_block($db,...$request['args']),
+        'place-mask-reference'=>fixture_previous_access($db,...$request['args']),
+        'place-definitions'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return array_keys(cms_site_builder_definitions($db));})(),
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')

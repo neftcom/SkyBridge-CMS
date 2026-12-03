@@ -171,10 +171,12 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
                 if 'transaction' in msg:
                     sql=msg['transaction'];assert sql in ('BEGIN','COMMIT','ROLLBACK');db.execute(sql);reply=dict(rows=[])
                 else:
-                    sql=msg['sql'];assert sql.startswith('SELECT ') or sql=='PRAGMA schema_version',sql
+                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ')) or sql=='PRAGMA schema_version',sql
                     queries.append(sql)
+                    db.execute('PRAGMA query_only=ON')
                     try: reply=dict(rows=[dict(r) for r in db.execute(sql,msg['args'])])
                     except sqlite3.Error: reply=dict(error=True)
+                    finally: db.execute('PRAGMA query_only=OFF')
                 proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
             raise AssertionError(proc.stderr.read())
     def profile(label, old, new, queries):

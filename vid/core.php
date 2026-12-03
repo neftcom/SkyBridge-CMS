@@ -125,8 +125,10 @@ try {
             case 'site_builder:create_structure_block':
             case 'site_builder:toggle_structure_block':
             case 'site_builder:delete_structure_block':
-                $forumOnly=($_GET['structure']??null)==='forum';
-                cms_structure_block_action(cms_db(),$act,$_POST,$forumOnly);$contentReturn=['structure'=>$forumOnly?'forum':'@blocks'];break;
+                $context=$_GET['structure']??'@blocks';
+                if (!is_string($context)||($context!=='@blocks'&&!in_array($context,cms_presentation_capability_keys('section_instances',true),true)))
+                    throw new DomainException(cms_t('request_rejected'));
+                cms_structure_block_action(cms_db(),$act,$_POST,$context==='@blocks'?null:$context);$contentReturn=['structure'=>$context];break;
             case 'blocks:create_preset':
                 $created=cms_content_preset_create(cms_db(),$uid,$_POST);
                 $contentReturn=['created_block'=>$created['block_id']];

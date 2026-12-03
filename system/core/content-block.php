@@ -171,7 +171,7 @@ function cms_content_block_contract(): array {
                 $input=['category'=>'','field'=>'','value'=>''];
                 $filters=cms_content_output_enabled($layout,$c['view'],'filters',$policy);
                 $commentSize=cms_block_bounded_int($c['comment_size']??null,1,200,cms_collection_defaults()['comment_size']);
-                $forumGroups=cms_presentation_has($c['view'],'nested_groups')?cms_forum_groups($db,$id,$locale,true):[];
+                $forumGroups=cms_presentation_has($c['view'],'nested_groups')?cms_content_placement_groups($db,$id,$locale,true):[];
                 $subforum='';
                 $subforums=[];
                 if ($filters||$forumGroups) try {
@@ -423,7 +423,7 @@ function cms_content_block_contract(): array {
                     $config=$block['config'];
                     if (($post['subforum']??'')!=='') {
                         $target=cms_content_key($post['subforum']);
-                        $groups=cms_forum_groups($db,(int)$block['id'],cms_content_locale(),true);
+                        $groups=cms_content_placement_groups($db,(int)$block['id'],cms_content_locale(),true);
                         if (!isset($groups[$target])||$target===$config['set']) throw new DomainException('Subforum unavailable.');
                         $config['set']=$groups[$target]['kind']==='category'?$groups[$target]['parent']:$target;
                     }

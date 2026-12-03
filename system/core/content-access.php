@@ -18,7 +18,7 @@ function cms_content_access_mask(array $permissions): int {
 // Both scalar/correlated and set-wide reads share the same precedence and
 // eligibility rules. The only selectable scope expressions are core-owned.
 function cms_content_access_query(?string $typeExpr='?'): string {
-    if ($typeExpr!==null&&!in_array($typeExpr,['?','e.type_key','ca.type_key'],true)) throw new LogicException('Invalid scope expression.');
+    if ($typeExpr!==null&&!in_array($typeExpr,['?','e.type_key','ca.type_key','target.type_key'],true)) throw new LogicException('Invalid scope expression.');
     $scopes=$typeExpr===null?'SELECT type_key FROM core_content_access':"VALUES($typeExpr)";
     $columns=$typeExpr===null?'scope.type_key,':'';
     return "WITH params(actor,now) AS (VALUES(?,?)), scopes(type_key) AS ($scopes), eligible AS (
@@ -71,17 +71,27 @@ function cms_content_access_type_for_block(PDO $db,array $block,?string $entryId
     $config=$block['config']??json_decode($block['config_json']??'{}',true,32,JSON_THROW_ON_ERROR);
     $key=$config['type']??'';
     if ($entryId!==null) {
-        $entry=cms_content_entry($db,$entryId);
-        if (!$entry||($key!==''&&$key!==$entry['type_key'])) return '';
-        return $entry['type_key'];
+        $type=cms_query($db,'SELECT type_key FROM core_content_entries WHERE entry_id=? AND thread_id IS NULL',[cms_content_id($entryId)])->fetchColumn();
+        return is_string($type)&&($key===''||$key===$type)?$type:'';
     }
     return is_string($key)?$key:'';
 }
 function cms_content_access_block(PDO $db,int $actor,array $block,string $permission,?string $entryId=null): bool {
     if ($block['module_id']!=='@content')
         return !str_starts_with($block['module_id'],'@')&&cms_access_allowed($db,$actor,cms_block_permission($block['module_id']));
-    $type=cms_content_access_type_for_block($db,$block,$entryId);
-    return $type!==''&&cms_content_access_allowed($db,$actor,$type,$permission);
+    $config=$block['config']??json_decode($block['config_json']??'{}',true,32,JSON_THROW_ON_ERROR);
+    $type=$config['type']??'';
+    if (!is_string($type)) return false;
+    if ($entryId===null) return $type!==''&&cms_content_access_allowed($db,$actor,$type,$permission);
+    $bit=cms_content_access_permissions()[$permission]??0;
+    if (!$bit) return false;
+    // Resolve the target and its current policy in the same statement. Only
+    // identity is read here; the action's shared content predicate still checks
+    // group membership, publication state and the actual placement selection.
+    $sql="SELECT (".cms_content_access_query('target.type_key').") FROM core_content_entries target
+        WHERE target.entry_id=? AND target.thread_id IS NULL AND (?='' OR target.type_key=?)";
+    $mask=(int)cms_query($db,$sql,[$actor,time(),cms_content_id($entryId),$type,$type])->fetchColumn();
+    return ($mask&32)!==0&&($mask&$bit)===$bit;
 }
 function cms_content_access_visibility($value): string {
     if (!in_array($value,['public','registered','assigned'],true)) throw new InvalidArgumentException('Invalid structure visibility.');

@@ -2,44 +2,69 @@
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-groups.php';
+require_once __DIR__.'/presentation-functions.php';
 function cms_site_section_host_key(): string {
     $host=$GLOBALS['cms_host']??null;
     return $host&&!($host['primary']??false)?(string)$host['origin']:'';
 }
-// The page owns the address; each independently configured forum owns its
-// data, enabled flag and ACL. Never count unrelated widgets or duplicated
-// placements of the primary catalog as independent forum instances.
+// A route owns the address. Managed instances use one relation across
+// routing and the constructor. Until placement ACL migration, a secondary
+// instance needs its own type and catalog. Reused views remain blocks.
 function cms_site_section_instances_sql(): string {
     return "core_page_blocks ib JOIN core_content_types it ON it.type_key=json_extract(ib.config_json,'$.type')
         JOIN core_content_access ia ON ia.type_key=it.type_key";
 }
 function cms_site_section_instance_match_sql(): string {
+    $profiles=cms_presentation_sql_keys(cms_presentation_capability_keys('section_instances',true));
+    $views=cms_presentation_sql_keys(cms_presentation_capability_keys('section_instances'));
     return "ib.page_uid=s.page_uid AND ib.module_id='@content' AND
-        (ib.id=s.block_id OR (s.preset='forum' AND ib.id<>s.block_id
-        AND json_extract(ib.config_json,'$.view')='forum'
+        (ib.id=s.block_id OR (s.preset IN ($profiles) AND ib.id<>s.block_id
+        AND json_extract(ib.config_json,'$.view') IN ($views)
         AND it.type_key<>s.type_key AND json_extract(ib.config_json,'$.set')<>s.set_key
         AND EXISTS(SELECT 1 FROM core_content_sets g WHERE g.set_key=json_extract(ib.config_json,'$.set') AND g.kind='catalog')
         AND NOT EXISTS(SELECT 1 FROM core_site_sections other WHERE other.type_key=it.type_key OR other.set_key=json_extract(ib.config_json,'$.set'))))";
+}
+// The normalized relation uses the existing block ID, not a copied type
+// identity, to identify an instance. A caller may restrict it to one route.
+function cms_site_section_instance_relation_sql(bool $singlePage=false): string {
+    return "SELECT s.page_uid,s.preset,s.block_id AS primary_id,ib.id AS block_id,ib.revision,
+        ib.config_json,ib.position,ib.enabled,it.type_key,it.enabled AS type_enabled,ia.visibility,
+        json_extract(ib.config_json,'$.set') AS set_key
+        FROM core_site_sections s CROSS JOIN ".cms_site_section_instances_sql().' WHERE '.cms_site_section_instance_match_sql().
+        ($singlePage?' AND s.page_uid=?':'');
+}
+// All blocks are classified by the same relation as route access. Compute
+// the shared public route flags once, not separately for each list row.
+function cms_site_section_block_catalog_sql(bool $supplementary=false): string {
+    $relation=cms_site_section_instance_relation_sql();
+    return "WITH instances AS MATERIALIZED ($relation), route_flags AS (
+        SELECT page_uid,max(enabled=1 AND type_enabled=1 AND visibility='public') AS route_public
+        FROM instances GROUP BY page_uid)
+        SELECT b.*,p.slug,p.title AS page_title,p.published,p.access,s.host_origin,s.route_path,
+            i.preset AS instance_profile,i.primary_id,t.enabled AS type_enabled,a.visibility,
+            CASE WHEN s.page_uid IS NOT NULL THEN coalesce(f.route_public,0)
+            ELSE (".cms_content_page_active_sql()." AND ".cms_content_page_scope_public_sql().") END AS public_route
+        FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        LEFT JOIN core_site_sections s ON s.page_uid=p.uid
+        LEFT JOIN route_flags f ON f.page_uid=p.uid LEFT JOIN instances i ON i.block_id=b.id
+        LEFT JOIN core_content_types t ON b.module_id='@content' AND t.type_key=json_extract(b.config_json,'$.type')
+        LEFT JOIN core_content_access a ON a.type_key=t.type_key
+        WHERE ".($supplementary?'i.block_id<>i.primary_id AND i.preset=?':'i.block_id IS NULL').'
+        ORDER BY p.position,b.position,b.id';
 }
 function cms_site_section_has_instance_sql(bool $public=false): string {
     return 'EXISTS(SELECT 1 FROM '.cms_site_section_instances_sql().' WHERE '.cms_site_section_instance_match_sql().
         ' AND ib.enabled=1 AND it.enabled=1'.($public?" AND ia.visibility='public'":'').')';
 }
-function cms_site_section_shared_forum_sql(): string {
+function cms_site_section_shared_route_sql(): string {
     return 'EXISTS(SELECT 1 FROM '.cms_site_section_instances_sql().' WHERE '.cms_site_section_instance_match_sql().' AND ib.id<>s.block_id)';
 }
-function cms_site_section_shared_forum(PDO $db,string $uid): bool {
-    return (bool)cms_query($db,'SELECT '.cms_site_section_shared_forum_sql().' FROM core_site_sections s WHERE s.page_uid=?',[$uid])->fetchColumn();
-}
 function cms_site_section_route(PDO $db,string $uid): ?array {
-    return cms_query($db,'SELECT s.host_origin,s.route_path,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled,s.type_key,a.visibility,'.cms_site_section_has_instance_sql().' AS route_active,'.cms_site_section_has_instance_sql(true).' AS route_public,'.cms_site_section_shared_forum_sql().' AS shared_forum FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
+    return cms_query($db,'SELECT s.host_origin,s.route_path,p.slug,p.access,p.published,b.enabled,t.enabled AS type_enabled,s.type_key,a.visibility,'.cms_site_section_has_instance_sql().' AS route_active,'.cms_site_section_has_instance_sql(true).' AS route_public,'.cms_site_section_shared_route_sql().' AS shared_route FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id JOIN core_content_types t ON t.type_key=s.type_key JOIN core_content_access a ON a.type_key=s.type_key WHERE s.page_uid=?',[$uid])->fetch()?:null;
 }
 function cms_site_section_page_allowed(PDO $db,string $uid,?string $host=null): bool {
-    if (cms_query($db,"SELECT 1 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id
-        JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=? AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>? OR NOT ".cms_content_group_gate_sql().")",[$uid,time()])->fetchColumn()!==false)
-        return false;
-    $row=cms_site_section_route($db,$uid);
-    return !$row||((int)$row['route_active']===1&&($row['host_origin']??'')===($host??cms_site_section_host_key()));
+    return (bool)cms_query($db,'SELECT 1 FROM core_pages p WHERE p.uid=? AND '.cms_site_section_visible_sql(false),
+        [$uid,$host??cms_site_section_host_key()])->fetchColumn();
 }
 function cms_site_section_public_link(array $row,string $primary): ?string {
     if ((int)$row['access']!==1||!(int)$row['published']||!(int)($row['route_public']??((int)$row['enabled']&&(int)$row['type_enabled']&&$row['visibility']==='public'))) return null;
@@ -52,7 +77,7 @@ function cms_content_page_active_sql(string $alias='p'): string {
         JOIN core_content_types t ON t.type_key=e.type_key WHERE cp.page_uid=$alias.uid AND (t.enabled=0 OR e.state<>'published' OR e.publish_at>unixepoch() OR NOT ".cms_content_group_gate_sql()."))";
 }
 // This checks both a managed section landing page and a typed page.
-function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null): bool {
+function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null,?string $host=null): bool {
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
     $sql='WITH sources(type_key,kind) AS (
         SELECT it.type_key,1 FROM core_site_sections s CROSS JOIN '.cms_site_section_instances_sql().' WHERE s.page_uid=? AND '.cms_site_section_instance_match_sql().'
@@ -60,8 +85,16 @@ function cms_content_page_scope_allowed(PDO $db,string $uid,?int $actor=null): b
         UNION ALL SELECT e.type_key,0 FROM core_content_pages cp JOIN core_content_entries e ON e.entry_id=cp.entry_id WHERE cp.page_uid=?),
         readable(kind,allowed) AS (SELECT kind,('.$read.') FROM sources e)
         SELECT NOT EXISTS(SELECT 1 FROM readable WHERE kind=0 AND NOT allowed)
-            AND (NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=?) OR EXISTS(SELECT 1 FROM readable WHERE kind=1 AND allowed))';
-    return (bool)cms_query($db,$sql,[$uid,$uid,...$args,$uid])->fetchColumn();
+            AND (NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid) OR EXISTS(SELECT 1 FROM readable WHERE kind=1 AND allowed))
+        FROM core_pages p WHERE p.uid=?';
+    $bind=[$uid,$uid,...$args,$uid];
+    // The readable instance CTE already excludes disabled instances. Route
+    // and scope can therefore be verified together without another route read.
+    if ($host!==null) {
+        $sql.=" AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.page_uid=p.uid AND coalesce(s.host_origin,'')<>?) AND ".cms_content_page_active_sql();
+        $bind[]=$host;
+    }
+    return (bool)cms_query($db,$sql,$bind)->fetchColumn();
 }
 function cms_content_page_scope_public_sql(string $alias='p'): string {
     if (!in_array($alias,['p','v'],true)) throw new LogicException('Invalid page alias.');
@@ -131,7 +164,7 @@ function cms_account_structure_catalog(PDO $db,int $actor,string $primary): arra
     // Both scoped and site-wide grants are read in this single statement.
     $sql="WITH masks AS (".cms_content_access_query(null)."), restricted AS (".cms_access_allowed_sql().")
         SELECT s.page_uid,it.type_key,s.host_origin,s.route_path,
-            CASE WHEN s.preset='forum' THEN coalesce(nullif(json_extract(ib.config_json,'$.title'),''),p.title) ELSE p.title END AS title,p.access,m.permissions AS mask,
+            CASE WHEN s.preset IN (".cms_presentation_sql_keys(cms_presentation_capability_keys('section_instances',true)).") THEN coalesce(nullif(json_extract(ib.config_json,'$.title'),''),p.title) ELSE p.title END AS title,p.access,m.permissions AS mask,
             ib.id AS instance_id,s.block_id AS primary_id
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
         CROSS JOIN ".cms_site_section_instances_sql()." JOIN masks m ON m.type_key=it.type_key

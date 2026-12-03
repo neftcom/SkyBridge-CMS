@@ -224,9 +224,9 @@ demo_check(cms_content_page_scope_allowed($db,$uid)&&array_keys(array_column(cms
 cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$primary['type_key']]);
 cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token(),'active'=>0]);
 $secondRevision=static fn()=>(int)cms_query($db,'SELECT revision FROM core_page_blocks WHERE id=?',[$second])->fetchColumn();
-cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>0],true);
+cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>0],'forum');
 demo_check(!cms_site_section_page_allowed($db,$uid,''),'both forums disabled close the address');
-cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>1],true);
+cms_structure_block_action($db,'toggle_structure_block',['block_id'=>$second,'revision'=>$secondRevision(),'active'=>1],'forum');
 demo_check(cms_site_section_page_allowed($db,$uid,''),'sibling can reopen the shared address');
 $materials=(int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn();
 cms_structure_delete($db,['section_uid'=>$uid,'token'=>$token(),'confirm'=>'1']);
