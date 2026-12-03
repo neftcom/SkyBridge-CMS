@@ -153,7 +153,30 @@ with sync_playwright() as pw:
     assert anon.request.head(path + '/feed.json').status == 200
     assert anon.request.post(path + '/feed.json').status == 405
     anon.close()
-    global_matrix = base + '/vid/core.php?view=json_feed'
+    global_matrix = base + '/vid/core.php?view=feed_catalog'
+    # The combined catalog keeps both stable addresses and independent toggles
+    # in the same placement form. A toggle must reopen the selected placement.
+    page.goto(global_matrix + '&feed_block=' + block_id)
+    placement = page.locator('details[data-feed-placement="' + block_id + '"]')
+    assert placement.evaluate('(e) => e.open')
+    rss_row = placement.locator('[data-feed-format=rss]')
+    json_row = placement.locator('[data-feed-format=json]')
+    assert rss_row.locator('input[type=url]').input_value().startswith(path + '/rss.xml')
+    assert json_row.locator('input[type=url]').input_value().startswith(path + '/feed.json')
+    assert rss_row.locator('button[data-copy-url]').is_enabled()
+    assert rss_row.locator('button[data-icon=external]').is_disabled()
+    assert json_row.locator('a[data-icon=external]').count() == 1
+    assert rss_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'false'
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    rss_row.locator('button[data-icon=power]').click()
+    page.wait_for_url('**/*saved=1*')
+    assert placement.evaluate('(e) => e.open')
+    assert rss_row.locator('a[data-icon=external]').count() == 1
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    rss_row.locator('button[data-icon=power]').click()
+    page.wait_for_url('**/*saved=1*')
+    assert rss_row.locator('button[data-icon=external]').is_disabled()
+    assert json_row.locator('a[data-icon=external]').count() == 1
     site_form = page.locator('form').filter(has=page.locator('input[name=discovery_action][value=site]'))
     def select_site_json(value):
         page.goto(global_matrix)

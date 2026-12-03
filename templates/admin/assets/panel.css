@@ -572,3 +572,14 @@ form[data-resume-folder] output{display:block;margin-block:.5rem;overflow-wrap:a
  .sps-panel .panel-main .sps-media-panel>p{margin-block:2px}
  .sps-panel .panel-main .sps-media-panel>p[data-media-copy-status]:empty{margin:0}
 }
+
+/* One compact address row per independent feed format. */
+.sps-panel .admin-feed-addresses{display:grid;gap:.3rem;min-width:0}
+.sps-panel .admin-feed-address{display:grid;grid-template-columns:3rem minmax(0,1fr) repeat(3,var(--admin-target));gap:.25rem;align-items:center;min-width:0}
+.sps-panel .admin-feed-address input{width:100%;min-width:0;margin:0}
+.sps-panel .admin-feed-address .admin-copy-status{grid-column:2/-1;overflow-wrap:anywhere}
+.sps-panel .admin-feed-address .admin-copy-status:empty{display:none}
+.sps-panel .admin-feed-address [data-icon=power][aria-pressed=true]{color:#166534}
+.sps-panel .admin-feed-address [data-icon=power][aria-pressed=false]{color:var(--muted)}
+.sps-panel .admin-feed-inheritance{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;color:var(--muted);margin:0 0 .4rem}
+.sps-panel .admin-feed-inheritance .admin-feed-auto{font-size:var(--type-note);min-height:var(--admin-field-height)}

@@ -180,8 +180,10 @@ try {
             case 'sitemap:save_sitemap':
                 cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
-            case 'feed_catalog:save_discovery':case 'rss:save_discovery':case 'json_feed:save_discovery':
-                require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);break;
+            case 'feed_catalog:save_discovery':
+                require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);
+                if (($_POST['discovery_action']??null)==='placement') $contentReturn=['feed_block'=>(int)$_POST['block_id']];
+                break;
             case 'search:save_discovery':case 'sitemap:save_discovery':
                 require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);break;
             default:
@@ -258,7 +260,7 @@ try {
         case 'search':
             $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
         case 'sitemap': $vm['sitemap']=cms_sitemap_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
-        case 'feed_catalog':case 'rss':case 'json_feed':
+        case 'feed_catalog':
             require_once DR.'/system/core/admin-discovery.php';
             $vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
         case 'editors':

@@ -11,7 +11,7 @@ function cms_core_admin_catalog(): array {
         'core_editor_group'=>['theme_editor'=>['site-editor/theme-editor.php',true],'branding'=>null],
         'core_ai_group'=>['ai_connections'=>['site-editor/settings.php',true],'ai_permissions'=>['site-editor/settings.php',true],'ai_prompts'=>['site-editor/settings.php',true],
             'ai_research'=>['site-editor/research.php',true]],
-        'core_index_group'=>['search'=>null,'sitemap'=>null,'feed_catalog'=>null,'rss'=>null,'json_feed'=>null],
+        'core_index_group'=>['search'=>null,'sitemap'=>null,'feed_catalog'=>null],
         'applications'=>['editors'=>null],
         'services'=>['runtime'=>null,'services'=>null,'diagnostics'=>['diagnostics/admin.php',true],'backups'=>['file_manager/database-settings.php',true]]
     ];
