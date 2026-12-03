@@ -104,6 +104,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-localization
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-draft-tools.php")])
 check([sys.executable, "-B", str(root / "tests/theme-stage.py")])
 check([sys.executable, "-B", str(root / "tests/content-locations.py")])
+check([sys.executable, "-B", str(root / "tests/content-source-union.py")])
+gate.run("functional", "native shared source selection budget", [sys.executable, "-B", str(root / "tests/content-source-union.py"), "--native"])
 gate.run("functional", "native PDO route and final link budget", [sys.executable, "-B", str(root / "tests/content-locations.py"), "--native"])
 check([sys.executable, "-B", str(root / "tests/production-build.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-unified.php")])

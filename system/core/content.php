@@ -49,18 +49,23 @@ function cms_content_initialize(PDO $db): void {
         $labels=[];
         foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('ctype_'.$key,$locale);
         $rules=cms_structure_rule_defaults($key);
-        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,allow_create,author_profile) VALUES(?,?,?,?,?,?)',
-            [$key,$labels['en'],cms_text_versions_encode($labels,4096),$rules['comments'],$rules['allow_create'],cms_content_typical_input($key)]);
+        cms_query($db,'INSERT INTO core_content_types(type_key,title,title_i18n,comments,moderated,allow_create,submit_moderated,author_profile) VALUES(?,?,?,?,?,?,?,?)',
+            [$key,$labels['en'],cms_text_versions_encode($labels,4096),...array_values($rules),cms_content_typical_input($key)]);
     }
-    // A gallery item is an ordinary content entry, an album an ordinary group.
-    // These are schema definitions only, not demo records or bundled pictures.
-    $labels=[];
-    foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t('material_type_image',$locale);
-    $imageParameter='p-00000000000000000000000000000001';
-    $translations=cms_text_versions_encode($labels,4096);
-    cms_query($db,"INSERT INTO core_content_parameters(parameter_key,suggested_key,title,title_i18n,field_type) VALUES(?,'image',?,?,'image')",[$imageParameter,$labels['en'],$translations]);
-    cms_query($db,"INSERT INTO core_content_fields(type_key,field_key,title,title_i18n,field_type,required,public,parameter_key) VALUES('gallery','image',?,?,'image',1,1,?)",
-        [$labels['en'],$translations,$imageParameter]);
+    // Initial parameters are declarations of the profile, not a separate gallery schema.
+    $parameters=[];
+    foreach(cms_presentation_catalog()['presets'] as $key=>$profile) foreach($profile['fields'] as $field) {
+        $labels=[];foreach(cms_languages() as $locale=>$name) $labels[$locale]=cms_t($field['label'],$locale);
+        $translations=cms_text_versions_encode($labels,4096);$parameter=$field['parameter'];
+        $definition=[$field['key'],$labels['en'],$translations,$field['type']];
+        if (isset($parameters[$parameter])&&$parameters[$parameter]!==$definition) throw new RuntimeException('Conflicting initial parameter.');
+        if (!isset($parameters[$parameter])) {
+            cms_query($db,'INSERT INTO core_content_parameters(parameter_key,suggested_key,title,title_i18n,field_type) VALUES(?,?,?,?,?)',[$parameter,...$definition]);
+            $parameters[$parameter]=$definition;
+        }
+        cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,title_i18n,field_type,required,public,parameter_key) VALUES(?,?,?,?,?,?,?,?)',
+            [$key,...$definition,$field['required'],$field['public'],$parameter]);
+    }
 }
 function cms_content_type(PDO $db,string $key): ?array {
     return cms_query($db,'SELECT * FROM core_content_types WHERE type_key=?',[cms_content_key($key)])->fetch()?:null;

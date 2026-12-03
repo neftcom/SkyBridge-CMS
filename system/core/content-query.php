@@ -20,13 +20,22 @@ function cms_content_selection(array $input): array {
     if (($input['view']??'')==='component'&&$entry==='') throw new InvalidArgumentException('Component requires an object.');
     return compact('type','set','conditions')+$sorting+($entry===''?[]:['entry'=>$entry]);
 }
-function cms_content_selection_scope(array $input): string {
+function cms_content_scope_definition(array $input): array {
     $s=cms_content_selection($input);unset($s['order'],$s['sort_field'],$s['pin']);
-    return hash('sha256',json_encode($s,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    return $s;
+}
+function cms_content_selection_scope(array $input): string {
+    return hash('sha256',json_encode(cms_content_scope_definition($input),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
+// All runtime narrowing belongs to the same predicate input. A compiled
+// source is reusable only with identical input and the same actor.
+function cms_content_predicate_input(array $input): array {
+    return cms_content_scope_definition($input)+['author_only'=>!empty($input['author_only']),
+        'browse_category'=>$input['browse_category']??'','forum_node'=>$input['forum_node']??null];
 }
 function cms_content_predicate(PDO $db,array $selection,bool $public=true,?string $id=null,?int $actor=null,bool $moderating=false): array {
     if ($public&&($selection['view']??'')==='form') return ['0',[]];
-    $s=cms_content_selection($selection);$args=[];$where=['e.thread_id IS NULL'];
+    $s=cms_content_predicate_input($selection);$args=[];$where=['e.thread_id IS NULL'];
     if ($public) {
         $publication="(e.state='published' AND e.publish_at<=?)";$args[]=time();
         if ($moderating) $publication="(".$publication." OR e.state IN ('pending','archived'))";
@@ -35,7 +44,7 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         [$read,$readArgs]=cms_content_access_read_predicate('e.type_key',$actor);
         $where[]=$read;$args=[...$args,...$readArgs];
     }
-    if (!empty($selection['author_only'])) {
+    if ($s['author_only']) {
         if (!$public||$actor===null||$actor<1) return ['0',[]];
         $where[]='e.author_id=?';$args[]=$actor;
     }
@@ -45,11 +54,11 @@ function cms_content_predicate(PDO $db,array $selection,bool $public=true,?strin
         $args[]=$s['set'];
     }
     // Runtime category narrowing is independent of the stored placement scope.
-    if (($selection['browse_category']??'')!=='') {
-        $where[]=cms_content_group_predicate($public);$args[]=cms_content_key($selection['browse_category']);
+    if ($s['browse_category']!=='') {
+        $where[]=cms_content_group_predicate($public);$args[]=cms_content_key($s['browse_category']);
     }
-    if (isset($selection['forum_node'])) {
-        $node=cms_content_key($selection['forum_node']);
+    if ($s['forum_node']!==null) {
+        $node=cms_content_key($s['forum_node']);
         $where[]='EXISTS(SELECT 1 FROM core_content_members m WHERE m.entry_id=e.entry_id AND m.set_key=?)';$args[]=$node;
         // A topic assigned to a descendant is not a direct topic of this node,
         // even when it also carries a parent catalog membership. This applies
@@ -97,17 +106,89 @@ function cms_content_union_from(PDO $db,array $selections,bool $public=true,?str
         $parts[]='('.$where.')';array_push($args,...$bind);
     }
     $where=$parts?'('.implode(' OR ',$parts).')':'0';
-    $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
-    if ($locale!==null) array_unshift($args,cms_language($locale));
-    $entries='core_content_entries e';
+    $entries='core_content_entries e';$entryArgs=[];
     if ($entryIds===[]) $where='0 AND ('.$where.')';
     if ($entryIds) {
         // Drive the join from the small page of IDs, including on very large public sections.
         $values=implode(',',array_fill(0,count($entryIds),'(?)'));
         $entries='(VALUES '.$values.') wanted CROSS JOIN core_content_entries e ON e.entry_id=wanted.column1';
-        $args=[...$entryIds,...$args];
+        $entryArgs=$entryIds;
     }
-    return [' FROM '.$entries.' JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,$args];
+    return cms_content_query_from($entries,$entryArgs,$where,$args,$locale);
+}
+// All ordinary and provenance-aware source reads use the same joins.
+function cms_content_query_from(string $entries,array $entryArgs,string $where,array $args,?string $locale): array {
+    $join=$locale===null?'':' LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?';
+    if ($locale!==null) array_unshift($args,cms_language($locale));
+    return [' FROM '.$entries.' JOIN core_content_types t ON t.type_key=e.type_key'.$join.' WHERE '.$where,[...$entryArgs,...$args]];
+}
+// Source plans retain the canonical read predicate and separate point identity.
+// Identical conditions and actors share one compilation in this operation.
+function cms_content_source_plan(PDO $db,array $sources): array {
+    $plan=$compiled=[];
+    foreach($sources as $index=>$source) {
+        $c=$source['config'];$actor=$source['actor'];
+        if (!isset(cms_presentation_catalog()['collections'][$c['view']??''])) throw new LogicException('Collection source required.');
+        $scope=cms_content_predicate_input($c);$entry=$scope['entry']??null;
+        unset($scope['entry'],$c['entry']);
+        $key=serialize([$actor,$scope]);
+        [$where,$bind]=$compiled[$key]??=cms_content_predicate($db,$c,true,null,$actor);
+        $plan[$index]=[$where,$bind,$entry];
+    }
+    return $plan;
+}
+// Equal predicates are grouped; point sources with equal predicates use a
+// VALUES-driven indexed join, rather than repeating the entire permission test.
+function cms_content_source_groups(array $plan): iterable {
+    $groups=[];
+    foreach($plan as $index=>[$where,$bind,$entry]) {
+        if (!is_int($index)||$index<0) throw new LogicException('Invalid source priority.');
+        $key=serialize([$where,$bind,$entry===null]);
+        if (!isset($groups[$key])) $groups[$key]=['where'=>$where,'bind'=>$bind,'points'=>[],'index'=>$index];
+        if ($entry!==null) $groups[$key]['points'][$entry]??=$index;
+    }
+    foreach($groups as $g) {
+        if (!$g['points']) {yield $g;continue;}
+        $size=max(1,intdiv(max(2,798-count($g['bind'])),2));
+        foreach(array_chunk($g['points'],$size,true) as $points) yield array_replace($g,['points'=>$points]);
+    }
+}
+function cms_content_source_group_from(array $group,?string $locale): array {
+    $entries='core_content_entries e';$entryArgs=[];$where=$group['where'];$bind=$group['bind'];$priority=(string)$group['index'];
+    $points=$group['points'];
+    if (count($points)===1) {
+        $where.=' AND e.entry_id=?';$bind[]=array_key_first($points);$priority=(string)reset($points);
+    } elseif ($points) {
+        $entries='(VALUES '.implode(',',array_fill(0,count($points),'(?,?)')).') wanted CROSS JOIN core_content_entries e ON e.entry_id=wanted.column1';
+        foreach($points as $entry=>$index) array_push($entryArgs,$entry,$index);
+        $priority='wanted.column2';
+    }
+    [$from,$args]=cms_content_query_from($entries,$entryArgs,$where,$bind,$locale);
+    return [$from,$args,$priority];
+}
+function cms_content_source_batch_from(array $groups,string $locale): array {
+    if (count($groups)===1) return cms_content_source_group_from($groups[0],$locale);
+    $parts=$bind=[];
+    foreach($groups as $group) {
+        [$from,$args,$priority]=cms_content_source_group_from($group,null);
+        $parts[]='SELECT e.entry_id,'.$priority.' AS source_index'.$from;
+        array_push($bind,...$args);
+    }
+    $union='SELECT entry_id,min(source_index) AS source_index FROM ('.implode(' UNION ALL ',$parts).') GROUP BY entry_id';
+    [$from,$args]=cms_content_query_from('('.$union.') wanted CROSS JOIN core_content_entries e ON e.entry_id=wanted.entry_id',$bind,'1',[],$locale);
+    return [$from,$args,'wanted.source_index'];
+}
+function cms_content_source_batches(array $plan,string $locale): iterable {
+    $groups=[];$binds=0;
+    foreach(cms_content_source_groups($plan) as $group) {
+        $width=count($group['bind'])+2*count($group['points']);
+        // Bound statement size, not the number of sources or results.
+        if ($groups&&(count($groups)>=16||$binds+$width>798)) {
+            yield cms_content_source_batch_from($groups,$locale);$groups=[];$binds=0;
+        }
+        $groups[]=$group;$binds+=$width;
+    }
+    if ($groups) yield cms_content_source_batch_from($groups,$locale);
 }
 // A public collection source is shared by feeds and distribution. Scope and
 // visibility are evaluated against the current placement, not a stored URL.

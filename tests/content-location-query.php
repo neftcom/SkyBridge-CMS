@@ -5,6 +5,7 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-query.php';
 require_once dirname(__DIR__).'/system/core/content-media.php';
 require_once dirname(__DIR__).'/system/core/content-block.php';
+require_once dirname(__DIR__).'/system/core/selection-block.php';
 define('DR',dirname(__DIR__));
 $_GET['lang']='de';
 class LocationFixturePDO extends PDO {
@@ -70,6 +71,44 @@ function fixture_media_single(PDO $db,array $ids,?int $actor): array {
     }
     return $out;
 }
+function fixture_selection_rows(PDO $db,array $source,array $c,string $locale,array $policy): array {
+    $config=$source['config'];$actor=$source['actor'];
+    [$from,$args]=cms_content_from($db,$config,true,null,$locale,$actor);
+    $order=cms_selection_order_sql($c['selection_order']);$rows=[];
+    $random=$c['selection_order']==='random';
+    $materialRank=$random?',cms_selection_rank(e.entry_id) AS random_rank':'';
+    $replyRank=$random?',cms_selection_rank(v.object_id) AS random_rank':'';
+    if ($c['record_kind']!=='replies') {
+        $images=$c['record_kind']==='images'?" AND EXISTS(SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
+            WHERE v.entry_id=e.entry_id AND f.field_type='image' AND f.public=1 AND f.archived=0 AND v.value<>'')":'';
+        $body=$c['selection_text']==='full'?"coalesce(nullif(tr.body,''),e.body)":"''";
+        $sql="SELECT e.entry_id,e.entry_id AS identity,e.type_key,coalesce(nullif(tr.title,''),e.title) AS title,
+            coalesce(nullif(tr.summary,''),e.summary) AS summary,$body AS body,
+            coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,e.updated_at AS changed,
+            (SELECT login FROM core_accounts WHERE id=e.author_id) AS author,0 AS reply_no,0 AS reply_position$materialRank"
+            .$from.$images;
+        $sql=$c['selection_order']==='title'?'SELECT * FROM ('.$sql.') projection ORDER BY '.$order.' LIMIT ?':$sql.' ORDER BY '.$order.' LIMIT ?';
+        $rows=cms_query($db,$sql,[...$args,$c['size']])->fetchAll();
+    }
+    if (in_array($c['record_kind'],['replies','both'],true)&&cms_content_author_action_available($config,'content_comment',$policy)) {
+        $replySql=cms_content_comment_search_sql($from);
+        $sql="SELECT v.entry_id,v.object_id AS identity,v.type_key,v.title,'' AS summary,v.body,
+            v.created_at AS stamp,r.updated_at AS changed,(SELECT login FROM core_accounts WHERE id=r.author_id) AS author,
+            v.id AS reply_no,v.position AS reply_position$replyRank FROM ($replySql) v
+            JOIN core_content_entries r ON r.entry_id=v.object_id";
+        $sql=$c['selection_order']==='title'?'SELECT * FROM ('.$sql.') projection ORDER BY '.$order.' LIMIT ?':$sql.' ORDER BY '.$order.' LIMIT ?';
+        array_push($rows,...cms_query($db,$sql,[...$args,$c['size']])->fetchAll());
+    }
+    foreach($rows as &$row) $row['source']=$source;
+    unset($row);return $rows;
+}
+function fixture_selection(PDO $db,array $sources,array $c,string $locale,array $policy,bool $reference): array {
+    if ($c['selection_order']==='random'&&$db instanceof LocationNativePDO)
+        $db->sqliteCreateFunction('cms_selection_rank',static fn($id)=>hash('sha256','fixture-'.$id),1,PDO::SQLITE_DETERMINISTIC);
+    if (!$reference) return array_values(cms_selection_rows_many($db,$sources,$c,$locale,$policy));
+    $out=[];foreach($sources as $source) $out=cms_selection_merge($out,fixture_selection_rows($db,$source,$c,$locale,$policy),$c['selection_order'],$c['size']);
+    return array_values($out);
+}
 try {
     if (isset($request['native_db'])) {
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('Target PDO SQLite required.');
@@ -93,6 +132,8 @@ try {
         'discussion'=>cms_content_discussion_page($db,...$request['args']),
         'content-page'=>cms_content_page($db,...$request['args']),
         'sort-field'=>cms_content_sort_field($db,cms_content_selection($request['args'][0])),
+        'selection-rows'=>fixture_selection($db,...[...$request['args'],false]),
+        'selection-reference'=>fixture_selection($db,...[...$request['args'],true]),
         'group-defined'=>cms_content_group_defined($db,...$request['args']),
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,['config'=>$request['args'][0]],'core-content')),
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),

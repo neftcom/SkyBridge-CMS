@@ -64,7 +64,7 @@ function cms_content_block_contract(): array {
                 ['direction','align','gap','variant','size']),
             ['key'=>'component_color','label'=>cms_t('component_color'),'type'=>'text','default'=>''],
             ['key'=>'filter_text','label'=>cms_t('content_query'),'type'=>'textarea','default'=>''],
-            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_order_modes()),'default'=>'newest','required'=>true],
+            ['key'=>'order','label'=>cms_t('material_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_order_modes()),'default'=>cms_collection_defaults()['order'],'required'=>true],
             ['key'=>'sort_field','label'=>cms_t('content_sort_field'),'type'=>'text','default'=>''],
             ['key'=>'pin','label'=>cms_t('forum_pins'),'type'=>'textarea','default'=>''],
             ['key'=>'forum_order','label'=>cms_t('forum_order'),'type'=>'select','options'=>['title'=>cms_t('title'),'position'=>cms_t('position'),'activity'=>cms_t('content_last_activity')],'default'=>'title','required'=>true],
@@ -98,8 +98,8 @@ function cms_content_block_contract(): array {
             ['key'=>'feed_order','label'=>cms_t('content_feed_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_feed_orders()),'default'=>'placement','required'=>true],
             ['key'=>'feed_sources','label'=>cms_t('content_feed_sources'),'type'=>'textarea','default'=>''],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
-            ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
-            ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>30,'required'=>true]
+            ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>cms_collection_defaults()['size'],'required'=>true],
+            ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>cms_collection_defaults()['comment_size'],'required'=>true]
         ],
         'validate'=>static function($c): array {
             if (!is_array($c)) throw new InvalidArgumentException('Invalid content placement.');
@@ -135,9 +135,9 @@ function cms_content_block_contract(): array {
             if (isset($s['entry'])&&in_array($accept,[1,'1'],true)) throw new InvalidArgumentException('Fixed object placements cannot accept new records.');
             if (!in_array($accept,[0,1,'0','1'],true)||!in_array($showFields,[0,1,'0','1'],true)) throw new InvalidArgumentException('Invalid submission setting.');
             $config=$s+['filter_text'=>cms_content_condition_text(cms_content_conditions(cms_content_condition_text($conditions))),'view'=>$view,'accept_entries'=>(int)$accept,'show_fields'=>(int)$showFields,
-                'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,20),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,30)];
+                'title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,200,cms_collection_defaults()['size']),'comment_size'=>cms_block_bounded_int($c['comment_size']??null,1,200,cms_collection_defaults()['comment_size'])];
             $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c)+cms_component_overrides($c);
-            if ($view==='forum') $config+=cms_forum_order_config($c);
+            if (cms_presentation_has($view,'nested_groups')) $config+=cms_forum_order_config($c);
             if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
             foreach(cms_content_feed_source_ids($config['feed_sources']) as $sourceId) {
                 $source=cms_query($db,"SELECT config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$sourceId])->fetchColumn();
@@ -159,7 +159,7 @@ function cms_content_block_contract(): array {
                 if (($c['view']??'')==='form') return cms_content_form_model($db,$block,$actor,cms_content_locale());
                 if (($c['view']??'')==='component') return cms_component_model($db,$c,cms_content_locale(),$actor);
                 if ($c['type']!==''&&!cms_content_access_can_read($db,$c['type'],$actor)) return null;
-                if ($c['view']==='forum'&&$c['type']!==''&&!(int)(cms_content_type($db,$c['type'])['enabled']??0)) return null;
+                if (cms_presentation_has($c['view'],'nested_groups')&&$c['type']!==''&&!(int)(cms_content_type($db,$c['type'])['enabled']??0)) return null;
                 // One fresh policy per read-only model transaction. No provisional
                 // policy is put into the request cache or reused for an action.
                 $policy=cms_function_policy($db,true);
@@ -170,8 +170,8 @@ function cms_content_block_contract(): array {
                 $reset=cms_block_url($path,$id,1,['pi_'.$id=>null,'ft_'.$id=>null,'mc_'.$id=>null,'mf_'.$id=>null,'mv_'.$id=>null]);
                 $input=['category'=>'','field'=>'','value'=>''];
                 $filters=cms_content_output_enabled($layout,$c['view'],'filters',$policy);
-                $commentSize=cms_block_bounded_int($c['comment_size']??null,1,200,30);
-                $forumGroups=$c['view']==='forum'?cms_forum_groups($db,$id,$locale,true):[];
+                $commentSize=cms_block_bounded_int($c['comment_size']??null,1,200,cms_collection_defaults()['comment_size']);
+                $forumGroups=cms_presentation_has($c['view'],'nested_groups')?cms_forum_groups($db,$id,$locale,true):[];
                 $subforum='';
                 $subforums=[];
                 if ($filters||$forumGroups) try {
@@ -245,7 +245,7 @@ function cms_content_block_contract(): array {
                 $review=$tools['moderate'];
                 $collectionPage=cms_block_number($id);
                 $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
-                    cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,20),true,$selected,$locale,$actor,null,$review,$policy);
+                    cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,cms_collection_defaults()['size']),true,$selected,$locale,$actor,null,$review,$policy);
                 if (!$detail) $collectionPage=$slice['number'];
                 $forumParams=[];
                 if ($detail&&$forumGroups&&$slice['items']) {
@@ -255,26 +255,26 @@ function cms_content_block_contract(): array {
                     $forumParams=['mc_'.$id=>$subforum!==''?$subforum:null];
                 }
                 $discussionIds=[];
-                $discussionList=!$detail&&in_array($c['view'],['forum','blog'],true)&&cms_content_author_action_available($c,'content_comment',$policy);
+                $discussionList=!$detail&&(cms_presentation_has($c['view'],'discussion_stats')||cms_presentation_has($c['view'],'discussion_count'))&&cms_content_author_action_available($c,'content_comment',$policy);
                 if ($discussionList) {
                     foreach ($slice['items'] as $entry) if ($entry['comments']) $discussionIds[]=$entry['entry_id'];
                 }
-                $stats=$c['view']==='forum'?cms_content_reply_stats($db,$discussionIds):[];
-                $counts=$c['view']==='blog'?cms_content_reply_counts($db,$discussionIds):[];
+                $stats=cms_presentation_has($c['view'],'discussion_stats')?cms_content_reply_stats($db,$discussionIds):[];
+                $counts=cms_presentation_has($c['view'],'discussion_count')?cms_content_reply_counts($db,$discussionIds):[];
                 $thumb=cms_theme_thumbnail_enabled($layout,$c['view']);
-                $attributes=$detail||($c['show_fields']??0)||$thumb||$c['view']==='agenda'?
+                $attributes=$detail||($c['show_fields']??0)||$thumb||cms_presentation_has($c['view'],'event_date')?
                     cms_content_display_fields_many($db,$slice['items'],$locale,$actor,$detail?$layout['detail_fields']:$layout['preview_fields']):[];
                 foreach($slice['items'] as &$item) {
                     $item['id']=$item['entry_id'];
-                    $item['href']=$personal===null&&!$tools['edit']&&!$review&&$item['page_slug']!==null&&!(int)$item['comments']&&!in_array($c['view'],['gallery','forum','agenda'],true)?cms_content_location_href(['slug'=>$item['page_slug'],'block'=>null],$item['id'],$locale):
+                    $item['href']=$personal===null&&!$tools['edit']&&!$review&&$item['page_slug']!==null&&!(int)$item['comments']&&!cms_presentation_has($c['view'],'local_detail')?cms_content_location_href(['slug'=>$item['page_slug'],'block'=>null],$item['id'],$locale):
                         cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$item['id'],'ft_'.$id=>null]).'#block-'.$id;
-                    if ($discussionList&&$c['view']==='blog'&&$item['comments']) {
+                    if ($discussionList&&cms_presentation_has($c['view'],'discussion_count')&&$item['comments']) {
                         $item['comment_count']=(int)($counts[$item['id']]??0);
                         $item['comments_href']=$item['href'].'-comments';
                     }
                     $item['type_label']=cms_text_version($item['type_title'],$item['title_i18n'],$locale,4096);
                     $item['attributes']=$attributes[$item['type_key']][$item['id']]??[];
-                    $item['event_date']=$c['view']==='agenda'?cms_content_layout_date($item['attributes'],$layout['date_field']):'';
+                    $item['event_date']=cms_presentation_has($c['view'],'event_date')?cms_content_layout_date($item['attributes'],$layout['date_field']):'';
                     $item['image']='';$item['image_original']='';
                     if ($thumb) {
                         $image=cms_content_layout_thumbnail($item['attributes'],$layout['image_field']);
@@ -286,7 +286,7 @@ function cms_content_block_contract(): array {
                     if (!$detail&&!($c['show_fields']??0)) $item['attributes']=[];
                     $item['attribute_sections']=cms_content_layout_sections($item['attributes'],$detail?$layout['detail_groups']:$layout['preview_groups']);
                     $item['field_labels']=$layout['field_labels'];
-                    if (!$detail&&$c['view']==='forum') {
+                    if (!$detail&&cms_presentation_has($c['view'],'discussion_stats')) {
                         $stat=(int)$item['comments']?($stats[$item['id']]??null):null;
                         $item['pinned']=in_array($item['id'],cms_content_pin_ids($c['pin']??''),true);
                         $item['replies']=(int)($stat['total']??0);
@@ -362,7 +362,7 @@ function cms_content_block_contract(): array {
                 $flags=cms_theme_material_flags($layout,$c['view'],$policy);
                 $neighbors=[];$neighborTitles=[];$photoPosition=null;
                 if ($detail&&$slice['items']&&cms_content_output_enabled($layout,$c['view'],'neighbors',$policy)) {
-                    $sequence=cms_content_neighbors($db,$selection,$selected,$locale,$actor,$c['view']==='gallery',$policy);
+                    $sequence=cms_content_neighbors($db,$selection,$selected,$locale,$actor,cms_presentation_has($c['view'],'ordinal'),$policy);
                     if (isset($sequence['ordinal'],$sequence['total'])) $photoPosition=[(int)$sequence['ordinal'],(int)$sequence['total']];
                     foreach(['previous_id'=>'previous','next_id'=>'next'] as $key=>$label)
                         if ($sequence[$key]!==null) {
@@ -370,7 +370,7 @@ function cms_content_block_contract(): array {
                             $neighbors[$label]=cms_block_url($path,$id,$collectionPage,['pi_'.$id=>$sequence[$key],'ft_'.$id=>null]+$forumParams).'#block-'.$id;
                         }
                 }
-                $columns=!$detail&&$c['view']==='table'&&($c['show_fields']??0)?
+                $columns=!$detail&&cms_presentation_has($c['view'],'table_columns')&&($c['show_fields']??0)?
                     cms_content_layout_columns($db,$c['type'],$layout['preview_fields'],$locale):[];
                 if ($subforum!=='') $title=$forumGroups[$subforum]['title'];
                 if ($personal!==null) $title=cms_t($personal==='blog'?'account_my_blog':'account_my_gallery',$locale).' · '.$title;
@@ -401,7 +401,7 @@ function cms_content_block_contract(): array {
                 }
             }
             if (!$component&&$kind!=='core-content'&&cms_content_author_action_available($block['config'],'content_comment',cms_function_policy($db))) {
-                $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,30);
+                $size=cms_block_bounded_int($block['config']['comment_size']??null,1,200,cms_collection_defaults()['comment_size']);
                 foreach(cms_content_read_batches(cms_content_comment_search_rows($db,$block['config'],$locale,$actor)) as $batch) {
                     $values=cms_content_values_many($db,array_map(static fn($c)=>['type_key'=>$c['type_key'],'entry_id'=>$c['object_id']],$batch),true,true,$locale);
                     foreach($batch as $comment) {
@@ -450,7 +450,7 @@ function cms_content_block_contract(): array {
                 $params=['pi_'.$block['id']=>$id];
                 if (($post['personal']??null)==='1'&&cms_content_personal_kind($db,$block,$user->id)!==null&&
                     (int)cms_query($db,'SELECT author_id FROM core_content_entries WHERE entry_id=?',[$id])->fetchColumn()===$user->id) $params['own_'.$block['id']]='1';
-                if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,30));
+                if ($state==='published') $params['ft_'.$block['id']]=cms_content_comment_page($db,$id,$comment,cms_block_bounded_int($block['config']['comment_size']??null,1,200,cms_collection_defaults()['comment_size']));
                 return ['result'=>$state==='pending'?'pending':'saved','params'=>$params];
             });
         }

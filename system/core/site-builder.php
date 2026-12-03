@@ -151,7 +151,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         if ($origin!==null&&$path==='/'&&$active&&$old&&(int)$old['access']!==1) throw new DomainException('The homepage of an independent host must be public.');
         $view=$item['view']??null;
         if (!is_string($view)||!isset(cms_content_view_labels()[$view])) throw new InvalidArgumentException('Unknown content view.');
-        $size=cms_block_bounded_int($item['size']??null,1,200,20);$commentSize=cms_block_bounded_int($item['comment_size']??null,1,200,30);
+        $size=cms_block_bounded_int($item['size']??null,1,200,cms_collection_defaults()['size']);$commentSize=cms_block_bounded_int($item['comment_size']??null,1,200,cms_collection_defaults()['comment_size']);
         $show=cms_site_builder_bool($item['show_fields']??null);
         $visibility=cms_content_access_visibility($item['visibility']??null);
         $defaultRole=$item['default_role']??null;

@@ -1,12 +1,6 @@
 <?php
 require_once __DIR__.'/presentation-functions.php';
 // The display layout is independent of selection, storage and permission.
-function cms_content_layout_modes(): array {
-    return ['pages'=>'pages','horizontal'=>'content_scroll_horizontal','vertical'=>'content_scroll_vertical'];
-}
-function cms_content_layout_widths(): array {
-    return ['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_width_wide'];
-}
 // The same catalogue supplies layout controls, runtime and template help.
 // auto preserves the standard presentation; off never grants new permissions.
 function cms_content_output_functions(): array {return cms_presentation_catalog()['output'];}
@@ -37,12 +31,7 @@ function cms_content_field_flags(): array {
 // All presentation enum values are deployment-owned, never user CSS or HTML.
 function cms_content_layout_enums(): array {
     return [
-        'navigation'=>['pages','content_navigation',cms_content_layout_modes()],
-        'card_width'=>['normal','content_card_width',cms_content_layout_widths()],
-        'image_position'=>['top','content_image_position',['top'=>'content_image_top','left'=>'content_image_left','right'=>'content_image_right','none'=>'content_image_inline']],
-        'grid_columns'=>['auto','content_grid_columns',['auto'=>'content_auto','1'=>'content_columns_1','2'=>'content_columns_2','3'=>'content_columns_3','4'=>'content_columns_4']],
-        'scroll_height'=>['normal','content_scroll_height',['compact'=>'content_width_compact','normal'=>'content_width_normal','wide'=>'content_height_tall']],
-        'field_labels'=>['show','content_field_labels',['show'=>'yes','hide'=>'no']],
+        ...cms_presentation_catalog()['layout_options'],
         ...array_combine(array_column(array_filter(cms_content_output_functions(),static fn($f)=>$f[0]!==null),0),
             array_map(static fn($f)=>['auto',$f[1],['auto'=>'content_auto','0'=>'no','1'=>'yes']],array_values(array_filter(cms_content_output_functions(),static fn($f)=>$f[0]!==null))))
     ];
@@ -169,8 +158,9 @@ function cms_content_layout_flag(array $config,string $key,bool $default,?array 
 function cms_content_typical_output(string $mode): array {
     $views=cms_presentation_catalog()['collections'];
     if (!isset($views[$mode])) throw new InvalidArgumentException('Invalid content view.');
-    return ['view'=>$mode,'size'=>20,'order'=>match($mode){'gallery'=>'position','forum'=>'activity',default=>'newest'},'sort_field'=>'',
-        'comment_size'=>30,'show_fields'=>in_array('fields',$views[$mode][2],true)?1:0]+cms_content_layout_config([]);
+    $defaults=cms_collection_defaults();
+    return ['view'=>$mode,'size'=>$defaults['size'],'order'=>$views[$mode][3]??$defaults['order'],'sort_field'=>$defaults['sort_field'],
+        'comment_size'=>$defaults['comment_size'],'show_fields'=>(int)cms_presentation_has($mode,'fields')]+cms_content_layout_config([]);
 }
 function cms_content_typical_forms(bool $output,string $prefix='config',array $fields=[]): array {
     if (!$output) {

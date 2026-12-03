@@ -7,7 +7,28 @@ $catalog=cms_presentation_catalog();$keys=array_keys($catalog['material_types'])
 ck($keys===cms_content_field_types(),'constructor field types');
 ck(array_keys($catalog['collections'])===array_keys(cms_content_view_labels()),'collection registry');
 ck(cms_content_system_fields()===$catalog['system_input'],'system fields');
-foreach($catalog['presets'] as $key=>[$view,$profile]) ck(cms_content_presets()[$key]===$view&&cms_content_typical_input($key)===$profile,'one source for typical profiles '.$key);
+foreach($catalog['presets'] as $key=>$spec) ck(cms_content_presets()[$key]===$spec['view']&&cms_content_typical_input($key)===$spec['author_profile'],'one source for typical profiles '.$key);
+// Changing a deployed declaration, not a structure name, selects a capability.
+$expectedRules=['news'=>[0,1,0,1],'forum'=>[1,1,1,1],'gallery'=>[0,1,0,1],'blog'=>[1,1,0,1],'custom'=>[0,1,0,1]];
+foreach($expectedRules as $key=>$rules) ck(array_values(cms_structure_rule_defaults($key))===$rules,'type rule semantics '.$key);
+ck(CMS_CONTENT_AUTHOR_PROFILE===$catalog['input_profiles']['author']&&CMS_CONTENT_REPLY_PROFILE===$catalog['input_profiles']['reply'],'one input default');
+foreach($catalog['collections'] as $view=>$spec) {
+    ck(cms_content_typical_output($view)['order']===($spec[3]??$catalog['collection_defaults']['order']),'ordering default '.$view);
+    foreach($spec[2] as $cap) ck(cms_presentation_has($view,$cap),'declared capability '.$view.'/'.$cap);
+}
+foreach(['old-preset','unknown-rule','unknown-cap','invalid-order','invalid-initial-field','conflicting-discussion'] as $failure) {
+    $bad=$catalog;
+    switch($failure) {
+        case 'old-preset': $bad['presets']['forum']=['forum',20];break;
+        case 'unknown-rule': $bad['presets']['forum']['rules']['arbitrary']=1;break;
+        case 'unknown-cap': $bad['collections']['forum'][2][]='execute_php';break;
+        case 'invalid-order': $bad['collections']['forum'][3]='SQL';break;
+        case 'invalid-initial-field': $bad['presets']['gallery']['fields'][0]['parameter']='invalid';break;
+        case 'conflicting-discussion': $bad['collections']['forum'][2][]='discussion_count';break;
+    }
+    try {cms_presentation_validate_profiles($bad);throw new LogicException('Invalid catalog accepted: '.$failure);}
+    catch(RuntimeException $e) {ck(true,'reject '.$failure);}
+}
 foreach($catalog['material_types'] as $key=>$spec) {
     ck(cms_material_field_types()===array_keys(cms_presentation_material_types('scalar')),'scalar registry');
     ck(cms_form_input_kind($key)===in_array($spec[0],['scalar','choice'],true),'intake '.$key);

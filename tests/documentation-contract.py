@@ -75,7 +75,8 @@ assert 'base-minimal/components/<имя>' in theme
 # The operator's documented profile modes must match the one catalog, not a
 # stale independent default. Weight and field order come from the runtime.
 modes = ['Скрытый', 'Необязательный', 'Обязательный']
-for key, (_, profile) in catalog['presets'].items():
+for key, spec in catalog['presets'].items():
+    profile = spec['author_profile']
     expected = [modes[(profile // catalog['system_input'][name]['weight']) % 3] for name in ('title','summary','body')]
     actual = re.search(r'^\| [^|]+ \| `' + re.escape(key) + r'` \| (.+) \| (.+) \| (.+) \|$', settings, re.M)
     assert actual and list(actual.groups()) == expected, (key, expected)

@@ -29,8 +29,8 @@ function cms_theme_slot_context(string $key,string $view,string $mode,bool $deta
     return match($rule) {
         'any','attributes'=>true,
         'image'=>cms_theme_thumbnail_enabled($layout,$mode),
-        'detail'=>$detail,'agenda'=>$mode==='agenda',
-        'forum_discussion'=>$view==='forum'&&cms_content_output_enabled($layout,$mode,'discussion',$policy),
+        'detail'=>$detail,'agenda'=>cms_presentation_has($mode,'event_date'),
+        'forum_discussion'=>!$detail&&cms_presentation_has($mode,'discussion_stats')&&cms_content_output_enabled($layout,$mode,'discussion',$policy),
         default=>false
     };
 }

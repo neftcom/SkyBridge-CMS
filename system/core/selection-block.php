@@ -103,37 +103,59 @@ function cms_selection_compare(array $a,array $b,string $order): int {
     return $cmp?:strcmp($a['identity'],$b['identity']);
 }
 function cms_selection_merge(array $current,array $incoming,string $order,int $size): array {
-    foreach($incoming as $row) $current[$row['identity']]??=$row;
+    foreach($incoming as $row) {
+        $id=$row['identity'];
+        if (!isset($current[$id])||(isset($row['source_index'],$current[$id]['source_index'])&&$row['source_index']<$current[$id]['source_index'])) $current[$id]=$row;
+    }
     uasort($current,static fn($a,$b)=>cms_selection_compare($a,$b,$order));
     return array_slice($current,0,$size,true);
 }
-function cms_selection_rows(PDO $db,array $source,array $c,string $locale,array $policy): array {
-    $config=$source['config'];$actor=$source['actor'];
-    [$from,$args]=cms_content_from($db,$config,true,null,$locale,$actor);
+// The common source planner supplies deduplicated IDs and first authorized
+// source priority. A batch produces its global top N rather than reading N
+// rows for every source in PHP. The first source remains stable across batches.
+function cms_selection_rows_many(PDO $db,array $sources,array $c,string $locale,array $policy): array {
+    $sources=array_values($sources);$replySources=[];
+    if (in_array($c['record_kind'],['replies','both'],true)) foreach($sources as $index=>$source)
+        if (cms_content_author_action_available($source['config'],'content_comment',$policy)) $replySources[$index]=true;
+    $materials=$c['record_kind']!=='replies';
+    $plan=cms_content_source_plan($db,$materials?$sources:array_intersect_key($sources,$replySources));
     $order=cms_selection_order_sql($c['selection_order']);$rows=[];
     $random=$c['selection_order']==='random';
-    $materialRank=$random?',cms_selection_rank(e.entry_id) AS random_rank':'';
-    $replyRank=$random?',cms_selection_rank(v.object_id) AS random_rank':'';
-    if ($c['record_kind']!=='replies') {
-        $images=$c['record_kind']==='images'?" AND EXISTS(SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
-            WHERE v.entry_id=e.entry_id AND f.field_type='image' AND f.public=1 AND f.archived=0 AND v.value<>'')":'';
-        $body=$c['selection_text']==='full'?"coalesce(nullif(tr.body,''),e.body)":"''";
-        $sql="SELECT e.entry_id,e.entry_id AS identity,e.type_key,coalesce(nullif(tr.title,''),e.title) AS title,
-            coalesce(nullif(tr.summary,''),e.summary) AS summary,$body AS body,
-            coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,e.updated_at AS changed,
-            (SELECT login FROM core_accounts WHERE id=e.author_id) AS author,0 AS reply_no,0 AS reply_position$materialRank"
-            .$from.$images.' ORDER BY '.$order.' LIMIT ?';
-        $rows=cms_query($db,$sql,[...$args,$c['size']])->fetchAll();
+    $title="coalesce(nullif(tr.title,''),e.title)";
+    foreach(['materials','replies'] as $kind) {
+        if ($kind==='materials'&&!$materials) continue;
+        $eligible=$kind==='replies'?array_intersect_key($plan,$replySources):$plan;
+        foreach(cms_content_source_batches($eligible,$locale) as [$from,$bind,$priority]) {
+            $constant=ctype_digit($priority)?(int)$priority:null;
+            $sourceColumn=$constant===null?','.$priority.' AS source_index':'';
+            if ($kind==='materials') {
+                $images=$c['record_kind']==='images'?" AND EXISTS(SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
+                    WHERE v.entry_id=e.entry_id AND f.field_type='image' AND f.public=1 AND f.archived=0 AND v.value<>'')":'';
+                $body=$c['selection_text']==='full'?"coalesce(nullif(tr.body,''),e.body)":"''";
+                $rank=$random?',cms_selection_rank(e.entry_id) AS random_rank':'';
+                $sql="SELECT e.entry_id,e.entry_id AS identity,e.type_key,$title AS title,
+                    coalesce(nullif(tr.summary,''),e.summary) AS summary,$body AS body,
+                    coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,e.updated_at AS changed,
+                    (SELECT login FROM core_accounts WHERE id=e.author_id) AS author,0 AS reply_no,0 AS reply_position$sourceColumn$rank".$from.$images;
+            } else {
+                $selected="SELECT e.entry_id,$title AS title,e.type_key$sourceColumn".$from.' AND t.comments=1';
+                $replySql=cms_content_comment_projection_sql($selected,$constant===null);
+                $replySource=$constant===null?',v.source_index':'';
+                $rank=$random?',cms_selection_rank(v.object_id) AS random_rank':'';
+                $sql="SELECT v.entry_id,v.object_id AS identity,v.type_key,v.title,'' AS summary,v.body,
+                    v.created_at AS stamp,r.updated_at AS changed,(SELECT login FROM core_accounts WHERE id=r.author_id) AS author,
+                    v.id AS reply_no,v.position AS reply_position$replySource$rank FROM ($replySql) v
+                    JOIN core_content_entries r ON r.entry_id=v.object_id";
+            }
+            $sql=($c['selection_order']==='title'?'SELECT * FROM ('.$sql.') projection':$sql).' ORDER BY '.$order.' LIMIT ?';
+            $batch=cms_query($db,$sql,[...$bind,$c['size']])->fetchAll();
+            foreach($batch as &$row) {
+                $row['source_index']=$constant??(int)$row['source_index'];$row['source']=$sources[$row['source_index']];
+            }
+            unset($row);$rows=cms_selection_merge($rows,$batch,$c['selection_order'],$c['size']);
+        }
     }
-    if (in_array($c['record_kind'],['replies','both'],true)&&cms_content_author_action_available($config,'content_comment',$policy)) {
-        $replySql=cms_content_comment_search_sql($from);
-        $sql="SELECT v.entry_id,v.object_id AS identity,v.type_key,v.title,'' AS summary,v.body,
-            v.created_at AS stamp,r.updated_at AS changed,(SELECT login FROM core_accounts WHERE id=r.author_id) AS author,
-            v.id AS reply_no,v.position AS reply_position$replyRank FROM ($replySql) v
-            JOIN core_content_entries r ON r.entry_id=v.object_id ORDER BY ".$order.' LIMIT ?';
-        array_push($rows,...cms_query($db,$sql,[...$args,$c['size']])->fetchAll());
-    }
-    foreach($rows as &$row) $row['source']=$source;
+    foreach($rows as &$row) unset($row['source_index']);
     unset($row);return $rows;
 }
 function cms_selection_href(array $row,string $locale): string {
@@ -141,7 +163,7 @@ function cms_selection_href(array $row,string $locale): string {
     $href=cms_content_location_href(['block'=>$id,'slug'=>$source['slug'],'host_origin'=>$source['host_origin'],'route_path'=>$source['route_path']],
         $row['entry_id'],$locale);
     if ((int)$row['reply_no']===0) return $href;
-    $page=cms_content_comment_number((int)$row['reply_position'],cms_block_bounded_int($source['config']['comment_size']??null,1,200,30));
+    $page=cms_content_comment_number((int)$row['reply_position'],cms_block_bounded_int($source['config']['comment_size']??null,1,200,cms_collection_defaults()['comment_size']));
     return explode('#',$href,2)[0].'&ft_'.$id.'='.$page.'#block-'.$id.'-comment-'.(int)$row['reply_no'];
 }
 function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): array {
@@ -155,9 +177,7 @@ function cms_selection_model(PDO $db,array $config,string $locale,?int $actor): 
         if (!$db->sqliteCreateFunction('cms_selection_rank',static fn(string $identity): string=>hash_hmac('sha256',$identity,$seed),1,PDO::SQLITE_DETERMINISTIC))
             throw new RuntimeException('Random selection unavailable.');
     }
-    $rows=[];
-    foreach(cms_selection_sources($db,$c,$actor) as $source)
-        $rows=cms_selection_merge($rows,cms_selection_rows($db,$source,$c,$locale,$policy),$c['selection_order'],$c['size']);
+    $rows=cms_selection_rows_many($db,cms_selection_sources($db,$c,$actor),$c,$locale,$policy);
     // Resolve only selected public image fields. The media endpoint still
     // rechecks authorization at delivery time; never expose storage paths.
     $mediaEntries=array_map(static fn($r)=>['entry_id'=>$r['identity'],'type_key'=>$r['type_key']],array_values($rows));
