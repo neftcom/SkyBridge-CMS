@@ -247,7 +247,15 @@ function cms_content_block_models(PDO $db,object $page,array $inputs,?int $actor
         $jobs[]=$block!==null&&$block['module_id']==='@content'&&(int)$block['revision']===$input['revision']?
             cms_content_block_read($db,$block,$page,$actor,$locale,$policy):null;
     }
-    return cms_content_render_schedule($jobs,static function(string $kind,array $inputs,string $order) use($db,$locale,$actor): array {
+    return cms_content_render_schedule($jobs,static function(string $kind,array $inputs,string $order) use($db,$locale,$actor,$policy): array {
+        if ($kind==='page') {
+            $r=$inputs[0];
+            return cms_content_page($db,$r['selection'],$r['number'],$r['size'],true,$r['id'],$locale,$actor,null,$r['review'],$policy);
+        }
+        if ($kind==='discussion') {
+            $r=$inputs[0];
+            return cms_content_discussion_page($db,$r['id'],$r['number'],$r['size'],$r['public']);
+        }
         if ($kind==='fields') return cms_content_display_fields_many($db,$inputs,$locale,$actor,$order);
         $out=[];
         foreach(array_chunk($inputs,800) as $ids)
@@ -350,8 +358,12 @@ function cms_content_block_read(PDO $db,array $block,object $page,?int $actor,st
     $tools=cms_inline_access($db,$c['type'],$actor,$block);
     $review=$tools['moderate'];
     $collectionPage=cms_block_number($id);
-    $slice=$invalid||($detail&&$selected===null)?['items'=>[],'pages'=>1,'number'=>1]:
-        cms_content_page($db,$selection,$collectionPage,cms_block_bounded_int($c['size']??null,1,200,cms_collection_defaults()['size']),true,$selected,$locale,$actor,null,$review,$policy);
+    $slice=['items'=>[],'pages'=>1,'number'=>1];
+    if (!$invalid&&(!$detail||$selected!==null)) {
+        $dependent=yield ['page'=>['selection'=>$selection,'number'=>$collectionPage,
+            'size'=>cms_block_bounded_int($c['size']??null,1,200,cms_collection_defaults()['size']),'id'=>$selected,'review'=>$review]];
+        $slice=$dependent['page'];
+    }
     if (!$detail) $collectionPage=$slice['number'];
     $forumParams=[];
     if ($detail&&$forumGroups&&$slice['items']) {
@@ -416,7 +428,11 @@ function cms_content_block_read(PDO $db,array $block,object $page,?int $actor,st
         if ($scope['edit']||$scope['moderate']) $inline=cms_inline_model($db,['block_id'=>$id,'block_revision'=>$block['revision']],$slice['items'][0],$scope,$locale);
     }
     $discussion=$detail&&$slice['items']&&(int)$slice['items'][0]['comments']&&cms_content_author_action_available($c,'content_comment',$policy);
-    $comments=$discussion?cms_content_discussion_page($db,$selected,cms_block_number($id,'ft_'),$commentSize,empty($inline['moderate'])):['items'=>[],'pages'=>1,'number'=>1];
+    $comments=['items'=>[],'pages'=>1,'number'=>1];
+    if ($discussion) {
+        $dependent=yield ['discussion'=>['id'=>$selected,'number'=>cms_block_number($id,'ft_'),'size'=>$commentSize,'public'=>empty($inline['moderate'])]];
+        $comments=$dependent['discussion'];
+    }
     $commentUrl=static fn(int $n)=>cms_block_url($path,$id,$collectionPage,['ft_'.$id=>$n,'pi_'.$id=>$selected]+$forumParams);
     $links=[];
     foreach(['previous'=>$comments['number']-1,'next'=>$comments['number']+1] as $k=>$n)
