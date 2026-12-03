@@ -106,7 +106,7 @@ function cms_content_write_translation(PDO $db,string $key,string $id,string $lo
         cms_query($db,'DELETE FROM core_content_value_translations WHERE type_key=? AND entry_id=? AND locale=? AND field_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$key,$id,$locale,...$batch]);
     $rows=[];
     foreach($values as $field=>$value) if (($before[$field]??null)!==$value) $rows[]=[$key,$id,$field,$locale,$value];
-    cms_content_insert_batches($db,'INSERT INTO core_content_value_translations(type_key,entry_id,field_key,locale,value) VALUES',$rows,
+    cms_insert_batches($db,'INSERT INTO core_content_value_translations(type_key,entry_id,field_key,locale,value) VALUES',$rows,
         ' ON CONFLICT(type_key,entry_id,field_key,locale) DO UPDATE SET value=excluded.value');
 }
 function cms_content_translation_save(PDO $db,array $post): string {

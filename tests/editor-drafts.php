@@ -49,6 +49,17 @@ try {
     $batch=sps_editor_draft_lock(true,static fn($dir)=>sps_editor_draft_write_locked($dir,[[$context,['source'=>['New one']],$first['revision']],[$other,['source'=>['New two']],$second['revision']]]));
     draft_check(count($batch)===2&&sps_editor_draft_read($other)['draft']['data']===['source'=>['New two']],'Batch commits both drafts');
     draft_check(sps_editor_template_history_read($context,$first['revision'])['data']===['source'=>['Before one']]&&sps_editor_template_history_read($other,$second['revision'])['data']===['source'=>['Before two']],'Both prior versions retained');
+    $materialPost=['type_key'=>'forum','entry_id'=>'c-'.str_repeat('a',32),'revision'=>'1','type_revision'=>'2','page'=>['revision'=>'0']];
+    $material=sps_editor_draft_from_post('material',$materialPost);
+    $materialData=['title'=>['First'],'values[tags][]'=>['','one','two'],'sets[]'=>['main']];
+    $m=sps_editor_draft_put($material,$materialData,'');
+    draft_check(sps_editor_draft_put($material,$materialData,$m['revision'])===$m,'Identical draft keeps revision and timestamp');
+    draft_reject(fn()=>sps_editor_draft_lock(true,static fn($dir)=>sps_editor_draft_write_locked($dir,[[$material,$materialData,$m['revision']],[$material,$materialData,$m['revision']]])));
+    $m2=sps_editor_draft_put($material,array_replace($materialData,['title'=>['Second']]),$m['revision']);
+    sps_editor_draft_after_publish('material',$materialPost+['draft_revision'=>$m['revision']]);
+    draft_check(sps_editor_draft_read($material)['revision']===$m2['revision'],'Publication does not remove a newer draft');
+    sps_editor_draft_after_publish('material',$materialPost+['draft_revision'=>$m2['revision']]);
+    draft_check(sps_editor_draft_read($material)['draft']===null,'Only matching material draft removed');
     $page=sps_editor_draft_from_post('page',['page'=>'sample','page_revision'=>str_repeat('c',64)]);
     draft_check($page['mode']==='edit' && $page['id']==='sample','Page context');
     $tabs=['tab_title[]'=>['A'],'tab_id[]'=>['a'],'tab_html[]'=>['<p>Text</p>'],'tab_blocks[]'=>['[]'],'tab_appearance[]'=>['standard'],'tab_uid[]'=>['']];

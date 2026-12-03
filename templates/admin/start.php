@@ -24,7 +24,7 @@ if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === '
 <?php
 if ($status==='admin') {
     echo $ADMIN_HEAD_HTML;
-    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=1"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script><script type="module" src="/templates/admin/assets/disclosures.js?v=1"></script><script type="module" src="/templates/admin/assets/copy-address.js?v=1"></script>';
+    echo '<script type="module" src="/templates/admin/assets/file-fields.js?v=2"></script><script type="module" src="/templates/admin/assets/workspace.js?v=2"></script><script type="module" src="/templates/admin/assets/disclosures.js?v=1"></script><script type="module" src="/templates/admin/assets/copy-address.js?v=1"></script>';
 }
 ?>
 <link rel="stylesheet" href="/templates/admin/assets/panel.css?v=20261203-history1">

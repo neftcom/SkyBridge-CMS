@@ -26,8 +26,8 @@ function bind(root) {
     const field=document.getElementById(open.dataset.imageField);
     if(!field)continue;
     open.dataset.imageBound='1';
-    const preview=document.getElementById(field.id.replace(/^inputimg/,'img'));
-    const show=preview?bindCoverPreview(preview):()=>{};
+    const preview=document.getElementById(open.dataset.imagePreview||field.id.replace(/^inputimg/,'img'));
+    const show=preview?.tagName==='IMG'?bindCoverPreview(preview):()=>{};
     const updatePreview=()=>show(coverPhotoUrl(field.value,location.origin));
     field.addEventListener('input',updatePreview);field.addEventListener('change',updatePreview);
     open.addEventListener('click',async()=>{

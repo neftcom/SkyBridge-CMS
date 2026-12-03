@@ -110,7 +110,7 @@ foreach($typeForms as $t): ?>
 <p><?=$h($receipt['source_url'])?></p><p><code><?=$h($receipt['source_identity'])?></code></p>
 <p><code><?=$h($receipt['evidence_sha256'])?></code> · <?=$h(gmdate('Y-m-d H:i',(int)$receipt['created_at']))?> UTC</p>
 </details><?php endif; ?>
-<form method="post" action="<?=$h($actionUrl)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
+<form method="post" action="<?=$h($actionUrl)?>" class="core-field-form" data-sps-catalog-editor data-sps-material-draft><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['cset'=>$c['group'],'act'=>'save_entry','type_key'=>$key,'type_revision'=>$type['revision'],'entry_id'=>$e['entry_id'],'revision'=>$e['revision']])?>
 <?php if(!empty($c['revision_loaded'])): ?><p role="status"><?=$h(sprintf($tr(!empty($c['material_loaded'])?'history_material_loaded':'editor_revision_loaded'),$c['revision_number']))?></p><?php endif; ?>
 <?=cms_content_input_controls(cms_content_editor_fields(true),!empty($c['revision_loaded'])?$c['revision_text']+$e:$e)?>
@@ -122,8 +122,8 @@ foreach($typeForms as $t): ?>
 <label class="core-inline"><input type="checkbox" name="discussion_closed" <?=$e['discussion_closed']?'checked':''?>><?=$h($tr('content_closed'))?></label></details>
 <?php if($c['fields']): ?><details class="settings-advanced"><summary><?=$h($tr('material_fields'))?></summary><fieldset>
 <?php foreach($c['fields'] as $k=>$f): $value=$c['values'][$k]??''; ?><label><?=$h($f['title'])?><?=$f['required']?' *':''?>
-<?php if(cms_content_media_type($f['field_type'])): $fid='content-media-'.$k; ?><input readonly id="<?=$h($fid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>"><button type="button" data-<?=$f['field_type']==='image'?'image':'file'?>-field="<?=$h($fid)?>"><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button>
-<?php if($value!==''&&$f['field_type']==='image'): ?><img loading="lazy" src="<?=$h('/vid/media-preview.php?path='.rawurlencode($value))?>" alt="" width="160"><?php endif; ?>
+<?php if(cms_content_media_type($f['field_type'])): $fid='content-media-'.$k; ?><input readonly id="<?=$h($fid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>"><button type="button" data-<?=$f['field_type']==='image'?'image':'file'?>-field="<?=$h($fid)?>"<?=$f['field_type']==='image'?' data-image-preview="'.$h($fid.'-preview').'"':''?>><?=$h($tr('files'))?></button><button type="button" data-clear-field="<?=$h($fid)?>"><?=$h($tr('delete'))?></button>
+<?php if($f['field_type']==='image'): ?><img id="<?=$h($fid.'-preview')?>" loading="lazy" <?=$value!==''?'src="'.$h('/vid/media-preview.php?path='.rawurlencode($value)).'"':'hidden'?> alt="" width="160"><?php endif; ?>
 <?php elseif(cms_content_reference_type($f['field_type'])): $rid='content-reference-'.$k; ?>
 <?php if($f['field_type']==='reference'): ?><input id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" value="<?=$h($value)?>" pattern="c-[a-f0-9]{32}"><?php else: ?><textarea id="<?=$h($rid)?>" name="values[<?=$h($k)?>]" rows="3"><?=$h($value)?></textarea><?php endif; ?>
 <?php else: require_once dirname(__DIR__,2).'/base-minimal/components/field-control.php';echo cms_material_control($f,$k,(string)$value,cms_locale(),['rows'=>3,'options'=>['0'=>cms_t('no'),'1'=>cms_t('yes')]]); ?>
@@ -137,7 +137,9 @@ foreach($typeForms as $t): ?>
 <?php if($c['sets']): ?><details class="settings-advanced"><summary><?=$h($tr('content_groups'))?></summary><fieldset><?php foreach($c['sets'] as $k=>$set): ?><label class="core-inline"><input type="checkbox" name="sets[]" value="<?=$h($k)?>" <?=in_array($k,$c['members'],true)?'checked':''?>><?=$h($set['title'])?></label><?php endforeach; ?></fieldset></details><?php endif; ?>
 </div><?php require __DIR__.'/content-page-fields.php'; ?>
 <input type="hidden" name="complete" value="1"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button></form>
-<?php require dirname(__DIR__,2).'/base-minimal/components/wysiwyg.php'; ?>
+<?php require dirname(__DIR__,2).'/base-minimal/components/wysiwyg.php';require_once DR.'/system/editor-drafts.php'; ?>
+<?=sps_editor_draft_script('material')?>
+<script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=2" defer></script>
 <?php if($c['entry']): ?>
 <?php require __DIR__.'/component-editor.php'; ?>
 <?php if($c['page']['revision']): ?><details><summary><?=$h($tr('content_page_remove'))?></summary>

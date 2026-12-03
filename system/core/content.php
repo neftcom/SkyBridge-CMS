@@ -239,7 +239,7 @@ function cms_content_write_members(PDO $db,string $id,array $sets): void {
     $old=cms_content_members($db,$id);
     foreach(array_chunk(array_values(array_diff($old,$sets)),799) as $batch)
         cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$id,...$batch]);
-    cms_content_insert_batches($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES',
+    cms_insert_batches($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES',
         array_map(static fn($set)=>[$set,$id],array_values(array_diff($sets,$old))));
 }
 // One definition and validation path for creating, editing and publishing.

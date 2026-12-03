@@ -5,20 +5,25 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
   const kind=script?.dataset.draftKind;
   const allowed=JSON.parse(script?.dataset.draftFields||'[]');
   function init() {
-    const form=document.querySelector('form[data-sps-editor]');
+    const form=document.querySelector(kind==='material'?'form[data-sps-material-draft]':'form[data-sps-editor]');
     if (!form || !kind) return;
     const controls=name=>Array.from(form.elements).filter(el=>el.name===name);
     const get=name=>controls(name)[0]?.value||'';
     const context={kind,mode:'edit',id:'',base:''};
-    if(kind!=='page')return;
-    context.mode=get('new_page')==='on'?'new':get('dub')==='1'?'copy':'edit';
-    if(context.mode!=='new'){context.id=get('page');context.base=get('page_revision');}
-    const fields=allowed;
+    if(kind==='page'){
+      context.mode=get('new_page')==='on'?'new':get('dub')==='1'?'copy':'edit';
+      if(context.mode!=='new'){context.id=get('page');context.base=get('page_revision');}
+    }else if(kind==='material'){
+      context.mode=get('entry_id')?'edit':'new';context.id=get('type_key')+':'+get('entry_id');
+      context.base=[get('type_revision'),get('revision'),get('page[revision]')||'0'].join(':');
+    }else return;
+    const parameter=name=>/^values\[[a-z][a-z0-9_-]{0,62}\](?:\[\])?$/.test(name);
+    const fields=kind==='material'?[...new Set([...allowed,...Array.from(form.elements,el=>el.name).filter(parameter)])]:allowed;
     function capture() {
       const data={}, payload=new FormData(form);
+      const available=new Set(Array.from(form.elements).filter(el=>!el.disabled&&el.type!=='file').map(el=>el.name));
       for(const name of fields) {
-        const entries=controls(name).filter(el=>!el.disabled&&el.type!=='file');
-        if(!entries.length && !name.endsWith('[]') && name!=='in_sitemap')continue;
+        if(!available.has(name) && !name.endsWith('[]') && name!=='in_sitemap')continue;
         // FormData follows actual successful controls (including disabled
         // fieldsets) and the non-destructive page-tab submission projection.
         data[name]=payload.getAll(name).filter(value=>typeof value==='string');
@@ -45,6 +50,7 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
         client.openRecordPreview({context,data:snapshot,csrf:get('csrf'),trigger:preview});
       }catch(error){render(error.message||editorTexteditor_drafts("preview_unavailable"));}
     });
+    if(kind==='material')preview.remove(); // Page preview has a different model; never send material data to it.
     const token=create('input');token.type='hidden';token.name='draft_revision';form.append(token);form.prepend(bar);
     let revision='',pending=null,ready=false,busy=false,blocked=false,submitting=false;
     let persisted=fingerprint(),lastObserved=persisted,changedAt=Date.now();
@@ -84,6 +90,21 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
     }
     function checkField(name,values) {
       const entries=controls(name);
+      if(kind==='material'){
+        const select=entries.find(el=>el.tagName==='SELECT'&&el.multiple);
+        if(select){
+          const fixed=entries.filter(el=>el!==select).map(el=>el.value);
+          const selected=values.slice(fixed.length);
+          return JSON.stringify(values.slice(0,fixed.length))===JSON.stringify(fixed)&&new Set(selected).size===selected.length&&
+            selected.every(value=>Array.from(select.options).some(o=>o.value===value&&!o.disabled));
+        }
+        if(entries.length===1&&entries[0].readOnly&&parameter(name))return values.length===1;
+        if(entries.length===1&&entries[0].type==='hidden')return values.length===1&&entries[0].value===values[0];
+        if(entries.length===1&&entries[0].tagName==='INPUT'&&!['checkbox','radio','hidden'].includes(entries[0].type)){
+          const probe=entries[0].cloneNode();probe.value=values[0]??'';
+          if(values.length!==1||probe.value!==values[0])return false;
+        }
+      }
       if(entries.some(el=>el.type==='checkbox'||el.type==='radio')) {
         const choices=entries.filter(el=>!el.disabled&&['checkbox','radio'].includes(el.type));
         return new Set(values).size===values.length&&values.every(value=>choices.some(el=>el.value===value))
@@ -94,6 +115,10 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
     }
     function setField(name,values) {
       const entries=controls(name);
+      if(kind==='material'){
+        const select=entries.find(el=>el.tagName==='SELECT'&&el.multiple);
+        if(select){const selected=values.slice(entries.length-1);for(const option of select.options)option.selected=selected.includes(option.value);return;}
+      }
       if(entries.some(el=>el.type==='checkbox'||el.type==='radio'))for(const el of entries)el.checked=values.includes(el.value);
       else for(let i=0;i<entries.length;i++)entries[i].value=values[i];
     }
@@ -101,7 +126,7 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
       if(busy||form.hasAttribute('data-uploading')||!pending||pending.context.base!==context.base)return;
       if(fingerprint()!==persisted&&!confirm(editorTexteditor_drafts("draft_replace_confirm")))return;
       const data=pending.data;
-      const special=name=>name.startsWith('tab_');
+      const special=name=>kind==='page'&&name.startsWith('tab_');
       try{
         // Verify the shape and available fields before changing the form.
         const tabNames=['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'];
@@ -114,6 +139,8 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
         if((data['tab_appearance[]']||[]).some(value=>value!=='standard'))throw Error(editorTexteditor_drafts("draft_tabs_changed"));
         const uids=(data['tab_uid[]']||[]).filter(Boolean);
         if(uids.some(uid=>!/^[a-f0-9]{32}$/.test(uid))||new Set(uids).size!==uids.length)throw Error(editorTexteditor_drafts("draft_tabs_changed"));
+        if(kind==='material'&&JSON.stringify(Object.keys(capture()).sort())!==JSON.stringify(Object.keys(data).sort()))
+          throw Error(editorTexteditor_drafts("draft_fields_missing"));
         for(const [name,values] of Object.entries(data)){
           if(!fields.includes(name)||!Array.isArray(values)||(!special(name)&&!checkField(name,values)))
             throw Error(editorTexteditor_drafts("draft_fields_missing"));
@@ -194,7 +221,12 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
       submitting=true;
     });
     window.addEventListener('pageshow',event=>{if(event.persisted){submitting=false;void load();}});
-    render();void load();
+    render();
+    // Listing/history panes may render an unused form. Do not fetch a draft
+    // until the material editor is first opened; then keep its draft alive.
+    const pane=kind==='material'?form.closest('[data-admin-pane]'):null;
+    if(pane?.hidden){const observer=new MutationObserver(()=>{if(!pane.hidden){observer.disconnect();void load();}});observer.observe(pane,{attributes:true,attributeFilter:['hidden']});}
+    else void load();
   }
   if(document.readyState==='complete')init();else document.addEventListener('DOMContentLoaded',init,{once:true});
 })();

@@ -21,7 +21,7 @@ if NATIVE:
 
 PHP = r'''
 $root=$argv[1];define('DR',$root);$_GET=['lang'=>'en'];$_COOKIE=[];
-require $root.'/system/core/content.php';require $root.'/system/core/content-history-view.php';
+require $root.'/system/core/content.php';require $root.'/system/core/content-history-view.php';require $root.'/system/editor-drafts.php';
 class WriteStatement extends PDOStatement {
     private array $args=[],$rows=[];
     public function __construct(private string $sql) {}
@@ -69,6 +69,14 @@ while (($line=fgets(STDIN))!==false) {
             if ($mode==='read_translation') return cms_content_translation($db,$id,$req['locale']);
             if ($mode==='append') {cms_content_history_append($db,$id);return true;}
             if ($mode==='finalize') {cms_content_finalize($db,$id);return true;}
+            if ($mode==='media') {
+                require_once DR.'/system/core/media-references.php';
+                cms_media_owner_replace_inside($db,$req['module']??'@page',$req['scope']??'fixture',$req['record']??$id,$req['references'],$req['retain']??false);
+                if (!empty($req['rollback'])) throw new DomainException('Fixture rollback.');
+                return true;
+            }
+            if ($mode==='draft_base') {sps_editor_material_draft_base($db,sps_editor_draft_context($req['context']));return true;}
+            if ($mode==='draft_bytes') return sps_editor_draft_other_bytes($db,DR.'/data/private/editor-drafts',$req['writes']);
             if ($mode==='validate') return cms_content_validate_values($db,$req['fields'],$req['values'],false,$id);
             if ($mode==='members') {cms_content_write_members($db,$id,$req['sets']);return true;}
             if ($mode==='write') {
@@ -79,7 +87,7 @@ while (($line=fgets(STDIN))!==false) {
             throw new LogicException('Unknown test action.');
         });
         $result=['result'=>$out];
-    } catch (DomainException|InvalidArgumentException|PDOException $e) {$result=['rejected'=>true];}
+    } catch (DomainException|InvalidArgumentException|PDOException|SpsDraftConflictException $e) {$result=['rejected'=>true];}
     if ($db->inTransaction()) throw new LogicException('Transaction leaked.');
     echo json_encode($result+['queries'=>$db instanceof NativeWritePDO?$db->queries:[]],JSON_THROW_ON_ERROR)."\n";flush();
 }
@@ -252,7 +260,7 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             check(original['translations']['de']['values']['f000']=='Übersetzung' and original['translations']['de']['body']=='<a href="/files/translated.pdf">File</a>','snapshot contains translation fields and body')
             db.execute('UPDATE core_content_entries SET revision=21 WHERE entry_id=?',(root,))
             result,q=call('finalize')
-            check(result.get('result') is True and len(q)==8,'combined media and history: five reads and three writes with one historical media demotion')
+            check(result.get('result') is True and len(q)==6,'combined media and history: four reads and two writes with one historical media demotion')
             print('Combined media/history finalizer (one demotion):',len(q),'SQL statements')
             snapshot=json.loads(db.execute('SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=21',(root,)).fetchone()[0])
             check(snapshot==dict(original,entry=dict(original['entry'],revision=21)),'combined finalizer preserves exact snapshot')
@@ -262,6 +270,51 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             db.execute("UPDATE core_media_references SET public=1 WHERE record_key=? AND path='/files/old.pdf'",(root,))
             result,_=call('finalize')
             check(result.get('rejected') and db.execute("SELECT public FROM core_media_references WHERE record_key=? AND path='/files/old.pdf'",(root,)).fetchone()[0]==1,'failed history insert rolls back media changes')
+            # Generic owner replacement: actual common writer, same reference set before/after.
+            refs={f'f{i:03}':{'path':f'/files/batch/{i:03}.png','public':True} for i in range(200)}
+            result,q=call('media',references=refs)
+            check(result.get('result') is True and len(q)==4,'200 new references: one read, one claim batch, two reference batches')
+            print('200 new media references:',len(q),'SQL statements')
+            result,q=call('media',references=refs)
+            check(result.get('result') is True and len(q)==1,'identical references read only')
+            demoted={k:dict(v,public=False) for k,v in refs.items()}
+            result,q=call('media',references=demoted)
+            check(result.get('result') is True and len(q)==3,'200 existing paths change public flags, no claim writes')
+            print('200 media visibility changes:',len(q),'SQL statements')
+            result,q=call('media',references={},rollback=True)
+            check(result.get('rejected') and db.execute("SELECT count(*) FROM core_media_references WHERE module_id='@page' AND scope_key='fixture'").fetchone()[0]==200,'batch delete rolls back')
+            result,q=call('media',references={})
+            check(result.get('result') is True and len(q)==2,'200 references removed with one read and one delete')
+            print('200 media reference deletions:',len(q),'SQL statements')
+            check(db.execute("SELECT count(*) FROM core_media_claims WHERE path LIKE '/files/batch/%'").fetchone()[0]==200,'claims retained')
+            result,q=call('media',references=refs,retain=True)
+            check(result.get('rejected') and not q,'historical retain option is content-only')
+            many={f'f{i:03}':{'path':f'/files/many/{i:03}.png','public':True} for i in range(801)}
+            result,q=call('media',references=many)
+            check(result.get('result') is True and len(q)==10,'801 attachments processed without truncation (bounded batches)')
+            result,q=call('media',references={'same':next(iter(many.values()))},scope='peer')
+            check(result.get('result') is True and len(q)==3,'same path can have another independent owner')
+            result,q=call('media',references={})
+            check(result.get('result') is True and len(q)==3,'801 removals use two batches')
+            check(db.execute("SELECT count(*) FROM core_media_references WHERE scope_key='peer'").fetchone()[0]==1,'another owner unaffected')
+            # Stale/forged drafts can never pass the owner endpoint's live base check.
+            schema=db.execute("SELECT revision FROM core_content_types WHERE type_key='fixture'").fetchone()[0]
+            revision=db.execute('SELECT revision FROM core_content_entries WHERE entry_id=?',(root,)).fetchone()[0]
+            context=dict(kind='material',mode='edit',id='fixture:'+root,base=f'{schema}:{revision}:0')
+            result,q=call('draft_base',context=context)
+            check(result.get('result') is True and len(q)==1,'live material draft base one indexed query')
+            for bad in [dict(context,base=f'{schema}:{revision+1}:0'),dict(context,id='fixture:'+reply),dict(context,id='other:'+root),dict(context,id='missing:'+root),dict(context,base=f'{schema}:21:9')]:
+                result,q=call('draft_base',context=bad)
+                check(result.get('rejected') and len(q)==1,'reject changed source, type, reply or page binding')
+            result,q=call('draft_base',context=dict(kind='material',mode='new',id='fixture:',base=f'{schema}:0:0'))
+            check(result.get('result') is True and len(q)==1,'new material context uses current type')
+            # Read quota in one query, exactly UTF-8 bytes and excluding replaced drafts.
+            draftrows=[(format(i,'064x')+'.json',json.dumps({'body':'Пример'*i},ensure_ascii=False)) for i in range(1,201)]
+            db.executemany("INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('drafts',?,'json',?,1)",draftrows)
+            replaced=str(ROOT/'data/private/editor-drafts'/draftrows[0][0])
+            result,q=call('draft_bytes',writes={replaced:'new'})
+            check(result.get('result')==sum(len(v.encode()) for k,v in draftrows[1:]) and len(q)==1,'draft quota byte count and excluded replacement')
+            print('200 existing draft sizes:',len(q),'SQL statement')
             check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'all constraints intact')
         finally:
             proc.stdin.close()

@@ -16,7 +16,7 @@
     if (!form) return;
     const initial=snapshot(form);
     let submitting=false;
-    const save=()=>{const button=form.querySelector?.('[data-editor-save]');if(!submitting && !button?.disabled && !document.querySelector('dialog[open]')) form.requestSubmit(button||undefined);};
+    const save=()=>{const button=form.querySelector?.('[data-editor-save]');if(!form.closest?.('[hidden]')&&!submitting && !button?.disabled && !document.querySelector('dialog[open]')) form.requestSubmit(button||undefined);};
     // This is observed after field handlers (including media upload validation).
     window.addEventListener('submit',event=>{
       if(event.target!==form || event.defaultPrevented)return;
@@ -29,7 +29,7 @@
     });
     form.addEventListener('sps-editor-save',save);
     document.addEventListener('keydown',event=>{
-      if (!(event.ctrlKey||event.metaKey) || event.altKey || event.key.toLowerCase()!=='s') return;
+      if (form.closest?.('[hidden]')||!(event.ctrlKey||event.metaKey) || event.altKey || event.key.toLowerCase()!=='s') return;
       event.preventDefault();if(!event.repeat && !event.isComposing)save();
     });
   }

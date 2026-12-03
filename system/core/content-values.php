@@ -70,18 +70,6 @@ function cms_content_values_many(PDO $db,array $entries,bool $public=false,bool 
 function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bool $search=false,?string $locale=null): array {
     return cms_content_values_many($db,[['type_key'=>$key,'entry_id'=>$id]],$public,$search,$locale)[$key][$id]??[];
 }
-// Trusted writers supply a fixed INSERT prefix and an optional fixed conflict
-// clause. Bound batches limit statement size, not the number of saved values.
-function cms_content_insert_batches(PDO $db,string $prefix,array $rows,string $suffix=''): void {
-    if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
-    if (!$rows) return;
-    $width=count($rows[0]);
-    if ($width<1||$width>800) throw new LogicException('Invalid row width.');
-    foreach(array_chunk($rows,intdiv(800,$width)) as $batch) {
-        $tuple='('.implode(',',array_fill(0,$width,'?')).')';
-        cms_query($db,$prefix.implode(',',array_fill(0,count($batch),$tuple)).$suffix,array_merge(...$batch));
-    }
-}
 function cms_content_write_values(PDO $db,string $key,string $id,array $active,array $normalized): void {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
     if (!$active) return;
@@ -129,6 +117,6 @@ function cms_content_write_values(PDO $db,string $key,string $id,array $active,a
         }
         $tail=$kind==='scalar'?'order_key':'position';
         $conflict=$kind==='scalar'?' ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key':'';
-        cms_content_insert_batches($db,"INSERT INTO $table(type_key,entry_id,field_key,$column,$tail) VALUES",$insert[$kind]??[],$conflict);
+        cms_insert_batches($db,"INSERT INTO $table(type_key,entry_id,field_key,$column,$tail) VALUES",$insert[$kind]??[],$conflict);
     }
 }

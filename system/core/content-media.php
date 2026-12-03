@@ -86,7 +86,5 @@ function cms_content_media_sync(PDO $db,string $id): void {
 }
 function cms_content_media_sync_refs(PDO $db,string $id,array $refs): void {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
-    foreach(cms_query($db,"SELECT path FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key=?",[$id]) as $r)
-        if (!isset($refs[$r['path']])) $refs[$r['path']]=['path'=>$r['path'],'public'=>false];
-    cms_media_owner_replace_inside($db,'@content','catalog',$id,$refs);
+    cms_media_owner_replace_inside($db,'@content','catalog',$id,$refs,true);
 }

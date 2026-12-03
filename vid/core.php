@@ -189,6 +189,9 @@ try {
             default:
                 if (!cms_content_admin_view($view)) throw new InvalidArgumentException('Unknown action.');
                 $contentReturn=cms_content_admin_action(cms_db(),$view,$act,$_POST);
+                if ($view==='content_records'&&$act==='save_entry') {
+                    require_once DR.'/system/editor-drafts.php';sps_editor_draft_after_publish('material',$_POST);
+                }
                 break;
         }
         if ($view==='content_records') {
