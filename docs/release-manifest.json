@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "7174104eee84a09b750680b5affbf86aafaf9daf",
+  "base_code_commit": "68f80b8d40a7c911b8597b995e0578593c09838e",
   "files": [
     {
       "path": ".gitignore",
@@ -2691,8 +2691,8 @@
     },
     {
       "path": "templates/admin/assets/panel.css",
-      "bytes": 63541,
-      "git_blob_sha1": "c8f83b5ab7e67aac0ac78d6925eed2f3498da91b"
+      "bytes": 64477,
+      "git_blob_sha1": "ef731eda8fc7930822446ca590f8c29f76d3ea41"
     },
     {
       "path": "templates/admin/assets/site-builder.js",
