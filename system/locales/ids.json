@@ -1249,5 +1249,10 @@
   "account_my_blog": 1233,
   "account_my_gallery": 1234,
   "account_create_blog": 1235,
-  "account_create_gallery": 1236
+  "account_create_gallery": 1236,
+  "account_gender": 1237,
+  "account_gender_unspecified": 1238,
+  "account_gender_male": 1239,
+  "account_gender_female": 1240,
+  "account_avatar_allow_upload": 1241
 }

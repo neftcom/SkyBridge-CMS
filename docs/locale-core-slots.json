@@ -1235,7 +1235,12 @@
     "account_my_blog",
     "account_my_gallery",
     "account_create_blog",
-    "account_create_gallery"
+    "account_create_gallery",
+    "account_gender",
+    "account_gender_unspecified",
+    "account_gender_male",
+    "account_gender_female",
+    "account_avatar_allow_upload"
   ],
   "aliases": {
     "content_files": "files",

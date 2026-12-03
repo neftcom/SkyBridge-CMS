@@ -1234,3 +1234,8 @@ Mein Blog
 Meine Galerie
 Blog erstellen
 Persönliche Galerie erstellen
+Geschlecht
+Nicht angegeben
+Männlich
+Weiblich
+Eigene Avatare hochladen erlauben

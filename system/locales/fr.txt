@@ -1234,3 +1234,8 @@ Mon blog
 Ma galerie
 Créer un blog
 Créer une galerie personnelle
+Sexe
+Non renseigné
+Masculin
+Féminin
+Autoriser le téléversement d’un avatar personnel

@@ -1234,3 +1234,8 @@ My blog
 My gallery
 Create a blog
 Create a personal gallery
+Gender
+Not specified
+Male
+Female
+Allow custom avatar uploads

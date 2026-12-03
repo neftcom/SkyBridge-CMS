@@ -1234,3 +1234,8 @@ Il mio blog
 La mia galleria
 Crea un blog
 Crea una galleria personale
+Sesso
+Non specificato
+Maschile
+Femminile
+Consenti il caricamento di un avatar personale

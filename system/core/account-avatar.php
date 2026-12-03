@@ -79,7 +79,7 @@ function cms_account_avatar_display(PDO $db,int $id,bool $owner): array {
     if ($png!==null) return ['mime'=>'image/png','bytes'=>$png];
     try {
         $path=dirname(__DIR__,2).'/modules/avatars/model.php';
-        if (is_callable(['Module','enabled'])&&Module::enabled('avatars')&&is_file($path)&&realpath($path)===$path) {
+        if (is_file($path)&&realpath($path)===$path&&is_callable(['Module','enabled'])&&Module::enabled('avatars')) {
             require_once $path;
             $svg=cms_avatars_image(cms_avatars_settings()['mode'],$profile['data']['gender']??'', $profile['birthday']??'');
             if ($svg!==null) return ['mime'=>'image/svg+xml','bytes'=>$svg];
