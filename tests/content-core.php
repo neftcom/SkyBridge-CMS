@@ -170,6 +170,13 @@ $oldText=cms_content_admin_model($db,'content_records',$versionQuery+['edit_vers
 content_check($oldText['revision_loaded']&&$oldText['revision_text']['title']===$post['title']&&(int)$oldText['entry']['revision']===2,'stage historical text against current revision');
 $stale=cms_content_admin_model($db,'content_records',$versionQuery+['edit_version'=>'1']);
 content_check($stale['revision_stale']&&!$stale['revision_loaded'],'stale comparison cannot stage history');
+$diff=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'2']);
+content_check($diff['comparison_target']===2&&in_array('state',array_column($diff['comparison'],'key'),true),'structured comparison includes publication state');
+$same=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'1']);
+content_check($same['comparison']===[],'same saved revision has no differences');
+$bad=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'999999']);
+content_check($bad['comparison']===null,'unavailable revision does not fall back silently');
+content_check($diff['history_total']===2&&$diff['history_pages']===1,'bounded history page preserves total');
 content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'revision history');
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

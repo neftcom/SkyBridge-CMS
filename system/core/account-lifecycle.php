@@ -80,6 +80,7 @@ function cms_account_challenge_finish(PDO $db,string $purpose,$email,string $ori
 // Personal account writes use the authenticated actor, never a posted account
 // ID, login, email, password hash, role, group or verification flag.
 require_once __DIR__.'/plain-text.php';
+require_once __DIR__.'/account-appearance.php';
 function cms_account_self_row(PDO $db,int $id,bool $owner): array {
     $row=cms_query($db,'SELECT a.id,a.login,a.email,a.password_hash,a.profile_json,a.revision,a.created_at
         FROM core_accounts a WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=?
@@ -127,7 +128,8 @@ function cms_account_self_model(PDO $db,int $id,bool $owner): array {
         'fields'=>$fields,'gender'=>in_array($profile['data']['gender']??null,['male','female'],true)?$profile['data']['gender']:'','has_avatar'=>!empty($profile['data']['avatar_png']),'timezone'=>$zone,'created'=>$created->format('Y-m-d H:i T'),
         'birthday'=>is_string($profile['birthday']??null)?$profile['birthday']:'',
         'about'=>is_string($profile['about']??null)?$profile['about']:'',
-        'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??''];
+        'language'=>cms_language_pick(cms_ui_languages(),$profile['data']['ui_language']??null)??'',
+        'appearance'=>cms_account_appearance($profile['data']??[])];
 }
 function cms_account_self_language_cookie($value): void {
     if (!is_string($value)||!isset(cms_ui_languages()[$value])) return;
@@ -186,6 +188,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         if (!is_string($language)||!isset(cms_ui_languages()[$language])) throw new DomainException(cms_t('request_rejected'));
         $profile['data']??=[];
         $profile['data']['ui_language']=$language;
+        $profile['data']=cms_account_appearance_write($profile['data'],$post);
         if (array_key_exists('timezone',$post)) {
             try {$profile['data']['timezone']=cms_account_timezone($post['timezone']);}
             catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}

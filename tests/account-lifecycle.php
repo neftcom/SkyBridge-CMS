@@ -48,9 +48,15 @@ $reject(fn()=> $write($actor,false,'account_profile',['revision'=>$profile['revi
 $reject(fn()=> $write($actor,false,'account_profile',['revision'=>$revision,'birthday'=>'','about'=>'stale']));
 $reject(fn()=> $write($actor,false,'account_profile',['revision'=>$profile['revision'],'birthday'=>'2001-02-29','about'=>'invalid']));
 $reject(fn()=> $write((int)cms_owner_row($db)['id'],false,'account_profile',['revision'=>1,'birthday'=>'','about'=>'forged']));
-$write($actor,false,'account_preferences',['revision'=>$profile['revision'],'ui_language'=>'en','timezone'=>'Europe/Amsterdam']);
+$write($actor,false,'account_preferences',['revision'=>$profile['revision'],'ui_language'=>'en','timezone'=>'Europe/Amsterdam','ui_theme'=>'dark','ui_density'=>'0','ui_scale'=>'125']);
 $profile=cms_account_self_model($db,$actor,false);
 ac($profile['language']==='en'&&$profile['timezone']==='Europe/Amsterdam'&&$profile['about']==='<private>'&&$profile['gender']==='female','settings preserve profile');
+ac($profile['appearance']===['ui_theme'=>'dark','ui_density'=>'0','ui_scale'=>'125'],'appearance persists in the same profile revision');
+$reject(fn()=> $write($actor,false,'account_preferences',['revision'=>$profile['revision'],'ui_language'=>'en','ui_density'=>['0']]));
+ac(cms_account_self_model($db,$actor,false)===$profile,'invalid preference preserves existing profile');
+$write($actor,false,'account_preferences',['revision'=>$profile['revision'],'ui_language'=>'en']);
+$profile=cms_account_self_model($db,$actor,false);
+ac($profile['appearance']===['ui_theme'=>'dark','ui_density'=>'0','ui_scale'=>'125'],'other preference changes preserve appearance');
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('b',64),$actor,$origin,$now+1000]);
 $resetBefore=cms_account_challenge_issue($db,'reset',$email,$origin,$now);
 $reject(fn()=> $write($actor,false,'account_password',['revision'=>$profile['revision'],'current_password'=>'wrong-password','new_password'=>'self-new-password','confirm_password'=>'self-new-password']));

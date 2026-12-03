@@ -47,7 +47,17 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <label><?=cms_h(cms_t('language'))?><select name="ui_language" required><?php foreach(cms_ui_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>"<?=($profile['language']?:cms_ui_locale())===$code?' selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>
 <label><?=cms_h(cms_t('settings_timezone'))?><select name="timezone" required><?php foreach(cms_account_timezones() as $zone): ?><option value="<?=cms_h($zone)?>"<?=$profile['timezone']===$zone?' selected':''?>><?=cms_h($zone)?></option><?php endforeach; ?></select></label>
 </div><p class="base-account-note"><?=cms_h(cms_t('account_timezone_help'))?></p>
+<fieldset class="base-account-appearance" data-appearance-controls>
+<legend><?=cms_h(cms_t('account_appearance'))?></legend>
+<div class="base-account-fields">
+<label><?=cms_h(cms_t('account_color_scheme'))?><select name="ui_theme"><?php foreach(['light'=>'account_theme_light','dark'=>'account_theme_dark','system'=>'account_theme_system'] as $value=>$label): ?><option value="<?=$value?>"<?=$profile['appearance']['ui_theme']===$value?' selected':''?>><?=cms_h(cms_t($label))?></option><?php endforeach; ?></select></label>
+<label><?=cms_h(cms_t('account_text_scale'))?><select name="ui_scale"><?php foreach(cms_account_appearance_values()['ui_scale'] as $value): ?><option value="<?=$value?>"<?=$profile['appearance']['ui_scale']===$value?' selected':''?>><?=$value?>%</option><?php endforeach; ?></select></label>
+<label class="base-account-wide"><span><?=cms_h(cms_t('account_density'))?> <output for="account-density"><?=cms_h($profile['appearance']['ui_density'])?>%</output></span><input id="account-density" type="range" name="ui_density" min="0" max="100" step="5" value="<?=cms_h($profile['appearance']['ui_density'])?>"><span class="base-density-labels"><small><?=cms_h(cms_t('account_density_compact'))?></small><small><?=cms_h(cms_t('account_density_spacious'))?></small></span></label>
+</div>
+<p class="base-account-note"><?=cms_h(cms_t('account_appearance_help'))?></p>
+</fieldset>
 <button><?=cms_h(cms_t('save'))?></button></form>
+<script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-appearance.js?v=1" defer></script>
 <?php if($vm['creations']): ?><div class="base-account-create" aria-label="<?=cms_h(cms_t('account_create_material'))?>">
 <?php foreach($vm['creations'] as $creation): ?><a class="base-account-create-link" href="<?=cms_h($creation['href'])?>"><strong><?=cms_h(cms_t($creation['label']))?></strong><small><?=cms_h($creation['title'])?></small></a><?php endforeach; ?>
 </div><?php endif; ?>

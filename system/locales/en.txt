@@ -1239,3 +1239,21 @@ Not specified
 Male
 Female
 Allow custom avatar uploads
+Appearance
+Color scheme
+Light
+Dark
+System preference
+Text scale
+Interface density
+More compact
+More spacious
+Preview applies immediately. Save to use these settings on your next visit.
+Account appearance preview
+Source revision
+Comparison revision
+Compare revisions
+No differences in the saved data.
+Changed field
+System record fields
+Material parameters

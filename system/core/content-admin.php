@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/content-history-view.php';
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/content-import.php';
 require_once __DIR__.'/content-components.php';
@@ -232,13 +233,27 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_locale']=is_string($lang)&&isset(cms_languages()[$lang])&&$lang!==$entry['locale']?$lang:'';
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_fields($db,$entry);
-        $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC',[$id])->fetchAll();
+        $historySize=30;
+        $historyTotal=(int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn();
+        $historyPages=max(1,(int)ceil($historyTotal/$historySize));
+        $historyPage=min($historyPages,filter_var($query['hp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+        $out['history_page']=$historyPage;$out['history_pages']=$historyPages;$out['history_total']=$historyTotal;
+        $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC LIMIT ? OFFSET ?',[$id,$historySize,($historyPage-1)*$historySize])->fetchAll();
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['snapshot']=$rev?cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$rev])->fetchColumn():false;
         $out['revision_text']=null;$out['revision_number']=$rev;$out['revision_loaded']=false;
-        $out['revision_stale']=false;
-        if ($out['snapshot']!==false) {
-            $saved=json_decode($out['snapshot'],true,512,JSON_THROW_ON_ERROR)['entry']??[];
+        $out['revision_stale']=false;$out['comparison']=null;
+        $target=$query['compare_revision']??'';
+        $target=$target===''?(int)$entry['revision']:filter_var($target,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        $out['comparison_target']=$target;$out['comparison_requested']=array_key_exists('hr',$query);
+        $left=$out['snapshot']!==false?cms_content_history_decode($out['snapshot'],$id,$rev):null;
+        if ($left!==null&&$target!==false) {
+            $rightRaw=$target===$rev?$out['snapshot']:cms_query($db,'SELECT snapshot FROM core_content_history WHERE entry_id=? AND revision=?',[$id,$target])->fetchColumn();
+            $right=is_string($rightRaw)?cms_content_history_decode($rightRaw,$id,$target):null;
+            if ($right!==null) $out['comparison']=cms_content_history_changes($left,$right);
+        }
+        if ($left!==null) {
+            $saved=$left['entry'];
             if (($saved['entry_id']??null)===$id&&($saved['locale']??null)===$entry['locale']) {
                 $out['revision_text']=array_intersect_key($saved,array_flip(['title','summary','body']));
                 if (isset($query['edit_version'])) {

@@ -1239,3 +1239,21 @@ Non specificato
 Maschile
 Femminile
 Consenti il caricamento di un avatar personale
+Aspetto
+Schema colori
+Chiaro
+Scuro
+Come nel sistema
+Scala del testo
+Densità interfaccia
+Più compatto
+Più spazioso
+L’anteprima è immediata. Salva per mantenere queste impostazioni.
+Anteprima aspetto account
+Revisione di origine
+Revisione da confrontare
+Confronta revisioni
+Nessuna differenza nei dati salvati.
+Campo modificato
+Campi di sistema del record
+Parametri del materiale

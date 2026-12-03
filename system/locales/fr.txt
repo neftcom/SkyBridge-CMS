@@ -1239,3 +1239,21 @@ Non renseigné
 Masculin
 Féminin
 Autoriser le téléversement d’un avatar personnel
+Apparence
+Palette de couleurs
+Clair
+Sombre
+Selon le système
+Échelle du texte
+Densité de l’interface
+Plus compact
+Plus espacé
+L’aperçu s’applique immédiatement. Enregistrez pour conserver ces réglages.
+Aperçu de l’apparence du compte
+Révision de départ
+Révision à comparer
+Comparer les révisions
+Aucune différence dans les données enregistrées.
+Champ modifié
+Champs système de la fiche
+Paramètres du contenu

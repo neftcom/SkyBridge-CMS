@@ -81,7 +81,7 @@ foreach($typeForms as $t): ?>
 <?php if($s['revision']): ?><form method="post" action="<?=$h($base)?>" class="core-field-form"><?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'delete_set','set_key'=>$s['set_key'],'revision'=>$s['revision'],'complete'=>'1'])?>
 <label class="core-inline"><input type="checkbox" name="confirm_remove" value="1" required><?=$h($tr('delete'))?></label><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
 <?php elseif($v==='content_records'&&$type): ?>
-<div data-admin-workspace="content-records" data-admin-label="<?=$h($tr('section_tabs'))?>" data-admin-initial="<?=$c['entry']?(isset($_GET['cp'])?'comments':((isset($_GET['hr'])&&empty($c['revision_loaded']))||isset($_GET['rp'])?'history':'edit')):((isset($_GET['new_entry'])||($_GET['create_page']??null)==='1'||(!empty($vm['error'])&&($_POST['act']??'')!=='group_selection'))?'edit':'list')?>">
+<div data-admin-workspace="content-records" data-admin-label="<?=$h($tr('section_tabs'))?>" data-admin-initial="<?=$c['entry']?(isset($_GET['cp'])?'comments':((isset($_GET['hr'])&&empty($c['revision_loaded']))||isset($_GET['rp'])||isset($_GET['hp'])?'history':'edit')):((isset($_GET['new_entry'])||($_GET['create_page']??null)==='1'||(!empty($vm['error'])&&($_POST['act']??'')!=='group_selection'))?'edit':'list')?>">
 <section data-admin-pane="list" data-label="<?=$h($tr('catalog_records'))?>">
 <div class="page-editor-toolbar"><a href="<?=$h($url(['ctype'=>$key,'new_entry'=>'1']))?>"<?=cms_admin_icon_control('plus',$tr('content_new_entry'))?>><?=cms_admin_icon('plus')?></a><?php if(empty($vm['panel_section'])): ?><a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($key))?>"<?=cms_admin_icon_control('setting',$tr('material_fields'))?>><?=cms_admin_icon('setting')?></a><?php endif; ?></div>
 <?php $bulk=!empty($c['sets'])&&!empty($c['entries']['items']); if($bulk): ?>
@@ -152,13 +152,22 @@ foreach($typeForms as $t): ?>
 </section><section data-admin-pane="history" data-label="<?=$h($tr('history'))?>">
 <details><summary><?=$h($tr('content_incoming_links'))?> (<?=$h($c['incoming']['total'])?>)</summary><ul><?php foreach($c['incoming']['items'] as $link): ?><li><a href="<?=$h($url(['ctype'=>$link['type_key'],'entry_id'=>$link['entry_id']]))?>"><?=$h($link['title'])?></a><?php if($link['reply_no']!==null): ?> · <?=$h($tr('content_reply'))?> #<?=$h($link['reply_no'])?><?php endif; ?> · <?=$h($link['field_title'])?> · <?=$h($tr('content_'.$link['state']))?><?php if($link['archived']): ?> · <?=$h($tr('material_archived'))?><?php endif; ?></li><?php endforeach; ?></ul>
 <nav class="core-inline"><?php foreach(['previous'=>$c['incoming']['number']-1,'next'=>$c['incoming']['number']+1] as $label=>$n): if($n>=1&&$n<=$c['incoming']['pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'rp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav></details>
-<details <?=$c['snapshot']!==false?'open':''?>><summary><?=$h($tr('history'))?></summary><ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul><?php if($c['snapshot']!==false): ?><?php if($c['revision_stale']): ?><p role="alert"><?=$h($tr('editor_revision_changed'))?></p><?php endif; ?>
-<?php if($c['revision_text']!==null): ?>
-<div class="tables-wrap"><table class="tables"><thead><tr><th></th><th>#<?=$h($c['revision_number'])?></th><th><?=$h($tr('mt_current'))?> · #<?=$h($e['revision'])?></th></tr></thead><tbody>
-<?php foreach(['title'=>'title','summary'=>'description','body'=>'body'] as $field=>$label): if($c['revision_text'][$field]===$e[$field]) continue; ?>
-<tr><th scope="row"><?=$h($tr($label))?></th><td><pre class="cms-preserve"><?=$h($c['revision_text'][$field])?></pre></td><td><pre class="cms-preserve"><?=$h($e[$field])?></pre></td></tr><?php endforeach; ?>
-</tbody></table></div>
-<?php if(array_diff_assoc($c['revision_text'],$e)): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$c['revision_number'],'edit_version'=>(string)$e['revision']]))?>"><?=$h($tr('editor_revision_text'))?></a><?php endif; ?>
-<?php endif; ?>
-<details><summary>JSON · #<?=$h($c['revision_number'])?></summary><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre></details><?php endif; ?></details>
+<details open><summary><?=$h($tr('history'))?> (<?=$h($c['history_total'])?>)</summary>
+<ul><?php foreach($c['history'] as $r): ?><li><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$r['revision'],'hp'=>$c['history_page']]))?>">#<?=$h($r['revision'])?></a> · <?=$h(gmdate('Y-m-d H:i',(int)$r['created_at']))?> UTC</li><?php endforeach; ?></ul>
+<nav class="core-inline" aria-label="<?=$h($tr('history'))?>"><?php foreach(['previous'=>$c['history_page']-1,'next'=>$c['history_page']+1] as $label=>$n): if($n>=1&&$n<=$c['history_pages']): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hp'=>$n]))?>"><?=$h($tr($label))?></a><?php endif; endforeach; ?></nav>
+<form method="get" action="core.php" class="core-field-form">
+<?=cms_field_hidden(['view'=>'content_records','ctype'=>$key,'entry_id'=>$e['entry_id'],'hp'=>$c['history_page']]+$recordParams)?>
+<label><?=$h($tr('history_from_revision'))?><input type="number" min="1" name="hr" value="<?=$h($c['revision_number']?:$e['revision'])?>" required></label>
+<label><?=$h($tr('history_to_revision'))?><input type="number" min="1" name="compare_revision" value="<?=$h($c['comparison_target']!== (int)$e['revision']?($c['comparison_target']?:''):'')?>" placeholder="#<?=$h($e['revision'])?> · <?=$h($tr('mt_current'))?>"></label>
+<button><?=$h($tr('history_compare'))?></button></form>
+<?php if($c['comparison_requested']): ?>
+<?php if($c['comparison']===null): ?><p role="status"><?=$h($tr('unavailable'))?></p><?php elseif(!$c['comparison']): ?><p role="status"><?=$h($tr('history_no_changes'))?></p><?php else: ?>
+<div class="tables-wrap"><table class="tables cms-history-comparison"><thead><tr><th><?=$h($tr('history_field'))?></th><th>#<?=$h($c['revision_number'])?></th><th>#<?=$h($c['comparison_target'])?></th></tr></thead><tbody>
+<?php $sections=['entry'=>'history_system_fields','groups'=>'groups','values'=>'history_parameters','translations'=>'translations'];foreach($c['comparison'] as $change): ?>
+<tr><th scope="row"><?=$h($tr($sections[$change['section']]))?> · <?=$h($change['key'])?></th><td><pre class="cms-preserve"><?=$h(cms_content_history_display($change['before'],$change['has_before']))?></pre></td><td><pre class="cms-preserve"><?=$h(cms_content_history_display($change['after'],$change['has_after']))?></pre></td></tr><?php endforeach; ?>
+</tbody></table></div><?php endif; ?>
+<?php if($c['revision_stale']): ?><p role="alert"><?=$h($tr('editor_revision_changed'))?></p><?php endif; ?>
+<?php if($c['revision_text']!==null&&array_diff_assoc($c['revision_text'],$e)): ?><a href="<?=$h($url(['ctype'=>$key,'entry_id'=>$e['entry_id'],'hr'=>$c['revision_number'],'edit_version'=>(string)$e['revision']]))?>"><?=$h($tr('editor_revision_text'))?></a><?php endif; ?>
+<?php if($c['snapshot']!==false): ?><details><summary>JSON · #<?=$h($c['revision_number'])?></summary><pre class="cms-preserve"><?=$h($c['snapshot'])?></pre></details><?php endif; ?>
+<?php endif; ?></details>
 <?php endif; ?></section></div><?php endif; ?>

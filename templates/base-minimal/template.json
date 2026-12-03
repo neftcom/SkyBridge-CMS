@@ -557,6 +557,12 @@
       [],
       [],
       []
+    ],
+    "account-appearance.js": [
+      "theme_file_account_appearance_js",
+      [],
+      [],
+      []
     ]
   },
   "variants": {

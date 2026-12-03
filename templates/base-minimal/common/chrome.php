@@ -6,6 +6,7 @@ require_once DR.'/system/core/locale.php';
 require_once DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/login-policy.php';
+require_once DR.'/system/core/account-appearance.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
 function base_minimal_h($v): string {return cms_h($v);}
 function base_minimal_plain($v): string {
@@ -15,13 +16,13 @@ function base_minimal_name(object $config): string {
     return base_minimal_plain($config->header ?? '') ?: cms_t('site');
 }
 function base_minimal_head(object $config,string $title,string $description='',?string $canonical=null,bool $noindex=false): void {
-    $h='cms_h';$name=base_minimal_name($config);
-    ?><!doctype html><html lang="<?=cms_h(cms_locale())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    $h='cms_h';$name=base_minimal_name($config);$appearance=cms_account_appearance_current();
+    ?><!doctype html><html lang="<?=cms_h(cms_locale())?>" data-ui-theme="<?=$h($appearance['ui_theme'])?>" data-ui-density="<?=$h($appearance['ui_density'])?>" data-ui-scale="<?=$h($appearance['ui_scale'])?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=$h($title!=='' && $title!==$name?$title.' · '.$name:$name)?></title>
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="light"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=account-4"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="<?=$h($appearance['ui_theme']==='system'?'light dark':$appearance['ui_theme'])?>"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=appearance-1"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page,?string &$currentLabel=null): void {

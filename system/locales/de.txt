@@ -1239,3 +1239,21 @@ Nicht angegeben
 Männlich
 Weiblich
 Eigene Avatare hochladen erlauben
+Darstellung
+Farbschema
+Hell
+Dunkel
+Systemeinstellung
+Textgröße
+Anzeigedichte
+Kompakter
+Großzügiger
+Die Vorschau wirkt sofort. Speichern Sie die Einstellungen für den nächsten Besuch.
+Vorschau der Kontodarstellung
+Ausgangsrevision
+Vergleichsrevision
+Revisionen vergleichen
+Keine Unterschiede in den gespeicherten Daten.
+Geändertes Feld
+Systemfelder des Eintrags
+Materialparameter
