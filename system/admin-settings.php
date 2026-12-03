@@ -20,6 +20,8 @@ function sps_admin_settings_input(object $config,array $post,string $scope): arr
     foreach(sps_admin_settings_fields() as $key) {
         if (in_array($key,$owned,true)) {
             if (!array_key_exists($key,$post)) throw new InvalidArgumentException('Incomplete settings form.');
+            if ($key==='adminEmail'&&$post[$key]!==($config->adminEmail??null))
+                throw new InvalidArgumentException(cms_t('account_email_help'));
             $input[$key]=$post[$key];
         } else {
             if (array_key_exists($key,$post)) throw new InvalidArgumentException('Setting belongs to another section.');

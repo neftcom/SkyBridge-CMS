@@ -1216,7 +1216,6 @@
   "admin_vendor_qualification_help": 1200,
   "theme_snippet_copied": 1201,
   "theme_snippet_copy_manual": 1202,
-  "account_display_name": 1203,
   "account_first_name": 1204,
   "account_last_name": 1205,
   "account_city": 1206,
@@ -1236,5 +1235,15 @@
   "account_email_changed": 1220,
   "account_chat_owner": 1221,
   "account_chat_manage": 1222,
-  "account_chat_unavailable": 1223
+  "account_chat_unavailable": 1223,
+  "account_phone": 1203,
+  "account_telegram": 1224,
+  "account_max": 1225,
+  "account_avatar": 1226,
+  "account_avatar_save": 1227,
+  "account_avatar_remove": 1228,
+  "account_create_material": 1229,
+  "account_create_blog_entry": 1230,
+  "account_create_gallery_entry": 1231,
+  "account_create_news": 1232
 }

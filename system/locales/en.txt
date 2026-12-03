@@ -1200,7 +1200,7 @@ Not verified
 API compatibility, detected version and qualified version are separate facts. Candidates without an adapter are not executed; native CMS functions remain available.
 Snippet copied
 Snippet selected. Copy it manually.
-Display name
+Phone
 First name
 Last name
 City
@@ -1221,3 +1221,12 @@ Email changed. Sign in again.
 The owner manages chats through the protected administration panel. To chat with participants, use a separate ordinary account with chat permission.
 Configure chat placement
 No chat placements are available to you.
+Telegram
+MAX
+Avatar
+Save avatar
+Remove avatar
+Create content
+Create blog post
+Add gallery item
+Create news item

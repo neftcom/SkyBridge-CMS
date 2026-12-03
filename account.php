@@ -162,6 +162,10 @@ if ($actor>0) {
     }
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
 }
+if (!$owner&&$User->authorized&&$tab==='preferences') {
+    try {$vm['creations']=cms_account_creation_links(cms_db(),$User,$Config);}
+    catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
+}
 if (!$owner&&$User->authorized&&$tab==='chat') {
     try {$vm['chats']=cms_account_chat_links(cms_db(),$User,$Config);}
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}

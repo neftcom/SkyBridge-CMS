@@ -314,3 +314,8 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .base-account-avatar-row .base-form{max-width:36rem}
 .base-account-avatar-remove{margin-top:.6rem}
 @media(max-width:480px){.base-account-avatar-row{flex-wrap:wrap}}
+
+.base-account-create{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line)}
+.base-account-create-link{display:grid;gap:.2rem;min-height:44px;padding:.65rem .9rem;border:1px solid var(--line);border-radius:.4rem;color:var(--text);text-decoration:none}
+.base-account-create-link:hover,.base-account-create-link:focus-visible{background:var(--soft)}
+.base-account-create-link small{overflow-wrap:anywhere}

@@ -47,6 +47,9 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <label><?=cms_h(cms_t('settings_timezone'))?><select name="timezone" required><?php foreach(cms_account_timezones() as $zone): ?><option value="<?=cms_h($zone)?>"<?=$profile['timezone']===$zone?' selected':''?>><?=cms_h($zone)?></option><?php endforeach; ?></select></label>
 </div><p class="base-account-note"><?=cms_h(cms_t('account_timezone_help'))?></p>
 <button><?=cms_h(cms_t('save'))?></button></form>
+<?php if($vm['creations']): ?><div class="base-account-create" aria-label="<?=cms_h(cms_t('account_create_material'))?>">
+<?php foreach($vm['creations'] as $creation): ?><a class="base-account-create-link" href="<?=cms_h($creation['href'])?>"><strong><?=cms_h(cms_t($creation['label']))?></strong><small><?=cms_h($creation['title'])?></small></a><?php endforeach; ?>
+</div><?php endif; ?>
 <?php else: ?>
 <div class="base-account-security">
 <section id="account-email" class="base-account-section">

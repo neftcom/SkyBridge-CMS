@@ -1202,7 +1202,7 @@
     "admin_vendor_qualification_help",
     "theme_snippet_copied",
     "theme_snippet_copy_manual",
-    "account_display_name",
+    "account_phone",
     "account_first_name",
     "account_last_name",
     "account_city",
@@ -1222,7 +1222,16 @@
     "account_email_changed",
     "account_chat_owner",
     "account_chat_manage",
-    "account_chat_unavailable"
+    "account_chat_unavailable",
+    "account_telegram",
+    "account_max",
+    "account_avatar",
+    "account_avatar_save",
+    "account_avatar_remove",
+    "account_create_material",
+    "account_create_blog_entry",
+    "account_create_gallery_entry",
+    "account_create_news"
   ],
   "aliases": {
     "content_files": "files",

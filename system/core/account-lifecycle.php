@@ -217,3 +217,34 @@ function cms_account_chat_links(PDO $db,object $user,object $config): array {
     }
     return $out;
 }
+
+// Account shortcuts use the live canonical structure and its existing
+// submission contract. A shortcut is not a new grant or a private catalog.
+function cms_account_creation_links(PDO $db,object $user,object $config): array {
+    require_once __DIR__.'/content-submit.php';
+    require_once __DIR__.'/site-section-routes.php';
+    if (!($user->authorized??false)||!is_int($user->id??null)) return [];
+    $labels=['blog'=>'account_create_blog_entry','gallery'=>'account_create_gallery_entry','news'=>'account_create_news'];
+    $policy=cms_function_policy($db,$db->inTransaction());
+    $grants=cms_content_access_effective_all($db,$user->id);
+    $out=[];
+    foreach(cms_query($db,"SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
+            b.id,b.scope_key,b.config_json,p.slug,p.title
+        FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
+        JOIN core_page_blocks b ON b.id=s.block_id
+        WHERE s.preset IN ('blog','gallery','news') AND b.module_id='@content'
+        AND b.enabled=1 AND p.published=1 AND coalesce(s.host_origin,'')=?
+        ORDER BY p.position,b.position,b.id",[cms_site_section_host_key()]) as $row) {
+        if ((($grants[$row['type_key']]??0)&34)!==34) continue;
+        $page=Page::find($row['slug'],$config);
+        if (!$page||!$page->visibleTo($user)) continue;
+        $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($c)||($c['type']??null)!==$row['type_key']||($c['set']??null)!==$row['set_key']||
+            cms_content_selection_scope($c)!==$row['scope_key']||!cms_content_submission_model($db,$c,$policy)) continue;
+        $id=(int)$row['id'];$path=$row['route_path'].'?new_entry='.$id.'#block-'.$id.'-submit';
+        $out[]=['kind'=>$row['preset'],'label'=>$labels[$row['preset']],
+            'title'=>($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
+            'href'=>cms_local_path($path)];
+    }
+    return $out;
+}

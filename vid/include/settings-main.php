@@ -22,7 +22,7 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label><?=cms_h(cms_t('settings_timezone'))?> <?=$select('timeZone',$zones,$Config->timeZone)?><small><?=cms_h(cms_t('settings_site_time'))?> <?=$h(date('d.m.Y H:i'))?></small></label>
 <label><?=cms_h(cms_t('settings_homepage'))?> <?=$input('indexPage',$Config->indexPage)?></label>
 </section><?php else: ?><fieldset data-admin-pane="accounts" data-label="<?=$h(cms_t('accounts'))?>" class="settings-grid"><legend><?=cms_h(cms_t('accounts'))?></legend>
-<label><?=cms_h(cms_t('settings_admin_email'))?> <?=$input('adminEmail',$Config->adminEmail,'email')?></label>
+<label><?=cms_h(cms_t('settings_admin_email'))?> <input type="email" name="adminEmail" value="<?=$h($Config->adminEmail)?>" readonly><a href="/account.php?tab=security#account-email"><?=cms_h(cms_t('account_change_email'))?></a></label>
 <label><?=cms_h(cms_t('settings_public_accounts'))?> <?=$select('publicAccounts',['1'=>cms_t('settings_allowed'),'0'=>cms_t('settings_disabled')],$Config->publicAccounts)?></label>
 <label><?=cms_h(cms_t('settings_registration'))?> <?=$select('registration',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->registration)?></label>
 <label><?=cms_h(cms_t('settings_password_reset'))?> <?=$select('userNewPassword',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->userNewPassword)?><small><?=cms_h(cms_t('settings_mail_help'))?></small></label>

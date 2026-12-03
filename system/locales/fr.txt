@@ -1200,7 +1200,7 @@ Non vérifiée
 La compatibilité API, la version détectée et la version qualifiée sont distinctes. Les candidats sans adaptateur ne sont pas exécutés ; les fonctions natives restent disponibles.
 Fragment copié
 Fragment sélectionné. Copiez-le manuellement.
-Nom affiché
+Téléphone
 Prénom
 Nom
 Ville
@@ -1221,3 +1221,12 @@ Adresse e-mail modifiée. Reconnectez-vous.
 Le propriétaire gère les conversations dans l’administration protégée. Pour discuter, utilisez un compte ordinaire distinct disposant des droits nécessaires.
 Configurer le placement du chat
 Aucun espace de chat ne vous est accessible.
+Telegram
+MAX
+Avatar
+Enregistrer l’avatar
+Supprimer l’avatar
+Créer un contenu
+Créer un article de blog
+Ajouter un élément à la galerie
+Créer une actualité

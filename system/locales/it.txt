@@ -1200,7 +1200,7 @@ Non verificata
 Compatibilità API, versione rilevata e versione qualificata sono informazioni distinte. I candidati senza adattatore non vengono eseguiti; le funzioni native restano disponibili.
 Frammento copiato
 Frammento selezionato. Copiatelo manualmente.
-Nome visualizzato
+Telefono
 Nome
 Cognome
 Città
@@ -1221,3 +1221,12 @@ Email modificata. Accedi di nuovo.
 Il proprietario gestisce le chat nel pannello di amministrazione protetto. Per conversare usa un account ordinario separato con il permesso di chat.
 Configura il posizionamento della chat
 Nessuna chat disponibile per te.
+Telegram
+MAX
+Avatar
+Salva avatar
+Rimuovi avatar
+Crea contenuto
+Crea articolo del blog
+Aggiungi alla galleria
+Crea notizia
