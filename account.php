@@ -177,10 +177,15 @@ if (!$owner&&$User->authorized&&$tab==='chat') {
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
 }
 if (!$owner&&$User->authorized&&$tab==='structures') {
-    require_once DR.'/system/core/site-section-routes.php';
-    try {$vm['structures']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_structure_catalog($db,$User->id,cms_primary_origin()));}
+    require_once DR.'/system/core/api.php';
+    try {$vm['structures']=cms_core_api_call('structures.catalog',[],CmsCoreApiContext::session(cms_db(),cms_primary_origin()))['structures'];}
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
-    try {$vm['management']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_manage_model($db,$User->id,$_GET));}
+    try {
+        $input=array_intersect_key($_GET,array_flip(['manage_type','manage_block']));
+        if (array_key_exists('manage_block',$input)&&$input['manage_block']!=='') $input['manage_block']=cms_content_revision($input['manage_block'],1);
+        else unset($input['manage_block']);
+        $vm['management']=cms_core_api_call('content.management',$input,CmsCoreApiContext::session(cms_db()))['model'];
+    }
     catch(Throwable $e) {http_response_code(403);$vm['notice']=cms_t('j0530');$vm['error']=true;}
 }
 if (!$owner&&$User->authorized&&$tab==='files') {

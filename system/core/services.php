@@ -18,13 +18,19 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 // use the same registry. Handlers are never supplied by a module or model.
 function cms_core_api_definitions(): array {
     return [
-        'search.query'=>['service'=>'search','version'=>1,'access'=>'public','effect'=>'read',
-            'description'=>'Search visible materials and return a page of results.',
+        'search.query'=>['service'=>'search','version'=>1,'access'=>'viewer','effect'=>'read',
+            'description'=>'Search visible materials using an anonymous or server-verified session context.',
             'required'=>['q'],'fields'=>['q'=>'string','kind'=>'string','match'=>'string','sort'=>'string','size'=>'integer','p'=>'integer'],
-            'result'=>['items','total','number','pages'],'handler'=>'cms_core_api_search_query'],
+            'result'=>['items'=>'array','total'=>'integer','number'=>'integer','pages'=>'integer','terms'=>'array','labels'=>'array'],'handler'=>'cms_core_api_search_query'],
         'search.evidence'=>['service'=>'search','version'=>1,'access'=>'public','effect'=>'read',
-            'description'=>'Find visible source excerpts for a natural-language question.',
-            'required'=>['question'],'fields'=>['question'=>'string','limit'=>'integer'],'result'=>['sources'],'handler'=>'cms_core_api_search_evidence']
+            'description'=>'Find exclusively public source excerpts for a natural-language question.',
+            'required'=>['question'],'fields'=>['question'=>'string','limit'=>'integer'],'result'=>['sources'=>'array'],'handler'=>'cms_core_api_search_evidence'],
+        'structures.catalog'=>['service'=>'site_builder','version'=>1,'access'=>'account','effect'=>'read',
+            'description'=>'List structures and placement links authorized for the current account.',
+            'required'=>[],'fields'=>[],'result'=>['structures'=>'array'],'handler'=>'cms_core_api_structure_catalog'],
+        'content.management'=>['service'=>'content_types','version'=>1,'access'=>'account','effect'=>'read',
+            'description'=>'Read delegated settings and allowed type/placement targets; select at most one type or block.',
+            'required'=>[],'fields'=>['manage_type'=>'string','manage_block'=>'integer'],'result'=>['model'=>'array'],'handler'=>'cms_core_api_content_management']
     ];
 }
 function cms_core_api_catalog(): array {

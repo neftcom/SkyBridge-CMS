@@ -67,9 +67,16 @@ scope_check(count(scope_search('closed','document'))===1,'assigned reader finds 
 scope_check(iterator_to_array(sps_search_public_items('core-content'),false)===[],'public adapter never inherits signed session');
 require_once dirname(__DIR__).'/system/core/api.php';
 scope_check(cms_core_api_call('search.query',['q'=>'AssignedNeedle','kind'=>'core-content'])['items']===[],'public query API never inherits signed session');
-scope_check(cms_core_api_call('search.evidence',['question'=>'AssignedNeedle'],'https://example.test')['sources']===[],'public evidence API never inherits signed session');
+scope_check(cms_core_api_call('search.evidence',['question'=>'AssignedNeedle'],CmsCoreApiContext::anonymous('https://example.test'))['sources']===[],'public evidence API never inherits signed session');
 try {cms_core_api_call('search.query',['q'=>'AssignedNeedle','actor'=>$alice]);throw new LogicException('Actor injection accepted');}
 catch(InvalidArgumentException $e) {scope_check(true,'public API rejects actor injection');}
+$context=CmsCoreApiContext::session($db,'https://example.test');
+scope_check(count(cms_core_api_call('search.query',['q'=>'AssignedNeedle','kind'=>'core-content'],$context)['items'])===1,'session API shares HTTP search visibility');
+scope_check(cms_core_api_call('search.evidence',['question'=>'AssignedNeedle'],$context)['sources']===[],'public evidence never inherits session context');
+$apiModel=cms_core_api_call('content.management',['manage_type'=>$a['type']],$context)['model'];
+scope_check(isset($apiModel['settings']['revision'])&&array_keys($apiModel['types'])===[$a['type']],'API management shares delegated type access');
+scope_reject(fn()=>cms_core_api_call('content.management',['manage_type'=>$b['type']],$context));
+scope_reject(fn()=>cms_core_api_call('content.management',[],CmsCoreApiContext::anonymous()));
 scope_check(iterator_to_array(cms_search_block_items('core-content',true,[],null,null,$alice),false)===[],'sitemap never inherits actor');
 cms_query($db,"UPDATE core_content_entries SET state='archived' WHERE reply_no=?",[$comment]);
 scope_check(scope_search('NestedNeedle','core-comment')===[],'hidden ancestor excludes nested reply');
@@ -98,6 +105,8 @@ scope_check(scope_search('TypedNeedle','all')===[],'structure permission alone i
 cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$alice]);
 cms_query($db,'UPDATE core_user_sessions SET expires_at=? WHERE token_hash=?',[time()-1,hash('sha256',$token)]);
 scope_check(scope_search('AssignedNeedle','all')===[],'expired session denied');
+scope_reject(fn()=>cms_core_api_call('content.management',[],$context));
+scope_check(cms_core_api_call('search.query',['q'=>'AssignedNeedle'],$context)['items']===[],'same context revalidates expired session');
 cms_query($db,'UPDATE core_user_sessions SET expires_at=? WHERE token_hash=?',[time()+300,hash('sha256',$token)]);
 $moderate=['entry_id'=>$two,'revision'=>1,'state'=>'hidden','complete'=>'1','queue_state'=>'published'];
 scope_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$alice,$a['type'],'scope_moderate_entry',$moderate)));

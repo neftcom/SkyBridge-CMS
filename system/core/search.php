@@ -152,7 +152,16 @@ function cms_search_view(array $query): array {
     $labels=['all'=>cms_t('j0452')];
     try {
         if ((!is_string($size)&&!is_int($size))||!in_array((string)$size,array_map('strval',$sizes),true)) throw new InvalidArgumentException('Invalid search page size.');
-        $result=cms_search_query($query,cms_search_request_actor());
+        require_once __DIR__.'/api.php';
+        $input=array_intersect_key($query,array_flip(['q','kind','match','sort','size','p']));
+        $input['q']=$q;$input['size']=(int)$size;
+        if (array_key_exists('p',$input)) {
+            $page=filter_var($input['p'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if ($page===false) throw new InvalidArgumentException('Invalid result page.');
+            $input['p']=$page;
+        }
+        $context=cms_db_exists()?CmsCoreApiContext::session(cms_db()):CmsCoreApiContext::anonymous();
+        $result=cms_core_api_call('search.query',$input,$context);
         ['labels'=>$labels,'terms'=>$terms,'total'=>$total,'pages'=>$pages,'number'=>$number,'items'=>$items]=$result;
     } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('j0363');$number=1;try {$labels=sps_search_kinds();} catch(Throwable $ignored) {}}
     catch(Throwable $e) {http_response_code(503);$error=cms_t('j0397');$number=1;error_log('CMS: search unavailable');}

@@ -152,13 +152,15 @@ function cms_content_manage_action(PDO $db,int $actor,string $type,string $actio
 }
 function cms_content_manage_model(PDO $db,int $actor,array $query): array {
     $types=array_filter(cms_content_manage_types($db,$actor),static fn(array $t): bool=>(bool)($t['mask']&16));
-    $placements=cms_content_manage_placements($db,$actor);
+    $placements=array_map(static fn(array $p): array=>array_diff_key($p,['config'=>true]),cms_content_manage_placements($db,$actor));
     $key=$query['manage_type']??'';$block=$query['manage_block']??'';
     $out=['types'=>$types,'placements'=>$placements,'key'=>'','block_id'=>0,'settings'=>null,'placement'=>null];
     if ($key!==''&&$block!=='') throw new DomainException('Select one settings scope.');
     if ($key!=='') {
         if (!is_string($key)||!isset($types[$key])) throw new DomainException('Access denied.');
-        $out['key']=$key;$out['title']=$types[$key]['title'];$out['settings']=cms_content_type($db,$key);
+        $out['key']=$key;$out['title']=$types[$key]['title'];$type=cms_content_type($db,$key);
+        if ($type===null) throw new DomainException('Access denied.');
+        $out['settings']=['revision'=>(int)$type['revision']]+cms_content_rule_values($type);
     } elseif ($block!=='') {
         $id=cms_content_revision($block,1);
         if (!isset($placements[$id])) throw new DomainException('Access denied.');

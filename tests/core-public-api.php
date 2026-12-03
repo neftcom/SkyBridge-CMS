@@ -9,8 +9,14 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence'],'canonical operation catalog');
-foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&$contract['access']==='public'&&$contract['effect']==='read','registered read-only service');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management'],'canonical operation catalog');
+foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&$contract['effect']==='read'&&count($contract['result'])>0,'registered typed read-only service');
+foreach(['structures.catalog','content.management'] as $name) {
+    try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
+    catch(DomainException $e) {api_check(true,'account operation denies anonymous');}
+}
+api_reject(fn()=>cms_core_api_call('content.management',['manage_block'=>'1']));
+api_reject(fn()=>cms_core_api_call('structures.catalog',['actor'=>1]));
 api_check(cms_core_api_input('search.query',['q'=>'test','size'=>12])===['q'=>'test','size'=>12],'typed query');
 foreach([['actor'=>1],['sql'=>'SELECT *'],['callback'=>'phpinfo'],['origin'=>'https://other.test'],['size'=>'12'],['q'=>[]]] as $bad) api_reject(fn()=>cms_core_api_call('search.query',array_replace(['q'=>'test'],$bad)));
 api_reject(fn()=>cms_core_api_call('system.exec',[]));
@@ -32,8 +38,9 @@ $rows=[];for($i=0;$i<9;$i++) $rows[]=['kind'=>'page','url'=>'/p'.$i,'title'=>'te
 api_check(count(cms_search_evidence_rank($rows,'test',$origin))===5,'preserve ranked evidence projection');
 api_check(count(cms_search_evidence_rank($rows,'test',$origin,20))===9,'modules select evidence result count');
 api_reject(fn()=>cms_search_evidence_rank($rows,'test',$origin,0));
-api_check(cms_core_api_call('search.query',['q'=>'***','size'=>250])===['items'=>[],'total'=>0,'number'=>1,'pages'=>1],'execute shared query with caller page size');
-api_check(cms_core_api_call('search.evidence',['question'=>'***','limit'=>20],$origin)===['sources'=>[]],'execute shared evidence operation');
+$empty=cms_core_api_call('search.query',['q'=>'***','size'=>250]);
+api_check($empty['items']===[]&&$empty['total']===0&&$empty['number']===1&&$empty['pages']===1&&$empty['terms']===[]&&isset($empty['labels']['all']),'execute shared query with typed metadata');
+api_check(cms_core_api_call('search.evidence',['question'=>'***','limit'=>20],CmsCoreApiContext::anonymous($origin))===['sources'=>[]],'execute shared evidence operation');
 api_reject(fn()=>cms_core_api_call('search.query',['q'=>'***','size'=>0]));
-api_reject(fn()=>cms_core_api_call('search.evidence',['question'=>'***','limit'=>0],$origin));
+api_reject(fn()=>cms_core_api_call('search.evidence',['question'=>'***','limit'=>0],CmsCoreApiContext::anonymous($origin)));
 echo "PASS: $n shared public API and evidence checks.\n";

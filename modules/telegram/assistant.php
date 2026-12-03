@@ -40,7 +40,7 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
     if ($mode==='contact') return ($contact ?? 'sps_assistant_contact')($message,$origin,$claim['receipt']);
     if ($question==='' || !preg_match('/^.{1,1200}$/usD',$question)) return 'Введите вопрос или поисковую фразу длиной до 1200 символов.';
     if (sps_assistant_private_text($question)) return 'Не отправляйте персональные контакты в поиск и ИИ. Для передачи обращения используйте /contact.';
-    $results=$items===null?cms_core_api_call('search.evidence',['question'=>$question],$origin)['sources']
+    $results=$items===null?cms_core_api_call('search.evidence',['question'=>$question],CmsCoreApiContext::anonymous($origin))['sources']
         :cms_search_evidence_rank($items(),$question,$origin);
     if (!$results) return 'В открытых материалах сайта подходящих сведений не найдено. Уточните запрос или обратитесь к специалистам: '.$origin.'/contacts';
     if ($mode==='question') {

@@ -55,6 +55,15 @@ $db=$argv[2]!==''?new HealthNativePDO('sqlite:'.$argv[2],null,null,[PDO::ATTR_ER
 require $root.'/system/core/content-management.php';
 require_once $root.'/system/core/site-section-routes.php';
 require_once $root.'/system/core/access-admin.php';
+require_once $root.'/system/core/api.php';
+$apiContext=CmsCoreApiContext::session($db,'https://example.test');
+// The fixture simulates transport credentials, never a caller-provided API principal.
+function api_fixture(CmsCoreApiContext $context,array $req): array {
+    $_COOKIE=[];$GLOBALS['cms_host']=['origin'=>$req['origin']??'https://example.test'];
+    if (isset($req['token'])) $_COOKIE['__Host-cms_user']=$req['token'];
+    try {return ['value'=>cms_core_api_call($req['operation'],$req['input']??[],$context)];}
+    catch(DomainException|InvalidArgumentException $e) {return ['denied'=>true];}
+}
 function previous_global(PDO $db,int $id,string $permission): bool {
     if (!isset(cms_permission_catalog()[$permission])||!cms_access_current($db,$id)) return false;
     // The owner uses a distinct, second-factor-protected admin session.
@@ -131,8 +140,9 @@ function previous_model(PDO $db): array {
 while (($line=fgets(STDIN))!==false) {
     $req=json_decode($line,true,32,JSON_THROW_ON_ERROR);$actor=$req['actor'];$key=$req['key'];$mode=$req['mode'];
     if ($db instanceof HealthNativePDO) $db->queries=[];
-    $run=static function() use($db,$actor,$key,$mode) {
+    $run=static function() use($db,$actor,$key,$mode,$req,$apiContext) {
         return match($mode) {
+            'api'=>api_fixture($apiContext,$req),
             'global-before'=>previous_global($db,$actor,$key),
             'global-after'=>cms_access_allowed($db,$actor,$key),
             'mask-before'=>previous_mask($db,$actor,$key),
@@ -190,9 +200,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
     checks=0
     cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '']
     with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
-        def call(mode,actor=1,key='',transaction=False):
+        def call(mode,actor=1,key='',transaction=False,**extra):
             queries=[]
-            proc.stdin.write(json.dumps(dict(mode=mode,actor=actor,key=key,transaction=transaction))+'\n');proc.stdin.flush()
+            proc.stdin.write(json.dumps(dict(mode=mode,actor=actor,key=key,transaction=transaction,**extra))+'\n');proc.stdin.flush()
             for line in proc.stdout:
                 msg=json.loads(line)
                 if 'result' in msg: return msg['result'], msg['queries'] if NATIVE else queries
@@ -312,6 +322,44 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute("UPDATE core_content_account_roles SET role_key='administrator' WHERE type_key='secondary' AND account_id=1")
             db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(second,))
             ck(call('placements',1,str(second))[0]==[],'disabled placement denied')
+            # Real session lookup, catalog and settings through the common API.
+            # Keep the PHP context object alive across requests: it may not cache grants.
+            import hashlib
+            import time
+            token='a'*64; bob='b'*64; owner='c'*64; unchecked='d'*64
+            for account,secret in ((1,token),(2,bob),(4,owner),(3,unchecked)):
+                db.execute('INSERT INTO core_user_sessions VALUES(?,?,?,?)',
+                    (hashlib.sha256(secret.encode()).hexdigest(),account,'https://example.test',int(time.time())+600))
+            def api(op,secret=None,args=None,origin='https://example.test',transaction=False):
+                return call('api',operation=op,token=secret,input=args or {},origin=origin,transaction=transaction)[0]
+            catalog=api('structures.catalog',token)['value']['structures']
+            ck(catalog==call('dashboard-after',1)[0],'session API uses common structure catalog')
+            ck(api('structures.catalog',token,transaction=True)['value']['structures']==catalog,'existing snapshot reused')
+            model=api('content.management',token)['value']['model']
+            ck(len(model['placements'])==100 and all('config' not in p for p in model['placements'].values()),'authorized settings projection excludes internal configuration')
+            selected=api('content.management',token,{'manage_type':key})['value']['model']
+            rules=json.loads((root/'system/core/presentation-functions.json').read_text())['type_rules']
+            ck(set(selected['settings'])==({'revision'}|set(rules)),'only type rule fields returned')
+            # The secondary instance was disabled above; even a valid session cannot select it.
+            ck(api('content.management',token,{'manage_block':second})=={'denied':True},'disabled placement denied by API')
+            db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(second,))
+            placement=api('content.management',token,{'manage_block':second})['value']['model']['placement']
+            ck(placement['id']==second and 'config' not in placement,'settings target uses block identity')
+            ck(api('content.management',bob,{'manage_block':second})=={'denied':True},'foreign placement denied by API')
+            ck(api('content.management',token,{'manage_block':second,'manage_type':key})=={'denied':True},'mixed scope rejected')
+            ck(api('content.management',token,{'actor':1})=={'denied':True},'actor injection rejected')
+            ck(api('structures.catalog',token,{'origin':'https://other.test'})=={'denied':True},'origin injection rejected')
+            for secret in (None,'invalid',owner,unchecked):
+                ck(api('structures.catalog',secret)=={'denied':True},'missing or ineligible session denied')
+            ck(api('structures.catalog',token,origin='https://other.test')=={'denied':True},'cross-origin session denied')
+            db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
+            ck(api('content.management',token,{'manage_block':second})=={'denied':True},'same context observes grant revocation')
+            db.execute('UPDATE core_accounts SET banned_until=9999999999 WHERE id=1')
+            ck(api('content.management',token)=={'denied':True},'same context observes ban')
+            db.execute('UPDATE core_accounts SET banned_until=0 WHERE id=1')
+            ck('value' in api('content.management',token),'restored eligible session')
+            db.execute('UPDATE core_user_sessions SET expires_at=1 WHERE token_hash=?',(hashlib.sha256(token.encode()).hexdigest(),))
+            ck(api('content.management',token)=={'denied':True},'same context observes expiry')
             ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
         finally:
             proc.stdin.close();err=proc.stderr.read();assert proc.wait()==0,err;assert not err,err
