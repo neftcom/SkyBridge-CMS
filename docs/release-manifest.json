@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-03",
-  "base_code_commit": "44f6f9977755f29fda2e700e0886a064a379e268",
+  "base_code_commit": "93b7cfa6a3ad00dcd9e09d694f49e406c133c95a",
   "files": [
     {
       "path": ".gitignore",
@@ -166,13 +166,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 30431,
-      "git_blob_sha1": "7a6251a3d3139c53be7c19516cd9c4d1c3fb1c69"
+      "bytes": 31133,
+      "git_blob_sha1": "bc1b5343425c5449ba66be50c5de69a4589fcdd9"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 102671,
-      "git_blob_sha1": "75b5c51413faf97317b10a5248d69c751ebe4c4b"
+      "bytes": 103373,
+      "git_blob_sha1": "bd0093eab7af347a626b90d465bcbcf55738ce18"
     },
     {
       "path": "docs/license-audit.json",
@@ -226,8 +226,8 @@
     },
     {
       "path": "docs/settings.md",
-      "bytes": 145297,
-      "git_blob_sha1": "18392f767a4baa0e4050f0a96fd47b90b67c0599"
+      "bytes": 145269,
+      "git_blob_sha1": "e31ae375f519c17ab7607139111fe071cd718072"
     },
     {
       "path": "docs/theme-structure.md",
@@ -326,18 +326,13 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 1520,
-      "git_blob_sha1": "786e4a71a73aa6d8c434a8b3266327c513deb84b"
+      "bytes": 1434,
+      "git_blob_sha1": "d709c5c6b0d4b13e5c2c385a1f85905ad18f3db8"
     },
     {
       "path": "downloads/SHA256SUMS",
-      "bytes": 228,
-      "git_blob_sha1": "c7cd2d39cc343ed2669149097f3d709d3ac3fcc4"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.1b.14-dev.2026120203-folder.zip",
-      "bytes": 1145481,
-      "git_blob_sha1": "8eb71df455588cb9d301bd22c5139af3037a513a"
+      "bytes": 114,
+      "git_blob_sha1": "062a33809b37a71dbdb4e74c05833e3b5b8dfd1d"
     },
     {
       "path": "downloads/SkyBridge-CMS-0.1b.24-dev.2026120310-folder.zip",
@@ -345,14 +340,14 @@
       "git_blob_sha1": "9fa36e7280405565934ab6b01f5d1da661d84daf"
     },
     {
-      "path": "downloads/agent-upgrade.2026120203.json",
+      "path": "downloads/agent-upgrade.2026120310.json",
       "bytes": 629,
-      "git_blob_sha1": "45bcd6f69ca86170bc048b5ea48c70c8c6981f64"
+      "git_blob_sha1": "df156395d4634db0004aec7bf05b334432e9daeb"
     },
     {
-      "path": "downloads/agent-upgrade.2026120203.json.sig",
+      "path": "downloads/agent-upgrade.2026120310.json.sig",
       "bytes": 64,
-      "git_blob_sha1": "5f2127eb2a08d9af5e5a433746d15e27e34ef866"
+      "git_blob_sha1": "ae2090b31f3da099faa2242faea2866815faf983"
     },
     {
       "path": "downloads/agent.pub",
@@ -361,13 +356,13 @@
     },
     {
       "path": "downloads/channel.json",
-      "bytes": 588,
-      "git_blob_sha1": "0d05c28b5c2730cc5d757126e496d27fc342a99d"
+      "bytes": 454,
+      "git_blob_sha1": "599fd230f2056f9f0166e7843970ce3ee930137c"
     },
     {
       "path": "downloads/channel.json.sig",
       "bytes": 64,
-      "git_blob_sha1": "596f1d66cd488fbbc73320f7ea3445ec0fe10247"
+      "git_blob_sha1": "7088596d4131d770d2db0a11b80ed176d000ebaf"
     },
     {
       "path": "downloads/release.pub",
