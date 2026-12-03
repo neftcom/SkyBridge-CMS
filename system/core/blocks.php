@@ -328,12 +328,17 @@ function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor)
         };
     });
 }
-function cms_block_models(object $page): array {
+function cms_block_models(object $page,?array &$navigation=null,?object $config=null): array {
     require_once __DIR__.'/site-section-routes.php';
     if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
     $out=[];$prepared=[];$groups=[];$failed=[];$data=[];
+    if ($config!==null) {
+        require_once __DIR__.'/navigation-view.php';
+        $navigation=cms_nav_empty_projection();
+        $groups['navigation.group.render'][]=['id'=>0,'key'=>'shell','input'=>['group'=>'gorizont']];
+    }
     foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
@@ -349,7 +354,7 @@ function cms_block_models(object $page): array {
     if ($groups) {
         require_once __DIR__.'/api.php';
         $db=cms_db_exists()?cms_db():null;
-        $context=$db!==null?CmsCoreApiContext::pageRender($db,$page):CmsCoreApiContext::anonymous();
+        $context=CmsCoreApiContext::pageRender($db,$page,$config);
         try {
             $plan=cms_core_api_read_plan(array_map(static fn(array $requests): array=>array_column($requests,'input'),$groups),$context);
             foreach($groups as $operation=>$requests) foreach($requests as $i=>$request) {
@@ -360,6 +365,7 @@ function cms_block_models(object $page): array {
             foreach($groups as $requests) foreach($requests as $request) $failed[$request['id']]=$e;
         }
     }
+    if ($config!==null&&isset($data[0]['shell'])) $navigation=$data[0]['shell'];
     foreach($prepared as $id=>[$block,$provider]) {
         try {
             if (isset($failed[$id])) throw $failed[$id];

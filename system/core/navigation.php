@@ -9,12 +9,22 @@ function cms_nav_groups(?string $site=null): array {
     return $db->query('SELECT * FROM core_navigation_groups ORDER BY side,position,group_id')->fetchAll();
 }
 function cms_nav_links(string $group,?string $site=null): array {
-    $db=cms_page_db($site);
+    return cms_nav_links_many(cms_page_db($site),[$group])[$group];
+}
+function cms_nav_links_many(?PDO $db,array $groups): array {
+    $groups=array_values(array_unique(array_map('cms_nav_id',$groups)));
+    $out=array_fill_keys($groups,[]);
     if (!$db) {
         $p=cms_page_seed();
-        return $group==='gorizont'?[['id'=>1,'group_id'=>$group,'page_uid'=>$p['uid'],'slug'=>$p['slug'],'url'=>null,'label'=>$p['name'],'position'=>0]]:[];
+        if (isset($out['gorizont'])) $out['gorizont'][]=['id'=>1,'group_id'=>'gorizont','page_uid'=>$p['uid'],'slug'=>$p['slug'],'url'=>null,'label'=>$p['name'],'position'=>0];
+        return $out;
     }
-    return cms_query($db,'SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid WHERE n.group_id=? ORDER BY n.position,n.id',[$group])->fetchAll();
+    foreach(array_chunk($groups,400) as $batch) {
+        $bind=implode(',',array_fill(0,count($batch),'?'));
+        foreach(cms_query($db,'SELECT n.*,p.slug FROM core_navigation_links n LEFT JOIN core_pages p ON p.uid=n.page_uid WHERE n.group_id IN ('.$bind.') ORDER BY n.group_id,n.position,n.id',$batch) as $row)
+            $out[$row['group_id']][]=$row;
+    }
+    return $out;
 }
 function cms_nav_group(string $id,?string $site=null): ?array {
     $db=cms_page_db($site);
@@ -236,38 +246,63 @@ function cms_nav_options(string $raw): array {
 function cms_nav_save_options(PDO $db,string $group,array $options): void {
     cms_query($db,'UPDATE core_navigation_groups SET content=? WHERE group_id=?',[json_encode($options,JSON_THROW_ON_ERROR),$group]);
 }
+// Scalar callers and the API share the same authorization-aware projection.
 function cms_nav_public_menu(object $page,object $config,string $group='gorizont'): array {
-    $out=[];$user=$GLOBALS['User']??null;
-    foreach(cms_nav_links($group) as $link) {
-        $label=$link['label'];$current=false;
-        if ($link['page_uid']!==null) {
-            $target=Page::find($link['slug'],$config);
-            if (!$target||!$target->visibleTo($user)) continue;
-            require_once __DIR__.'/site-section-routes.php';
-            $route=cms_db_exists()?cms_site_section_route(cms_db(),$target->uid):null;
-            if ($route&&($route['host_origin']??'')!==cms_site_section_host_key()) {
-                $href=cms_site_section_public_link($route,cms_primary_origin());
-                if ($href===null) continue;
-                $out[]=['id'=>(int)$link['id'],'href'=>$href,'label'=>$label,'current'=>false];continue;
-            }
-            if ($route===null&&cms_site_section_host_key()!==''&&$target->uid!==($GLOBALS['cms_host']['home_uid']??'')) {
-                require_once __DIR__.'/content-pages.php';
-                $href=cms_content_location_href(['slug'=>$target->id,'block'=>null],'',cms_content_locale());
-            } else $href=cms_local_path($route['route_path']??sps_site_page_path($target->id,$config->indexPage??'index'));
-            $current=($page->id??null)===$target->id;
-            if ($label===''&&cms_db_exists()) {
-                require_once __DIR__.'/content-pages.php';
-                $entry=cms_content_page_entry(cms_db(),$target->uid,cms_content_locale(),cms_content_access_actor($user));
-                if ($entry) $label=$entry['title'];
-            }
-            if ($target->id==='index'&&$label===cms_page_seed()['name']) $label=html_entity_decode(strip_tags($target->name),ENT_QUOTES|ENT_HTML5,'UTF-8');
-        } else {
-            $href=Page::menuHttpUrl($link['url']);
-            if ($href==='') continue;
-            $id=Page::menuTargetId('http',$href);
-            if ($id!==null&&!Page::menuPageVisible($id)) continue;
+    $db=cms_page_db();
+    $read=static function() use($db,$page,$config,$group): array {
+        require_once __DIR__.'/content-access.php';
+        $actor=$db?cms_content_access_session_actor($db):null;
+        return cms_nav_public_menus($db,$page,$config,[$group],$actor)[$group];
+    };
+    return $db&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
+}
+function cms_nav_public_menus(?PDO $db,object $page,object $config,array $groups,?int $actor): array {
+    require_once __DIR__.'/site-section-routes.php';
+    require_once __DIR__.'/content-pages.php';
+    $user=(object)['authorized'=>$actor!==null,'id'=>$actor];
+    $targets=[];$routes=[];$titles=[];$routeList=null;
+    $target=static function(string $slug) use(&$targets,$config,$user): ?object {
+        if (!array_key_exists($slug,$targets)) {
+            $p=Page::find($slug,$config);
+            $targets[$slug]=$p&&$p->visibleTo($user)?$p:null;
         }
-        $out[]=['id'=>(int)$link['id'],'href'=>$href,'label'=>$label,'current'=>$current];
+        return $targets[$slug];
+    };
+    $out=[];
+    foreach(cms_nav_links_many($db,$groups) as $group=>$links) {
+        $out[$group]=[];
+        foreach($links as $link) {
+            $label=$link['label'];$current=false;
+            if ($link['page_uid']!==null) {
+                if (!is_string($link['slug'])||!($p=$target($link['slug']))) continue;
+                if (!array_key_exists($p->uid,$routes)) $routes[$p->uid]=$db?cms_site_section_route($db,$p->uid):null;
+                $route=$routes[$p->uid];
+                if ($route&&($route['host_origin']??'')!==cms_site_section_host_key()) {
+                    $href=cms_site_section_public_link($route,cms_primary_origin());
+                    if ($href===null) continue;
+                    $out[$group][]=['id'=>(int)$link['id'],'href'=>$href,'label'=>$label,'current'=>false];continue;
+                }
+                if ($route===null&&cms_site_section_host_key()!==''&&$p->uid!==($GLOBALS['cms_host']['home_uid']??'')) {
+                    $href=cms_content_location_href(['slug'=>$p->id,'block'=>null],'',cms_content_locale());
+                } else $href=cms_local_path($route['route_path']??sps_site_page_path($p->id,$config->indexPage??'index'));
+                $current=($page->id??null)===$p->id;
+                if ($label===''&&$db) {
+                    if (!array_key_exists($p->uid,$titles)) {
+                        $entry=cms_content_page_entry($db,$p->uid,cms_content_locale(),$actor);
+                        $titles[$p->uid]=$entry['title']??'';
+                    }
+                    $label=$titles[$p->uid];
+                }
+                if ($p->id==='index'&&$label===cms_page_seed()['name']) $label=html_entity_decode(strip_tags($p->name),ENT_QUOTES|ENT_HTML5,'UTF-8');
+            } else {
+                $href=Page::menuHttpUrl($link['url']);
+                if ($href==='') continue;
+                $routeList??=sps_page_route_list();
+                $id=Page::menuTargetId('http',$href,$routeList);
+                if ($id!==null&&!$target($id)) continue;
+            }
+            $out[$group][]=['id'=>(int)$link['id'],'href'=>$href,'label'=>$label,'current'=>$current];
+        }
     }
     return $out;
 }

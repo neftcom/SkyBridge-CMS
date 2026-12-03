@@ -6,12 +6,13 @@ require_once dirname(__DIR__).'/public-search.php';
 // A server adapter chooses anonymous or current browser session. Neither the
 // operation arguments nor a model can construct a principal by account ID.
 final class CmsCoreApiContext {
-    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null) {}
+    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null) {}
     public static function anonymous(?string $origin=null): self {return new self(null,$origin);}
     public static function session(PDO $db,?string $origin=null): self {return new self($db,$origin);}
     // Only the server page renderer constructs this context. It is not a
     // module or external API grant: browser models can contain CSRF tokens.
-    public static function pageRender(PDO $db,object $page): self {return new self($db,null,$page);}
+    public static function pageRender(?PDO $db,object $page,?object $config=null): self {return new self($db,null,$page,$config);}
+    public function renderConfig(): ?object {return $this->config;}
     public function renderPage(): ?object {return $this->page;}
     public function database(): ?PDO {return $this->db;}
     public function origin(): string {
@@ -174,4 +175,12 @@ function cms_core_api_module_placement_render_batch(array $inputs,CmsCoreApiCont
     $page=$context->renderPage();
     if ($page===null||$db===null||$db!==cms_db()||!$db->inTransaction()) throw new DomainException('Invalid module render context.');
     return cms_block_module_models($db,$page,$inputs,$actor);
+}
+function cms_core_api_navigation_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/navigation-view.php';
+    $page=$context->renderPage();
+    if ($page===null||($db!==null&&($db!==cms_db()||!$db->inTransaction()))) throw new DomainException('Invalid navigation render context.');
+    $config=$context->renderConfig()??$GLOBALS['Config']??(object)['indexPage'=>'index','template'=>'base-minimal'];
+    $groups=array_map('cms_nav_id',array_column($inputs,'group'));
+    return cms_nav_group_plan($groups,static fn(array $unique): array=>cms_nav_read_models($db,$page,$config,$unique,$actor));
 }

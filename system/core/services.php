@@ -55,7 +55,11 @@ function cms_core_api_definitions(): array {
         'module.placement.render'=>['service'=>'modules','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
             'description'=>'Internal projection of a live placement by its own declared module provider.',
             'required'=>['block_id','revision'],'fields'=>['block_id'=>'positive','revision'=>'positive'],
-            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_module_placement_render_batch']
+            'result'=>['model'=>'nullable_array','failed'=>'flag'],'batch_handler'=>'cms_core_api_module_placement_render_batch'],
+        'navigation.group.render'=>['service'=>'navigation','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
+            'description'=>'Internal navigation projection for the current page and verified viewer.',
+            'required'=>['group'],'fields'=>['group'=>'string'],'result'=>['model'=>'array','context'=>'array'],
+            'batch_handler'=>'cms_core_api_navigation_batch']
     ];
 }
 function cms_core_api_catalog(): array {

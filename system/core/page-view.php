@@ -5,8 +5,8 @@ require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-pages.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/navigation-view.php';
-function cms_page_directory(object $page,object $config,bool $automatic): array {
-    $context=cms_nav_context($page);$policy=$context['options']['directory_policy'];
+function cms_page_directory(object $page,object $config,bool $automatic,?array $context=null): array {
+    $context??=cms_nav_context($page);$policy=$context['options']['directory_policy'];
     if ($policy==='hide'||($policy==='auto'&&!$automatic)) return [];
     $root=sps_site_template_root($config->template??'');
     return ['sections'=>cms_site_home_sections(cms_db(),$page->uid),
@@ -29,11 +29,12 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     }
     $private=$inline!==null||$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
-    $directory=$id===$Config->indexPage&&!isset($_GET['tab'])&&!$page->clear?cms_page_directory($page,$Config,false):[];
+    $navigation=cms_nav_empty_projection();$models=cms_block_models($page,$navigation,$Config);
+    $directory=$id===$Config->indexPage&&!isset($_GET['tab'])&&!$page->clear?cms_page_directory($page,$Config,false,$navigation['context']):[];
     return $directory+['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
-        'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>cms_block_models($page),
+        'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>$models,'navigation'=>$navigation,
         'typed'=>['inline'=>$inline,'subject'=>['kind'=>'entry','revision'=>$entry['revision'],'state'=>$entry['state'],'discussion_closed'=>$entry['discussion_closed']],'presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
@@ -64,10 +65,12 @@ $private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
             $bodyHtml='';
         } else $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
     }
+    $navigation=cms_nav_empty_projection();
+    if (!$page->clear&&$MODULE_URI==='/') $models=cms_block_models($page,$navigation,$Config);
+    else {$models=[];$navigation=cms_nav_projection($page,$Config);}
     $tabNav=$tabs&&$active?sps_site_tab_nav($id,$tabs,$active['id'],
-        cms_site_widget_form(cms_nav_context($page),cms_active_theme_root(),'page-tabs')):'';
+        cms_site_widget_form($navigation['context'],cms_active_theme_root(),'page-tabs')):'';
     $tabBody=$tabs&&$active?sps_site_tab_body($id,$active):'';
-    $models=!$page->clear&&$MODULE_URI==='/'?cms_block_models($page):[];
     $details=[];$requestedDetails=0;
     foreach($_GET as $key=>$value) if (is_string($key)&&preg_match('/^pi_[1-9]\d*$/D',$key)) ++$requestedDetails;
     foreach($models as $model) if ($model['view']==='core-content'&&!empty($model['data']['detail'])&&count($model['data']['items'])===1)
@@ -79,10 +82,10 @@ $private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
         $url=cms_current_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
     } elseif ($requestedDetails>0) $private=true;
     $directory=$id===$Config->indexPage&&!$page->clear&&$MODULE_URI==='/'&&!$requestedDetails&&!isset($_GET['tab'])&&cms_db_exists()
-        ?cms_page_directory($page,$Config,!$tabs&&!$models):[];
+        ?cms_page_directory($page,$Config,!$tabs&&!$models,$navigation['context']):[];
     return $directory+['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,
         'bodyHtml'=>$bodyHtml,'translatedBody'=>$translation['body']??null,'tabNav'=>$tabNav,'tabBody'=>$tabBody,
         'activeTitle'=>$active['title']??'','tabContent'=>$active&&$active['id']===$tabs[0]['id']?$page->content:'',
-        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models,
+        'moduleContent'=>$page->content,'clear'=>$page->clear,'blocks'=>$models,'navigation'=>$navigation,
         'sections'=>[]];
 }

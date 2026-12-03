@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -28,6 +28,13 @@ api_reject(fn()=>cms_core_api_requirements(['modules'],['module.placement.render
 api_reject(fn()=>cms_core_api_input('module.placement.render',$render+['module_id'=>'ai-chat']));
 try {cms_core_api_call('module.placement.render',$render);throw new LogicException('Private model exposed outside page context.');}
 catch(DomainException $e) {api_check(true,'private module render denies ordinary API context');}
+$nav=['group'=>'gorizont'];
+api_check(cms_core_api_input('navigation.group.render',$nav)===$nav&&$catalog['navigation.group.render']['transport']==='page_render','typed navigation render');
+api_reject(fn()=>cms_core_api_requirements(['navigation'],['navigation.group.render'=>1]));
+api_reject(fn()=>cms_core_api_input('navigation.group.render',$nav+['actor'=>1]));
+api_reject(fn()=>cms_core_api_input('navigation.group.render',$nav+['theme'=>'other']));
+try {cms_core_api_call('navigation.group.render',$nav);throw new LogicException('Navigation browser model exposed outside page context.');}
+catch(DomainException $e) {api_check(true,'navigation render denies ordinary API context');}
 $rules=['comments'=>1,'moderated'=>0,'allow_create'=>1,'submit_moderated'=>0];
 $write=['type_key'=>'test','revision'=>1,'rules'=>$rules];
 api_check(cms_core_api_input('types.rules.write',$write)===$write,'typed rule replacement');
