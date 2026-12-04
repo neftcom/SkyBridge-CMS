@@ -25,6 +25,14 @@ function cms_owner_id(PDO $db): ?int {
     return $id===false?null:(int)$id;
 }
 function cms_access_owner(PDO $db,int $id): bool {return cms_owner_id($db)===$id;}
+// Shared live public principal predicate. SQL fragments are core-owned.
+function cms_access_public_actor_predicate(string $clock): string {
+    if (!in_array($clock,['?','x.now'],true)) throw new LogicException('Invalid principal clock.');
+    return 'a.email_checked=1 AND a.banned_until<='.$clock.' AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)';
+}
+function cms_access_public_actor(PDO $db,int $id): bool {
+    return cms_query($db,'SELECT 1 FROM core_accounts a WHERE a.id=? AND '.cms_access_public_actor_predicate('?'),[$id,time()])->fetchColumn()!==false;
+}
 function cms_access_current(PDO $db,int $id): bool {
     return cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND email_checked=1 AND banned_until<=?',[$id,time()])->fetchColumn()!==false;
 }
@@ -42,8 +50,7 @@ function cms_access_role_grants(PDO $db,int $id): array {
 function cms_access_allowed_sql(): string {
     return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
         SELECT 1 FROM core_accounts a JOIN params x ON x.actor=a.id
-        WHERE a.email_checked=1 AND a.banned_until<=x.now
-        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+        WHERE ".cms_access_public_actor_predicate('x.now')."
         AND CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
             THEN EXISTS(SELECT 1 FROM core_account_individual_permissions ip WHERE ip.account_id=a.id AND ip.permission=x.permission)
             ELSE (EXISTS(SELECT 1 FROM core_account_roles ar JOIN core_role_permissions p ON p.role_id=ar.role_id

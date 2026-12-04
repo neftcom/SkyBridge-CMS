@@ -31,8 +31,7 @@ function cms_scoped_access_query(string $kind,?string $expr): string {
     $individual=$local?'':"WHEN EXISTS(SELECT 1 FROM core_account_individual WHERE account_id IN (SELECT id FROM eligible))
             THEN coalesce((SELECT permissions FROM core_account_individual_scopes WHERE account_id IN (SELECT id FROM eligible) AND type_key=scope.type_key),0)";
     return "WITH params(actor,now) AS (VALUES(?,?)), scopes($key) AS ($scopes), eligible AS (
-        SELECT a.id FROM core_accounts a JOIN params x ON x.actor=a.id WHERE a.email_checked=1 AND a.banned_until<=x.now
-        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+        SELECT a.id FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".cms_access_public_actor_predicate('x.now')."
     ), personal AS (
         SELECT ar.$key,r.permissions FROM {$prefix}_account_roles ar JOIN {$prefix}_roles r USING($key,role_key)
         JOIN scopes sc ON sc.$key=ar.$key WHERE ar.account_id IN (SELECT id FROM eligible)

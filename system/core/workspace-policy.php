@@ -29,7 +29,7 @@ function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
     if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
     $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_workspace_id($workspace)])->fetch();
     if (!$row) throw new DomainException('File resource unavailable.');
-    $valid=$actor!==null&&cms_access_current($db,$actor)&&!cms_access_owner($db,$actor);
+    $valid=$actor!==null&&cms_access_public_actor($db,$actor);
     $private=$valid&&cms_access_allowed($db,$actor,'files.private');
     $owner=$private&&(int)$row['owner_account_id']===$actor;
     return $row+['actor'=>$actor,'valid'=>$valid,'private'=>$private,'owner'=>$owner,'root_create'=>$owner];

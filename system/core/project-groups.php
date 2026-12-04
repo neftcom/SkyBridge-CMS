@@ -6,7 +6,7 @@ require_once __DIR__.'/access.php';
 require_once __DIR__.'/operation-events.php';
 
 function cms_project_actor(PDO $db,int $actor): void {
-    if (!cms_access_current($db,$actor)||cms_access_owner($db,$actor))
+    if (!cms_access_public_actor($db,$actor))
         throw new DomainException('Project account unavailable.');
 }
 function cms_project_grants(PDO $db,string $group,int $actor): array {

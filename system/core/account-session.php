@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/owner.php';
 require_once __DIR__.'/security.php';
+require_once __DIR__.'/access.php';
 
 function sps_user_session_key($token): ?string {
     return is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
@@ -11,8 +12,7 @@ function cms_account_session_lookup(PDO $db,$token,string $origin,int $now,bool 
         !cms_login_public_accounts((object)cms_site_settings_read($db))) return null;
     $projection=$profile?'a.*':'a.id';
     $row=cms_query($db,'SELECT '.$projection.' FROM core_user_sessions s JOIN core_accounts a ON a.id=s.account_id
-        WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=?
-        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)',[$key,$origin,$now,$now])->fetch();
+        WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND '.cms_access_public_actor_predicate('?'),[$key,$origin,$now,$now])->fetch();
     return $row?:null;
 }
 function cms_account_session_actor(PDO $db): ?int {

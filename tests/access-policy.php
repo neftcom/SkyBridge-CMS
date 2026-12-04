@@ -51,6 +51,15 @@ cms_transaction($db,static fn(PDO $db)=>cms_owner_create_inside($db,'owner@examp
 $owner=cms_owner_id($db);
 access_check(is_int($owner)&&cms_account_authenticate('owner','owner-fixture-password')===null,'no owner login through public account');
 access_check(!cms_access_allowed($db,$owner,'files.upload'),'owner cannot use public role API');
+access_check(!cms_access_public_actor($db,$owner),'owner excluded from public actor');
+access_check(cms_access_public_actor($db,$id),'live public actor');
+access_check(!cms_access_public_actor($db,PHP_INT_MAX),'missing actor');
+cms_query($db,'UPDATE core_accounts SET banned_until=? WHERE id=?',[time()+3600,$id]);
+access_check(!cms_access_public_actor($db,$id)&&!cms_access_allowed($db,$id,'files.private'),'banned actor');
+cms_query($db,'UPDATE core_accounts SET banned_until=0,email_checked=0 WHERE id=?',[$id]);
+access_check(!cms_access_public_actor($db,$id)&&!cms_access_allowed($db,$id,'files.private'),'unverified actor');
+cms_query($db,'UPDATE core_accounts SET email_checked=1 WHERE id=?',[$id]);
+access_check(cms_access_public_actor($db,$id),'restored public actor');
 $secret=sps_factor_secret();$code=sps_factor_code($secret,intdiv(time(),30));
 [$marker,$codes]=sps_factor_enable('',$secret,$code);
 access_check(str_starts_with($marker,'on-')&&sps_factor_auth($code)===false,'TOTP replay rejected');
