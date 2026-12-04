@@ -33,7 +33,17 @@ function cms_content_page_settings(array $input,?string $existingSlug=null): arr
     $revision=cms_content_revision($input['revision']??null);
     return compact('slug','presentation','access','published','sitemap','menu','revision');
 }
+// A direct address-only edit is also a material change. Combined content
+// writes use the internal persistence function and emit after both changes.
 function cms_content_page_save_inside(PDO $db,string $id,array $input): string {
+    if (!$db->inTransaction()) throw new LogicException('Typed page transaction required.');
+    $id=cms_content_id($id);
+    $before=cms_core_event_public_material($db,$id);
+    $uid=cms_content_page_store_inside($db,$id,$input);
+    cms_core_event_public_material_changed($db,$id,$before);
+    return $uid;
+}
+function cms_content_page_store_inside(PDO $db,string $id,array $input): string {
     if (!$db->inTransaction()) throw new LogicException('Typed page transaction required.');
     $id=cms_content_id($id);
     $entry=cms_content_entry($db,$id);
@@ -82,13 +92,14 @@ function cms_content_page_remove(PDO $db,array $post): array {
             throw new DomainException('Choose another homepage first.');
         if (cms_query($db,'SELECT 1 FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchColumn()!==false)
             throw new DomainException('Remove or relocate page blocks before deleting this address.');
-        if (cms_query($db,"UPDATE core_content_entries SET state='archived',updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?",
-            [time(),$id,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
-        cms_content_history_append($db,$id);
-        cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
-        cms_query($db,'DELETE FROM core_content_pages WHERE page_uid=?',[$uid]);
-        if (cms_query($db,'DELETE FROM core_pages WHERE uid=? AND revision=?',[$uid,$pageRevision])->rowCount()!==1)
+        // Use the ordinary moderation path so history, discussion state and
+        // removal of a public material are handled exactly as elsewhere.
+        $change=['entry_id'=>$id,'revision'=>$revision,'state'=>'hidden'];
+        if ($entry['discussion_closed']) $change['discussion_closed']=1;
+        cms_content_moderate($db,'entry',$change);
+        if (cms_query($db,'DELETE FROM core_content_pages WHERE page_uid=? AND entry_id=?',[$uid,$id])->rowCount()!==1)
             throw new DomainException('Page changed.');
+        cms_page_remove_inside($db,$uid,$pageRevision);
         return $entry;
     });
 }

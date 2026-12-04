@@ -387,11 +387,7 @@ function cms_structure_delete(PDO $db,array $post): string {
         cms_structure_check_block_dependencies($db,(int)$old['block_id']);
         cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
         if ($old['host_origin']!==null) cms_site_section_release_origin($db,$old['host_origin'],$uid);
-        cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
-        require_once __DIR__.'/media-references.php';
-        cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
-        if (cms_query($db,'DELETE FROM core_pages WHERE uid=? AND revision=?',[$uid,(int)$old['page_revision']])->rowCount()!==1)
-            throw new DomainException('Section changed.');
+        cms_page_remove_inside($db,$uid,(int)$old['page_revision']);
         return $old['preset'];
     });
 }
@@ -424,7 +420,10 @@ function cms_structure_block_action(PDO $db,string $action,array $post,?string $
             $q=cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[$id,$rev]);
         } else throw new InvalidArgumentException('Invalid block action or confirmation.');
         if ($q->rowCount()!==1) throw new DomainException('Block changed.');
-        if ($profile!==null&&$action==='toggle_structure_block'&&$active)
-            cms_query($db,'UPDATE core_pages SET published=1,modified=?,revision=revision+1 WHERE uid=? AND published=0',[time(),$row['page_uid']]);
+        if ($profile!==null&&$action==='toggle_structure_block'&&$active) {
+            $page=cms_query($db,'SELECT revision,published FROM core_pages WHERE uid=?',[$row['page_uid']])->fetch();
+            if (!$page) throw new DomainException('Section page changed.');
+            if (!(int)$page['published']) cms_page_store_inside($db,$row['page_uid'],(int)$page['revision'],['published'=>1,'modified'=>time()]);
+        }
     });
 }

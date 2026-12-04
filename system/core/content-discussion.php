@@ -165,7 +165,7 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
             WHERE entry_id=? AND revision=?',[$next,$closed,time(),$object,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
         cms_content_history_append($db,$object);
-        if ($kind==='entry'&&($wasPublic||($next==='published'&&cms_core_event_public_material($db,$object)))) cms_core_public_catalog_changed($db);
+        if ($kind==='entry'&&($wasPublic||$next==='published')) cms_core_event_public_material_changed($db,$object,(bool)$wasPublic);
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }

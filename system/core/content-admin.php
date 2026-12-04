@@ -78,15 +78,7 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
             $post['publish_at']=cms_content_admin_publish_time($post['publish_time']??'');
             $page=$post['page']??null;
             if ($page!==null&&!is_array($page)) throw new InvalidArgumentException('Invalid page settings.');
-            $id=cms_transaction($db,static function(PDO $db) use($post,$page) {
-                $id=cms_content_save($db,$post,cms_owner_id($db));
-                if ($page!==null) {
-                    $enabled=cms_content_page_bool($page['enabled']??null);
-                    if ($enabled) cms_content_page_save_inside($db,$id,$page);
-                    elseif (cms_content_page_binding($db,$id)) throw new DomainException('Hide the existing page instead of detaching its address.');
-                }
-                return $id;
-            });
+            $id=cms_transaction($db,static fn(PDO $db)=>cms_content_save($db,$post,cms_owner_id($db),false,$page));
             return ['ctype'=>cms_content_key($post['type_key']??null),'entry_id'=>$id,'cset'=>is_string($post['cset']??null)?$post['cset']:'']+
                 (cms_content_page_binding($db,$id)?['create_page'=>'1']:[]);
         case 'content_records:delete_entry':

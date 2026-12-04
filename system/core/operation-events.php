@@ -38,6 +38,13 @@ function cms_core_event_public_material(PDO $db,string $id): bool {
     require_once __DIR__.'/content-query.php';
     return cms_content_has_public_placement($db,$id);
 }
+// Evaluate the final material after all writes in the transaction. A
+// disappearance matters just as much as a newly discoverable address.
+// No signal is emitted for a material private both before and after.
+function cms_core_event_public_material_changed(PDO $db,string $id,bool $before): void {
+    if (!$db->inTransaction()) throw new LogicException('Material event transaction required.');
+    if ($before||cms_core_event_public_material($db,$id)) cms_core_public_catalog_changed($db);
+}
 function cms_core_event_generation(PDO $db,string $kind): int {
     if (!isset(cms_core_event_catalog()[$kind])) throw new InvalidArgumentException('Unsupported event projection.');
     return (int)cms_query($db,'SELECT revision FROM core_operation_events WHERE kind=? ORDER BY event_id DESC LIMIT 1',[$kind])->fetchColumn();

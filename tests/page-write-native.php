@@ -57,5 +57,18 @@ try {cms_transaction($db,static function(PDO $db) use($a) {
     cms_page_store_inside($db,$a,2,['name'=>'Rollback']);
     throw new DomainException('Abort fixture.');
 });throw new LogicException('Expected rollback.');} catch(DomainException $e) {ck($read($a)===$after);}
+// A shared removal boundary rejects stale revisions and attached owners
+// before touching navigation or file claims.
+rejected(fn()=>cms_page_remove_inside($db,$a,2));
+rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$a,1)));
+rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$b,1)));
+rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$c,2)));
+$group=(int)cms_query($db,"SELECT revision FROM core_navigation_groups WHERE group_id='gorizont'")->fetchColumn();
+cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$a,2));
+ck(cms_query($db,'SELECT 1 FROM core_pages WHERE uid=?',[$a])->fetchColumn()===false);
+ck(cms_query($db,'SELECT 1 FROM core_page_translations WHERE page_uid=?',[$a])->fetchColumn()===false);
+ck(cms_query($db,'SELECT 1 FROM core_navigation_links WHERE page_uid=?',[$a])->fetchColumn()===false);
+ck((int)cms_query($db,"SELECT revision FROM core_navigation_groups WHERE group_id='gorizont'")->fetchColumn()===$group+1);
+ck(cms_query($db,'SELECT entry_id FROM core_content_pages WHERE page_uid=?',[$c])->fetchColumn()===$entry);
 ck($db->query('PRAGMA foreign_key_check')->fetch()===false&&$db->query('PRAGMA quick_check')->fetchColumn()==='ok');
 echo "PASS: $n native page writer, collision, typed page and rollback checks.\n";

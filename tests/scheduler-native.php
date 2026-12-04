@@ -29,6 +29,7 @@ $kind='public.catalog.changed';
 ck(cms_core_event_generation($db,$kind)===0,'unplaced material is not a public event');
 $uid=cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$id,['slug'=>'event-fixture','presentation'=>'standard','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>0,'revision'=>0]));
 ck(cms_content_has_public_placement($db,$id),'public direct material location');
+ck(cms_core_event_generation($db,$kind)===1,'new canonical address signals public discovery');
 $token=str_repeat('a',64);$other=str_repeat('b',64);$origin='https://example.test';
 $GLOBALS['cms_host']=['origin'=>$origin,'primary'=>true];$_SERVER=['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>$origin,'HTTP_SEC_FETCH_SITE'=>'same-origin'];
 foreach([[$alice,$token],[$bob,$other]] as [$actor,$secret])
@@ -73,19 +74,19 @@ $published=cms_content_entry($db,$id);
 ck($published['state']==='published'&&(int)$published['revision']===$entry['revision']+1&&(int)$published['discussion_closed']===1,'publication uses shared moderation writer');
 ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='content.published' AND subject=?",[$id])->fetchColumn()===1,'one publication event');
 ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='stale','duplicate publication worker denied');
-ck(cms_core_event_generation($db,$kind)===2,'public archive and publish emit independent generations');
+ck(cms_core_event_generation($db,$kind)===3,'address, archive and publish emit independent generations');
 cms_transaction($db,static function(PDO $db): void {
     require_once dirname(__DIR__).'/system/core/module-store.php';
     $address=cms_store_address(DR.'/data/config/module-state.dat');
     cms_store_write_inside($db,$address,'{"indexnow":true}');
 });
 $seen=cms_module_event_inbox($db,'indexnow')[$kind];
-ck($seen===['generation'=>2,'acknowledged'=>0,'pending'=>2],'native subscribed module inbox');
+ck($seen===['generation'=>3,'acknowledged'=>0,'pending'=>3],'native subscribed module inbox');
 cms_transaction($db,static fn(PDO $db)=>cms_core_public_catalog_changed($db));
-ck(cms_module_event_ack($db,'indexnow',$kind,0,2)===['generation'=>3,'acknowledged'=>2,'pending'=>1],'native durable cursor keeps new arrivals');
+ck(cms_module_event_ack($db,'indexnow',$kind,0,3)===['generation'=>4,'acknowledged'=>3,'pending'=>1],'native durable cursor keeps new arrivals');
 cms_query($db,'UPDATE core_pages SET access=2 WHERE uid=?',[$uid]);
 cms_content_moderate($db,'entry',['entry_id'=>$id,'revision'=>(int)$published['revision'],'state'=>'hidden','discussion_closed'=>1]);
-ck(cms_core_event_generation($db,$kind)===3,'private moderation does not expose a signal');
+ck(cms_core_event_generation($db,$kind)===4,'private moderation does not expose a signal');
 // The new controls use the real browser API and same scheduler transaction.
 $session($token);
 $recurrence=['operation'=>'events.observe','input'=>['kind'=>$kind],'execute_at'=>time()+120,
@@ -113,9 +114,49 @@ unset($_COOKIE['__Host-cms_user']);$_POST=[];
 ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='completed','native background observation');
 $session($token);$jobs=array_column(cms_core_api_call('scheduler.list',[],$ctx)['jobs'],null,'job_id');
 $after=$jobs[$watch['job_id']];
-ck($after['state']==='queued'&&$after['occurrence_at']>$after['last_result']['observed_at']&&$after['attempts']===0&&$after['last_result']['generation']===3,'native recurrent receipt and next occurrence');
-ck(cms_module_event_inbox($db,'indexnow')[$kind]['acknowledged']===2,'watch does not acknowledge module events');
+ck($after['state']==='queued'&&$after['occurrence_at']>$after['last_result']['observed_at']&&$after['attempts']===0&&$after['last_result']['generation']===4,'native recurrent receipt and next occurrence');
+ck(cms_module_event_inbox($db,'indexnow')[$kind]['acknowledged']===3,'watch does not acknowledge module events');
 $cancel=cms_core_api_call('scheduler.cancel',['job_id'=>$watch['job_id'],'revision'=>$after['revision']],$ctx);
 ck($cancel['state']==='cancelled'&&$cancel['last_result']===$after['last_result'],'native recurrence cancellation retains last result');
+// U3: combined content and address writes, including rollback, use one
+// public generation. A private edit does not reveal a journal increment.
+$gen=static fn()=>cms_core_event_generation($db,$kind);
+$g=$gen();
+$post=['type_key'=>$type,'type_revision'=>(int)cms_content_type($db,$type)['revision'],
+    'entry_id'=>'','revision'=>0,'title'=>'Combined','summary'=>'Summary','body'=>'<p>Text</p>',
+    'locale'=>'en','state'=>'published','values'=>[],'sets'=>[],'discussion_closed'=>1];
+$route=['enabled'=>1,'slug'=>'combined-fixture','presentation'=>'standard','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>1,'revision'=>0];
+$combined=cms_content_save($db,$post,null,false,$route);
+$binding=cms_content_page_binding($db,$combined);
+ck($binding!==null&&$gen()===$g+1,'combined creation has one public event');
+$post['entry_id']=$combined;$post['revision']=1;$post['title']='Renamed';
+$route['revision']=1;$route['slug']='combined-renamed';
+cms_content_save($db,$post,null,false,$route);
+ck($gen()===$g+2&&cms_content_page_binding($db,$combined)['uid']===$binding['uid'],'combined update has one signal and stable UID');
+$before=cms_content_entry($db,$combined);$bound=cms_content_page_binding($db,$combined);
+$post['revision']=(int)$before['revision'];$route['revision']=(int)$bound['revision'];
+$history=static fn()=>(int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$combined])->fetchColumn();
+$count=$history();
+try {cms_content_save($db,array_replace($post,['title'=>'Conflict']),null,false,array_replace($route,['slug'=>'event-fixture']));throw new LogicException('Conflicting address accepted.');}
+catch(DomainException $e) {ck(cms_content_entry($db,$combined)===$before&&cms_content_page_binding($db,$combined)===$bound&&$history()===$count&&$gen()===$g+2,'address conflict rolls back object, history and event');}
+cms_content_translation_save($db,['complete'=>'1','entry_id'=>$combined,'revision'=>$post['revision'],'type_revision'=>$post['type_revision'],
+    'translation_locale'=>'de','title'=>'Titel','summary'=>'','body'=>'<p>Deutsch</p>','values'=>[]]);
+ck($gen()===$g+3,'public translation notifies subscribers');
+$direct=static function(array $changes) use($db,$combined,$route): void {
+    $revision=(int)cms_content_page_binding($db,$combined)['revision'];
+    cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$combined,array_replace($route,['revision'=>$revision],$changes)));
+};
+$direct(['access'=>2]);ck($gen()===$g+4&&!cms_content_has_public_placement($db,$combined),'public address withdrawn');
+$post['revision']=(int)cms_content_entry($db,$combined)['revision'];$post['title']='Private edit';
+cms_content_save($db,$post);
+ck($gen()===$g+4,'private content edit has no public signal');
+$direct(['access'=>1]);ck($gen()===$g+5&&cms_content_has_public_placement($db,$combined),'public address restored');
+$current=cms_content_entry($db,$combined);$bound=cms_content_page_binding($db,$combined);$count=$history();
+cms_content_page_remove($db,['entry_id'=>$combined,'revision'=>(int)$current['revision'],'page_revision'=>(int)$bound['revision'],'confirm_remove'=>'1']);
+$archived=cms_content_entry($db,$combined);
+ck($gen()===$g+6&&$archived['state']==='archived'&&(int)$archived['discussion_closed']===1&&$history()===$count+1,'address removal uses common moderation and event');
+ck(cms_content_page_binding($db,$combined)===null&&!cms_content_has_public_placement($db,$combined),'address removed without deleting material');
+ck(cms_query($db,"SELECT title FROM core_content_translations WHERE entry_id=? AND locale='de'",[$combined])->fetchColumn()==='Titel','translation retained after removal');
+ck(cms_query($db,'SELECT 1 FROM core_navigation_links WHERE page_uid=?',[$bound['uid']])->fetchColumn()===false,'navigation removed with address');
 cms_db_integrity($db,true);
 echo "PASS: $n native scheduler API, moderation and receipt checks.\n";

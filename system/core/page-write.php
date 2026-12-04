@@ -62,3 +62,22 @@ function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input): 
     if (cms_query($db,$plan['sql'],$plan['args'])->rowCount()!==1) throw new DomainException('Page changed.');
     return $uid;
 }
+
+// Common cleanup after the domain caller has resolved protected addresses,
+// attached materials and managed structures. Retain the material itself.
+function cms_page_remove_inside(PDO $db,string $uid,int $revision): void {
+    if (!$db->inTransaction()) throw new LogicException('Page removal transaction required.');
+    if (!preg_match('/^[a-f0-9]{32}$/D',$uid)||$revision<1) throw new InvalidArgumentException('Invalid page identity or revision.');
+    $db->exec('UPDATE core_pages SET revision=revision WHERE 0');
+    if (cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND revision=?',[$uid,$revision])->fetchColumn()===false)
+        throw new DomainException('Page changed.');
+    if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=? UNION ALL
+        SELECT 1 FROM core_site_sections WHERE page_uid=? UNION ALL
+        SELECT 1 FROM core_site_hosts WHERE home_uid=? LIMIT 1',[$uid,$uid,$uid])->fetchColumn()!==false)
+        throw new DomainException('Resolve page dependencies first.');
+    cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
+    require_once __DIR__.'/media-references.php';
+    cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
+    if (cms_query($db,'DELETE FROM core_pages WHERE uid=? AND revision=?',[$uid,$revision])->rowCount()!==1)
+        throw new DomainException('Page changed.');
+}

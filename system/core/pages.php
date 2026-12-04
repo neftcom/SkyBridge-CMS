@@ -27,8 +27,7 @@ function cms_page_assert_clean(?string $site=null): void {
 function cms_page_initialize(PDO $db): void {
     cms_page_assert_clean();
     $s=cms_page_seed();
-    cms_query($db,'INSERT INTO core_pages(uid,slug,name,title,keywords,description,access,published,module,layout,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        [$s['uid'],$s['slug'],$s['name'],$s['title'],$s['keywords'],$s['description'],$s['access'],$s['published'],$s['module'],$s['layout'],$s['sitemap'],0,0,$s['body_json']]);
+    cms_page_store_inside($db,$s['uid'],0,array_intersect_key($s,array_fill_keys(CMS_PAGE_WRITE_FIELDS,true)));
     cms_query($db,"INSERT INTO core_navigation_groups(group_id,kind,side,position) VALUES('gorizont','links','top',0)");
     cms_query($db,"INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES('gorizont',?,?,0)",[$s['uid'],$s['name']]);
 }
@@ -123,14 +122,13 @@ function cms_page_delete(string $slug): bool {
     return cms_transaction($db,static function(PDO $db) use($slug) {
         // Registered homepage references are RESTRICT; blocks, translations
         // and navigation entries cascade by immutable UID.
-        $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$slug])->fetchColumn();
-        if ($uid===false) return false;
+        $page=cms_query($db,'SELECT uid,revision FROM core_pages WHERE slug=?',[$slug])->fetch();
+        if (!$page) return false;
+        $uid=$page['uid'];
         if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Manage this page in the content editor.');
         if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Select another homepage for the registered subdomains first.');
-        cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
-        require_once __DIR__.'/media-references.php';
-        cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
-        return cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$uid])->rowCount()===1;
+        cms_page_remove_inside($db,$uid,(int)$page['revision']);
+        return true;
     });
 }

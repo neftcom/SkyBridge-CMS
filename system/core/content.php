@@ -335,7 +335,7 @@ function cms_content_insert_object(PDO $db,string $key,?int $author,array $row):
 function cms_content_create(PDO $db,array $type,array $input,?int $author=null): string {
     return cms_content_save($db,['type_key'=>$type['type_key'],'type_revision'=>$type['revision'],'entry_id'=>'','revision'=>0]+$input+['state'=>'draft'],$author,true);
 }
-function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=false): string {
+function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=false,?array $page=null): string {
     $key=cms_content_key($post['type_key']??null);$id=$post['entry_id']??'';
     $revision=cms_content_revision($post['revision']??null);$schema=cms_content_revision($post['type_revision']??null,1);
     if ($revision===0&&$id!=='') throw new InvalidArgumentException('Invalid new entry identity.');
@@ -350,7 +350,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
     if (!is_array($values)||!is_array($sets)||!array_is_list($sets)||!in_array($state,['draft','pending','published','archived'],true))
         throw new InvalidArgumentException('Invalid content data.');
     $sets=cms_material_keys($sets,'cms_content_key',false);
-    $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed,$position,$sparse) {
+    $write=static function(PDO $db) use($key,$id,$revision,$schema,$title,$body,$summary,$locale,$state,$date,$values,$author,$sets,$closed,$position,$sparse,$page) {
         $type=cms_content_type($db,$key);
         if (!$type||(int)$type['revision']!==$schema) throw new DomainException('Content type changed. Reopen editor.');
         if (array_diff($sets,array_keys(cms_content_sets($db)))) throw new DomainException('Grouping no longer exists.');
@@ -368,7 +368,14 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         cms_content_write_values($db,$key,$id,$active,$normalized);
         cms_content_write_members($db,$id,$sets);
         cms_content_finalize($db,$id);
-        if ($wasPublic||($state==='published'&&cms_core_event_public_material($db,$id))) cms_core_public_catalog_changed($db);
+        // Only a trusted domain caller can supply page settings explicitly.
+        // The material and its address form one transaction and one signal.
+        if ($page!==null) {
+            require_once __DIR__.'/content-pages.php';
+            if (cms_content_page_bool($page['enabled']??null)) cms_content_page_store_inside($db,$id,$page);
+            elseif (cms_content_page_binding($db,$id)) throw new DomainException('Hide the existing page instead of detaching its address.');
+        }
+        if ($wasPublic||$state==='published') cms_core_event_public_material_changed($db,$id,(bool)$wasPublic);
         return $id;
     };
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);
