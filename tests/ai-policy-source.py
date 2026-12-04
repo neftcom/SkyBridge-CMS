@@ -14,7 +14,15 @@ for folder in ("modules","system","vid","templates"):
         assert not re.search(r"\b(?:sps_editor_model|sps_ai_connection|sps_ai_save_settings|sps_ai_verify_saved|sps_ai_toggle|sps_ai_remove_local_key|sps_ai_replace_key)\b",raw),rel
         if rel!="system/ai/client.php":
             assert not re.search(r"\bsps_ai_request\s*\(",raw),rel
-        if rel=="system/ai/client.php":continue
+        if rel in {"system/ai/client.php","system/ai/core-api.php"}:continue
+        for match in re.finditer(r"\bcms_ai_(?:core_read|core_tools)\s*\(",raw):
+            call=re.match(r"cms_ai_(?:core_read|core_tools)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
+            assert call,rel
+            owner,task=call.groups()
+            package=root/("system/core" if owner in {"site-editor","diagnostics"} else "modules")/owner
+            assert path.is_relative_to(package),(rel,owner)
+            declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"][task]
+            assert declaration.get("operations"),(owner,task)
         for match in re.finditer(r"\bcms_ai_(?:model|web)\s*\(",raw):
             call=re.match(r"cms_ai_(?:model|web)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
             assert call,rel

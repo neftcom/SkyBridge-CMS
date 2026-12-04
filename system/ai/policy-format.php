@@ -17,14 +17,40 @@ function cms_ai_declaration($raw): array {
         throw new InvalidArgumentException(cms_t('ai_request_invalid'));
     $tasks=[];
     foreach($raw['tasks'] as $key=>$task) {
-        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description'])||
+        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description','operations'])||
             !in_array($task['data']??null,cms_ai_data_classes(),true)||!is_string($task['description']??null)||
             trim($task['description'])===''||!preg_match('//u',$task['description'])||
             preg_match('/[\\x00-\\x1f\\x7f]/',$task['description']))
             throw new InvalidArgumentException(cms_t('ai_request_invalid'));
         $tasks[$key]=['data'=>$task['data'],'description'=>trim($task['description'])];
+        if (array_key_exists('operations',$task)) {
+            $ops=$task['operations'];
+            // The input data class and accessible API results are separate.
+            // A private dialogue may request public reads, never private records.
+            if (!in_array($task['data'],['public-source','private-own'],true)||!is_array($ops)||!$ops||array_is_list($ops))
+                throw new InvalidArgumentException(cms_t('ai_request_invalid'));
+            foreach($ops as $name=>$version)
+                if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D',$name)||!is_int($version)||$version<1)
+                    throw new InvalidArgumentException(cms_t('ai_request_invalid'));
+            ksort($ops,SORT_STRING);$tasks[$key]['operations']=$ops;
+        }
     }
     ksort($tasks,SORT_STRING);return ['api'=>1,'tasks'=>$tasks];
+}
+// Only explicitly reviewed public operations are available to this execution
+// class. A module API dependency or a public route is not an AI permission.
+function cms_ai_task_operation_contracts(array $task,array $requires,array $definitions): array {
+    $out=[];
+    foreach($task['operations']??[] as $name=>$version) {
+        $def=$definitions[$name]??null;
+        if (!in_array($task['data']??null,['public-source','private-own'],true)||($requires[$name]??null)!==$version||
+            ($def['version']??null)!==$version||($def['ai_public']??false)!==true||
+            ($def['access']??null)!=='public'||($def['effect']??null)!=='read'||isset($def['transport'])||isset($def['module_owner']))
+            throw new InvalidArgumentException('Operation is not available to the declared AI task.');
+        // Never expose handlers, connection data, or internal execution flags.
+        $out[$name]=array_intersect_key($def,array_fill_keys(['version','description','fields','required','result'],true));
+    }
+    return $out;
 }
 function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
     return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));

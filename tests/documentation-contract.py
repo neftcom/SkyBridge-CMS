@@ -43,6 +43,11 @@ rows = re.findall(r'^\| (P[0-6]) \| ([A-Z0-9][A-Z0-9./_-]+) \| (.+) \| (.+) \|$'
 assert rows and len({key for _,key,_,_ in rows}) == len(rows)
 assert [p for p,_,_,_ in rows] == sorted(p for p,_,_,_ in rows)
 assert {p for p,_,_,_ in rows} == {f'P{i}' for i in range(7)}
+assert len(rows) == 170
+assert all(re.match(r'Пакет (?:0[1-9]|10)\. ', desc) for _,_,desc,_ in rows)
+assert {status for _,_,_,status in rows} <= {'IMPLEMENTED / незавершенная приемка', 'PARTIAL / OPEN', 'OPEN'}
+assert 'AI Chat' in plan and 'ai-core-api.md' in plan
+assert all('базы 40' not in desc and 'База 40' not in desc for _,key,desc,_ in rows if key in {'CORE-DB-05','CORE-DB-07'})
 assert f'ядро SQLite {schema} (база миграций {base})' in plan
 assert 'development-history.md' in plan and '## История выполненных пакетов' not in plan
 assert '## История выполненных пакетов' in read('docs/development-history.md')

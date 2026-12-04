@@ -90,8 +90,23 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             $members=$r['members'];
             $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
             if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
-            // Mixed chats deliberately send only the author's current text.
-            $answer=cms_chat_reply($task==='private-chat'?cms_ai_model('ai-chat','private-chat',$messages,$job['stamp']):cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']));
+            // The private conversation is the first consumer of the common
+            // tool protocol. Mixed chats retain explicit-message-only scope.
+            if ($task==='private-chat') {
+                require_once dirname(__DIR__,2).'/system/ai/core-api.php';
+                $guard=static function() use($db,$current,$chat,$actor,$members,$job,$locale,$prompt): void {
+                    $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat','private-chat',$job['stamp']);
+                    if (!hash_equals($members,cms_chat_member_stamp($db,$chat))||
+                        !hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision']))
+                        throw new DomainException('Conversation context changed.');
+                };
+                $stamp=$job['stamp'];$origin=cms_current_origin();
+                $contracts=cms_ai_core_tools('ai-chat','private-chat',$stamp);
+                $raw=cms_ai_core_dialogue($messages,$contracts,
+                    static fn(array $input)=>cms_ai_model('ai-chat','private-chat',$input,$stamp),
+                    static fn(array $requests)=>cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor),$guard);
+            } else $raw=cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']);
+            $answer=cms_chat_reply($raw);
             cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
                 $current();cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
                 if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');

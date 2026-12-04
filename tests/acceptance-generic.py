@@ -184,6 +184,8 @@ for test in ("module-groups.php", "module-operations.php", "page-routes.php", "t
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-adapters.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-dialogue.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-execution.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-web.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-runtime.php")])
