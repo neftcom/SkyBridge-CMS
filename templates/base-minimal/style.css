@@ -363,3 +363,5 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .base-account-fields>label{min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 .base-account-tabs a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .base-density-labels{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+
+.workspace-layout{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,3fr);gap:1rem;margin-top:1rem;align-items:start}.workspace-panel{grid-column:1/-1}.workspace-browser{min-width:0;overflow-wrap:anywhere}.workspace-browser .base-account-actions{margin-top:.4rem}.workspace-layout details{margin:.65rem 0}.workspace-layout .workspace-check{display:flex;align-items:center;gap:.45rem}.workspace-layout .workspace-check input{width:auto;flex:none}.workspace-editor{width:100%;font-family:ui-monospace,monospace;white-space:pre;tab-size:4;overflow:auto;resize:vertical}@media(max-width:680px){.workspace-layout{grid-template-columns:minmax(0,1fr)}}

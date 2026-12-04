@@ -1,6 +1,20 @@
 <?php
 require dirname(__DIR__).'/system/global.dat';
 require_once DR.'/system/core/files.php';
+// Workspace bytes use the common upload entrypoint, but not the media
+// extension allowlist, public library, or an administrative actor.
+if (($_POST['scope']??null)==='workspace') {
+    require_once DR.'/system/core/workspace-http.php';
+    try {
+        if ($status==='admin') throw new DomainException('Account session required.');
+        $result=cms_workspace_http_upload($_POST,$_FILES['file']??[],CmsCoreApiContext::session(cms_db(),cms_current_origin()));
+        header('Location: '.cms_local_path('/account.php?'.http_build_query(['tab'=>'files','space'=>$result['workspace_id'],'parent'=>$result['parent_id'],'saved'=>1])),true,303);exit;
+    } catch(Throwable $e) {
+        header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: no-store');
+        http_response_code($e instanceof LengthException?413:($e instanceof DomainException?403:($e instanceof InvalidArgumentException?422:503)));
+        echo cms_t($e instanceof DomainException?'access_denied':'block_error');exit;
+    }
+}
 // Personal uploads use the same core endpoint, but a separate identity and
 // private storage contract. Never route a visitor into public library code.
 if (($_POST['scope']??null)==='personal') {

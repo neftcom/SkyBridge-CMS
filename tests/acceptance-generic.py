@@ -43,7 +43,7 @@ def check(command):
         group = "functional"
     gate.run(group, name, command)
 
-php_files = [root / "install/index.php", root / "index.php", root / "account.php", root / "block-action.php", root / "error.php"]
+php_files = [root / "install/index.php", root / "index.php", root / "account.php", root / "workspace-file.php", root / "block-action.php", root / "error.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
@@ -189,6 +189,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-ser
 check([sys.executable, "-B", str(root / "tests/workspace-model.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspaces.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-api.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-http.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-api.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-account-ui.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])

@@ -118,8 +118,8 @@ function cms_workspace_policy_validate(PDO $db,array $policy): array {
         $valid=match($grant['principal']) {
             'account'=>$a>0&&$s===''&&$p===''&&$r===''&&cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND NOT EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=?)',[$a,$a])->fetchColumn()!==false,
             'site_group'=>$a===0&&$s!==''&&$p===''&&$r===''&&cms_query($db,'SELECT 1 FROM core_groups WHERE group_id=?',[$s])->fetchColumn()!==false,
-            'project_group'=>$a===0&&$s===''&&$p!==''&&$r===''&&cms_query($db,"SELECT 1 FROM core_project_groups WHERE group_id=? AND state='active'",[$p])->fetchColumn()!==false,
-            'project_role'=>$a===0&&$s===''&&$p!==''&&$r!==''&&cms_query($db,"SELECT 1 FROM core_project_roles r JOIN core_project_groups g USING(group_id) WHERE r.group_id=? AND r.role_id=? AND g.state='active'",[$p,$r])->fetchColumn()!==false,
+            'project_group'=>$a===0&&$s===''&&$p!==''&&$r===''&&cms_query($db,"SELECT 1 FROM core_project_groups WHERE group_id=?",[$p])->fetchColumn()!==false,
+            'project_role'=>$a===0&&$s===''&&$p!==''&&$r!==''&&cms_query($db,"SELECT 1 FROM core_project_roles r WHERE r.group_id=? AND r.role_id=?",[$p,$r])->fetchColumn()!==false,
             default=>false
         };
         if (!$valid) throw new DomainException('Workspace grant principal unavailable.');

@@ -1395,3 +1395,50 @@ Modificare contenuti del progetto
 Pubblicare contenuti del progetto
 Eliminare contenuti del progetto
 I permessi di file e contenuti sono dichiarazioni di ruolo; serve anche la politica di accesso della risorsa.
+File dei progetti
+File personali
+Operazione sui file non riuscita. Aggiorna la pagina e verifica accesso e valori.
+Nome del file (facoltativo)
+Carica file
+Salva come testo UTF-8
+Sostituisci file con caricamento
+Nessuno spazio accessibile al momento.
+File condivisi
+Crea spazio file
+Navigazione file
+Cartella radice
+Cartella superiore
+File correnti
+Cestino
+Nessun elemento accessibile nella cartella.
+Cartella
+File
+Ripristina
+Visualizza testo
+Scarica
+Modifica testo
+Rinomina o sposta
+Accesso
+Nuova cartella
+Nuovo file di testo
+Contenuto testuale
+La scrittura non è disponibile secondo la politica di caricamento o la quota.
+Torna alla cartella
+L’editor salva UTF-8 con fine riga LF. I byte originali restano nella cronologia.
+Cartella di destinazione
+Ambito di accesso diverso
+Conferma il cambio di ambito di accesso durante lo spostamento
+La politica si applica all’elemento radice e ai discendenti. Restano validi i ruoli del progetto e la politica del sito.
+Visitatori non registrati
+Account registrati
+Membri del progetto
+Alcune autorizzazioni superano i tuoi diritti. La politica è in sola lettura.
+Autorizzazioni esplicite
+Account individuale
+Gruppo del sito
+Gruppo di progetto
+Ruolo del progetto
+Revoca autorizzazione
+Salva autorizzazione
+Seleziona un gruppo o inserisci il suo identificativo
+Account: spazi file dei progetti

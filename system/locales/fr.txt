@@ -1395,3 +1395,50 @@ Modifier les contenus du projet
 Publier les contenus du projet
 Supprimer les contenus du projet
 Les droits des fichiers et contenus sont des déclarations de rôle ; la ressource doit aussi autoriser l’accès.
+Fichiers des projets
+Fichiers personnels
+L’opération sur les fichiers a échoué. Actualisez la page et vérifiez les accès et les valeurs.
+Nom du fichier (facultatif)
+Téléverser un fichier
+Enregistrer comme texte UTF-8
+Remplacer le fichier par un téléversement
+Aucun espace accessible pour le moment.
+Fichiers partagés
+Créer un espace de fichiers
+Navigation dans les fichiers
+Dossier racine
+Dossier parent
+Fichiers actuels
+Corbeille
+Aucun élément accessible dans ce dossier.
+Dossier
+Fichier
+Restaurer
+Voir le texte
+Télécharger
+Modifier le texte
+Renommer ou déplacer
+Accès
+Nouveau dossier
+Nouveau fichier texte
+Contenu du texte
+L’écriture est indisponible selon la politique de téléversement ou le quota.
+Retour au dossier
+L’éditeur enregistre en UTF-8 avec fins de ligne LF. Les octets originaux restent dans l’historique.
+Dossier de destination
+Autre périmètre d’accès
+Confirmer le changement de périmètre d’accès lors du déplacement
+Cette politique s’applique à l’élément racine et à ses descendants. Les rôles du projet et la politique du site restent applicables.
+Visiteurs non inscrits
+Comptes inscrits
+Membres du projet
+Certaines autorisations dépassent vos droits. La politique est en lecture seule.
+Autorisations explicites
+Compte individuel
+Groupe du site
+Groupe de projet
+Rôle de projet
+Révoquer l’autorisation
+Enregistrer l’autorisation
+Sélectionnez un groupe ou saisissez son identifiant
+Compte : espaces de fichiers des projets

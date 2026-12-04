@@ -104,7 +104,11 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <?php elseif(!$vm['owner']&&$vm['tab']==='projects'): ?>
 <?php require __DIR__.'/projects.php'; ?>
 <?php elseif(!$vm['owner']&&$vm['tab']==='files'): ?>
-<?php if($vm['personal']!==null): require __DIR__.'/personal-files.php';else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
+<nav class="base-account-actions" aria-label="<?=cms_h(cms_t('j0524'))?>">
+<a href="<?=cms_h(cms_local_path('/account.php?tab=files'))?>"<?=!$vm['workspace_mode']?' aria-current="page"':''?>><?=cms_h(cms_t('workspace_personal'))?></a>
+<a href="<?=cms_h(cms_local_path('/account.php?tab=files&space='))?>"<?=$vm['workspace_mode']?' aria-current="page"':''?>><?=cms_h(cms_t('workspace_title'))?></a>
+</nav>
+<?php if($vm['workspace_mode']): require __DIR__.'/workspaces.php';elseif($vm['personal']!==null): require __DIR__.'/personal-files.php';else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php endif; ?>
 <?php else: ?>
 <form class="base-form" method="post" action="/account.php" style="max-width:28rem">

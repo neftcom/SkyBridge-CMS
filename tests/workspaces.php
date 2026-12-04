@@ -99,6 +99,23 @@ ws_tx($db,fn()=>cms_project_archive_inside($db,1,$a,4));
 ws_reject(fn()=>cms_workspace_metadata($db,1,$w,$file));
 ws_tx($db,fn()=>cms_project_restore_inside($db,1,$a,5));
 ws_check(cms_workspace_text($db,1,$w,$file)['text']==='new','group restore reopens authorized resource');
+// Independent audience edits retain grants; exact login and single-grant
+// operations use the same policy writer and aggregate revision.
+$before=cms_workspace_policy_read($db,1,$w,$f)['policy'];
+ws_tx($db,fn()=>cms_workspace_audience_inside($db,1,$w,ws_rev($db,$w),$f,0,0,CMS_WS_READ));
+$changed=cms_workspace_policy_read($db,1,$w,$f)['policy'];
+ws_check($changed['grants']===$before['grants']&&$changed['public_mask']===0,'audience changes preserve explicit grants');
+ws_tx($db,fn()=>cms_workspace_grant_login_inside($db,1,$w,ws_rev($db,$w),$dest,'FIXTURE5',CMS_WS_READ|CMS_WS_DOWNLOAD));
+ws_check(cms_workspace_text($db,5,$w,$file)['text']==='new','verified account grant via exact login');
+$grant=ws_grant('account',5,'','','',CMS_WS_READ);
+ws_tx($db,fn()=>cms_workspace_grant_inside($db,1,$w,ws_rev($db,$w),$dest,$grant,true));
+ws_reject(fn()=>cms_workspace_text($db,5,$w,$file));
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_grant_login_inside($db,2,$w,ws_rev($db,$w),$dest,'fixture5',CMS_WS_READ)));
+$destinations=cms_workspace_destinations($db,1,$w,$dest);
+ws_check(!in_array($dest,array_column($destinations,'node_id'),true)&&in_array('',array_column($destinations,'node_id'),true),'no self destination, root retained');
+ws_tx($db,fn()=>cms_project_archive_inside($db,3,$b,1));
+ws_tx($db,fn()=>cms_workspace_audience_inside($db,1,$w,ws_rev($db,$w),$f,0,0,CMS_WS_READ));
+ws_check(count(cms_workspace_policy_read($db,1,$w,$f)['policy']['grants'])===count($before['grants']),'dormant group grants do not block unrelated edit');
 cms_workspace_verify_storage($db);
 cms_db_integrity($db,true);
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_workspace_events WHERE workspace_id=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');

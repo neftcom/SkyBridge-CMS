@@ -5,7 +5,7 @@ $n=0;
 function wa_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Workspace API check failed.');++$n;}
 function wa_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){wa_check(true);return;}throw new LogicException('Invalid workspace API call accepted.');}
 $ops=cms_workspace_api_definitions();$catalog=cms_core_api_catalog();
-wa_check(count($ops)===13);
+wa_check(count($ops)===17);
 foreach($ops as $name=>$spec) {
     wa_check($spec['version']===1&&$spec['service']==='files'&&!isset($spec['ai_account'])&&!isset($spec['ai_public']));
     wa_check(cms_core_api_requirements(['files'],[$name=>1])===[$name=>1]);

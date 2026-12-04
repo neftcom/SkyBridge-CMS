@@ -1395,3 +1395,50 @@ Edit project materials
 Publish project materials
 Delete project materials
 File and material permissions are role declarations; they do not enable a resource without its own access policy.
+Project files
+Personal files
+The file operation was not completed. Refresh the page and check access and values.
+File name (optional)
+Upload file
+Open as UTF-8 text
+Replace file with upload
+No accessible workspaces yet.
+Shared files
+Create file space
+File navigation
+Root folder
+Parent folder
+Current files
+Trash
+This folder is empty.
+Folder
+File
+Restore
+View text
+Download
+Edit text
+Rename or move
+Access
+New folder
+New text file
+Text content
+Content writing is unavailable under the current upload policy or quota.
+Back to folder
+The editor saves UTF-8 with LF line endings. Uploaded original bytes remain in the version history.
+Destination folder
+Different access scope
+Confirm a change of access scope if moving between policies
+This policy applies to the selected root item and its descendants. Project roles and site policy still apply.
+Unregistered viewers
+Registered accounts
+Project members
+Some existing grants exceed your authority. The policy is read-only for you.
+Explicit grants
+Individual account
+Site group
+Project group
+Project role
+Revoke grant
+Save grant
+Select a group or enter its identifier
+Account: project file spaces

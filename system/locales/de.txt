@@ -1395,3 +1395,50 @@ Projektinhalte bearbeiten
 Projektinhalte veröffentlichen
 Projektinhalte löschen
 Datei- und Inhaltsrechte sind Rollendeklarationen; sie öffnen keine Ressource ohne eigene Zugriffsregel.
+Projektdateien
+Persönliche Dateien
+Dateivorgang nicht ausgeführt. Aktualisieren Sie die Seite und prüfen Sie Zugriff und Eingaben.
+Dateiname (optional)
+Datei hochladen
+Als UTF-8-Text speichern
+Datei durch Upload ersetzen
+Noch keine zugänglichen Arbeitsbereiche.
+Freigegebene Dateien
+Dateibereich erstellen
+Dateinavigation
+Stammordner
+Übergeordneter Ordner
+Aktuelle Dateien
+Papierkorb
+Keine zugänglichen Elemente im Ordner.
+Ordner
+Datei
+Wiederherstellen
+Text ansehen
+Herunterladen
+Text bearbeiten
+Umbenennen oder verschieben
+Zugriff
+Neuer Ordner
+Neue Textdatei
+Textinhalt
+Inhalte können wegen der aktuellen Uploadregeln oder des Kontingents nicht geschrieben werden.
+Zurück zum Ordner
+Der Editor speichert UTF-8 mit LF-Zeilenenden. Hochgeladene Originalbytes bleiben im Versionsverlauf.
+Zielordner
+Anderer Zugriffsbereich
+Änderung des Zugriffsbereichs beim Verschieben bestätigen
+Diese Regel gilt für das Stammelement und seine Nachkommen. Projektrollen und Website-Regeln gelten weiterhin.
+Nicht registrierte Besucher
+Registrierte Konten
+Projektmitglieder
+Einige bestehende Freigaben überschreiten Ihre Rechte. Die Regel ist für Sie schreibgeschützt.
+Explizite Freigaben
+Einzelkonto
+Website-Gruppe
+Projektgruppe
+Projektrolle
+Freigabe entziehen
+Freigabe speichern
+Gruppe auswählen oder Kennung eingeben
+Konto: Projektdateibereiche

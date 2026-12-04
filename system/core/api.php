@@ -147,22 +147,30 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
         return array_intersect_key($result,$definition['result']);
     },$results);
 }
-function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {
-    $input=cms_core_api_input($operation,$input);
-    $definition=cms_core_api_definitions()[$operation];$db=$context?->database();
-    if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$context?->isBackground()||$db===null||$db->inTransaction())
-        throw new DomainException('Write context denied.');
+// The existing browser write boundary is also used by the trusted multipart
+// adapter. Callables are core code, never manifest or request values.
+function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute): array {
+    $db=$context->database();
+    if ($context->isBackground()||$db===null||$db->inTransaction()) throw new DomainException('Write context denied.');
     $origin=$GLOBALS['cms_host']['origin']??'';
     if (!is_string($origin)||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
         throw new DomainException('Request denied.');
     require_once dirname(__DIR__).'/content-backup.php';
     $lock=sps_backup_lock(false);
-    try {return cms_transaction($db,static function(PDO $db) use($definition,$context,$input): array {
+    try {return cms_transaction($db,static function(PDO $db) use($execute): array {
         require_once __DIR__.'/content-access.php';
         $actor=cms_content_access_session_actor($db);
         if ($actor===null) throw new DomainException('API access denied.');
-        return cms_core_api_dispatch($definition,[$input],$context,$db,$actor)[0];
+        return $execute($db,$actor);
     });} finally {fclose($lock);}
+}
+function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {
+    $input=cms_core_api_input($operation,$input);
+    $definition=cms_core_api_definitions()[$operation];
+    if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$context===null)
+        throw new DomainException('Write context denied.');
+    return cms_core_api_browser_write($context,static fn(PDO $db,int $actor)=>
+        cms_core_api_dispatch($definition,[$input],$context,$db,$actor)[0]);
 }
 function cms_core_api_search_query_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/search.php';
