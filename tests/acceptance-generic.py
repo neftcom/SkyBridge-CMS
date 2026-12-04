@@ -255,6 +255,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-package-layout.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-zip-upgrade.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "package-archive.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "vendor-zip.php")])
 for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-publication-restore.php", "backup-selection.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])

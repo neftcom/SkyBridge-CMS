@@ -36,24 +36,7 @@ function cms_module_zip_offer(array $review): array {
     return ['id'=>$review['id'],'sha256'=>$review['sha256'],'installed'=>$review['installed'],'target'=>cms_module_target_stamp($review['id'],$review['roots'])];
 }
 function cms_module_zip_unpack(string $path,array $files,string $dir): void {
-    require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
-    $zip=new ZipArchive();
-    if ($zip->open($path,ZipArchive::RDONLY|ZipArchive::CHECKCONS)!==true) throw new DomainException(cms_t('module_zip_invalid'));
-    try {
-        foreach($files as $name=>$size) {
-            $dest=$dir.'/'.$name;$parent=dirname($dest);
-            if (!is_dir($parent)&&!mkdir($parent,0700,true)) throw new RuntimeException('Cannot create package directory.');
-            $input=$zip->getStream($name);
-            if (!$input) throw new RuntimeException('Cannot read package entry.');
-            try {
-                $output=fopen($dest,'xb');
-                if (!$output) throw new RuntimeException('Cannot create package entry.');
-                try {
-                    if (stream_copy_to_stream($input,$output,$size+1)!==$size||!fflush($output)) throw new RuntimeException('Incomplete package entry.');
-                } finally {fclose($output);}
-            } finally {fclose($input);}
-        }
-    } finally {$zip->close();}
+    cms_package_zip_unpack($path,$files,$dir);
 }
 // A single reviewed schema contract is reused by both the independent ZIP
 // installer and the ordinary lifecycle. No package PHP is invoked here.

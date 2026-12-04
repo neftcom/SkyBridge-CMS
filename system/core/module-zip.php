@@ -1,32 +1,16 @@
 <?php
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/package-archive.php';
 
 // Inspect central-directory entries and the manifest. Module code is never unpacked or loaded.
 function cms_module_zip_review(PDO $db,string $path,array $registry): array {
-    require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
     $invalid=static fn()=>new InvalidArgumentException(cms_t('module_zip_invalid'));
-    $zip=new ZipArchive();
-    if ($zip->open($path,ZipArchive::RDONLY|ZipArchive::CHECKCONS)!==true) throw $invalid();
+    $zip=cms_package_zip_open($path);
     try {
-        $files=[];$entries=[];$parents=[];
-        for ($i=0;$i<$zip->numFiles;++$i) {
-            $info=$zip->statIndex($i);
-            if (!$info||!$zip->getExternalAttributesIndex($i,$os,$attrs)) throw $invalid();
-            $name=$info['name'];$directory=str_ends_with($name,'/');$key=$directory?substr($name,0,-1):$name;
-            $mode=$os===ZipArchive::OPSYS_UNIX?($attrs>>16)&0170000:0;
-            if ($key===''||!preg_match('//u',$key)||preg_match('~(?:^|/)(?:\.|/|$)|[\\x00-\\x1f\\x7f:\\\\]~u',$key)||
-                isset($entries[strtolower($key)])||($info['encryption_method']??0)!==0||($mode!==0&&$mode!==($directory?0040000:0100000))) throw $invalid();
-            $entries[strtolower($key)]=true;
-            for ($parent=dirname($key);$parent!=='.';$parent=dirname($parent)) $parents[$parent]=true;
-            if (!$directory) $files[$key]=$info['size'];
-        }
-        // Only the manifest is read into memory. Declared SQL steps are hashed by streaming.
-        if (array_intersect_key($files,$parents)) throw $invalid();
+        $files=cms_package_zip_inventory($zip);
         $member=cms_module_zip_manifest_member($files);
-        if ($files[$member]>1048576) throw $invalid();
-        $raw=$zip->getFromName($member,1048577);
-        if (!is_string($raw)||strlen($raw)!==$files[$member]) throw $invalid();
-        $manifest=json_decode($raw,true,32);
+        try {$manifest=cms_package_zip_json($zip,$files,$member);}
+        catch(JsonException $e) {throw $invalid();}
         $id=$manifest['id']??null;
         if (!is_array($manifest)||!cms_module_id_valid($id)||cms_core_package($id)||!isset($manifest['version'])) throw $invalid();
         if ($member!=='modules/'.$id.'/module.json') throw $invalid();
@@ -62,14 +46,7 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         $steps=cms_module_zip_migration_members($files,$m,(int)($installed['version']??0));
         // Review untrusted archives with streamed hashing. Parse the SQL
         // only after independent trust verification in the private stage.
-        foreach($steps as $step) {
-            $stream=$zip->getStream($step['member']);
-            if (!$stream) throw $invalid();
-            try {
-                $hash=hash_init('sha256');$bytes=hash_update_stream($hash,$stream);
-                if ($bytes!==$files[$step['member']]||!hash_equals($step['sha256'],hash_final($hash))) throw $invalid();
-            } finally {fclose($stream);}
-        }
+        foreach($steps as $step) cms_package_zip_digest($zip,$step['member'],$files[$step['member']],$step['sha256']);
         ksort($files,SORT_STRING);
         return ['id'=>$id,'version'=>$m['version'],'current'=>$known[$id]['version']??null,'api'=>$m['api'],
             'schema'=>$m['schema_version'],'installed'=>(int)($installed['version']??0),'requires'=>$deps,

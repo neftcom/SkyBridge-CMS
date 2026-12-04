@@ -354,6 +354,30 @@ try {cms_structure_rebind_sources($db,$rebind);throw new LogicException('Stale r
 $restore=array_replace($rebind,['token'=>cms_site_builder_token($afterRebind),'revision'=>$reb['revision'],'source_catalog'=>$original['set_key']]);
 try {cms_structure_rebind_sources($db,array_replace($restore,['source_catalog'=>'missing-catalog']));throw new LogicException('Missing catalog accepted');} catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$afterRebind,'invalid source rollback');}
 cms_structure_rebind_sources($db,$restore);
+// The same operation must work on a secondary instance without modifying
+// the primary route, and a no-op must not create another audit event.
+$pr=cms_site_builder_rows($db)[$peer];
+$secondaryId=(int)$second['block_id'];
+$readSecondary=static fn()=>cms_query($db,'SELECT * FROM core_page_blocks WHERE id=?',[$secondaryId])->fetch();
+$oldSecondary=$readSecondary();
+$eventCount=static fn()=>(int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='placements.sources.changed' AND subject=?",[(string)$secondaryId])->fetchColumn();
+$eventBefore=$eventCount();
+$secondaryAcl=cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$secondaryId])->fetch();
+$command=['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'block_id'=>$secondaryId,
+    'revision'=>(int)$oldSecondary['revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
+$changed=cms_structure_rebind_sources($db,$command);$newSecondary=$readSecondary();
+generic_check($changed['revision']===(int)$oldSecondary['revision']+1&&$newSecondary['id']===$oldSecondary['id']&&
+    $newSecondary['position']===$oldSecondary['position']&&$newSecondary['enabled']===$oldSecondary['enabled']&&
+    $newSecondary['scope_key']!==$oldSecondary['scope_key'],'secondary rebind preserves identity, order and state');
+generic_check(cms_site_builder_rows($db)[$peer]===$pr&&cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$secondaryId])->fetch()===$secondaryAcl,'secondary rebind leaves primary route and local ACL untouched');
+generic_check($eventCount()===$eventBefore+1,'secondary rebind records one event');
+$noop=array_replace($command,['revision'=>$changed['revision']]);
+generic_check(cms_structure_rebind_sources($db,$noop)===$changed&&$readSecondary()===$newSecondary&&$eventCount()===$eventBefore+1,'same source is an audited no-op without another event');
+try {cms_structure_rebind_sources($db,$command);throw new LogicException('Stale secondary rebind accepted');}
+catch(DomainException $expected) {generic_check($eventCount()===$eventBefore+1&&$readSecondary()===$newSecondary,'stale secondary rebind has no side effects');}
+$back=array_replace($noop,['source_catalog'=>$original['set_key']]);
+cms_structure_rebind_sources($db,$back);
+generic_check($eventCount()===$eventBefore+2&&cms_site_builder_rows($db)[$peer]===$pr,'secondary restore preserves primary route');
 $pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
 generic_check(cms_site_builder_rows($db)[$peer]['block_id']===$second['block_id'],'shared-source secondary promoted');
 $pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
