@@ -55,7 +55,7 @@ function sps_preview_from_request($rawContext,$rawData,$rawSelected): array {
         throw new InvalidArgumentException(cms_mt('site-editor','preview_form_invalid'));
     $context=sps_editor_draft_context(json_decode($rawContext,true,8,JSON_THROW_ON_ERROR));
     $post=sps_preview_post($context,json_decode($rawData,true,32,JSON_THROW_ON_ERROR));
-    $selected=filter_var($rawSelected,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>99]]);
+    $selected=filter_var($rawSelected,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     if ($selected===false) throw new InvalidArgumentException(cms_mt('site-editor','select_tab'));
     $prior=null;$lock=null;
     try {

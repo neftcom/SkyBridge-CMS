@@ -1,10 +1,10 @@
 <?php
 require_once dirname(__DIR__,3).'/system/core/module-store.php';
 require_once dirname(__DIR__,3).'/system/storage/record-io.php';
-// Article bodies are migrated individually. The section index still owns the public ID and title.
+require_once dirname(__DIR__).'/page-document.php';
+// The page writer, editor and readers use the same current document contract.
 function sps_article_empty($source='') {
-    return ['schema'=>'sps.article','version'=>1,'source_html'=>$source,'layout'=>[],
-        'summary'=>'','seo'=>['phrase'=>'','title'=>'','description'=>'']];
+    return cms_page_document_new($source);
 }
 
 function sps_article_read($file) {
@@ -12,18 +12,8 @@ function sps_article_read($file) {
     return sps_article_decode($raw);
 }
 function sps_article_decode($raw) {
-    if (!str_starts_with(ltrim($raw),'{')) return sps_article_empty($raw);
-    $record=json_decode($raw,true);
-    if (($record['schema'] ?? null)!=='sps.article') {
-        if ($record===null && preg_match('/^\s*\{\s*"schema"\s*:\s*"sps\.article"/',$raw)) throw new RuntimeException('Поврежден файл статьи.');
-        return sps_article_empty($raw);
-    }
-    if (($record['version'] ?? null)!==1 || !is_string($record['source_html'] ?? null)
-        || !is_array($record['layout'] ?? null) || !is_string($record['summary'] ?? null) || !is_array($record['seo'] ?? null))
-        throw new RuntimeException('Неизвестный формат файла статьи.');
-    foreach (['phrase','title','description'] as $key) {
-        if (!is_string($record['seo'][$key] ?? null)) throw new RuntimeException('Повреждены поисковые поля статьи.');
-    }
+    $record=cms_page_document_decode($raw);
+    if ($record['layout']) sps_article_checked_ops($record['layout'],sps_article_positions($record['source_html']));
     return $record;
 }
 

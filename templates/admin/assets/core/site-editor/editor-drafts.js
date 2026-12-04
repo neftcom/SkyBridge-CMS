@@ -147,7 +147,8 @@ const editorTexteditor_drafts=(()=>{const values=JSON.parse(globalThis.document?
         }
         for(const [name,values] of Object.entries(data))if(!special(name))setField(name,values);
         if(kind==='page'){
-          if(Object.hasOwn(data,'tab_title[]'))form.dispatchEvent(new CustomEvent('sps-restore-tabs',{detail:data}));
+          // An empty saved tab list is authoritative too.
+          form.dispatchEvent(new CustomEvent('sps-restore-tabs',{detail:data}));
         }
         form.dispatchEvent(new Event('sps-restore-article'));
         for(const el of form.elements){

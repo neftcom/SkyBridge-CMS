@@ -5,7 +5,9 @@ function sps_page_tab_fields($id,$article) {
     $record=$article ?? sps_article_empty();
     $tabs=cms_page_authored_tabs($record);
     $tabMode=(bool)$tabs;
-    if (!$tabs && ($record['page_tabs_source_hash'] ?? '')===sps_article_hash($record['source_html'])) $tabs=sps_page_tab_composition($id,$record['page_tabs'] ?? []);
+    // Inactive authored tabs are still stored content. A source change
+    // must not silently remove them from the next editable form.
+    if (!$tabs) $tabs=$record['page_tabs']??[];
     $tabs=sps_page_tabs_identify($id,$tabs);
     $row=static function($tab) { ?>
       <fieldset data-tab-row><legend>Вкладка</legend>
@@ -27,8 +29,9 @@ function sps_page_tab_fields($id,$article) {
     <option value="tabs" <?=$tabMode?'selected':''?>>С вкладками</option></select></label>
     <div id="page-tabs-editor" <?=$tabMode?'':'hidden'?>><div data-tab-rows><?php foreach ($tabs as $tab) $row($tab);?></div>
     <button type="button" data-add>Добавить вкладку</button>
+    <button type="button" data-merge-tabs><?=cms_h(cms_mt('site-editor','tabs_merge_source'))?></button>
     <template><?php $row(['id'=>'','title'=>'','html'=>'']); ?></template></div>
     <input type="hidden" name="page_blocks" value="[]">
-    <script src="/templates/admin/assets/core/site-editor/page-tabs.js?v=4" defer></script>
+    <script src="/templates/admin/assets/core/site-editor/page-tabs.js?v=5" defer></script>
     <?php
 }

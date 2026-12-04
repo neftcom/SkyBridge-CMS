@@ -78,10 +78,10 @@ cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_translation_delete($uid,'en',1);
 require_once $source.'/system/core/page-media.php';
 $original=cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn();
-$record=sps_article_empty('<p><a href="/files/page-source.pdf">Source</a></p>')+
-    ['composition_version'=>1,'page_view'=>'tabs','page_blocks'=>[],'page_tabs'=>[
+$record=array_replace(sps_article_empty('<p><a href="/files/page-source.pdf">Source</a></p>'),
+    ['page_view'=>'tabs','page_tabs'=>[
         ['uid'=>str_repeat('c',32),'id'=>'tab-one','title'=>'Tab','html'=>'<a href="/files/page-active.pdf">Active</a>','blocks'=>[],'appearance'=>'standard']
-    ]];
+    ]]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),sps_article_bytes($record));
 mod_check(sps_media_access(DR,'page-source.pdf')===['allowed'=>false,'controlled'=>true],'inactive page source claimed but private');
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>true,'controlled'=>true],'active authored tab public');
@@ -90,6 +90,12 @@ mod_check(!sps_media_access(DR,'page-active.pdf')['allowed'],'unpublished page r
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
+$restored=sps_article_decode(cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn());
+mod_check($restored['source_html']===sps_article_decode($original)['source_html']&&$restored['history_id']===$uid,'body-only writer keeps original text and new page lineage');
+$historyKeys=cms_query($db,"SELECT record_key,payload FROM core_records WHERE space='history' AND record_key LIKE ? ORDER BY record_key",['page/'.$uid.'/%'])->fetchAll();
+mod_check(count($historyKeys)===2,'body-only writes retain both preceding snapshots');
+$last=json_decode($historyKeys[1]['payload'],true,512,JSON_THROW_ON_ERROR);
+mod_check($last['article']['page_tabs'][0]['uid']===str_repeat('c',32)&&$last['article']['source_html']===$record['source_html'],'previous tabs and source preserved in history');
 // Document entries use the same content and file ownership contract.
 // Generate a minimal one-page PDF with valid byte offsets and a cross-reference table.
 require_once __DIR__.'/pdf-fixture.php';

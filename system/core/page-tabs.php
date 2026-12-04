@@ -34,8 +34,8 @@ function sps_site_tab_records($titles,$ids,$bodies) {
 function sps_site_page_form_record($record,$post,$pageId='') {
     $mode=$post['page_view']??null;
     if (!in_array($mode,['simple','tabs'],true)) throw new RuntimeException('Выберите вид страницы.');
-    $prior=cms_page_authored_tabs($record);
-    if (!$prior && isset($record['page_tabs'])) $prior=sps_page_tab_composition($pageId,$record['page_tabs']);
+    sps_page_composition_check($record);
+    $prior=$record['page_tabs']??[];
     $record['page_blocks']=sps_page_blocks_validate($post['page_blocks']??null);
     $vectors=sps_page_tab_vectors($post);
     $tabs=sps_site_tab_records($vectors['tab_title'],$vectors['tab_id'],$vectors['tab_html']);

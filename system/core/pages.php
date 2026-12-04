@@ -67,6 +67,7 @@ function cms_page_record_read(array $a): ?string {
     return $m[1]==='cfg_'?implode('<||>',cms_page_fields($p)):$p['body_json'];
 }
 function cms_page_validate_row(string $slug,string $row,string $bytes): array {
+    require_once __DIR__.'/site-editor/article.php';
     $f=explode('<||>',$row);
     if (!sps_page_slug_valid($slug)||count($f)!==11||!preg_match('/^[a-f0-9]{32}$/D',$f[10])
         ||!in_array($f[4],['0','1','2'],true)||!in_array($f[8],['0','1'],true)
@@ -86,9 +87,7 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
     $old=$previous===null?null:cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$previous])->fetch();
     $fields=array_diff_key($p,['uid'=>true]);
     if ($previous===null) {
-        cms_page_store_inside($db,$p['uid'],0,$fields);
-        require_once __DIR__.'/page-media.php';
-        cms_page_media_sync($db,$p['uid'],$p['body_json']);
+        cms_page_store_document_inside($db,$p['uid'],0,$fields,null);
         return;
     }
     if ($old&&cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$old['uid']])->fetchColumn()!==false) throw new DomainException('Edit this page through its content object.');
@@ -100,21 +99,42 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$p['uid']])->fetchColumn()!==false)
             throw new DomainException('Select another public homepage for the registered subdomains first.');
     }
-    cms_page_store_inside($db,$p['uid'],(int)$old['revision'],$fields);
+    cms_page_store_document_inside($db,$p['uid'],(int)$old['revision'],$fields,$old);
+}
+// The ordinary editor and related-document relinking use the same domain
+// boundary. The history snapshot, row CAS and media references share the
+// caller's database transaction, including during address changes.
+function cms_page_store_document_inside(PDO $db,string $uid,int $revision,array $fields,?array $old): void {
+    if (!$db->inTransaction()) throw new LogicException('Page document transaction required.');
+    require_once __DIR__.'/site-editor/history.php';
+    if (($old===null)!==($revision===0)||($old!==null&&($old['uid']!==$uid||(int)$old['revision']!==$revision)))
+        throw new DomainException('Page changed.');
+    $record=sps_article_decode($fields['body_json']);
+    $prior=$old===null?null:sps_article_decode($old['body_json']);
+    cms_page_document_validate_changed_html($record,$prior);
+    // History identity is controlled by the live document, never a submitted
+    // document. A newly copied page receives its own lineage when edited.
+    unset($record['history_id'],$record['history_version']);
+    if ($old!==null) {
+        $next=array_replace($old,$fields);
+        $record=sps_history_prepare_inside($db,implode('<||>',cms_page_fields($old)),
+            implode('<||>',cms_page_fields($next)),$prior,$record,$uid);
+    }
+    $fields['body_json']=sps_article_bytes($record);
+    cms_page_store_inside($db,$uid,$revision,$fields);
     require_once __DIR__.'/page-media.php';
-    cms_page_media_sync($db,$p['uid'],$p['body_json']);
+    cms_page_media_sync($db,$uid,$fields['body_json']);
 }
 function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
+    if (!$db->inTransaction()) throw new LogicException('Page write transaction required.');
+    require_once __DIR__.'/site-editor/article.php';
     if (!preg_match('/^page_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new LogicException('Page metadata and list require the page service.');
     if (cms_query($db,'SELECT 1 FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE p.slug=?',[$m[1]])->fetchColumn()!==false) throw new DomainException('Edit this page through its content object.');
     $record=sps_article_bytes(sps_article_decode($bytes));
-    if (!$db->inTransaction()) throw new LogicException('Page write transaction required.');
-    $old=cms_query($db,'SELECT uid,revision FROM core_pages WHERE slug=?',[$m[1]])->fetch();
+    $old=cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$m[1]])->fetch();
     if (!$old) throw new DomainException('Page not found.');
     $uid=$old['uid'];
-    cms_page_store_inside($db,$uid,(int)$old['revision'],['body_json'=>$record,'modified'=>time()]);
-    require_once __DIR__.'/page-media.php';
-    cms_page_media_sync($db,$uid,$record);
+    cms_page_store_document_inside($db,$uid,(int)$old['revision'],['body_json'=>$record,'modified'=>time()],$old);
 }
 function cms_page_delete(string $slug): bool {
     if (sps_page_protected_address($slug,$GLOBALS['Config']->indexPage??'index')) throw new DomainException('The main page cannot be deleted.');

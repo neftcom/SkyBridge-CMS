@@ -41,7 +41,7 @@ foreach (['/alphabet','https://else.test/alpha','//example.test/alpha','/files/a
 $html='<p>alpha <a title="href= /alpha" href="/alpha?tab=a&amp;x=1#s">A</a><a href="/alphabet">B</a></p><!-- <a href="/alpha">C</a> -->';
 $expected=str_replace('href="/alpha?tab','href="/beta?tab',$html);
 route_check(sps_page_relink_html($html,'alpha','beta',$origin)===$expected,'Only href changed');
-$route=sps_article_empty($html);$route['page_tabs']=[['id'=>'a','html'=>'<a href="/alpha">A</a>']];
+$route=sps_article_empty($html);$route['page_tabs']=[['uid'=>str_repeat('a',32),'id'=>'a','title'=>'Tab','html'=>'<a href="/alpha">A</a>','blocks'=>[],'appearance'=>'standard']];
 $route['page_tabs_source_hash']=sps_article_hash($html);
 $result=sps_article_decode(sps_page_relink_record(sps_article_bytes($route),'alpha','beta',$origin));
 route_check($result['source_html']===$expected&&$result['page_tabs'][0]['html']==='<a href="/beta">A</a>','Article and tabs');

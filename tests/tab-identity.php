@@ -5,10 +5,11 @@ require dirname(__DIR__).'/system/page-routes.php';
 $count=0;
 function tab_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function tab_reject(callable $fn) {try{$fn();}catch(RuntimeException|InvalidArgumentException $e){tab_check(true,'Rejected invalid change');return;}throw new LogicException('Invalid tab accepted');}
-$base=[['id'=>'first','title'=>'First','html'=>'<p>A</p>','blocks'=>[],'appearance'=>'standard'],
-       ['id'=>'second','title'=>'Second','html'=>'<p>B</p>','blocks'=>[],'appearance'=>'standard']];
+$base=[['uid'=>str_repeat('a',32),'id'=>'first','title'=>'First','html'=>'<p>A</p>','blocks'=>[],'appearance'=>'standard'],
+       ['uid'=>str_repeat('b',32),'id'=>'second','title'=>'Second','html'=>'<p>B</p>','blocks'=>[],'appearance'=>'standard']];
 $old=sps_page_tabs_identify('sample',$base);
-tab_check($old===sps_page_tabs_identify('sample',$base),'Deterministic old identifiers');
+tab_check($old===$base,'Explicit identities preserved');
+tab_reject(fn()=>sps_page_tabs_identify('sample',[['id'=>'missing']]));
 tab_check($old[0]['uid']!==$old[1]['uid'],'Distinct identifiers');
 $new=sps_page_tabs_assign('sample',[['id'=>'new-second'],['id'=>'first']],$old,[$old[1]['uid'],$old[0]['uid']]);
 tab_check($new[0]['uid']===$old[1]['uid'],'Reorder and rename');
@@ -22,7 +23,7 @@ tab_check(sps_page_tab_uid_valid($fresh[0]['uid'])&&!in_array($fresh[0]['uid'],a
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a'],['id'=>'b']],$old,[$old[0]['uid'],$old[0]['uid']]));
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[str_repeat('f',32)]));
 tab_reject(fn()=>sps_page_tabs_assign('sample',[['id'=>'a']],$old,[]));
-$core=sps_page_tabs_identify('company',[['id'=>'services']]);
+$core=sps_page_tabs_identify('company',[['uid'=>str_repeat('c',32),'id'=>'services']]);
 tab_check(sps_page_tabs_assign('company',[['id'=>'changed']],$core,[$core[0]['uid']])[0]['uid']===$core[0]['uid'],'Ordinary tab rename preserves identity');
 tab_reject(fn()=>sps_page_blocks_validate(['people']));
 tab_reject(fn()=>sps_page_tab_appearance('people-first'));

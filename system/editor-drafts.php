@@ -69,8 +69,7 @@ function sps_editor_draft_data(array $context,$value): array {
         $parameter=is_string($key)&&$context['kind']==='material'&&preg_match('/^values\[[a-z][a-z0-9_-]{0,62}\](?:\[\])?$/D',$key);
         $multiple=is_string($key)&&str_ends_with($key,'[]');
         if (!is_string($key) || (!in_array($key,$allowed,true)&&!$parameter)
-            || !is_array($values) || !array_is_list($values) || (!$multiple&&count($values)>1)
-            || ($multiple&&$context['kind']!=='material'&&count($values)>100))
+            || !is_array($values) || !array_is_list($values) || (!$multiple&&count($values)>1))
             throw new InvalidArgumentException(cms_mt('site-editor','draft_field_invalid'));
         foreach ($values as $v) {
             if (!is_string($v) || strlen($v)>4000000 || str_contains($v,"\0") || !preg_match('//u',$v))
@@ -251,6 +250,6 @@ function sps_editor_draft_after_publish(string $kind,array $post): void {
     catch (Throwable $error) {error_log('SPS: published record retained an unremoved editor draft');}
 }
 function sps_editor_draft_script(string $kind): string {
-    return '<script src="/templates/admin/assets/core/site-editor/editor-drafts.js?v=5" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
+    return '<script src="/templates/admin/assets/core/site-editor/editor-drafts.js?v=6" defer data-draft-kind="'.$kind.'" data-draft-fields="'.
         htmlspecialchars(json_encode(sps_editor_draft_fields($kind),JSON_THROW_ON_ERROR),ENT_QUOTES,'UTF-8').'"></script>';
 }

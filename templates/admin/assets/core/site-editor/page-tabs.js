@@ -6,7 +6,6 @@ const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.doc
   const rows = tabs.querySelector('[data-tab-rows]');
   const body = plain.querySelector('textarea');
   const rowEditor = row => row.querySelector('textarea');
-  let merged = body.value;
   function add(title = '', html = '') {
     const row = tabs.querySelector('template').content.firstElementChild.cloneNode(true);
     row.querySelector('[name="tab_title[]"]').value = title;
@@ -15,33 +14,30 @@ const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.doc
     document.dispatchEvent(new CustomEvent('sps-init-editors', {detail: row}));
     return row;
   }
-  function switchView(userChange,restoring=false) {
+  // Display mode is independent of the two authored content projections.
+  // Initialize the first tab on an explicit first switch only.
+  function switchView(userChange=false) {
     const useTabs = mode.value === 'tabs';
-    if (useTabs && userChange && body.value !== merged && rows.children.length) {
-      if (!confirm(editorTextpage_tabs("tabs_replace_confirm"))) {mode.value='simple';return;}
-      rows.replaceChildren();
-    }
-    if (useTabs && !rows.children.length && !restoring) add(editorTextpage_tabs("overview"), body.value);
-    if (!useTabs && userChange && rows.children.length) {
-      if (!confirm(editorTextpage_tabs("tabs_merge_confirm"))) {mode.value='tabs';return;}
-      const box = document.createElement('div');
-      for (const row of rows.children) {
-        const name = row.querySelector('[name="tab_title[]"]').value;
-        const h = document.createElement('h2');
-        h.textContent = name;
-        if (rows.children.length > 1) box.append(h);
-        const content = document.createElement('template');
-        content.innerHTML = rowEditor(row).value;
-        box.append(content.content);
-      }
-      body.value = box.innerHTML;
-      body.dispatchEvent(new Event('sps-reload-editor'));
-      body.dispatchEvent(new Event('article-input'));
-      merged = body.value;
-    }
+    if (useTabs && userChange && !rows.children.length) add(editorTextpage_tabs("overview"), body.value);
     tabs.hidden = !useTabs;
     plain.hidden = useTabs;
   }
+  tabs.querySelector('[data-merge-tabs]').addEventListener('click',()=>{
+    if(!rows.children.length||!confirm(editorTextpage_tabs("tabs_merge_confirm")))return;
+    const box=document.createElement('div');
+    for(const row of rows.children){
+      const h=document.createElement('h2');
+      h.textContent=row.querySelector('[name="tab_title[]"]').value;
+      if(rows.children.length>1)box.append(h);
+      const content=document.createElement('template');
+      content.innerHTML=rowEditor(row).value;
+      box.append(content.content);
+    }
+    body.value=box.innerHTML;
+    body.dispatchEvent(new Event('sps-reload-editor'));
+    body.dispatchEvent(new Event('article-input'));
+    mode.value='simple';switchView();
+  });
   tabs.querySelector('[data-add]').onclick = () => add().querySelector('[name="tab_title[]"]').focus();
   rows.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -66,17 +62,9 @@ const editorTextpage_tabs=(()=>{const values=JSON.parse(globalThis.document?.doc
       rows.append(row);
       document.dispatchEvent(new CustomEvent('sps-init-editors',{detail:row}));
     }
-    merged=body.value;switchView(false,true);
+    switchView();
   });
-  // A submit may still be canceled by the draft guard or upload validation.
-  // Omit stale tab data from the outgoing payload, not from the editor DOM.
-  // Draft capture uses the same successful form controls and projection.
-  mode.form.addEventListener('formdata', event => {
-    if (mode.value === 'simple' && merged !== body.value) {
-      for (const name of ['tab_title[]','tab_id[]','tab_html[]','tab_blocks[]','tab_appearance[]','tab_uid[]'])
-        event.formData.delete(name);
-    }
-  });
+  // Hidden tabs remain successful form controls; mode never erases them.
   mode.onchange = () => switchView(true);
   switchView(false);
 })();

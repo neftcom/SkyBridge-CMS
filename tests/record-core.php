@@ -39,7 +39,9 @@ try {
     core_check(sps_storage_json_read($path)===['hello'=>'world'],'JSON reader');
     core_check(sps_storage_json_read($path.'.missing',['x'=>1])===['x'=>1],'JSON default');
     file_put_contents($path,'<p>Original HTML</p>');
-    core_check(sps_article_read($path)['source_html']==='<p>Original HTML</p>','Article reader');
+    core_reject(fn()=>sps_article_read($path));
+    file_put_contents($path,sps_article_bytes(sps_article_empty('<p>Original HTML</p>')));
+    core_check(sps_article_read($path)['source_html']==='<p>Original HTML</p>','Current page document reader');
     unlink($path);mkdir($path);
     core_reject(fn()=>sps_record_read_bytes($path,true));core_reject(fn()=>sps_storage_json_read($path));
     rmdir($path);symlink($root.'/missing',$path);

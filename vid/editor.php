@@ -34,6 +34,7 @@ if ($method==='POST') {
     $lock=null;
     try {
         $lock=sps_history_lock(sps_data_root().'/pages');
+        if (($_POST['page_complete']??null)!=='1') throw new InvalidArgumentException(cms_mt('site-editor','form_changed'));
         $create=$new_page==='on'||$dub===1;
         $target=$_POST['new_cfg_id_page']??null;
         $module=$_POST['new_cfg_module']??null;
@@ -151,6 +152,7 @@ require DR.'/templates/admin/start.php';
 <?php foreach(['title'=>'Титульный заголовок','keywords'=>'Ключевые слова','description'=>'Описание'] as $key=>$label): ?><label><?=$label?><input name="new_cfg_<?=$key?>" value="<?=cms_h($plain($obj?->$key??''))?>"></label><?php endforeach; ?>
 </div></section>
 <div class="page-editor-toolbar"><button>Сохранить</button><a href="pages.php">К списку страниц</a></div>
+<input type="hidden" name="page_complete" value="1">
 </form>
 <script src="/templates/admin/assets/core/site-editor/page-editor.js" defer></script>
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js" defer></script>

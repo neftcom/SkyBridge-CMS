@@ -76,8 +76,8 @@ Originalfoto wird gespeichert…
 Ausgewähltes Bild wird gespeichert…
  px · 
  · Original gespeichert
-Normaler Text geändert. Frühere Tabs durch diesen Text ersetzen?
-Tabtexte zusammenführen? Dynamische Tabblöcke bleiben für die Rückkehr zum Tabmodus erhalten. Wählen Sie für eine normale Seite die benötigten Blöcke separat.
+
+Haupttext durch die zusammengeführten Tabinhalte ersetzen? Die Tabs selbst bleiben erhalten.
 Diesen Tab von der Seite entfernen?
 Ohne Titel
 Titelbild
@@ -265,3 +265,4 @@ Weitere Aktionen
 Große geänderte Bereiche können näherungsweise ausgerichtet sein; der gesamte Quelltext bleibt erhalten.
 Breite des Bearbeitungsbereichs
 Quelltextansichten synchron scrollen
+Tabs im Haupttext zusammenführen

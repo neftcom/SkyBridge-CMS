@@ -76,8 +76,8 @@ Saving original photo…
 Saving selected image…
  px · 
  · original saved
-Plain text changed. Replace previous tabs with this text?
-Merge tab texts? Dynamic tab blocks are kept for return to tab mode. Select the required blocks separately for a plain page.
+
+Replace the main text with the combined tab contents? The tabs themselves will be retained.
 Remove this tab from the page?
 Untitled
 Cover
@@ -265,3 +265,4 @@ More actions
 Large changed regions may use approximate alignment; the full source is preserved.
 Editing pane width
 Synchronize source scrolling
+Merge tabs into main text

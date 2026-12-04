@@ -3,22 +3,8 @@
 // Generic page composition is determined by the stored document, not by
 // its slug, the active theme or any particular publication module.
 function cms_page_authored_tabs(array $record): array {
-    if (array_key_exists('composition_version',$record)) {
-        sps_page_composition_check($record);
-        return $record['page_view']==='tabs'?$record['page_tabs']:[];
-    }
-    if (($record['page_view']??'simple')!=='tabs') return [];
-    $tabs=$record['page_tabs']??[];
-    if (!is_array($tabs)||!array_is_list($tabs)) throw new RuntimeException('Invalid authored tabs.');
-    $seen=[];
-    foreach($tabs as &$tab) {
-        if (!is_array($tab)||!is_string($tab['id']??null)||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$tab['id'])||
-            isset($seen[$tab['id']])||!is_string($tab['title']??null)||!is_string($tab['html']??null))
-            throw new RuntimeException('Invalid authored tab.');
-        $seen[$tab['id']]=true;$tab['blocks']=sps_page_blocks_validate($tab['blocks']??[]);
-        $tab['appearance']='standard';
-    }
-    unset($tab);return $tabs;
+    sps_page_composition_check($record);
+    return $record['page_view']==='tabs'?$record['page_tabs']:[];
 }
 function sps_page_blocks_validate($value): array {
     if (is_string($value)) {
@@ -32,14 +18,6 @@ function sps_page_tab_appearance($value): string {
     if ($value!=='standard') throw new InvalidArgumentException('Неизвестное оформление вкладки.');
     return $value;
 }
-function sps_page_tab_composition(string $id,array $tabs): array {
-    foreach ($tabs as &$tab) {
-        $tab['blocks']=array_key_exists('blocks',$tab)?sps_page_blocks_validate($tab['blocks']):[];
-        $tab['appearance']=sps_page_tab_appearance($tab['appearance'] ?? 'standard');
-    }
-    unset($tab);
-    return $tabs;
-}
 // Identity is local to the page and independent of the public tab slug.
 function sps_page_tab_uid_valid($uid): bool {
     return is_string($uid) && preg_match('/^[a-f0-9]{32}$/D',$uid)===1;
@@ -47,8 +25,7 @@ function sps_page_tab_uid_valid($uid): bool {
 function sps_page_tabs_identify(string $page,array $tabs): array {
     $used=[];
     foreach ($tabs as &$tab) {
-        $tab['uid'] ??= substr(hash('sha256',"sps.tab.v1\0".$page."\0".$tab['id']),0,32);
-        if (!sps_page_tab_uid_valid($tab['uid']) || isset($used[$tab['uid']]))
+        if (!sps_page_tab_uid_valid($tab['uid']??null) || isset($used[$tab['uid']]))
             throw new RuntimeException('Поврежден идентификатор вкладки.');
         $used[$tab['uid']]=true;
     }
@@ -105,9 +82,9 @@ function sps_page_blocks_from_form(array $post,array $tabs): array {
 function sps_page_composition_check(array $record): void {
     if (($record['composition_version'] ?? null)!==1 || !in_array($record['page_view'] ?? null,['simple','tabs'],true))
         throw new RuntimeException('Неизвестный формат композиции страницы.');
-    sps_page_blocks_validate($record['page_blocks'] ?? []);
-    $tabs=$record['page_tabs'] ?? [];
-    if (!is_array($tabs) || !array_is_list($tabs) || count($tabs)>100 || ($record['page_view']==='tabs' && !$tabs))
+    if (($record['page_blocks']??null)!==[]) throw new RuntimeException('Invalid page block metadata.');
+    $tabs=array_key_exists('page_tabs',$record)?$record['page_tabs']:[];
+    if (!is_array($tabs) || !array_is_list($tabs) || ($record['page_view']==='tabs' && !$tabs))
         throw new RuntimeException('Некорректные вкладки страницы.');
     $used=[];$uids=[];
     foreach ($tabs as $tab) {
@@ -115,10 +92,9 @@ function sps_page_composition_check(array $record): void {
             || isset($used[$tab['id']]) || !is_string($tab['title'] ?? null) || trim($tab['title'])==='' || !is_string($tab['html'] ?? null)
             || !array_key_exists('blocks',$tab) || !array_key_exists('appearance',$tab))
             throw new RuntimeException('Повреждена композиция вкладки.');
-        if (array_key_exists('uid',$tab)) {
-            if (!sps_page_tab_uid_valid($tab['uid']) || isset($uids[$tab['uid']])) throw new RuntimeException('Поврежден идентификатор вкладки.');
-            $uids[$tab['uid']]=true;
-        }
-        sps_page_blocks_validate($tab['blocks']);sps_page_tab_appearance($tab['appearance']);$used[$tab['id']]=true;
+        if (!sps_page_tab_uid_valid($tab['uid']??null)||isset($uids[$tab['uid']])) throw new RuntimeException('Поврежден идентификатор вкладки.');
+        if ($tab['blocks']!==[]) throw new RuntimeException('Invalid tab block metadata.');
+        $uids[$tab['uid']]=true;
+        sps_page_tab_appearance($tab['appearance']);$used[$tab['id']]=true;
     }
 }

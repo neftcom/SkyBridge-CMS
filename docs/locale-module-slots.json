@@ -1106,7 +1106,8 @@
       "theme_tools",
       "theme_compare_approximate",
       "theme_compare_width",
-      "theme_compare_sync"
+      "theme_compare_sync",
+      "tabs_merge_source"
     ],
     "shared": {
       "technical.ai": -417,

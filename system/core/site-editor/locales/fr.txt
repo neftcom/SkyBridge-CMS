@@ -76,8 +76,8 @@ Enregistrement de la photo originale…
 Enregistrement de l’image sélectionnée…
  px · 
  · original enregistré
-Le texte simple a changé. Remplacer les anciens onglets par ce texte ?
-Fusionner les textes des onglets ? Les blocs dynamiques seront conservés pour le retour au mode onglets. Sélectionnez séparément les blocs nécessaires pour une page simple.
+
+Remplacer le texte principal par le contenu fusionné des onglets ? Les onglets seront conservés.
 Supprimer cet onglet de la page ?
 Sans titre
 Couverture
@@ -265,3 +265,4 @@ Autres actions
 Les grandes zones modifiées peuvent être alignées approximativement ; le code source complet est conservé.
 Largeur du volet d’édition
 Synchroniser le défilement des sources
+Fusionner les onglets dans le texte principal

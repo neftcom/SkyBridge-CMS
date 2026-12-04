@@ -27,32 +27,32 @@ function sps_history_versions($dir) {
     rsort($files,SORT_STRING);
     return $files;
 }
-function sps_history_snapshot(string $kind,string $lineage,string $row,array $article): string {
-    $dir=sps_history_path($kind,$lineage);
-    if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Не удалось создать историю материала.');
+// Append a private logical record on the actual writer connection. No
+// physical version directories, automatic retention cap or global DB switch.
+function sps_history_snapshot_inside(PDO $db,string $lineage,string $row,array $article): string {
+    if (!$db->inTransaction()) throw new LogicException('Page history transaction required.');
     $version=(new DateTimeImmutable())->format('Ymd-His-u').'-'.bin2hex(random_bytes(4));
-    $path=$dir.'/'.$version.'.dat';
-    sps_article_atomic($path,sps_article_bytes(['saved'=>time(),'row'=>$row,'article'=>$article]));
-    return $path;
+    $path=sps_history_path('page',$lineage).'/'.$version.'.dat';
+    $address=cms_store_address($path);
+    if (!$address||$address['space']!=='history') throw new LogicException('Invalid page history address.');
+    // Insert only: a collision cannot replace any earlier snapshot.
+    cms_store_assert_clean($address);
+    cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('history',?,'json',?,?)",
+        [$address['key'],sps_article_bytes(['saved'=>time(),'row'=>$row,'article'=>$article]),time()]);
+    return $version;
 }
-function sps_history_finish(?string $snapshot): void {
-    if ($snapshot) foreach (array_slice(sps_history_versions(dirname($snapshot)),20) as $old)
-        if (!@cms_record_unlink($old)) error_log('SPS: history retention cleanup failed');
-}
-function sps_history_prepare($kind,$oldRow,$newRow,$previous,$bytes,&$snapshot) {
-    $record=sps_article_decode($bytes);
-    $lineage=$previous['history_id'] ?? null;
-    $version=$previous['history_version'] ?? null;
+function sps_history_prepare_inside(PDO $db,string $oldRow,string $newRow,array $previous,array $record,string $uid): array {
+    if (!$db->inTransaction()) throw new LogicException('Page history transaction required.');
+    $lineage=$previous['history_id']??null;$version=$previous['history_version']??null;
     unset($previous['history_id'],$previous['history_version'],$record['history_id'],$record['history_version']);
-    if ($previous===$record && sps_history_columns($kind,$oldRow)===sps_history_columns($kind,$newRow)) {
-        if ($lineage===null) return $bytes;
-    } else {
-        $lineage ??= bin2hex(random_bytes(16));
-        $snapshot=sps_history_snapshot($kind,$lineage,$oldRow,$previous);
-        $version=basename($snapshot,'.dat');
+    if ($previous!==$record||sps_history_columns('page',$oldRow)!==sps_history_columns('page',$newRow)) {
+        $lineage??=$uid;
+        $version=sps_history_snapshot_inside($db,$lineage,$oldRow,$previous);
     }
-    $record['history_id']=$lineage;$record['history_version']=$version;
-    return sps_article_bytes($record);
+    if ($lineage!==null) {
+        $record['history_id']=$lineage;$record['history_version']=$version;
+    }
+    return $record;
 }
 function sps_history_lock($dir,$exclusive=true) {
     return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);
@@ -90,7 +90,7 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
         }
         $bytes=sps_article_bytes($record);
     }
-    $locks=[];$snapshot=null;
+    $locks=[];
     try {
         $files=[];$expected=[];
         if ($moved || $tabChanges) {
@@ -101,12 +101,9 @@ function sps_history_page_write($id,$row,$bytes,?string $renameFrom=null) {
         require_once dirname(__DIR__,3).'/system/core/db.php';
         $db=cms_db();
         // Page, related content, navigation and history use one SQL transaction.
-        cms_transaction($db,static function(PDO $db) use($id,$previous,$oldRow,$row,$previousRecord,$before,$bytes,$files,$expected) {
-            $snapshot=null;
-            if ($before!==null) $bytes=sps_history_prepare('page',$oldRow,$row,$previousRecord,$bytes,$snapshot);
+        cms_transaction($db,static function(PDO $db) use($id,$previous,$oldRow,$row,$before,$bytes,$files,$expected) {
             if ($files) sps_storage_write_batch($files,$expected);
             cms_page_write_inside($db,$id,$row,$bytes,$previous,$oldRow,$before);
-            sps_history_finish($snapshot);
         });
     } finally {foreach(array_reverse($locks) as $lock) fclose($lock);}
 }

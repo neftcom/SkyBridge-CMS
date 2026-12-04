@@ -76,8 +76,8 @@ Salvataggio foto originale…
 Salvataggio immagine selezionata…
  px · 
  · originale salvato
-Testo semplice modificato. Sostituire le schede precedenti con questo testo?
-Unire i testi delle schede? I blocchi dinamici restano salvati per tornare alla modalità schede. Seleziona separatamente i blocchi necessari per una pagina semplice.
+
+Sostituire il testo principale con il contenuto unito delle schede? Le schede verranno conservate.
 Rimuovere questa scheda dalla pagina?
 Senza titolo
 Copertina
@@ -265,3 +265,4 @@ Altre azioni
 Le grandi aree modificate possono essere allineate in modo approssimativo; il sorgente completo viene conservato.
 Larghezza del riquadro di modifica
 Sincronizza lo scorrimento dei sorgenti
+Unisci le schede nel testo principale

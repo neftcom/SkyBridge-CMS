@@ -149,9 +149,6 @@ function sps_page_relink_record(string $bytes,string $from,string $to,string $or
     return sps_relink_record($bytes,static fn($url)=>sps_page_relink_url($url,$from,$to,$origin,$tabChanges));
 }
 function sps_relink_record(string $bytes,callable $resolve): string {
-    $record=json_decode($bytes,true);
-    if (!is_array($record) || ($record['schema'] ?? '')!=='sps.article')
-        return sps_relink_html($bytes,$resolve);
     $record=sps_article_decode($bytes);$old=$record;
     $record['source_html']=sps_relink_html($record['source_html'],$resolve);
     if (isset($record['page_tabs'])) foreach ($record['page_tabs'] as &$tab)
@@ -186,14 +183,19 @@ function sps_relink_paths(array $list,?string $skipPage=null,?string $skipBody=n
     $root=sps_data_root();$paths=[];
     foreach ($list as $slug) if ($slug!==$skipPage) $paths[$root.'/pages/page_'.$slug.'.dat']='body';
     foreach (cms_store_glob($root.'/navigation/links_*.dat') ?: [] as $path) $paths[$path]='menu';
-    foreach (cms_store_glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='body';
+    foreach (cms_store_glob($root.'/navigation/html_*.dat') ?: [] as $path) $paths[$path]='html';
     return $paths;
 }
 function sps_relink_plan(array $paths,callable $resolve,?string $from=null,?string $to=null): array {
     $files=[];$expected=[];
     foreach ($paths as $path=>$kind) {
         $before=sps_editor_revision_file($path);
-        $after=$kind==='menu'?sps_relink_menu($before,$resolve,$from,$to):sps_relink_record($before,$resolve);
+        $after=match($kind) {
+            'menu'=>sps_relink_menu($before,$resolve,$from,$to),
+            'body'=>sps_relink_record($before,$resolve),
+            'html'=>sps_relink_html($before,$resolve),
+            default=>throw new LogicException('Unknown relink record kind.')
+        };
         if ($after!==$before) {$files[$path]=$after;$expected[$path]=$before;}
     }
     return [$files,$expected];
