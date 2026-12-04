@@ -104,5 +104,11 @@ function cms_account_list(): array {
 }
 function cms_account_delete(string $login): bool {
     if (!cms_db_exists()) return false;
-    return cms_query(cms_db(),'DELETE FROM core_accounts WHERE login=?',[cms_account_login($login)])->rowCount()===1;
+    $login=cms_account_login($login);
+    require_once __DIR__.'/project-groups.php';
+    return cms_transaction(cms_db(),static function(PDO $db) use($login): bool {
+        $id=cms_query($db,'SELECT id FROM core_accounts WHERE login=?',[$login])->fetchColumn();
+        if ($id===false||cms_access_owner($db,(int)$id)||!cms_project_account_delete_inside($db,(int)$id)) return false;
+        return cms_query($db,'DELETE FROM core_accounts WHERE id=?',[(int)$id])->rowCount()===1;
+    });
 }

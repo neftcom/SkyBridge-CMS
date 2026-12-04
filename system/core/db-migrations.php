@@ -14,7 +14,7 @@ function cms_core_read_sql(string $relative): string {
 }
 function cms_core_base_sql(): array {
     $files=['schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql',
-        'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql'];
+        'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql','project-groups.sql'];
     return array_map('cms_core_read_sql',$files);
 }
 function cms_core_schema_contract(): array {

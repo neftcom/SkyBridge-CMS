@@ -1336,7 +1336,8 @@
     "package_catalog_title",
     "package_catalog_available",
     "package_catalog_installed",
-    "package_catalog_help"
+    "package_catalog_help",
+    "permission_project_create"
   ],
   "aliases": {
     "content_files": "files",

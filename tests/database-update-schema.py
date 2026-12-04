@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
 base = ["schema.sql","module-store.sql","access-schema.sql","content-schema.sql","content-language.sql",
-        "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql"]
+        "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql","project-groups.sql"]
 baseline = int(re.search(r'const CMS_DB_BASE=(\d+);',(root/'db-migrations.php').read_text())[1])
 target = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(root/'db.php').read_text())[1])
 n = 0

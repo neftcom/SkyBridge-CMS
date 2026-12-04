@@ -1335,3 +1335,4 @@ Catalogo dei pacchetti di installazione
 Versione pubblicata del pacchetto
 Versione installata del pacchetto
 I dati del catalogo non autorizzano l’installazione. Scaricare e verificare separatamente l’archivio; per installare serve un digest attendibile.
+Creare gruppi di progetto

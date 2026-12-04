@@ -1335,3 +1335,4 @@ Catalogue des paquets d’installation
 Version publiée du paquet
 Version installée du paquet
 Le catalogue n’autorise pas l’installation. Télécharger et vérifier l’archive séparément ; une empreinte de confiance est requise pour l’installation.
+Créer des groupes de projet

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate the proposed project-group relationships, not a deployed schema/API."""
+"""Validate the project-group relationships on an isolated fixture, not a live site API."""
 from pathlib import Path
 import sqlite3
 
 ROOT = Path(__file__).resolve().parents[1]
-DDL = ROOT / 'docs/design/project-groups.sql'
+DDL = ROOT / 'system/core/project-groups.sql'
 db = sqlite3.connect(':memory:', isolation_level=None)
 # Focused fixture of existing account, owner and global-grant relationships.
 # Full schema, access API, resource ACL, HTTP and module integration are separate.

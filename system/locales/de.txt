@@ -1335,3 +1335,4 @@ Katalog der Installationspakete
 Veröffentlichte Paketversion
 Installierte Paketversion
 Katalogdaten berechtigen nicht zur Installation. Archiv separat herunterladen und prüfen; die Installation erfordert eine vertrauenswürdige Prüfsumme.
+Projektgruppen erstellen

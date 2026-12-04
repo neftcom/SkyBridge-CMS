@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Exercise the proposed project DDL against the complete deployed core schema.
 
-This is a candidate integration check, not an installed schema migration.
+Checks full baseline inventory, forward migration and fresh schema equivalence; not a live upgrade.
 Run with the project's qualified SQLite runtime for acceptance.
 """
 from pathlib import Path
 import re
 import sqlite3
+import hashlib
+import json
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'system/core'
-CANDIDATE = ROOT / 'docs/design/project-groups.sql'
+CANDIDATE = CORE / 'project-groups.sql'
+STEP = ROOT / 'install/update/core/000048.sql'
 
 def connect():
     db = sqlite3.connect(':memory:', isolation_level=None)
@@ -40,10 +43,17 @@ def main():
     files = re.findall(r"'([^']+\.sql)'", match.group(1))
     assert files and 'access-schema.sql' in files
     db = connect()
-    for name in files:
+    assert files[-1] == 'project-groups.sql'
+    for name in files[:-1]:
         db.executescript((CORE / name).read_text())
     before = objects(db)
-    assert 'core_project_groups' not in before, 'Candidate already installed; update this test'
+    assert 'core_project_groups' not in before
+    contract = json.loads((CORE/'schema-contract.json').read_text())
+    old = {name:[kind,hashlib.sha256(sql.encode()).hexdigest()] for name,kind,sql in db.execute("SELECT name,type,sql FROM sqlite_schema WHERE name LIKE 'core_%' AND sql IS NOT NULL")}
+    assert old == contract['objects']['47'], 'Baseline schema inventory differs from SQLite runtime'
+    assert STEP.read_bytes() == CANDIDATE.read_bytes()
+    assert hashlib.sha256(STEP.read_bytes()).hexdigest() == contract['steps']['48']
+    assert json.loads((ROOT/'install/update/manifest.json').read_text())['files']['core/000048.sql'] == contract['steps']['48']
     db.executemany("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)",
                    [(i, f'user{i}', f'user{i}@example.invalid', 'fixture') for i in range(1,5)])
     db.execute("INSERT INTO core_roles(role_id,title) VALUES('member','Member')")
@@ -53,7 +63,13 @@ def main():
     db.execute("INSERT INTO core_account_groups VALUES(1,'members')")
     db.execute("INSERT INTO core_site_owner(singleton,account_id) VALUES(1,4)")
     accounts = db.execute('SELECT * FROM core_accounts ORDER BY id').fetchall()
-    db.executescript('BEGIN;\n' + CANDIDATE.read_text() + '\nCOMMIT;')
+    db.execute('PRAGMA user_version=47')
+    db.executescript('BEGIN;\n' + STEP.read_text() + '\nPRAGMA user_version=48;\nCOMMIT;')
+    fresh = connect()
+    for name in files:
+        fresh.executescript((CORE/name).read_text())
+    assert objects(fresh) == objects(db), 'Fresh install and migration must be identical'
+    fresh.close()
     after = objects(db)
     assert all(after.get(name) == sql for name, sql in before.items())
     assert db.execute('SELECT * FROM core_accounts ORDER BY id').fetchall() == accounts

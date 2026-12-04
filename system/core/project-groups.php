@@ -1,5 +1,5 @@
 <?php
-// Core-owned project domain service. Candidate for the next qualified schema.
+// Core-owned project domain service. Schema 48; trusted caller supplies the session actor.
 // Only trusted core adapters may supply the actor resolved from a live session.
 // No module, HTTP route or AI may invoke these functions by a supplied actor ID.
 require_once __DIR__.'/access.php';
@@ -71,9 +71,7 @@ function cms_project_finish(PDO $db,string $group,int $actor,int $revision,strin
 function cms_project_create_inside(PDO $db,int $actor,string $title,string $visibility='private'): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
     cms_project_actor($db,$actor);
-    // Candidate: use the same site authorization predicate as access.php.
-    // Activation must register project.create in the site permission catalog.
-    if (!cms_query($db,cms_access_allowed_sql(),[$actor,time(),'project.create'])->fetchColumn())
+    if (!cms_access_allowed($db,$actor,'project.create'))
         throw new DomainException('Project creation denied.');
     $title=cms_access_title($title);
     if (!in_array($visibility,['private','public'],true)) throw new InvalidArgumentException('Invalid project visibility.');
@@ -229,6 +227,7 @@ function cms_project_my_groups(PDO $db,int $actor): array {
         CASE WHEN g.owner_account_id=m.account_id THEN 1 ELSE 0 END AS is_owner
         FROM core_project_members m JOIN core_project_groups g USING(group_id) WHERE m.account_id=? ORDER BY g.title,g.group_id',[$actor])->fetchAll();
     foreach($rows as &$row) {
+        $row['owner_offer']=cms_query($db,'SELECT source_account_id,group_revision FROM core_project_owner_offers WHERE group_id=? AND target_account_id=? AND group_revision=?',[$row['group_id'],$actor,$row['revision']])->fetch()?:null;
         $row['roles']=cms_query($db,'SELECT r.role_id,r.title FROM core_project_member_roles a
             JOIN core_project_roles r USING(group_id,role_id) WHERE a.group_id=? AND a.account_id=? ORDER BY r.title,r.role_id',
             [$row['group_id'],$actor])->fetchAll();
@@ -250,4 +249,41 @@ function cms_project_admin_model(PDO $db,string $group,int $actor): array {
     foreach($members as &$member) $member['roles']=cms_project_role_ids($db,$group,(int)$member['account_id']);
     unset($member);
     return ['group'=>$row,'roles'=>$roles,'members'=>$members,'grants'=>$grants];
+}
+
+// Archived groups retain identities, members, files and audit. Only an
+// eligible recorded owner can restore; ownerless recovery is an admin action.
+function cms_project_restore_inside(PDO $db,int $actor,string $group,int $revision): array {
+    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
+    cms_project_actor($db,$actor);
+    if (cms_query($db,"UPDATE core_project_groups SET state='active' WHERE group_id=? AND state='archived' AND owner_account_id=? AND revision=?",
+        [$group,$actor,$revision])->rowCount()!==1) throw new DomainException('Archived project unavailable or changed.');
+    return cms_project_finish($db,$group,$actor,$revision,'restore');
+}
+function cms_project_archive_detach_inside(PDO $db,int $actor,string $group,int $revision): array {
+    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
+    cms_project_actor($db,$actor);
+    if (cms_query($db,"UPDATE core_project_groups SET owner_account_id=NULL WHERE group_id=? AND state='archived' AND owner_account_id=? AND revision=?",
+        [$group,$actor,$revision])->rowCount()!==1) throw new DomainException('Archived project unavailable or changed.');
+    return cms_project_finish($db,$group,$actor,$revision,'archive.detach');
+}
+// Trusted administrative account deletion. Refuse ownership loss until
+// explicit transfer or archive/detach. Remove ordinary memberships with CAS
+// and audit in the same transaction. The site-owner administrative identity
+// is distinct from the account being deleted.
+function cms_project_account_delete_inside(PDO $db,int $account): bool {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    if (cms_query($db,'SELECT 1 FROM core_project_groups WHERE owner_account_id=?',[$account])->fetchColumn())
+        return false;
+    $groups=cms_query($db,'SELECT DISTINCT g.group_id,g.revision FROM core_project_groups g
+        JOIN core_project_members m USING(group_id) WHERE m.account_id=? OR m.invited_by=? ORDER BY g.group_id',[$account,$account])->fetchAll();
+    if (!$groups) return true;
+    $admin=cms_owner_id($db);
+    if ($admin===null||$admin===$account) return false;
+    foreach($groups as $g) {
+        cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$g['group_id'],$account]);
+        cms_query($db,'UPDATE core_project_members SET invited_by=NULL,revision=revision+1 WHERE group_id=? AND invited_by=?',[$g['group_id'],$account]);
+        cms_project_finish($db,$g['group_id'],$admin,(int)$g['revision'],'account.removed',['account_id'=>$account,'source'=>'core.account.delete']);
+    }
+    return true;
 }

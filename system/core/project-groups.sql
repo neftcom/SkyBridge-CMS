@@ -1,4 +1,4 @@
--- Design candidate. Not included in the deployed schema 47 or the install ZIP.
+-- Core schema 48: project groups and local authorization relationships.
 -- Project membership is distinct from the existing site-wide grant relations.
 CREATE TABLE core_project_permissions (
  permission TEXT PRIMARY KEY
@@ -80,7 +80,7 @@ CREATE VIEW core_project_grant_candidates AS
  WHERE g.state='active' AND m.state='active' AND a.email_checked=1
  AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id);
 
--- Candidate lifecycle additions. Audit records outlive the account and cannot
+-- Project lifecycle additions. Audit records outlive the account and cannot
 -- be removed by deleting a group. No credentials or file contents are logged.
 CREATE TABLE core_project_events (
  event_id INTEGER PRIMARY KEY,
