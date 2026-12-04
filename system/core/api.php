@@ -219,7 +219,7 @@ function cms_core_api_navigation_batch(array $inputs,CmsCoreApiContext $context,
 
 function cms_core_api_scheduler_enqueue(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/scheduler.php';
-    return cms_scheduler_enqueue($db,$actor,$input['request_key'],$input['operation'],$input['input'],$input['execute_at'],time());
+    return cms_scheduler_enqueue($db,$actor,$input['request_key'],$input['operation'],$input['input'],$input['execute_at'],time(),$input['repeat_seconds']??0);
 }
 function cms_core_api_scheduler_list(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/scheduler.php';
@@ -236,4 +236,16 @@ function cms_core_api_background_archive(array $input,CmsCoreApiContext $context
 function cms_core_api_background_publish(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/scheduler.php';
     return cms_scheduler_publish($db,$actor,$input);
+}
+function cms_core_api_scheduler_pause(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_control($db,$actor,$input['job_id'],$input['revision'],time(),'pause');
+}
+function cms_core_api_scheduler_resume(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_control($db,$actor,$input['job_id'],$input['revision'],time(),'resume');
+}
+function cms_core_api_background_observe(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_observe($db,$actor,$input);
 }

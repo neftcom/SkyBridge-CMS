@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=43;
+const CMS_DB_SCHEMA=44;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {

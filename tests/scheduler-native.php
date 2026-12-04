@@ -84,5 +84,36 @@ ck(cms_module_event_ack($db,'indexnow',$kind,0,2)===['generation'=>3,'acknowledg
 cms_query($db,'UPDATE core_pages SET access=2 WHERE uid=?',[$uid]);
 cms_content_moderate($db,'entry',['entry_id'=>$id,'revision'=>(int)$published['revision'],'state'=>'hidden','discussion_closed'=>1]);
 ck(cms_core_event_generation($db,$kind)===3,'private moderation does not expose a signal');
+// The new controls use the real browser API and same scheduler transaction.
+$session($token);
+$recurrence=['operation'=>'events.observe','input'=>['kind'=>$kind],'execute_at'=>time()+120,
+    'request_key'=>str_repeat('e',32),'repeat_seconds'=>300];
+$watch=cms_core_api_call('scheduler.enqueue',$recurrence,$ctx);
+ck($watch['state']==='queued'&&$watch['repeat_seconds']===300&&$watch['last_result']===null,'native recurring registration');
+try {cms_core_api_call('scheduler.enqueue',$publish+['repeat_seconds'=>300],$ctx);throw new LogicException('Repeated publication accepted.');}
+catch(InvalidArgumentException $e) {ck(true,'one-shot writer cannot recur');}
+$session($other);
+try {cms_core_api_call('scheduler.pause',['job_id'=>$watch['job_id'],'revision'=>$watch['revision']],$ctx);throw new LogicException('Foreign pause accepted.');}
+catch(DomainException $e) {ck(true,'foreign pause denied');}
+$session($token);
+$when=time()-600;
+cms_query($db,'UPDATE core_scheduled_operations SET execute_at=?,available_at=?,occurrence_at=? WHERE job_id=?',[$when,$when,$when,$watch['job_id']]);
+$claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
+$args=['job_id'=>$watch['job_id'],'revision'=>(int)$claim['revision']];
+$paused=cms_core_api_call('scheduler.pause',$args,$ctx);
+ck($paused['state']==='paused'&&cms_core_api_call('scheduler.pause',$args,$ctx)===$paused,'native pause and replay');
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='stale','native pause revokes worker');
+$resume=['job_id'=>$watch['job_id'],'revision'=>$paused['revision']];
+$resumed=cms_core_api_call('scheduler.resume',$resume,$ctx);
+ck($resumed['state']==='queued'&&cms_core_api_call('scheduler.resume',$resume,$ctx)===$resumed,'native resume and replay');
+$claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
+unset($_COOKIE['__Host-cms_user']);$_POST=[];
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='completed','native background observation');
+$session($token);$jobs=array_column(cms_core_api_call('scheduler.list',[],$ctx)['jobs'],null,'job_id');
+$after=$jobs[$watch['job_id']];
+ck($after['state']==='queued'&&$after['occurrence_at']>$after['last_result']['observed_at']&&$after['attempts']===0&&$after['last_result']['generation']===3,'native recurrent receipt and next occurrence');
+ck(cms_module_event_inbox($db,'indexnow')[$kind]['acknowledged']===2,'watch does not acknowledge module events');
+$cancel=cms_core_api_call('scheduler.cancel',['job_id'=>$watch['job_id'],'revision'=>$after['revision']],$ctx);
+ck($cancel['state']==='cancelled'&&$cancel['last_result']===$after['last_result'],'native recurrence cancellation retains last result');
 cms_db_integrity($db,true);
 echo "PASS: $n native scheduler API, moderation and receipt checks.\n";

@@ -14,7 +14,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 # The production DDL is also the exact forward migration.
-sql = (root / 'install/update/core/000043.sql').read_text()
+sql = ''.join((root / 'install/update/core'/f'{v:06d}.sql').read_text() for v in (43,44))
 assert (root / 'system/core/schema.sql').read_text().endswith(sql)
 api = r'''<?php
 class FixtureStatement extends PDOStatement {
@@ -26,6 +26,7 @@ class FixtureStatement extends PDOStatement {
     }
     function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return array_shift($this->rows)??false;}
     function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $this->rows;}
+    function fetchColumn(int $column=0): mixed {$row=$this->fetch();return $row===false?false:array_values($row)[$column];}
     function rowCount(): int {return $this->changed;}
     function closeCursor(): bool {$this->rows=[];return true;}
 }
@@ -50,12 +51,15 @@ function cms_transaction(PDO $db,callable $fn): mixed {
     catch(Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
 }
 class CmsCoreApiContext {static function background(PDO $db): self {return new self();}}
-function cms_core_api_definitions(): array {return ['content.archive'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_scheduler_archive'],'content.publish'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_scheduler_publish']];}
+function cms_core_api_definitions(): array {return ['content.archive'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_scheduler_archive'],'content.publish'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_scheduler_publish'],'events.observe'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_observe_authorize','handler'=>'cms_scheduler_observe','repeatable'=>true,'retain_result'=>true]];}
 function cms_core_api_input(string $operation,array $input): array {
+    if ($operation==='events.observe'&&count($input)===1&&is_string($input['kind']??null)) return $input;
     if (!in_array($operation,['content.archive','content.publish'],true)||count($input)!==3||!is_string($input['entry_id']??null)||!is_string($input['type_key']??null)||!is_int($input['revision']??null)||$input['revision']<1)
         throw new InvalidArgumentException('Invalid fixture operation.');return $input;
 }
 function cms_core_api_dispatch(array $def,array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {return [($def['handler'])($db,$actor,$inputs[0])];}
+function cms_access_current(PDO $db,int $actor): bool {return cms_query($db,'SELECT 1 FROM core_accounts WHERE id=?',[$actor])->fetchColumn()!==false&&!empty($GLOBALS['active']);}
+function cms_access_owner(PDO $db,int $actor): bool {return false;}
 function cms_content_key($key): string {return $key;}
 function cms_content_access_require(PDO $db,int $actor,string $type,string $permission): void {
     if (!cms_query($db,'SELECT 1 FROM fixture_grants WHERE actor=? AND type_key=?',[$actor,$type])->fetch()) throw new DomainException('Fixture denied.');
@@ -150,6 +154,61 @@ cms_query($db,"UPDATE fixture_entries SET state='pending',revision=1 WHERE entry
 $deniedPub=$publication(str_repeat('c',32),$now-10);
 $p=$claim(time());cms_query($db,'DELETE FROM fixture_grants WHERE actor=3');
 ck(cms_scheduler_run_claim($db,$p['job_id'],$p['lease_token'])==='denied'&&cms_content_manage_entry($db,$type,$id)['state']==='pending','publication denied after grant revocation');
+// Paused leased jobs cannot execute and do not lose their planned time.
+cms_query($db,"INSERT INTO fixture_grants VALUES(3,'forum')");
+$control=static fn(array $job,string $action,int $actor=3)=>cms_transaction($db,static fn(PDO $db)=>cms_scheduler_control($db,$actor,$job['job_id'],(int)$job['revision'],time(),$action));
+$one=$publication(str_repeat('d',32),$now-10);$lease=$claim(time());
+reject(fn()=>$control($lease,'pause',2));
+$paused=$control($lease,'pause');
+ck($paused['state']==='paused'&&$paused['available_at']===$one['available_at'],'pause retains the schedule');
+ck($control($lease,'pause')===$paused,'pause replay');
+ck($claim(time())===null&&cms_scheduler_run_claim($db,$lease['job_id'],$lease['lease_token'])==='stale','pause revokes lease');
+cms_query($db,'DELETE FROM fixture_grants WHERE actor=3');
+reject(fn()=>$control($paused,'resume'));
+ck($row($paused['job_id'])['paused']===1,'revoked access leaves pause intact');
+cms_query($db,"INSERT INTO fixture_grants VALUES(3,'forum')");
+$resumed=$control($paused,'resume');
+ck($resumed['state']==='queued'&&$control($paused,'resume')===$resumed,'resume and exact replay');
+reject(fn()=>$control($lease,'resume'));
+$again=$control($resumed,'pause');
+ck($control($again,'cancel')['state']==='cancelled'&&$claim(time())===null,'cancel paused job');
+ck($events('scheduler.paused')===2&&$events('scheduler.resumed')===1,'control journal');
+// Recurrence must be declared in the typed operation; no repeat of a CAS writer.
+reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_scheduler_enqueue($db,3,str_repeat('e',32),'content.publish',$input,$now+60,$now,60)));
+ck(cms_scheduler_next_occurrence(100,30,100)===130&&cms_scheduler_next_occurrence(100,30,193)===220,'fixed rate and missed ticks');
+reject(fn()=>cms_scheduler_next_occurrence(PHP_INT_MAX-1,2,PHP_INT_MAX-1));
+$GLOBALS['active']=true;$kind='public.catalog.changed';$obs=['kind'=>$kind];
+$periodic=static fn(string $key,int $at,int $period,array $params)=>cms_transaction($db,static fn(PDO $db)=>cms_scheduler_enqueue($db,3,$key,'events.observe',$params,$at,$now-100,$period));
+reject(fn()=>$periodic(str_repeat('e',32),$now+60,10,['kind'=>'scheduler.completed']));
+$repeat=$periodic(str_repeat('e',32),$now-20,2,$obs);
+ck($repeat['repeat_seconds']===2&&$repeat['occurrence_at']===$now-20&&$repeat['last_result']===null,'registered recurring observation');
+ck($periodic(str_repeat('e',32),$now-20,2,$obs)===$repeat,'recurring idempotency');
+reject(fn()=>$periodic(str_repeat('e',32),$now-20,3,$obs));
+cms_transaction($db,static fn(PDO $db)=>cms_core_public_catalog_changed($db));
+$firstLease=$claim(time());ck($firstLease['job_id']===$repeat['job_id'],'due recurring job');
+ck(cms_scheduler_run_claim($db,$firstLease['job_id'],$firstLease['lease_token'])==='completed','first actual observation');
+$model=cms_scheduler_model($row($repeat['job_id']));
+ck($model['state']==='queued'&&$model['attempts']===0&&$model['execute_at']===$now-20&&$model['occurrence_at']>$model['last_result']['observed_at']&&($model['occurrence_at']-$model['execute_at'])%2===0,'requeue without drift or attempt carryover');
+ck($model['last_result']['generation']===1&&$model['last_result']['kind']===$kind&&$events('scheduler.recurred')===1,'public result and receipt');
+ck(cms_scheduler_run_claim($db,$firstLease['job_id'],$firstLease['lease_token'])==='stale','old occurrence token cannot replay');
+$wait=$model['occurrence_at']-microtime(true)+0.05;if ($wait>0) usleep((int)($wait*1000000));
+cms_transaction($db,static fn(PDO $db)=>cms_core_public_catalog_changed($db));
+$second=$claim(time());ck($second!==null&&$second['job_id']===$repeat['job_id'],'second occurrence due');
+cms_query($db,"CREATE TRIGGER fixture_receipt_failure BEFORE INSERT ON core_operation_events WHEN NEW.kind='scheduler.recurred' BEGIN SELECT RAISE(ABORT,'receipt failure'); END");
+ck(cms_scheduler_run_claim($db,$second['job_id'],$second['lease_token'])==='retry','failed completion receipt retries');
+$retry=cms_scheduler_model($row($repeat['job_id']));
+ck($retry['occurrence_at']===$model['occurrence_at']&&$retry['last_result']===$model['last_result']&&$events('scheduler.recurred')===1,'failed receipt rolls back result and occurrence');
+cms_query($db,'DROP TRIGGER fixture_receipt_failure');
+cms_query($db,'UPDATE core_scheduled_operations SET available_at=occurrence_at WHERE job_id=?',[$repeat['job_id']]);
+$third=$claim(time());ck(cms_scheduler_run_claim($db,$third['job_id'],$third['lease_token'])==='completed','recurrence retry succeeds');
+$next=cms_scheduler_model($row($repeat['job_id']));ck($next['last_result']['generation']===2&&$events('scheduler.recurred')===2,'second observation persisted exactly once');
+$held=$control($next,'pause');ck($held['last_result']===$next['last_result']&&$held['occurrence_at']===$next['occurrence_at'],'pause preserves repeat result and cadence');
+$GLOBALS['active']=false;reject(fn()=>$control($held,'resume'));
+$GLOBALS['active']=true;$res=$control($held,'resume');
+$wait=$res['occurrence_at']-microtime(true)+0.05;if ($wait>0) usleep((int)($wait*1000000));
+$fourth=$claim(time());$GLOBALS['active']=false;
+ck(cms_scheduler_run_claim($db,$fourth['job_id'],$fourth['lease_token'])==='denied','inactive account stops recurrence');
+ck(cms_scheduler_model($row($repeat['job_id']))['last_result']===$next['last_result']&&$claim(time())===null,'terminal denial preserves last receipt and stops schedule');
 echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 '''
 with tempfile.TemporaryDirectory() as work:
@@ -157,7 +216,7 @@ with tempfile.TemporaryDirectory() as work:
     shutil.copyfile(root/'system/core/scheduler.php', p/'scheduler.php')
     shutil.copyfile(root/'system/core/operation-events.php', p/'operation-events.php')
     (p/'api.php').write_text(api)
-    for name in ('login-policy.php','content-management.php'):
+    for name in ('login-policy.php','content-management.php','access.php'):
         (p/name).write_text('<?php\n')
     db = sqlite3.connect(':memory:', isolation_level=None)
     db.row_factory = sqlite3.Row

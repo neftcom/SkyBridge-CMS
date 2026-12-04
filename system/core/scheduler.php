@@ -12,32 +12,36 @@ function cms_scheduler_key(string $value): string {
 function cms_scheduler_transaction(PDO $db): void {
     if (!$db->inTransaction()) throw new LogicException('Scheduler transaction required.');
 }
-function cms_scheduler_definition(string $operation,array $input): array {
+function cms_scheduler_definition(string $operation,array $input,int $repeatSeconds=0): array {
     $def=cms_core_api_definitions()[$operation]??null;
     if (!$def||($def['transport']??null)!=='background_db'||$def['effect']!=='write'||$def['access']!=='account'||!isset($def['authorize']))
         throw new InvalidArgumentException('Operation is not a transactional background action.');
+    if ($repeatSeconds<0||($repeatSeconds>0&&($def['repeatable']??false)!==true))
+        throw new InvalidArgumentException('Operation does not support recurrence.');
     cms_core_api_input($operation,$input);
     return $def;
 }
 function cms_scheduler_model(array $row): array {
-    return ['job_id'=>$row['job_id'],'operation'=>$row['operation'],'state'=>$row['state'],'execute_at'=>(int)$row['execute_at'],
-        'available_at'=>(int)$row['available_at'],'attempts'=>(int)$row['attempts'],'revision'=>(int)$row['revision']];
+    return ['job_id'=>$row['job_id'],'operation'=>$row['operation'],'state'=>(int)$row['paused']===1?'paused':$row['state'],'execute_at'=>(int)$row['execute_at'],
+        'available_at'=>(int)$row['available_at'],'attempts'=>(int)$row['attempts'],'revision'=>(int)$row['revision'],
+        'repeat_seconds'=>(int)$row['repeat_seconds'],'occurrence_at'=>(int)($row['occurrence_at']??$row['execute_at']),
+        'last_result'=>$row['last_result_json']===null?null:json_decode($row['last_result_json'],true,32,JSON_THROW_ON_ERROR)];
 }
-function cms_scheduler_enqueue(PDO $db,int $actor,string $requestKey,string $operation,array $input,int $executeAt,int $now): array {
+function cms_scheduler_enqueue(PDO $db,int $actor,string $requestKey,string $operation,array $input,int $executeAt,int $now,int $repeatSeconds=0): array {
     cms_scheduler_transaction($db);cms_scheduler_key($requestKey);
-    $def=cms_scheduler_definition($operation,$input);
+    $def=cms_scheduler_definition($operation,$input,$repeatSeconds);
     ksort($input,SORT_STRING);$json=json_encode($input,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     $old=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? AND request_key=?',[$actor,$requestKey])->fetch();
     if ($old) {
-        if ($old['operation']!==$operation||$old['input_json']!==$json||(int)$old['execute_at']!==$executeAt)
+        if ($old['operation']!==$operation||$old['input_json']!==$json||(int)$old['execute_at']!==$executeAt||(int)$old['repeat_seconds']!==$repeatSeconds)
             throw new DomainException('Idempotency key already used for a different action.');
         return cms_scheduler_model($old);
     }
-    if ($executeAt<=$now) throw new InvalidArgumentException('Execution time must be in the future.');
+    if ($executeAt<=$now||$executeAt>PHP_INT_MAX-$repeatSeconds) throw new InvalidArgumentException('Invalid execution time or recurrence.');
     ($def['authorize'])($db,$actor,$input,$executeAt);
     $job=bin2hex(random_bytes(16));
-    cms_query($db,'INSERT INTO core_scheduled_operations(job_id,actor_id,request_key,operation,input_json,execute_at,available_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
-        [$job,$actor,$requestKey,$operation,$json,$executeAt,$executeAt,$now,$now]);
+    cms_query($db,'INSERT INTO core_scheduled_operations(job_id,actor_id,request_key,operation,input_json,execute_at,available_at,created_at,updated_at,repeat_seconds,occurrence_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+        [$job,$actor,$requestKey,$operation,$json,$executeAt,$executeAt,$now,$now,$repeatSeconds,$repeatSeconds>0?$executeAt:null]);
     cms_core_event_append($db,'scheduler.created',$actor,$job,1,$now);
     return cms_scheduler_model(cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch());
 }
@@ -45,16 +49,40 @@ function cms_scheduler_list(PDO $db,int $actor): array {
     $rows=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? ORDER BY created_at DESC,job_id',[$actor])->fetchAll();
     return array_map('cms_scheduler_model',$rows);
 }
-function cms_scheduler_cancel(PDO $db,int $actor,string $job,int $revision,int $now): array {
+// One optimistic transition for cancellation, pause and resume. A pause
+// revokes a leased worker; the original scheduled time and retry are retained.
+function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int $now,string $action): array {
     cms_scheduler_transaction($db);cms_scheduler_key($job);
+    $event=match($action) {'cancel'=>'scheduler.cancelled','pause'=>'scheduler.paused','resume'=>'scheduler.resumed',default=>throw new InvalidArgumentException('Unknown scheduler control.')};
+    cms_query($db,'UPDATE core_scheduled_operations SET revision=revision WHERE job_id=? AND actor_id=?',[$job,$actor]);
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=? AND actor_id=?',[$job,$actor])->fetch();
     if (!$row) throw new DomainException('Scheduled operation unavailable.');
-    if ($row['state']==='cancelled'&&(int)$row['revision']===$revision+1) return cms_scheduler_model($row);
-    if ((int)$row['revision']!==$revision||!in_array($row['state'],['queued','leased'],true)) throw new DomainException('Scheduled operation changed.');
-    if (cms_query($db,"UPDATE core_scheduled_operations SET state='cancelled',failure='cancelled',lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=max(updated_at,?) WHERE job_id=? AND revision=?",[$now,$job,$revision])->rowCount()!==1)
+    $current=(int)$row['revision'];$paused=(int)$row['paused']===1;
+    if ($current-1===$revision&&cms_query($db,'SELECT 1 FROM core_operation_events WHERE subject=? AND revision=? AND kind=? LIMIT 1',[$job,$current,$event])->fetchColumn()!==false)
+        return cms_scheduler_model($row);
+    if ($current!==$revision||!in_array($row['state'],['queued','leased'],true)||($action==='pause'&&$paused)||($action==='resume'&&!$paused))
         throw new DomainException('Scheduled operation changed.');
-    cms_core_event_append($db,'scheduler.cancelled',$actor,$job,$revision+1,$now);
+    if ($action==='resume') {
+        $input=json_decode($row['input_json'],true,32,JSON_THROW_ON_ERROR);
+        $def=cms_scheduler_definition($row['operation'],$input,(int)$row['repeat_seconds']);
+        ($def['authorize'])($db,$actor,$input,max($now,(int)($row['occurrence_at']??$row['execute_at'])));
+    }
+    $state=$action==='cancel'?'cancelled':'queued';$failure=$action==='cancel'?'cancelled':$row['failure'];
+    if (cms_query($db,'UPDATE core_scheduled_operations SET state=?,paused=?,failure=?,lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=max(updated_at,?) WHERE job_id=? AND revision=?',
+        [$state,$action==='pause'?1:0,$failure,$now,$job,$revision])->rowCount()!==1) throw new DomainException('Scheduled operation changed.');
+    cms_core_event_append($db,$event,$actor,$job,$revision+1,$now);
     return cms_scheduler_model(cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch());
+}
+function cms_scheduler_cancel(PDO $db,int $actor,string $job,int $revision,int $now): array {
+    return cms_scheduler_control($db,$actor,$job,$revision,$now,'cancel');
+}
+// Fixed-rate UTC recurrence. Coalesce missed ticks into one actual execution;
+// do not issue a burst of repeated writes after a host has been offline.
+function cms_scheduler_next_occurrence(int $occurrence,int $period,int $now): int {
+    if ($occurrence<1||$period<1) throw new InvalidArgumentException('Invalid recurrence.');
+    $base=max($now,$occurrence);$delta=$period-(($base-$occurrence)%$period);
+    if ($base>PHP_INT_MAX-$delta) throw new DomainException('Recurrence exceeds timestamp range.');
+    return $base+$delta;
 }
 // SQLite serializes the single claim UPDATE, including expired leases. No
 // read-then-write race and no reuse of an old worker's lease token.
@@ -63,8 +91,8 @@ function cms_scheduler_claim(PDO $db,int $now,int $leaseSeconds): ?array {
     if ($now<0||$leaseSeconds<1||$leaseSeconds>PHP_INT_MAX-$now) throw new InvalidArgumentException('Invalid lease.');
     $token=bin2hex(random_bytes(16));
     $stmt=cms_query($db,"UPDATE core_scheduled_operations SET state='leased',lease_token=?,lease_until=?,attempts=attempts+1,revision=revision+1,failure=NULL,updated_at=max(updated_at,?)
-        WHERE job_id=(SELECT job_id FROM core_scheduled_operations WHERE (state='queued' AND available_at<=?) OR (state='leased' AND lease_until<=?) ORDER BY available_at,created_at,job_id LIMIT 1)
-        RETURNING *",[$token,$now+$leaseSeconds,$now,$now,$now]);
+        WHERE job_id=(SELECT job_id FROM core_scheduled_operations WHERE (state='queued' AND paused=0 AND available_at<=?) OR (state='leased' AND lease_until<=? AND available_at<=?) ORDER BY available_at,created_at,job_id LIMIT 1)
+        RETURNING *",[$token,$now+$leaseSeconds,$now,$now,$now,$now]);
     $row=$stmt->fetch();$stmt->closeCursor();
     if ($row) cms_core_event_append($db,'scheduler.claimed',$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision'],$now);
     return $row?:null;
@@ -73,20 +101,29 @@ function cms_scheduler_claim(PDO $db,int $now,int $leaseSeconds): ?array {
 // A token is valid only for the claimed job; stale workers cannot act.
 function cms_scheduler_lock_claim(PDO $db,string $job,string $token,int $now): ?array {
     cms_scheduler_transaction($db);cms_scheduler_key($job);cms_scheduler_key($token);
-    if (cms_query($db,"UPDATE core_scheduled_operations SET updated_at=max(updated_at,?) WHERE job_id=? AND state='leased' AND lease_token=? AND lease_until>? AND available_at<=?",[$now,$job,$token,$now,$now])->rowCount()!==1) return null;
+    if (cms_query($db,"UPDATE core_scheduled_operations SET updated_at=max(updated_at,?) WHERE job_id=? AND state='leased' AND paused=0 AND lease_token=? AND lease_until>? AND available_at<=?",[$now,$job,$token,$now,$now])->rowCount()!==1) return null;
     return cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch()?:null;
 }
-function cms_scheduler_finish(PDO $db,array $row,string $state,int $now): void {
+function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $result=null): void {
     cms_scheduler_transaction($db);
     if (!in_array($state,['completed','denied','queued'],true)) throw new LogicException('Invalid scheduler outcome.');
-    $retry=$state==='queued';$failure=$retry?'retry':($state==='denied'?'denied':null);
-    // Exponential backoff capped at one hour is a delay policy, not a cap
-    // on attempts or task count. The owner may cancel a repeatedly failing job.
-    $available=$retry?max((int)$row['execute_at'],$now+min(3600,2**min(12,(int)$row['attempts']))):(int)$row['available_at'];
-    if (cms_query($db,"UPDATE core_scheduled_operations SET state=?,available_at=?,failure=?,lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=max(updated_at,?)
-        WHERE job_id=? AND state='leased' AND lease_token=? AND revision=?",[$state,$available,$failure,$now,$row['job_id'],$row['lease_token'],(int)$row['revision']])->rowCount()!==1)
+    $retry=$state==='queued';$recur=$state==='completed'&&(int)$row['repeat_seconds']>0;
+    $failure=$retry?'retry':($state==='denied'?'denied':null);
+    $occurrence=$row['occurrence_at'];$available=(int)$row['available_at'];$attempts=(int)$row['attempts'];
+    if ($recur) {
+        $occurrence=cms_scheduler_next_occurrence((int)$occurrence,(int)$row['repeat_seconds'],$now);
+        $available=$occurrence;$attempts=0;
+    } elseif ($retry) {
+        // Backoff is a delay policy, not a limit on the number of attempts.
+        $delay=min(3600,2**min(12,$attempts));
+        $available=max((int)($occurrence??$row['execute_at']),$now>PHP_INT_MAX-$delay?PHP_INT_MAX:$now+$delay);
+    }
+    $json=$result===null?null:json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    if (cms_query($db,"UPDATE core_scheduled_operations SET state=?,available_at=?,occurrence_at=?,attempts=?,failure=?,lease_token=NULL,lease_until=NULL,
+        last_result_json=coalesce(?,last_result_json),revision=revision+1,updated_at=max(updated_at,?)
+        WHERE job_id=? AND state='leased' AND lease_token=? AND revision=?",[$recur?'queued':$state,$available,$occurrence,$attempts,$failure,$json,$now,$row['job_id'],$row['lease_token'],(int)$row['revision']])->rowCount()!==1)
         throw new DomainException('Scheduled operation lease lost.');
-    cms_core_event_append($db,'scheduler.'.($retry?'retry':$state),$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision']+1,$now);
+    cms_core_event_append($db,'scheduler.'.($recur?'recurred':($retry?'retry':$state)),$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision']+1,$now);
 }
 // Both the domain write and completion receipt commit together. On any
 // failure the entire operation transaction rolls back before retry/denial.
@@ -98,12 +135,13 @@ function cms_scheduler_run_claim(PDO $db,string $job,string $token): string {
             if ($row['actor_id']===null) throw new DomainException('Account unavailable.');
             $actor=(int)$row['actor_id'];$operation=$row['operation'];
             $input=json_decode($row['input_json'],true,32,JSON_THROW_ON_ERROR);
-            $def=cms_scheduler_definition($operation,$input);
+            $def=cms_scheduler_definition($operation,$input,(int)$row['repeat_seconds']);
             require_once __DIR__.'/login-policy.php';
             if (!cms_login_public_accounts((object)cms_site_config($db))) throw new DomainException('Account operations disabled.');
             ($def['authorize'])($db,$actor,$input,$now);
-            cms_core_api_dispatch($def,[$input],CmsCoreApiContext::background($db),$db,$actor);
-            cms_scheduler_finish($db,$row,'completed',$now);return 'completed';
+            $result=cms_core_api_dispatch($def,[$input],CmsCoreApiContext::background($db),$db,$actor)[0];
+            // Retain results only for an explicitly reviewed public projection.
+            cms_scheduler_finish($db,$row,'completed',time(),($def['retain_result']??false)===true?$result:null);return 'completed';
         });
     } catch(Throwable $e) {
         $terminal=$e instanceof DomainException||$e instanceof InvalidArgumentException;
@@ -160,4 +198,15 @@ function cms_scheduler_archive(PDO $db,int $actor,array $input): array {
 }
 function cms_scheduler_publish(PDO $db,int $actor,array $input): array {
     return cms_scheduler_content_transition($db,$actor,$input,'published');
+}
+// Public event observation is repeatable without changing a subscriber's
+// cursor or pretending that an external notification was delivered.
+function cms_scheduler_observe_authorize(PDO $db,int $actor,array $input,int $at): void {
+    require_once __DIR__.'/access.php';
+    if (!isset(cms_core_event_catalog()[$input['kind']])) throw new InvalidArgumentException('Unsupported event observation.');
+    if (!cms_access_current($db,$actor)||cms_access_owner($db,$actor)) throw new DomainException('Account unavailable.');
+}
+function cms_scheduler_observe(PDO $db,int $actor,array $input): array {
+    cms_scheduler_transaction($db);cms_scheduler_observe_authorize($db,$actor,$input,time());
+    return ['kind'=>$input['kind'],'generation'=>cms_core_event_generation($db,$input['kind']),'observed_at'=>time()];
 }

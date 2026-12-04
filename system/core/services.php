@@ -19,7 +19,7 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 function cms_core_api_definitions(): array {
     require_once __DIR__.'/presentation-functions.php';
     $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
-    $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive'];
+    $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive','repeat_seconds'=>'integer','occurrence_at'=>'positive','last_result'=>'nullable_array'];
     return [
         'search.query'=>['service'=>'search','version'=>1,'access'=>'viewer','effect'=>'read',
             'description'=>'Search visible materials using an anonymous or server-verified session context.',
@@ -63,14 +63,22 @@ function cms_core_api_definitions(): array {
             'batch_handler'=>'cms_core_api_navigation_batch'],
         'scheduler.enqueue'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
             'description'=>'Schedule an authorized registered transactional operation with an idempotency key and UTC execution time.',
-            'required'=>['operation','input','execute_at','request_key'],'fields'=>['operation'=>'string','input'=>'array','execute_at'=>'positive','request_key'=>'string'],
+            'required'=>['operation','input','execute_at','request_key'],'fields'=>['operation'=>'string','input'=>'array','execute_at'=>'positive','request_key'=>'string','repeat_seconds'=>'positive'],
             'result'=>$job,'handler'=>'cms_core_api_scheduler_enqueue'],
         'scheduler.list'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'read',
             'description'=>'Read only the current account’s scheduled operation metadata.',
             'required'=>[],'fields'=>[],'result'=>['jobs'=>'array'],'coalesce'=>true,'handler'=>'cms_core_api_scheduler_list'],
         'scheduler.cancel'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
-            'description'=>'Cancel an owned queued or leased operation at its expected revision.',
+            'description'=>'Cancel an owned queued, paused or leased operation at its expected revision.',
             'required'=>['job_id','revision'],'fields'=>['job_id'=>'string','revision'=>'positive'],'result'=>$job,'handler'=>'cms_core_api_scheduler_cancel'],
+        'scheduler.pause'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Pause an owned operation and invalidate any outstanding lease.',
+            'required'=>['job_id','revision'],'fields'=>['job_id'=>'string','revision'=>'positive'],
+            'result'=>$job,'handler'=>'cms_core_api_scheduler_pause'],
+        'scheduler.resume'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Resume an owned paused operation after renewed authorization.',
+            'required'=>['job_id','revision'],'fields'=>['job_id'=>'string','revision'=>'positive'],
+            'result'=>$job,'handler'=>'cms_core_api_scheduler_resume'],
         'content.archive'=>['service'=>'content','version'=>1,'access'=>'account','effect'=>'write','transport'=>'background_db',
             'description'=>'Archive a material at its expected revision under the current domain moderation grant.',
             'required'=>['type_key','entry_id','revision'],'fields'=>['type_key'=>'string','entry_id'=>'string','revision'=>'positive'],
@@ -80,7 +88,11 @@ function cms_core_api_definitions(): array {
             'description'=>'Publish a material at its expected revision and not-before date under current moderation rights.',
             'required'=>['type_key','entry_id','revision'],'fields'=>['type_key'=>'string','entry_id'=>'string','revision'=>'positive'],
             'result'=>['entry_id'=>'string','revision'=>'positive','state'=>'string'],
-            'authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_core_api_background_publish']
+            'authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_core_api_background_publish'],
+        'events.observe'=>['service'=>'events','version'=>1,'access'=>'account','effect'=>'write','transport'=>'background_db','repeatable'=>true,'retain_result'=>true,
+            'description'=>'Record the current public event generation without acknowledging a module subscription.',
+            'required'=>['kind'],'fields'=>['kind'=>'string'],'result'=>['kind'=>'string','generation'=>'integer','observed_at'=>'positive'],
+            'authorize'=>'cms_scheduler_observe_authorize','handler'=>'cms_core_api_background_observe']
     ];
 }
 function cms_core_api_catalog(): array {
