@@ -15,3 +15,8 @@
 `channel.json` и его подпись относятся к текущей сборке 0.1b.24-dev / 2026120310. Подпись выпуска и независимый подписанный sidecar агента проверены прежними открытыми ключами (поколение 0). Сквозная приёмка автоматического обновления и полный gate текущей редакции ещё открыты.
 
 [Контрольные суммы](SHA256SUMS) · [Инструкция](../docs/settings.md)
+
+
+## Independent packages (0.2a)
+
+The root retains the published core installer and its existing channel/signature files. `modules/manifest.json` and `vendor/manifest.json` are independent catalogues of published ZIP packages. Each catalog uses format 1, its directory as `kind`, and a `packages` list (empty until real archives are reviewed). Each entry has `id`, `title`, `description`, `purpose`, `version`, `core_api`, `file`, `bytes`, `sha256` and, for vendor packages, `upstream_version` and `license`. Archive names are `<id>-<version>.zip`; the vendor archive includes the original library and its CMS adapter. Publishing an entry requires the exact archive and license review. The catalog is discovery metadata, not installation authorization; keep the independent package digest pin/review. Do not modify the signed core channel when publishing a package.
