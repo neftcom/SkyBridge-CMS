@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/project-groups.php';
+require_once dirname(__DIR__).'/storage/file-identity.php';
 
 // Local capabilities are ceilings, resource grants select the actual audience.
 // The numeric mask is internal and has no relationship to site content ACLs.
@@ -18,16 +19,12 @@ function cms_workspace_bits(array $permissions): int {
     $mask=0;foreach($permissions as $permission) $mask|=$map[$permission]??0;
     return $mask;
 }
-function cms_workspace_id(string $id): string {
-    if (!preg_match('/^[0-9a-f]{32}$/D',$id)) throw new InvalidArgumentException('Invalid workspace identity.');
-    return $id;
-}
 function cms_workspace_require(int $mask,int $wanted): void {
     if (($mask&$wanted)!==$wanted) throw new DomainException('Workspace resource access denied.');
 }
 function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
     if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
-    $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_workspace_id($workspace)])->fetch();
+    $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_file_id128($workspace)])->fetch();
     if (!$row) throw new DomainException('File resource unavailable.');
     $valid=$actor!==null&&cms_access_public_actor($db,$actor);
     $private=$valid&&cms_access_allowed($db,$actor,'files.private');
@@ -37,7 +34,7 @@ function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
 function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
     if (!$db->inTransaction()) throw new LogicException('Workspace snapshot required.');
     $where='workspace_id=?';$args=[$ctx['workspace_id']];
-    if ($scope!==null) {$where.=' AND scope_id=?';$args[]=cms_workspace_id($scope);}
+    if ($scope!==null) {$where.=' AND scope_id=?';$args[]=cms_file_id128($scope);}
     $masks=[];$public=[];
     foreach(cms_query($db,'SELECT scope_id,public_mask,registered_mask FROM core_workspace_policies WHERE '.$where,$args) as $p) {
         $id=$p['scope_id'];

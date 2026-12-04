@@ -2,15 +2,14 @@
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
-require_once __DIR__.'/file-stream.php';
+require_once __DIR__.'/media-location.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
 function sps_usage_relative(string $site,string $path): string {
-    $root=sps_data_path('media',$site);
-    if (!str_starts_with($path,$root.'/') || is_link($path) || realpath($path)!==$path)
-        throw new RuntimeException('Недопустимый объект файлов сайта.');
-    return substr($path,strlen($root)+1);
+    if (cms_file_disk_kind($path)===null) throw new RuntimeException('Недопустимый объект файлов сайта.');
+    try {return cms_media_relative_path($path,$site);}
+    catch(InvalidArgumentException $e) {throw new RuntimeException('Недопустимый объект файлов сайта.',0,$e);}
 }
 function sps_usage_tree(string $root): iterable {
     if (!is_dir($root) || is_link($root) || realpath($root)!==$root)
@@ -76,8 +75,8 @@ REGEX;
         if ($relative==='') continue;
         try {
             $target=$relative;
-            $path=sps_data_path('media/'.$target,$site);
-            if (!cms_record_is_file($path) || realpath($path)!==$path) $missing[$relative]=true;
+            $path=cms_media_existing($target,$site);
+            if ($path===null) $missing[$relative]=true;
         } catch(Throwable $error) {$missing[$relative]=true;}
     }
     return array_keys($missing);

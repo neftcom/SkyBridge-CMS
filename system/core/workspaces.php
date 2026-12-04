@@ -4,8 +4,7 @@ require_once __DIR__.'/workspace-storage.php';
 require_once __DIR__.'/operation-events.php';
 
 function cms_workspace_name(string $name): string {
-    if (trim($name)===''||in_array($name,['.','..'],true)||!preg_match('//u',$name)||
-        preg_match('~[/\\\\\x00-\x1f\x7f]~',$name)) throw new InvalidArgumentException('Invalid logical file name.');
+    if (!cms_file_name_valid($name)) throw new InvalidArgumentException('Invalid logical file name.');
     return $name;
 }
 function cms_workspace_row_sql(): string {
@@ -15,7 +14,7 @@ function cms_workspace_row_sql(): string {
 // Resolve the current first-level scope through parent identities. Neither
 // names nor a supplied URL can select the storage path or the ACL.
 function cms_workspace_path(PDO $db,array $ctx,string $node,bool $allowDeleted=false): array {
-    $id=$ctx['workspace_id'];cms_workspace_id($node);
+    $id=$ctx['workspace_id'];cms_file_id128($node);
     $row=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.node_id=?',[$id,$node])->fetch();
     if (!$row||(!$allowDeleted&&$row['deleted_at']!==null)) throw new DomainException('Workspace resource unavailable.');
     $sql='WITH RECURSIVE chain(node_id,parent_id,deleted_at,kind) AS (

@@ -20,8 +20,11 @@ function sps_editor_media_directory(string $scope): string {
     $root=sps_media_root();
     if (!is_dir($root) || realpath($root)!==$root) throw new RuntimeException(cms_mt('site-editor','media_storage_unavailable'));
     foreach (['editor','editor/'.$scope] as $part) {
-        $path=sps_data_path('media/'.$part);
-        if (!is_dir($path) && !@mkdir($path,0755) && !is_dir($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_failed'));
+        $path=cms_media_location($part,null,'media-admin');
+        if (!cms_file_disk_directory($path)) {
+            try {cms_file_disk_create_directory($path,0755);}
+            catch(RuntimeException $e) {if (!cms_file_disk_directory($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_failed'),0,$e);}
+        }
         if (realpath($path)!==$path || !sps_media_upload_directory($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_unavailable'));
     }
     return $path;

@@ -4,15 +4,14 @@ require_once __DIR__.'/media-upload.php';
 
 // Resolve a picker URL to an existing file in the public media directory.
 function sps_public_media_file($url,$extensions,$checkType=false) {
-    if (!is_string($url) || !str_starts_with($url,'/files/')) return '';
-    $path=rawurldecode($url);
-    if (!sps_media_listable($path) || str_contains($path,'//')) return '';
-    $ext=strtolower(pathinfo($path,PATHINFO_EXTENSION));
-    if (!in_array($ext,$extensions,true)) return '';
-    try {$relative=substr($path,7);$file=sps_data_path('media/'.$relative);$path='/files/'.$relative;}
-    catch (Throwable $e) {return '';}
-    if (cms_file_regular_stat($file)===null || ($checkType && !sps_media_type_matches($ext,$file))) return '';
-    return implode('/',array_map('rawurlencode',explode('/',$path)));
+    try {
+        $relative=cms_file_url_relative($url,'/files/','media-public');
+        // Picker remains a managed-library operation, not a public ACL.
+        $file=cms_media_existing($relative,null,'media-admin');
+        $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
+        if ($file===null||!in_array($ext,$extensions,true)||($checkType&&!sps_media_type_matches($ext,$file))) return '';
+        return cms_file_url_path('/files/',$relative,'media-public');
+    } catch(Throwable $e) {return '';}
 }
 
 // Resolve authored links through the normal media endpoint; never translate
@@ -27,8 +26,8 @@ function sps_site_file_url($value): string {
         $relative=sps_media_ref_path($value);
         if ($relative==='') return '';
         try {
-            $file=sps_data_path('media/'.$relative);
-            if (cms_file_regular_stat($file)===null) return '';
+            $file=cms_media_existing($relative);
+            if ($file===null) return '';
             return cms_media_url($relative);
         } catch(Throwable $e) {return '';}
     }

@@ -81,7 +81,8 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload,?string $expectedDigest=
             finally {fclose($out);}
             if ($expectedDigest!==null&&!hash_equals($expectedDigest,$receipt['sha256'])) return false;
         }
-        if (!chmod($stage,0644) || !@link($stage,$dest.'/'.$name)) return false;
+        if (!chmod($stage,0644)) return false;
+        cms_file_disk_link($stage,$dest.'/'.$name);
         // Release the staging hardlink before calculating the final ctime.
     } catch(RuntimeException|LengthException $e) {return false;}
     finally {if (is_file($stage)) unlink($stage);}

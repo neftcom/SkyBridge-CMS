@@ -156,9 +156,8 @@ function cms_media_usage_sources(string $site,array $relatives): array {
 // Claims are copied before the filesystem change; failure cannot expose data.
 function cms_media_copy_claims(string $from,string $to,bool $directory): void {
     if (!cms_db_exists()) return;
-    $root=sps_media_root().'/';
-    if (!str_starts_with($from,$root)||!str_starts_with($to,$root)) throw new InvalidArgumentException('Invalid media rename.');
-    $a=cms_media_url(substr($from,strlen($root)));$b=cms_media_url(substr($to,strlen($root)));
+    require_once dirname(__DIR__).'/storage/media-location.php';
+    $a=cms_media_url(cms_media_relative_path($from));$b=cms_media_url(cms_media_relative_path($to));
     $db=cms_db();
     cms_transaction($db,static function(PDO $db) use($a,$b,$directory) {
         $rows=$directory?cms_query($db,'SELECT path FROM core_media_claims WHERE path=? OR substr(path,1,?)=?',[$a,strlen($a)+1,$a.'/']):cms_query($db,'SELECT path FROM core_media_claims WHERE path=?',[$a]);

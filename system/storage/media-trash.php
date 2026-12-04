@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/media-usage.php';
+require_once __DIR__.'/media-location.php';
 require_once dirname(__DIR__).'/private-storage.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
 
@@ -8,28 +9,23 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 // editorial writes. Each entry is one recoverable filesystem move.
 function sps_trash_dir(): string {return sps_private_area('media-trash');}
 function sps_trash_read(string $id): array {
-    if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException(cms_mt('file_manager','trash_invalid'));
+    try {cms_file_id128($id);} catch(InvalidArgumentException $e) {throw new InvalidArgumentException(cms_mt('file_manager','trash_invalid'),0,$e);}
     $dir=sps_data_path('private/media-trash/'.$id);
     $record=sps_storage_json_read($dir.'/entry.json');
     if (($record['schema'] ?? '')!=='sps.media-trash' || ($record['id'] ?? '')!==$id
         || !is_string($record['relative'] ?? null) || !is_int($record['removed'] ?? null)
         || !in_array($record['type'] ?? null,['file','directory'],true)
-        || $record['relative']==='' || !sps_trash_relative_valid($record['relative']))
+        || !cms_file_relative_valid($record['relative'],'media-admin'))
         throw new RuntimeException(cms_mt('file_manager','trash_corrupt'));
     $payload=$dir.'/payload';
-    if (is_link($payload) || ($record['type']==='directory'?!is_dir($payload):!is_file($payload))
-        || realpath($payload)!==$payload) throw new RuntimeException(cms_mt('file_manager','trash_unavailable'));
+    if (cms_file_disk_kind($payload)!==$record['type']) throw new RuntimeException(cms_mt('file_manager','trash_unavailable'));
     return array_replace($record,['payload'=>$payload,'dir'=>$dir]);
-}
-function sps_trash_relative_valid(string $relative): bool {
-    return $relative!=='' && !str_ends_with($relative,'/') && !str_contains($relative,'\\')
-        && preg_match('~^/|//|(?:^|/)\.|[\x00-\x1f\x7f<>"\x27&?#%]~',$relative)===0;
 }
 function sps_trash_entries(): array {
     $root=sps_trash_dir();$out=[];$errors=[];
     foreach(new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $entry) {
         $id=$entry->getFilename();
-        if (!preg_match('/^[a-f0-9]{32}$/D',$id)) continue;
+        try {cms_file_id128($id);} catch(InvalidArgumentException $e) {continue;}
         try {$out[]=sps_trash_read($id);}
         catch(Throwable $error) {$errors[]=$id;}
     }
@@ -38,16 +34,17 @@ function sps_trash_entries(): array {
 }
 function sps_trash_move_one(string $path): string {
     $relative=sps_usage_relative(DR,$path);
-    if (!sps_trash_relative_valid($relative)) throw new RuntimeException(cms_mt('file_manager','item_bad_name'));
+    if (!cms_file_relative_valid($relative,'media-admin')) throw new RuntimeException(cms_mt('file_manager','item_bad_name'));
     $root=sps_trash_dir();$id=bin2hex(random_bytes(16));$dir=$root.'/'.$id;
     if (stat($path)['dev']!==stat($root)['dev']) throw new RuntimeException(cms_mt('file_manager','trash_device'));
-    if (!mkdir($dir,0700)) throw new RuntimeException(cms_mt('file_manager','trash_create_failed'));
+    try {cms_file_disk_create_directory($dir,0700);}
+    catch(RuntimeException $e) {throw new RuntimeException(cms_mt('file_manager','trash_create_failed'),0,$e);}
     $record=['schema'=>'sps.media-trash','id'=>$id,'relative'=>$relative,'removed'=>time(),'type'=>is_dir($path)?'directory':'file'];
     try {
         // Write metadata before moving the bytes. If interrupted, a complete
         // entry can still be restored; empty/incomplete entries are reported.
         sps_storage_json_write($dir.'/entry.json',$record);
-        if (!rename($path,$dir.'/payload')) throw new RuntimeException(cms_mt('file_manager','trash_move_failed'));
+        cms_file_disk_move($path,$dir.'/payload',$record['type'],true);
     } catch(Throwable $error) {
         if (!file_exists($dir.'/payload')) {if (is_file($dir.'/entry.json')) @unlink($dir.'/entry.json');@rmdir($dir);}
         throw $error;
@@ -68,7 +65,7 @@ function sps_trash_move(array $paths): array {
 }
 function sps_trash_restore(string $id): string {
     $entry=sps_trash_read($id);
-    $target=sps_data_path('media/'.$entry['relative']);
+    $target=cms_media_location($entry['relative'],null,'media-admin');
     $parent=dirname($target);
     if (file_exists($target) || is_link($target))
         throw new RuntimeException(cms_mt('file_manager','restore_name'));
@@ -80,14 +77,7 @@ function sps_trash_restore(string $id): string {
     }
     if (stat($parent)['dev']!==stat($entry['payload'])['dev'])
         throw new RuntimeException(cms_mt('file_manager','restore_device'));
-    if ($entry['type']==='file') {
-        // Hard-link creation is exclusive even if an external writer races us.
-        if (!@link($entry['payload'],$target)) throw new RuntimeException(cms_mt('file_manager','restore_file_failed'));
-        if (!@unlink($entry['payload'])) {
-            // Keep both copies if rollback is impossible; never lose the payload.
-            @unlink($target);throw new RuntimeException(cms_mt('file_manager','restore_finish_failed'));
-        }
-    } elseif (!rename($entry['payload'],$target)) throw new RuntimeException(cms_mt('file_manager','restore_folder_failed'));
+    cms_file_disk_move($entry['payload'],$target,$entry['type']);
     if (!@unlink($entry['dir'].'/entry.json') || !@rmdir($entry['dir']))
         error_log('SPS: restored file; trash metadata requires cleanup');
     return $entry['relative'];

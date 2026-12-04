@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/paths.php';
-require_once __DIR__.'/file-stream.php';
+require_once __DIR__.'/media-location.php';
 require_once dirname(__DIR__).'/core/media-identity.php';
 
 // A processor chooses a policy, not a second cache implementation. Original
@@ -15,7 +15,7 @@ function sps_derived_cache_policy(string $processor): array {
 function sps_derived_cache_source(string $site,string $relative,string $processor): ?array {
     $policy=sps_derived_cache_policy($processor);
     if (!cms_media_relative_valid($relative)||!preg_match($policy['extension'],$relative)) return null;
-    $path=sps_data_path('media/'.$relative,$site);$stat=cms_file_regular_stat($path);
+    $path=cms_media_location($relative,$site);$stat=cms_file_regular_stat($path);
     if ($stat===null||$stat['size']<1||$stat['size']>$policy['max_bytes']) return null;
     $key=hash('sha256',json_encode([$policy['namespace'],$relative,...cms_file_stat_identity($stat)],JSON_THROW_ON_ERROR));
     return ['path'=>$path,'key'=>$key,'size'=>$stat['size']];

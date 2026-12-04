@@ -2,15 +2,14 @@
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/image-variants.php';
-require_once __DIR__.'/file-stream.php';
+require_once __DIR__.'/media-location.php';
 require_once dirname(__DIR__).'/page-routes.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
-    if (!str_starts_with($url,'/files/')) {http_response_code(404);return;}
-    $rel=rawurldecode(substr($url,7));
-    if (!cms_media_relative_valid($rel)) {http_response_code(404);return;}
+    try {$rel=cms_file_url_relative($url,'/files/','media-public');}
+    catch(InvalidArgumentException $e) {http_response_code(404);return;}
     $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
         'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
@@ -21,14 +20,14 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     try {
         // A miss must not take every editorial lock. Recheck the file
         // inside the snapshot before making any positive decision.
-        $candidate=sps_data_path('media/'.$rel,$site);
-        if (cms_file_regular_stat($candidate)===null) {
+        $candidate=cms_media_existing($rel,$site);
+        if ($candidate===null) {
             header('Cache-Control: no-store');http_response_code(404);return;
         }
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
         clearstatcache(true);
-        $path=sps_data_path('media/'.$rel,$site);
-        if (cms_file_regular_stat($path)===null) {http_response_code(404);return;}
+        $path=cms_media_existing($rel,$site);
+        if ($path===null) {http_response_code(404);return;}
         $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel,true);
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
         // Pin the authorized original before releasing the content snapshot.

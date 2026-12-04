@@ -44,7 +44,8 @@ try {
             $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_media_relative($created)]),cms_mt('file_manager','file_created'));
         case 'new_dir':
             $created=$dir.'/'.sps_admin_media_name($args['new_dir_name']??null,true);
-            if (!@mkdir($created,0755)) throw new DomainException(cms_mt('file_manager','name_or_folder'));
+            try {cms_file_disk_create_directory($created,0755);}
+            catch(RuntimeException $e) {throw new DomainException(cms_mt('file_manager','name_or_folder'),0,$e);}
             $back(sps_admin_media_href($created),cms_mt('file_manager','folder_created'));
         case 'renamefile':
         case 'renamedir':

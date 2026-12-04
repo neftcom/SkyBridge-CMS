@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/api.php';
+require_once dirname(__DIR__).'/storage/file-identity.php';
 
 // Browser encoding is shared; domain forms supply allowed operations, identities,
 // optional unchecked booleans and any semantic field projection. Never use a
@@ -11,9 +12,7 @@ function cms_api_form_positive($value): int {
     return $value;
 }
 function cms_api_form_id($value,bool $empty=false): string {
-    if (!is_string($value)||(!($empty&&$value==='')&&!preg_match('/^[0-9a-f]{32}$/D',$value)))
-        throw new InvalidArgumentException('Invalid resource identity.');
-    return $value;
+    return cms_file_id128($value,$empty);
 }
 function cms_api_form_boolean($value,bool $unchecked=false): bool {
     if ($value===null&&$unchecked) return false;

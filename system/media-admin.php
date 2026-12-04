@@ -21,8 +21,7 @@ function sps_admin_media_children(string $directory,string $query='',bool $folde
     $query=trim($query);$items=[];
     foreach (new FilesystemIterator($directory,FilesystemIterator::SKIP_DOTS) as $entry) {
         $name=$entry->getFilename();
-        if (!preg_match('//u',$name) || !sps_media_listable('/'.$name) || $name==='Thumbs.db'
-            || str_ends_with(strtolower($name),'.lock') || $entry->isLink() || (!$entry->isDir() && !$entry->isFile())) continue;
+        if (!cms_file_name_valid($name,'media-admin') || $name==='Thumbs.db' || $entry->isLink() || (!$entry->isDir() && !$entry->isFile())) continue;
         if ($foldersOnly&&!$entry->isDir()) continue;
         if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$name)!==1) continue;
         $path=$entry->getPathname();
@@ -96,11 +95,8 @@ function sps_admin_media_create_text(string $directory,$name): string {
     $name=sps_admin_media_name($name,false);
     if (strtolower(pathinfo($name,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_extension'));
     $path=$directory.'/'.$name;
-    $file=@fopen($path,'x');
-    if (!$file) throw new RuntimeException(cms_mt('file_manager','name_or_folder'));
-    try {if (!chmod($path,0644)) throw new RuntimeException(cms_mt('file_manager','permissions_failed'));}
-    catch (Throwable $error) {fclose($file);@unlink($path);throw $error;}
-    fclose($file);
+    try {cms_file_disk_create_empty($path,0644);}
+    catch(RuntimeException $e) {throw new RuntimeException(cms_mt('file_manager','name_or_folder'),0,$e);}
     return $path;
 }
 function sps_admin_media_rename(string $path,$name,bool $directory): string {
@@ -113,12 +109,7 @@ function sps_admin_media_rename(string $path,$name,bool $directory): string {
     if (file_exists($target) || is_link($target)) throw new RuntimeException(cms_mt('file_manager','name_taken'));
     require_once __DIR__.'/core/media-references.php';
     cms_media_copy_claims($path,$target,$directory);
-    if ($directory) {
-        // All admin media mutations hold the existing content-backup gate.
-        if (!@rename($path,$target)) throw new RuntimeException(cms_mt('file_manager','rename_folder_failed'));
-    } else {
-        if (!@link($path,$target)) throw new RuntimeException(cms_mt('file_manager','rename_file_failed'));
-        if (!@unlink($path)) {@unlink($target);throw new RuntimeException(cms_mt('file_manager','rename_finish_failed'));}
-    }
+    // Admin mutations hold the existing content-backup gate.
+    cms_file_disk_move($path,$target,$directory?'directory':'file');
     return $target;
 }

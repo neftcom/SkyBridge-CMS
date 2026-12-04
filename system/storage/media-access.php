@@ -42,11 +42,8 @@ function sps_media_ref_path($url,?string $site=null): string {
         $url=$parts['path'] ?? '';
     }
     if (str_starts_with($url,'files/')) $url='/'.$url;
-    if (!str_starts_with($url,'/files/')) return '';
-    // A query or fragment describes a view of the same file, not its name.
-    $path=rawurldecode(substr($url,0,strcspn($url,'?#')));
-    $relative=substr($path,7);
-    return cms_media_relative_valid($relative)?$relative:'';
+    try {return cms_file_url_relative($url,'/files/','media-public',true);}
+    catch(InvalidArgumentException $e) {return '';}
 }
 function sps_media_html_paths(string $html,?string $site=null): array {
     // Only real tags and their URL attributes, not comments or data-href.
