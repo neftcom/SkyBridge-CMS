@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__).'/telegram/client.php';
+require_once dirname(__DIR__,2).'/system/messaging/telegram.php';
 
 function sps_digest_bot_webhook(string $origin): string {
     return sps_bot_origin($origin).'/modules/news-digest/telegram-hook.php';

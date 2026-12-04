@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/client.php';
+require_once dirname(__DIR__,2).'/system/messaging/telegram.php';
 require_once __DIR__.'/assistant-state.php';
 require_once __DIR__.'/assistant-answer.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
@@ -18,6 +18,7 @@ function sps_assistant_contact(array $message,string $origin,string $receipt): s
         return "Напишите /contact и текст обращения (до 1800 символов), укажите обратный контакт. Отправляя команду, вы разрешаете передать обращение сотрудникам компании.";
     if ($message['username']==='' && !sps_assistant_private_text($text))
         return 'Добавьте в текст обращения обратный email или телефон, чтобы специалист мог ответить.';
+    if (!class_exists('Module')||!Module::enabled('contact-inbox')) return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';
     require_once dirname(__DIR__).'/contact-inbox/delivery.php';
     $settings=sps_contact_settings();$channel=sps_contact_choose($settings);
     if ($channel==='') return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';

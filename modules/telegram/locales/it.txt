@@ -1,59 +1,59 @@
 Integrazione Telegram e pubblicazione.
 Impostazioni dell’assistente non disponibili.
-MAX non ha confermato il token.
-Telegram ha rifiutato il token (HTTP %d). Controlla il token BotFather completo.
-Telegram non ha confermato il token.
-Telegram non ha confermato il token (codice %d).
-Token verificato e salvato.
-Disconnetti prima il canale di pubblicazione.
-Disattiva prima la consegna delle richieste tramite questo bot nelle relative impostazioni.
-Token rimosso.
-Controlla i campi del canale.
-Indica il link HTTPS pubblico del canale.
-Salva prima il token del bot.
-Canale connesso. Permesso di pubblicazione confermato.
-Canale disconnesso.
-Esito della verifica salvato.
-Contenuto inviato.
-Contenuto già inviato.
-Connessione %s
-Impossibile leggere le impostazioni del token.
-Token del bot configurato.
-Token del bot non configurato.
-Token del bot di pubblicazione
-Nuovo token (solo sostituzione)
-Incolla il token del bot
-Verifica e salva token
-Rimuovere il token? La consegna delle richieste tramite questo bot cesserà.
-Rimuovi token del bot
-Diagnostica connessione
-La verifica avviene dall’hosting senza trasmettere il token. IPv4 e IPv6 vengono verificati separatamente.
-Verifica accesso API
-Modalità connessione
-Esito verifica
-Una risposta HTTP indica disponibilità HTTPS; la validità del token è verificata separatamente.
-Canale di pubblicazione
-Per consegnare richieste bastano token e destinatario configurato. Per pubblicare, aggiungi il bot come amministratore del canale.
-Canale
-ID canale
-URL pubblico del canale per il piè di pagina
-Fonte distribuzione automatica
-Invia automaticamente i nuovi contenuti pubblicati
-Per l’invio automatico pianifica l’esecuzione CLI periodica di system/cli/distribute-content.php. I contenuti già pubblicati non vengono inviati all’attivazione.
-Verifica e salva canale
-Disconnetti canale
-Vai alla pubblicazione contenuti
-Contenuti in %s
-Impostazioni connessione
-Canale non connesso.
-Fonte dei contenuti
-Nessun contenuto pubblicato disponibile.
-Inviato al canale
-Verifica pubblicazione necessaria
-Impossibile recuperare i contenuti pubblici. Controlla indirizzo e fonte.
-Verifica l’invio di %s nel canale %s prima di riprovare.
-Pubblicazione trovata
-Assente nel canale, consenti nuovo invio manuale
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Assistente Telegram per visitatori
 Ricezione disattivata localmente; stato del webhook remoto non verificato.
 È configurato un altro webhook.

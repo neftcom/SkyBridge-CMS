@@ -1,20 +1,11 @@
 <?php
 require_once dirname(__DIR__,2).'/system/site-templates.php';
+require_once dirname(__DIR__,2).'/system/messaging/service.php';
 // In the base theme no corporate or administrator mailbox is an implicit
 // recipient. Configure an explicit delivery address in the contact module.
 function sps_contact_default_email(object $config): string {
     return ''; // Only the explicitly configured delivery recipient is used.
 }
-function sps_contact_public_url($service,$url) {
-    if (!is_string($url) || $url==='') return '';
-    $host=$service==='max'?'max.ru':'t.me';
-    if (!filter_var($url,FILTER_VALIDATE_URL) || preg_match('~[\s\\\\<>"\x27]~',$url)) return '';
-    $p=parse_url($url);
-    if (($p['scheme'] ?? '')!=='https' || strtolower($p['host'] ?? '')!==$host || empty(trim($p['path'] ?? '','/'))
-        || isset($p['user']) || isset($p['pass']) || isset($p['port'])) return '';
-    return $url;
-}
-
 function sps_contact_public_settings(): array {
     $file=sps_module_data('contact-inbox').'/settings.dat';
     return sps_storage_json_read($file,['mail'=>['enabled'=>true],'telegram'=>['enabled'=>false],'max'=>['enabled'=>false]]);

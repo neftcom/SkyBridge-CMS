@@ -1,59 +1,59 @@
 Intégration Telegram et publication.
 Réglages de l’assistant indisponibles.
-MAX n’a pas confirmé le jeton.
-Telegram a refusé le jeton (HTTP %d). Vérifiez le jeton BotFather complet.
-Telegram n’a pas confirmé le jeton.
-Telegram n’a pas confirmé le jeton (code %d).
-Jeton vérifié et enregistré.
-Déconnectez d’abord le canal de publication.
-Désactivez d’abord la transmission des demandes via ce bot dans les réglages des demandes.
-Jeton supprimé.
-Vérifiez les champs du canal.
-Indiquez le lien HTTPS public du canal.
-Enregistrez d’abord le jeton du bot.
-Canal connecté. Autorisation de publication confirmée.
-Canal déconnecté.
-Résultat de vérification enregistré.
-Contenu envoyé.
-Contenu déjà envoyé.
-Connexion %s
-Impossible de lire les réglages du jeton.
-Jeton du bot configuré.
-Jeton du bot non configuré.
-Jeton du bot de publication
-Nouveau jeton (remplacement uniquement)
-Collez le jeton du bot
-Vérifier et enregistrer le jeton
-Supprimer le jeton ? La transmission des demandes via ce bot cessera.
-Supprimer le jeton du bot
-Diagnostic de connexion
-La vérification s’effectue depuis l’hébergement sans transmettre le jeton. IPv4 et IPv6 sont testés séparément.
-Vérifier l’accès à l’API
-Mode de connexion
-Résultat de la vérification
-Une réponse HTTP indique la disponibilité HTTPS ; la validité du jeton est vérifiée séparément.
-Canal de publication
-Pour transmettre les demandes, un jeton et un destinataire configuré suffisent. Pour publier, ajoutez le bot comme administrateur du canal.
-Canal
-ID du canal
-Adresse publique du canal pour le pied de page
-Source de diffusion automatique
-Envoyer automatiquement les nouveaux contenus publiés
-Pour l’envoi automatique, planifiez l’exécution CLI périodique de system/cli/distribute-content.php. Les contenus publiés auparavant ne sont pas envoyés lors de l’activation.
-Vérifier et enregistrer le canal
-Déconnecter le canal
-Vers la publication de contenus
-Contenus dans %s
-Réglages de connexion
-Canal non connecté.
-Source des contenus
-Aucun contenu publié disponible.
-Envoyé au canal
-Vérification de publication requise
-Impossible de récupérer les contenus publics. Vérifiez l’adresse du site et la source.
-Vérifiez l’envoi de %s dans le canal %s avant de réessayer.
-Publication trouvée
-Absente du canal, autoriser un nouvel envoi manuel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Assistant Telegram des visiteurs
 Réception désactivée localement ; état du webhook distant non vérifié.
 Un autre webhook est configuré.

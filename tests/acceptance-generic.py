@@ -146,6 +146,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-settings-sec
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "admin-recovery.php")])
 gate.run("recovery", "owner credential transaction", [php, "-d", "error_reporting=-1", str(root / "tests" / "admin-recovery.php"), "--integration"])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "bot-network.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "messaging-service.php")])
 check(["python3", str(root / "tests/retired-catalogs.py")])
 check([sys.executable, "-B", str(root / "tests/documentation-contract.py")])
 check(["python3", str(root / "tests/license-provenance.py")])

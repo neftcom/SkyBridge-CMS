@@ -46,7 +46,7 @@ function cms_content_form_delivery(array $d): array {
     if (!$channels) throw new DomainException('No configured delivery channel.');
     $links=[];
     foreach(['telegram','max'] as $key) {
-        $url=sps_contact_public_url($key,$settings[$key]['public_url']??'');
+        $url=cms_messaging_public_url($key,$settings[$key]['public_url']??'');
         if (isset($channels[$key])&&$url!=='') $links[$key]=$url;
     }
     return ['channels'=>$channels,'settings'=>$settings,'public_links'=>$links];

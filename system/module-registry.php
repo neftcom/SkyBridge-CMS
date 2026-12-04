@@ -21,7 +21,6 @@ $registry=[
     'diagnostics'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
 ];
 
-$registry['max']['hook_files']=['admin'=>'modules/telegram/admin.php'];
 
 // The presentation catalog owns built-in block identities; a package owns its provider.
 foreach(cms_presentation_catalog()['module_blocks'] as $id=>[$view]) {
@@ -73,10 +72,10 @@ $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connection
 // Explicit integration relationships; a related optional service is not a
 // hard prerequisite for a public page. No implicit cascading activation.
 $relations=[
-    'news-digest'=>['site-editor'=>'Модель ИИ','telegram'=>'Отдельный бот сбора'],
+    'news-digest'=>['site-editor'=>'Модель ИИ'],
     'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
     'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
-    'max'=>['contact-inbox'=>'Обращения','telegram'=>'Общий код подключения'],
+    'max'=>['contact-inbox'=>'Обращения'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];
@@ -84,10 +83,10 @@ $health=[
     'avatars'=>['modules/avatars/model.php','modules/avatars/catalog.php','system/core/account-avatar.php'],
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
-    'news-digest'=>['system/telegram-webhook.php','modules/telegram/client.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
-    'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','modules/telegram/client.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','modules/contact-inbox/public.php','modules/contact-inbox/delivery.php'],
-    'max'=>['system/bot-credentials.php','system/bot-network.php','modules/max/client.php'],
-    'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','modules/max/client.php','modules/telegram/client.php'],
+    'news-digest'=>['system/telegram-webhook.php','system/messaging/telegram.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
+    'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','system/messaging/telegram.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
+    'max'=>['system/bot-credentials.php','system/bot-network.php','system/messaging/max.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
+    'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','system/messaging/service.php','system/messaging/max.php','system/messaging/telegram.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['templates/base-minimal/components/media-picker.php','templates/base-minimal/components/file-upload.php','templates/base-minimal/components/field-control.php','system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
     'indexnow'=>['modules/indexnow/client.php']

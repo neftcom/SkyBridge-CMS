@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__).'/telegram/client.php';
+require_once dirname(__DIR__).'/bot-credentials.php';
 function sps_max_api($method,$path,$body=null,?string $token=null) {
     $token ??=sps_bot_token('max');
     if (!sps_bot_valid_token('max',$token)) throw new InvalidArgumentException('Подключите MAX-бота в настройках сайта.');
@@ -28,4 +28,3 @@ function sps_max_send($target,$text,$preview=false,$api='sps_max_api') {
     if (!$mid)throw new RuntimeException('MAX не подтвердил номер сообщения.');
     return ['ok'=>true,'result'=>['message_id'=>$mid]];
 }
-function sps_max_content_send($method,$params) {return sps_max_send($params['chat_id'],$params['text'],true);}

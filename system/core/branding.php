@@ -64,9 +64,9 @@ function cms_site_footer_links(array $feeds): array {
     foreach (['telegram','max'] as $service) {
         try {
             if (!Module::enabled($service)) continue;
-            require_once dirname(__DIR__,2).'/modules/contact-inbox/public.php';
+            require_once dirname(__DIR__).'/messaging/service.php';
             $settings=sps_storage_json_read(sps_module_data($service).'/settings.dat');
-            $url=sps_contact_public_url($service,$settings['public_url']??'');
+            $url=cms_messaging_public_url($service,$settings['public_url']??'');
             if ($url!=='') $feeds[$service]=$url;
         } catch (Throwable) {error_log('CMS: footer channel unavailable');}
     }

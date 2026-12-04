@@ -71,6 +71,8 @@ function sps_bot_network_run(callable $attempt,bool $readOnly,string $first='aut
     return [$last['http'],$last['value']];
 }
 function sps_bot_http(string $url,string $method,array $headers,?string $body=null,bool $readOnly=false): array {
+    if (function_exists('cms_db_exists')&&cms_db_exists()&&cms_db()->inTransaction())
+        throw new LogicException('Bot HTTP requires no database transaction.');
     $first=parse_url($url,PHP_URL_HOST)===sps_bot_network_host('telegram')?'IPv4':'auto';
     return sps_bot_network_run(static fn($family)=>sps_bot_network_attempt($url,$method,$headers,$body,$family),$readOnly,$first);
 }
