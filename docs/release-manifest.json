@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "9efbd32ddeea20312ff8bb64f25adbdf26979e13",
+  "base_code_commit": "1c3e456d2b174f427d45a8b99d4d45e46b089a8f",
   "files": [
     {
       "path": ".gitignore",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 131528,
-      "git_blob_sha1": "a43a399b15b76ecef58469ecd8d756d0653617ff"
+      "bytes": 131935,
+      "git_blob_sha1": "7fa6203b404fb75e4fde866c5a5d067b23684cad"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 84384,
-      "git_blob_sha1": "68bc8226b21f39d0f1f14e318de78a1bbf7ee6ce"
+      "bytes": 88333,
+      "git_blob_sha1": "d21401384affad1474e224c59d4a7c5097c0c39d"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -481,8 +481,13 @@
     },
     {
       "path": "modules/ai-chat/guest.php",
-      "bytes": 19394,
-      "git_blob_sha1": "19ab932124e68c6d609c41ae595d439e2096d38d"
+      "bytes": 19067,
+      "git_blob_sha1": "b4786a38fe0cefb8875e72f43e03913b95ee022e"
+    },
+    {
+      "path": "modules/ai-chat/history.php",
+      "bytes": 729,
+      "git_blob_sha1": "7217407a941d2f2ee5118a8a66b6e9edd3158087"
     },
     {
       "path": "modules/ai-chat/locales/be.txt",
@@ -521,8 +526,8 @@
     },
     {
       "path": "modules/ai-chat/model.php",
-      "bytes": 16376,
-      "git_blob_sha1": "72f21d93450c34bb2bec430d880ebde89fe72f8f"
+      "bytes": 16215,
+      "git_blob_sha1": "1f69b4ed86be2e4ab5b3dc9410e498a9790cc6f4"
     },
     {
       "path": "modules/ai-chat/module.json",
@@ -1541,8 +1546,8 @@
     },
     {
       "path": "system/core/account-challenges.php",
-      "bytes": 7013,
-      "git_blob_sha1": "9d802ec848548c0a8b90a1b5a5fb2ce0289b21cc"
+      "bytes": 7000,
+      "git_blob_sha1": "34ebab13f7c914682c526f96cd7eda7d9c0df81f"
     },
     {
       "path": "system/core/account-directory.php",
@@ -1561,8 +1566,8 @@
     },
     {
       "path": "system/core/account-session.php",
-      "bytes": 1200,
-      "git_blob_sha1": "abe034d9e4aae3dc9c9acb063cad7cff517b720b"
+      "bytes": 1149,
+      "git_blob_sha1": "f4c174329b9fa732649070b629b7b3fe421175c5"
     },
     {
       "path": "system/core/accounts.php",
@@ -2281,8 +2286,13 @@
     },
     {
       "path": "system/core/package-catalog.php",
-      "bytes": 3761,
-      "git_blob_sha1": "2442de3abe2dd3717311177342762df60b95c377"
+      "bytes": 3403,
+      "git_blob_sha1": "5170261c0f638fe9948392f9d0cdc1853a034ed2"
+    },
+    {
+      "path": "system/core/package-values.php",
+      "bytes": 700,
+      "git_blob_sha1": "184bc9e0ae6ee4a787133d1347a5e14d6c90c98e"
     },
     {
       "path": "system/core/page-document.php",
@@ -2431,8 +2441,8 @@
     },
     {
       "path": "system/core/security.php",
-      "bytes": 3927,
-      "git_blob_sha1": "3afbf894735a264d114eaf0a037dfa95bdcef59a"
+      "bytes": 4080,
+      "git_blob_sha1": "b156c4f025213899c7347b971ef4c18eabfc5da0"
     },
     {
       "path": "system/core/selection-block.php",
@@ -2611,8 +2621,8 @@
     },
     {
       "path": "system/core/vendor-package.php",
-      "bytes": 8773,
-      "git_blob_sha1": "806e547c5152a1aa992ccd6f565b20cdfa4be29e"
+      "bytes": 8215,
+      "git_blob_sha1": "66f728173c15fb5d21d27d6dbd22d634d700bdb4"
     },
     {
       "path": "system/core/workspace-account.php",
@@ -3976,8 +3986,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 26737,
-      "git_blob_sha1": "8818954fd92996c4b0c2a03522c419415ffe0605"
+      "bytes": 26826,
+      "git_blob_sha1": "8de434b1ecfb2d475538168074580a6c2a36b547"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4031,8 +4041,8 @@
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2776,
-      "git_blob_sha1": "3298ca3a9480796e37d74699548ca5aed174b484"
+      "bytes": 2906,
+      "git_blob_sha1": "880857d2855c6b7571e37e2aaa9e6456e9c41203"
     },
     {
       "path": "tests/account-unification.php",
@@ -4318,6 +4328,11 @@
       "path": "tests/chat-format.php",
       "bytes": 2325,
       "git_blob_sha1": "007936e24922c1960c749495faaa59df2c4a0c80"
+    },
+    {
+      "path": "tests/chat-history-query.php",
+      "bytes": 5365,
+      "git_blob_sha1": "70037ea0fd3223ed14da807e90fe4d3ea315f0b9"
     },
     {
       "path": "tests/chat-layout.php",
