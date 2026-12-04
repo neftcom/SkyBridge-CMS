@@ -64,9 +64,7 @@ function cms_access_editor_write_inside(PDO $db,array $post): array {
                 $target=cms_access_key($post['group_id']??null);
                 if (!cms_query($db,'SELECT 1 FROM core_groups WHERE group_id=?',[$target])->fetchColumn()) throw new DomainException('Unknown group.');
             }
-            $table=$prefix.($account?'_account_roles':'_group_roles');$column=$account?'account_id':'group_id';
-            cms_query($db,"DELETE FROM $table WHERE $key=? AND $column=?",[$id,$target]);
-            if ($role!=='') cms_query($db,"INSERT INTO $table($key,$column,role_key) VALUES(?,?,?)",[$id,$target,$role]);
+            cms_access_relation_replace_inside($db,$kind.($account?'.account.roles':'.group.roles'),[$id,$target],$role===''?[]:[$role]);
         } else throw new InvalidArgumentException('Unknown access action.');
     }
     return [$local?'placement_id':'ctype'=>$id];

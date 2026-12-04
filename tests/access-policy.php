@@ -36,6 +36,19 @@ cms_query($db,"INSERT INTO core_account_roles(account_id,role_id) VALUES(?,'edit
 access_check(cms_access_allowed($db,$id,'files.upload')&&!cms_access_allowed($db,$other,'files.upload'),'explicit per-account core grant');
 cms_query($db,"DELETE FROM core_account_roles WHERE account_id=? AND role_id='editor'",[$id]);
 access_check(!cms_access_allowed($db,$id,'files.upload'),'revocation applies immediately');
+cms_transaction($db,static function(PDO $db) use($id,$other) {
+    cms_access_relation_replace_inside($db,'site.account.roles',[$id],['editor']);
+    access_check(cms_access_relation_values($db,'site.account.roles',[$id])===['editor'],'shared account role writer');
+    access_check(cms_access_allowed($db,$id,'files.upload')&&!cms_access_allowed($db,$other,'files.upload'),'shared role resolver');
+    access_reject(fn()=>cms_access_relation_replace_inside($db,'site.account.roles',[$id],['editor','editor']));
+    access_check(cms_access_relation_values($db,'site.account.roles',[$id])===['editor'],'invalid replacement does not delete old roles');
+    cms_access_relation_replace_inside($db,'site.account.roles',[$id],[]);
+    access_check(!cms_access_allowed($db,$id,'files.upload'),'shared revocation');
+});
+$outside=false;
+try {cms_access_relation_replace_inside($db,'site.account.roles',[$id],['editor']);}
+catch(LogicException $e) {$outside=true;}
+access_check($outside,'shared writer refuses missing transaction');
 cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$id,true));
 access_check(cms_access_individual_enabled($db,$id)&&cms_access_allowed($db,$id,'files.private'),'activation copies current grants');
 cms_query($db,"DELETE FROM core_account_individual_permissions WHERE account_id=? AND permission='files.private'",[$id]);

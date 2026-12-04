@@ -14,8 +14,7 @@ function cms_access_role_save(array $post): void {
     cms_transaction(cms_db(),static function(PDO $db) use($id,$title,$rev,$grants) {
         if (!$rev) cms_query($db,'INSERT INTO core_roles(role_id,title) VALUES(?,?)',[$id,$title]);
         elseif (cms_query($db,'UPDATE core_roles SET title=?,revision=revision+1 WHERE role_id=? AND revision=?',[$title,$id,$rev])->rowCount()!==1) throw new DomainException('Role changed.');
-        cms_query($db,'DELETE FROM core_role_permissions WHERE role_id=?',[$id]);
-        foreach($grants as $p) cms_query($db,'INSERT INTO core_role_permissions(role_id,permission) VALUES(?,?)',[$id,$p]);
+        cms_access_relation_replace_inside($db,'site.role.permissions',[$id],$grants);
         cms_query($db,'DELETE FROM core_user_sessions WHERE account_id IN (SELECT account_id FROM core_account_roles WHERE role_id=? UNION SELECT ag.account_id FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE gr.role_id=?)',[$id,$id]);
     });
 }
@@ -27,8 +26,7 @@ function cms_access_group_save(array $post): void {
         $roles=cms_access_list($post['roles']??[],array_fill_keys($db->query('SELECT role_id FROM core_roles')->fetchAll(PDO::FETCH_COLUMN),true));
         if (!$rev) cms_query($db,'INSERT INTO core_groups(group_id,title,quota_bytes) VALUES(?,?,?)',[$id,$title,$quota]);
         elseif (cms_query($db,'UPDATE core_groups SET title=?,quota_bytes=?,revision=revision+1 WHERE group_id=? AND revision=?',[$title,$quota,$id,$rev])->rowCount()!==1) throw new DomainException('Group changed.');
-        cms_query($db,'DELETE FROM core_group_roles WHERE group_id=?',[$id]);
-        foreach($roles as $role) cms_query($db,'INSERT INTO core_group_roles(group_id,role_id) VALUES(?,?)',[$id,$role]);
+        cms_access_relation_replace_inside($db,'site.group.roles',[$id],$roles);
         cms_query($db,'DELETE FROM core_user_sessions WHERE account_id IN (SELECT account_id FROM core_account_groups WHERE group_id=?)',[$id]);
     });
 }
@@ -50,10 +48,8 @@ function cms_access_assign(array $post): void {
         $roles=cms_access_list($post['roles']??[],array_fill_keys($db->query('SELECT role_id FROM core_roles')->fetchAll(PDO::FETCH_COLUMN),true));
         if (cms_query($db,'UPDATE core_accounts SET revision=revision+1 WHERE id=? AND revision=?',[$id,$rev])->rowCount()!==1)
             throw new DomainException('Account changed.');
-        cms_query($db,'DELETE FROM core_account_groups WHERE account_id=?',[$id]);
-        cms_query($db,'DELETE FROM core_account_roles WHERE account_id=?',[$id]);
-        foreach($groups as $g) cms_query($db,'INSERT INTO core_account_groups(account_id,group_id) VALUES(?,?)',[$id,$g]);
-        foreach($roles as $r) cms_query($db,'INSERT INTO core_account_roles(account_id,role_id) VALUES(?,?)',[$id,$r]);
+        cms_access_relation_replace_inside($db,'site.account.groups',[$id],$groups);
+        cms_access_relation_replace_inside($db,'site.account.roles',[$id],$roles);
         cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
     });
 }
@@ -91,7 +87,7 @@ function cms_access_individual_mode_inside(PDO $db,int $id,bool $enabled): void 
     $grants=cms_access_role_grants($db,$id);$scopes=[];
     foreach(cms_content_access_effective_all($db,$id) as $key=>$mask) if ($mask&32) $scopes[$key]=$mask;
     cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$id]);
-    foreach($grants as $p) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,$p]);
+    cms_access_relation_replace_inside($db,'site.account.individual',[$id],$grants);
     foreach($scopes as $key=>$mask) cms_query($db,'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',[$id,$key,$mask]);
 }
 function cms_access_individual_admin(array $post): int {
@@ -111,8 +107,7 @@ function cms_access_individual_admin(array $post): int {
             if (!cms_access_individual_enabled($db,$id)) throw new DomainException('Individual permissions are not enabled.');
             if ($action==='individual_global') {
                 $grants=cms_access_list($post['permissions']??[],cms_permission_catalog());
-                cms_query($db,'DELETE FROM core_account_individual_permissions WHERE account_id=?',[$id]);
-                foreach($grants as $p) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,$p]);
+                cms_access_relation_replace_inside($db,'site.account.individual',[$id],$grants);
             } elseif ($action==='individual_scope') {
                 $key=$post['type_key']??null;
                 if (!is_string($key)||cms_query($db,'SELECT 1 FROM core_content_access WHERE type_key=?',[$key])->fetchColumn()===false)
@@ -129,7 +124,7 @@ function cms_access_individual_model(PDO $db,int $id): array {
     if (!cms_access_individual_enabled($db,$id)||cms_access_owner($db,$id)) throw new DomainException('Individual permissions are not enabled.');
     require_once __DIR__.'/content-access.php';
     require_once __DIR__.'/content.php';
-    $grants=cms_query($db,'SELECT permission FROM core_account_individual_permissions WHERE account_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
+    $grants=cms_access_relation_values($db,'site.account.individual',[$id]);
     $masks=array_column(cms_query($db,'SELECT type_key,permissions FROM core_account_individual_scopes WHERE account_id=?',[$id])->fetchAll(),'permissions','type_key');
     $scopes=[];
     foreach(cms_content_types($db) as $key=>$type) $scopes[$key]=['title'=>cms_content_type_title($type),'mask'=>(int)($masks[$key]??0)];

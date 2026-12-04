@@ -201,9 +201,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     except sqlite3.IntegrityError:
                         reply=dict(error='transaction failed')
                 else:
-                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ','INSERT INTO core_placement_','UPDATE core_placement_','DELETE FROM core_placement_')) or sql in (
+                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ','INSERT INTO core_placement_','UPDATE core_placement_','DELETE FROM core_placement_', 'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES')) or sql in (
                         'INSERT INTO core_account_individual(account_id) VALUES(?)',
-                        'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',
+                        'DELETE FROM core_account_individual_permissions WHERE account_id=?',
                         'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
                         'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
                         'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',

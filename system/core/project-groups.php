@@ -15,15 +15,14 @@ function cms_project_grants(PDO $db,string $group,int $actor): array {
         [$group,$actor,time()])->fetchAll(PDO::FETCH_COLUMN);
 }
 function cms_project_role_ids(PDO $db,string $group,int $account): array {
-    return cms_query($db,'SELECT role_id FROM core_project_member_roles WHERE group_id=? AND account_id=? ORDER BY role_id',
-        [$group,$account])->fetchAll(PDO::FETCH_COLUMN);
+    return cms_access_relation_values($db,'project.member.roles',[$group,$account]);
 }
 function cms_project_role_grants(PDO $db,string $group,array $roles): array {
     $out=[];
     foreach($roles as $role) {
         if (!is_string($role)||!cms_query($db,'SELECT 1 FROM core_project_roles WHERE group_id=? AND role_id=?',[$group,$role])->fetchColumn())
             throw new DomainException('Unknown local role.');
-        foreach(cms_query($db,'SELECT permission FROM core_project_role_permissions WHERE group_id=? AND role_id=?',[$group,$role])->fetchAll(PDO::FETCH_COLUMN) as $p)
+        foreach(cms_access_relation_values($db,'project.role.permissions',[$group,$role]) as $p)
             $out[$p]=true;
     }
     $out=array_keys($out);sort($out,SORT_STRING);return $out;
@@ -109,9 +108,7 @@ function cms_project_role_save_inside(PDO $db,int $actor,string $group,int $revi
         cms_project_role_change_guard($db,$row,$actor,$role,$ceiling);
         cms_query($db,'UPDATE core_project_roles SET title=?,revision=revision+1 WHERE group_id=? AND role_id=?',[$title,$group,$role]);
     }
-    cms_query($db,'DELETE FROM core_project_role_permissions WHERE group_id=? AND role_id=?',[$group,$role]);
-    cms_insert_batches($db,'INSERT INTO core_project_role_permissions(group_id,role_id,permission) VALUES',
-        array_map(static fn(string $p)=>[$group,$role,$p],$permissions));
+    cms_access_relation_replace_inside($db,'project.role.permissions',[$group,$role],$permissions);
     return cms_project_finish($db,$group,$actor,$revision,'role.save',['role_id'=>$role,'before'=>$old,'after'=>$permissions])+['role_id'=>$role];
 }
 function cms_project_role_delete_inside(PDO $db,int $actor,string $group,int $revision,string $role): array {
@@ -121,12 +118,6 @@ function cms_project_role_delete_inside(PDO $db,int $actor,string $group,int $re
     cms_project_role_change_guard($db,$row,$actor,$role,$ceiling);
     cms_query($db,'DELETE FROM core_project_roles WHERE group_id=? AND role_id=?',[$group,$role]);
     return cms_project_finish($db,$group,$actor,$revision,'role.delete',['role_id'=>$role,'before'=>$old]);
-}
-function cms_project_replace_roles(PDO $db,string $group,int $account,array $roles): void {
-    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
-    cms_query($db,'DELETE FROM core_project_member_roles WHERE group_id=? AND account_id=?',[$group,$account]);
-    cms_insert_batches($db,'INSERT INTO core_project_member_roles(group_id,account_id,role_id) VALUES',
-        array_map(static fn(string $r)=>[$group,$account,$r],$roles));
 }
 function cms_project_invite_inside(PDO $db,int $actor,string $group,int $revision,int $account,array $roles): array {
     cms_project_guard($db,$group,$actor,$revision);
@@ -138,7 +129,7 @@ function cms_project_invite_inside(PDO $db,int $actor,string $group,int $revisio
     if (cms_query($db,'SELECT 1 FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$account])->fetchColumn())
         throw new DomainException('Account already belongs to project or has an invitation.');
     cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,invited_by) VALUES(?,?,'invited',?)",[$group,$account,$actor]);
-    cms_project_replace_roles($db,$group,$account,$roles);
+    cms_access_relation_replace_inside($db,'project.member.roles',[$group,$account],$roles);
     return cms_project_finish($db,$group,$actor,$revision,'member.invite',['account_id'=>$account,'roles'=>$roles]);
 }
 function cms_project_reply_inside(PDO $db,int $actor,string $group,int $revision,bool $accept): array {
@@ -167,7 +158,7 @@ function cms_project_member_roles_inside(PDO $db,int $actor,string $group,int $r
     cms_project_member($db,$group,$account);
     $old=cms_project_role_ids($db,$group,$account);$roles=cms_project_role_selection($db,$group,$roles);
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,$old),cms_project_role_grants($db,$group,$roles));
-    cms_project_replace_roles($db,$group,$account,$roles);
+    cms_access_relation_replace_inside($db,'project.member.roles',[$group,$account],$roles);
     cms_query($db,'UPDATE core_project_members SET revision=revision+1 WHERE group_id=? AND account_id=?',[$group,$account]);
     return cms_project_finish($db,$group,$actor,$revision,'member.roles',['account_id'=>$account,'before'=>$old,'after'=>$roles]);
 }
@@ -217,8 +208,8 @@ function cms_project_owner_reply_inside(PDO $db,int $actor,string $group,int $re
         // The new owner derives authority from ownership, not named roles.
         // Remove prior role assignments so they cannot silently persist after
         // a later ownership transfer. Former owner becomes an ordinary member.
-        cms_project_replace_roles($db,$group,$actor,[]);
-        cms_project_replace_roles($db,$group,(int)$offer['source_account_id'],[]);
+        cms_access_relation_replace_inside($db,'project.member.roles',[$group,$actor],[]);
+        cms_access_relation_replace_inside($db,'project.member.roles',[$group,(int)$offer['source_account_id']],[]);
         cms_query($db,'UPDATE core_project_groups SET owner_account_id=? WHERE group_id=?',[$actor,$group]);
     }
     return cms_project_finish($db,$group,$actor,$revision,$accept?'owner.accept':'owner.decline',['previous_owner'=>(int)$offer['source_account_id']]);

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/access-relations.php';
 function cms_access_initialize(PDO $db): void {
     cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('member','Member')");
     foreach(['page.restricted','files.private'] as $permission)
@@ -40,9 +41,7 @@ function cms_access_individual_enabled(PDO $db,int $id): bool {
     return cms_query($db,'SELECT 1 FROM core_account_individual WHERE account_id=?',[$id])->fetchColumn()!==false;
 }
 function cms_access_role_grants(PDO $db,int $id): array {
-    $rows=cms_query($db,'SELECT DISTINCT p.permission FROM core_role_permissions p WHERE
-        EXISTS(SELECT 1 FROM core_account_roles ar WHERE ar.account_id=? AND ar.role_id=p.role_id)
-        OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=? AND gr.role_id=p.role_id)',[$id,$id])->fetchAll(PDO::FETCH_COLUMN);
+    $rows=cms_query($db,'SELECT DISTINCT p.permission FROM core_role_permissions p WHERE p.role_id IN ('.cms_access_site_roles_sql('?').')',[$id,$id])->fetchAll(PDO::FETCH_COLUMN);
     return array_values(array_intersect($rows,array_keys(cms_permission_catalog())));
 }
 // A single statement checks the actor and the selected grant source. Do not
@@ -53,10 +52,8 @@ function cms_access_allowed_sql(): string {
         WHERE ".cms_access_public_actor_predicate('x.now')."
         AND CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
             THEN EXISTS(SELECT 1 FROM core_account_individual_permissions ip WHERE ip.account_id=a.id AND ip.permission=x.permission)
-            ELSE (EXISTS(SELECT 1 FROM core_account_roles ar JOIN core_role_permissions p ON p.role_id=ar.role_id
-                       WHERE ar.account_id=a.id AND p.permission=x.permission)
-                OR EXISTS(SELECT 1 FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id
-                       JOIN core_role_permissions p ON p.role_id=gr.role_id WHERE ag.account_id=a.id AND p.permission=x.permission)) END";
+            ELSE EXISTS(SELECT 1 FROM core_role_permissions p WHERE p.permission=x.permission
+                AND p.role_id IN (".cms_access_site_roles_sql('a.id').")) END";
 }
 function cms_access_allowed(PDO $db,int $id,string $permission): bool {
     if (!isset(cms_permission_catalog()[$permission])) return false;
