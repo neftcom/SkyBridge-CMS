@@ -94,11 +94,12 @@ function cms_workspace_policy_validate(PDO $db,array $policy): array {
             !is_string($grant['principal'])||!is_int($grant['account_id'])||!is_string($grant['site_group_id'])||
             !is_string($grant['project_group_id'])||!is_string($grant['role_id'])||!is_int($grant['mask'])||$grant['mask']<1||$grant['mask']>CMS_WS_ALL)
             throw new InvalidArgumentException('Invalid workspace grant.');
-        if (cms_access_principal_label($db,$grant)===null) throw new DomainException('Workspace grant principal unavailable.');
         $key=cms_access_principal_key($grant);
         if (isset($seen[$key])) throw new InvalidArgumentException('Duplicate workspace grant.');
         $seen[$key]=true;
     }
+    if (in_array(null,cms_access_principal_labels($db,$policy['grants']),true))
+        throw new DomainException('Workspace grant principal unavailable.');
     return $policy;
 }
 // Trusted callers already checked the live source policy and delegation

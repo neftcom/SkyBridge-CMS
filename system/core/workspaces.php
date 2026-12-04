@@ -337,7 +337,7 @@ function cms_workspace_grant_login_inside(PDO $db,int $actor,string $workspace,i
 function cms_workspace_policy_targets(PDO $db,int $actor,array $policy): array {
     // No global account directory is exposed. Known grant targets may be
     // labelled for a share manager. New accounts are resolved by exact login.
-    $labels=[];foreach($policy['grants'] as $grant) $labels[]=cms_access_principal_label($db,$grant)??'';
+    $labels=array_map(static fn($label)=>$label??'',cms_access_principal_labels($db,$policy['grants']));
     return ['labels'=>$labels,'site_groups'=>cms_access_group_catalog($db,'site',$actor),
         'projects'=>cms_access_group_catalog($db,'project',$actor),'roles'=>cms_access_project_role_catalog($db,$actor)];
 }

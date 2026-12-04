@@ -125,15 +125,32 @@ function cms_content_type_save(PDO $db,array $post): string {
         return $key;
     });
 }
+// One definition reader for individual types and catalogs. Chunking bounds
+// statement size; it does not limit the number of types or options returned.
+function cms_content_fields_many(PDO $db,array $keys): array {
+    $out=[];foreach($keys as $key) $out[cms_content_key($key)]=[];
+    if (!$out) return [];
+    $read=static function(PDO $db) use($out): array {
+        foreach(array_chunk(array_keys($out),400) as $batch) {
+            $bind=implode(',',array_fill(0,count($batch),'?'));$choices=[];
+            foreach(cms_query($db,"SELECT * FROM core_content_fields WHERE type_key IN ($bind) ORDER BY type_key,position,field_key",$batch) as $f) {
+                $type=$f['type_key'];$field=$f['field_key'];
+                if (cms_content_choice_type($f['field_type'])) {$f['options']=[];$choices[$type]=$type;}
+                $out[$type][$field]=$f;
+            }
+            if (!$choices) continue;
+            $bind=implode(',',array_fill(0,count($choices),'?'));
+            foreach(cms_query($db,"SELECT type_key,field_key,option_key,title,title_i18n,position FROM core_content_choice_options WHERE type_key IN ($bind) ORDER BY type_key,field_key,position,option_key",array_values($choices)) as $o) {
+                $type=$o['type_key'];unset($o['type_key']);$field=$o['field_key'];
+                if (isset($out[$type][$field]['options'])) $out[$type][$field]['options'][$o['option_key']]=$o;
+            }
+        }
+        return $out;
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
 function cms_content_fields(PDO $db,string $key): array {
-    $rows=array_column(cms_query($db,'SELECT * FROM core_content_fields WHERE type_key=? ORDER BY position,field_key',[cms_content_key($key)])->fetchAll(),null,'field_key');
-    $choices=array_filter($rows,static fn($f)=>cms_content_choice_type($f['field_type']));
-    if ($choices) {
-        foreach($choices as $field=>$f) $rows[$field]['options']=[];
-        foreach(cms_query($db,'SELECT field_key,option_key,title,title_i18n,position FROM core_content_choice_options WHERE type_key=? ORDER BY field_key,position,option_key',[$key]) as $o)
-            $rows[$o['field_key']]['options'][$o['option_key']]=$o;
-    }
-    return $rows;
+    return cms_content_fields_many($db,[$key])[$key];
 }
 function cms_content_field_save(PDO $db,array $post): string {
     $key=cms_content_key($post['type_key']??null);$field=cms_content_key($post['field_key']??null);

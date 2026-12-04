@@ -229,6 +229,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-layout.php
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "discovery-query.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "catalog-batch.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discovery.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-public-routes.php")])

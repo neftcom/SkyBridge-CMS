@@ -17,9 +17,10 @@ function cms_content_locale_export(PDO $db,string $locale): array {
     $label=static fn($row)=>cms_content_locale_label($row,$locale);
     $out=['schema'=>'sps.content.locale','locale'=>$locale,'parameters'=>array_map($label,cms_content_parameters($db)),
         'groups'=>array_map($label,cms_content_sets($db)),'types'=>[]];
-    foreach(cms_content_types($db) as $key=>$type) {
+    $types=cms_content_types($db);$definitions=cms_content_fields_many($db,array_keys($types));
+    foreach($types as $key=>$type) {
         $fields=[];
-        foreach(cms_content_fields($db,$key) as $name=>$field) $fields[$name]=$label($field)+['parameter_key'=>$field['parameter_key'],
+        foreach($definitions[$key] as $name=>$field) $fields[$name]=$label($field)+['parameter_key'=>$field['parameter_key'],
             'options'=>(object)array_map($label,$field['options']??[])];
         $out['types'][$key]=$label($type)+['fields'=>(object)$fields];
     }

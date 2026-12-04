@@ -51,13 +51,15 @@
 | [database-design-audit.md](database-design-audit.md) | Модель данных и проект следующих изменений |
 | [database-scaling.md](database-scaling.md) | Измерения SQL и нагрузочных испытаний |
 | [module-structure.md](module-structure.md) | Контракт модуля и манифеста |
+| [module-boundaries.md](module-boundaries.md) | Границы общих механизмов и модулей |
+| [unification-audit-20261204.md](unification-audit-20261204.md) | Исторические доказательства D01–D16 и результаты пакетов, не отдельный план |
 | [project-collaboration.md](project-collaboration.md) | Проектные группы, файловые пространства, общая вкладка доступа, code и GitHub (проект) |
 | [vendor-package-contract.md](vendor-package-contract.md) | Независимые vendor ZIP, общий lifecycle и каталоги |
 | [blocks-and-widgets.md](blocks-and-widgets.md) | Блоки, виджеты и варианты вывода |
 | [theme-structure.md](theme-structure.md) | Контракт темы, представлений и компонентов |
 | [development-history.md](development-history.md) | Хронология сборок и ссылки на доказательства |
 
-Служебные JSON-файлы `release-manifest.json`, `published-folder.json`, `license-audit.json`, `locale-core-slots.json` и `locale-module-slots.json` содержат проверяемые описи, историю допустимых хешей и позиции словарей; это не отдельные руководства.
+`release-manifest.json` — опись исходного кандидата по `base_code_commit`, не подтверждение публикации или приёмки. Обновляется из полного Git-дерева после записи кода, исключая саму опись. Подписанный канал `downloads/` изменяется только при отдельном выпуске. Остальные служебные JSON-файлы `published-folder.json`, `license-audit.json`, `locale-core-slots.json` и `locale-module-slots.json` содержат проверяемые описи, историю допустимых хешей и позиции словарей; это не отдельные руководства.
 
 Лицензия собственного кода — [MIT](../LICENSE-MIT.txt); сведения о происхождении и сторонних лицензиях — [NOTICE.md](../NOTICE.md). Все штатные модули и языки входят в установочный комплект. Размеры распакованного состава и ZIP измеряются, но не ограничивают функциональность.
 

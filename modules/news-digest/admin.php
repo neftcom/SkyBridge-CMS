@@ -79,8 +79,8 @@ $queues=sps_digest_queue_partition($s['items'],$receipts,static fn($item)=>($ite
         return '';
     });
 $items=sps_digest_sort_queue($queues[$filter],$s['sort_order']);
-$importDb=cms_db();$importTypes=cms_content_types($importDb,true);$importSets=cms_content_sets($importDb);$importFields=[];
-foreach($importTypes as $typeId=>$definition) $importFields[$typeId]=cms_content_fields($importDb,$typeId);
+$importDb=cms_db();$importTypes=cms_content_types($importDb,true);$importSets=cms_content_sets($importDb);
+$importFields=cms_content_fields_many($importDb,array_keys($importTypes));
 $description=match($filter) {
     'ready'=>cms_mt('news-digest','ready_description'),
     'transferred'=>cms_mt('news-digest','transferred_description'),

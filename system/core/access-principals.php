@@ -40,16 +40,31 @@ function cms_access_principal_key(array $grant): string {
 }
 // Existing grants may refer to a banned account or archived group. Resolve
 // their labels without making them effective. The site owner is never a grant target.
-function cms_access_principal_label(PDO $db,array $grant): ?string {
-    [$kind,$a,$s,$p,$r]=cms_access_principal_identity($grant);
-    [$sql,$args]=match($kind) {
-        'account'=>['SELECT login FROM core_accounts WHERE id=? AND NOT EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=?)',[$a,$a]],
-        'site_group'=>['SELECT title FROM core_groups WHERE group_id=?',[$s]],
-        'project_group'=>['SELECT title FROM core_project_groups WHERE group_id=?',[$p]],
-        'project_role'=>["SELECT g.title||' / '||r.title FROM core_project_roles r JOIN core_project_groups g USING(group_id) WHERE r.group_id=? AND r.role_id=?",[$p,$r]]
+function cms_access_principal_labels(PDO $db,array $grants): array {
+    $rows=[];foreach(array_values($grants) as $i=>$grant) $rows[]=[$i,...cms_access_principal_identity($grant)];
+    $out=array_fill(0,count($rows),null);
+    if (!$rows) return $out;
+    $read=static function(PDO $db) use($rows,$out): array {
+        foreach(array_chunk($rows,128) as $batch) {
+            $values=implode(',',array_fill(0,count($batch),'(?,?,?,?,?,?)'));
+            $sql="WITH wanted(seq,principal,account_id,site_group_id,project_group_id,role_id) AS (VALUES $values)
+                SELECT w.seq,CASE w.principal
+                    WHEN 'account' THEN a.login WHEN 'site_group' THEN s.title
+                    WHEN 'project_group' THEN p.title WHEN 'project_role' THEN p.title||' / '||r.title END AS label
+                FROM wanted w LEFT JOIN core_accounts a ON w.principal='account' AND a.id=w.account_id
+                    AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+                LEFT JOIN core_groups s ON w.principal='site_group' AND s.group_id=w.site_group_id
+                LEFT JOIN core_project_groups p ON w.principal IN ('project_group','project_role') AND p.group_id=w.project_group_id
+                LEFT JOIN core_project_roles r ON w.principal='project_role' AND r.group_id=p.group_id AND r.role_id=w.role_id";
+            foreach(cms_query($db,$sql,array_merge(...$batch)) as $row)
+                $out[(int)$row['seq']]=$row['label']===null?null:(string)$row['label'];
+        }
+        return $out;
     };
-    $value=cms_query($db,$sql,$args)->fetchColumn();
-    return $value===false?null:(string)$value;
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
+function cms_access_principal_label(PDO $db,array $grant): ?string {
+    return cms_access_principal_labels($db,[$grant])[0];
 }
 // Administrative catalog and actor-local catalog share the membership
 // projection. The latter is not a directory of other users or projects.
