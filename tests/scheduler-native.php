@@ -50,5 +50,21 @@ ck($saved['state']==='archived'&&(int)$saved['revision']===$entry['revision']+1&
 ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='stale','duplicate worker denied');
 ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='content.archived' AND subject=?",[$id])->fetchColumn()===1,'committed domain event');
 ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='scheduler.completed' AND subject=?",[$job['job_id']])->fetchColumn()===1,'committed job receipt');
+// The same archived object can be published again, through the same writer.
+$session($token);$entry['revision']=(int)$saved['revision'];
+$publish=['operation'=>'content.publish','input'=>$entry,'execute_at'=>time()+120,'request_key'=>str_repeat('d',32)];
+$pubJob=cms_core_api_call('scheduler.enqueue',$publish,$ctx);
+ck($pubJob['state']==='queued'&&cms_core_api_call('scheduler.enqueue',$publish,$ctx)===$pubJob,'publication registration and idempotence');
+$session($other);
+try {cms_core_api_call('scheduler.enqueue',$publish,$ctx);throw new LogicException('Foreign publication accepted.');}
+catch(DomainException $e) {ck(true,'foreign publication denied');}
+cms_query($db,'UPDATE core_scheduled_operations SET execute_at=?,available_at=? WHERE job_id=?',[time()-1,time()-1,$pubJob['job_id']]);
+$claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
+unset($_COOKIE['__Host-cms_user']);$_POST=[];
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='completed','background publication');
+$published=cms_content_entry($db,$id);
+ck($published['state']==='published'&&(int)$published['revision']===$entry['revision']+1&&(int)$published['discussion_closed']===1,'publication uses shared moderation writer');
+ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='content.published' AND subject=?",[$id])->fetchColumn()===1,'one publication event');
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='stale','duplicate publication worker denied');
 cms_db_integrity($db,true);
 echo "PASS: $n native scheduler API, moderation and receipt checks.\n";

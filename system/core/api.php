@@ -233,3 +233,7 @@ function cms_core_api_background_archive(array $input,CmsCoreApiContext $context
     require_once __DIR__.'/scheduler.php';
     return cms_scheduler_archive($db,$actor,$input);
 }
+function cms_core_api_background_publish(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_publish($db,$actor,$input);
+}

@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','content.archive'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','content.archive','content.publish'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management','scheduler.list'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -42,6 +42,12 @@ api_check(cms_core_api_requirements(['scheduler'],['scheduler.enqueue'=>1,'sched
 try {cms_core_api_call('content.archive',$archive);throw new LogicException('Direct background write accepted.');}
 catch(DomainException $e) {api_check(true,'direct background write denied');}
 api_reject(fn()=>cms_core_api_read_many('content.archive',[$archive]));
+api_check(cms_core_api_input('content.publish',$archive)===$archive&&$catalog['content.publish']['transport']==='background_db'&&!isset($catalog['content.publish']['authorize']),'private typed publication operation');
+api_reject(fn()=>cms_core_api_requirements(['content'],['content.publish'=>1]));
+api_reject(fn()=>cms_core_api_read_many('content.publish',[$archive]));
+api_reject(fn()=>cms_core_api_input('content.publish',$archive+['actor'=>1]));
+try {cms_core_api_call('content.publish',$archive);throw new LogicException('Direct publication accepted.');}
+catch(DomainException $e) {api_check(true,'direct background publication denied');}
 $enqueue=['operation'=>'content.archive','input'=>$archive,'execute_at'=>time()+60,'request_key'=>str_repeat('b',32)];
 api_check(cms_core_api_input('scheduler.enqueue',$enqueue)===$enqueue,'typed enqueue envelope');
 api_reject(fn()=>cms_core_api_input('scheduler.enqueue',$enqueue+['actor'=>1]));

@@ -50,9 +50,9 @@ function cms_transaction(PDO $db,callable $fn): mixed {
     catch(Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
 }
 class CmsCoreApiContext {static function background(PDO $db): self {return new self();}}
-function cms_core_api_definitions(): array {return ['content.archive'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_scheduler_archive']];}
+function cms_core_api_definitions(): array {return ['content.archive'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_scheduler_archive'],'content.publish'=>['transport'=>'background_db','effect'=>'write','access'=>'account','authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_scheduler_publish']];}
 function cms_core_api_input(string $operation,array $input): array {
-    if ($operation!=='content.archive'||count($input)!==3||!is_string($input['entry_id']??null)||!is_string($input['type_key']??null)||!is_int($input['revision']??null)||$input['revision']<1)
+    if (!in_array($operation,['content.archive','content.publish'],true)||count($input)!==3||!is_string($input['entry_id']??null)||!is_string($input['type_key']??null)||!is_int($input['revision']??null)||$input['revision']<1)
         throw new InvalidArgumentException('Invalid fixture operation.');return $input;
 }
 function cms_core_api_dispatch(array $def,array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {return [($def['handler'])($db,$actor,$inputs[0])];}
@@ -66,8 +66,8 @@ function cms_content_manage_entry(PDO $db,string $type,string $id): array {
 function cms_site_config(PDO $db): array {return ['publicAccounts'=>1];}
 function cms_login_public_accounts(?object $config=null): bool {return true;}
 function cms_content_moderate(PDO $db,string $kind,array $post): void {
-    cms_query($db,"UPDATE fixture_entries SET state='archived',revision=revision+1,discussion_closed=? WHERE entry_id=? AND revision=?",
-        [isset($post['discussion_closed'])?1:0,$post['entry_id'],$post['revision']]);
+    cms_query($db,"UPDATE fixture_entries SET state=?,revision=revision+1,discussion_closed=? WHERE entry_id=? AND revision=?",
+        [$post['state']==='hidden'?'archived':$post['state'],isset($post['discussion_closed'])?1:0,$post['entry_id'],$post['revision']]);
     if (!empty($GLOBALS['fixture_failure'])) throw new RuntimeException('Fixture write failure.');
 }
 '''
@@ -123,6 +123,33 @@ cms_query($db,'UPDATE fixture_entries SET revision=1 WHERE entry_id=?',[$id]);
 $deleted=$enqueue(str_repeat('8',32),$now-10);$g=$claim(time());cms_query($db,'DELETE FROM core_accounts WHERE id=1');
 ck(cms_scheduler_run_claim($db,$g['job_id'],$g['lease_token'])==='denied'&&$row($g['job_id'])['actor_id']===null,'deleted account cannot execute');
 ck($events('scheduler.denied')===3,'terminal denials journaled');
+// A new account, with its own unpublished material and moderation grant.
+cms_query($db,"INSERT INTO core_accounts VALUES(3)");
+cms_query($db,"INSERT INTO fixture_grants VALUES(3,'forum'),(2,'forum')");
+cms_query($db,"UPDATE fixture_entries SET state='draft',revision=1,author_id=3,publish_at=? WHERE entry_id=?",[time()+300,$id]);
+$publication=static fn(string $key,int $at,int $actor=3)=>cms_transaction($db,static fn(PDO $db)=>cms_scheduler_enqueue($db,$actor,$key,'content.publish',$input,$at,$now-100));
+reject(fn()=>$publication(str_repeat('9',32),time()+600,2)); // foreign draft even with type grant
+reject(fn()=>$publication(str_repeat('9',32),time()+60)); // existing embargo
+$future=$publication(str_repeat('9',32),time()+600);
+ck($future['state']==='queued'&&$claim(time())===null,'future publication is not executed early');
+cms_transaction($db,static fn(PDO $db)=>cms_scheduler_cancel($db,3,$future['job_id'],$future['revision'],time()));
+cms_query($db,"UPDATE fixture_entries SET publish_at=0 WHERE entry_id=?",[$id]);
+$pub=$publication(str_repeat('a',32),$now-10);$p=$claim(time());
+ck($p['job_id']===$pub['job_id'],'own draft can be scheduled with moderation rights');
+$GLOBALS['fixture_failure']=true;
+ck(cms_scheduler_run_claim($db,$p['job_id'],$p['lease_token'])==='retry','publication failure retries');
+ck(cms_content_manage_entry($db,$type,$id)['state']==='draft'&&$events('content.published')===0,'publication and event roll back together');
+$GLOBALS['fixture_failure']=false;
+cms_query($db,'UPDATE core_scheduled_operations SET available_at=execute_at WHERE job_id=?',[$pub['job_id']]);
+$p=$claim(time());ck(cms_scheduler_run_claim($db,$p['job_id'],$p['lease_token'])==='completed','publication retry completes');
+$published=cms_content_manage_entry($db,$type,$id);
+ck($published['state']==='published'&&(int)$published['revision']===2&&(int)$published['discussion_closed']===1,'publication preserves discussion state and increments revision');
+ck($events('content.published')===1&&cms_scheduler_run_claim($db,$p['job_id'],$p['lease_token'])==='stale','one committed publication event');
+reject(fn()=>$publication(str_repeat('b',32),$now+100)); // published material cannot be published twice
+cms_query($db,"UPDATE fixture_entries SET state='pending',revision=1 WHERE entry_id=?",[$id]);
+$deniedPub=$publication(str_repeat('c',32),$now-10);
+$p=$claim(time());cms_query($db,'DELETE FROM fixture_grants WHERE actor=3');
+ck(cms_scheduler_run_claim($db,$p['job_id'],$p['lease_token'])==='denied'&&cms_content_manage_entry($db,$type,$id)['state']==='pending','publication denied after grant revocation');
 echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 '''
 with tempfile.TemporaryDirectory() as work:
@@ -136,8 +163,8 @@ with tempfile.TemporaryDirectory() as work:
     db.executescript('''PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;
         CREATE TABLE core_accounts(id INTEGER PRIMARY KEY);INSERT INTO core_accounts VALUES(1),(2);
         CREATE TABLE fixture_grants(actor INTEGER,type_key TEXT);INSERT INTO fixture_grants VALUES(1,'forum');
-        CREATE TABLE fixture_entries(entry_id TEXT PRIMARY KEY,type_key TEXT,state TEXT,revision INTEGER,discussion_closed INTEGER);''')
-    db.execute('INSERT INTO fixture_entries VALUES(?,?,?,?,?)',('c-'+'a'*32,'forum','published',1,1))
+        CREATE TABLE fixture_entries(entry_id TEXT PRIMARY KEY,type_key TEXT,state TEXT,revision INTEGER,discussion_closed INTEGER,author_id INTEGER,publish_at INTEGER NOT NULL DEFAULT 0);''')
+    db.execute('INSERT INTO fixture_entries VALUES(?,?,?,?,?,?,?)',('c-'+'a'*32,'forum','published',1,1,1,0))
     db.executescript(sql)
     proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
     result=None

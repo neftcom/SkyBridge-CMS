@@ -16,7 +16,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
     $valid=match($kind) {
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
-        'content.archived'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
+        'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
         'scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>false
     };
@@ -45,7 +45,7 @@ function cms_scheduler_enqueue(PDO $db,int $actor,string $requestKey,string $ope
         return cms_scheduler_model($old);
     }
     if ($executeAt<=$now) throw new InvalidArgumentException('Execution time must be in the future.');
-    ($def['authorize'])($db,$actor,$input);
+    ($def['authorize'])($db,$actor,$input,$executeAt);
     $job=bin2hex(random_bytes(16));
     cms_query($db,'INSERT INTO core_scheduled_operations(job_id,actor_id,request_key,operation,input_json,execute_at,available_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
         [$job,$actor,$requestKey,$operation,$json,$executeAt,$executeAt,$now,$now]);
@@ -112,7 +112,7 @@ function cms_scheduler_run_claim(PDO $db,string $job,string $token): string {
             $def=cms_scheduler_definition($operation,$input);
             require_once __DIR__.'/login-policy.php';
             if (!cms_login_public_accounts((object)cms_site_config($db))) throw new DomainException('Account operations disabled.');
-            ($def['authorize'])($db,$actor,$input);
+            ($def['authorize'])($db,$actor,$input,$now);
             cms_core_api_dispatch($def,[$input],CmsCoreApiContext::background($db),$db,$actor);
             cms_scheduler_finish($db,$row,'completed',$now);return 'completed';
         });
@@ -127,20 +127,48 @@ function cms_scheduler_run_claim(PDO $db,string $job,string $token): string {
         });
     }
 }
-function cms_scheduler_archive_authorize(PDO $db,int $actor,array $input): array {
+// Scheduled transitions are type-level moderation, not placement grants.
+// Drafts are not part of a moderator's public/pending queue: only their
+// author may schedule a draft, and the same moderation permission is required.
+function cms_scheduler_content_authorize(PDO $db,int $actor,array $input,string $target,int $at): array {
     require_once __DIR__.'/content-management.php';
     $type=cms_content_key($input['type_key']);
     cms_content_access_require($db,$actor,$type,'moderate');
     $entry=cms_content_manage_entry($db,$type,$input['entry_id']);
-    if ($entry['state']!=='published'||(int)$entry['revision']!==$input['revision']) throw new DomainException('Published material changed.');
+    if ((int)$entry['revision']!==$input['revision']) throw new DomainException('Material changed.');
+    if ($target==='archived') {
+        if ($entry['state']!=='published') throw new DomainException('Published material changed.');
+    } elseif ($target==='published') {
+        if (!in_array($entry['state'],['draft','pending','archived'],true)||
+            ($entry['state']==='draft'&&(int)$entry['author_id']!==$actor))
+            throw new DomainException('Material unavailable for publication.');
+        // Preserve the material's existing not-before date; scheduling must
+        // never bypass the publication embargo or report an early success.
+        if ((int)$entry['publish_at']>$at) throw new DomainException('Publication date not reached.');
+    } else throw new LogicException('Unknown scheduled transition.');
     return $entry;
 }
-function cms_scheduler_archive(PDO $db,int $actor,array $input): array {
-    $entry=cms_scheduler_archive_authorize($db,$actor,$input);
-    $post=['entry_id'=>$entry['entry_id'],'revision'=>(int)$entry['revision'],'state'=>'hidden'];
+function cms_scheduler_archive_authorize(PDO $db,int $actor,array $input,?int $at=null): array {
+    return cms_scheduler_content_authorize($db,$actor,$input,'archived',$at??time());
+}
+function cms_scheduler_publish_authorize(PDO $db,int $actor,array $input,?int $at=null): array {
+    return cms_scheduler_content_authorize($db,$actor,$input,'published',$at??time());
+}
+function cms_scheduler_content_transition(PDO $db,int $actor,array $input,string $target): array {
+    cms_scheduler_transaction($db);
+    $now=time();$entry=cms_scheduler_content_authorize($db,$actor,$input,$target,$now);
+    $post=['entry_id'=>$entry['entry_id'],'revision'=>(int)$entry['revision'],'state'=>$target==='archived'?'hidden':$target];
     if ($entry['discussion_closed']) $post['discussion_closed']=1;
+    // The existing writer validates current required values, type and HTML,
+    // advances the material revision and appends its ordinary history.
     cms_content_moderate($db,'entry',$post);
     $revision=(int)$entry['revision']+1;
-    cms_core_event_append($db,'content.archived',$actor,$entry['entry_id'],$revision,time());
-    return ['entry_id'=>$entry['entry_id'],'revision'=>$revision,'state'=>'archived'];
+    cms_core_event_append($db,'content.'.$target,$actor,$entry['entry_id'],$revision,$now);
+    return ['entry_id'=>$entry['entry_id'],'revision'=>$revision,'state'=>$target];
+}
+function cms_scheduler_archive(PDO $db,int $actor,array $input): array {
+    return cms_scheduler_content_transition($db,$actor,$input,'archived');
+}
+function cms_scheduler_publish(PDO $db,int $actor,array $input): array {
+    return cms_scheduler_content_transition($db,$actor,$input,'published');
 }

@@ -75,7 +75,12 @@ function cms_core_api_definitions(): array {
             'description'=>'Archive a material at its expected revision under the current domain moderation grant.',
             'required'=>['type_key','entry_id','revision'],'fields'=>['type_key'=>'string','entry_id'=>'string','revision'=>'positive'],
             'result'=>['entry_id'=>'string','revision'=>'positive','state'=>'string'],
-            'authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_core_api_background_archive']
+            'authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_core_api_background_archive'],
+        'content.publish'=>['service'=>'content','version'=>1,'access'=>'account','effect'=>'write','transport'=>'background_db',
+            'description'=>'Publish a material at its expected revision and not-before date under current moderation rights.',
+            'required'=>['type_key','entry_id','revision'],'fields'=>['type_key'=>'string','entry_id'=>'string','revision'=>'positive'],
+            'result'=>['entry_id'=>'string','revision'=>'positive','state'=>'string'],
+            'authorize'=>'cms_scheduler_publish_authorize','handler'=>'cms_core_api_background_publish']
     ];
 }
 function cms_core_api_catalog(): array {
