@@ -7,12 +7,14 @@ require_once dirname(__DIR__).'/public-search.php';
 // A server adapter chooses anonymous or current browser session. Neither the
 // operation arguments nor a model can construct a principal by account ID.
 final class CmsCoreApiContext {
-    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null) {}
+    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null,private bool $background=false) {}
     public static function anonymous(?string $origin=null): self {return new self(null,$origin);}
     public static function session(PDO $db,?string $origin=null): self {return new self($db,$origin);}
     // Only the server page renderer constructs this context. It is not a
     // module or external API grant: browser models can contain CSRF tokens.
     public static function pageRender(?PDO $db,object $page,?object $config=null): self {return new self($db,null,$page,$config);}
+    public static function background(PDO $db): self {return new self($db,null,null,null,true);}
+    public function isBackground(): bool {return $this->background;}
     public function renderConfig(): ?object {return $this->config;}
     public function renderPage(): ?object {return $this->page;}
     public function database(): ?PDO {return $this->db;}
@@ -85,7 +87,9 @@ function cms_core_api_compile_read_job(array $requests): array {
 // all waves; a public operation deliberately receives neither actor nor db.
 function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): array {
     if (!$jobs) throw new InvalidArgumentException('Empty read plan.');
-    $context??=CmsCoreApiContext::anonymous();$sessionDb=$context->database();$db=$sessionDb;
+    $context??=CmsCoreApiContext::anonymous();
+    if ($context->isBackground()) throw new DomainException('Background context is not a browser read grant.');
+    $sessionDb=$context->database();$db=$sessionDb;
     $defs=cms_core_api_definitions();$compiled=[];$needsActor=false;
     foreach($jobs as $id=>$requests) {
         if (!is_array($requests)) throw new InvalidArgumentException('Invalid read job.');
@@ -112,6 +116,9 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
     return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
 }
 function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    $background=($definition['transport']??null)==='background_db';
+    if ($background!==$context->isBackground()||($background&&($db===null||$db!==$context->database()||!$db->inTransaction()||$actor===null)))
+        throw new DomainException('Invalid background operation context.');
     if (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
     else {
         $results=[];$shared=[];
@@ -132,7 +139,7 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
 function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {
     $input=cms_core_api_input($operation,$input);
     $definition=cms_core_api_definitions()[$operation];$db=$context?->database();
-    if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$db===null||$db->inTransaction())
+    if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$context?->isBackground()||$db===null||$db->inTransaction())
         throw new DomainException('Write context denied.');
     $origin=$GLOBALS['cms_host']['origin']??'';
     if (!is_string($origin)||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
@@ -176,11 +183,17 @@ function cms_core_api_selection_batch(array $inputs,CmsCoreApiContext $context,?
 }
 function cms_core_api_type_rules_write(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-management.php';
-    return cms_content_manage_type_rules_inside($db,$actor,$input['type_key'],$input['revision'],$input['rules']);
+    require_once __DIR__.'/scheduler.php';
+    $result=cms_content_manage_type_rules_inside($db,$actor,$input['type_key'],$input['revision'],$input['rules']);
+    cms_core_event_append($db,'types.rules.changed',$actor,$result['type_key'],$result['revision'],time());
+    return $result;
 }
 function cms_core_api_placement_submission_write(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-management.php';
-    return cms_content_manage_placement_inside($db,$actor,$input['block_id'],$input['revision'],$input['accept_entries']);
+    require_once __DIR__.'/scheduler.php';
+    $result=cms_content_manage_placement_inside($db,$actor,$input['block_id'],$input['revision'],$input['accept_entries']);
+    if ($result['revision']!==$input['revision']) cms_core_event_append($db,'placements.submission.changed',$actor,(string)$result['block_id'],$result['revision'],time());
+    return $result;
 }
 function cms_core_api_content_placement_render_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-block.php';
@@ -202,4 +215,21 @@ function cms_core_api_navigation_batch(array $inputs,CmsCoreApiContext $context,
     $config=$context->renderConfig()??$GLOBALS['Config']??(object)['indexPage'=>'index','template'=>'base-minimal'];
     $groups=array_map('cms_nav_id',array_column($inputs,'group'));
     return cms_nav_group_plan($groups,static fn(array $unique): array=>cms_nav_read_models($db,$page,$config,$unique,$actor));
+}
+
+function cms_core_api_scheduler_enqueue(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_enqueue($db,$actor,$input['request_key'],$input['operation'],$input['input'],$input['execute_at'],time());
+}
+function cms_core_api_scheduler_list(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return ['jobs'=>cms_scheduler_list($db,$actor)];
+}
+function cms_core_api_scheduler_cancel(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_cancel($db,$actor,$input['job_id'],$input['revision'],time());
+}
+function cms_core_api_background_archive(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/scheduler.php';
+    return cms_scheduler_archive($db,$actor,$input);
 }

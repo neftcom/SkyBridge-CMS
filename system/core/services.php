@@ -6,7 +6,7 @@ function cms_core_services(): array {
         'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
         'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','sitemap'=>'sitemap',
         'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'admin_query_service','content_views'=>'content_view','forms'=>'blocks','components'=>'components','branding'=>'branding','discussions'=>'content_comments','section_access'=>'section_access',
-        'ai'=>'ai_connections','backups'=>'backups','history'=>'history','security'=>'access'
+        'ai'=>'ai_connections','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access'
     ];
 }
 function cms_core_packages(): array {
@@ -19,6 +19,7 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 function cms_core_api_definitions(): array {
     require_once __DIR__.'/presentation-functions.php';
     $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
+    $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive'];
     return [
         'search.query'=>['service'=>'search','version'=>1,'access'=>'viewer','effect'=>'read',
             'description'=>'Search visible materials using an anonymous or server-verified session context.',
@@ -59,11 +60,26 @@ function cms_core_api_definitions(): array {
         'navigation.group.render'=>['service'=>'navigation','version'=>1,'access'=>'viewer','effect'=>'read','transport'=>'page_render',
             'description'=>'Internal navigation projection for the current page and verified viewer.',
             'required'=>['group'],'fields'=>['group'=>'string'],'result'=>['model'=>'array','context'=>'array'],
-            'batch_handler'=>'cms_core_api_navigation_batch']
+            'batch_handler'=>'cms_core_api_navigation_batch'],
+        'scheduler.enqueue'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Schedule an authorized registered transactional operation with an idempotency key and UTC execution time.',
+            'required'=>['operation','input','execute_at','request_key'],'fields'=>['operation'=>'string','input'=>'array','execute_at'=>'positive','request_key'=>'string'],
+            'result'=>$job,'handler'=>'cms_core_api_scheduler_enqueue'],
+        'scheduler.list'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'read',
+            'description'=>'Read only the current account’s scheduled operation metadata.',
+            'required'=>[],'fields'=>[],'result'=>['jobs'=>'array'],'coalesce'=>true,'handler'=>'cms_core_api_scheduler_list'],
+        'scheduler.cancel'=>['service'=>'scheduler','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post',
+            'description'=>'Cancel an owned queued or leased operation at its expected revision.',
+            'required'=>['job_id','revision'],'fields'=>['job_id'=>'string','revision'=>'positive'],'result'=>$job,'handler'=>'cms_core_api_scheduler_cancel'],
+        'content.archive'=>['service'=>'content','version'=>1,'access'=>'account','effect'=>'write','transport'=>'background_db',
+            'description'=>'Archive a material at its expected revision under the current domain moderation grant.',
+            'required'=>['type_key','entry_id','revision'],'fields'=>['type_key'=>'string','entry_id'=>'string','revision'=>'positive'],
+            'result'=>['entry_id'=>'string','revision'=>'positive','state'=>'string'],
+            'authorize'=>'cms_scheduler_archive_authorize','handler'=>'cms_core_api_background_archive']
     ];
 }
 function cms_core_api_catalog(): array {
-    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler']);return $definition;},cms_core_api_definitions());
+    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler'],$definition['authorize']);return $definition;},cms_core_api_definitions());
 }
 // Manifest declares the phase and allowed operations; actual typed arguments
 // depend on the current placement. Only implemented phases are accepted.
@@ -89,7 +105,7 @@ function cms_core_api_requirements(array $uses,$requirements): array {
     $catalog=cms_core_api_catalog();
     foreach($requirements as $name=>$version) {
         $operation=$catalog[$name]??null;
-        if (!$operation||($operation['transport']??null)==='page_render'||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
+        if (!$operation||in_array($operation['transport']??null,['page_render','background_db'],true)||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
             throw new InvalidArgumentException('Incompatible core API operation or undeclared service.');
     }
     return $requirements;
