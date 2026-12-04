@@ -4,7 +4,7 @@ require_once __DIR__.'/security.php';
 require_once __DIR__.'/access.php';
 
 function sps_user_session_key($token): ?string {
-    return is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
+    return cms_security_token_digest($token);
 }
 function cms_account_session_lookup(PDO $db,$token,string $origin,int $now,bool $profile=false): ?array {
     $key=sps_user_session_key($token);

@@ -89,15 +89,11 @@ function cms_chat_duty_inbox(PDO $db,int $actor,string $mode): array {
 }
 // Call only after a guest session or assigned duty account was checked.
 function cms_chat_guest_history(PDO $db,string $chat,int $page,int $size): array {
-    $count=(int)cms_query($db,'SELECT count(*) FROM mod_ai_chat__guest_messages WHERE chat_id=?',[$chat])->fetchColumn();
-    $pages=max(1,(int)ceil($count/$size));$page=min(max(1,$page),$pages);
-    $rows=cms_query($db,"SELECT m.*,q.body AS quote_body,q.kind AS quote_kind,
+    return cms_chat_history_page($db,'SELECT count(*) FROM mod_ai_chat__guest_messages WHERE chat_id=?',
+        "SELECT m.*,q.body AS quote_body,q.kind AS quote_kind,
         NULL AS author,NULL AS quote_author,NULL AS sender_id,m.status AS job_status
         FROM mod_ai_chat__guest_messages m LEFT JOIN mod_ai_chat__guest_messages q ON q.chat_id=m.chat_id AND q.id=m.reply_to
-        WHERE m.chat_id=? ORDER BY m.id DESC LIMIT ? OFFSET ?",[$chat,$size,($page-1)*$size])->fetchAll();
-    foreach($rows as &$r) if ($r['job_status']==='pending'&&(int)$r['created_at']<time()-180) $r['job_status']='error';
-    unset($r);
-    return ['items'=>array_reverse($rows),'pages'=>$pages,'number'=>$page];
+        WHERE m.chat_id=? ORDER BY m.id DESC LIMIT ? OFFSET ?",[$chat],$page,$size,'created_at');
 }
 function cms_chat_guest_model(PDO $db,array $block,object $page): array {
     if (!$db->inTransaction()) throw new LogicException('Guest render snapshot required.');

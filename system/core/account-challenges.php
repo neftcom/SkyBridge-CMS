@@ -3,6 +3,7 @@
 // actor, purpose, credential and requested operation in the same transaction.
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/hosts.php';
+require_once __DIR__.'/security.php';
 function cms_account_challenge_origin(string $origin): string {
     $origin=cms_origin_normalize($origin);
     if (!str_starts_with($origin,'https://')) throw new InvalidArgumentException('HTTPS required.');
@@ -12,7 +13,7 @@ function cms_account_challenge_purpose(string $purpose): void {
     if (!in_array($purpose,['register','reset','email-change'],true)) throw new InvalidArgumentException('Invalid confirmation purpose.');
 }
 function cms_account_challenge_token($token): ?string {
-    return is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
+    return cms_security_token_digest($token);
 }
 function cms_account_challenge_transaction(PDO $db): void {
     if (!$db->inTransaction()) throw new LogicException('Confirmation transaction required.');

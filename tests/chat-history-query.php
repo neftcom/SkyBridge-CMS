@@ -1,0 +1,56 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$root=dirname(__DIR__);define('DR',$root);
+require $root.'/modules/ai-chat/guest.php';
+if (($argv[1]??'')==='--bridge') {
+    require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();
+} else {
+    $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+    $db->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF');foreach(cms_core_base_sql() as $sql) $db->exec($sql);
+    $db->exec(file_get_contents($root.'/modules/ai-chat/schema.sql'));
+}
+$n=0;function ch_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Chat history check '.($n+1));++$n;}
+function ch_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException $e){ch_check(true);return;}throw new LogicException('Unexpected history access or page.');}
+$now=time();$a=str_repeat('a',32);$b=str_repeat('b',32);$g=str_repeat('c',32);$h=str_repeat('d',32);$p=str_repeat('e',32);
+cms_access_initialize($db);
+cms_query($db,"INSERT INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
+foreach(range(1,3) as $id) {
+    cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$id,'u'.$id,'u'.$id.'@example.test','fixture']);
+    cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$id]);
+}
+foreach([$a,$b] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'group','Fixture',1)",[$chat]);
+cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state,visible_after,read_through) VALUES(?,1,'owner','active',0,0),(?,2,'member','active',1,1),(?,3,'owner','active',0,0)",[$a,$a,$b]);
+foreach([[1,$a,1,'hidden',null],[2,$a,1,'visible',1],[3,$a,2,'recent',2],[4,$a,1,'latest',null],[5,$b,3,'other',null]] as [$id,$chat,$sender,$body,$quote])
+    cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,reply_to,created_at) VALUES(?,?,?,'user',?,'en',?,?)",[$id,$chat,$sender,$body,$quote,$now]);
+foreach([[3,2,$now-400],[4,1,$now]] as [$id,$actor,$created]) cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,created_at) VALUES(?,?,?,'pending','p','s',?)",[$id,$a,$actor,$created]);
+$r=cms_chat_history($db,$a,2,1,2);
+ch_check(array_keys($r)===['items','pages','number']&&$r['pages']===2&&$r['number']===1);
+ch_check(array_column($r['items'],'id')===[3,4]);
+ch_check($r['items'][0]['job_status']==='error'&&$r['items'][1]['job_status']==='pending');
+ch_check($r['items'][0]['quote_body']==='visible'&&$r['items'][0]['quote_author']==='u1');
+$r=cms_chat_history($db,$a,2,PHP_INT_MAX,2);
+ch_check($r['number']===2&&array_column($r['items'],'id')===[2]);
+ch_check($r['items'][0]['quote_body']===null&&$r['items'][0]['quote_author']===null);
+ch_check(cms_chat_history($db,$a,2,-1,PHP_INT_MAX)['number']===1);
+ch_reject(fn()=>cms_chat_history($db,$a,3,1,2));
+ch_reject(fn()=>cms_chat_history($db,$a,2,1,0));ch_check(!$db->inTransaction());
+cms_transaction($db,function(PDO $db) use($a) {
+    cms_query($db,"UPDATE mod_ai_chat__members SET state='left' WHERE chat_id=? AND account_id=2",[$a]);
+    ch_reject(fn()=>cms_chat_history($db,$a,2,1,2));ch_check($db->inTransaction());
+});
+ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=3')->fetchColumn()==='pending');
+cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',0,1,1,1,1,'{}')",[$p]);
+cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',1)",[$p]);
+foreach([$g,$h] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,1,1,'https://example.test','ai','Fixture',1,?)",[$chat,$now+400]);
+foreach([[1,$g,'guest','first',null,'complete',$now-400],[2,$g,'assistant','reply',1,'complete',$now],[3,$g,'guest','old pending',null,'pending',$now-400],[4,$h,'guest','other',null,'pending',$now]] as [$id,$chat,$kind,$body,$quote,$status,$created])
+    cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,request_key,reply_to,status,created_at) VALUES(?,?,?,?,'en',?,?,?,?)",[$id,$chat,$kind,$body,$kind==='assistant'?null:str_pad((string)$id,32,'0',STR_PAD_LEFT),$quote,$status,$created]);
+$r=cms_chat_guest_history($db,$g,1,2);
+ch_check($r['pages']===2&&$r['number']===1&&array_column($r['items'],'id')===[2,3]);
+ch_check($r['items'][0]['quote_body']==='first'&&$r['items'][0]['author']===null&&$r['items'][1]['job_status']==='error');
+ch_check(cms_chat_guest_history($db,$g,PHP_INT_MAX,2)['items'][0]['id']===1);
+ch_check(cms_chat_guest_history($db,$h,1,2)['items'][0]['job_status']==='pending');
+ch_check(cms_chat_guest_history($db,str_repeat('f',32),100,1)===['items'=>[],'pages'=>1,'number'=>1]);
+ch_reject(fn()=>cms_chat_guest_history($db,$g,1,0));ch_check(!$db->inTransaction());
+ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=3')->fetchColumn()==='pending');
+ch_check($db->query('PRAGMA foreign_key_check')->fetch()===false);
+echo "PASS: $n common chat history, snapshot, scope and status checks.\n";

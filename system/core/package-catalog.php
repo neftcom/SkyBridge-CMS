@@ -1,11 +1,9 @@
 <?php
+require_once __DIR__.'/package-values.php';
 // A common remote catalogue is discovery metadata, never installation authority.
 function cms_package_catalog_kind(string $kind): string {
     if (!in_array($kind,['modules','vendor'],true)) throw new InvalidArgumentException('Unknown package catalogue.');
     return $kind;
-}
-function cms_package_catalog_text($value): bool {
-    return is_string($value)&&trim($value)!==''&&preg_match('//u',$value)===1&&!preg_match('/[\x00-\x1f\x7f]/',$value);
 }
 function cms_package_catalog_parse(string $kind,string $raw): array {
     cms_package_catalog_kind($kind);
@@ -18,16 +16,15 @@ function cms_package_catalog_parse(string $kind,string $raw): array {
         if (!$item instanceof stdClass) throw new InvalidArgumentException('Invalid package offer.');
         $row=get_object_vars($item);
         $id=$row['id']??null;$version=$row['version']??null;
-        if (!is_string($id)||!preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)||
-            !is_string($version)||!preg_match('/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/D',$version)||
+        if (!cms_package_id($id)||!cms_package_version($version)||
             ($row['file']??null)!==$id.'-'.$version.'.zip'||
             !is_int($row['core_api']??null)||$row['core_api']<1||!is_int($row['bytes']??null)||$row['bytes']<1||
-            !is_string($row['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$row['sha256']))
+            !cms_package_digest($row['sha256']??null))
             throw new InvalidArgumentException('Invalid package identity or archive.');
         $fields=['id','title','description','purpose','version','core_api','file','bytes','sha256'];
         $labels=['title','description','purpose'];
         if ($kind==='vendor') {array_push($fields,'upstream_version','license');array_push($labels,'upstream_version','license');}
-        foreach($labels as $key) if (!cms_package_catalog_text($row[$key]??null)) throw new InvalidArgumentException('Invalid package metadata.');
+        foreach($labels as $key) if (!cms_package_text($row[$key]??null)) throw new InvalidArgumentException('Invalid package metadata.');
         $file=strtolower($row['file']);$key=$id.'@'.$version;
         if (isset($files[$file])||isset($versions[$key])) throw new InvalidArgumentException('Duplicate package offer.');
         $files[$file]=true;$versions[$key]=true;

@@ -6,6 +6,9 @@ function cms_security_admin_cookie(bool $https): string {
 function cms_security_login_cookie(bool $https): string {
     return $https?'__Host-cms_admin_login':'cms_admin_login_local';
 }
+function cms_security_token_digest($token): ?string {
+    return is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
+}
 function cms_security_token_match($cookie,$form): bool {
     return is_string($cookie)&&is_string($form)&&preg_match('/^[a-f0-9]{64}$/D',$cookie)===1&&hash_equals($cookie,$form);
 }

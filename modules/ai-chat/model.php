@@ -2,6 +2,7 @@
 require_once dirname(__DIR__,2).'/system/core/block-actions.php';
 require_once dirname(__DIR__,2).'/system/core/block-actor.php';
 require_once __DIR__.'/format.php';
+require_once __DIR__.'/history.php';
 require_once dirname(__DIR__,2).'/system/core/membership.php';
 function cms_chat_membership_store(): CmsMembershipStore {return CmsMembershipStore::moduleRetained('mod_ai_chat__members','chat_id');}
 function cms_chat_db(): PDO {return cms_module_db('ai-chat');}
@@ -137,19 +138,19 @@ function cms_chat_people(PDO $db,string $chat,int $actor): array {
         WHERE chat_id=? AND state IN ('active','invited') ORDER BY m.role,a.login",[$chat])->fetchAll();
 }
 function cms_chat_history(PDO $db,string $chat,int $actor,int $page,int $size): array {
-    $m=cms_chat_require_member($db,$chat,$actor);$after=(int)$m['visible_after'];
-    if ($size<1) throw new InvalidArgumentException('Invalid page size.');
-    $count=(int)cms_query($db,'SELECT count(*) FROM mod_ai_chat__messages WHERE chat_id=? AND id>?',[$chat,$after])->fetchColumn();
-    $pages=max(1,(int)ceil($count/$size));$page=min(max(1,$page),$pages);
-    $rows=cms_query($db,"SELECT x.id,x.kind,x.body,x.locale,x.sender_id,a.login AS author,x.reply_to,x.created_at,
-        quote.body AS quote_body,quote.kind AS quote_kind,qa.login AS quote_author,
-        j.status AS job_status,j.created_at AS job_created
-        FROM mod_ai_chat__messages x LEFT JOIN core_accounts a ON a.id=x.sender_id
-        LEFT JOIN mod_ai_chat__messages quote ON quote.chat_id=x.chat_id AND quote.id=x.reply_to AND quote.id>?
-        LEFT JOIN core_accounts qa ON qa.id=quote.sender_id LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
-        WHERE x.chat_id=? AND x.id>? ORDER BY x.id DESC LIMIT ? OFFSET ?",[$after,$chat,$after,$size,($page-1)*$size])->fetchAll();
-    foreach($rows as &$row) if ($row['job_status']==='pending'&&(int)$row['job_created']<time()-180) $row['job_status']='error';
-    unset($row);return ['items'=>array_reverse($rows),'pages'=>$pages,'number'=>$page];
+    $read=static function(PDO $db) use($chat,$actor,$page,$size): array {
+        $m=cms_chat_require_member($db,$chat,$actor);$after=(int)$m['visible_after'];
+        return cms_chat_history_page($db,'SELECT count(*) FROM mod_ai_chat__messages WHERE chat_id=? AND id>?',
+            "SELECT x.id,x.kind,x.body,x.locale,x.sender_id,a.login AS author,x.reply_to,x.created_at,
+            quote.body AS quote_body,quote.kind AS quote_kind,qa.login AS quote_author,
+            j.status AS job_status,j.created_at AS job_created
+            FROM mod_ai_chat__messages x LEFT JOIN core_accounts a ON a.id=x.sender_id
+            LEFT JOIN mod_ai_chat__messages quote ON quote.chat_id=x.chat_id AND quote.id=x.reply_to AND quote.id>?
+            LEFT JOIN core_accounts qa ON qa.id=quote.sender_id LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
+            WHERE x.chat_id=? AND x.id>? ORDER BY x.id DESC LIMIT ? OFFSET ?",
+            [$chat,$after],$page,$size,'job_created',[$after,$chat,$after]);
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
 function cms_chat_can_send(PDO $db,array $m,int $actor): bool {
     if ($m['state']!=='active') return false;

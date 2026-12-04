@@ -1,18 +1,10 @@
 <?php
 require_once __DIR__.'/package-archive.php';
+require_once __DIR__.'/package-values.php';
 
 // This is the review contract, not a loader, sandbox or activation grant.
 const CMS_VENDOR_API=1;
 const CMS_VENDOR_CAPABILITIES=['mail.transport','media.photo','media.player','media.lightbox','editor.html','code.highlight','ui.sortable'];
-function cms_vendor_package_id($id): bool {
-    return is_string($id)&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)===1;
-}
-function cms_vendor_package_text($value): bool {
-    return is_string($value)&&trim($value)!==''&&preg_match('//u',$value)===1&&!preg_match('/[\x00-\x1f\x7f]/',$value);
-}
-function cms_vendor_package_digest($value): bool {
-    return is_string($value)&&preg_match('/^[a-f0-9]{64}$/D',$value)===1;
-}
 function cms_vendor_package_paths($value,array $files,string $prefix='',bool $required=false): array {
     if (!is_array($value)||!array_is_list($value)||($required&&!$value)) throw new InvalidArgumentException('Invalid package file list.');
     $seen=[];
@@ -26,12 +18,12 @@ function cms_vendor_package_paths($value,array $files,string $prefix='',bool $re
 function cms_vendor_package_manifest(array $m,string $id): array {
     $keys=['format','id','version','upstream_version','upstream_url','upstream_sha256','core_api','license','license_files',
         'adapter_license','adapter_license_files','requires','php_extensions','capabilities','adapter','resources','sbom','files'];
-    if (array_diff($keys,array_keys($m))||array_diff(array_keys($m),$keys)||!cms_vendor_package_id($id)||
+    if (array_diff($keys,array_keys($m))||array_diff(array_keys($m),$keys)||!cms_package_id($id)||
         $m['id']!==$id||$m['format']!==1||$m['core_api']!==CMS_VENDOR_API||
-        !is_string($m['version'])||!preg_match('/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/D',$m['version'])||
-        !cms_vendor_package_text($m['upstream_version'])||!cms_vendor_package_text($m['license'])||
-        !cms_vendor_package_text($m['adapter_license'])||!cms_vendor_package_digest($m['upstream_sha256'])||
-        !cms_vendor_package_text($m['upstream_url'])||!filter_var($m['upstream_url'],FILTER_VALIDATE_URL)||
+        !cms_package_version($m['version'])||
+        !cms_package_text($m['upstream_version'])||!cms_package_text($m['license'])||
+        !cms_package_text($m['adapter_license'])||!cms_package_digest($m['upstream_sha256'])||
+        !cms_package_text($m['upstream_url'])||!filter_var($m['upstream_url'],FILTER_VALIDATE_URL)||
         parse_url($m['upstream_url'],PHP_URL_SCHEME)!=='https'||parse_url($m['upstream_url'],PHP_URL_USER)!==null||
         parse_url($m['upstream_url'],PHP_URL_PASS)!==null||$m['requires']!==[])
         throw new InvalidArgumentException('Invalid or non-autonomous vendor manifest.');
@@ -49,7 +41,7 @@ function cms_vendor_package_manifest(array $m,string $id): array {
     $files=[];$records=[];
     foreach($m['files'] as $row) {
         if (!is_array($row)||count($row)!==3||array_diff(['path','bytes','sha256'],array_keys($row))||
-            !cms_package_member_path($row['path'])||!is_int($row['bytes'])||$row['bytes']<0||!cms_vendor_package_digest($row['sha256']))
+            !cms_package_member_path($row['path'])||!is_int($row['bytes'])||$row['bytes']<0||!cms_package_digest($row['sha256']))
             throw new InvalidArgumentException('Invalid vendor file record.');
         $path=$row['path'];
         if (!str_starts_with($path,'library/')&&!str_starts_with($path,'adapter/')&&$path!=='sbom.json')

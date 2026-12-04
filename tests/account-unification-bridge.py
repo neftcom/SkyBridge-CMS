@@ -14,7 +14,7 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php')
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php','chat-history-query.php')
 if test in ('membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php'):
     db.executescript((ROOT/'tests'/Path(test).with_suffix('.sql')).read_text())
     if test=='file-records.php':
@@ -24,6 +24,8 @@ else:
     files = re.findall(r"'([^']+\.sql)'", re.search(r'function cms_core_base_sql\(\): array\s*\{\s*\$files=\[(.*?)\];', source, re.S)[1])
     for name in files:
         db.executescript((CORE/name).read_text())
+if test=='chat-history-query.php':
+    db.executescript((ROOT/'modules/ai-chat/schema.sql').read_text())
 cmd = ['php', '-d', 'error_reporting=-1', str(ROOT/'tests'/test), '--bridge']
 with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
     result = None
