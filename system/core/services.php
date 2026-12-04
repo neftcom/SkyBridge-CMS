@@ -19,6 +19,7 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 function cms_core_builtin_api_definitions(): array {
     require_once __DIR__.'/presentation-functions.php';
     require_once __DIR__.'/project-api.php';
+    require_once __DIR__.'/workspace-api.php';
     $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
     $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive','repeat_seconds'=>'integer','occurrence_at'=>'positive','last_result'=>'nullable_array'];
     return [
@@ -108,7 +109,7 @@ function cms_core_builtin_api_definitions(): array {
             'description'=>'Record the current public event generation without acknowledging a module subscription.',
             'required'=>['kind'],'fields'=>['kind'=>'string'],'result'=>['kind'=>'string','generation'=>'integer','observed_at'=>'positive'],
             'authorize'=>'cms_scheduler_observe_authorize','handler'=>'cms_core_api_background_observe']
-    ]+cms_project_api_definitions();
+    ]+cms_project_api_definitions()+cms_workspace_api_definitions();
 }
 function cms_core_api_definitions(): array {
     require_once __DIR__.'/module-catalog.php';

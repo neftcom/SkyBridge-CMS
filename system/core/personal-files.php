@@ -19,7 +19,7 @@ function cms_personal_actor(PDO $db,string $permission): int {
     return $user->id;
 }
 function cms_personal_usage(PDO $db,int $id): int {
-    return (int)cms_query($db,'SELECT coalesce(sum(bytes),0) FROM core_user_files WHERE account_id=?',[$id])->fetchColumn();
+    return cms_file_account_usage($db,$id);
 }
 function cms_personal_row(PDO $db,int $owner,string $id): array {
     $row=cms_query($db,'SELECT * FROM core_user_files WHERE file_id=? AND account_id=?',[cms_personal_id($id),$owner])->fetch();

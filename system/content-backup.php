@@ -265,6 +265,8 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
     $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
     if (isset($manifest['schema'])&&$manifest['schema']!==$version) throw new RuntimeException('Archive database schema mismatch.');
     cms_core_verify_schema($db,$version);cms_db_integrity($db,true);
+    require_once __DIR__.'/core/workspace-storage.php';
+    cms_workspace_verify_storage($db);
     foreach(['core_account_challenges','core_user_sessions'] as $table)
         if ($db->query('SELECT 1 FROM '.$table.' LIMIT 1')->fetchColumn()!==false) throw new RuntimeException('Archive contains live session credentials.');
     if ($db->query("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__guest_sessions' AND type='table'")->fetchColumn()!==false&&

@@ -1,0 +1,268 @@
+<?php
+require_once __DIR__.'/workspace-policy.php';
+require_once __DIR__.'/workspace-storage.php';
+
+function cms_workspace_name(string $name): string {
+    if (trim($name)===''||in_array($name,['.','..'],true)||!preg_match('//u',$name)||
+        preg_match('~[/\\\\\x00-\x1f\x7f]~',$name)) throw new InvalidArgumentException('Invalid logical file name.');
+    return $name;
+}
+function cms_workspace_row_sql(): string {
+    return 'SELECT n.*,v.bytes,v.mime,v.sha256 FROM core_workspace_nodes n
+        LEFT JOIN core_workspace_versions v ON v.workspace_id=n.workspace_id AND v.node_id=n.node_id AND v.version=n.head_version';
+}
+// Resolve the current first-level scope through parent identities. Neither
+// names nor a supplied URL can select the storage path or the ACL.
+function cms_workspace_path(PDO $db,array $ctx,string $node,bool $allowDeleted=false): array {
+    $id=$ctx['workspace_id'];cms_workspace_id($node);
+    $row=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.node_id=?',[$id,$node])->fetch();
+    if (!$row||(!$allowDeleted&&$row['deleted_at']!==null)) throw new DomainException('Workspace resource unavailable.');
+    $sql='WITH RECURSIVE chain(node_id,parent_id,deleted_at,kind) AS (
+        SELECT node_id,parent_id,deleted_at,kind FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?
+        UNION SELECT n.node_id,n.parent_id,n.deleted_at,n.kind FROM core_workspace_nodes n JOIN chain c ON n.node_id=c.parent_id WHERE n.workspace_id=?
+    ) SELECT node_id,parent_id,deleted_at,kind FROM chain';
+    $scope=null;
+    foreach(cms_query($db,$sql,[$id,$node,$id]) as $ancestor) {
+        if ($ancestor['node_id']!==$node&&($ancestor['deleted_at']!==null||$ancestor['kind']!=='folder'))
+            throw new DomainException('Workspace resource unavailable.');
+        if ($ancestor['parent_id']===null) $scope=$ancestor['node_id'];
+    }
+    if ($scope===null) throw new RuntimeException('Workspace ancestry invalid.');
+    $row['scope_id']=$scope;
+    $row['mask']=cms_workspace_mask($db,$ctx,$scope);
+    return $row;
+}
+function cms_workspace_node_model(array $row,int $mask,string $scope): array {
+    return ['node_id'=>$row['node_id'],'parent_id'=>$row['parent_id']??'','name'=>$row['name'],'kind'=>$row['kind'],
+        'revision'=>(int)$row['revision'],'head_version'=>(int)($row['head_version']??0),
+        'bytes'=>(int)($row['bytes']??0),'mime'=>$row['mime']??'','sha256'=>$row['sha256']??'',
+        'scope_id'=>$scope,'mask'=>$mask,'deleted'=>$row['deleted_at']!==null];
+}
+function cms_workspace_catalog(PDO $db,int $actor): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_catalog($db,$actor));
+    cms_project_actor($db,$actor);
+    $sql="SELECT w.workspace_id,w.title,w.group_id,w.revision FROM core_workspaces w JOIN core_project_groups g USING(group_id)
+        WHERE g.state='active' AND (
+          EXISTS(SELECT 1 FROM core_project_members m WHERE m.group_id=g.group_id AND m.account_id=? AND m.state='active')
+          OR EXISTS(SELECT 1 FROM core_workspace_policies p WHERE p.workspace_id=w.workspace_id AND ((p.public_mask|p.registered_mask)&1)<>0)
+          OR EXISTS(SELECT 1 FROM core_workspace_grants a WHERE a.workspace_id=w.workspace_id AND (a.mask&1)<>0 AND
+             (a.account_id=? OR a.site_group_id IN (SELECT group_id FROM core_account_groups WHERE account_id=?)
+              OR a.project_group_id IN (SELECT group_id FROM core_project_members WHERE account_id=? AND state='active'))))
+        ORDER BY w.title,w.workspace_id";
+    $rows=cms_query($db,$sql,[$actor,$actor,$actor,$actor])->fetchAll();$out=[];
+    foreach($rows as $row) {
+        $ctx=cms_workspace_context($db,$row['workspace_id'],$actor);
+        $visible=$ctx['root_create'];
+        if (!$visible) {
+            $masks=cms_workspace_masks($db,$ctx);
+            foreach(cms_query($db,'SELECT node_id FROM core_workspace_nodes WHERE workspace_id=? AND parent_id IS NULL AND deleted_at IS NULL',[$row['workspace_id']]) as $root)
+                if ((($masks[$root['node_id']]??0)&CMS_WS_READ)!==0) {$visible=true;break;}
+        }
+        if ($visible) $out[]=['workspace_id'=>$row['workspace_id'],'title'=>$ctx['show_metadata']?$row['title']:'','group_id'=>$ctx['show_metadata']?$row['group_id']:'',
+            'revision'=>(int)$row['revision'],'can_create_root'=>$ctx['root_create']];
+    }
+    return $out;
+}
+function cms_workspace_children(PDO $db,?int $actor,string $workspace,string $parent,bool $trash): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_children($db,$actor,$workspace,$parent,$trash));
+    $ctx=cms_workspace_context($db,$workspace,$actor);
+    $wanted=CMS_WS_READ|($trash?CMS_WS_DELETE:0);
+    $scope=null;$mask=0;
+    if ($parent!=='') {
+        $p=cms_workspace_path($db,$ctx,$parent);
+        if ($p['kind']!=='folder') throw new DomainException('Workspace folder unavailable.');
+        cms_workspace_require($p['mask'],$wanted);
+        $scope=$p['scope_id'];$mask=$p['mask'];
+    }
+    $masks=$scope===null?cms_workspace_masks($db,$ctx):[$scope=>$mask];
+    $rows=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.parent_id IS ?
+        AND n.deleted_at IS '.($trash?'NOT NULL':'NULL').' ORDER BY n.kind DESC,n.name,n.node_id',
+        [$workspace,$parent===''?null:$parent]);
+    $items=[];
+    foreach($rows as $r) {
+        $root=$scope??$r['node_id'];$rights=$masks[$root]??0;
+        if (($rights&$wanted)===$wanted) $items[]=cms_workspace_node_model($r,$rights,$root);
+    }
+    if ($parent===''&&!$items&&!$ctx['root_create']) {
+        // An empty private root must not reveal that a guessed workspace ID
+        // exists. An authorized trash listing or a readable sibling suffices.
+        $known=false;
+        foreach(cms_query($db,'SELECT node_id,deleted_at FROM core_workspace_nodes WHERE workspace_id=? AND parent_id IS NULL',[$workspace]) as $r) {
+            $rights=$masks[$r['node_id']]??0;
+            if (($rights&CMS_WS_READ)!==0&&($r['deleted_at']===null||($rights&CMS_WS_DELETE)!==0)) {$known=true;break;}
+        }
+        if (!$known) throw new DomainException('Workspace unavailable.');
+    }
+    return ['workspace_id'=>$workspace,'title'=>$ctx['show_metadata']?$ctx['title']:'','revision'=>(int)$ctx['revision'],
+        'can_create'=>$scope===null?$ctx['root_create']:($mask&CMS_WS_CREATE)!==0,'items'=>$items];
+}
+function cms_workspace_metadata(PDO $db,?int $actor,string $workspace,string $node): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_metadata($db,$actor,$workspace,$node));
+    $row=cms_workspace_path($db,cms_workspace_context($db,$workspace,$actor),$node);
+    cms_workspace_require($row['mask'],CMS_WS_READ);
+    return cms_workspace_node_model($row,$row['mask'],$row['scope_id']);
+}
+// Internal read/download adapter. It accepts a trusted viewer, checks the
+// current policy in the snapshot and returns only a verified private stream.
+// There is deliberately no arbitrary historical revision argument.
+function cms_workspace_open_current(PDO $db,?int $actor,string $workspace,string $node,int $permission): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_open_current($db,$actor,$workspace,$node,$permission));
+    if (!in_array($permission,[CMS_WS_READ,CMS_WS_DOWNLOAD],true)) throw new InvalidArgumentException('Invalid delivery operation.');
+    $row=cms_workspace_path($db,cms_workspace_context($db,$workspace,$actor),$node);
+    cms_workspace_require($row['mask'],$permission);
+    if ($row['kind']!=='file'||$row['sha256']===null) throw new DomainException('Workspace file unavailable.');
+    $stream=fopen('php://temp/maxmemory:1048576','w+b');
+    if (!$stream) throw new RuntimeException('File stream unavailable.');
+    try {
+        cms_workspace_version_verify($db,$row+['version'=>(int)$row['head_version']],$stream);
+        if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
+        return ['stream'=>$stream,'name'=>$row['name'],'mime'=>$row['mime'],'bytes'=>(int)$row['bytes'],
+            'sha256'=>$row['sha256'],'version'=>(int)$row['head_version']];
+    } catch(Throwable $e) {fclose($stream);throw $e;}
+}
+function cms_workspace_text(PDO $db,?int $actor,string $workspace,string $node): array {
+    $file=cms_workspace_open_current($db,$actor,$workspace,$node,CMS_WS_READ);
+    try {
+        if ($file['mime']!=='text/plain') throw new DomainException('Workspace file is not declared text.');
+        $text=stream_get_contents($file['stream']);
+        if (!is_string($text)||!preg_match('//u',$text)) throw new DomainException('Workspace file is not valid UTF-8 text.');
+        return ['text'=>$text,'version'=>$file['version'],'sha256'=>$file['sha256']];
+    } finally {fclose($file['stream']);}
+}
+function cms_workspace_text_stream(string $text) {
+    if (!preg_match('//u',$text)) throw new InvalidArgumentException('Invalid UTF-8 file content.');
+    $stream=fopen('php://temp/maxmemory:1048576','w+b');
+    if (!$stream) throw new RuntimeException('File stream unavailable.');
+    try {
+        if (fwrite($stream,$text)!==strlen($text)||!rewind($stream)) throw new RuntimeException('File stream unavailable.');
+        return $stream;
+    } catch(Throwable $e) {fclose($stream);throw $e;}
+}
+function cms_workspace_event_inside(PDO $db,string $workspace,int $actor,int $revision,string $action,array $detail): void {
+    if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
+    cms_query($db,'INSERT INTO core_workspace_events(workspace_id,revision,actor_id,action,detail_json,created_at) VALUES(?,?,?,?,?,?)',
+        [$workspace,$revision,$actor,$action,json_encode($detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),time()]);
+}
+function cms_workspace_create_inside(PDO $db,int $actor,string $group,string $title): array {
+    if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
+    cms_project_actor($db,$actor);cms_workspace_id($group);
+    if (!cms_access_allowed($db,$actor,'files.private')) throw new DomainException('Workspace creation denied.');
+    cms_workspace_require(cms_workspace_bits(cms_project_grants($db,$group,$actor)),CMS_WS_CREATE);
+    $title=cms_access_title($title);$id=bin2hex(random_bytes(16));
+    cms_query($db,'INSERT INTO core_workspaces(workspace_id,group_id,title,created_at) VALUES(?,?,?,?)',[$id,$group,$title,time()]);
+    cms_workspace_event_inside($db,$id,$actor,1,'workspace.create',['group_id'=>$group]);
+    return ['workspace_id'=>$id,'revision'=>1];
+}
+function cms_workspace_guard(PDO $db,int $actor,string $workspace,int $revision): array {
+    $ctx=cms_workspace_context($db,$workspace,$actor);
+    if (!$ctx['valid']||!$ctx['private']||(int)$ctx['revision']!==$revision) throw new DomainException('Workspace unavailable or changed.');
+    return $ctx;
+}
+function cms_workspace_finish(PDO $db,array $ctx,string $action,array $detail=[]): array {
+    if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
+    $id=$ctx['workspace_id'];$rev=(int)$ctx['revision'];
+    if (cms_query($db,'UPDATE core_workspaces SET revision=revision+1 WHERE workspace_id=? AND revision=?',[$id,$rev])->rowCount()!==1)
+        throw new DomainException('Workspace changed.');
+    cms_workspace_event_inside($db,$id,$ctx['actor'],$rev+1,$action,$detail);
+    return ['workspace_id'=>$id,'revision'=>$rev+1];
+}
+function cms_workspace_parent_for_create(PDO $db,array $ctx,string $parent): ?array {
+    if ($parent==='') {
+        if (!$ctx['root_create']) throw new DomainException('Workspace root creation denied.');
+        return null;
+    }
+    $row=cms_workspace_path($db,$ctx,$parent);
+    if ($row['kind']!=='folder') throw new DomainException('Workspace parent is not a folder.');
+    cms_workspace_require($row['mask'],CMS_WS_CREATE);
+    return $row;
+}
+function cms_workspace_insert_node_inside(PDO $db,int $actor,string $workspace,int $revision,string $parent,string $name,string $kind,$source=null,string $mime='application/octet-stream'): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);
+    cms_workspace_parent_for_create($db,$ctx,$parent);
+    $name=cms_workspace_name($name);
+    if (!in_array($kind,['folder','file'],true)||($kind==='folder'&&$source!==null)||($kind==='file'&&!is_resource($source)))
+        throw new InvalidArgumentException('Invalid workspace node kind.');
+    $node=bin2hex(random_bytes(16));$now=time();
+    cms_query($db,'INSERT INTO core_workspace_nodes(workspace_id,node_id,parent_id,name,kind,head_version,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?)',[$workspace,$node,$parent===''?null:$parent,$name,$kind,$kind==='file'?1:null,$now,$now]);
+    if ($parent==='') {
+        $policy=['public_mask'=>0,'registered_mask'=>0,'member_mask'=>0,'grants'=>[]];
+        // New roots are private. Their creator receives at most their current
+        // local role ceiling; membership alone opens no other resource.
+        if (!$ctx['owner']) $policy['grants'][]=['principal'=>'account','account_id'=>$actor,'site_group_id'=>'','project_group_id'=>'','role_id'=>'','mask'=>$ctx['local']];
+        cms_workspace_policy_store_inside($db,$workspace,$node,$policy);
+    }
+    $detail=['node_id'=>$node,'parent_id'=>$parent,'kind'=>$kind];
+    if ($kind==='file') $detail+=cms_workspace_write_version_inside($db,$workspace,$node,1,$actor,(int)$ctx['owner_account_id'],$source,$mime);
+    return cms_workspace_finish($db,$ctx,'node.create',$detail)+['node_id'=>$node,'node_revision'=>1];
+}
+function cms_workspace_save_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,$source,string $mime): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);
+    $row=cms_workspace_path($db,$ctx,$node);
+    if ($row['kind']!=='file'||(int)$row['revision']!==$nodeRevision) throw new DomainException('Workspace file unavailable or changed.');
+    cms_workspace_require($row['mask'],CMS_WS_EDIT);
+    $v=cms_workspace_write_version_inside($db,$workspace,$node,(int)$row['head_version']+1,$actor,(int)$ctx['owner_account_id'],$source,$mime);
+    if (cms_query($db,'UPDATE core_workspace_nodes SET head_version=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
+        [$v['version'],time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace file changed.');
+    return cms_workspace_finish($db,$ctx,'file.save',['node_id'=>$node]+$v)+['node_id'=>$node,'node_revision'=>$nodeRevision+1];
+}
+function cms_workspace_move_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,string $parent,string $name,bool $confirm): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);$row=cms_workspace_path($db,$ctx,$node);
+    if ((int)$row['revision']!==$nodeRevision) throw new DomainException('Workspace node changed.');
+    cms_workspace_require($row['mask'],CMS_WS_MOVE);$name=cms_workspace_name($name);
+    $oldParent=$row['parent_id']??'';
+    if ($oldParent===$parent&&$row['name']===$name) return ['workspace_id'=>$workspace,'revision'=>$revision,'node_id'=>$node,'node_revision'=>$nodeRevision];
+    $oldScope=$row['scope_id'];$newScope=$oldScope;$oldPolicy=null;$newPolicy=null;
+    if ($oldParent!==$parent) {
+        $destination=cms_workspace_parent_for_create($db,$ctx,$parent);
+        $newScope=$destination===null?$node:$destination['scope_id'];
+        if ($newScope!==$oldScope) {
+            if (!$confirm) throw new DomainException('Confirm the resource audience change.');
+            cms_workspace_require($row['mask'],CMS_WS_SHARE);
+            $oldPolicy=cms_workspace_policy_data($db,$workspace,$oldScope);
+            cms_workspace_require($row['mask'],cms_workspace_policy_union($oldPolicy));
+            if ($destination!==null) {
+                cms_workspace_require($destination['mask'],CMS_WS_SHARE);
+                $newPolicy=cms_workspace_policy_data($db,$workspace,$newScope);
+                cms_workspace_require($row['mask'],cms_workspace_policy_union($newPolicy));
+            } else $newPolicy=$oldPolicy;
+            if ($oldParent==='') cms_query($db,'DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$workspace,$node]);
+        }
+    }
+    if (cms_query($db,'UPDATE core_workspace_nodes SET parent_id=?,name=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
+        [$parent===''?null:$parent,$name,time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace node changed.');
+    // Promotion to the root clones the former inherited policy. Moving a
+    // first-level root into another scope removes the former policy only in
+    // this transaction; SQL rejects retaining a root policy under a parent.
+    if ($oldScope!==$newScope&&$parent==='') cms_workspace_policy_store_inside($db,$workspace,$node,$newPolicy);
+    return cms_workspace_finish($db,$ctx,'node.move',['node_id'=>$node,'from_parent'=>$oldParent,'to_parent'=>$parent,
+        'from_scope'=>$oldScope,'to_scope'=>$newScope,'old_policy'=>$oldPolicy,'destination_policy'=>$newPolicy])+
+        ['node_id'=>$node,'node_revision'=>$nodeRevision+1];
+}
+function cms_workspace_delete_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,bool $restore): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);$row=cms_workspace_path($db,$ctx,$node,$restore);
+    if ((int)$row['revision']!==$nodeRevision||($row['deleted_at']!==null)!==$restore)
+        throw new DomainException('Workspace node unavailable or changed.');
+    cms_workspace_require($row['mask'],CMS_WS_DELETE);
+    if (cms_query($db,'UPDATE core_workspace_nodes SET deleted_at=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
+        [$restore?null:time(),time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace node changed.');
+    // Descendants are hidden by the ancestor check, not recursively erased.
+    return cms_workspace_finish($db,$ctx,$restore?'node.restore':'node.delete',['node_id'=>$node])+
+        ['node_id'=>$node,'node_revision'=>$nodeRevision+1];
+}
+function cms_workspace_policy_read(PDO $db,int $actor,string $workspace,string $scope): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_policy_read($db,$actor,$workspace,$scope));
+    $ctx=cms_workspace_context($db,$workspace,$actor);$row=cms_workspace_path($db,$ctx,$scope);
+    if ($row['parent_id']!==null) throw new DomainException('Policy belongs to the first level.');
+    cms_workspace_require($row['mask'],CMS_WS_SHARE);
+    return ['scope_id'=>$scope,'revision'=>(int)$ctx['revision'],'mask'=>$row['mask'],'policy'=>cms_workspace_policy_data($db,$workspace,$scope)];
+}
+function cms_workspace_policy_write_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $policy): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);$row=cms_workspace_path($db,$ctx,$scope);
+    if ($row['parent_id']!==null) throw new DomainException('Policy belongs to the first level.');
+    cms_workspace_require($row['mask'],CMS_WS_SHARE);
+    $old=cms_workspace_policy_data($db,$workspace,$scope);$policy=cms_workspace_policy_validate($db,$policy);
+    cms_workspace_require($row['mask'],cms_workspace_policy_union($old)|cms_workspace_policy_union($policy));
+    cms_workspace_policy_store_inside($db,$workspace,$scope,$policy);
+    return cms_workspace_finish($db,$ctx,'policy.write',['scope_id'=>$scope,'before'=>$old,'after'=>$policy])+['scope_id'=>$scope];
+}

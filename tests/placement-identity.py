@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 core = root / 'system/core'
 base = ('schema.sql', 'module-store.sql', 'access-schema.sql', 'content-schema.sql',
         'content-language.sql', 'site-sections.sql', 'content-pages.sql', 'content-access.sql',
-        'content-delivery.sql', 'content-import.sql', 'branding.sql', 'project-groups.sql')
+        'content-delivery.sql', 'content-import.sql', 'branding.sql', 'project-groups.sql', 'workspaces.sql')
 audit = runpy.run_path(str(root / 'docs/tools/u2-placement-audit.py'))
 n = 0
 

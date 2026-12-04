@@ -3,7 +3,7 @@
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
 // Before the first 0.2a release, the full installation DDL is the baseline.
 // Consolidate every schema change; do not retain development migrations.
-const CMS_DB_BASE=48;
+const CMS_DB_BASE=49;
 require_once __DIR__.'/schema-locale.php';
 require_once __DIR__.'/schema-update-source.php';
 function cms_core_read_sql(string $relative): string {
@@ -15,7 +15,7 @@ function cms_core_read_sql(string $relative): string {
 }
 function cms_core_base_sql(): array {
     $files=['schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql',
-        'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql','project-groups.sql'];
+        'site-sections.sql','content-pages.sql','content-access.sql','content-delivery.sql','content-import.sql','branding.sql','project-groups.sql','workspaces.sql'];
     return array_map('cms_core_read_sql',$files);
 }
 function cms_core_schema_contract(): array {
