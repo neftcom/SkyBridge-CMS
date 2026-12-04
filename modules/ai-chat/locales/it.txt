@@ -53,3 +53,5 @@ Scrivi messaggio
 Citazione e lingua
 Azioni conversazione
 Una conversazione in questo browser, cronologia fino a 7 giorni. Non condividere segreti.
+Consenti all’IA di leggere e ricevere le strutture del sito a cui ho accesso per questa richiesta (la risposta può rimanere nella cronologia)
+Consenti all’IA di leggere e ricevere i metadati delle mie attività pianificate per questa richiesta (la risposta può rimanere nella cronologia)

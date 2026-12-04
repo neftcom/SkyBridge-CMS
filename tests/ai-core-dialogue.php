@@ -4,12 +4,19 @@ require dirname(__DIR__).'/system/ai/core-api.php';
 $n=0;function ck(bool $ok): void {global $n;if (!$ok) throw new LogicException('AI core dialogue check '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException|LogicException|JsonException $e){ck(true);return;}throw new RuntimeException('Expected AI tool rejection.');}
 $p=cms_module_package('ai-chat');$tasks=$p['capabilities']['ai']['tasks'];$decl=$tasks['private-chat'];$definitions=cms_core_builtin_api_definitions();
-$contracts=cms_ai_task_operation_contracts($decl,$p['api_operations'],$definitions);
+$all=cms_ai_task_operation_contracts($decl,$p['api_operations'],$definitions);
+$contracts=cms_ai_read_scope($all,[]);
+ck(array_keys($all)===['public_addresses.page','scheduler.metadata','search.evidence','structures.catalog']);
+ck(array_keys(cms_ai_read_scope($all,['structures.catalog']))===['public_addresses.page','search.evidence','structures.catalog']);
+ck(array_keys(cms_ai_read_scope($all,['scheduler.metadata']))===['public_addresses.page','scheduler.metadata','search.evidence']);
+foreach([['structures.catalog','structures.catalog'],['search.evidence'],['scheduler.list'],[1],['x'=>'structures.catalog']] as $bad) reject(fn()=>cms_ai_read_scope($all,$bad));
+reject(fn()=>cms_ai_task_operation_contracts(array_replace($decl,['data'=>'public-source']),$p['api_operations'],$definitions));
+ck(cms_ai_core_nodes(['site'=>['operation'=>'structures.catalog','version'=>1,'input'=>[]]],cms_ai_read_scope($all,['structures.catalog']))===['site'=>['operation'=>'structures.catalog','input'=>[]]]);
 ck(array_keys($contracts)===['public_addresses.page','search.evidence']);
 ck(cms_ai_task_operation_contracts($tasks['mixed-chat'],$p['api_operations'],$definitions)===[]);
 ck(cms_ai_task_operation_contracts($tasks['guest-chat'],$p['api_operations'],$definitions)===[]);
 foreach($contracts as $contract) ck(array_keys($contract)===['version','description','required','fields','result']);
-foreach(['structures.catalog','selection.query','scheduler.list','types.rules.write','content.publish','module.placement.render','module.sitemap.xml','system.exec'] as $name)
+foreach(['selection.query','scheduler.list','types.rules.write','content.publish','module.placement.render','module.sitemap.xml','system.exec'] as $name)
     reject(fn()=>cms_ai_task_operation_contracts(array_replace($decl,['operations'=>[$name=>1]]),[$name=>1],$definitions));
 reject(fn()=>cms_ai_task_operation_contracts($decl,[],$definitions));
 reject(fn()=>cms_ai_task_operation_contracts(array_replace($decl,['operations'=>['search.evidence'=>2]]),['search.evidence'=>2],$definitions));
@@ -37,11 +44,11 @@ $read=static function(array $input) use(&$reads,$contracts): array {
 };
 $run=static fn()=>cms_ai_core_dialogue($messages,$contracts,$model,$read,$guard);
 $responses=['{"answer":"ordinary"}'];ck($run()==='{"answer":"ordinary"}'&&count($calls)===1&&$reads===0);
-ck(str_contains($calls[0][0]['content'],'SERVER-SUPPLIED PUBLIC READ OPERATIONS')&&!str_contains($calls[0][0]['content'],'batch_handler'));
+ck(str_contains($calls[0][0]['content'],'SERVER-SUPPLIED READ OPERATIONS')&&!str_contains($calls[0][0]['content'],'batch_handler'));
 $responses=[$planned,'{"answer":"from public evidence"}'];$calls=[];ck($run()==='{"answer":"from public evidence"}'&&count($calls)===2&&$reads===1);
 ck($calls[1][1]===$messages[1]&&$calls[1][2]['role']==='assistant'&&$calls[1][2]['content']===$planned);
-ck(json_decode($calls[1][3]['content'],true,16,JSON_THROW_ON_ERROR)===['public_operation_results'=>['lookup'=>['sources'=>[]]]]);
-ck(str_contains($calls[1][0]['content'],'PUBLIC READ PLAN COMPLETED'));
+ck(json_decode($calls[1][3]['content'],true,16,JSON_THROW_ON_ERROR)===['operation_results'=>['lookup'=>['sources'=>[]]]]);
+ck(str_contains($calls[1][0]['content'],'READ PLAN COMPLETED'));
 foreach(['{"answer":1}','{"answer":"x","requests":{}}','{"requests":[]}','{"requests":{"lookup":{"operation":"content.publish","version":1,"input":{}}}}','{"requests":{"lookup":{"operation":"search.evidence","version":2,"input":{"question":"x"}}}}','{"requests":{"lookup":{"operation":"search.evidence","version":1,"input":{"question":"x","sql":"secret"}}}}','[]','not JSON'] as $bad) {
     $responses=[$bad];$before=$reads;reject($run);ck($reads===$before);
 }

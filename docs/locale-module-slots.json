@@ -55,7 +55,9 @@
       "compose",
       "compose_options",
       "conversation_tools",
-      "guest_privacy"
+      "guest_privacy",
+      "ai_read_structures",
+      "ai_read_jobs"
     ],
     "shared": {
       "title": -391

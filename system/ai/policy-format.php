@@ -26,7 +26,7 @@ function cms_ai_declaration($raw): array {
         if (array_key_exists('operations',$task)) {
             $ops=$task['operations'];
             // The input data class and accessible API results are separate.
-            // A private dialogue may request public reads, never private records.
+            // Account-scoped reads also require a separate user-selected scope.
             if (!in_array($task['data'],['public-source','private-own'],true)||!is_array($ops)||!$ops||array_is_list($ops))
                 throw new InvalidArgumentException(cms_t('ai_request_invalid'));
             foreach($ops as $name=>$version)
@@ -37,20 +37,35 @@ function cms_ai_declaration($raw): array {
     }
     ksort($tasks,SORT_STRING);return ['api'=>1,'tasks'=>$tasks];
 }
-// Only explicitly reviewed public operations are available to this execution
-// class. A module API dependency or a public route is not an AI permission.
+// Only explicitly reviewed public or account-scoped reads are eligible.
+// A module dependency is not permission; account reads also need user consent.
 function cms_ai_task_operation_contracts(array $task,array $requires,array $definitions): array {
     $out=[];
     foreach($task['operations']??[] as $name=>$version) {
         $def=$definitions[$name]??null;
+        $public=($def['ai_public']??false)===true&&($def['access']??null)==='public';
+        $account=($def['ai_account']??false)===true&&($def['access']??null)==='account'&&($task['data']??null)==='private-own';
         if (!in_array($task['data']??null,['public-source','private-own'],true)||($requires[$name]??null)!==$version||
-            ($def['version']??null)!==$version||($def['ai_public']??false)!==true||
-            ($def['access']??null)!=='public'||($def['effect']??null)!=='read'||isset($def['transport'])||isset($def['module_owner']))
+            ($def['version']??null)!==$version||(!$public&&!$account)||
+            ($def['effect']??null)!=='read'||isset($def['transport'])||isset($def['module_owner']))
             throw new InvalidArgumentException('Operation is not available to the declared AI task.');
         // Never expose handlers, connection data, or internal execution flags.
         $out[$name]=array_intersect_key($def,array_fill_keys(['version','description','fields','required','result'],true));
+        if ($account) $out[$name]['scope']='account';
     }
     return $out;
+}
+// The selection comes from the authenticated conversation form, never the
+// model. Absent selection grants no account-scoped operations.
+function cms_ai_read_scope(array $contracts,array $selected): array {
+    if (!array_is_list($selected)) throw new InvalidArgumentException('Invalid delegated operation selection.');
+    $allowed=[];
+    foreach($selected as $name) {
+        if (!is_string($name)||isset($allowed[$name])||($contracts[$name]['scope']??null)!=='account')
+            throw new DomainException('Unknown or duplicate delegated operation.');
+        $allowed[$name]=true;
+    }
+    return array_filter($contracts,static fn(array $c,string $name)=>($c['scope']??null)!=='account'||isset($allowed[$name]),ARRAY_FILTER_USE_BOTH);
 }
 // Bind the execution epoch to the actual typed operation contract, not just
 // the declared operation name/version. No credentials enter this digest.

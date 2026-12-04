@@ -41,10 +41,12 @@ $job=cms_core_api_call('scheduler.enqueue',$args,$ctx);
 ck($job['state']==='queued'&&cms_core_api_call('scheduler.enqueue',$args,$ctx)===$job,'enqueue and idempotent retry');
 $session($other);
 ck(cms_core_api_call('scheduler.list',[],$ctx)===['jobs'=>[]],'foreign schedule hidden');
+ck(cms_core_api_call('scheduler.metadata',[],$ctx)===['jobs'=>[]],'foreign metadata hidden');
 try {cms_core_api_call('scheduler.enqueue',$args,$ctx);throw new LogicException('Foreign moderation accepted.');}
 catch(DomainException $e) {ck(true,'foreign moderation denied');}
 $session($token);
 ck(cms_core_api_call('scheduler.list',[],$ctx)['jobs']===[$job],'owner receives only job metadata');
+ck(cms_core_api_call('scheduler.metadata',[],$ctx)['jobs']===[array_diff_key($job,['last_result'=>true])],'AI-safe metadata contains no job result');
 // Simulate elapsed wall clock without a long sleep; actual executor uses time().
 cms_query($db,'UPDATE core_scheduled_operations SET execute_at=?,available_at=? WHERE job_id=?',[time()-1,time()-1,$job['job_id']]);
 $claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));

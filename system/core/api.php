@@ -237,6 +237,10 @@ function cms_core_api_scheduler_list(array $input,CmsCoreApiContext $context,?PD
     require_once __DIR__.'/scheduler.php';
     return ['jobs'=>cms_scheduler_list($db,$actor)];
 }
+function cms_core_api_scheduler_metadata(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    $jobs=cms_core_api_scheduler_list($input,$context,$db,$actor)['jobs'];
+    return ['jobs'=>array_map(static fn(array $row)=>array_diff_key($row,['last_result'=>true]),$jobs)];
+}
 function cms_core_api_scheduler_cancel(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/scheduler.php';
     return cms_scheduler_cancel($db,$actor,$input['job_id'],$input['revision'],time());

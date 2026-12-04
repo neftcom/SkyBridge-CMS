@@ -53,3 +53,5 @@ Nachricht schreiben
 Zitat und Sprache
 Dialogaktionen
 Ein Dialog in diesem Browser; Verlauf bis zu 7 Tage. Keine Geheimnisse teilen.
+KI darf meine zugänglichen Website-Strukturen für diese Anfrage lesen und erhalten (Antwort kann im Verlauf bleiben)
+KI darf die Metadaten meiner geplanten Aufgaben für diese Anfrage lesen und erhalten (Antwort kann im Verlauf bleiben)

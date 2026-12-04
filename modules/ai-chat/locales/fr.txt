@@ -53,3 +53,5 @@ Rédiger un message
 Citation et langue
 Actions de discussion
 Une discussion dans ce navigateur, historique jusqu’à 7 jours. Ne partagez pas de secrets.
+Autoriser l’IA à lire et recevoir les structures du site auxquelles j’ai accès pour cette demande (réponse conservable dans l’historique)
+Autoriser l’IA à lire et recevoir les métadonnées de mes tâches planifiées pour cette demande (réponse conservable dans l’historique)

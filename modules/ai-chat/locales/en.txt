@@ -53,3 +53,5 @@ Compose message
 Quote and language
 Conversation actions
 One conversation in this browser; history is available for up to 7 days. Do not share secrets.
+Allow AI to read and receive my accessible site structures for this request (the reply may remain in history)
+Allow AI to read and receive my scheduled job metadata for this request (the reply may remain in history)

@@ -63,7 +63,9 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
     $body=cms_plain_text($post['question']??null,PHP_INT_MAX);$locale=cms_language($post['language']??null);
     $nonce=$post['request_key']??null;if (!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce)) throw new InvalidArgumentException('Invalid request ID.');
     $reply=($post['reply_to']??'')===''?null:cms_block_int($post['reply_to'],1);
-    $lock=null;$job=null;$prompt=null;$task=$m['kind']==='ai'?'private-chat':'mixed-chat';
+    $lock=null;$job=null;$prompt=null;$contracts=[];$task=$m['kind']==='ai'?'private-chat':'mixed-chat';
+    $delegated=$post['ai_read_scope']??[];
+    if (!is_array($delegated)||($delegated&&$task!=='private-chat')) throw new InvalidArgumentException('Invalid AI read scope.');
     try {
         if ($ask) {
             if (strlen($body)>65536) throw new InvalidArgumentException('Message exceeds AI context budget.');
@@ -75,6 +77,10 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                 !cms_rate_reserve('chat-ai-block',(string)$id,(int)$c['daily_limit'],86400)) return ['result'=>'limit','params'=>$params];
             $prompt=sps_ai_prompt('chat',$locale);
             $job=['prompt_revision'=>$prompt['revision'],'stamp'=>cms_ai_permission_stamp('ai-chat',$task)];
+            if ($task==='private-chat') {
+                require_once dirname(__DIR__,2).'/system/ai/core-api.php';
+                $contracts=cms_ai_core_tools('ai-chat','private-chat',$job['stamp'],$delegated);
+            }
         }
         $r=cms_transaction($db,static function() use($db,$current,$chat,$actor,$body,$locale,$nonce,$reply,$job,$task) {
             $current();if ($job!==null) cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
@@ -103,10 +109,9 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                         throw new DomainException('Conversation context changed.');
                 };
                 $stamp=$job['stamp'];$origin=cms_current_origin();
-                $contracts=cms_ai_core_tools('ai-chat','private-chat',$stamp);
                 $raw=cms_ai_core_dialogue($messages,$contracts,
                     static fn(array $input)=>cms_ai_model('ai-chat','private-chat',$input,$stamp),
-                    static fn(array $requests)=>cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor),$guard);
+                    static fn(array $requests)=>cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated),$guard);
             } else $raw=cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']);
             $answer=cms_chat_reply($raw);
             cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {

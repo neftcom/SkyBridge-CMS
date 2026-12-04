@@ -19,15 +19,18 @@ class FixtureDb extends PDO {
 }
 class FixtureStatement extends PDOStatement {public function __construct() {}}
 class CmsCoreApiContext {
-    private function __construct(private string $origin) {}
+    private function __construct(private string $origin,public readonly ?PDO $db=null) {}
     static function anonymous(string $origin): self {return new self($origin);}
+    static function session(PDO $db,string $origin): self {return new self($origin,$db);}
     function origin(): string {if ($this->origin!=='https://example.test') throw new DomainException('Invalid origin.');return $this->origin;}
 }
 $db=new FixtureDb();$live=true;$session=7;$fail=false;$revoke=false;$events=[];$calls=0;$stamp=str_repeat('a',64);
 $defs=['search.evidence'=>['version'=>1,'access'=>'public','effect'=>'read','ai_public'=>true,'description'=>'Public read','fields'=>['question'=>'string'],'required'=>['question'],'result'=>['sources'=>'array']]];
+$defs['structures.catalog']=['version'=>1,'access'=>'account','effect'=>'read','ai_account'=>true,'description'=>'Account read','fields'=>[],'required'=>[],'result'=>['structures'=>'array']];
+$GLOBALS['cms_host']=['origin'=>'https://example.test'];
 function cms_ai_check_caller(string $module,string $file): void {global $root;if ($module!=='ai-chat'||!str_starts_with($file,$root.'/modules/ai-chat/')) throw new DomainException('Owner mismatch.');}
 function cms_ai_assert_stamp(string $module,string $task,string $expected): void {global $live,$stamp;if (!$live||$module!=='ai-chat'||$task!=='private-chat'||$expected!==$stamp) throw new DomainException('Revoked.');}
-function cms_module_package(string $id): array {return ['api_operations'=>['search.evidence'=>1],'capabilities'=>['ai'=>['tasks'=>['private-chat'=>['data'=>'private-own','operations'=>['search.evidence'=>1]]]]]];}
+function cms_module_package(string $id): array {$ops=['search.evidence'=>1,'structures.catalog'=>1];return ['api_operations'=>$ops,'capabilities'=>['ai'=>['tasks'=>['private-chat'=>['data'=>'private-own','operations'=>$ops]]]]];}
 function cms_core_builtin_api_definitions(): array {return $GLOBALS['defs'];}
 function cms_core_api_compile_read_job(array $nodes): array {if (!$nodes) throw new InvalidArgumentException('Empty graph.');return $nodes;}
 function cms_db_exists(): bool {return true;}
@@ -47,11 +50,16 @@ function cms_core_api_read_jobs(array $jobs,CmsCoreApiContext $context): array {
     global $db,$calls,$fail,$revoke,$live;
     if (!$db->inTransaction()||!$db->writer||$context->origin()!=='https://example.test') throw new LogicException('No guarded snapshot.');
     ++$calls;$id=array_key_first($jobs);$out=[];
-    foreach($jobs[$id] as $name=>$node) $out[$name]=['sources'=>[['title'=>'public result']]];
+    foreach($jobs[$id] as $name=>$node) {
+        if ($node['operation']==='structures.catalog') {
+            if ($context->db!==$db) throw new DomainException('Missing delegated session.');
+            $out[$name]=['structures'=>[['title'=>'account '.$GLOBALS['session']]]];
+        } else $out[$name]=['sources'=>[['title'=>'public result']]];
+    }
     if ($revoke) $live=false;
     return $fail?['results'=>[],'failed'=>[$id=>new RuntimeException('private internal diagnostic')]]:['results'=>[$id=>$out],'failed'=>[]];
 }
-file_put_contents($root.'/modules/ai-chat/caller.php', '<?php return static fn($stamp,$requests,$guard,$actor)=>cms_ai_core_read("ai-chat","private-chat",$stamp,"https://example.test",$requests,$guard,$actor);');
+file_put_contents($root.'/modules/ai-chat/caller.php', '<?php return static fn($stamp,$requests,$guard,$actor,$scope=[])=>cms_ai_core_read("ai-chat","private-chat",$stamp,"https://example.test",$requests,$guard,$actor,$scope);');
 $call=require $root.'/modules/ai-chat/caller.php';
 $n=0;function ck(bool $ok): void {global $n;if (!$ok) throw new LogicException('AI execution check '.($n+1));++$n;}
 function rejected(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException|LogicException $e){ck(true);return;}throw new RuntimeException('Expected execution rejection.');}
@@ -67,4 +75,17 @@ $revoke=true;rejected(fn()=>$call($stamp,$requests,$guard,7));ck($calls===2&&cou
 $fail=true;rejected(fn()=>$call($stamp,$requests,$guard,7));ck(count($events)===2&&$events[1][0]==='ai.api.read.failed'&&!str_contains(json_encode($events),'private internal diagnostic'));$fail=false;
 rejected(fn()=>cms_ai_core_read('ai-chat','private-chat',$stamp,'https://example.test',$requests,$guard,7));
 ck($calls===3&&!$db->inTransaction());
+$delegated=['site'=>['operation'=>'structures.catalog','version'=>1,'input'=>[]]];
+$before=$calls;rejected(fn()=>$call($stamp,$delegated,$guard,7));ck($calls===$before);
+rejected(fn()=>$call($stamp,$delegated,$guard,null,['structures.catalog']));ck($calls===$before);
+$GLOBALS['cms_host']['origin']='https://other.test';
+rejected(fn()=>$call($stamp,$delegated,$guard,7,['structures.catalog']));ck($calls===$before);
+$GLOBALS['cms_host']['origin']='https://example.test';
+$session=8;rejected(fn()=>$call($stamp,$delegated,$guard,7,['structures.catalog']));ck($calls===$before);$session=7;
+$result=$call($stamp,$delegated,$guard,7,['structures.catalog']);
+ck($result['results']['site']['structures']===[['title'=>'account 7']]&&$calls===$before+1);
+ck(end($events)[1]===7&&str_contains(end($events)[2],'/structures.catalog/'));
+ck(!str_contains(json_encode($events),'account 7'));
+$revoke=true;rejected(fn()=>$call($stamp,$delegated,$guard,7,['structures.catalog']));$revoke=false;$live=true;
+ck(count($events)===3&&!$db->inTransaction());
 echo "PASS: $n guarded AI API execution and audit receipt checks (PDO/policy/dispatcher fixture).\n";
