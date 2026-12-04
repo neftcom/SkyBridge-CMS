@@ -85,7 +85,7 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
         if ($view==='site_builder'&&array_key_exists('section_uid',$_GET)&&
-            (!in_array($act,['save_functions','save_structure','create_subforum','create_forum_block','toggle_structure','delete_structure'],true)||
+            (!in_array($act,['save_functions','save_structure','create_subforum','create_forum_block','toggle_structure','delete_structure','rebind_structure_sources'],true)||
              !is_string($_GET['section_uid'])||$_GET['section_uid']!==($_POST['section_uid']??null))) throw new DomainException(cms_t('request_rejected'));
         switch($view.':'.$act) {
             case 'site_builder:create_forum_block':
@@ -116,6 +116,11 @@ try {
                     break;
                 }
                 $saved=cms_structure_save(cms_db(),$_POST,cms_primary_origin());
+                $contentReturn=['structure'=>cms_site_builder_rows(cms_db(),$saved)[$saved]['preset'],'section_uid'=>$saved];break;
+            case 'site_builder:rebind_structure_sources':
+                if (($_GET['section_uid']??null)!==($_POST['section_uid']??null)) throw new DomainException('Section identity changed.');
+                cms_structure_rebind_sources(cms_db(),$_POST);
+                $saved=$_POST['section_uid'];
                 $contentReturn=['structure'=>cms_site_builder_rows(cms_db(),$saved)[$saved]['preset'],'section_uid'=>$saved];break;
             case 'site_builder:toggle_structure':
                 $contentReturn=['structure'=>cms_structure_toggle(cms_db(),$_POST)];

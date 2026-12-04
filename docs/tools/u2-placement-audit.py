@@ -21,8 +21,8 @@ ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles
        'core_account_individual_scopes', 'core_account_groups')
 
 
-def relation(schema=46):
-    if schema != 46:
+def relation(schema=47):
+    if schema != 47:
         raise ValueError('Unsupported placement inventory schema')
     return subprocess.check_output(['php', '-r',
         'require $argv[1]; echo cms_site_section_instance_relation_sql();',
@@ -47,7 +47,7 @@ def receipt(db, table):
 
 def audit(db, instance_sql):
     schema = db.execute('PRAGMA user_version').fetchone()[0]
-    if schema != 46:
+    if schema != 47:
         raise ValueError('Unsupported placement inventory schema')
     if db.execute('PRAGMA quick_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite integrity or foreign key check failed')

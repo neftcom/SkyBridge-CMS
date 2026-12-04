@@ -173,7 +173,7 @@ function cms_block_save(array $post): int {
     $db=cms_db();
     return $db->inTransaction()?cms_block_save_inside($db,$post):cms_transaction($db,static fn(PDO $db)=>cms_block_save_inside($db,$post));
 }
-function cms_block_save_inside(PDO $db,array $post): int {
+function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
@@ -184,6 +184,7 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $provider=cms_block_contract($module);
     $input=$post['config']??[];
     if (!is_array($input)) throw new InvalidArgumentException('Invalid block configuration.');
+    if ($rebindManaged&&(!$db->inTransaction()||$module!=='@content'||!$id)) throw new LogicException('Managed source transaction required.');
     $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
     if ($id&&$previous===false) throw new DomainException('Block changed.');
     $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
@@ -221,10 +222,11 @@ function cms_block_save_inside(PDO $db,array $post): int {
         if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];
         $managed=$id?cms_query($db,"SELECT json_extract(b.config_json,'$.type') AS type_key,json_extract(b.config_json,'$.set') AS set_key
             FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.block_id=?",[$id])->fetch():false;
+        if ($rebindManaged&&!$managed) throw new DomainException('Managed placement required.');
         if ($managed) {
             // Matrix-only keys are not editable by a placement form.
             $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
-            if ($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
+            if ((!$rebindManaged&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']))||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
                 throw new DomainException('The site builder owns this section type and catalog.');
         }
     }

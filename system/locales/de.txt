@@ -1328,3 +1328,6 @@ Der Zugriff des neuen Bots auf den gespeicherten Kontaktempfänger konnte nicht 
 Unterbrochene Installation wiederherstellen
 Schemaschritte
 Dieser Typ wird an mehreren Stellen verwendet. Gemeinsame Regeln und Rechte in den Typeinstellungen, lokale Rechte in den Platzierungseinstellungen ändern.
+Materialquellen ändern
+Die Auswahl dieser Platzierung, verknüpfter Widgets, Feeds und Zustellungen ändert sich. Materialien und lokale Rechte bleiben erhalten. Korrigieren Sie zuerst inkompatible Anzeigeeinstellungen.
+Quellenänderung bestätigen

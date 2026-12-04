@@ -18,7 +18,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
     $valid=match($kind) {
         'ai.api.read.completed','ai.api.read.failed'=>preg_match('~^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+/[a-f0-9]{32}$~D',$subject)===1,
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
-        'placements.submission.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
+        'placements.submission.changed','placements.sources.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
         'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>false

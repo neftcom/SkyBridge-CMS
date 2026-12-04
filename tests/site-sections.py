@@ -97,3 +97,29 @@ db.execute('DELETE FROM core_site_sections WHERE page_uid=?',(c,));db.execute('D
 check(db.execute("SELECT count(*) FROM core_site_sections WHERE type_key='forum-one' AND set_key='forum-one'").fetchone()==(1,), 'removing placement preserves shared definition')
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'shared source foreign keys')
 print(f'PASS: {n} managed section and shared source SQL checks.')
+
+# A managed source change is a revisioned update of the block, not deletion
+# and recreation. The primary projection follows atomically.
+old=db.execute('SELECT * FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()
+old_config=db.execute('SELECT config_json FROM core_page_blocks WHERE id=1').fetchone()[0]
+new=json.dumps({'type':'gallery-one','set':'gallery-one','view':'forum'})
+reject("UPDATE core_site_sections SET type_key='gallery-one',set_key='gallery-one' WHERE page_uid=?",(a,))
+reject('UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=1',(new,))
+reject('UPDATE core_page_blocks SET config_json=?,scope_key=?,revision=revision+1 WHERE id=1',(json.dumps({'type':'absent','set':'gallery-one','view':'forum'}),'a'*64))
+reject('UPDATE core_page_blocks SET config_json=?,scope_key=?,revision=revision+1,enabled=0 WHERE id=1',(new,'a'*64))
+db.execute('BEGIN')
+db.execute('UPDATE core_page_blocks SET config_json=?,scope_key=?,revision=revision+1 WHERE id=1',(new,'a'*64))
+check(db.execute('SELECT type_key,set_key,route_path FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()==('gallery-one','gallery-one',old[-1]),'primary projection follows revised block')
+check(db.execute('SELECT page_uid FROM core_site_instances WHERE block_id=1').fetchone()==(a,),'identity unchanged')
+db.rollback()
+check(db.execute('SELECT * FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()==old and db.execute('SELECT config_json FROM core_page_blocks WHERE id=1').fetchone()==(old_config,),'rollback restores both source projections')
+secondary=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",(a,json.dumps({'type':'forum-one','set':'forum-one','view':'forum'}))).lastrowid
+db.execute('INSERT INTO core_site_instances VALUES(?,?)',(secondary,a))
+db.execute('UPDATE core_page_blocks SET config_json=?,scope_key=?,revision=revision+1 WHERE id=?',(new,'b'*64,secondary))
+check(db.execute('SELECT * FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()==old,'secondary rebind does not change primary')
+check(db.execute('SELECT page_uid FROM core_site_instances WHERE block_id=?',(secondary,)).fetchone()==(a,),'secondary identity unchanged')
+db.execute('UPDATE core_page_blocks SET config_json=?,scope_key=?,revision=revision+1 WHERE id=1',(new,'c'*64))
+check(db.execute('SELECT type_key,set_key FROM core_site_sections WHERE page_uid=?',(a,)).fetchone()==('gallery-one','gallery-one'),'committed rebind')
+check(db.execute("SELECT count(*) FROM core_content_types WHERE type_key='forum-one'").fetchone()==(1,),'previous type retained')
+check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'rebind referential integrity')
+print(f'PASS: {n} managed section, shared source and rebind SQL checks.')

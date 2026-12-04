@@ -1328,3 +1328,6 @@ The new bot's access to the saved contact recipient could not be verified.
 Recover interrupted package
 Schema steps
 This type is used by multiple placements. Edit shared rules and rights in type settings; local rights in placement settings.
+Change material sources
+This changes the selection used by this placement, linked widgets, feeds and deliveries. Existing materials and local permissions remain. Incompatible display settings must be corrected first.
+Confirm source change

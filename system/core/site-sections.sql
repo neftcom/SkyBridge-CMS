@@ -22,8 +22,10 @@ WHEN NOT EXISTS(SELECT 1 FROM core_page_blocks WHERE id=NEW.block_id AND page_ui
 BEGIN SELECT RAISE(ABORT,'Invalid site section placement'); END;
 
 CREATE TRIGGER core_site_section_identity BEFORE UPDATE OF page_uid,block_id,preset,type_key,set_key ON core_site_sections
-WHEN OLD.page_uid<>NEW.page_uid OR OLD.block_id<>NEW.block_id OR OLD.preset<>NEW.preset OR OLD.type_key<>NEW.type_key OR OLD.set_key<>NEW.set_key
-BEGIN SELECT RAISE(ABORT,'Section identity is immutable'); END;
+WHEN OLD.page_uid<>NEW.page_uid OR OLD.block_id<>NEW.block_id OR OLD.preset<>NEW.preset
+ OR NOT EXISTS(SELECT 1 FROM core_page_blocks b WHERE b.id=NEW.block_id AND b.page_uid=NEW.page_uid
+     AND b.module_id='@content' AND json_extract(b.config_json,'$.type')=NEW.type_key AND json_extract(b.config_json,'$.set')=NEW.set_key)
+BEGIN SELECT RAISE(ABORT,'Invalid section identity or source projection'); END;
 
 CREATE TRIGGER core_site_section_host BEFORE UPDATE OF host_origin,route_path ON core_site_sections
 WHEN (NEW.host_origin IS NOT NULL AND NEW.route_path='/' AND NOT EXISTS(SELECT 1 FROM core_site_hosts WHERE origin=NEW.host_origin AND home_uid=NEW.page_uid))
@@ -67,9 +69,26 @@ BEGIN SELECT RAISE(ABORT,'Primary placement must remain registered'); END;
 CREATE TRIGGER core_site_instance_block BEFORE UPDATE OF page_uid,module_id,config_json ON core_page_blocks
 WHEN EXISTS(SELECT 1 FROM core_site_instances i WHERE i.block_id=OLD.id AND
     (NEW.page_uid<>i.page_uid OR NEW.module_id<>'@content' OR NOT json_valid(NEW.config_json)
-     OR json_extract(NEW.config_json,'$.type') IS NOT json_extract(OLD.config_json,'$.type')
-     OR json_extract(NEW.config_json,'$.set') IS NOT json_extract(OLD.config_json,'$.set')))
-BEGIN SELECT RAISE(ABORT,'Managed placement definition is immutable'); END;
+     OR ((json_extract(NEW.config_json,'$.type') IS NOT json_extract(OLD.config_json,'$.type')
+       OR json_extract(NEW.config_json,'$.set') IS NOT json_extract(OLD.config_json,'$.set'))
+      AND (NEW.revision<>OLD.revision+1 OR NEW.scope_key=OLD.scope_key
+       OR length(NEW.scope_key)<>64 OR NEW.scope_key GLOB '*[^0-9a-f]*'
+       OR NEW.position<>OLD.position OR NEW.enabled<>OLD.enabled
+       OR coalesce(json_extract(NEW.config_json,'$.entry'),'')<>''
+       OR coalesce(json_extract(NEW.config_json,'$.view'),'') IN ('','component','form')
+       OR NOT EXISTS(SELECT 1 FROM core_content_types WHERE type_key=json_extract(NEW.config_json,'$.type') AND enabled=1)
+       OR NOT EXISTS(SELECT 1 FROM core_content_sets WHERE set_key=json_extract(NEW.config_json,'$.set') AND kind='catalog')))))
+BEGIN SELECT RAISE(ABORT,'Invalid managed placement update'); END;
+
+-- The registered block owns the selection. Its route row mirrors the primary
+-- source in the same statement; secondary source changes never change it.
+CREATE TRIGGER core_site_instance_source_sync AFTER UPDATE OF config_json ON core_page_blocks
+WHEN EXISTS(SELECT 1 FROM core_site_sections WHERE block_id=NEW.id)
+ AND (json_extract(NEW.config_json,'$.type') IS NOT json_extract(OLD.config_json,'$.type')
+ OR json_extract(NEW.config_json,'$.set') IS NOT json_extract(OLD.config_json,'$.set'))
+BEGIN
+ UPDATE core_site_sections SET type_key=json_extract(NEW.config_json,'$.type'),set_key=json_extract(NEW.config_json,'$.set') WHERE block_id=NEW.id;
+END;
 
 CREATE TRIGGER core_site_instance_type_delete BEFORE DELETE ON core_content_types
 WHEN EXISTS(SELECT 1 FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE json_extract(b.config_json,'$.type')=OLD.type_key)

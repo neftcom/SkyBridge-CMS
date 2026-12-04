@@ -97,6 +97,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         require_once __DIR__.'/navigation.php';
         $root=cms_active_theme_root();
         $editor['navigation']=cms_nav_admin_model($selected['id'],$root);
+        $editor['source_placements']=cms_structure_source_placements($db,$selected['id']);
         $variant=cms_theme_choose_form(cms_theme_block_forms($root,'core-content'),$selected['display_variant']);
         $editor['theme_links']=cms_structure_theme_links($root,(int)$selected['block_id'],$selected['view'],$variant);
         if (in_array($tab,cms_presentation_capability_keys('section_instances',true),true)) {
@@ -241,6 +242,48 @@ function cms_structure_create(PDO $db,array $post,string $primary): string {
         $draft['active']=0; // Create a configured draft, not an accidental publication.
         return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-'.$preset=>$draft]],$primary,true)[0];
     });
+}
+// Only the owner controller can call this command. A generic block save or
+// model-provided action cannot opt into changing managed source identity.
+function cms_structure_source_placements(PDO $db,string $uid): array {
+    $out=[];
+    foreach(cms_query($db,cms_site_section_instance_relation_sql(true).' ORDER BY ib.position,ib.id',[$uid]) as $r) {
+        $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $out[]=['id'=>(int)$r['block_id'],'revision'=>(int)$r['revision'],'type'=>$r['type_key'],'set'=>$r['set_key'],
+            'title'=>(string)($c['title']??$r['type_key'])];
+    }
+    return $out;
+}
+function cms_structure_rebind_sources_inside(PDO $db,array $post): array {
+    if (!$db->inTransaction()) throw new LogicException('Managed source transaction required.');
+    if (($post['confirm']??null)!=='1') throw new DomainException('Confirm source replacement.');
+    // Take the writer lock before checking the reviewed source and revision.
+    $db->exec('UPDATE core_page_blocks SET revision=revision WHERE 0');
+    $section=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
+    $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['revision']??null,1);
+    $row=cms_query($db,'SELECT b.* FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.page_uid=? AND b.page_uid=i.page_uid AND b.id=? AND b.revision=?',[$section['page_uid'],$id,$revision])->fetch();
+    if (!$row) throw new DomainException('Placement changed.');
+    $type=cms_content_key($post['source_type']??null);$set=cms_content_key($post['source_catalog']??null);
+    $definition=cms_content_type($db,$type);
+    if (!$definition||!(int)$definition['enabled']||!cms_content_group_defined($db,$set,true)) throw new DomainException('Material source unavailable.');
+    $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+    if ($config['type']===$type&&$config['set']===$set) return ['block_id'=>$id,'revision'=>$revision,'type'=>$type,'set'=>$set];
+    $wasPublic=isset(cms_content_public_placements($db,[$id],false)[$id]);
+    $config['type']=$type;$config['set']=$set;
+    // Do not silently reset invalid fields, filters, pins or ordering. The
+    // existing validator rejects incompatible settings; edit them explicitly.
+    $input=['page_uid'=>$row['page_uid'],'module_id'=>'@content','block_id'=>$id,'revision'=>$revision,'position'=>(int)$row['position'],'config'=>$config];
+    if ((int)$row['enabled']) $input['enabled']=1;
+    cms_block_save_inside($db,$input,true);
+    require_once __DIR__.'/operation-events.php';
+    require_once __DIR__.'/owner.php';
+    $owner=cms_owner_row($db);
+    cms_core_event_append($db,'placements.sources.changed',$owner===null?null:(int)$owner['id'],(string)$id,$revision+1,time());
+    if ($wasPublic||isset(cms_content_public_placements($db,[$id],false)[$id])) cms_core_public_catalog_changed($db);
+    return ['block_id'=>$id,'revision'=>$revision+1,'type'=>$type,'set'=>$set];
+}
+function cms_structure_rebind_sources(PDO $db,array $post): array {
+    return cms_transaction($db,static fn(PDO $db)=>cms_structure_rebind_sources_inside($db,$post));
 }
 function cms_structure_save_inside(PDO $db,array $post,string $primary): string {
     $uid=$post['section_uid']??null;$items=$post['sections']??null;

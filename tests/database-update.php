@@ -7,9 +7,9 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===46&&CMS_DB_SCHEMA>=CMS_DB_BASE);
+    ck(CMS_DB_BASE===47&&CMS_DB_SCHEMA>=CMS_DB_BASE);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
-    foreach([0,38,39,40,41,42,43,44,45,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
+    foreach([0,38,39,40,41,42,43,44,45,46,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
     cms_transaction($db,static function(PDO $db) {
         cms_core_install_inside($db);
@@ -25,7 +25,7 @@ try {
     ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
     $guard=sps_storage_lock(sps_private_area('core').'/schema.lock',true);
     try {reject(fn()=>cms_db_apply_update($db,$plan['id']));} finally {fclose($guard);}
-    foreach([38,39,40,41,42,43,44,45,CMS_DB_SCHEMA+1] as $v) {
+    foreach([38,39,40,41,42,43,44,45,46,CMS_DB_SCHEMA+1] as $v) {
         $db->exec('PRAGMA user_version='.$v);
         reject(fn()=>cms_db_update_plan($db));
     }

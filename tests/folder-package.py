@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as work:
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())
-    assert meta['target'] >= meta['base'] == 46
+    assert meta['target'] >= meta['base'] == 47
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as work:
     subprocess.run(['php','-r',program,str(site),str(private)],check=True)
     require_native_sqlite(root)
     # The removable master rejects versions below the consolidated baseline.
-    # Verify an existing schema-46 site and independent cleanup.
+    # Verify an existing schema-47 site and independent cleanup.
     existing = r"""
     [$script,$site]=$argv;
     define('SPS_FOLDER_PACKAGE',hash_file('sha256',$site.'/install/release.json'));
@@ -76,17 +76,17 @@ with tempfile.TemporaryDirectory() as work:
         }');
     mkdir($site.'/data/private/core',0700,true);
     $file=$site.'/data/private/core/site.sqlite3';
-    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=46');$db=null;chmod($file,0600);
+    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=47');$db=null;chmod($file,0600);
     $_SERVER['REQUEST_METHOD']='POST';$_POST['folder']='check';$_SESSION=['csrf'=>'test'];
     ob_start();folder_owner($site);$html=ob_get_clean();
-    if (!str_contains($html,'SQLite 46 → '.$meta['target'])||str_contains($html,'name="password"'))
+    if (!str_contains($html,'SQLite 47 → '.$meta['target'])||str_contains($html,'name="password"'))
         throw new Exception('Current baseline preflight failed');
-    foreach([38,39,40,41,42,43,44,45] as $old) {
+    foreach([38,39,40,41,42,43,44,45,46] as $old) {
         $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version='.$old);$db=null;
         ob_start();folder_owner($site);$html=ob_get_clean();
         if (http_response_code()!==422||str_contains($html,'name="password"')) throw new Exception('Old schema accepted');
     }
-    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=46');$db=null;
+    $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version=47');$db=null;
     $dir=$site.'/data/private/folder-deployment';mkdir($dir,0700);
     $temp=$dir.'/fixture/target/update';mkdir($temp,0700,true);
     $z=new ZipArchive();if ($z->open($site.'/install/release.zip')!==true) throw new Exception('ZIP');

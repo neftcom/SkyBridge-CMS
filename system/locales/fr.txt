@@ -1328,3 +1328,6 @@ L’accès du nouveau bot au destinataire enregistré des demandes n’a pas pu 
 Récupérer une installation interrompue
 Étapes du schéma
 Ce type est utilisé dans plusieurs emplacements. Modifiez les règles et droits communs dans les paramètres du type, et les droits locaux dans ceux de l’emplacement.
+Modifier les sources de contenus
+La sélection de cet emplacement, des widgets liés, des flux et des livraisons change. Les contenus et droits locaux sont conservés. Corrigez d’abord les réglages incompatibles.
+Confirmer le changement de sources

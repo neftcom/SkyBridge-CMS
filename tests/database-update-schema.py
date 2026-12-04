@@ -25,7 +25,7 @@ def base_db(db):
     for v in range(baseline+1,target+1):
         db.execute("INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)",(v,hashlib.sha256((root.parent.parent/'install/update/core'/f'{v:06d}.sql').read_bytes()).hexdigest()))
     db.commit()
-check(baseline == 46 <= target)
+check(baseline == 47 <= target)
 check(not (root/'content-schema-40.sql').exists())
 check(not any(int(p.stem)<=baseline for p in (root.parent.parent/'install/update/core').glob('*.sql')))
 with tempfile.TemporaryDirectory() as temp:

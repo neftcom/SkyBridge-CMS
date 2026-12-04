@@ -17,6 +17,18 @@
 <div class="structure-actions"><button type="submit"<?=cms_admin_icon_control('save',$tr('save'))?>><?=cms_admin_icon('save')?></button> <button type="submit" name="review" value="1"><?=$h($tr('structure_review'))?></button></div>
 <?php $vm['builder']=$s['editor'];$vm['builder_single']=true;require __DIR__.'/site-builder.php'; ?>
 </form>
+<?php if(!empty($s['editor']['source_placements'])): ?>
+<details><summary><?=$h($tr('structure_rebind_sources'))?></summary>
+<p class="comment"><?=$h($tr('structure_rebind_help'))?></p>
+<?php foreach($s['editor']['source_placements'] as $placement): ?>
+<form method="post" action="<?=$h(cms_structure_url($tab,['section_uid'=>$s['selected']['id']]))?>" class="core-field-form">
+<?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'rebind_structure_sources','section_uid'=>$s['selected']['id'],'token'=>$s['selected']['token'],'block_id'=>$placement['id'],'revision'=>$placement['revision']])?>
+<fieldset><legend><?=$h($placement['title'].' · #'.$placement['id'])?></legend>
+<label><?=$h($tr('content_types'))?><?=cms_field_select('source_type',$s['sources']['types']+[$placement['type']=>$placement['type']],$placement['type'])?></label>
+<label><?=$h($tr('catalog'))?><?=cms_field_select('source_catalog',$s['sources']['catalogs']+[$placement['set']=>$placement['set']],$placement['set'])?></label>
+<label class="cms-check"><input type="checkbox" name="confirm" value="1" required> <?=$h($tr('structure_rebind_confirm'))?></label>
+<button type="submit"><?=$h($tr('structure_rebind_sources'))?></button></fieldset></form>
+<?php endforeach; ?></details><?php endif; ?>
 <?php foreach($s['editor']['navigation']['groups']??[] as $g): ?>
 <form method="post" id="nav-<?=$h($g['group_id'])?>" action="bloks.php?section_uid=<?=$h($s['selected']['id'])?>">
 <?=sps_admin_csrf_input()?><?=cms_field_hidden(['act'=>'save_view','group_id'=>$g['group_id'],'revision'=>$g['revision'],'section_uid'=>$s['selected']['id'],'builder'=>'1'])?>

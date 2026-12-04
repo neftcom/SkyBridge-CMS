@@ -1329,7 +1329,10 @@
     "messaging_contact_verify_failed",
     "module_zip_recovery",
     "module_zip_steps",
-    "structure_shared_type"
+    "structure_shared_type",
+    "structure_rebind_sources",
+    "structure_rebind_help",
+    "structure_rebind_confirm"
   ],
   "aliases": {
     "content_files": "files",

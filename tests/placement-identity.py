@@ -24,7 +24,7 @@ def schema():
     db = sqlite3.connect(':memory:', isolation_level=None)
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
     for name in base: db.executescript((core/name).read_text())
-    db.execute('PRAGMA user_version=46')
+    db.execute('PRAGMA user_version=47')
     return db
 
 def fixture(db):

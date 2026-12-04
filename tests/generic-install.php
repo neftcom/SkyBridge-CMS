@@ -342,6 +342,18 @@ generic_check($second['type']===$original['type_key']&&$second['set']===$origina
 $beforeCount=(int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn();
 try {cms_structure_create($db,['preset'=>'forum','title'=>'Bad source','address'=>'/bad-source','source_type'=>'missing-type'],$primary);throw new LogicException('Missing type accepted');}
 catch(DomainException $expected) {generic_check((int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn()===$beforeCount,'failed reused source creation rolled back');}
+// Dedicated rebind command uses the same block validator and keeps ACL, route,
+// source records and identities. A stale request or invalid source is rejected.
+$pr=cms_site_builder_rows($db)[$peer];
+$rebind=['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'block_id'=>(int)$pr['block_id'],'revision'=>(int)$pr['block_revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
+$aclBefore=cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch();
+$reb=cms_structure_rebind_sources($db,$rebind);$afterRebind=cms_site_builder_rows($db)[$peer];
+generic_check($reb['revision']===$rebind['revision']+1&&$afterRebind['set_key']===$gallery['set_key']&&$afterRebind['block_id']===$pr['block_id']&&$afterRebind['route_path']===$pr['route_path'],'managed rebind preserves identity and route');
+generic_check(cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch()===$aclBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'managed rebind preserves ACL and sources');
+try {cms_structure_rebind_sources($db,$rebind);throw new LogicException('Stale rebind accepted');} catch(DomainException $expected) {generic_check(true,'stale source request rejected');}
+$restore=array_replace($rebind,['token'=>cms_site_builder_token($afterRebind),'revision'=>$reb['revision'],'source_catalog'=>$original['set_key']]);
+try {cms_structure_rebind_sources($db,array_replace($restore,['source_catalog'=>'missing-catalog']));throw new LogicException('Missing catalog accepted');} catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$afterRebind,'invalid source rollback');}
+cms_structure_rebind_sources($db,$restore);
 $pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
 generic_check(cms_site_builder_rows($db)[$peer]['block_id']===$second['block_id'],'shared-source secondary promoted');
 $pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
