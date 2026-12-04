@@ -11,8 +11,13 @@ function cms_mt($module,$key): string {return $key;}
 function cms_content_locale(): string {return 'en';}
 function cms_text_version($title,$translations,$locale,$max): string {return $title;}
 class Module {
-    public static function registry(): array {return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']]];}
-    public static function enabled($id): bool {return $id==='fixture';}
+    public static bool $sitemap=true;
+    public static function registry(): array {
+        require_once DR.'/system/core/module-catalog.php';
+        return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']],
+            'mod.sitemap'=>cms_module_extension_definition(cms_module_package('mod.sitemap'))];
+    }
+    public static function enabled($id): bool {return $id==='fixture'||($id==='mod.sitemap'&&self::$sitemap);}
 }
 $root=DR.'/templates/base-minimal';$n=0;
 function theme_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
@@ -149,7 +154,13 @@ theme_check(substr_count($groupHtml,'cms-component-group')===2&&preg_match('~Nes
 theme_check(substr_count($groupHtml,'<div')===substr_count($groupHtml,'</div>'),'balanced nested wrappers');
 theme_check(str_contains($html,'rel="noopener noreferrer"')&&str_contains($html,'Go &lt;now&gt;')&&str_contains($html,'<p>Approved</p>'),'component nodes');
 theme_check(str_contains(theme_render(['title'=>'Text','body'=>'<plain>'],'text'),'&lt;plain&gt;'),'text block');
-theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'sitemap'),'href="/other"'),'sitemap block');
+theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'ext-mod-sitemap'),'href="/other"'),'module bundled sitemap block');
+theme_check(cms_theme_block_file($root,'ext-mod-sitemap')===DR.'/modules/mod.sitemap/templates/block.php','no mandatory theme copy');
+theme_check(array_keys(cms_theme_block_forms($root,'ext-mod-sitemap'))===['list','nav_dropdown','columns'],'previous display choices retained');
+theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'ext-mod-sitemap',['display_variant'=>'columns']),'cms-sitemap-columns'),'bundled columns variant');
+Module::$sitemap=false;
+theme_check(cms_theme_block_file($root,'ext-mod-sitemap')===null,'disabled module template not executable');
+Module::$sitemap=true;
 theme_check(str_contains(theme_render(['title'=>'Chat','notice'=>'','form'=>['allowed'=>false],'login'=>'/account.php'],'chat'),'signin_required'),'guest chat');
 foreach(['../page','/etc/passwd','component','unknown','ext-missing',null,[]] as $bad)
     theme_check(cms_theme_block_file($root,$bad)===null,'unsafe or missing view');

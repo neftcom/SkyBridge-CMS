@@ -4,7 +4,7 @@ function cms_core_services(): array {
     return [
         'database'=>'admin_database','modules'=>'modules','pages'=>'pages','navigation'=>'navigation',
         'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
-        'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','public_addresses'=>'public_addresses','output_format'=>'components',
+        'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','public_addresses'=>'public_addresses','output_format'=>'output_format',
         'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'admin_query_service','content_views'=>'content_view','forms'=>'blocks','components'=>'components','branding'=>'branding','discussions'=>'content_comments','section_access'=>'section_access',
         'ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access'
     ];

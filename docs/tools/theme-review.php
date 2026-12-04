@@ -3,6 +3,7 @@
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 if (!defined('DR')) define('DR',dirname(__DIR__,2));
 require_once DR.'/system/core/site-editor/theme-draft-tools.php';
+if (!class_exists('Module')) require_once DR.'/system/classes/Module.dat';
 function cms_theme_review_validate(string $root,$review): array {
     if (!is_array($review)||array_diff(array_keys($review),['schema','files','theme'])||($review['schema']??null)!=='sps.theme.review'||!is_array($review['files']??null)||!$review['files'])
         throw new InvalidArgumentException('Invalid theme review.');

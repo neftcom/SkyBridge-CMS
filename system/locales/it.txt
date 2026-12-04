@@ -1263,3 +1263,8 @@ Campi o gruppi storici non disponibili nello schema attuale. Carica solo il test
 I permessi del posizionamento si aggiungono alle restrizioni del tipo di contenuto. Entrambi devono consentire l’accesso. In modalità ereditata le assegnazioni locali non si applicano.
 Permessi propri
 Pianificatore
+Indirizzi pubblici
+Regole comuni per includere gli indirizzi pubblici nel catalogo. Sono utilizzate dalla mappa del sito, dall’indicizzazione e da altri servizi indipendenti. Il nucleo verifica sempre i diritti di accesso.
+Formati di output dei dati
+Includi gli indirizzi delle schede
+Escludi tipo di indirizzo

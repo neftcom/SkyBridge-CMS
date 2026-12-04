@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','public_addresses.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image','module.mod.sitemap.xml'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management','scheduler.list'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -87,7 +87,10 @@ foreach(['types.rules.write'=>$write,'placements.submission.write'=>$placement] 
     try {cms_core_api_call($name,$args);throw new LogicException('Anonymous write accepted.');}
     catch(DomainException $e) {api_check(true,'anonymous write denied');}
 }
-api_check($catalog['sitemap.page']['batch']===true&&!isset($catalog['sitemap.page']['batch_handler']),'batch handler not exposed');
+api_check($catalog['public_addresses.page']['batch']===true&&!isset($catalog['public_addresses.page']['batch_handler']),'batch handler not exposed');
+api_check($catalog['module.mod.sitemap.xml']['module_owner']==='mod.sitemap'&&$catalog['module.mod.sitemap.xml']['access']==='public','Sitemap protocol belongs to an optional provider');
+api_check(!isset($catalog['sitemap.page'])&&!isset(cms_core_services()['sitemap']),'retired sitemap service is not an alias');
+api_check(cms_core_api_requirements(['public_addresses'],['public_addresses.page'=>1])===['public_addresses.page'=>1],'independent common address service');
 api_check(cms_core_api_read_many('search.query',[['q'=>'***'],['q'=>'***']])===[cms_core_api_call('search.query',['q'=>'***']),cms_core_api_call('search.query',['q'=>'***'])],'shared dispatcher preserves input order');
 api_reject(fn()=>cms_core_api_read_many('types.rules.write',[$write]));
 api_reject(fn()=>cms_core_api_read_many('search.query',[]));
@@ -103,7 +106,7 @@ api_check($plan['results']['search.query'][0]['total']===0&&$plan['results']['se
 foreach([[],['search.query'=>[]],['search.query'=>[['q'=>'***'],['actor'=>1]]],['types.rules.write'=>[$write]],['system.exec'=>[[]]]] as $bad) api_reject(fn()=>cms_core_api_read_plan($bad));
 
 require_once dirname(__DIR__).'/system/core/blocks.php';
-$provider=['data_requests'=>['page.render'=>['sitemap.page']],'requests'=>static fn()=>['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]];
+$provider=['data_requests'=>['page.render'=>['public_addresses.page']],'requests'=>static fn()=>['slice'=>['operation'=>'public_addresses.page','input'=>['number'=>1,'size'=>20]]]];
 api_check(cms_block_data_requests($provider,[],(object)[])===($provider['requests'])(),'typed declared render demand');
 // Both stages use the actual registry and dispatcher, not a fixture handler.
 $dependent=['first'=>['operation'=>'search.query','input'=>['q'=>'***']],
@@ -117,18 +120,18 @@ api_check(!$jobs['results'][1]['first']['items']&&$jobs['results'][1]['next']===
     'actual dispatcher resolves dependency');
 api_check(isset($jobs['failed'][2])&&!isset($jobs['results'][2]),'denied graph job does not suppress independent graph');
 api_reject(fn()=>cms_core_api_read_jobs([1=>$dependent,2=>['bad'=>['operation'=>'search.query','input'=>['q'=>'***'],'bindings'=>['p'=>['request'=>'missing','field'=>'number']]]]]));
-$provider=['data_requests'=>['page.render'=>['sitemap.page']],'requests'=>static fn()=>['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]];
+$provider=['data_requests'=>['page.render'=>['public_addresses.page']],'requests'=>static fn()=>['slice'=>['operation'=>'public_addresses.page','input'=>['number'=>1,'size'=>20]]]];
 foreach([
     ['slice'=>['operation'=>'search.query','input'=>['q'=>'***']]],
-    ['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20,'sql'=>'SELECT 1']]],
-    ['slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20],'handler'=>'phpinfo']],
-    ['../slice'=>['operation'=>'sitemap.page','input'=>['number'=>1,'size'=>20]]]
+    ['slice'=>['operation'=>'public_addresses.page','input'=>['number'=>1,'size'=>20,'sql'=>'SELECT 1']]],
+    ['slice'=>['operation'=>'public_addresses.page','input'=>['number'=>1,'size'=>20],'handler'=>'phpinfo']],
+    ['../slice'=>['operation'=>'public_addresses.page','input'=>['number'=>1,'size'=>20]]]
 ] as $bad) api_reject(fn()=>cms_block_data_requests(array_replace($provider,['requests'=>static fn()=>$bad]),[],(object)[]));
 $own=['data_requests'=>['page.render'=>['module.placement.render']]];
 api_check(cms_block_data_requests($own,['id'=>7,'revision'=>3],(object)[])===['placement'=>['operation'=>'module.placement.render','input'=>['block_id'=>7,'revision'=>3]]],'kernel binds own placement');
 api_reject(fn()=>cms_block_data_requests($own+['requests'=>static fn()=>['foreign'=>['operation'=>'module.placement.render','input'=>['block_id'=>8,'revision'=>1]]]],['id'=>7,'revision'=>3],(object)[]));
 api_reject(fn()=>cms_block_data_requests(['data_requests'=>['page.render'=>['module.placement.render','search.query']],'requests'=>static fn()=>['placement'=>['operation'=>'search.query','input'=>['q'=>'***']]]],['id'=>7,'revision'=>3],(object)[]));
-api_reject(fn()=>cms_core_api_read_many('sitemap.page',[['number'=>1,'size'=>0]]));
+api_reject(fn()=>cms_core_api_read_many('public_addresses.page',[['number'=>1,'size'=>0]]));
 $token=str_repeat('a',64);$origin='https://example.test';$csrf=cms_security_user_csrf($token,$origin);
 $server=['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>$origin,'HTTP_SEC_FETCH_SITE'=>'same-origin'];
 api_check(cms_security_user_post($server,true,$origin,$token,$csrf),'valid browser write proof');

@@ -45,7 +45,7 @@ function sps_panel_area_tabs(string $area): array {
         'accounts'=>$core($g['core_access_group'])+['login_settings'=>[cms_t('admin_login_settings'),'setting.php?act=access'],'factor'=>[cms_t('admin_factor'),'setting.php?act=factor'],'pass'=>[cms_t('password'),'setting.php?act=pass']],
         'files'=>['index'=>[cms_t('files'),'files.php'],'audit'=>[cms_t('media_audit'),'files.php?act=audit'],'trash'=>[cms_t('trash'),'files.php?act=trash']]+$core(array_values(array_diff($g['core_storage_group'],['backups','backup_files']))),
         'ai'=>$core($g['core_ai_group']),
-        'discovery'=>['search'=>[cms_t('search'),'core.php?view=search'],'sitemap'=>[cms_t('sitemap'),'core.php?view=sitemap'],
+        'discovery'=>['search'=>[cms_t('search'),'core.php?view=search'],'public_addresses'=>[cms_t('public_addresses'),'core.php?view=public_addresses'],
             'feed_catalog'=>[cms_t('content_feed_both'),'core.php?view=feed_catalog']],
         'applications'=>['editors'=>[cms_t('applications'),'core.php?view=editors']],
         'setting'=>['index'=>[cms_t('admin_general_short'),'setting.php'],'runtime'=>[cms_t('admin_runtime_short'),'core.php?view=runtime'],

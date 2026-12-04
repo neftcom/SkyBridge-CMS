@@ -5,7 +5,7 @@ require_once __DIR__.'/content-feeds.php';
 // and block configuration. No alternate feed, index or permission store.
 function cms_admin_discovery_keys(string $view): array {
     return match($view) {
-        'search'=>['search_index'],'sitemap'=>['sitemap'],
+        'search'=>['search_index'],'public_addresses'=>['sitemap'],
         'feed_catalog'=>['rss','json','feed_attachments'],default=>throw new InvalidArgumentException(cms_t('request_rejected'))
     };
 }

@@ -1264,7 +1264,12 @@
     "history_material_unavailable",
     "placement_access_help",
     "placement_access_own",
-    "scheduler"
+    "scheduler",
+    "public_addresses",
+    "public_addresses_help",
+    "output_format",
+    "public_addresses_tabs",
+    "public_addresses_exclude"
   ],
   "aliases": {
     "content_files": "files",

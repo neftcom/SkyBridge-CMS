@@ -8,7 +8,7 @@ require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
 // routes and discovery preferences; optional consumers own XML and views.
 function cms_public_address_catalog(): array {
     $out=[];
-    foreach(cms_tool_registry('sitemap') as $id=>$cap)
+    foreach(cms_tool_registry('public_addresses') as $id=>$cap)
         foreach($cap['types'] as $kind) $out[]=$id.'|'.$kind;
     sort($out,SORT_STRING);return $out;
 }
@@ -37,7 +37,7 @@ function cms_public_address_revision(array $policy,array $catalog): string {
 function cms_public_address_registry(array $policy): array {
     $registry=cms_tool_registry('search');
     foreach($registry as $id=>&$cap) {
-        $types=cms_tool_capabilities($id)['sitemap']['types']??[];
+        $types=cms_tool_capabilities($id)['public_addresses']['types']??[];
         foreach($cap['types'] as $kind=>$type)
             if (!in_array($kind,$types,true)||in_array($id.'|'.$kind,$policy['types_off'],true)) unset($cap['types'][$kind]);
         if (!$cap['types']) unset($registry[$id]);

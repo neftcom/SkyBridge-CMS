@@ -24,7 +24,7 @@ $module='fixture-catalog';$package=DR.'/modules/'.$module;mkdir($package,0700);
 file_put_contents($package.'/module.json',json_encode([
     'id'=>$module,'api'=>1,'schema_version'=>1,'storage'=>'none','requires'=>[],
     'title'=>'Catalog fixture','description'=>'Independent common content consumer','group'=>'materials','admin'=>true,
-    'uses'=>['content','content_types','content_queries','content_views','files','search','sitemap']
+    'uses'=>['content','content_types','content_queries','content_views','files','search','public_addresses']
 ],JSON_THROW_ON_ERROR));
 file_put_contents($package.'/admin.php','<?php /* owner-managed type and placement */');
 require DR.'/system/core/db.php';

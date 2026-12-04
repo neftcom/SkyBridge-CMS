@@ -834,14 +834,6 @@
       "backup_placements": -1159
     }
   },
-  "system/core/mod.sitemap": {
-    "slots": [
-      "description"
-    ],
-    "shared": {
-      "title": -334
-    }
-  },
   "system/core/site-editor": {
     "slots": [
       "title",
@@ -1121,6 +1113,17 @@
       "navigation": -406,
       "technical.permissions": -1050,
       "theme_file_account_menu_js": -1188
+    }
+  },
+  "modules/mod.sitemap": {
+    "slots": [
+      "description"
+    ],
+    "shared": {
+      "title": -334,
+      "heading": -454,
+      "links": -382,
+      "pages": -404
     }
   }
 }

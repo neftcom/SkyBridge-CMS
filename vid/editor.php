@@ -142,7 +142,7 @@ require DR.'/templates/admin/start.php';
 <section data-editor-panel="properties" class="settings-fields"><div class="settings-grid">
 <label>Модуль <?php $select('new_cfg_module',$modules,$selectedModule); ?></label>
 <label>Доступ <?php $select('new_cfg_show',['1'=>'Всем','2'=>'Пользователям с правами и администратору','0'=>'Администратору'],(string)($obj?->access??'1')); ?></label>
-<label><input name="in_sitemap" type="checkbox" value="1" <?=($obj?->inSitemap??true)?'checked':''?>> Включить в карту сайта</label>
+<label><input name="in_sitemap" type="checkbox" value="1" <?=($obj?->inSitemap??true)?'checked':''?>> <?=cms_h(cms_t('public_addresses'))?></label>
 <label>Макет <?php $select('new_cfg_template',sps_site_layout_options($theme),$selectedLayout); ?></label>
 <label>Адрес<input name="new_cfg_id_page" id="id" value="<?=cms_h($slug)?>" <?=$protected?'readonly':''?> required></label>
 <?php if($protected): ?><p>Адрес системной страницы закреплён.</p><?php else: ?><button type="button" onclick="document.getElementById('id').value=urlRusLat(document.getElementById('name').value)">Создать адрес из названия</button><?php endif; ?>

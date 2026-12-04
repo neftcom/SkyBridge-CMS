@@ -7,7 +7,7 @@ require_once DR.'/system/core/admin-views.php';
 require_once DR.'/system/core/wysiwyg.php';
 require_once DR.'/system/core/services.php';
 require_once DR.'/system/core/search-policy.php';
-require_once DR.'/system/core/sitemap.php';
+require_once DR.'/system/core/public-addresses.php';
 require_once DR.'/system/core/content-admin.php';
 require_once DR.'/system/core/content-access-admin.php';
 require_once DR.'/system/core/content-presets.php';
@@ -183,14 +183,14 @@ try {
                 cms_structure_save_site_policy(cms_db(),$_POST);break;
             case 'search:save_search':
                 cms_search_policy_save(['disabled'=>$_POST['disabled']??[],'files_off'=>$_POST['files_off']??[],'omit'=>$_POST['omit']??[]],$_POST['revision']??null);break;
-            case 'sitemap:save_sitemap':
-                cms_sitemap_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
+            case 'public_addresses:save_addresses':
+                cms_public_address_save(['tabs'=>isset($_POST['tabs']),'types_off'=>$_POST['types_off']??[]],$_POST['revision']??null);break;
             case 'editors:save_editors': cms_wysiwyg_save($_POST['enabled']??[],$_POST['revision']??null);break;
             case 'feed_catalog:save_discovery':
                 require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);
                 if (($_POST['discovery_action']??null)==='placement') $contentReturn=['feed_block'=>(int)$_POST['block_id']];
                 break;
-            case 'search:save_discovery':case 'sitemap:save_discovery':
+            case 'search:save_discovery':case 'public_addresses:save_discovery':
                 require_once DR.'/system/core/admin-discovery.php';cms_admin_discovery_save(cms_db(),$view,$_POST);break;
             default:
                 if (!cms_content_admin_view($view)) throw new InvalidArgumentException('Unknown action.');
@@ -268,7 +268,7 @@ try {
             break;
         case 'search':
             $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
-        case 'sitemap': $vm['sitemap']=cms_sitemap_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
+        case 'public_addresses': $vm['public_addresses']=cms_public_address_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
         case 'feed_catalog':
             require_once DR.'/system/core/admin-discovery.php';
             $vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;

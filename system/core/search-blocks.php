@@ -57,40 +57,40 @@ function cms_search_record_projection(array $item,array $type,string $pageLabel)
 // Shared records may have different effective search projections on different
 // structures. Deduplicate identical projections without discarding a later
 // placement that permits additional fields or attachments.
-function cms_search_scope_key(string $module,string $scope,array $types,bool $sitemap): string {
+function cms_search_scope_key(string $module,string $scope,array $types,bool $publicAddresses): string {
     $key=$module."\0".$scope;
-    if (!$sitemap&&$module!=='@content') {
+    if (!$publicAddresses&&$module!=='@content') {
         $projection=[];
         foreach($types as $kind=>$type) $projection[$kind]=[$type['fields'],$type['files']];
         $key.="\0".hash('sha256',json_encode($projection,JSON_THROW_ON_ERROR));
     }
     return $key;
 }
-function cms_search_block_items(string $kind='all',bool $sitemap=false,array $excluded=[],?callable $fileSink=null,?array $providers=null,?int $actor=null): iterable {
-    // Sitemap is a public discovery surface even during a signed-in request.
-    if ($sitemap) $actor=null;
+function cms_search_block_items(string $kind='all',bool $publicAddresses=false,array $excluded=[],?callable $fileSink=null,?array $providers=null,?int $actor=null): iterable {
+    // Public addresses are a discovery surface even during a signed-in request.
+    if ($publicAddresses) $actor=null;
     if (!cms_db_exists()) return;
     $db=cms_db();
-    $registry=$providers??cms_search_registry($sitemap);
+    $registry=$providers??cms_search_registry($publicAddresses);
     $policy=cms_function_policy($db,$db->inTransaction());
     require_once __DIR__.'/site-section-routes.php';
     $sql="SELECT b.*,p.slug,p.name,p.sitemap,json_extract(primary_block.config_json,'$.module_output') AS section_modules,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
           WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];$pageAllowed=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
-        if (!$sitemap&&!cms_search_section_allowed($block,$policy)) continue;
+        if (!$publicAddresses&&!cms_search_section_allowed($block,$policy)) continue;
         if ($actor!==null) {
             $uid=$block['page_uid'];
             $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);
             if (!$pageAllowed[$uid]) continue;
         }
         $module=$block['module_id'];$cap=$registry[$module]??null;
-        if (!$cap||($sitemap&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
+        if (!$cap||($publicAddresses&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         try {
             if ($module!=='@content'&&!cms_presentation_provider_ready($module)) continue;
             $modes=json_decode($block['section_modules']??'{}',true,32,JSON_THROW_ON_ERROR);
-            $types=$sitemap?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['sitemap']['types']??[])):$cap['types'];
-            $types=cms_search_project_types($module,$types,!$sitemap&&$fileSink!==null&&$cap['files'],$modes,$policy);
+            $types=$publicAddresses?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['public_addresses']['types']??[])):$cap['types'];
+            $types=cms_search_project_types($module,$types,!$publicAddresses&&$fileSink!==null&&$cap['files'],$modes,$policy);
             $files=(bool)array_filter(array_column($types,'files'));
             if (!$types||($kind!=='all'&&!isset($types[$kind])&&!$files)) continue;
             $provider=cms_block_contract($module);
@@ -103,9 +103,9 @@ function cms_search_block_items(string $kind='all',bool $sitemap=false,array $ex
             if ($module==='@content'&&($block['config']['view']??'')==='form') continue;
             $scope=$block['scope_key'];
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$scope) throw new RuntimeException('Invalid placement scope.');
-            $key=cms_search_scope_key($module,$scope,$types,$sitemap);
+            $key=cms_search_scope_key($module,$scope,$types,$publicAddresses);
             if ($cap['deduplicate']==='scope'&&$scope!==''&&isset($seen[$key])) continue;
-            $requested=$module==='@content'&&$sitemap?'core-content':($files?'all':$kind);
+            $requested=$module==='@content'&&$publicAddresses?'core-content':($files?'all':$kind);
             // Only the core content provider understands scoped roles. Other
             // modules retain their declared public-record contract.
             $items=$module==='@content'?($provider['search'])($db,$block,$requested,$actor):($provider['search'])($db,$block,$requested);

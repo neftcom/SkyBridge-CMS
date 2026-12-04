@@ -16,7 +16,7 @@ function cms_structure_function_catalog(): array {
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
     $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
-    $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
+    $out['sitemap']=['label'=>'public_addresses','kind'=>'page'];
     $modules=cms_presentation_module_blocks();
     $readiness=cms_presentation_provider_readiness(array_keys($modules));
     foreach ($modules as $id=>[$view,,$slots]) {

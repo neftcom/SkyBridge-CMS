@@ -199,6 +199,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-choices.ph
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discovery.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-public-routes.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
 check([node, str(root / "tests" / "alternate-frame.mjs")])
 for test in ("generic-install.php", "demo-site.php", "site-templates.php", "base-minimal.php", "core-localization.php", "core-prompts.php", "branding-format.php", "branding.php"):

@@ -1263,3 +1263,8 @@ Les champs ou groupes historiques sont indisponibles dans le schéma actuel. Cha
 Les droits du placement complètent les restrictions du type de contenu. Les deux doivent autoriser l’accès. En mode hérité, les affectations locales ne s’appliquent pas.
 Droits propres
 Planificateur
+Adresses publiques
+Règles communes d’inclusion des adresses publiques dans le catalogue. Le plan du site, l’indexation et les autres services indépendants les utilisent. Le noyau vérifie toujours les droits d’accès.
+Formats de sortie des données
+Inclure les adresses des onglets
+Exclure un type d’adresse

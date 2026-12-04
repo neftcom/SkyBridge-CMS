@@ -1263,3 +1263,8 @@ Historische Felder oder Gruppen sind im aktuellen Schema nicht verfügbar. Laden
 Platzierungsrechte ergänzen die Einschränkungen des Materialtyps. Beide müssen den Zugriff erlauben. Im Vererbungsmodus gelten lokale Zuweisungen nicht.
 Eigene Rechte
 Aufgabenplanung
+Öffentliche Adressen
+Gemeinsame Regeln für öffentliche Adressen im Katalog. Sie gelten für Sitemap, Indexierung und andere unabhängige Dienste. Der Kern prüft stets die Zugriffsrechte.
+Datenausgabeformate
+Registerkartenadressen aufnehmen
+Adresstyp ausschließen

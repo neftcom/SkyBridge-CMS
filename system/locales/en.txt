@@ -1263,3 +1263,8 @@ Historical fields or groups are unavailable in the current schema. Load text onl
 Placement permissions add to material-type restrictions. Both must allow access. Inherited mode does not apply local assignments.
 Own permissions
 Scheduler
+Public addresses
+Common rules for including public addresses in the catalog. Used by the sitemap, indexing and other independent services. The core always checks access permissions.
+Data output formats
+Include tab addresses
+Exclude address type

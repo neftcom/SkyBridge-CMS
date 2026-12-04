@@ -3,7 +3,7 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/module-catalog.php';
 function cap_check(bool $ok): void {if (!$ok) throw new LogicException('Capability check failed.');}
 function cap_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid capability accepted.');}
-$m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'sitemap'=>['api'=>1,'types'=>['notes']]]];
+$m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files','public_addresses'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'public_addresses'=>['api'=>1,'types'=>['notes']]]];
 cap_check(cms_module_manifest_validate($m,'notes')['uses']===$m['uses']);
 $api=$m;$api['api_operations']=['search.query'=>1,'search.evidence'=>1];
 cap_check(cms_module_manifest_validate($api,'notes')['api_operations']===$api['api_operations']);
@@ -12,7 +12,15 @@ foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.
 }
 $bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
-cap_check(cms_module_package('mod.sitemap')['data_requests']===['page.render'=>['sitemap.page']]);
+$map=cms_module_package('mod.sitemap');
+cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='none'&&!cms_core_package('mod.sitemap'));
+cap_check($map['public_routes']===['/sitemap.xml']&&in_array('templates/block.php',cms_module_required_members($map),true));
+foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
+    $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
+}
+$bad=$map;$bad['public_routes']=['/feeds/x.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
+$bad=$map;$bad['public_routes']=['/sitemap.xml','/sitemap.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
+$bad=$m;$bad['uses']=array_values(array_diff($bad['uses'],['public_addresses']));cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $events=$api;$events['uses'][]='events';$events['event_subscriptions']=['public.catalog.changed'=>1];
 cap_check(cms_module_manifest_validate($events,'notes')['event_subscriptions']===$events['event_subscriptions']);
 foreach([['scheduler.completed'=>1],['public.catalog.changed'=>2],['unknown'=>null],['public.catalog.changed'=>'1'],[],null] as $bad) {
@@ -63,13 +71,13 @@ foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'l
     $bad=$m;$bad['capabilities']['search'][$k]=$v;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-$bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$m;$bad['capabilities']['public_addresses']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
 cap_check(array_keys(cms_module_capability_registry('search'))===['content-blocks']);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
 cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
 foreach (['experts','documents','advantages','gratitude','newstape','jobs','scientific','events','publication'] as $retired) cap_check(!isset(cms_module_discovery()['packages'][$retired]));
-cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['sitemap']['types'],true));
+cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['public_addresses']['types'],true));
 foreach(cms_core_packages() as $id) {
     cap_check(cms_module_package($id)['storage']==='core');
     cap_check(cms_package_relative($id)==='system/core/'.$id);

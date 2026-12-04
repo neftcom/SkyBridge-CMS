@@ -113,6 +113,49 @@ try {
 life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'provider returns after restoration');
 Module::setEnabled('avatars',false,true);
 
+// Extracted stateless Sitemap: preserve its old receipt, placement and the
+// shared address policy in the ordinary maintenance/checkpoint transaction.
+require_once DR.'/system/core/public-addresses.php';
+require_once DR.'/system/core/module-public-routes.php';
+putenv('SPS_SITE_URL=https://example.test');
+$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=>null,'home_uid'=>''];
+life_check(Module::requested('mod.sitemap')&&!cms_core_package('mod.sitemap'),'distributed sitemap is optional, initially enabled');
+cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_inside($db,'mod.sitemap'));
+$mapUid=$db->query('SELECT uid FROM core_pages ORDER BY position,uid LIMIT 1')->fetchColumn();
+$mapBlock=cms_block_save(['page_uid'=>$mapUid,'module_id'=>'mod.sitemap','position'=>99,'enabled'=>1,
+    'config'=>['size'=>5,'display_variant'=>'columns','pagination_variant'=>'compact']]);
+$mapRow=static fn()=>cms_query($db,'SELECT * FROM core_page_blocks WHERE id=?',[$mapBlock])->fetch();
+$oldMap=$mapRow();
+cms_public_address_save(['tabs'=>false,'types_off'=>[]],cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog()));
+$addressPolicy=cms_public_address_policy();
+cms_query($db,"UPDATE core_module_schema SET storage='core' WHERE module_id='mod.sitemap'");
+$oldReceipt=cms_query($db,"SELECT * FROM core_module_migrations WHERE module_id='mod.sitemap'")->fetchAll();
+$plan=cms_db_update_plan($db);
+life_check($plan['changed']&&$plan['modules']['mod.sitemap']['reclassify']==='none'&&$plan['modules']['mod.sitemap']['storage']==='core','ownership transfer planned without schema rebuild');
+$transfer=cms_db_apply_update($db,$plan['id']);
+life_check($transfer['status']==='UPDATED'&&cms_module_installed($db,'mod.sitemap')['storage']==='none','ordinary checkpoint transfers stateless ownership');
+life_check($mapRow()===$oldMap&&cms_public_address_policy()===$addressPolicy&&cms_query($db,"SELECT * FROM core_module_migrations WHERE module_id='mod.sitemap'")->fetchAll()===$oldReceipt,'placement, policy and receipt unchanged');
+life_check(!cms_db_update_plan($db)['changed'],'transfer is not repeated');
+$readMap=static fn(string $method='GET',array $query=[])=>cms_transaction($db,static fn(PDO $db)=>cms_module_public_route_response('/sitemap.xml',$query,$method,$db));
+$xml=$readMap();life_check($xml['status']===200&&str_contains($xml['body'],'<urlset'),'active optional XML route');
+life_check($readMap('HEAD')===['status'=>200,'body'=>'']&&$readMap('POST')===['status'=>405,'body'=>''],'HTTP methods are kernel-owned');
+$xmlApi=cms_core_api_call('module.mod.sitemap.xml',[],CmsCoreApiContext::session($db),1);
+life_check($xmlApi===$xml,'same XML adapter for registered API and public route');
+$address=static fn()=>cms_core_api_call('public_addresses.page',['number'=>1,'size'=>20],CmsCoreApiContext::session($db),1);
+$catalogBefore=$address();
+Module::setEnabled('mod.sitemap',false,true);
+life_check($readMap()===['status'=>404,'body'=>'']&&$address()===$catalogBefore&&$mapRow()===$oldMap,'disable removes route, not addresses or placement');
+life_check(!cms_theme_block_file(cms_active_theme_root(),'ext-mod-sitemap'),'disabled bundled template not dispatched');
+$mapPackage=DR.'/modules/mod.sitemap';$mapAbsent=DR.'/sitemap-absent';
+if (!rename($mapPackage,$mapAbsent)) throw new RuntimeException('Cannot stage missing sitemap fixture.');
+try {
+    life_check($readMap()===['status'=>404,'body'=>'']&&$address()===$catalogBefore,'absent package has no common service dependency');
+    $detached=cms_db_stateless_module_plan($db,'mod.sitemap',cms_module_installed($db,'mod.sitemap'),null,cms_module_schema_objects($db));
+    life_check($detached['detached']===true&&$detached['steps']===[],'verified empty detached receipt needs no package code');
+} finally {if (!rename($mapAbsent,$mapPackage)) throw new RuntimeException('Cannot restore sitemap fixture.');}
+Module::setEnabled('mod.sitemap',true,false);
+life_check($readMap()===$xml&&$mapRow()===$oldMap&&cms_public_address_policy()===$addressPolicy,'reenable restores route and prior choices');
+
 life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');
 life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(cms_module_prefix('a-b'),cms_module_prefix('a')),'nonoverlapping table namespaces');
 life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));

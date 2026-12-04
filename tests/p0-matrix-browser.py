@@ -102,7 +102,7 @@ with sync_playwright() as pw:
                                     form={'csrf': csrf, 'act': 'save_default', 'complete': '1'},
                                     max_redirects=0)
         assert response.status == 409
-    for route in ['core.php?view=search', 'core.php?view=sitemap', 'core.php?view=backups', 'modules.php', 'files.php', 'setting.php']:
+    for route in ['core.php?view=search', 'core.php?view=public_addresses', 'core.php?view=backups', 'modules.php', 'files.php', 'setting.php']:
         separator = '&' if '?' in route else '?'
         global_url = base + '/vid/' + route
         assert ctx.request.get(global_url + separator + 'section_uid=' + ids[0]).status == 404

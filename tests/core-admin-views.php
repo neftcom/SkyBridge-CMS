@@ -26,10 +26,10 @@ foreach(['unknown','../system/global.dat','blocks','components','branding','stor
     core_view_check(cms_core_admin_service($view)===null,'no arbitrary include '.$view);
 try {cms_core_admin_group('../bad');throw new LogicException('invalid group accepted');}
 catch(InvalidArgumentException $expected) {core_view_check(true,'unknown view rejected');}
-core_view_check(cms_core_packages()===['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'],'fixed components');
+core_view_check(cms_core_packages()===['file_manager','site-editor','content-blocks','diagnostics'],'fixed components');
 foreach(cms_core_packages() as $id) core_view_check(cms_core_package($id),'reserved '.$id);
 core_view_check(!cms_core_package('file-manager')&&!cms_core_package('../site-editor')&&!cms_core_package('notes'),'external IDs not reserved');
-foreach(['site_builder'=>'core','blocks'=>'display','widgets'=>'display','content_types'=>'core','content_groups'=>'core','theme_editor'=>'theme_editor','content_records'=>'publications','editors'=>'applications','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'index','backups'=>'setting','ai_connections'=>'ai','ai_permissions'=>'ai','ai_prompts'=>'ai','ai_research'=>'ai','search'=>'discovery','sitemap'=>'discovery','feed_catalog'=>'discovery','runtime'=>'setting','diagnostics'=>'setting'] as $view=>$area)
+foreach(['site_builder'=>'core','blocks'=>'display','widgets'=>'display','content_types'=>'core','content_groups'=>'core','theme_editor'=>'theme_editor','content_records'=>'publications','editors'=>'applications','accounts'=>'accounts','file_settings'=>'files','backup_files'=>'index','backups'=>'setting','ai_connections'=>'ai','ai_permissions'=>'ai','ai_prompts'=>'ai','ai_research'=>'ai','search'=>'discovery','public_addresses'=>'discovery','feed_catalog'=>'discovery','runtime'=>'setting','diagnostics'=>'setting'] as $view=>$area)
     core_view_check(cms_core_admin_area($view)===$area,'navigation owner '.$view);
 $keys=['title','type','filter_text','view','date_field','form_action','component_gap','feed_format','comment_size','extra_field'];
 $fields=array_map(static fn($key)=>['key'=>$key,'value'=>'fixture'], $keys);
@@ -43,7 +43,7 @@ foreach(cms_admin_structure_routes() as $id=>[$controller,$view,$scope]) {
     if ($controller===null) continue;
     core_view_check(cms_admin_section_scope('/vid/'.$controller,$view)===$scope,'declared context dispatch '.$id);
 }
-foreach(['accounts','search','sitemap','widgets','theme_editor','content_records','../bad'] as $view)
+foreach(['accounts','search','public_addresses','widgets','theme_editor','content_records','../bad'] as $view)
     core_view_check(cms_admin_section_scope('/vid/core.php',$view)===null,'site-only controller rejects section '.$view);
 $section=['id'=>str_repeat('a',32),'preset'=>'forum','type_key'=>'forum-a','address'=>'https://example.test/forum-a'];
 foreach(cms_admin_structure_routes() as $id=>[$controller,$view,$scope]) {

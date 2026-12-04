@@ -67,9 +67,9 @@ function cms_search_project_types(string $module,array $types,bool $files,array 
     }
     return $out;
 }
-function cms_search_registry(bool $sitemap=false): array {
+function cms_search_registry(bool $publicAddresses=false): array {
     $registry=cms_tool_registry('search');
-    return $sitemap?$registry:cms_search_policy_effective($registry,cms_search_policy($registry));
+    return $publicAddresses?$registry:cms_search_policy_effective($registry,cms_search_policy($registry));
 }
 function cms_search_policy_revision(array $registry,array $policy): string {
     return hash('sha256',json_encode([$registry,$policy],JSON_THROW_ON_ERROR));
