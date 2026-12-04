@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "cdbccd892facaee73672f0583cfa6ba5ede12cec",
+  "base_code_commit": "0dda7f8b4731dca74715430bbedf5097779b931d",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 50860,
-      "git_blob_sha1": "772a8cd5b2b5e0dfd848ee6d3c230e8c90091a8a"
+      "bytes": 51687,
+      "git_blob_sha1": "3da1f67bc850136891a1ec428b370f4e4998cfcd"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -161,13 +161,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 59817,
-      "git_blob_sha1": "719dbbea6d44fd89474129cc233d9911cb62e29a"
+      "bytes": 60720,
+      "git_blob_sha1": "02554ba7d5696a516675c632fb89d43487fc27b6"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 114795,
-      "git_blob_sha1": "87c9f06a2bcdf8da2fb90211fea35d7f5fbc1b9b"
+      "bytes": 119994,
+      "git_blob_sha1": "341e91a464132be987fa96a44c1464c8368da496"
     },
     {
       "path": "docs/license-audit.json",
@@ -186,8 +186,8 @@
     },
     {
       "path": "docs/module-boundaries.md",
-      "bytes": 18617,
-      "git_blob_sha1": "02aed996dc81832a665ad948aadd0f6e38df1962"
+      "bytes": 20024,
+      "git_blob_sha1": "a72e2a4cf2f0ae66b0e0bd1d9bc5538673ef761f"
     },
     {
       "path": "docs/module-package-layout.md",
@@ -206,8 +206,8 @@
     },
     {
       "path": "docs/project-collaboration.md",
-      "bytes": 47806,
-      "git_blob_sha1": "12e1b7692bd3066b43f5f1136bd25fc451572faf"
+      "bytes": 49777,
+      "git_blob_sha1": "b518ac8759ea5837fddd330902b050bc38f7891f"
     },
     {
       "path": "docs/published-folder.json",
@@ -320,9 +320,14 @@
       "git_blob_sha1": "90ba28ed636e6bef642ed9fb38e35d1d4612fbbc"
     },
     {
+      "path": "docs/unification-audit-20261204.md",
+      "bytes": 33733,
+      "git_blob_sha1": "23ad07efbba369a209ce12cff200d923ad47a667"
+    },
+    {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 90440,
-      "git_blob_sha1": "55a2214af360613f9e40c99133892536a334bd49"
+      "bytes": 91292,
+      "git_blob_sha1": "00388ffe081646ef7666519938662ba4f6bb9765"
     },
     {
       "path": "docs/update-agent-B.md",
