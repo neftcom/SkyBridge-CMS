@@ -2,7 +2,7 @@
 """Verify the single core baseline and transaction boundaries independently of PDO."""
 import re
 import sqlite3
-import hashlib
+import json
 import tempfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
@@ -22,12 +22,13 @@ def base_db(db):
     for schema_file in base:
         db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={target}")
-    for v in range(baseline+1,target+1):
-        db.execute("INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)",(v,hashlib.sha256((root.parent.parent/'install/update/core'/f'{v:06d}.sql').read_bytes()).hexdigest()))
     db.commit()
-check(baseline == 47 <= target)
+check(baseline == target == 48)
+contract=json.loads((root/'schema-contract.json').read_text())
+check(contract=={'format':1,'base':target,'target':target,'steps':{},'objects':{}})
+check(json.loads((root.parent.parent/'install/update/manifest.json').read_text())=={'format':1,'files':{}})
 check(not (root/'content-schema-40.sql').exists())
-check(not any(int(p.stem)<=baseline for p in (root.parent.parent/'install/update/core').glob('*.sql')))
+check(not list((root.parent.parent/'install/update').rglob('*.sql')))
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)/"site.sqlite3"
     db = sqlite3.connect(path)

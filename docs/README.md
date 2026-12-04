@@ -7,7 +7,7 @@
 | Версия приложения | [VERSION](../VERSION): 0.2a.3-dev |
 | Сборка | [system/build-id.txt](../system/build-id.txt): 2026120403 |
 | Целевая схема ядра SQLite | **48** — [db.php](../system/core/db.php) |
-| База цепочки миграций ядра | **47** — [db-migrations.php](../system/core/db-migrations.php) |
+| База цепочки миграций ядра | **48** — [db-migrations.php](../system/core/db-migrations.php) |
 | Исходная схема новой установки | **48** — [db-migrations.php](../system/core/db-migrations.php) |
 | Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); исходная установка 3, следующая миграция 4 |
 | API модулей | 1 |

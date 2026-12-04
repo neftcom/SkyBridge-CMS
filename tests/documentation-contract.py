@@ -17,7 +17,9 @@ assert f'| Версия приложения | [VERSION](../VERSION): {version} 
 assert f'| Целевая схема ядра SQLite | **{schema}**' in readme
 assert f'| База цепочки миграций ядра | **{base}**' in readme
 assert f'| Исходная схема новой установки | **{schema}**' in readme
-assert int(base) == 47 <= int(schema)
+assert int(base) == int(schema) == 48
+assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':int(base),'target':int(schema),'steps':{},'objects':{}}
+assert not list((root/'install/update').rglob('*.sql'))
 assert chat['schema_base'] == chat['schema_version'] == 3
 assert (root/'install/demo/site.json').is_file()
 assert not (root/'demo').exists() and not (root/'update').exists()

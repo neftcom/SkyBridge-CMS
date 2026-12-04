@@ -3,11 +3,13 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import sqlite3
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(ROOT/'system/core/db.php').read_text())[1])
 # Material, placement and ACL receipts are separate so a migration can compare
 # unchanged material rows independently of the deliberately changed policies.
 MATERIAL = ('core_content_types', 'core_content_fields', 'core_content_parameters',
@@ -21,8 +23,8 @@ ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles
        'core_account_individual_scopes', 'core_account_groups')
 
 
-def relation(schema=47):
-    if schema != 47:
+def relation(schema=SCHEMA):
+    if schema != SCHEMA:
         raise ValueError('Unsupported placement inventory schema')
     return subprocess.check_output(['php', '-r',
         'require $argv[1]; echo cms_site_section_instance_relation_sql();',
@@ -65,7 +67,7 @@ def page_sources(db):
 
 def audit(db, instance_sql):
     schema = db.execute('PRAGMA user_version').fetchone()[0]
-    if schema != 47:
+    if schema != SCHEMA:
         raise ValueError('Unsupported placement inventory schema')
     if db.execute('PRAGMA quick_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite integrity or foreign key check failed')
