@@ -138,6 +138,15 @@ try {
                 $params=['manage_type'=>$result['type_key']];
             }
             header('Location: '.cms_local_path('/account.php?'.http_build_query(['saved'=>1]+$params)),true,303);exit;
+        } elseif (!$owner&&$User->authorized&&$act==='project_action') {
+            require_once DR.'/system/core/project-account.php';
+            try {$result=cms_project_account_submit($_POST,CmsCoreApiContext::session(cms_db()));}
+            catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('project_request_rejected'));}
+            $params=['tab'=>'projects','saved'=>1];
+            if (!in_array($_POST['operation'],['project.member.leave','project.group.detach'],true)&&
+                !($_POST['operation']==='project.member.reply'&&$_POST['accept']==='0'))
+                $params['group']=$result['group_id'];
+            header('Location: '.cms_local_path('/account.php?'.http_build_query($params)),true,303);exit;
         } elseif (!$owner&&$User->authorized&&$act==='delete_file') {
             cms_personal_delete($_POST['file_id']??null);
             header('Location: '.cms_local_path('/account.php?tab=files'),true,303);exit;
@@ -162,7 +171,7 @@ $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(strin
     'authorized'=>$actor>0,'owner'=>$owner,'tab'=>$tab,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
-    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[]];
+    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[],'profile_sections'=>[],'projects'=>null];
 if ($actor>0) {
     try {
         $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
@@ -173,6 +182,17 @@ if ($actor>0) {
         }
     }
     catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('j0397');$vm['error']=true;}
+}
+if (!$owner&&$User->authorized&&in_array($tab,['profile','projects'],true)) {
+    require_once DR.'/system/core/project-account.php';
+    try {
+        $context=CmsCoreApiContext::session(cms_db());
+        if ($tab==='profile') $vm['profile_sections']=cms_profile_sections_read($context);
+        else $vm['projects']=cms_project_account_read($_GET,$context);
+    } catch(Throwable $e) {
+        $vm['notice']=cms_t('project_request_rejected');$vm['error']=true;
+        if (http_response_code()<400) http_response_code($e instanceof DomainException||$e instanceof InvalidArgumentException?403:503);
+    }
 }
 if (!$owner&&$User->authorized&&$tab==='preferences') {
     try {$vm['creations']=cms_account_creation_links(cms_db(),$User,$Config);}

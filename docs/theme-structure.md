@@ -25,6 +25,8 @@
 | account/index.php | Вход, личный кабинет, регистрация/восстановление |
 | account/personal-files.php | Пользовательские файлы |
 | account/content-management.php | Разрешенное пользователю управление содержанием |
+| account/projects.php | Собственные проектные группы, приглашения и делегированное управление |
+| account/profile-sections.php | Безопасные типизированные секции собственного профиля |
 | blocks/core-content.php | Оболочка контента, выбор режима, ленты, состояние, пагинация и формы |
 | blocks/common/collection.php, table.php, rows.php; blocks/forum/forum.php; blocks/gallery/gallery.php | 11 видов коллекций; общие реализации списков, карточек, лент, справочников, документов и расписаний |
 | blocks/common/detail.php | Подробные представления статьи, объекта, документа и события |

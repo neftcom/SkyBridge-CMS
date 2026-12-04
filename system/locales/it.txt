@@ -1336,3 +1336,62 @@ Versione pubblicata del pacchetto
 Versione installata del pacchetto
 I dati del catalogo non autorizzano l’installazione. Scaricare e verificare separatamente l’archivio; per installare serve un digest attendibile.
 Creare gruppi di progetto
+Gruppi di progetto
+Gestisci gruppi
+Nessun gruppo di progetto al momento.
+Membro
+Archiviato
+Invito
+Proprietario
+Operazione non riuscita. Aggiorna la pagina e verifica i permessi e i dati inseriti.
+Conferma questa azione
+Visibilità del gruppo
+Privato
+Pubblico
+Accetta
+Rifiuta
+Crea gruppo
+Esempio: sviluppo del sito
+La visibilità riguarda solo i dati del gruppo. Risorse e divulgazione delle appartenenze seguono regole separate.
+Ripristina gruppo
+Il gruppo archiviato e i dati resteranno senza proprietario. Il recupero richiede l’amministrazione del sito.
+Rinuncia alla proprietà dell’archivio
+Accetta l’invito per entrare nel gruppo oppure rifiutalo.
+Ti è stata proposta la proprietà del gruppo. Accetta solo se desideri assumertene la responsabilità.
+Abbandona gruppo
+Impostazioni del gruppo
+L’archiviazione conserva il progetto e la cronologia, sospendendo i permessi.
+Archivia gruppo
+Definisci nomi e permessi dei ruoli. Ogni gruppo dispone di ruoli e permessi indipendenti.
+Permessi
+Elimina ruolo
+Nessun permesso assegnato
+Crea ruolo
+Esempio: revisore
+Membri
+Nessun ruolo assegnato
+Rimuovi membro o invito
+Il destinatario deve accettare. Ulteriori modifiche del gruppo annullano l’offerta.
+Proponi trasferimento di proprietà
+Invita membro
+Esempio: alex.dev
+Offerta di proprietà in attesa per
+Annulla offerta di proprietà
+Account: gruppi di progetto
+Account: sezioni del profilo
+Invitare partecipanti
+Gestire partecipanti
+Gestire ruoli
+Visualizzare file di progetto
+Scaricare file di progetto
+Creare file di progetto
+Modificare file di progetto
+Rinominare file di progetto
+Eliminare file di progetto
+Condividere file di progetto
+Visualizzare contenuti del progetto
+Creare contenuti del progetto
+Modificare contenuti del progetto
+Pubblicare contenuti del progetto
+Eliminare contenuti del progetto
+I permessi di file e contenuti sono dichiarazioni di ruolo; serve anche la politica di accesso della risorsa.

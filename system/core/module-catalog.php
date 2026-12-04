@@ -73,7 +73,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if (array_key_exists('package_files',$m)) {
         if (!is_array($m['package_files'])||!array_is_list($m['package_files'])) throw new InvalidArgumentException('Invalid package file list.');
@@ -142,6 +142,10 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (in_array('delivery',$m['capabilities']['backup']['shared']??[],true)&&!isset($m['delivery_provider']))
         throw new InvalidArgumentException('Delivery receipt backup requires a registered provider.');
     if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
+    if (array_key_exists('profile_sections',$m)) {
+        require_once __DIR__.'/profile-sections.php';
+        $m['profile_sections']=cms_profile_module_sections_validate($m,$m['profile_sections']);
+    }
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
     if (array_key_exists('event_subscriptions',$m)) {
         require_once __DIR__.'/operation-events.php';

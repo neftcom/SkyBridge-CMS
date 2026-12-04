@@ -1336,3 +1336,62 @@ Veröffentlichte Paketversion
 Installierte Paketversion
 Katalogdaten berechtigen nicht zur Installation. Archiv separat herunterladen und prüfen; die Installation erfordert eine vertrauenswürdige Prüfsumme.
 Projektgruppen erstellen
+Projektgruppen
+Gruppen verwalten
+Noch keine Projektgruppen.
+Mitglied
+Archiviert
+Eingeladen
+Eigentümer
+Gruppenvorgang nicht ausgeführt. Aktualisieren Sie die Seite und prüfen Sie Rechte und Eingaben.
+Aktion bestätigen
+Sichtbarkeit der Gruppe
+Privat
+Öffentlich
+Annehmen
+Ablehnen
+Gruppe erstellen
+Beispiel: Website-Entwicklung
+Die Sichtbarkeit betrifft nur Gruppenmetadaten. Ressourcenzugriff und Offenlegung der Mitgliedschaft sind getrennt geregelt.
+Gruppe wiederherstellen
+Archiv und Daten bleiben ohne Eigentümer erhalten. Die Wiederherstellung erfordert die Website-Verwaltung.
+Archiveigentum aufgeben
+Nehmen Sie die Einladung an oder lehnen Sie sie ab.
+Ihnen wurde das Gruppeneigentum angeboten. Nehmen Sie es nur an, wenn Sie die Verantwortung übernehmen möchten.
+Gruppe verlassen
+Gruppeneinstellungen
+Das Archivieren erhält Projekt und Verlauf, setzt aber Projektrechte aus.
+Gruppe archivieren
+Legen Sie eigene Rollennamen und Rechte fest. Rollen und Rechte sind je Gruppe unabhängig.
+Berechtigungen
+Rolle löschen
+Keine Rechte zugewiesen
+Rolle erstellen
+Beispiel: Prüfer
+Mitglieder
+Keine Rollen zugewiesen
+Mitglied entfernen oder Einladung zurückziehen
+Der Empfänger muss zustimmen. Weitere Gruppenänderungen machen das Angebot ungültig.
+Eigentum anbieten
+Mitglied einladen
+Beispiel: alex.dev
+Offenes Eigentumsangebot an
+Eigentumsangebot zurückziehen
+Konto: Projektgruppen
+Konto: Profilabschnitte
+Teilnehmer einladen
+Teilnehmer verwalten
+Rollen verwalten
+Projektdateien ansehen
+Projektdateien herunterladen
+Projektdateien erstellen
+Projektdateien bearbeiten
+Projektdateien umbenennen
+Projektdateien löschen
+Projektdateien freigeben
+Projektinhalte ansehen
+Projektinhalte erstellen
+Projektinhalte bearbeiten
+Projektinhalte veröffentlichen
+Projektinhalte löschen
+Datei- und Inhaltsrechte sind Rollendeklarationen; sie öffnen keine Ressource ohne eigene Zugriffsregel.

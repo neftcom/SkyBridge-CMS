@@ -1336,3 +1336,62 @@ Version publiée du paquet
 Version installée du paquet
 Le catalogue n’autorise pas l’installation. Télécharger et vérifier l’archive séparément ; une empreinte de confiance est requise pour l’installation.
 Créer des groupes de projet
+Groupes de projet
+Gérer les groupes
+Aucun groupe de projet pour le moment.
+Membre
+Archivé
+Invitation
+Propriétaire
+L’opération a échoué. Actualisez la page et vérifiez les droits et les valeurs saisies.
+Confirmer cette action
+Visibilité du groupe
+Privé
+Public
+Accepter
+Refuser
+Créer un groupe
+Exemple : développement du site
+La visibilité concerne uniquement les informations du groupe. Les ressources et la divulgation des membres suivent des règles distinctes.
+Restaurer le groupe
+Le groupe archivé et ses données resteront sans propriétaire. La récupération exige l’administration du site.
+Renoncer à la propriété de l’archive
+Acceptez l’invitation pour rejoindre le groupe ou refusez-la.
+La propriété du groupe vous est proposée. Acceptez uniquement si vous souhaitez en assumer la responsabilité.
+Quitter le groupe
+Paramètres du groupe
+L’archivage conserve le projet et son historique, mais suspend ses droits.
+Archiver le groupe
+Définissez vos propres noms de rôles et droits. Ils sont indépendants dans chaque groupe.
+Autorisations
+Supprimer le rôle
+Aucune autorisation attribuée
+Créer un rôle
+Exemple : relecteur
+Membres
+Aucun rôle attribué
+Retirer le membre ou l’invitation
+Le destinataire doit accepter. Toute modification ultérieure du groupe annule l’offre.
+Proposer la propriété
+Inviter un membre
+Exemple : alex.dev
+Offre de propriété en attente pour
+Annuler l’offre de propriété
+Compte : groupes de projet
+Compte : sections du profil
+Inviter des participants
+Gérer les participants
+Gérer les rôles
+Consulter les fichiers du projet
+Télécharger les fichiers du projet
+Créer des fichiers du projet
+Modifier les fichiers du projet
+Renommer les fichiers du projet
+Supprimer les fichiers du projet
+Partager les fichiers du projet
+Consulter les contenus du projet
+Créer des contenus du projet
+Modifier les contenus du projet
+Publier les contenus du projet
+Supprimer les contenus du projet
+Les droits des fichiers et contenus sont des déclarations de rôle ; la ressource doit aussi autoriser l’accès.

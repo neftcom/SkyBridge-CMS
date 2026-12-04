@@ -3,7 +3,7 @@
 // existing browser POST/CSRF/HTTPS authorization and owned transaction.
 function cms_project_api_definitions(): array {
     return [
-        'project.groups.mine'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'read','coalesce'=>true,'description'=>'List current account memberships and invitations.','required'=>[],'fields'=>[],'result'=>['groups'=>'array'],'handler'=>'cms_core_api_project_groups_mine'],
+        'project.groups.mine'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'read','coalesce'=>true,'description'=>'List current account memberships and invitations.','required'=>[],'fields'=>[],'result'=>['groups'=>'array','can_create'=>'boolean'],'handler'=>'cms_core_api_project_groups_mine'],
         'project.group.admin'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'read','coalesce'=>true,'description'=>'Read an authorized group administration model.','required'=>['group_id'],'fields'=>['group_id'=>'string'],'result'=>['model'=>'array'],'handler'=>'cms_core_api_project_group_admin'],
         'project.group.create'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Create a project under an explicit site permission.','required'=>['title','visibility'],'fields'=>['title'=>'string','visibility'=>'string'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_group_create'],
         'project.group.metadata'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Update project metadata at its revision.','required'=>['group_id','revision','title','visibility'],'fields'=>['group_id'=>'string','revision'=>'positive','title'=>'string','visibility'=>'string'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_group_metadata'],
@@ -17,6 +17,9 @@ function cms_project_api_definitions(): array {
         'project.owner.reply'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Accept or decline an ownership offer.','required'=>['group_id','revision','accept'],'fields'=>['group_id'=>'string','revision'=>'positive','accept'=>'boolean'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_owner_reply'],
         'project.group.archive'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Archive a project without deleting data.','required'=>['group_id','revision'],'fields'=>['group_id'=>'string','revision'=>'positive'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_group_archive'],
         'project.group.restore'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Restore an archived project with its recorded owner.','required'=>['group_id','revision'],'fields'=>['group_id'=>'string','revision'=>'positive'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_group_restore'],
+        'project.member.invite_login'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Invite a verified account by exact login without a global directory.','required'=>['group_id','revision','login','roles'],'fields'=>['group_id'=>'string','revision'=>'positive','login'=>'string','roles'=>['$list'=>'string']],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_member_invite_login'],
+        'project.member.leave'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Leave the project as the current account.','required'=>['group_id','revision'],'fields'=>['group_id'=>'string','revision'=>'positive'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_member_leave'],
+        'project.owner.cancel'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Cancel the current project ownership offer.','required'=>['group_id','revision'],'fields'=>['group_id'=>'string','revision'=>'positive'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_owner_cancel'],
         'project.group.detach'=>['service'=>'access','version'=>1,'access'=>'account','effect'=>'write','transport'=>'browser_post','description'=>'Explicitly release ownership of an archived project.','required'=>['group_id','revision'],'fields'=>['group_id'=>'string','revision'=>'positive'],'result'=>['group_id'=>'string','revision'=>'positive'],'handler'=>'cms_core_api_project_group_detach'],
     ];
 }
@@ -28,7 +31,7 @@ function cms_project_api_guard(CmsCoreApiContext $context,?PDO $db,?int $actor,b
 }
 function cms_core_api_project_groups_mine(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     cms_project_api_guard($context,$db,$actor,false);
-    return ['groups'=>cms_project_my_groups($db,$actor)];
+    return ['groups'=>cms_project_my_groups($db,$actor),'can_create'=>cms_access_allowed($db,$actor,'project.create')];
 }
 function cms_core_api_project_group_admin(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     cms_project_api_guard($context,$db,$actor,false);
@@ -85,4 +88,17 @@ function cms_core_api_project_group_restore(array $input,CmsCoreApiContext $cont
 function cms_core_api_project_group_detach(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     cms_project_api_guard($context,$db,$actor,true);
     return cms_project_archive_detach_inside($db,$actor,$input['group_id'],$input['revision']);
+}
+
+function cms_core_api_project_member_invite_login(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_project_api_guard($context,$db,$actor,true);
+    return cms_project_invite_login_inside($db,$actor,$input['group_id'],$input['revision'],$input['login'],$input['roles']);
+}
+function cms_core_api_project_member_leave(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_project_api_guard($context,$db,$actor,true);
+    return cms_project_leave_inside($db,$actor,$input['group_id'],$input['revision']);
+}
+function cms_core_api_project_owner_cancel(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_project_api_guard($context,$db,$actor,true);
+    return cms_project_owner_cancel_inside($db,$actor,$input['group_id'],$input['revision']);
 }

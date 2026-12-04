@@ -1336,3 +1336,62 @@ Published package version
 Installed package version
 Catalogue metadata does not authorize installation. Download and review the archive separately; installation requires a trusted digest.
 Create project groups
+Project groups
+Manage groups
+No project groups yet.
+Member
+Archived
+Invited
+Owner
+The group operation could not be completed. Refresh the page and check your rights and the entered values.
+Confirm this action
+Group visibility
+Private
+Public
+Accept
+Decline
+Create group
+Example: website development
+Visibility concerns group metadata only. Resource access and disclosure of membership have separate policies.
+Restore group
+The archived group and its data will remain without an owner. Recovery requires site administration.
+Release ownership of archive
+Accept the invitation to become a member, or decline it.
+You have been offered ownership of this group. Accept only if you wish to take responsibility for it.
+Leave group
+Group settings
+Archiving preserves the project and its history but suspends project permissions.
+Archive group
+Define your own role names and permissions. Roles and their permissions are independent in each group.
+Permissions
+Delete role
+No permissions assigned
+Create role
+Example: Reviewer
+Members
+No roles assigned
+Remove member or invitation
+The recipient must accept the offer. Further group changes invalidate the offer.
+Offer ownership
+Invite member
+Example: alex.dev
+Pending ownership offer to
+Cancel ownership offer
+Account: project groups
+Account: profile sections
+Invite participants
+Manage participants
+Manage roles
+View project files
+Download project files
+Create project files
+Edit project files
+Rename project files
+Delete project files
+Share project files
+View project materials
+Create project materials
+Edit project materials
+Publish project materials
+Delete project materials
+File and material permissions are role declarations; they do not enable a resource without its own access policy.

@@ -79,5 +79,23 @@ pg_tx($db,function() use($db) {
 pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$a])->fetchColumn()==='archived','ownerless archive retained');
 pg_check((int)cms_query($db,'SELECT count(*) FROM core_project_members WHERE account_id=4')->fetchColumn()===0,'ordinary membership removed');
 pg_check((int)cms_query($db,"SELECT count(*) FROM core_project_events WHERE action='account.removed' AND actor_account_id=6")->fetchColumn()===2,'administrative lifecycle audited in both groups');
+// Independent new group: exact login, current ownership offer, archived exit.
+$c=pg_tx($db,fn()=>cms_project_create_inside($db,1,'Gamma'))['group_id'];
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_login_inside($db,5,$c,1,'fixture2',[])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_login_inside($db,1,$c,1,'fixture6',[])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_login_inside($db,1,$c,1,'nonexistent',[])));
+pg_tx($db,fn()=>cms_project_invite_login_inside($db,1,$c,1,'FIXTURE5',[]));
+pg_check(cms_project_grants($db,$c,5)===[],'login invitation does not grant access');
+pg_tx($db,fn()=>cms_project_reply_inside($db,5,$c,2,true));
+pg_tx($db,fn()=>cms_project_owner_offer_inside($db,1,$c,3,5));
+pg_check(cms_project_admin_model($db,$c,1)['owner_offer']['login']==='fixture5','owner sees pending recipient');
+pg_check(cms_project_my_groups($db,5)[0]['owner_offer']!==null,'recipient sees pending offer');
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_owner_cancel_inside($db,5,$c,4)));
+pg_tx($db,fn()=>cms_project_owner_cancel_inside($db,1,$c,4));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_owner_reply_inside($db,5,$c,5,true)));
+pg_tx($db,fn()=>cms_project_archive_inside($db,1,$c,5));
+pg_tx($db,fn()=>cms_project_leave_inside($db,5,$c,6));
+pg_check(cms_project_my_groups($db,5)===[],'non-owner may leave archived group');
+pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$c])->fetchColumn()==='archived','archive retained');
 cms_db_integrity($db,true);
 echo "PASS: $n project service authorization, lifecycle and audit checks.\n";

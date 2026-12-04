@@ -8,7 +8,7 @@ base_minimal_header($Config,$page);
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=cms_h($vm['notice'])?></p><?php endif; ?>
 <?php if($vm['authorized']): ?>
 <?php $tabs=['profile'=>'account_profile','preferences'=>'settings','security'=>'account_security','chat'=>'chat'];
-if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; ?>
+if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups']; ?>
 <nav class="sps-tabs base-account-tabs" aria-label="<?=cms_h(cms_t('account'))?>">
 <?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_local_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
 </nav>
@@ -40,6 +40,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 </div>
 <p class="base-account-note"><?=cms_h(cms_t('account_profile_private'))?></p>
 <button><?=cms_h(cms_t('save'))?></button></form>
+<?php if(!$vm['owner']) require __DIR__.'/profile-sections.php'; ?>
 <?php elseif($vm['tab']==='preferences'): ?>
 <form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=preferences'))?>">
 <?=cms_field_hidden(['act'=>'account_preferences','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
@@ -100,6 +101,8 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524']; 
 <ul><?php foreach($vm['structures'] as $structure): ?><li><a href="<?=cms_h($structure['url'])?>"><?=cms_h($structure['title'])?></a></li><?php endforeach; ?></ul>
 <?php endif; ?></section>
 <?php if($vm['management']!==null) require __DIR__.'/content-management.php'; ?>
+<?php elseif(!$vm['owner']&&$vm['tab']==='projects'): ?>
+<?php require __DIR__.'/projects.php'; ?>
 <?php elseif(!$vm['owner']&&$vm['tab']==='files'): ?>
 <?php if($vm['personal']!==null): require __DIR__.'/personal-files.php';else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php endif; ?>

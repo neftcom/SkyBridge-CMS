@@ -178,15 +178,25 @@ function cms_project_member_roles_inside(PDO $db,int $actor,string $group,int $r
     return cms_project_finish($db,$group,$actor,$revision,'member.roles',['account_id'=>$account,'before'=>$old,'after'=>$roles]);
 }
 function cms_project_member_remove_inside(PDO $db,int $actor,string $group,int $revision,int $account): array {
+    if ($account===$actor) return cms_project_leave_inside($db,$actor,$group,$revision);
     $row=cms_project_guard($db,$group,$actor,$revision);
     if ($account===(int)$row['owner_account_id']) throw new DomainException('Resolve project ownership first.');
     cms_project_member($db,$group,$account);
-    if ($account!==$actor) {
-        $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.manage');
-        cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,cms_project_role_ids($db,$group,$account)));
-    }
+    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.manage');
+    cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,cms_project_role_ids($db,$group,$account)));
     cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$account]);
-    return cms_project_finish($db,$group,$actor,$revision,$account===$actor?'member.leave':'member.remove',['account_id'=>$account]);
+    return cms_project_finish($db,$group,$actor,$revision,'member.remove',['account_id'=>$account]);
+}
+// An archive may not imprison a participant in a group. Leaving never
+// deletes the archived project or grants any rights.
+function cms_project_leave_inside(PDO $db,int $actor,string $group,int $revision): array {
+    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
+    cms_project_actor($db,$actor);
+    $row=cms_query($db,'SELECT owner_account_id FROM core_project_groups WHERE group_id=? AND revision=?',[$group,$revision])->fetch();
+    if (!$row||(int)$row['owner_account_id']===$actor) throw new DomainException('Project unavailable or resolve ownership first.');
+    cms_project_member($db,$group,$actor);
+    cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$actor]);
+    return cms_project_finish($db,$group,$actor,$revision,'member.leave',['account_id'=>$actor]);
 }
 function cms_project_owner_offer_inside(PDO $db,int $actor,string $group,int $revision,int $target): array {
     $row=cms_project_guard($db,$group,$actor,$revision);cms_project_owner_only($row,$actor);
@@ -195,6 +205,12 @@ function cms_project_owner_offer_inside(PDO $db,int $actor,string $group,int $re
     cms_query($db,'DELETE FROM core_project_owner_offers WHERE group_id=?',[$group]);
     cms_query($db,'INSERT INTO core_project_owner_offers VALUES(?,?,?,?,?)',[$group,$actor,$target,$revision+1,time()]);
     return cms_project_finish($db,$group,$actor,$revision,'owner.offer',['account_id'=>$target],true);
+}
+function cms_project_owner_cancel_inside(PDO $db,int $actor,string $group,int $revision): array {
+    $row=cms_project_guard($db,$group,$actor,$revision);cms_project_owner_only($row,$actor);
+    if (!cms_query($db,'SELECT 1 FROM core_project_owner_offers WHERE group_id=? AND source_account_id=? AND group_revision=?',[$group,$actor,$revision])->fetchColumn())
+        throw new DomainException('Ownership offer unavailable.');
+    return cms_project_finish($db,$group,$actor,$revision,'owner.cancel');
 }
 function cms_project_owner_reply_inside(PDO $db,int $actor,string $group,int $revision,bool $accept): array {
     $row=cms_project_guard($db,$group,$actor,$revision);
@@ -220,35 +236,104 @@ function cms_project_archive_inside(PDO $db,int $actor,string $group,int $revisi
 }
 // The own-profile projection never lists third-party memberships, addresses,
 // emails or credentials. Public profile and resource authorization are separate.
+// Exact-login invitation deliberately exposes no global account directory.
+// Resolve the recipient only after checking the project and invite authority.
+function cms_project_invite_login_inside(PDO $db,int $actor,string $group,int $revision,string $login,array $roles): array {
+    cms_project_guard($db,$group,$actor,$revision);
+    cms_project_require(cms_project_grants($db,$group,$actor),'project.members.invite');
+    require_once __DIR__.'/accounts.php';
+    $login=cms_account_login(trim($login));
+    $id=cms_query($db,'SELECT a.id FROM core_accounts a WHERE a.login=? AND a.email_checked=1 AND a.banned_until<=?
+        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+        AND NOT EXISTS(SELECT 1 FROM core_project_members m WHERE m.group_id=? AND m.account_id=a.id)',
+        [$login,time(),$group])->fetchColumn();
+    if ($id===false) throw new DomainException('Invitation recipient unavailable.');
+    return cms_project_invite_inside($db,$actor,$group,$revision,(int)$id,$roles);
+}
+function cms_project_admin_grants(array $grants): bool {
+    return (bool)array_intersect($grants,['project.members.manage','project.roles.manage','project.members.invite']);
+}
+// Own memberships, assignments, grants and offers are loaded in a single
+// snapshot with a fixed number of queries, independent of the group count.
 function cms_project_my_groups(PDO $db,int $actor): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_project_my_groups($db,$actor));
     cms_project_actor($db,$actor);
     $rows=cms_query($db,'SELECT g.group_id,g.title,g.state,g.visibility,g.revision,m.state AS membership,
-        CASE WHEN g.owner_account_id=m.account_id THEN 1 ELSE 0 END AS is_owner
-        FROM core_project_members m JOIN core_project_groups g USING(group_id) WHERE m.account_id=? ORDER BY g.title,g.group_id',[$actor])->fetchAll();
+        CASE WHEN g.owner_account_id=m.account_id THEN 1 ELSE 0 END AS is_owner,
+        o.source_account_id AS offer_source,o.group_revision AS offer_revision
+        FROM core_project_members m JOIN core_project_groups g USING(group_id)
+        LEFT JOIN core_project_owner_offers o ON o.group_id=g.group_id AND o.target_account_id=m.account_id AND o.group_revision=g.revision
+        WHERE m.account_id=? ORDER BY g.title,g.group_id',[$actor])->fetchAll();
+    $roles=[];foreach(cms_query($db,'SELECT a.group_id,r.role_id,r.title FROM core_project_member_roles a
+        JOIN core_project_roles r USING(group_id,role_id) WHERE a.account_id=? ORDER BY r.title,r.role_id',[$actor]) as $r)
+        $roles[$r['group_id']][]=['role_id'=>$r['role_id'],'title'=>$r['title']];
+    $grants=[];foreach(cms_query($db,'SELECT group_id,permission FROM core_project_grant_candidates
+        WHERE account_id=? AND banned_until<=? ORDER BY group_id,permission',[$actor,time()]) as $r)
+        $grants[$r['group_id']][]=$r['permission'];
     foreach($rows as &$row) {
-        $row['owner_offer']=cms_query($db,'SELECT source_account_id,group_revision FROM core_project_owner_offers WHERE group_id=? AND target_account_id=? AND group_revision=?',[$row['group_id'],$actor,$row['revision']])->fetch()?:null;
-        $row['roles']=cms_query($db,'SELECT r.role_id,r.title FROM core_project_member_roles a
-            JOIN core_project_roles r USING(group_id,role_id) WHERE a.group_id=? AND a.account_id=? ORDER BY r.title,r.role_id',
-            [$row['group_id'],$actor])->fetchAll();
+        $id=$row['group_id'];
+        $row['owner_offer']=$row['offer_source']===null?null:['source_account_id'=>(int)$row['offer_source'],'group_revision'=>(int)$row['offer_revision']];
+        unset($row['offer_source'],$row['offer_revision']);
+        $row['roles']=$roles[$id]??[];
+        $row['grants']=$grants[$id]??[];
+        $row['can_admin']=cms_project_admin_grants($row['grants']);
     }
     unset($row);return $rows;
+}
+// Effective administration controls are a presentation of the writer's
+// delegation ceiling, not a second authority. Mutations still recheck it.
+function cms_project_admin_controls(array $row,int $actor,array $grants,array $roles,array $members): array {
+    $owner=(int)$row['owner_account_id'];$rolePermissions=[];$memberPermissions=[];$assignments=[];
+    foreach($roles as $role) $rolePermissions[$role['role_id']]=$role['permissions'];
+    foreach($members as $member) {
+        $id=(int)$member['account_id'];$set=[];
+        foreach($member['roles'] as $role) {
+            $assignments[$role][]=$id;
+            foreach($rolePermissions[$role]??[] as $permission) $set[$permission]=true;
+        }
+        $memberPermissions[$id]=array_keys($set);
+    }
+    $manageRoles=in_array('project.roles.manage',$grants,true);
+    $manageMembers=in_array('project.members.manage',$grants,true);
+    foreach($roles as &$role) {
+        $within=!array_diff($role['permissions'],$grants);
+        $role['assignable']=$manageMembers&&$within;
+        $role['editable']=$manageRoles&&$within;
+        if ($role['editable']&&$actor!==$owner) foreach($assignments[$role['role_id']]??[] as $id)
+            if ($id===$actor||$id===$owner||array_diff($memberPermissions[$id],$grants)) {$role['editable']=false;break;}
+    }
+    unset($role);
+    foreach($members as &$member) {
+        $id=(int)$member['account_id'];
+        $member['manageable']=$manageMembers&&$id!==$actor&&$id!==$owner&&!array_diff($memberPermissions[$id],$grants);
+        $member['can_offer']=$actor===$owner&&$id!==$actor&&$member['state']==='active'&&!empty($member['eligible']);
+        unset($member['eligible']);
+    }
+    unset($member);
+    return ['group'=>$row,'roles'=>$roles,'members'=>$members,'grants'=>$grants,'is_owner'=>$actor===$owner,
+        'can_invite'=>in_array('project.members.invite',$grants,true),'can_create_role'=>$manageRoles];
 }
 function cms_project_admin_model(PDO $db,string $group,int $actor): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_project_admin_model($db,$group,$actor));
     cms_project_actor($db,$actor);
     $grants=cms_project_grants($db,$group,$actor);
-    if (!array_intersect($grants,['project.members.manage','project.roles.manage','project.members.invite']))
-        throw new DomainException('Project administration denied.');
+    if (!cms_project_admin_grants($grants)) throw new DomainException('Project administration denied.');
     $row=cms_query($db,'SELECT group_id,title,visibility,revision,owner_account_id FROM core_project_groups WHERE group_id=?',[$group])->fetch();
     $roles=cms_query($db,'SELECT role_id,title,revision FROM core_project_roles WHERE group_id=? ORDER BY title,role_id',[$group])->fetchAll();
-    foreach($roles as &$role) $role['permissions']=cms_project_role_grants($db,$group,[$role['role_id']]);
+    $perms=[];foreach(cms_query($db,'SELECT role_id,permission FROM core_project_role_permissions WHERE group_id=? ORDER BY permission',[$group]) as $p)
+        $perms[$p['role_id']][]=$p['permission'];
+    foreach($roles as &$role) $role['permissions']=$perms[$role['role_id']]??[];
     unset($role);
-    $members=cms_query($db,'SELECT m.account_id,a.login,m.state,m.revision FROM core_project_members m
-        JOIN core_accounts a ON a.id=m.account_id WHERE m.group_id=? ORDER BY a.login,a.id',[$group])->fetchAll();
-    foreach($members as &$member) $member['roles']=cms_project_role_ids($db,$group,(int)$member['account_id']);
+    $members=cms_query($db,'SELECT m.account_id,a.login,m.state,m.revision,
+        CASE WHEN a.email_checked=1 AND a.banned_until<=? AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id) THEN 1 ELSE 0 END AS eligible
+        FROM core_project_members m JOIN core_accounts a ON a.id=m.account_id WHERE m.group_id=? ORDER BY a.login,a.id',[time(),$group])->fetchAll();
+    $assigned=[];foreach(cms_query($db,'SELECT account_id,role_id FROM core_project_member_roles WHERE group_id=? ORDER BY role_id',[$group]) as $a)
+        $assigned[(int)$a['account_id']][]=$a['role_id'];
+    foreach($members as &$member) $member['roles']=$assigned[(int)$member['account_id']]??[];
     unset($member);
-    return ['group'=>$row,'roles'=>$roles,'members'=>$members,'grants'=>$grants];
+    $model=cms_project_admin_controls($row,$actor,$grants,$roles,$members);
+    $model['owner_offer']=$model['is_owner']?(cms_query($db,'SELECT a.login FROM core_project_owner_offers o JOIN core_accounts a ON a.id=o.target_account_id WHERE o.group_id=? AND o.group_revision=?',[$group,$row['revision']])->fetch()?:null):null;
+    return $model;
 }
 
 // Archived groups retain identities, members, files and audit. Only an
