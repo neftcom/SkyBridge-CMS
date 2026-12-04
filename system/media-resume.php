@@ -8,23 +8,15 @@ require_once __DIR__.'/storage-atomic.php';
 function sps_resume_block_size() {
     [, $batch]=sps_media_limits();
     $php=sps_media_ini_bytes('upload_max_filesize');
-    return max(0,min(262144,$batch?max(0,$batch-8192):PHP_INT_MAX,$php?:PHP_INT_MAX));
+    return max(0,min(CMS_FILE_BLOCK_BYTES,$batch?max(0,$batch-8192):PHP_INT_MAX,$php?:PHP_INT_MAX));
 }
 function sps_resume_digest($path,$blockSize) {
     if (!is_int($blockSize) || $blockSize<1) throw new InvalidArgumentException(cms_mt('file_manager','bad_chunk'));
-    $input=fopen($path,'rb');
-    if (!$input) throw new RuntimeException(cms_mt('file_manager','open_upload_failed'));
+    $input=cms_file_open_regular($path);
+    if ($input===null) throw new RuntimeException(cms_mt('file_manager','open_upload_failed'));
     $hash=hash_init('sha256');
     try {
-        while (!feof($input)) {
-            $block='';
-            while (strlen($block)<$blockSize && !feof($input)) {
-                $chunk=fread($input,$blockSize-strlen($block));
-                if ($chunk===false || ($chunk==='' && !feof($input))) throw new RuntimeException(cms_mt('file_manager','read_failed'));
-                $block.=$chunk;
-            }
-            if ($block!=='') hash_update($hash,hash('sha256',$block,true));
-        }
+        foreach(cms_file_stream_blocks($input,$blockSize) as $block) hash_update($hash,hash('sha256',$block,true));
     } finally {fclose($input);}
     return hash_final($hash);
 }

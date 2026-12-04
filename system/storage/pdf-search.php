@@ -10,9 +10,13 @@ function sps_pdf_search_read(string $site,string $relative): string {
         $source=sps_derived_cache_source($site,$relative,'pdf');
         if (!$source) return '';
         $path=sps_derived_cache_file($site,'pdf',$source);
-        if (!sps_derived_cache_regular($path) || filesize($path)>2097152) return '';
-        $text=file_get_contents($path);
-        return is_string($text) && preg_match('//u',$text) ? $text : '';
+        $in=cms_file_open_regular($path);
+        if ($in===null) return '';
+        try {
+            $stat=fstat($in);if (!$stat||$stat['size']>2097152) return '';
+            $text=stream_get_contents($in,2097153);
+            return is_string($text)&&strlen($text)===$stat['size']&&cms_file_utf8_valid($text)?$text:'';
+        } finally {fclose($in);}
     } catch (Throwable $error) {return '';}
 }
 function sps_pdf_search_binary(): ?string {

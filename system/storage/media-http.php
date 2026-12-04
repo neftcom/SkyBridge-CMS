@@ -2,6 +2,7 @@
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/image-variants.php';
+require_once __DIR__.'/file-stream.php';
 require_once dirname(__DIR__).'/page-routes.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
@@ -21,31 +22,29 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         // A miss must not take every editorial lock. Recheck the file
         // inside the snapshot before making any positive decision.
         $candidate=sps_data_path('media/'.$rel,$site);
-        if (!is_file($candidate) || realpath($candidate)!==$candidate) {
+        if (cms_file_regular_stat($candidate)===null) {
             header('Cache-Control: no-store');http_response_code(404);return;
         }
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
         clearstatcache(true);
         $path=sps_data_path('media/'.$rel,$site);
-        if (!is_file($path) || realpath($path)!==$path) {http_response_code(404);return;}
+        if (cms_file_regular_stat($path)===null) {http_response_code(404);return;}
         $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel,true);
         if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
         // Pin the authorized original before releasing the content snapshot.
-        if (!is_file($path) || realpath($path)!==$path || !($in=@fopen($path,'rb'))) {http_response_code(404);return;}
+        if (($in=cms_file_open_regular($path))===null) {http_response_code(404);return;}
     }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
     finally {foreach (array_reverse($readLocks) as $lock) fclose($lock);}
     // Do not hold editorial locks while streaming a large response.
     if ($preset!==null) {
         try {
             $variant=sps_image_variant_path($site,$rel,$preset);
-            if ($variant!==null && ($preview=@fopen($variant,'rb'))) {
+            if ($variant!==null && ($preview=cms_file_open_regular($variant))!==null) {
                 $previewStat=fstat($preview);
                 $originalStat=fstat($in);
-                $liveStat=@stat($path);
+                $liveStat=cms_file_regular_stat($path);
                 if ($previewStat && ($previewStat['mode']&0170000)===0100000 && $originalStat && $liveStat
-                    && $originalStat['ino']===$liveStat['ino'] && $originalStat['dev']===$liveStat['dev']
-                    && $originalStat['size']===$liveStat['size'] && $originalStat['mtime']===$liveStat['mtime']
-                    && $originalStat['ctime']===$liveStat['ctime']) {
+                    && cms_file_stat_identity($originalStat)===cms_file_stat_identity($liveStat)) {
                     fclose($in);$in=$preview;$ext='webp';$variantKey=basename($variant);
                 } else fclose($preview);
             }
@@ -57,7 +56,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         $size=$stat['size'];$mtime=$stat['mtime'];
         // Atomic replacement can preserve size and mtime. Distinguish file
         // identity and ctime without reading the entire file or exposing inode data.
-        $tag='W/"'.hash('sha256',implode(':',[$stat['dev'],$stat['ino'],$size,$mtime,$stat['ctime'],$variantKey])).'"';
+        $tag='W/"'.hash('sha256',implode(':',[...cms_file_stat_identity($stat),$variantKey])).'"';
         header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
         if ($adminPreview) header('Cross-Origin-Resource-Policy: same-origin');
         header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, no-cache'));
@@ -83,10 +82,6 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         $left=max(0,$end-$start+1);header('Content-Length: '.$left);
         if ($method==='HEAD' || !$left) return;
         if (fseek($in,$start)!==0) return;
-        while ($left>0 && !feof($in) && !connection_aborted()) {
-            $bytes=fread($in,min(65536,$left));
-            if ($bytes===false || $bytes==='') break;
-            echo $bytes;$left-=strlen($bytes);
-        }
+        cms_file_stream_send($in,$left);
     }finally{fclose($in);}
 }

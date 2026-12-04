@@ -15,8 +15,9 @@ function cms_file_upload_validate(array $file,string $kind): array {
     if ($bytes===false || ($limit && $bytes>$limit)) throw new LengthException(cms_mt('file_manager','upload_file_limit'));
     $type=sps_editor_media_type($tmp,$kind);
     if (!$type) throw new InvalidArgumentException(cms_mt('file_manager','unsupported_file'));
-    $digest=hash_file('sha256',$tmp);
-    if (!is_string($digest)) throw new RuntimeException(cms_mt('file_manager','read_failed'));
+    $receipt=cms_file_measure_regular($tmp,$limit?:null);
+    if ($receipt['bytes']!==$bytes) throw new RuntimeException(cms_mt('file_manager','read_failed'));
+    $digest=$receipt['sha256'];
     return ['tmp'=>$tmp,'bytes'=>$bytes,'name'=>basename(str_replace('\\','/',$file['name'])),'digest'=>$digest]+$type;
 }
 function cms_file_store_context(string $actor,array $post,array $file): array {
@@ -33,7 +34,7 @@ function cms_file_store_context(string $actor,array $post,array $file): array {
         // Recheck policy after acquiring the lock: disabling uploads affects
         // new writes, including requests queued before the setting changed.
         cms_file_require_upload($actor);
-        if (!$exists && !sps_store_upload($dir,$name,$v['tmp'])) throw new RuntimeException(cms_mt('file_manager','save_failed'));
+        if (!$exists && !sps_store_upload($dir,$name,$v['tmp'],$v['digest'])) throw new RuntimeException(cms_mt('file_manager','save_failed'));
         $data=['path'=>sps_media_public_url($dir.'/'.$name),
             'name'=>$v['name'],'mime'=>$v['mime'],'bytes'=>$v['bytes']];
         return ['status'=>$exists?200:201,'data'=>$data];

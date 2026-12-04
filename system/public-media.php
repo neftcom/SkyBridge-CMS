@@ -11,7 +11,7 @@ function sps_public_media_file($url,$extensions,$checkType=false) {
     if (!in_array($ext,$extensions,true)) return '';
     try {$relative=substr($path,7);$file=sps_data_path('media/'.$relative);$path='/files/'.$relative;}
     catch (Throwable $e) {return '';}
-    if (realpath($file)!==$file || !is_file($file) || ($checkType && !sps_media_type_matches($ext,$file))) return '';
+    if (cms_file_regular_stat($file)===null || ($checkType && !sps_media_type_matches($ext,$file))) return '';
     return implode('/',array_map('rawurlencode',explode('/',$path)));
 }
 
@@ -28,7 +28,7 @@ function sps_site_file_url($value): string {
         if ($relative==='') return '';
         try {
             $file=sps_data_path('media/'.$relative);
-            if (!is_file($file)||realpath($file)!==$file) return '';
+            if (cms_file_regular_stat($file)===null) return '';
             return cms_media_url($relative);
         } catch(Throwable $e) {return '';}
     }

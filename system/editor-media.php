@@ -30,7 +30,7 @@ function sps_editor_media_directory(string $scope): string {
 function sps_editor_media_existing(string $path,string $digest): bool {
     if (is_link($path)) throw new RuntimeException(cms_mt('site-editor','media_link_invalid'));
     if (!file_exists($path)) return false;
-    if (!is_file($path) || !hash_equals($digest,(string)hash_file('sha256',$path)))
+    if (cms_file_regular_stat($path)===null || !hash_equals($digest,cms_file_measure_regular($path)['sha256']))
         throw new RuntimeException(cms_mt('site-editor','media_content_conflict'));
     return true;
 }

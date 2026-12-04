@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
+require_once __DIR__.'/file-stream.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
@@ -27,9 +28,9 @@ function sps_usage_inventory(string $site): array {
         $relative=sps_usage_relative($site,$path);
         // Service markers are not editable files or cleanup candidates.
         if (preg_match('~(?:^|/)\.|\.lock$~',$relative)) continue;
-        $bytes=cms_record_size($path);
-        if ($bytes===false) throw new RuntimeException('Не удалось прочитать размер файла.');
-        $files[$relative]=['bytes'=>$bytes,'path'=>$path];
+        $stat=cms_file_regular_stat($path);
+        if ($stat===null) throw new RuntimeException('Не удалось прочитать размер файла.');
+        $files[$relative]=['bytes'=>$stat['size'],'path'=>$path];
     }
     ksort($files,SORT_STRING);return $files;
 }
@@ -129,8 +130,11 @@ function sps_usage_report(string $site): array {
         if (count($group)<2) continue;
         $byHash=[];
         foreach ($group as $relative) {
-            $hash=hash_file('sha256',$inventory[$relative]['path']);
-            if ($hash===false) {$scan['errors'][]='Не удалось проверить файл: '.$relative;continue;}
+            try {
+                $receipt=cms_file_measure_regular($inventory[$relative]['path']);
+                if ($receipt['bytes']!==$inventory[$relative]['bytes']) throw new RuntimeException('File changed.');
+                $hash=$receipt['sha256'];
+            } catch(RuntimeException $e) {$scan['errors'][]='Не удалось проверить файл: '.$relative;continue;}
             $byHash[$hash][]=$relative;
         }
         foreach ($byHash as $hash=>$items) if (count($items)>1)

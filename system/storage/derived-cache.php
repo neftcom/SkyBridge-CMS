@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/paths.php';
+require_once __DIR__.'/file-stream.php';
 require_once dirname(__DIR__).'/core/media-identity.php';
 
 // A processor chooses a policy, not a second cache implementation. Original
@@ -14,11 +15,9 @@ function sps_derived_cache_policy(string $processor): array {
 function sps_derived_cache_source(string $site,string $relative,string $processor): ?array {
     $policy=sps_derived_cache_policy($processor);
     if (!cms_media_relative_valid($relative)||!preg_match($policy['extension'],$relative)) return null;
-    $path=sps_data_path('media/'.$relative,$site);clearstatcache(true,$path);
-    if (!is_file($path)||realpath($path)!==$path) return null;
-    $stat=stat($path);
-    if (!$stat||$stat['size']<1||$stat['size']>$policy['max_bytes']) return null;
-    $key=hash('sha256',json_encode([$policy['namespace'],$relative,$stat['dev'],$stat['ino'],$stat['size'],$stat['mtime'],$stat['ctime']],JSON_THROW_ON_ERROR));
+    $path=sps_data_path('media/'.$relative,$site);$stat=cms_file_regular_stat($path);
+    if ($stat===null||$stat['size']<1||$stat['size']>$policy['max_bytes']) return null;
+    $key=hash('sha256',json_encode([$policy['namespace'],$relative,...cms_file_stat_identity($stat)],JSON_THROW_ON_ERROR));
     return ['path'=>$path,'key'=>$key,'size'=>$stat['size']];
 }
 function sps_derived_cache_dir(string $site,string $processor,bool $create=false): string {
@@ -37,6 +36,5 @@ function sps_derived_cache_file(string $site,string $processor,array $source,str
     return sps_derived_cache_dir($site,$processor).'/'.$source['key'].$suffix;
 }
 function sps_derived_cache_regular(string $path): bool {
-    clearstatcache(true,$path);
-    return !is_link($path)&&is_file($path)&&realpath($path)===$path;
+    return cms_file_regular_stat($path)!==null;
 }

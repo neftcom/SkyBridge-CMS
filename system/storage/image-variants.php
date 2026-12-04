@@ -32,7 +32,7 @@ function sps_image_is_static(string $path,string $mime): bool {
         // Preserve original orientation unless the decoder can reproduce it.
         return (int)($exif['IFD0']['Orientation'] ?? 1)===1;
     }
-    $in=@fopen($path,'rb');if (!$in) return false;
+    $in=cms_file_open_regular($path);if ($in===null) return false;
     try {
         if ($mime==='image/webp') {
             $head=fread($in,30);
@@ -42,7 +42,7 @@ function sps_image_is_static(string $path,string $mime): bool {
             return in_array($chunk,['VP8 ','VP8L'],true);
         }
         if ($mime!=='image/png' || fread($in,8)!=="\x89PNG\r\n\x1a\n") return false;
-        $size=filesize($path);
+        $stat=fstat($in);if (!$stat) return false;$size=$stat['size'];
         for ($i=0;$i<100000;$i++) {
             $head=fread($in,8);if (strlen($head)!==8) return false;
             $len=unpack('N',substr($head,0,4))[1];$type=substr($head,4,4);

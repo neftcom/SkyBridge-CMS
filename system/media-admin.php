@@ -3,6 +3,7 @@ require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/media-list-view.php';
+require_once __DIR__.'/storage/file-stream.php';
 
 function sps_admin_media_href(string $dir,array $extra=[]): string {
     return 'files.php?'.http_build_query(['folder'=>sps_media_relative($dir)]+$extra,'','&',PHP_QUERY_RFC3986);
@@ -65,8 +66,10 @@ function sps_admin_media_tree(string $dir,array $query=[]): array {
 function sps_admin_media_text(string $path): array {
     $path=sps_media_resolve_path($path,'file',false);
     if (strtolower(pathinfo($path,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_only'));
-    $body=@file_get_contents($path);
-    if ($body===false || !preg_match('//u',$body) || str_contains($body,"\0"))
+    $in=cms_file_open_regular($path);
+    if ($in===null) throw new RuntimeException(cms_mt('file_manager','not_utf8'));
+    try {$body=stream_get_contents($in);} finally {fclose($in);}
+    if ($body===false || !cms_file_utf8_valid($body,true))
         throw new RuntimeException(cms_mt('file_manager','not_utf8'));
     return ['body'=>$body,'revision'=>hash('sha256',$path."\0".$body),'writable'=>is_writable($path)];
 }
@@ -76,7 +79,7 @@ function sps_admin_media_save_text(string $path,$revision,$body,int $limit): boo
     if (!is_string($revision) || !hash_equals($old['revision'],$revision))
         throw new RuntimeException(cms_mt('file_manager','file_changed'));
     if (!$old['writable']) throw new RuntimeException(cms_mt('file_manager','read_only'));
-    if (!is_string($body) || !preg_match('//u',$body) || str_contains($body,"\0"))
+    if (!is_string($body) || !cms_file_utf8_valid($body,true))
         throw new InvalidArgumentException(cms_mt('file_manager','utf8_required'));
     $normalized=static fn($text)=>str_replace(["\r\n","\r"],"\n",$text);
     if ($normalized($body)===$normalized($old['body'])) return false;
