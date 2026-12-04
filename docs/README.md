@@ -51,6 +51,7 @@
 | [database-design-audit.md](database-design-audit.md) | Модель данных и проект следующих изменений |
 | [database-scaling.md](database-scaling.md) | Измерения SQL и нагрузочных испытаний |
 | [module-structure.md](module-structure.md) | Контракт модуля и манифеста |
+| [project-collaboration.md](project-collaboration.md) | Проектные группы, файловые пространства, общая вкладка доступа, code и GitHub (проект) |
 | [vendor-package-contract.md](vendor-package-contract.md) | Независимые vendor ZIP, общий lifecycle и каталоги |
 | [blocks-and-widgets.md](blocks-and-widgets.md) | Блоки, виджеты и варианты вывода |
 | [theme-structure.md](theme-structure.md) | Контракт темы, представлений и компонентов |
