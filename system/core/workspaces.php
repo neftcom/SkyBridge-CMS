@@ -116,8 +116,7 @@ function cms_workspace_open_current(PDO $db,?int $actor,string $workspace,string
     $row=cms_workspace_path($db,cms_workspace_context($db,$workspace,$actor),$node);
     cms_workspace_require($row['mask'],$permission);
     if ($row['kind']!=='file'||$row['sha256']===null) throw new DomainException('Workspace file unavailable.');
-    $stream=fopen('php://temp/maxmemory:1048576','w+b');
-    if (!$stream) throw new RuntimeException('File stream unavailable.');
+    $stream=cms_file_stream_temp();
     try {
         cms_workspace_version_verify($db,$row+['version'=>(int)$row['head_version']],$stream);
         if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
@@ -130,16 +129,16 @@ function cms_workspace_text(PDO $db,?int $actor,string $workspace,string $node):
     try {
         if ($file['mime']!=='text/plain') throw new DomainException('Workspace file is not declared text.');
         $text=stream_get_contents($file['stream']);
-        if (!is_string($text)||!preg_match('//u',$text)) throw new DomainException('Workspace file is not valid UTF-8 text.');
+        if (!is_string($text)||!cms_file_utf8_valid($text)) throw new DomainException('Workspace file is not valid UTF-8 text.');
         return ['text'=>$text,'version'=>$file['version'],'sha256'=>$file['sha256']];
     } finally {fclose($file['stream']);}
 }
 function cms_workspace_text_stream(string $text) {
-    if (!preg_match('//u',$text)) throw new InvalidArgumentException('Invalid UTF-8 file content.');
-    $stream=fopen('php://temp/maxmemory:1048576','w+b');
-    if (!$stream) throw new RuntimeException('File stream unavailable.');
+    if (!cms_file_utf8_valid($text)) throw new InvalidArgumentException('Invalid UTF-8 file content.');
+    $stream=cms_file_stream_temp();
     try {
-        if (fwrite($stream,$text)!==strlen($text)||!rewind($stream)) throw new RuntimeException('File stream unavailable.');
+        cms_file_stream_write($stream,$text);
+        if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
         return $stream;
     } catch(Throwable $e) {fclose($stream);throw $e;}
 }

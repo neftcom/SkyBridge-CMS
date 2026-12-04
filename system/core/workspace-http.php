@@ -34,35 +34,14 @@ function cms_workspace_http_delivery_input(array $query): array {
         'node_id'=>cms_api_form_id($query['node']??null),'mode'=>$mode,
         'permission'=>$mode==='view'?CMS_WS_READ:CMS_WS_DOWNLOAD];
 }
-// Validate UTF-8 incrementally; preserve partial multi-byte sequences between
-// reads. This is format validation, not a file-type or extension allowlist.
-function cms_workspace_utf8_stream($stream): void {
-    if (!is_resource($stream)||!rewind($stream)) throw new RuntimeException('Upload stream unavailable.');
-    $tail='';
-    while (!feof($stream)) {
-        $part=fread($stream,CMS_WORKSPACE_CHUNK);
-        if ($part===false||($part===''&&!feof($stream))) throw new RuntimeException('Upload stream unreadable.');
-        $part=$tail.$part;$tail='';
-        if ($part===''||preg_match('//u',$part)) continue;
-        $valid=false;
-        for($n=1;$n<=min(3,strlen($part));++$n) {
-            $candidate=substr($part,-$n);
-            if (!preg_match('/^(?:[\xC2-\xDF]|[\xE0-\xEF][\x80-\xBF]?|[\xF0-\xF4][\x80-\xBF]{0,2})$/D',$candidate)) continue;
-            $lead=ord($candidate[0]);$width=$lead<0xe0?2:($lead<0xf0?3:4);
-            if ($n<$width&&preg_match('//u',substr($part,0,-$n))) {$tail=$candidate;$valid=true;break;}
-        }
-        if (!$valid) throw new InvalidArgumentException('Upload is not UTF-8 text.');
-    }
-    if ($tail!==''||!rewind($stream)) throw new InvalidArgumentException('Upload is not complete UTF-8 text.');
-}
 function cms_workspace_http_upload(array $post,array $file,CmsCoreApiContext $context): array {
     $input=cms_workspace_http_upload_input($post);
     $error=$file['error']??null;
     if (in_array($error,[UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE],true)) throw new LengthException('Upload exceeds transport policy.');
     if ($error!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name'])||
         !is_string($file['name']??null)) throw new InvalidArgumentException('Invalid uploaded file.');
-    $source=fopen($file['tmp_name'],'rb');
-    if (!$source) throw new RuntimeException('Uploaded file unavailable.');
+    $source=cms_file_open_regular($file['tmp_name']);
+    if ($source===null) throw new RuntimeException('Uploaded file unavailable.');
     try {
         return cms_core_api_browser_write($context,static function(PDO $db,int $actor) use($input,$source,$file,$context): array {
             cms_workspace_api_guard($context,$db,$actor,true);
@@ -78,7 +57,7 @@ function cms_workspace_http_upload(array $post,array $file,CmsCoreApiContext $co
             $stat=fstat($source);$budget=cms_workspace_storage_budget($db,$actor,(int)$ctx['owner_account_id']);
             if ($stat===false||$stat['size']<0) throw new RuntimeException('Upload size unavailable.');
             if ($stat['size']>$budget) throw new LengthException('Upload exceeds storage policy.');
-            if ($input['mime']==='text/plain') cms_workspace_utf8_stream($source);
+            if ($input['mime']==='text/plain') cms_file_utf8_stream($source);
             if ($input['mode']==='create') {
                 $name=$input['name']!==''?$input['name']:cms_workspace_name($file['name']);
                 $result=cms_workspace_insert_node_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['parent_id'],$name,'file',$source,$input['mime']);
@@ -97,7 +76,7 @@ function cms_workspace_http_open(PDO $db,array $input): array {
         try {
             if ($input['mode']==='view') {
                 if ($file['mime']!=='text/plain') throw new DomainException('Only text preview is available.');
-                cms_workspace_utf8_stream($file['stream']);
+                cms_file_utf8_stream($file['stream']);
             }
             return $file;
         } catch(Throwable $e) {fclose($file['stream']);throw $e;}
@@ -123,7 +102,7 @@ function cms_workspace_http_deliver(array $query): never {
         try {
             while(ob_get_level()>0) ob_end_clean();
             foreach(cms_workspace_http_headers($file,$input['mode']) as $key=>$value) header($key.': '.$value);
-            if ($method==='GET') fpassthru($file['stream']);
+            if ($method==='GET') cms_file_stream_send($file['stream'],$file['bytes']);
         } finally {fclose($file['stream']);}
     } catch(Throwable $e) {
         header('Cache-Control: private, no-store');

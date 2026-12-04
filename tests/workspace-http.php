@@ -9,7 +9,7 @@ function wh_stream(string $bytes) {
 }
 function wh_utf8(string $bytes): void {
     $stream=wh_stream($bytes);
-    try {cms_workspace_utf8_stream($stream);wh_check(stream_get_contents($stream)===$bytes,'UTF-8 check rewinds and preserves bytes');}
+    try {cms_file_utf8_stream($stream);wh_check(stream_get_contents($stream)===$bytes,'UTF-8 check rewinds and preserves bytes');}
     finally {fclose($stream);}
 }
 $id=str_repeat('a',32);$node=str_repeat('b',32);
