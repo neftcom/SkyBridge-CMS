@@ -14,13 +14,13 @@ function cms_content_author_picker_field(PDO $db,array $c,int $actor,array $post
         $m=cms_content_submission_model($db,$c,$policy);
         if (!$m) throw new DomainException('Submission unavailable.');
         $type=$m['type'];$fields=$m['fields'];
-        cms_content_access_require($db,$actor,$type['type_key'],'submit');
+        cms_content_selection_require($db,$actor,$c,'submit');
     } elseif ($act==='content_comment') {
         $id=cms_content_id($post['entry_id']??null);
         $entry=cms_content_public_entry($db,$c,$id,$actor);
         if (!$entry||!(int)$entry['comments']||(int)$entry['discussion_closed']) throw new DomainException('Discussion unavailable.');
         $type=cms_content_type($db,$entry['type_key']);
-        cms_content_access_require($db,$actor,$entry['type_key'],'comment');
+        cms_content_selection_require($db,$actor,$c,'comment',$id);
         $fields=cms_content_reply_fields($db,$entry['type_key']);
     } else throw new DomainException('Author picker unavailable.');
     if ((int)$type['revision']!==cms_content_revision($post['type_revision']??null,1)) throw new DomainException('Form changed.');
@@ -85,7 +85,7 @@ function cms_content_author_picker(PDO $db,array $block,object $user,array $post
     if ($block['module_id']!=='@content'||!in_array($act,['content_submit','content_comment'],true)||
         !cms_block_actor_current($db,$block,$user,$reply?'comment':'submit',$reply?cms_content_id($post['entry_id']??null):null)||
         cms_content_selection_scope($block['config'])!==$block['scope_key']) throw new DomainException('Placement changed.');
-    $field=cms_content_author_picker_field($db,$block['config'],$user->id,$post);
+    $field=cms_content_author_picker_field($db,cms_content_placed_selection($block),$user->id,$post);
     $after=cms_content_author_picker_cursor($field['field_type'],$post['after']??'');
     $query=cms_plain_text($post['query']??'',4096,true);$locale=cms_language($post['ui_language']??null);
     return cms_content_author_picker_page(cms_content_author_picker_candidates($db,$field,$locale,$after,$query),$query);

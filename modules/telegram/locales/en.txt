@@ -1,59 +1,59 @@
 Telegram integration and publishing.
 Assistant settings unavailable.
-MAX did not confirm the token.
-Telegram rejected the token (HTTP %d). Check the complete BotFather token.
-Telegram did not confirm the token.
-Telegram did not confirm the token (code %d).
-Token verified and saved.
-Disconnect the publishing channel first.
-First disable inquiry delivery via this bot in inquiry settings.
-Token removed.
-Check the channel fields.
-Enter the public HTTPS channel link.
-Save the bot token first.
-Channel connected. Publishing permission confirmed.
-Channel disconnected.
-Reconciliation result saved.
-Content sent.
-Content already sent.
-%s connection
-Could not read token settings.
-Bot token configured.
-Bot token not configured.
-Publishing bot token
-New token (replacement only)
-Paste the bot token
-Verify and save token
-Remove the token? Inquiry delivery via this bot will stop.
-Remove bot token
-Connection diagnostics
-Checks run from the site host without transmitting the token. IPv4 and IPv6 are tested separately.
-Check API access
-Connection mode
-Check result
-An HTTP response indicates HTTPS availability; token validity is checked separately.
-Publishing channel
-For inquiry delivery a token and configured recipient suffice. To publish content, add the bot as an administrator of your channel.
-Channel
-Channel ID
-Public channel URL for the footer
-Automatic distribution source
-Send newly published content automatically
-For automatic sending, schedule a periodic CLI run of system/cli/distribute-content.php. Previously published content is not sent when enabling it.
-Verify and save channel
-Disconnect channel
-Go to content publishing
-Content in %s
-Connection settings
-Channel not connected.
-Content source
-No published content is available.
-Sent to channel
-Publication reconciliation required
-Could not retrieve public content. Check the site address and source.
-Verify delivery of %s in channel %s before retrying.
-Publication found
-Missing from channel, allow manual retry
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Telegram visitor assistant
 Receiving is disabled locally; remote webhook status was not checked.
 A different webhook is configured.

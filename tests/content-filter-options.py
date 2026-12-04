@@ -45,9 +45,7 @@ function legacy_filter(PDO $db,string $type,array $conditions,bool $public=true)
 $db=new FilterCountPDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
 $db->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF');
-foreach(cms_core_base_sql() as $sql) $db->exec($sql);
-$db->exec('PRAGMA user_version='.CMS_DB_BASE);
-cms_transaction($db,static fn(PDO $db)=>cms_core_migrate_inside($db,CMS_DB_BASE,null));
+cms_transaction($db,static fn(PDO $db)=>cms_core_install_inside($db));
 foreach(['type-a','type-b','type-empty'] as $type)
     cms_query($db,'INSERT INTO core_content_types(type_key,title) VALUES(?,?)',[$type,$type]);
 function param_id(int $i): string {return 'p-'.str_pad(dechex($i),32,'0',STR_PAD_LEFT);}

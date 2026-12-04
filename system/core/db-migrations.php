@@ -1,8 +1,8 @@
 <?php
 // SPDX-License-Identifier: MIT
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
-// Schema 40 is the single development baseline; subsequent migrations start at 41.
-const CMS_DB_BASE=40;
+// 0.2a starts at schema 47. Earlier development schemas are not accepted.
+const CMS_DB_BASE=47;
 require_once __DIR__.'/schema-locale.php';
 require_once __DIR__.'/schema-update-source.php';
 function cms_core_read_sql(string $relative): string {
@@ -42,7 +42,7 @@ function cms_core_migration_steps(int $from,int $to=CMS_DB_SCHEMA): array {
 }
 function cms_core_check_receipts(PDO $db,int $version): void {
     $steps=cms_core_migration_hashes(CMS_DB_BASE,$version);
-    $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations WHERE version>'.CMS_DB_BASE.' ORDER BY version')->fetchAll();
+    $rows=$db->query('SELECT version,sha256 FROM core_schema_migrations ORDER BY version')->fetchAll();
     if (count($rows)!==count($steps)) throw new RuntimeException('Incomplete core migration receipts.');
     foreach($rows as $row) {
         $step=$steps[(int)$row['version']]??null;
@@ -88,9 +88,8 @@ function cms_db_checks(PDO $db,bool $full=false): array {
 function cms_db_integrity(PDO $db,bool $full=false): void {
     if (in_array(false,cms_db_checks($db,$full),true)) throw new RuntimeException('SQLite integrity or foreign key check failed.');
 }
-// Fresh databases start at the baseline without executing obsolete migrations
-// or fabricating receipts. Pre-baseline audit rows in an existing baseline
-// database are left untouched; only forward receipts are checked.
+// Fresh databases start at the current DDL. Only forward receipts from the
+// 0.2a baseline are valid; no historical schema conversion is supported.
 function cms_core_install_inside(PDO $db): void {
     if (!$db->inTransaction()||(int)$db->query('PRAGMA user_version')->fetchColumn()!==0||
         (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)

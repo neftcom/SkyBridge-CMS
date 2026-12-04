@@ -1,0 +1,30 @@
+Avatare
+Automatische Avatare in Graustufen.
+Wählen Sie den Modus für Konten ohne eigenes Avatarbild.
+Automatischer Avatarmodus
+Neutraler Avatar
+Nach Geschlecht
+Nach Geburtsjahrzehnt
+Nach Generation
+Nach Sternzeichen
+Avatar-Vorschau
+Ein eigenes Bild hat Vorrang. Fehlt das für den Modus erforderliche Feld oder ist das Modul deaktiviert, wird der neutrale Avatar verwendet.
+Vor 1928
+Stille Generation (1928–1945)
+Babyboomer (1946–1964)
+Generation X (1965–1980)
+Millennials (1981–1996)
+Generation Z (1997–2012)
+Generation Alpha (2013+)
+Widder
+Stier
+Zwillinge
+Krebs
+Löwe
+Jungfrau
+Waage
+Skorpion
+Schütze
+Steinbock
+Wassermann
+Fische

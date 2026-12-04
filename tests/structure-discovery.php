@@ -45,9 +45,9 @@ foreach(['0','1'] as $t) foreach(['0','1'] as $b) {
     discovery_check((cms_theme_module_feature($render+['module_output'=>$modes],'body')!=='')===in_array('text',$p['page']['fields']??[],true),'real renderer and search agree on body');
 }
 discovery_check($block['config']===['title'=>'Moduleword','body'=>'Bodyword'],'saved provider data unchanged');
-$external=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'none','block'=>true,'requires'=>[],'uses'=>['search'],
+$external=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'none','block'=>true,'requires'=>[],'uses'=>['search','public_addresses'],
     'capabilities'=>['presentation'=>['api'=>1,'partials'=>[],'functions'=>['heading'=>['heading','text','title'],'body'=>['body','text','text'],'attachment'=>['attachment','text','files']]],
-        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,'types'=>['notes'=>['fields'=>['title','summary','text'],'label'=>'title','function_fields'=>['title'=>['heading'],'text'=>['heading','body'],'files'=>['attachment']]]]],'sitemap'=>['api'=>1,'types'=>['notes']]]];
+        'search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','files'=>true,'types'=>['notes'=>['fields'=>['title','summary','text'],'label'=>'title','function_fields'=>['title'=>['heading'],'text'=>['heading','body'],'files'=>['attachment']]]]],'public_addresses'=>['api'=>1,'types'=>['notes']]]];
 $valid=cms_module_manifest_validate($external,'notes');$types=$valid['capabilities']['search']['types'];
 foreach([[],['text'=>[]],['text'=>['foreign']],['text'=>['body','body']],['text'=>['x'=>'body']],['text'=>['output:notes:body']],['secret'=>['body']],['text'=>'body'],['text'=>[false]]] as $bad) {
     $m=$external;$m['capabilities']['search']['types']['notes']['function_fields']=$bad;discovery_reject(fn()=>cms_module_manifest_validate($m,'notes'));

@@ -15,11 +15,12 @@ $author=cms_content_author_fields($fields);$reply=cms_content_author_fields($fie
 ck(array_keys($author)===['attachment','photo','link','links','caption'],'author can input public media and links');
 ck(array_keys($reply)===array_keys($author)&&$reply['attachment']['required']===1,'same reply schema and separate required mode');
 ck(array_keys(cms_content_scoped_fields($fields))===['caption'],'delegated editor rights not extended');
-$lookup=static fn($id)=>$id===$public;
+$lookups=[];$lookup=static function($ids) use($public,&$lookups) {$lookups[]=$ids;return array_intersect_key([$public=>true],array_fill_keys($ids,true));};
 $seen=[];$media=static function($paths) use(&$seen){$seen=$paths;return ['/files/public.pdf'=>true,'/files/photo.png'=>true,'/files/private.pdf'=>false];};
 $check=static fn($values)=>cms_content_author_check_targets($author,$values,$lookup,$media);
 $check(['link'=>$public,'links'=>$public,'attachment'=>'/files/public.pdf','photo'=>'/files/photo.png','caption'=>'text']);
 ck($seen===['/files/public.pdf','/files/photo.png'],'batch of canonical media identities');
+ck($lookups===[[$public]],'one lookup for repeated reference across two fields');
 foreach([['link'=>$hidden],['links'=>$public."\n".$hidden],['attachment'=>'/files/private.pdf'],['attachment'=>'/files/unclaimed.pdf'],['photo'=>'/files/../secret.png'],['photo'=>'https://example.test/a.png'],['link'=>'invalid'],['links'=>$public."\n".$public]] as $bad) reject(fn()=>$check($bad));
 $check(['caption'=>'unrelated']);ck(true,'scalar input unaffected');
 $html=cms_content_author_controls($reply,'en',true);

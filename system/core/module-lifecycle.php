@@ -5,22 +5,24 @@ require_once __DIR__.'/schema-update-source.php';
 function cms_module_installed(PDO $db,string $id): ?array {
     return cms_query($db,'SELECT * FROM core_module_schema WHERE module_id=?',[$id])->fetch()?:null;
 }
-function cms_module_schema_file(string $id,int $version,?array $package=null): string {
+function cms_module_schema_file(string $id,int $version,?array $package=null,?string $stage=null): string {
     $package??=cms_module_package($id);
-    $root=cms_package_directory($id);
+    $root=$stage??cms_package_directory($id);
     $member=cms_module_schema_member($package,$version);
-    if ($version>cms_module_schema_base($package))
-        return cms_update_sql('modules/'.$id.'/'.sprintf('%06d',$version).'.sql',$package['schema_steps'][$version]??'');
+    if ($version>cms_module_schema_base($package)) {
+        if ($stage===null) return cms_update_sql('modules/'.$id.'/'.sprintf('%06d',$version).'.sql',$package['schema_steps'][$version]??'');
+        return cms_module_zip_migration_sql($package,$version,$stage);
+    }
     $path=$root.'/'.$member;
     if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Missing module migration '.$id.'/'.$version);
     $raw=file_get_contents($path);
     if ($raw===false||trim($raw)==='') throw new RuntimeException('Empty module migration.');
     return $raw;
 }
-function cms_module_migration_sql(array $package,int $version): string {
+function cms_module_migration_sql(array $package,int $version,?string $stage=null): string {
     $id=$package['id'];
     if ($version<cms_module_schema_base($package)||$version>$package['schema_version']) throw new InvalidArgumentException('Invalid module migration version.');
-    if ($package['storage']==='sql') return cms_module_schema_file($id,$version,$package);
+    if ($package['storage']==='sql') return cms_module_schema_file($id,$version,$package,$stage);
     if ($package['storage']==='records') {
         if ($version!==1) throw new RuntimeException('Unsupported record schema version.');
         $raw=file_get_contents(__DIR__.'/module-store.sql');
@@ -32,15 +34,15 @@ function cms_module_migration_sql(array $package,int $version): string {
     return '';
 }
 require_once __DIR__.'/module-migration-plan.php';
-function cms_module_receipt_hash(array $p,int $v): string {
-    if ($v===cms_module_schema_base($p)) return hash('sha256',cms_module_migration_sql($p,$v));
+function cms_module_receipt_hash(array $p,int $v,?string $stage=null): string {
+    if ($v===cms_module_schema_base($p)) return hash('sha256',cms_module_migration_sql($p,$v,$stage));
     $hash=$p['schema_steps'][$v]??null;
     if (!cms_ai_hex($hash,64)) throw new RuntimeException('Missing module migration receipt contract.');
     return $hash;
 }
-function cms_module_current_sql(array $p): string {
-    if ($p['schema_version']===cms_module_schema_base($p)) return cms_module_migration_sql($p,$p['schema_version']);
-    $path=cms_package_directory($p['id']).'/schema-current.sql';
+function cms_module_current_sql(array $p,?string $stage=null): string {
+    if ($p['schema_version']===cms_module_schema_base($p)) return cms_module_migration_sql($p,$p['schema_version'],$stage);
+    $path=($stage??cms_package_directory($p['id'])).'/schema-current.sql';
     if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Missing current module installation schema.');
     $sql=file_get_contents($path);
     if (!is_string($sql)||trim($sql)==='') throw new RuntimeException('Empty current module installation schema.');
@@ -89,9 +91,9 @@ function cms_module_baseline_objects(PDO $db,string $prefix): array {
     }
     return $out;
 }
-function cms_module_verify_baseline(PDO $db,array $p): void {
+function cms_module_verify_baseline(PDO $db,array $p,?string $stage=null): void {
     static $expected=[];
-    $prefix=cms_module_prefix($p['id']);$sql=cms_module_migration_sql($p,cms_module_schema_base($p));$key=$prefix.':'.hash('sha256',$sql);
+    $prefix=cms_module_prefix($p['id']);$sql=cms_module_migration_sql($p,cms_module_schema_base($p),$stage);$key=$prefix.':'.hash('sha256',$sql);
     if (!isset($expected[$key])) {
         $ref=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
         $ref->exec('PRAGMA foreign_keys=OFF;PRAGMA trusted_schema=OFF');
@@ -101,7 +103,7 @@ function cms_module_verify_baseline(PDO $db,array $p): void {
     if (cms_module_baseline_objects($db,$prefix)!==$expected[$key])
         throw new RuntimeException('Installed module differs from installation schema.');
 }
-function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null,?array $receipts=null,?array $owned=null): void {
+function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $actual=null,?array $receipts=null,?array $owned=null,?string $stage=null): void {
     $id=$p['id'];$version=(int)$installed['version'];$base=cms_module_schema_base($p);
     if ($installed['table_prefix']!==cms_module_prefix($id)||$installed['storage']!==$p['storage']||$version<$base||$version>$p['schema_version'])
         throw new RuntimeException('Incompatible module storage or schema downgrade.');
@@ -113,13 +115,13 @@ function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $act
     }
     if (array_keys($forward)!==range($base,$version)) throw new RuntimeException('Incomplete schema receipts.');
     foreach($forward as $v=>$sha) {
-        if (hash_equals($sha,cms_module_receipt_hash($p,$v))) continue;
+        if (hash_equals($sha,cms_module_receipt_hash($p,$v,$stage))) continue;
         // Already installed development databases at the same consolidated
         // baseline keep their historical audit rows. No old SQL is executed.
         // Accept an alternative baseline receipt only on an exact schema match.
         if ($v!==$base||$base===1||!in_array($sha,$p['schema_equivalent']??[],true)||array_keys($retired)!==range(1,$base-1))
             throw new RuntimeException('Installed migration changed. Supply a new schema version.');
-        if ($version===$base) cms_module_verify_baseline($db,$p);
+        if ($version===$base) cms_module_verify_baseline($db,$p,$stage);
     }
     $actual??=cms_module_schema_objects($db);$owned??=cms_module_owned_objects($db,$id);
     foreach($owned as $name=>$object) if (($actual[$name]??null)!==$object) throw new RuntimeException('Module schema object missing or changed: '.$name);
@@ -127,15 +129,20 @@ function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $act
         if (str_starts_with(strtolower($name),$installed['table_prefix'])&&!isset($owned[$name]))
             throw new RuntimeException('Unregistered or wrongly owned schema object: '.$name);
 }
-function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
+function cms_module_prepare_one(PDO $db,array $p,bool $upgrade,?string $stage=null): void {
     if (!$db->inTransaction()) throw new LogicException('Schema transaction required.');
     $id=$p['id'];$prefix=cms_module_prefix($id);$target=$p['schema_version'];$base=cms_module_schema_base($p);
+    if ($stage!==null) {
+        $area=sps_data_path('private/module-packages');
+        if (!$upgrade||!preg_match('~^'.preg_quote($area,'~').'/[a-f0-9]{32}/new/modules/'.preg_quote($id,'~').'$~D',$stage)||realpath($stage)!==$stage)
+            throw new DomainException('Invalid private module migration stage.');
+    }
     $installed=cms_module_installed($db,$id);$current=$installed?(int)$installed['version']:0;
     if ($installed) {
         if ($installed['table_prefix']!==$prefix||$installed['storage']!==$p['storage']||$current>$target)
             throw new RuntimeException('Incompatible module schema.');
-        cms_module_check_receipts($db,$p,$installed);
-        if ($current<$target&&(!$upgrade||(PHP_SAPI!=='cli'&&!sps_folder_offline()))) throw new RuntimeException('Module schema update requires a verified maintenance checkpoint; run system/cli/database-update.php plan.');
+        cms_module_check_receipts($db,$p,$installed,stage:$stage);
+        if ($current<$target&&(!$upgrade||($stage===null&&PHP_SAPI!=='cli'&&!sps_folder_offline()))) throw new RuntimeException('Module schema update requires a verified maintenance checkpoint; run system/cli/database-update.php plan.');
     }
     if ($current===$target) return;
     cms_module_migration_boundary($db,$prefix);
@@ -147,7 +154,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
     // Install the complete current schema, then record its equivalent receipts.
     for($version=$current===0?$target:$current+1;$version<=$target;++$version) {
         $fresh=$current===0;
-        $sql=$fresh?cms_module_current_sql($p):cms_module_migration_sql($p,$version);
+        $sql=$fresh?cms_module_current_sql($p,$stage):cms_module_migration_sql($p,$version,$stage);
         $plan=cms_module_migration_plan($sql,$prefix,!$fresh&&$version>$base);
         if ($p['storage']==='sql'&&!$plan) throw new RuntimeException('Module schema is empty.');
         $before=cms_module_schema_objects($db);$owned=cms_module_owned_objects($db,$id);
@@ -172,7 +179,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
         if ($p['storage']==='sql'&&!array_filter(cms_module_owned_objects($db,$id),static fn($o)=>$o['type']==='table'))
             throw new RuntimeException('No module tables were created.');
         for($receipt=$fresh?$base:$version;$receipt<=$version;++$receipt)
-            cms_query($db,'INSERT INTO core_module_migrations(module_id,version,sha256,applied_at) VALUES(?,?,?,?)',[$id,$receipt,cms_module_receipt_hash($p,$receipt),time()]);
+            cms_query($db,'INSERT INTO core_module_migrations(module_id,version,sha256,applied_at) VALUES(?,?,?,?)',[$id,$receipt,cms_module_receipt_hash($p,$receipt,$stage),time()]);
         cms_query($db,'UPDATE core_module_schema SET version=?,updated_at=? WHERE module_id=?',[$version,time(),$id]);
     }
     cms_module_migration_boundary($db,$prefix);
@@ -183,7 +190,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade): void {
             if (!isset($owned[$fk['table']])&&!in_array($fk['table'],['core_accounts','core_page_blocks','core_media_claims'],true)) throw new DomainException('Foreign key target is not an owned or public core table.');
     }
     if ($db->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('Module schema foreign-key check failed.');
-    cms_module_check_receipts($db,$p,cms_module_installed($db,$id));
+    cms_module_check_receipts($db,$p,cms_module_installed($db,$id),stage:$stage);
 }
 // A package with unchanged receipts is usable; a damaged schema is not.
 // Cache only within one request, invalidated by SQLite schema_version.
@@ -207,6 +214,7 @@ function cms_module_raw_registry(): array {
 }
 // The single-action and bulk read paths use the same dependency validation.
 function cms_module_runtime_dependency_ready(string $dep,array $registry,array $state,?PDO $db,?callable $verify=null): bool {
+    if (cms_module_package_pending($dep)) return false;
     $def=$registry[$dep]??null;
     if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
     $p=cms_module_package($dep);$dir=cms_package_directory($dep);

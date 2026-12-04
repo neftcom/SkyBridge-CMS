@@ -24,7 +24,11 @@ function cms_ai_resolve(string $module,string $task): ?array {
     if ($decl===null||!cms_ai_module_active($module)) return null;
     $saved=sps_ai_saved();$grant=cms_ai_grants($saved)[$module][$task]??null;
     $binding=cms_ai_binding($module,$task,$decl,$grant,cms_ai_connections($saved),cms_ai_master_enabled($saved));
-    if ($binding!==null) $binding['stamp']=hash('sha256',$binding['stamp'].':'.cms_ai_epoch($saved));
+    if ($binding!==null) {
+        $package=cms_module_package($module);
+        $contracts=cms_ai_task_operation_contracts($decl,$package['api_operations']??[],cms_core_builtin_api_definitions());
+        $binding['stamp']=hash('sha256',$binding['stamp'].':'.cms_ai_epoch($saved).':'.cms_ai_contract_revision($contracts));
+    }
     return $binding;
 }
 function cms_ai_allowed(string $module,string $task): bool {

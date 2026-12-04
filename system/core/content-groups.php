@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/locale.php';
+require_once __DIR__.'/presentation-functions.php';
 // The recursive tree is shared by collections, direct pages, feeds and search.
 // A closed ancestor closes its entire subtree; a cycle without a root is never visible.
 function cms_content_public_sets_sql(): string {
@@ -34,22 +35,41 @@ function cms_content_group_available(PDO $db,string $key,bool $catalog=false): b
     return cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT 1 FROM visible_groups v
         JOIN core_content_sets g USING(set_key) WHERE g.set_key=?'.($catalog?" AND g.kind='catalog'":''),[$key])->fetchColumn()!==false;
 }
-// Every forum placement selects its own catalog. A page may render more
-// than one independent forum; the managed section is not the only root.
-function cms_forum_groups(PDO $db,int $block,string $locale,bool $public): array {
+// One nested-collection tree relation, for public views and constructor.
+function cms_content_placement_groups_many(PDO $db,array $blocks,string $locale,bool $public): array {
+    foreach($blocks as $block) if (!is_int($block)||$block<1) throw new InvalidArgumentException('Invalid placement.');
+    $blocks=array_values(array_unique($blocks));$out=[];
+    $views=cms_presentation_sql_keys(cms_presentation_capability_keys('nested_groups'));
     $visible=$public?cms_content_public_sets_sql().',':'';
     $gate=$public?' JOIN visible_groups v ON v.set_key=g.set_key':'';
-    $sql="WITH RECURSIVE ".$visible." tree(set_key) AS (
-        SELECT g.set_key FROM core_page_blocks b JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
-        WHERE b.id=? AND b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum' AND g.kind='catalog'
-        UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
-        WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
-    ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
-    $groups=[];
-    foreach(cms_query($db,$sql,[$block]) as $r) {
-        $groups[$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
+    foreach(array_chunk($blocks,400) as $batch) {
+        $sql="WITH RECURSIVE ".$visible."wanted(block_id) AS (VALUES ".implode(',',array_fill(0,count($batch),'(?)'))."), tree(block_id,set_key) AS (
+            SELECT b.id,g.set_key FROM wanted w CROSS JOIN core_page_blocks b ON b.id=w.block_id
+            JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
+            WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view') IN ($views) AND g.kind='catalog'
+            UNION SELECT t.block_id,g.set_key FROM tree t JOIN core_content_sets g ON t.set_key=g.parent_key
+        ) SELECT tree.block_id,g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY tree.block_id,g.title,g.set_key";
+        foreach(cms_query($db,$sql,$batch) as $r)
+            $out[(int)$r['block_id']][$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
     }
-    return $groups;
+    return $out;
+}
+function cms_content_placement_groups(PDO $db,int $block,string $locale,bool $public): array {
+    return cms_content_placement_groups_many($db,[$block],$locale,$public)[$block]??[];
+}
+// Resolve the deepest visible membership inside the requested forum branch.
+// Used after the topic has passed the normal read predicate, including direct
+// search/aggregate links and last-activity links to topics in deeper branches.
+function cms_forum_topic_group(PDO $db,string $topic,array $groups,string $branch): string {
+    $best=$branch;$depth=-1;
+    foreach(cms_content_members($db,$topic) as $key) {
+        $cursor=$key;$steps=0;$seen=[];
+        while($cursor!==$branch&&isset($groups[$cursor])&&!isset($seen[$cursor])) {
+            $seen[$cursor]=true;$cursor=$groups[$cursor]['parent'];++$steps;
+        }
+        if ($cursor===$branch&&$steps>$depth) {$best=$key;$depth=$steps;}
+    }
+    return $best;
 }
 // Summarize visible topics and visible reply chains for all immediate children in one query.
 function cms_forum_order_config(array $config): array {
@@ -80,9 +100,9 @@ function cms_forum_branch_activity(PDO $db,array $config,string $current,string 
     $sql="WITH RECURSIVE ".cms_content_public_sets_sql().",
         children(branch,key) AS (
             SELECT g.set_key,g.set_key FROM core_content_sets g JOIN visible_groups USING(set_key)
-            WHERE g.parent_key=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+            WHERE g.parent_key=?
             UNION ALL SELECT c.branch,g.set_key FROM children c JOIN core_content_sets g ON g.parent_key=c.key
-            JOIN visible_groups USING(set_key) WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+            JOIN visible_groups USING(set_key)
         ), topics AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,
             coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,t.comments,e.author_id".$from."),
         owned AS (SELECT DISTINCT c.branch,t.* FROM children c JOIN core_content_members m ON m.set_key=c.key

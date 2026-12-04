@@ -3,6 +3,7 @@ require_once __DIR__.'/core/accounts.php';
 require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/core/login-policy.php';
 require_once __DIR__.'/core/owner.php';
+require_once __DIR__.'/core/security.php';
 function sps_user_session_key($token): ?string {
     return is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
 }
@@ -56,12 +57,12 @@ function sps_user_login_with_password($login,$password): bool {
 function cms_user_csrf(): string {
     $token=$_COOKIE['__Host-cms_user'] ?? null;
     if (!sps_user_session_key($token) || !($GLOBALS['User']->authorized ?? false)) return '';
-    return hash_hmac('sha256','cms-user-csrf:'.cms_current_origin(),$token);
+    return cms_security_user_csrf($token,cms_current_origin());
 }
 function cms_user_require_post(): void {
-    $expected=cms_user_csrf();
-    $current=sps_user_session_user($_COOKIE['__Host-cms_user']??null);
-    if (!$current->authorized||$current->id!==($GLOBALS['User']->id??null)||($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || !HTTPS || !sps_same_origin() || $expected==='' ||
-        !is_string($_POST['csrf'] ?? null) || !hash_equals($expected,$_POST['csrf']))
+    $token=$_COOKIE['__Host-cms_user']??null;
+    if (!cms_security_user_post($_SERVER,HTTPS,cms_current_origin(),$token,$_POST['csrf']??null))
         throw new DomainException('Request denied.');
+    $current=sps_user_session_user($token);
+    if (!$current->authorized||!($GLOBALS['User']->authorized??false)||$current->id!==($GLOBALS['User']->id??null)) throw new DomainException('Request denied.');
 }

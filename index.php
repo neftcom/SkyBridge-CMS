@@ -30,7 +30,8 @@ if ($publicPath==='/files'||str_starts_with($publicPath,'/files/')) {
 if (array_key_exists($publicPath,sps_site_text_files())) {
     sps_site_text_serve(__DIR__,$publicPath);return;
 }
-$cmsHtmlErrors=$publicPath!=='/sitemap.xml'&&$publicPath!=='/feeds'&&!str_starts_with($publicPath,'/feeds/');
+require_once __DIR__.'/system/core/module-public-routes.php';
+$cmsHtmlErrors=!cms_module_public_route_path($publicPath)&&$publicPath!=='/feeds'&&!str_starts_with($publicPath,'/feeds/');
 require __DIR__.'/system/global.dat';
 $renderLevel=ob_get_level();
 require_once DR.'/system/core/login-policy.php';
@@ -55,10 +56,8 @@ if ($GLOBALS['cms_host']['home_uid']??null) {
 }
 if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
     if (ob_get_level()===$renderLevel) ob_end_clean();
-    require_once DR.'/system/core/content-feeds.php';
-    $feed=cms_content_feed_route($publicPath);
-    if (!$feed) {header('Cache-Control: no-store');http_response_code(404);return;}
-    cms_content_feed_serve($feed);return;
+    if (!cms_module_public_route_dispatch($publicPath,$_GET)) {header('Cache-Control: no-store');http_response_code(404);}
+    return;
 }
 require_once DR.'/system/page-routes.php';
 require_once DR.'/system/site-templates.php';
@@ -68,10 +67,7 @@ $unavailablePage=static function() use ($publicPath): void {
 $readGuards=[];
 try {
     $readGuards=sps_public_content_read_locks();
-    if ($publicPath==='/sitemap.xml') {
-        require_once DR.'/system/core/sitemap.php';
-        cms_sitemap_serve($_GET);return;
-    }
+    if (cms_module_public_route_dispatch($publicPath,$_GET)) return;
     if ($publicPath==='/search') {
         header('Cache-Control: private, no-store');
         header('Content-Type: text/html; charset=utf-8');

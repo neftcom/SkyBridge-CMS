@@ -1,0 +1,30 @@
+Avatars
+Avatars de compte automatiques en niveaux de gris.
+Choisissez le mode du site pour les comptes sans avatar personnel.
+Mode de sélection automatique
+Avatar neutre
+Selon le sexe
+Selon la décennie de naissance
+Selon la génération
+Selon le signe astrologique
+Aperçu des avatars
+Une image personnelle est prioritaire. Si le champ requis par le mode manque ou si le module est désactivé, l’avatar neutre est utilisé.
+Avant 1928
+Génération silencieuse (1928–1945)
+Baby-boomers (1946–1964)
+Génération X (1965–1980)
+Milléniaux (1981–1996)
+Génération Z (1997–2012)
+Génération Alpha (2013+)
+Bélier
+Taureau
+Gémeaux
+Cancer
+Lion
+Vierge
+Balance
+Scorpion
+Sagittaire
+Capricorne
+Verseau
+Poissons

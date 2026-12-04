@@ -9,6 +9,16 @@ function cms_security_login_cookie(bool $https): string {
 function cms_security_token_match($cookie,$form): bool {
     return is_string($cookie)&&is_string($form)&&preg_match('/^[a-f0-9]{64}$/D',$cookie)===1&&hash_equals($cookie,$form);
 }
+// Credentials and transport are taken from the server, never API arguments.
+function cms_security_user_csrf($token,string $origin): string {
+    return is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)===1
+        ?hash_hmac('sha256','cms-user-csrf:'.$origin,$token):'';
+}
+function cms_security_user_post(array $server,bool $https,string $origin,$token,$csrf): bool {
+    $expected=cms_security_user_csrf($token,$origin);
+    return $https&&($server['REQUEST_METHOD']??'')==='POST'&&str_starts_with($origin,'https://')
+        &&cms_security_same_origin($server,$origin)&&$expected!==''&&is_string($csrf)&&hash_equals($expected,$csrf);
+}
 function cms_security_session_time(array $session,int $now,int $idle): bool {
     $created=$session['created']??null;$last=$session['last']??null;
     return $idle>0&&is_int($created)&&is_int($last)&&$created>0&&$created<=$last&&$last<=$now

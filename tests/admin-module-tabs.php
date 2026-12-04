@@ -62,9 +62,9 @@ module_tabs_check(sps_panel_active('core',null,null)==='display'&&$ctx['active']
 $display=sps_panel_layout('display',$ctx,['tab'=>'@blocks','tabs'=>['@blocks'=>'Page blocks'],'selected'=>null]);
 module_tabs_check($display['context']['tabs']===sps_panel_area_tabs('display')&&$display['children']===[],'display catalog keeps its own tabs');
 $_GET=[];
-module_tabs_check(array_keys(sps_panel_area_tabs('discovery'))===['search','sitemap','feed_catalog','rss','json_feed'],'all discovery tabs');
+module_tabs_check(array_keys(sps_panel_area_tabs('discovery'))===['search','public_addresses','feed_catalog'],'combined discovery tabs');
 module_tabs_check(array_keys(sps_panel_area_tabs('applications'))===['editors'],'applications owns vendor adapters');
-module_tabs_check(array_keys($settings['tabs'])===['index','runtime','services','diagnostics','backups'],'general settings, no access or theme duplicates');
+module_tabs_check(array_keys($settings['tabs'])===['index','runtime','services','messaging_connections','diagnostics','backups'],'general settings, no access or theme duplicates');
 module_tabs_check(sps_panel_context('setting','theme')['active']==='theme'&&sps_admin_settings_owner('theme')===null,'theme independent of removed module');
 module_tabs_check(sps_panel_context('files','trash')['active']==='trash','file workspace uses shared navigation');
 foreach(cms_core_admin_views() as $view) {

@@ -72,23 +72,51 @@ function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bo
 }
 function cms_content_write_values(PDO $db,string $key,string $id,array $active,array $normalized): void {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
+    if (!$active) return;
+    // Read stored values once, without localized labels or field definitions.
+    // The active schema and normalized values came from the same write transaction.
+    $stores=['scalar'=>['core_content_values','value','order_key', '0'],
+        'reference'=>['core_content_links','target_id','NULL','position'],
+        'choice'=>['core_content_choice_values','option_key','NULL','position']];
+    $kindOf=static fn(string $kind)=>cms_content_reference_type($kind)?'reference':(cms_content_choice_type($kind)?'choice':'scalar');
+    $used=[];foreach($active as $f) $used[$kindOf($f['field_type'])]=true;
+    $queries=$args=[];
+    foreach($stores as $kind=>[$table,$column,$order,$position]) {
+        if (!isset($used[$kind])) continue;
+        $queries[]="SELECT '$kind' AS kind,field_key,$column AS value,$order AS order_key,$position AS pos FROM $table WHERE type_key=? AND entry_id=?";
+        array_push($args,$key,$id);
+    }
+    $before=[];
+    foreach(cms_query($db,implode(' UNION ALL ',$queries).' ORDER BY kind,field_key,pos',$args) as $row) {
+        $field=$row['field_key'];$kind=$row['kind'];
+        if (!isset($active[$field])||$kindOf($active[$field]['field_type'])!==$kind) continue;
+        if ($kind==='scalar') $before[$kind][$field]=[$row['value'],$row['order_key']];
+        else $before[$kind][$field][]=$row['value'];
+    }
+    $remove=$insert=[];
     foreach($active as $field=>$f) {
-        $kind=$f['field_type'];$args=[$key,$id,$field];$value=$normalized[$field]??'';
-        // Table and column names are selected exclusively from fixed core constants.
-        if (cms_content_reference_type($kind)||cms_content_choice_type($kind)) {
-            [$table,$column,$next]=cms_content_reference_type($kind)?
-                ['core_content_links','target_id',cms_content_reference_ids($kind,$value)]:
-                ['core_content_choice_values','option_key',cms_content_choice_ids($kind,$value)];
-            $where=' WHERE type_key=? AND entry_id=? AND field_key=?';
-            $before=cms_query($db,'SELECT '.$column.' FROM '.$table.$where.' ORDER BY position',$args)->fetchAll(PDO::FETCH_COLUMN);
-            if ($before!==$next) {
-                cms_query($db,'DELETE FROM '.$table.$where,$args);
-                foreach($next as $pos=>$item) cms_query($db,'INSERT INTO '.$table.'(type_key,entry_id,field_key,'.$column.',position) VALUES(?,?,?,?,?)',[...$args,$item,$pos]);
-            }
-        } elseif ($value!=='')
-            cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key) VALUES(?,?,?,?,?)
-                ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key',
-                [...$args,$value,cms_content_order_key($kind,$value)]);
-        else cms_query($db,'DELETE FROM core_content_values WHERE type_key=? AND entry_id=? AND field_key=?',$args);
+        $kind=$f['field_type'];$store=$kindOf($kind);$value=$normalized[$field]??'';
+        if ($store==='scalar') {
+            $old=$before[$store][$field]??null;
+            if ($value==='') {if ($old!==null) $remove[$store][]=$field;continue;}
+            $next=[$value,cms_content_order_key($kind,$value)];
+            if ($old!==$next) $insert[$store][]=[$key,$id,$field,...$next];
+            continue;
+        }
+        $next=$store==='reference'?cms_content_reference_ids($kind,$value):cms_content_choice_ids($kind,$value);
+        $old=$before[$store][$field]??[];
+        if ($old===$next) continue;
+        if ($old) $remove[$store][]=$field;
+        foreach($next as $pos=>$item) $insert[$store][]=[$key,$id,$field,$item,$pos];
+    }
+    // Remove only changed fields. Unchanged scalars retain translations and
+    // unchanged ordered lists retain their rows. Archived fields are untouched.
+    foreach($stores as $kind=>[$table,$column]) {
+        foreach(array_chunk($remove[$kind]??[],798) as $fields) {
+            cms_query($db,"DELETE FROM $table WHERE type_key=? AND entry_id=? AND field_key IN (".implode(',',array_fill(0,count($fields),'?')).')',[$key,$id,...$fields]);
+        }
+        $tail=$kind==='scalar'?'order_key':'position';
+        $conflict=$kind==='scalar'?' ON CONFLICT(type_key,entry_id,field_key) DO UPDATE SET value=excluded.value,order_key=excluded.order_key':'';
+        cms_insert_batches($db,"INSERT INTO $table(type_key,entry_id,field_key,$column,$tail) VALUES",$insert[$kind]??[],$conflict);
     }
 }

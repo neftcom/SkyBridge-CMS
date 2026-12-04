@@ -20,6 +20,7 @@ function cms_delivery_source(PDO $db,string $source): ?array {
     try {
         return ['source'=>$source,'config'=>$row['config'],'block'=>(int)$row['id'],'slug'=>$row['slug'],'uid'=>$row['uid'],
             'host_origin'=>$row['host_origin'],'route_path'=>$row['route_path'],
+            'revision'=>$row['revision'],'scope_key'=>$row['scope_key'],
             'scope'=>hash('sha256',json_encode([$row['scope_key'],$row['uid'],$row['host_origin'],$row['route_path']],JSON_THROW_ON_ERROR)),
             'summary'=>cms_content_layout_flag(cms_content_layout_config($row['config']),'show_summary',true)];
     } catch (InvalidArgumentException $e) {return null;}
@@ -34,7 +35,8 @@ function cms_delivery_sources(PDO $db): array {
     return $out;
 }
 function cms_delivery_from(PDO $db,array $source,string $locale,?string $id=null): array {
-    [$from,$args]=cms_content_from($db,$source['config'],true,$id,cms_language($locale),null);
+    $selection=$source['source']==='pages'?$source['config']:cms_content_placed_selection(['id'=>$source['block']]+$source);
+    [$from,$args]=cms_content_from($db,$selection,true,$id,cms_language($locale),null);
     if ($source['source']==='pages') $from.=" AND EXISTS(SELECT 1 FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid
         WHERE cp.entry_id=e.entry_id AND p.access=1 AND p.published=1 AND p.module='no/module')";
     return [$from,$args];
@@ -97,6 +99,10 @@ function cms_delivery_receipt(PDO $db,string $service,string $channel,string $id
 // Reserve BEFORE transport. Uncertain transport never becomes automatic retry.
 function cms_delivery_claim(PDO $db,string $service,string $channel,array $source,string $id,string $locale,?string $proof,bool $automatic): ?array {
     if (!$db->inTransaction()) throw new LogicException('Delivery transaction required.');
+    if (!cms_module_id_valid($service)) throw new InvalidArgumentException('Invalid delivery provider ID.');
+    $provider=cms_module_discovery()['packages'][$service]??null;
+    if (($provider['delivery_provider']??null)!==1||!class_exists('Module')||!Module::enabled($service))
+        throw new DomainException('Delivery provider unavailable.');
     $attempt=bin2hex(random_bytes(16));
     // The initial write acquires the SQLite writer lock before taking a snapshot.
     // The guarded placeholder is never committed without an authorized payload.

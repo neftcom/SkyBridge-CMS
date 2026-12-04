@@ -17,54 +17,67 @@ function cms_content_manage_types(PDO $db,int $actor): array {
     return $out;
 }
 function cms_content_manage_session(PDO $db,int $actor): void {
-    $hash=sps_user_session_key($_COOKIE['__Host-cms_user']??null);
-    if (!$hash||!cms_query($db,'SELECT 1 FROM core_user_sessions WHERE token_hash=? AND account_id=? AND origin=? AND expires_at>?',
-        [$hash,$actor,cms_current_origin(),time()])->fetchColumn()) throw new DomainException('Access denied.');
+    if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('Access denied.');
 }
 function cms_content_manage_entry(PDO $db,string $type,$id): array {
     $entry=cms_content_entry($db,cms_content_id($id));
     if (!$entry||$entry['type_key']!==$type) throw new DomainException('Access denied.');
     return $entry;
 }
-// Delegated settings can edit only the canonical enabled placement of the
-// authorized type, never another occurrence of the same type or a peer.
-function cms_content_managed_submission(PDO $db,string $key): ?array {
-    $row=cms_query($db,"SELECT b.id,b.revision,b.page_uid,b.config_json FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id
-        WHERE s.type_key=? AND b.enabled=1 AND b.module_id='@content'",[$key])->fetch();
-    if (!$row) return null;
-    $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-    return ['id'=>(int)$row['id'],'revision'=>(int)$row['revision'],'page_uid'=>$row['page_uid'],'accept_entries'=>(int)($config['accept_entries']??0),'config'=>$config];
-}
-function cms_content_managed_submission_choice(?array $placement,array $post): ?int {
-    if ($placement===null) {
-        if (array_intersect_key($post,array_flip(['block_id','block_revision','accept_entries']))) throw new DomainException('Placement changed.');
-        return null;
+// The managed instance is a block, not a type. The U2.1 relation is the
+// authority for membership; a normal projection is not a settings target.
+// A local policy narrows the type grant independently for each placement.
+function cms_content_manage_placements(PDO $db,int $actor,?int $id=null): array {
+    require_once __DIR__.'/site-section-routes.php';
+    $sql='WITH instances AS ('.cms_site_section_instance_relation_sql().'), masks AS ('.cms_content_access_query(null).'), local_masks AS ('.cms_placement_access_query(null).')
+        SELECT i.block_id AS id,i.revision,i.page_uid,i.type_key,i.config_json,s.route_path,
+            s.host_origin,i.primary_id,p.title FROM instances i JOIN masks m ON m.type_key=i.type_key LEFT JOIN local_masks l ON l.block_id=i.block_id
+        JOIN core_site_sections s ON s.page_uid=i.page_uid JOIN core_pages p ON p.uid=i.page_uid
+        WHERE i.enabled=1 AND (m.permissions & coalesce(l.permissions,63) & 48)=48'.($id===null?'':' AND i.block_id=?').' ORDER BY p.position,p.uid,i.position,i.block_id';
+    $now=time();$args=[$actor,$now,$actor,$now];if ($id!==null) $args[]=$id;
+    $out=[];
+    foreach(cms_query($db,$sql,$args) as $row) {
+        $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+        $block=(int)$row['id'];$label=$config['title']??'';
+        if ($label==='') $label=html_entity_decode(strip_tags($row['title']),ENT_QUOTES|ENT_HTML5,'UTF-8');
+        $out[$block]=['id'=>$block,'revision'=>(int)$row['revision'],'page_uid'=>$row['page_uid'],
+            'type_key'=>$row['type_key'],'title'=>$label,'address'=>($row['host_origin']??'').$row['route_path'].($block===(int)$row['primary_id']?'':'#block-'.$block),
+            'accept_entries'=>(int)($config['accept_entries']??0),'config'=>$config];
     }
-    if (cms_content_revision($post['block_id']??null,1)!==$placement['id']||cms_content_revision($post['block_revision']??null,1)!==$placement['revision'])
-        throw new DomainException('Placement changed.');
-    return cms_content_policy_flag($post['accept_entries']??null);
+    return $out;
+}
+function cms_content_placement_submission_choice(array $placement,int $id,int $revision,int $accept): int {
+    if ($id!==$placement['id']||$revision!==$placement['revision']) throw new DomainException('Placement changed.');
+    return cms_content_policy_flag($accept);
+}
+function cms_content_manage_placement_inside(PDO $db,int $actor,int $id,int $revision,int $accept): array {
+    if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
+    $block=cms_content_manage_placements($db,$actor,$id)[$id]??null;
+    if ($block===null) throw new DomainException('Access denied.');
+    $accept=cms_content_placement_submission_choice($block,$id,$revision,$accept);
+    if ($accept!==$block['accept_entries']) {
+        $config=$block['config'];$config['accept_entries']=$accept;
+        cms_content_submission_change($db,$block['config'],$config);
+        if (cms_query($db,"UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'",
+            [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,$block['page_uid'],$revision])->rowCount()!==1)
+            throw new DomainException('Placement changed.');
+        ++$revision;
+    }
+    return ['block_id'=>$id,'revision'=>$revision,'accept_entries'=>$accept];
+}
+function cms_content_manage_type_rules_inside(PDO $db,int $actor,string $type,int $revision,array $rules): array {
+    if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
+    $key=cms_content_key($type);
+    cms_content_access_require($db,$actor,$key,'settings');
+    if (array_diff_key($rules,cms_content_rule_labels())) throw new InvalidArgumentException('Unknown type rule.');
+    $rules=cms_content_rule_values($rules);
+    cms_content_type_rules_write_inside($db,$key,$revision,$rules);
+    return ['type_key'=>$key,'revision'=>$revision+1,'rules'=>$rules];
 }
 function cms_content_manage_action_inside(PDO $db,int $actor,string $type,string $action,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Scoped management transaction required.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     $key=cms_content_key($type);
-    if ($action==='scope_settings') {
-        cms_content_access_require($db,$actor,$key,'settings');
-        $rev=cms_content_revision($post['type_revision']??null,1);
-        $rules=cms_content_rule_values($post);
-        $block=cms_content_managed_submission($db,$key);
-        $accept=cms_content_managed_submission_choice($block,$post);
-        // Type permission and placement opt-in are independent matrix values.
-        cms_content_type_rules_write_inside($db,$key,$rev,$rules);
-        if ($block!==null&&$accept!==$block['accept_entries']) {
-            $config=$block['config'];$config['accept_entries']=$accept;
-            cms_content_submission_change($db,$block['config'],$config);
-            if (cms_query($db,"UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND module_id='@content'",
-                [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$block['id'],$block['page_uid'],$block['revision']])->rowCount()!==1)
-                throw new DomainException('Placement changed.');
-        }
-        return [];
-    }
     if (!in_array($action,['scope_moderate_entry','scope_moderate_comment','scope_edit_entry'],true))
         throw new InvalidArgumentException('Unknown management action.');
     cms_content_access_require($db,$actor,$key,$action==='scope_edit_entry'?'edit':'moderate');
@@ -118,25 +131,21 @@ function cms_content_manage_object_inside(PDO $db,string $key,string $action,arr
     }
     return ['state'=>cms_content_moderation_state($post['queue_state']??'pending')];
 }
-function cms_content_manage_action(PDO $db,int $actor,string $type,string $action,array $post): array {
-    cms_user_require_post();
-    return cms_transaction($db,static function(PDO $db) use($actor,$type,$action,$post) {
-        cms_content_manage_session($db,$actor);
-        return cms_content_manage_action_inside($db,$actor,$type,$action,$post);
-    });
-}
 function cms_content_manage_model(PDO $db,int $actor,array $query): array {
     $types=array_filter(cms_content_manage_types($db,$actor),static fn(array $t): bool=>(bool)($t['mask']&16));
-    $key=$query['manage_type']??'';
-    $out=['types'=>$types,'key'=>'','entry'=>null,'queue'=>null,'entries'=>null,'settings'=>null,'fields'=>[]];
-    if ($key==='') return $out;
-    if (!is_string($key)||!isset($types[$key])) throw new DomainException('Access denied.');
-    $out['key']=$key;$mask=$types[$key]['mask'];
-    $out['title']=$types[$key]['title'];
-    if ($mask&16) {
-        $out['settings']=cms_content_type($db,$key);
-        $placement=cms_content_managed_submission($db,$key);
-        $out['submission_placement']=$placement===null?null:array_intersect_key($placement,array_flip(['id','revision','accept_entries']));
+    $placements=array_map(static fn(array $p): array=>array_diff_key($p,['config'=>true]),cms_content_manage_placements($db,$actor));
+    $key=$query['manage_type']??'';$block=$query['manage_block']??'';
+    $out=['types'=>$types,'placements'=>$placements,'key'=>'','block_id'=>0,'settings'=>null,'placement'=>null];
+    if ($key!==''&&$block!=='') throw new DomainException('Select one settings scope.');
+    if ($key!=='') {
+        if (!is_string($key)||!isset($types[$key])) throw new DomainException('Access denied.');
+        $out['key']=$key;$out['title']=$types[$key]['title'];$type=cms_content_type($db,$key);
+        if ($type===null) throw new DomainException('Access denied.');
+        $out['settings']=['revision'=>(int)$type['revision']]+cms_content_rule_values($type);
+    } elseif ($block!=='') {
+        $id=cms_content_revision($block,1);
+        if (!isset($placements[$id])) throw new DomainException('Access denied.');
+        $out['block_id']=$id;$out['title']=$placements[$id]['title'];$out['placement']=$placements[$id];
     }
     return $out;
 }

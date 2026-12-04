@@ -30,3 +30,5 @@ Request error
 History pages
 No requests yet.
 Clear request history
+Public catalogue: %d unreviewed change signals. Review the addresses before submitting them to the search engine.
+Mark changes as reviewed

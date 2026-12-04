@@ -44,9 +44,9 @@ endif; ?>
 <?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
 <?php elseif($v==='services'): require __DIR__.'/components/core-services.php'; ?>
 <?php elseif($v==='runtime'): require __DIR__.'/components/runtime-settings.php'; ?>
-<?php elseif(in_array($v,['feed_catalog','rss','json_feed'],true)): require __DIR__.'/components/discovery-feeds.php'; ?>
+<?php elseif($v==='feed_catalog'): require __DIR__.'/components/discovery-feeds.php'; ?>
 <?php elseif($v==='search'): require __DIR__.'/components/search-settings.php'; ?>
-<?php elseif($v==='sitemap'): require __DIR__.'/components/sitemap-settings.php'; ?>
+<?php elseif($v==='public_addresses'): require __DIR__.'/components/public-address-settings.php'; ?>
 <?php elseif($v==='widgets'): require __DIR__.'/components/widget-settings.php'; ?>
 <?php elseif($v==='editors'): require __DIR__.'/components/editor-settings.php'; ?>
 <?php elseif($v==='accounts'||$v==='access'): require __DIR__.'/components/account-directory.php'; ?>

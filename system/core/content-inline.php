@@ -2,9 +2,10 @@
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/block-actor.php';
 
-function cms_inline_access(PDO $db,string $type,?int $actor): array {
+function cms_inline_access(PDO $db,string $type,?int $actor,?array $block=null,?string $entryId=null): array {
     $owner=defined('HTTPS')&&HTTPS&&($GLOBALS['status']??'')==='admin';
-    $mask=!$owner&&defined('HTTPS')&&HTTPS&&$actor!==null&&$type!==''?cms_content_access_effective($db,$actor,$type):0;
+    $mask=!$owner&&defined('HTTPS')&&HTTPS&&$actor!==null&&$type!==''?
+        ($block===null?cms_content_access_effective($db,$actor,$type):cms_content_placement_mask($db,$actor,$block,$entryId)):0;
     $read=($mask&32)!==0;
     // Unpublished objects in a mixed collection require a typed scope for review.
     return ['owner'=>$owner,'edit'=>$owner||($read&&($mask&12)!==0),'fields_editable'=>$owner||($read&&($mask&4)!==0),
@@ -61,11 +62,11 @@ function cms_inline_http(array $post,object $user,object $config): never {
                 if ($type===''||in_array($c['view']??'',['component','form'],true)) throw new DomainException('Wrong placement.');
                 $slug=cms_page_by_uid($row['page_uid']);$page=$slug===null?null:Page::find($slug,$config);
                 if (!$page||!$page->visibleTo($user)) throw new DomainException('Page unavailable.');
-                $access=cms_inline_access($db,$type,$actor);
+                $access=cms_inline_access($db,$type,$actor,$row,$id);
                 $grant=$permission==='edit'&&!$access['fields_editable']?'moderate':$permission;
                 if (!$access[$permission]||(!$owner&&!cms_block_actor_current($db,$row,$user,$grant,$id))) throw new DomainException('Access denied.');
                 if ($owner&&!sps_is_admin($config)) throw new DomainException('Owner session expired.');
-                [$where,$args]=cms_content_predicate($db,$c,true,$id,$actor,$c['type']!==''&&$access['moderate']);
+                [$where,$args]=cms_content_predicate($db,cms_content_placed_selection($row),true,$id,$actor,$c['type']!==''&&$access['moderate']);
                 if (!cms_query($db,'SELECT 1 FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE '.$where,$args)->fetchColumn())
                     throw new DomainException('Object unavailable.');
                 if ($comment&&!cms_content_author_action_available($c,'content_comment',cms_function_policy($db,true))) throw new DomainException('Discussion unavailable.');

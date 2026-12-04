@@ -17,6 +17,7 @@ try {
     elseif ($action==='save') {
         $raw=$_POST['data'] ?? null;
         if (!is_string($raw) || strlen($raw)>12500000) throw new InvalidArgumentException(cms_mt('site-editor','draft_rejected'));
+        if ($context['kind']==='material') sps_editor_material_draft_base(cms_db(),$context);
         $result=sps_editor_draft_put($context,json_decode($raw,true,32,JSON_THROW_ON_ERROR),$_POST['revision'] ?? null);
     } elseif ($action==='discard') {
         sps_editor_draft_drop($context,$_POST['revision'] ?? null);$result=['revision'=>''];

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify current schema 40 on a populated SQLite fixture against retained measured VM budgets.
+"""Verify current schema on a populated SQLite fixture against retained measured VM budgets.
 VM steps count SQLite instructions, not network requests or wall-clock time.
 """
 import json

@@ -16,7 +16,7 @@ function cms_structure_function_catalog(): array {
     foreach (['rss'=>'RSS','json'=>'JSON Feed'] as $key=>$name) $out[$key]=['name'=>$name,'kind'=>'feed'];
     $out['feed_attachments']=['label'=>'content_feed_attachments','kind'=>'attachments'];
     $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
-    $out['sitemap']=['label'=>'sitemap','kind'=>'page'];
+    $out['sitemap']=['label'=>'public_addresses','kind'=>'page'];
     $modules=cms_presentation_module_blocks();
     $readiness=cms_presentation_provider_readiness(array_keys($modules));
     foreach ($modules as $id=>[$view,,$slots]) {
@@ -82,6 +82,7 @@ function cms_structure_provider_choices(array $modes,array $policy,?array $catal
 // Return a stable reason for an unavailable choice. The native form and its
 // server-side write handler use the same rules, including the parent provider.
 function cms_structure_function_blocked(string $key,array $spec,array $settings,array $policy): ?string {
+    if (!empty($settings['shared_type'])&&in_array($spec['kind'],['input','rule'],true)) return 'structure_shared_type';
     if (($policy[$key]??null)==='deny') return 'blocked';
     if (($spec['ready']??true)===false) return 'unavailable';
     if ($spec['kind']==='module'&&!cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy)) return 'module_off';
@@ -187,6 +188,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
         $plan=cms_structure_function_plan($config,cms_content_rule_values($row),(int)$row['author_profile'],(int)$row['sitemap'],$catalog,$changes,$policy);
         ['config'=>$next,'rules'=>$rules,'profile'=>$profile,'sitemap'=>$sitemap]=$plan;
+        $typeChanges=cms_site_builder_type_changes($row,$rules,$profile);
         require_once __DIR__.'/content-submit.php';
         cms_content_submission_change($db,$config,$next);
         if ($next!==$config&&cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=?',
@@ -194,7 +196,7 @@ function cms_structure_save_functions(PDO $db,array $post): void {
             throw new DomainException(cms_t('mt_stale'));
         if ($sitemap!==(int)$row['sitemap']&&cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=? AND revision=?',
             [$sitemap,$row['page_uid'],$row['page_revision']])->rowCount()!==1) throw new DomainException(cms_t('mt_stale'));
-        if ($profile!==(int)$row['author_profile']||array_filter($rules,static fn($value,$key)=>$value!==(int)$row[$key],ARRAY_FILTER_USE_BOTH))
+        if ($typeChanges['rules'])
             cms_content_type_rules_write_inside($db,$row['type_key'],(int)$row['type_revision'],$rules,$profile);
     });
 }

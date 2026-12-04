@@ -43,7 +43,7 @@ ck(cms_core_text('save','xy')==='Сохранить','corrupt locale falls back 
 $names=cms_locale_names();ck(array_keys($names)===['ru','en','de','es','xb'],'metadata excludes corrupt, linked and ambiguous files; rows validate separately');
 ck($names['es']===['Español','Spanish'],'localized metadata decoded');
 packed($theme.'/de.txt',"Theme DE\n");reject(fn()=>cms_locale_rows($theme,'de'));
-ck(cms_locale_packable('system/locales/ru.txt')&&cms_locale_packable('system/core/mod.sitemap/locales/ids.json')&&cms_locale_packable('modules/news-digest/locales/pt-br.txt'),'only current readonly catalog paths');
+ck(cms_locale_packable('system/locales/ru.txt')&&cms_locale_packable('modules/sitemap/locales/ids.json')&&cms_locale_packable('modules/news-digest/locales/pt-br.txt'),'only current readonly catalog paths');
 foreach(['templates/fixture/locales/en.txt','system/core/locales/ru.txt','modules/../locales/en.txt','modules/fixture/locales/../ru.txt','modules/fixture/locales/en.txt.gz'] as $bad) ck(!cms_locale_packable($bad),'not a compressible logical path');
 ck(!is_file(CMS_LOCALE_DIR.'/ru.txt')&&!is_file($module.'/ids.json'),'no extraction or source write');
 echo "PASS: $n lossless catalog encoding, localization, corrupt data and path checks.\n";

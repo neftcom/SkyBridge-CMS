@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/material-value.php';
+require_once __DIR__.'/operation-events.php';
 // The seed is trusted SQL from core callers, never a request parameter.
 function cms_content_comment_tree(string $seed): string {
     return "visible(entry_id,id) AS ($seed
@@ -10,11 +11,15 @@ function cms_content_comment_root(string $where): string {
     return "SELECT thread_id,reply_no FROM core_content_entries WHERE thread_id IS NOT NULL AND parent_reply IS NULL AND state='published' AND ".$where;
 }
 function cms_content_comment_search_sql(string $from): string {
-    $selected="selected AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,e.type_key".$from." AND t.comments=1)";
+    return cms_content_comment_projection_sql("SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,e.type_key".$from.' AND t.comments=1');
+}
+// The selection CTE is produced by trusted core query builders. The same
+// visible-reply traversal and ordinal are used for search and source unions.
+function cms_content_comment_projection_sql(string $selected,bool $source=false): string {
     $root=cms_content_comment_root('thread_id IN (SELECT entry_id FROM selected)');
-    return 'WITH RECURSIVE '.$selected.','.cms_content_comment_tree($root).'
+    return 'WITH RECURSIVE selected AS ('.$selected.'),'.cms_content_comment_tree($root).'
         SELECT c.thread_id AS entry_id,c.reply_no AS id,c.body,c.created_at,s.title,
-            row_number() OVER(PARTITION BY c.thread_id ORDER BY c.reply_no) AS position,c.entry_id AS object_id,s.type_key
+            row_number() OVER(PARTITION BY c.thread_id ORDER BY c.reply_no) AS position,c.entry_id AS object_id,s.type_key'.($source?',s.source_index':'').'
         FROM visible v JOIN core_content_entries c ON c.reply_no=v.id
         JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.thread_id,c.reply_no';
 }
@@ -154,11 +159,13 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
             require_once dirname(__DIR__).'/editor-html.php';
             sps_editor_html_validate($entry['body']);
         }
+        $wasPublic=$kind==='entry'&&$entry['state']==='published'&&cms_core_event_public_material($db,$object);
         $next=$state==='hidden'?'archived':$state;$closed=$kind==='entry'&&isset($post['discussion_closed'])?1:0;
         if (cms_query($db,'UPDATE core_content_entries SET state=?,discussion_closed=?,updated_at=?,revision=revision+1
             WHERE entry_id=? AND revision=?',[$next,$closed,time(),$object,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
         cms_content_history_append($db,$object);
+        if ($kind==='entry'&&($wasPublic||($next==='published'&&cms_core_event_public_material($db,$object)))) cms_core_public_catalog_changed($db);
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }

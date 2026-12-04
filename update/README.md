@@ -1,3 +1,0 @@
-# Temporary database update inventory
-
-Core scripts: `core/000041.sql` and later. Module scripts: `modules/<id>/<version>.sql`, e.g. `modules/ai-chat/000004.sql`. No historical SQL below the installation baselines. `manifest.json` contains SHA-256 for each SQL member. Core `system/core/schema-contract.json` and module `module.json` retain the reviewed forward receipt digests independently of this directory. The folder package carries these files only in its temporary archive. The agent extracts them into the private staging tree and removes them after acceptance. No executable PHP belongs here.

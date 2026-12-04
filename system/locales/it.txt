@@ -940,7 +940,7 @@ Aggiungi al gruppo
 Rimuovi dal gruppo
 Seleziona un gruppo e almeno un contenuto.
 Verifica ZIP del modulo
-Seleziona uno ZIP con module.json alla radice per verificare versione, compatibilità e contenuto prima della distribuzione.
+Seleziona uno ZIP relativo alla radice del CMS con modules/<id>/module.json. Verifica compatibilità, file e passaggi dello schema prima dell’installazione.
 Versione del pacchetto
 Controlla struttura dello ZIP, versione e manifesto del modulo.
 Archiviazione o versione dello schema incompatibile con il database installato.
@@ -1037,7 +1037,7 @@ Conferma installazione ZIP
 Pacchetto installato
 Seleziona di nuovo lo ZIP verificato
 Il proprietario del server deve approvare lo SHA-256 di questo pacchetto.
-Aggiorna lo schema tramite manutenzione con backup.
+La ricostruzione delle tabelle richiede un aggiornamento offline del modulo con un punto di ripristino verificato.
 Aggiornamento protetto
 Il servizio di aggiornamento non è disponibile.
 Il servizio ha rifiutato la richiesta o la firma della versione.
@@ -1146,7 +1146,7 @@ Modalità di installazione
 Sito normale
 Sito dimostrativo
 File JSON dimostrativo separato
-Per il sito dimostrativo scegliere demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
+Per il sito dimostrativo scegliere install/demo/site.json. Verranno creati due forum, un blog e una galleria. L’installazione normale non usa questo file.
 Modalità journal SQLite
 Ottimizzazione database
 Feed
@@ -1186,3 +1186,148 @@ La password attuale non è corretta.
 Password modificata. Accedi di nuovo.
 Pannello di amministrazione
 Menu del profilo utente
+Ordine casuale
+Posta SMTP/MIME
+Video e audio
+Visualizzatore foto
+Evidenziazione del codice
+Riordino degli elenchi
+Candidato, non installato
+Compatibilità adattatore
+Versione verificata
+Editor installato
+Non verificata
+Compatibilità API, versione rilevata e versione qualificata sono informazioni distinte. I candidati senza adattatore non vengono eseguiti; le funzioni native restano disponibili.
+Frammento copiato
+Frammento selezionato. Copiatelo manualmente.
+Telefono di contatto
+Nome
+Cognome
+Città
+Organizzazione
+Sito personale
+Data di registrazione dell’account
+Questi dati sono conservati nel profilo privato e non sono pubblicati automaticamente.
+Il fuso orario viene usato per la data di registrazione visualizzata nell’account.
+Cambia email
+Nuovo indirizzo email
+Conferma la nuova email
+Inserisci il nuovo indirizzo e la password attuale, richiedi un codice e inserisci il codice ricevuto per confermare. Il codice scade dopo 30 minuti. Il vecchio indirizzo resta attivo fino alla conferma.
+Inserisci un altro indirizzo email disponibile.
+Un codice per questo indirizzo è già stato inviato. Controlla la posta o attendi la scadenza.
+Impossibile inviare il codice. Controlla le impostazioni di posta del sito.
+Un codice è stato inviato al nuovo indirizzo. Inseriscilo per confermare.
+Email modificata. Accedi di nuovo.
+Il proprietario gestisce le chat nel pannello di amministrazione protetto. Per conversare usa un account ordinario separato con il permesso di chat.
+Configura il posizionamento della chat
+Nessuna chat disponibile per te.
+Account Telegram
+Account MAX
+Avatar
+Salva avatar
+Rimuovi avatar
+Crea contenuto
+Crea articolo del blog
+Aggiungi alla galleria
+Crea notizia
+Il mio blog
+La mia galleria
+Crea un blog
+Crea una galleria personale
+Sesso
+Non specificato
+Maschile
+Femminile
+Consenti il caricamento di un avatar personale
+Aspetto
+Schema colori
+Chiaro
+Scuro
+Come nel sistema
+Scala del testo
+Densità interfaccia
+Più compatto
+Più spazioso
+L’anteprima è immediata. Salva per mantenere queste impostazioni.
+Anteprima aspetto account
+Revisione di origine
+Revisione da confrontare
+Confronta revisioni
+Nessuna differenza nei dati salvati.
+Campo modificato
+Campi di sistema del record
+Parametri del materiale
+Carica testo, campi e gruppi nell’editor
+Il testo, i campi attivi e i gruppi della revisione #%s sono caricati. Verifica e salva il modulo; stato, traduzioni e impaginazione restano invariati.
+Campi o gruppi storici non disponibili nello schema attuale. Carica solo il testo o correggi le definizioni.
+I permessi del posizionamento si aggiungono alle restrizioni del tipo di contenuto. Entrambi devono consentire l’accesso. In modalità ereditata le assegnazioni locali non si applicano.
+Permessi propri
+Pianificatore
+Indirizzi pubblici
+Regole comuni per includere gli indirizzi pubblici nel catalogo. Sono utilizzate dalla mappa del sito, dall’indicizzazione e da altri servizi indipendenti. Il nucleo verifica sempre i diritti di accesso.
+Formati di output dei dati
+Includi gli indirizzi delle schede
+Escludi tipo di indirizzo
+MAX non ha confermato il token.
+Telegram ha rifiutato il token (HTTP %d). Controlla il token BotFather completo.
+Telegram non ha confermato il token.
+Telegram non ha confermato il token (codice %d).
+Token verificato e salvato.
+Disconnetti prima il canale di pubblicazione.
+Disattiva prima la consegna delle richieste tramite questo bot nelle relative impostazioni.
+Token rimosso.
+Controlla i campi del canale.
+Indica il link HTTPS pubblico del canale.
+Salva prima il token del bot.
+Canale connesso. Permesso di pubblicazione confermato.
+Canale disconnesso.
+Esito della verifica salvato.
+Contenuto inviato.
+Contenuto già inviato.
+Connessione %s
+Impossibile leggere le impostazioni del token.
+Token del bot configurato.
+Token del bot non configurato.
+Token del bot di pubblicazione
+Nuovo token (solo sostituzione)
+Incolla il token del bot
+Verifica e salva token
+Rimuovere il token? La consegna delle richieste tramite questo bot cesserà.
+Rimuovi token del bot
+Diagnostica connessione
+La verifica avviene dall’hosting senza trasmettere il token. IPv4 e IPv6 vengono verificati separatamente.
+Verifica accesso API
+Modalità connessione
+Esito verifica
+Una risposta HTTP indica disponibilità HTTPS; la validità del token è verificata separatamente.
+Canale di pubblicazione
+Per consegnare richieste bastano token e destinatario configurato. Per pubblicare, aggiungi il bot come amministratore del canale.
+Canale
+ID canale
+URL pubblico del canale per il piè di pagina
+Fonte distribuzione automatica
+Invia automaticamente i nuovi contenuti pubblicati
+Per l’invio automatico pianifica l’esecuzione CLI periodica di system/cli/scheduler.php run 30. I contenuti già pubblicati non vengono inviati all’attivazione.
+Verifica e salva canale
+Disconnetti canale
+Vai alla pubblicazione contenuti
+Contenuti in %s
+Impostazioni connessione
+Canale non connesso.
+Fonte dei contenuti
+Nessun contenuto pubblicato disponibile.
+Inviato al canale
+Verifica pubblicazione necessaria
+Impossibile recuperare i contenuti pubblici. Controlla indirizzo e fonte.
+Verifica l’invio di %s nel canale %s prima di riprovare.
+Pubblicazione trovata
+Assente nel canale, consenti nuovo invio manuale
+Connessioni dei canali
+Configura una sola volta i token Telegram e MAX. I moduli indipendenti di pubblicazione e contatto possono usare queste connessioni. Destinatari, regole di pubblicazione e code si configurano separatamente.
+Impossibile verificare l’accesso del nuovo bot al destinatario dei contatti salvato.
+Ripristina installazione interrotta
+Passaggi dello schema
+Questo tipo è usato in più posizionamenti. Modifica regole e diritti comuni nelle impostazioni del tipo, diritti locali nelle impostazioni del posizionamento.
+Cambiare le fonti dei contenuti
+Cambia la selezione del posizionamento, dei widget collegati, dei feed e delle consegne. Contenuti e diritti locali rimangono. Correggi prima le impostazioni incompatibili.
+Conferma il cambio delle fonti

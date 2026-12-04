@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['content-blocks','mod.sitemap','ai-chat'],true);}
+    public static function enabled($id): bool {return in_array($id,['content-blocks','sitemap','ai-chat'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
@@ -117,29 +117,38 @@ mod_check(sps_media_access(DR,'doc-main.pdf')['allowed'],'rollback preserves ori
 cms_content_save($db,$docPost);
 mod_check(!sps_media_access(DR,'doc-main.pdf')['allowed']&&!sps_media_access(DR,'doc-body.pdf')['allowed'],'archived constructor record revokes references');
 cms_block_delete($uid,$doc,1);
-require_once $source.'/system/core/sitemap.php';
+require_once $source.'/system/core/public-addresses.php';
+require_once $source.'/system/core/api.php';
 $GLOBALS['cms_host']=['origin'=>'https://example.test','locale'=>'en','home_uid'=>'','primary'=>true];
-$rows=iterator_to_array(sps_sitemap_rows(),false);
+$rows=iterator_to_array(cms_public_address_rows(),false);
 mod_check(count($rows)===2&&$rows[0]['url']==='https://example.test/'&&str_contains($rows[1]['url'],'pi_'.$gallery.'='),'core sitemap page and gallery');
-$rev=cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog());
-cms_sitemap_save(['tabs'=>true,'types_off'=>['@content|core-content']],$rev);
-mod_check(count(iterator_to_array(sps_sitemap_rows(),false))===1,'sitemap excludes declared provider type');
+$rev=cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog());
+cms_public_address_save(['tabs'=>true,'types_off'=>['@content|core-content']],$rev);
+mod_check(count(iterator_to_array(cms_public_address_rows(),false))===1,'sitemap excludes declared provider type');
 mod_check(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'sitemap exclusion does not affect search');
-cms_sitemap_save([],cms_sitemap_revision(cms_sitemap_policy(),cms_sitemap_catalog()));
+cms_public_address_save([],cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog()));
 cms_query($db,'UPDATE core_pages SET sitemap=0 WHERE uid=?',[$uid]);
-mod_check(iterator_to_array(sps_sitemap_rows(),false)===[],'page sitemap flag excludes descendants');
+mod_check(iterator_to_array(cms_public_address_rows(),false)===[],'page sitemap flag excludes descendants');
 cms_query($db,'UPDATE core_pages SET sitemap=1 WHERE uid=?',[$uid]);
-$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1,'display_variant'=>'columns','pagination_variant'=>'compact']]);
+$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1,'display_variant'=>'columns','pagination_variant'=>'compact']]);
 $stored=cms_query($db,'SELECT config_json,revision FROM core_page_blocks WHERE id=?',[$mapBlock])->fetch();
 $decoded=json_decode($stored['config_json'],true,32,JSON_THROW_ON_ERROR);
 mod_check($decoded['display_variant']==='columns'&&$decoded['pagination_variant']==='compact','sitemap stores both placement choices');
-$update=['page_uid'=>$uid,'module_id'=>'mod.sitemap','block_id'=>$mapBlock,'position'=>2,'revision'=>$stored['revision'],'enabled'=>1];
+$update=['page_uid'=>$uid,'module_id'=>'sitemap','block_id'=>$mapBlock,'position'=>2,'revision'=>$stored['revision'],'enabled'=>1];
 try {cms_block_save($update+['config'=>['pagination_variant'=>'unknown']]);throw new LogicException('invalid pager accepted');} catch(InvalidArgumentException) {}
 cms_block_save($update+['config'=>['size'=>1,'display_variant'=>'']]);
 $decoded=json_decode(cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$mapBlock])->fetchColumn(),true);
 mod_check(!isset($decoded['display_variant'])&&$decoded['pagination_variant']==='compact','reset only submitted appearance');
 
-mod_check(cms_sitemap_page(2,1)['number']===2&&count(cms_sitemap_page(2,1)['items'])===1,'HTML sitemap pagination');
+$slice=cms_core_api_call('public_addresses.page',['number'=>2,'size'=>1],CmsCoreApiContext::session($db),1);
+mod_check($slice['number']===2&&count($slice['items'])===1,'shared address pagination');
+// The page planner sends both sitemap requests to the same API operation.
+$mapTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'sitemap','position'=>3,'enabled'=>1,'config'=>['size'=>2]]);
+$_GET=['bp_'.$mapBlock=>'2','bp_'.$mapTwo=>'999'];
+$maps=array_column(cms_block_models((object)['id'=>'index','uid'=>$uid]),null,'id');
+mod_check($maps[$mapBlock]['view']==='ext-sitemap'&&$maps[$mapBlock]['data']['number']===2&&count($maps[$mapBlock]['data']['items'])===1,'planned first sitemap slice');
+mod_check($maps[$mapTwo]['view']==='ext-sitemap'&&$maps[$mapTwo]['data']['number']===1&&count($maps[$mapTwo]['data']['items'])===2,'planned second sitemap slice');
+$_GET=[];cms_block_delete($uid,$mapTwo,1);
 cms_block_delete($uid,$mapBlock,(int)$stored['revision']+1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');
@@ -208,6 +217,28 @@ foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) {
 }
 mod_check(count(cms_chat_history($db,$ids[$account],$account,1,20)['items'])===2,'chat history isolation');
 mod_check(cms_chat_member($db,$ids[$other],$account)===null,'foreign chat denied');
+// The page dispatcher now uses one authenticated module plan. Two placements
+// share the same private conversation but retain independent form and links.
+if (!defined('HTTPS')) define('HTTPS',true);
+$chatTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>3,'enabled'=>1,'config'=>['mode'=>'ai','size'=>20]]);
+$chatUsers=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>4,'enabled'=>1,'config'=>['mode'=>'users']]);
+$token=str_repeat('a',64);
+cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$token),$account,'https://example.test',time()+300]);
+$_COOKIE['__Host-cms_user']=$token;$GLOBALS['User']=(object)['authorized'=>true,'id'=>$account];
+$page=(object)['id'=>'index','uid'=>$uid];$_GET=['ch_'.$chat=>$ids[$account],'ch_'.$chatTwo=>$ids[$account]];
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['actor']===$account&&$models[$chatTwo]['actor']===$account&&$models[$chat]['items']===$models[$chatTwo]['items'],'same authorized history across planned placements');
+mod_check(count($models[$chat]['items'])===2&&str_contains(json_encode($models[$chat],JSON_THROW_ON_ERROR),'alice-private')&&!str_contains(json_encode($models[$chat],JSON_THROW_ON_ERROR),'bob-private'),'planned private history isolated');
+mod_check($models[$chat]['form']['id']===$chat&&$models[$chatTwo]['form']['id']===$chatTwo&&$models[$chat]['form']['csrf']!==''&&$models[$chat]['request_key']!==$models[$chatTwo]['request_key'],'independent forms and request keys');
+mod_check($models[$chatUsers]['inbox']===[]&&$models[$chatUsers]['items']===[],'users-only view does not inherit AI inbox');
+$_GET=['ch_'.$chat=>$ids[$other],'ch_'.$chatTwo=>$ids[$account]];
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['selected']===null&&$models[$chat]['items']===[]&&count($models[$chatTwo]['items'])===2,'foreign selection does not affect neighboring placement');
+cms_query($db,'UPDATE core_user_sessions SET expires_at=? WHERE token_hash=?',[time()-1,hash('sha256',$token)]);
+$models=array_column(cms_block_models($page),'data','id');
+mod_check($models[$chat]['items']===[]&&!$models[$chat]['form']['allowed'],'expired session denies history even with stale User object');
+unset($_COOKIE['__Host-cms_user'],$GLOBALS['User']);$_GET=[];
+cms_block_delete($uid,$chatTwo,1);cms_block_delete($uid,$chatUsers,1);
 $m=cms_chat_ai_input('ai',cms_chat_ai_history($db,$ids[$account],$account,PHP_INT_MAX,12),'question',$prompt,65536);
 mod_check(str_contains($m[1]['content'],'alice-private')&&!str_contains($m[1]['content'],'bob-private'),'chat context isolation');
 mod_check(cms_chat_reply('{"answer":"line one\\nline two"}')==="line one\nline two",'multiline model result');
@@ -225,7 +256,7 @@ foreach (['newstape','jobs','scientific','events','publication'] as $retired) {
 }
 // Exercise two actual independent structures through the existing matrix writer.
 require_once $source.'/system/core/site-builder-admin.php';
-require_once $source.'/system/core/sitemap.php';
+require_once $source.'/system/core/public-addresses.php';
 $primary='https://example.test';$discovery=[];
 foreach(['a','b'] as $side) {
     $section=cms_structure_create($db,['preset'=>'news','title'=>'Discovery '.$side,'address'=>'/discovery-'.$side],$primary);
@@ -260,9 +291,9 @@ cms_structure_save_site_policy($db,['catalog'=>$m['catalog_token'],'complete'=>'
 mod_check($find($leftBlock)['text']==='Discoveryword a'&&$find($rightBlock)['text']==='Discoveryword b','removing site prohibition restores saved preferences');
 $apply($left,['search_index'=>'0','sitemap'=>'1']);
 mod_check($find($leftBlock)===null&&$find($rightBlock)!==null&&!in_array($left,array_column(iterator_to_array(cms_search_page_rows(),false),'uid'),true),'structure discovery off');
-mod_check(in_array($left,array_column(iterator_to_array(cms_sitemap_page_rows(),false),'uid'),true),'sitemap independent of search');
+mod_check(in_array($left,array_column(iterator_to_array(cms_public_address_page_rows(),false),'uid'),true),'sitemap independent of search');
 $apply($left,['search_index'=>'1','sitemap'=>'0']);
-mod_check($find($leftBlock)!==null&&!in_array($left,array_column(iterator_to_array(cms_sitemap_page_rows(),false),'uid'),true),'search independent of sitemap');
+mod_check($find($leftBlock)!==null&&!in_array($left,array_column(iterator_to_array(cms_public_address_page_rows(),false),'uid'),true),'search independent of sitemap');
 $stored=json_decode(cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$leftBlock])->fetchColumn(),true,32,JSON_THROW_ON_ERROR);
 mod_check($stored['body']==='Discoveryword a'&&$stored['title']==='Module a','matrix visibility does not erase module content');
 echo "PASS: clean modules, gallery visibility, forum moderation, private AI history and independent discovery.\n";

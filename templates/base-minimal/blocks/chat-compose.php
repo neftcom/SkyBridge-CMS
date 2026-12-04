@@ -9,6 +9,12 @@ $action=$guest?'guest_chat_send':($support?'support_send':'chat_send'); ?>
 <label><?=cms_h(cms_t('ai_language'))?><select name="language"><?php foreach($m['languages'] as $id=>$name): ?><option value="<?=cms_h($id)?>" <?=$id===$m['locale']?'selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>
 <?php if(!$guest&&!$support&&$chat['kind']==='mixed'&&$m['ready']): ?><label class="cms-check"><input name="ask_ai" type="checkbox" value="1"><?=cms_h($tr('ask_ai'))?></label>
 <label class="cms-check"><input name="consent" type="checkbox" value="1"><?=cms_h($tr('mixed_consent'))?></label><?php endif; ?></details>
+<?php if(!$guest&&!$support&&$chat['kind']==='ai'): ?>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="structures.catalog"><?=cms_h($tr('ai_read_structures'))?></label>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="scheduler.metadata"><?=cms_h($tr('ai_read_jobs'))?></label>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placements.catalog"><?=cms_h($tr('ai_read_placements'))?></label>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placement.read"><?=cms_h($tr('ai_read_materials'))?></label>
+<?php endif; ?>
 <?php if($chat['kind']==='ai'): ?><label class="cms-check"><input name="consent" type="checkbox" value="1" required><?=cms_h($tr('consent'))?></label><?php endif; ?>
 <div class="cms-chat-input-row"><textarea name="question" rows="2" required aria-label="<?=cms_h(cms_t('message'))?>" placeholder="<?=cms_h(cms_t('message'))?>"></textarea>
 <button type="submit" class="cms-chat-send" title="<?=cms_h(cms_t('send'))?>" aria-label="<?=cms_h(cms_t('send'))?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>

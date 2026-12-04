@@ -24,8 +24,8 @@ search_check(count(sps_search_results($items,$terms,'document'))===1,'Type filte
 search_check(sps_search_results($items,[])===[],'Empty query does not scan');
 search_reject(fn()=>sps_search_results($items,$terms,'unknown'));
 search_check(count(sps_search_results($items,$terms,'all','any'))===4,'any terms, same authorization input');
-search_check(count(sps_search_results($items,$terms,'all','phrase','геомеханика и расчеты'))===1,'ordered exact phrase');
-search_check(sps_search_results($items,$terms,'all','phrase','расчеты геомеханика')===[],'phrase does not reverse or cross fields');
+search_check(count(sps_search_results($items,$terms,'all','phrase','relevance','геомеханика и расчеты'))===1,'ordered exact phrase');
+search_check(sps_search_results($items,$terms,'all','phrase','relevance','расчеты геомеханика')===[],'phrase does not reverse or cross fields');
 $dated=[['kind'=>'page','url'=>'/a','title'=>'Zulu','text'=>'common','modified'=>100],['kind'=>'page','url'=>'/b','title'=>'Alpha','text'=>'common','modified'=>200],['kind'=>'page','url'=>'/c','title'=>'Beta','text'=>'common']];
 search_check(array_column(sps_search_results($dated,['common'],'all','all','newest'),'url')===['/b','/a','/c'],'newest unknown last');
 search_check(array_column(sps_search_results($dated,['common'],'all','all','oldest'),'url')===['/a','/b','/c'],'oldest unknown last');
@@ -50,6 +50,34 @@ search_check($match['score']===10 && !empty($match['pdf_text']),'long PDF rankin
 search_check($match['excerpt']===sps_search_excerpt($long['text'],['расчет','геомеханика']),'reuse earliest offset');
 search_check(sps_search_match($long,['геомеханика','расчет'])===$match,'term order does not change context here');
 search_check(sps_search_match($long,['расчет','absent'])===null,'missing term after match');
+// Distinct questions, modes, sorts and kinds: only one authorized stream
+// per kind. Keep independent projections, URL tie rules and input order.
+$requests=[
+    ['terms'=>$terms,'kind'=>'all','mode'=>'all','sort'=>'relevance','phrase'=>''],
+    ['terms'=>$terms,'kind'=>'document','mode'=>'all','sort'=>'relevance','phrase'=>''],
+    ['terms'=>$terms,'kind'=>'all','mode'=>'any','sort'=>'title','phrase'=>''],
+    ['terms'=>$terms,'kind'=>'all','mode'=>'phrase','sort'=>'newest','phrase'=>'геомеханика и расчеты'],
+    ['terms'=>$terms,'kind'=>'all','mode'=>'all','sort'=>'oldest','phrase'=>''],
+    ['terms'=>['other'],'kind'=>'all','mode'=>'any','sort'=>'relevance','phrase'=>''],
+    ['terms'=>[],'kind'=>'page','mode'=>'all','sort'=>'relevance','phrase'=>''],
+    ['terms'=>$terms,'kind'=>'all','mode'=>'all','sort'=>'relevance','phrase'=>'ignored outside phrase mode'],
+];
+$opens=[];$visits=[];
+$source=static function(string $kind) use(&$opens,&$visits,$items): iterable {
+    $opens[$kind]=($opens[$kind]??0)+1;
+    foreach($items as $item) {
+        $visits[$kind]=($visits[$kind]??0)+1;
+        yield $item;
+    }
+};
+$batch=sps_search_results_many($source,$requests);
+search_check($opens===['all'=>1,'document'=>1]&&$visits===['all'=>count($items),'document'=>count($items)],'one stream per nonempty kind');
+foreach($requests as $i=>$q) search_check($batch[$i]===sps_search_results($items,$q['terms'],$q['kind'],$q['mode'],$q['sort'],$q['phrase']),'scalar/batch projection and ordering');
+search_check($batch[0]===$result&&$batch[0]===$batch[7]&&count($batch[3])===1&&$batch[6]===[],'batch preserves known match, phase and empty result');
+$opens=[];$visits=[];
+search_reject(fn()=>sps_search_results_many($source,[$requests[0],array_replace($requests[1],['sort'=>'invalid'])]));
+search_check(!$opens&&!$visits,'invalid later query rejected before source enumeration');
+search_check(sps_search_results_many($source,[$requests[6]])===[[]]&&!$opens,'empty plan does not open source');
 $root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/data/media/documents',0700,true);
 function clean_search($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())clean_search($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 try {

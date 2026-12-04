@@ -10,5 +10,5 @@
 <?php endforeach; ?></dl>
 <?php endif; ?>
 <?php if(isset($capabilityModel['media'])): ?><p><?=cms_h(cms_t('j0405'))?>: <code><?=cms_h($capabilityModel['media']['source'])?></code></p><?php endif; ?>
-<?php if(isset($capabilityModel['sitemap'])): ?><p><?=cms_h(cms_t('j0334'))?>: <?=cms_h(implode(', ',$capabilityModel['sitemap']['types']))?></p><?php endif; ?>
+<?php if(isset($capabilityModel['public_addresses'])): ?><p><?=cms_h(cms_t('public_addresses'))?>: <?=cms_h(implode(', ',$capabilityModel['public_addresses']['types']))?></p><?php endif; ?>
 <?php endif; ?>

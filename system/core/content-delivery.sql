@@ -5,7 +5,7 @@ CREATE TABLE core_content_publications (
 ) STRICT;
 
 CREATE TABLE "core_content_delivery_receipts" (
- service TEXT NOT NULL CHECK(service IN ('telegram','max')),
+ service TEXT NOT NULL CHECK(instr(service,char(0))=0 AND service GLOB '[a-z]*' AND service NOT GLOB '*[^a-z0-9._-]*' AND substr(service,-1) GLOB '[a-z0-9]' AND service NOT GLOB '*[._-][._-]*'),
  channel TEXT NOT NULL CHECK(length(channel)>0),
  entry_id TEXT NOT NULL CHECK(length(entry_id)=34 AND substr(entry_id,1,2)='c-' AND substr(entry_id,3) NOT GLOB '*[^0-9a-f]*'),
  source TEXT NOT NULL,

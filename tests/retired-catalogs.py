@@ -9,7 +9,7 @@ retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newst
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 # This gate checks the clean distribution, not independently installed extensions.
-shipped_modules = {"ai-chat", "base-minimal", "contact-inbox", "indexnow", "max", "news-digest", "telegram"}
+shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "feeds", "indexnow", "max", "sitemap", "news-digest", "telegram"}
 shipped_theme_roots = {"admin", "base-minimal"}
 assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
 assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules
@@ -44,12 +44,12 @@ for name in retired:
 # Four installation directions; custom types remain available through the
 # generic constructor. Do not revive retired subject-specific presets.
 catalog = json.loads((root / "system/core/presentation-functions.json").read_text())
-assert catalog["presets"] == {"news": ["feed",26], "forum": ["forum",20], "gallery": ["gallery",14], "blog": ["blog",23]}
+assert {key:[spec["view"],spec["author_profile"]] for key,spec in catalog["presets"].items()} == {"news": ["feed",26], "forum": ["forum",20], "gallery": ["gallery",14], "blog": ["blog",23]}
 assert len(catalog["presets"]) == 4
-assert all(view in catalog["collections"] and 0 <= profile <= 26 for view,profile in catalog["presets"].values())
+assert all(spec["view"] in catalog["collections"] and 0 <= spec["author_profile"] <= 26 for spec in catalog["presets"].values())
 assert "module_views" not in catalog
 # The declaration has exactly one runtime owner, rather than a second PHP list.
-declaration="<?php function cms_content_presets(): array {return array_map(static fn($spec)=>$spec[0],cms_presentation_catalog()['presets']);}"
+declaration="<?php function cms_content_presets(): array {return array_map(static fn($spec)=>$spec['view'],cms_presentation_catalog()['presets']);}"
 assert occurrences(php_tokens((root / "system/core/presentation-functions.php").read_text()),php_tokens(declaration))==1
 assert not occurrences(php_tokens((root / "system/core/content.php").read_text()),['function','cms_content_presets','('])
 # The removed fragment catalog must not reappear through a global or old source.
@@ -64,10 +64,14 @@ for path in ("modules/news-digest/source-catalog.php", "modules/news-digest/mode
     body = (root / path).read_text(encoding="utf-8")
     assert not re.search(r"sps_digest_(?:upgrade_sources|added_sources)|source_catalog_revision|normative-engineering|геомехан\*", body), path
 # Outbound services must not reopen the retired publication source or old receipt format.
-for path in ("modules/telegram/client.php", "modules/telegram/admin.php", "modules/max/client.php"):
+for path in ("system/messaging/telegram.php", "system/messaging/max.php", "system/messaging/publication.php", "system/messaging/admin-publication.php", "modules/telegram/admin.php", "modules/max/admin.php"):
     body = (root / path).read_text(encoding="utf-8")
     assert not re.search(r"newstape/list\.dat|/publication/catalog\.php|/newstape/related\.php|sps_feed_section\('newstape'\)|sps_messenger_receipt_path|sps_max_news_send", body), path
 assert "modules/news-digest/event-candidates.php" not in paths
+assert "modules/telegram/client.php" not in paths and "modules/max/client.php" not in paths
+for path in ("modules/max/admin.php", "modules/contact-inbox/delivery.php", "modules/news-digest/bot-connection.php", "system/core/delivery-scheduler.php", "system/core/branding.php"):
+    body=(root/path).read_text(encoding="utf-8")
+    assert not re.search(r"(?:modules/)?(?:telegram|max)/client\.php|modules/telegram/admin\.php|sps_tg_(?:settings|publish|auto_next|configure|resolve)\b|sps_max_content_send\b",body),path
 for path in paths:
     if path.startswith("modules/news-digest/") and Path(path).suffix in (".php", ".js"):
         body=(root/path).read_text(encoding="utf-8")

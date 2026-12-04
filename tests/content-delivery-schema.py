@@ -49,13 +49,15 @@ reject(sql, receipt)
 db.execute(sql,("max",)+receipt[1:])
 db.execute(sql,(receipt[0],"-100456")+receipt[2:])
 check(db.execute("SELECT count(*) FROM core_content_delivery_receipts").fetchone()[0]==3)
-for index, value in [(0,"unknown"),(2,"invalid"),(4,"xx_YY"),(5,0),(6,"x"*64),(7,"unknown"),(8,"g"*32)]:
+db.execute(sql,("email",)+receipt[1:])
+check(db.execute("SELECT count(*) FROM core_content_delivery_receipts WHERE service='email'").fetchone()[0]==1)
+for index, value in [(0,"Bad"),(0,"bad..id"),(0,"bad-"),(2,"invalid"),(4,"xx_YY"),(5,0),(6,"x"*64),(7,"unknown"),(8,"g"*32)]:
     bad=list(receipt)
     bad[1]="-100789"
     bad[index]=value
     reject(sql,bad)
 db.execute("DELETE FROM core_content_entries WHERE entry_id=?",(one,))
 check(seq(one) is None)
-check(db.execute("SELECT count(*) FROM core_content_delivery_receipts WHERE entry_id=?",(one,)).fetchone()[0]==3)
+check(db.execute("SELECT count(*) FROM core_content_delivery_receipts WHERE entry_id=?",(one,)).fetchone()[0]==4)
 check(db.execute("PRAGMA foreign_key_check").fetchall()==[])
 print(f"PASS {n} isolated delivery schema checks on SQLite {sqlite3.sqlite_version}")

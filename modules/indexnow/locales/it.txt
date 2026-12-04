@@ -30,3 +30,5 @@ Errore della richiesta
 Pagine della cronologia
 Nessuna richiesta.
 Cancella cronologia richieste
+Catalogo pubblico: %d segnali di modifica da esaminare. Verifica gli indirizzi prima di inviarli al motore di ricerca.
+Segna le modifiche come esaminate

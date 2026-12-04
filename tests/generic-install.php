@@ -30,7 +30,7 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-$packages=['ai-chat','base-minimal','contact-inbox','indexnow','max','news-digest','telegram'];
+$packages=['ai-chat','avatars','base-minimal','contact-inbox','feeds','indexnow','max','news-digest','sitemap','telegram'];
 $actual=array_map('basename',glob($source.'/modules/*',GLOB_ONLYDIR));sort($actual,SORT_STRING);
 generic_check($actual===$packages,'only declared distribution packages');
 generic_check(!array_diff(array_map('basename',glob($root.'/data/modules/*',GLOB_ONLYDIR)),$packages),'no data of undeclared packages');
@@ -239,23 +239,31 @@ require_once $source.'/system/core/content-management.php';
 $delegated=cms_account_create('p0-rule-admin','p0-rule-admin@example.test','fixture-password-rules',true);
 $typeKey=$visible['type_key'];
 cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$typeKey,$delegated]);
-$settingsPost=static function() use($db,$typeKey,$delegated): array {
-    $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);$p=$m['submission_placement'];
-    return array_map('strval',cms_content_rule_values($m['settings']))+['complete'=>'1','type_revision'=>$m['settings']['revision'],
-        'block_id'=>$p['id'],'block_revision'=>$p['revision'],'accept_entries'=>(string)$p['accept_entries']];
+$settingsInput=static function() use($db,$typeKey,$delegated): array {
+    $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);
+    return [$typeKey,$m['settings']['revision'],cms_content_rule_values($m['settings'])];
 };
-$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$delegated,$typeKey,'scope_settings',$p));
-$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'0']));
+$placementInput=static function() use($db,$visible,$delegated): array {
+    $m=cms_content_manage_model($db,$delegated,['manage_block'=>(string)$visible['block_id']]);$p=$m['placement'];
+    return [$p['id'],$p['revision'],$p['accept_entries']];
+};
+$saveRules=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_type_rules_inside($db,$delegated,...$p));
+$savePlacement=static fn(array $p)=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_placement_inside($db,$delegated,...$p));
+$input=$settingsInput();$input[2]['allow_create']=0;$saveRules($input);
 generic_check($readConfig()['accept_entries']===1&&cms_content_submission_model($db,$readConfig())===null,'delegated type denial preserves placement');
-$post=$settingsPost();$saveRules(array_replace($post,['allow_create'=>'1','accept_entries'=>'0']));
+$input=$settingsInput();$input[2]['allow_create']=1;$saveRules($input);
+$stale=$placementInput();$input=$stale;$input[2]=0;$savePlacement($input);
 generic_check((int)cms_content_type($db,$typeKey)['allow_create']===1&&$readConfig()['accept_entries']===0,'delegated placement denial preserves type permission');
-$stale=$post;$post=$settingsPost();
-foreach([array_replace($post,['block_id'=>$forum['block_id']]),array_replace($post,['block_revision'=>$stale['block_revision']]),array_diff_key($post,['accept_entries'=>true])] as $bad) {
+$input=$placementInput();
+foreach([[$forum['block_id'],$input[1],1],$stale,[$input[0],$input[1],2]] as $bad) {
     $before=cms_site_builder_rows($db,$uid)[$uid];
-    try {$saveRules($bad);throw new LogicException('Invalid delegated placement accepted');}
+    try {$savePlacement($bad);throw new LogicException('Invalid delegated placement accepted');}
     catch(DomainException|InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'invalid delegated write is atomic');}
 }
-$saveRules(array_replace($post,['accept_entries'=>'1']));
+$before=cms_site_builder_rows($db,$uid)[$uid];$mixed=$settingsInput();$mixed[2]['accept_entries']=1;
+try {$saveRules($mixed);throw new LogicException('Mixed scope accepted');}
+catch(InvalidArgumentException $expected) {generic_check(cms_site_builder_rows($db,$uid)[$uid]===$before,'mixed scope changes neither object');}
+$input[2]=1;$savePlacement($input);
 generic_check(cms_content_submission_model($db,$readConfig())!==null,'delegated placement restored');
 // A hidden group keeps its configuration but never becomes an author target.
 cms_query($db,'UPDATE core_content_sets SET public=0,revision=revision+1 WHERE set_key=?',[$visible['set_key']]);
@@ -313,4 +321,41 @@ generic_check($urls()===[],'banned account receives no structures');
 cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=?',[$actor]);
 cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$actor,false));
 generic_check(in_array('https://gallery.example.test/',$urls(),true)&&!in_array($primary.'/forum',$urls(),true),'catalog returns to role policy');
+// Owner creates a second route and a secondary instance using the same
+// actual definitions. Creating, editing or deleting a placement must not
+// change its common material type, group, ACL or stored data.
+$original=cms_site_builder_rows($db)[$forum['page_uid']];$source=['source_type'=>$original['type_key'],'source_catalog'=>$original['set_key']];
+$typeBefore=cms_content_type($db,$original['type_key']);$setBefore=cms_content_sets($db)[$original['set_key']];
+$accessBefore=cms_query($db,'SELECT * FROM core_content_access WHERE type_key=?',[$original['type_key']])->fetch();
+$peer=cms_structure_create($db,['preset'=>'forum','title'=>'Reused forum','address'=>'/reused-forum']+$source,$primary);
+$pr=cms_site_builder_rows($db)[$peer];
+generic_check($pr['type_key']===$original['type_key']&&$pr['set_key']===$original['set_key']&&$pr['block_id']!==$original['block_id']&&$pr['shared_type']==1,'reused source independent route');
+generic_check(cms_content_type($db,$original['type_key'])===$typeBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore&&cms_query($db,'SELECT * FROM core_content_access WHERE type_key=?',[$original['type_key']])->fetch()===$accessBefore,'creation does not mutate shared type, catalog or ACL');
+generic_check(cms_structure_navigation($db,$original['type_key'])===null,'no arbitrary type context when reused');
+$item=cms_site_builder_model($db,$primary)['rows'][$peer];$bad=$item;$bad['visibility']='public';
+try {cms_structure_save($db,['section_uid'=>$peer,'sections'=>[$peer=>$bad]],$primary);throw new LogicException('Implicit shared ACL write accepted');}
+catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$pr,'shared ACL write rolled back');}
+$item['title']='Reused forum renamed';cms_structure_save($db,['section_uid'=>$peer,'sections'=>[$peer=>$item]],$primary);
+generic_check(cms_content_type($db,$original['type_key'])===$typeBefore,'local rename leaves shared type intact');
+$second=cms_transaction($db,static fn(PDO $db)=>cms_site_builder_add_instance_inside($db,$peer,'Same source on same route',$source));
+generic_check($second['type']===$original['type_key']&&$second['set']===$original['set_key']&&$second['block_id']!==$pr['block_id'],'secondary instance reuses same source');
+$beforeCount=(int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn();
+try {cms_structure_create($db,['preset'=>'forum','title'=>'Bad source','address'=>'/bad-source','source_type'=>'missing-type'],$primary);throw new LogicException('Missing type accepted');}
+catch(DomainException $expected) {generic_check((int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn()===$beforeCount,'failed reused source creation rolled back');}
+// Dedicated rebind command uses the same block validator and keeps ACL, route,
+// source records and identities. A stale request or invalid source is rejected.
+$pr=cms_site_builder_rows($db)[$peer];
+$rebind=['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'block_id'=>(int)$pr['block_id'],'revision'=>(int)$pr['block_revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
+$aclBefore=cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch();
+$reb=cms_structure_rebind_sources($db,$rebind);$afterRebind=cms_site_builder_rows($db)[$peer];
+generic_check($reb['revision']===$rebind['revision']+1&&$afterRebind['set_key']===$gallery['set_key']&&$afterRebind['block_id']===$pr['block_id']&&$afterRebind['route_path']===$pr['route_path'],'managed rebind preserves identity and route');
+generic_check(cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch()===$aclBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'managed rebind preserves ACL and sources');
+try {cms_structure_rebind_sources($db,$rebind);throw new LogicException('Stale rebind accepted');} catch(DomainException $expected) {generic_check(true,'stale source request rejected');}
+$restore=array_replace($rebind,['token'=>cms_site_builder_token($afterRebind),'revision'=>$reb['revision'],'source_catalog'=>$original['set_key']]);
+try {cms_structure_rebind_sources($db,array_replace($restore,['source_catalog'=>'missing-catalog']));throw new LogicException('Missing catalog accepted');} catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$afterRebind,'invalid source rollback');}
+cms_structure_rebind_sources($db,$restore);
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+generic_check(cms_site_builder_rows($db)[$peer]['block_id']===$second['block_id'],'shared-source secondary promoted');
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+generic_check(isset(cms_site_builder_rows($db)[$forum['page_uid']])&&cms_content_type($db,$original['type_key'])===$typeBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'deletion preserves shared source and original placement');
 echo "PASS: $n clean seed and installation checks.\n";

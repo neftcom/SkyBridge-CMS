@@ -26,10 +26,11 @@ function cms_media_ref_replace(PDO $db,string $module,string $scope,string $reco
     cms_module_runtime_check($db,cms_module_package($module),$installed);
     cms_media_owner_replace_inside($db,$module,$scope,$record,$references);
 }
-function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references): void {
+function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references,bool $retainHistory=false): void {
     if (!$db->inTransaction()) throw new LogicException('File references must share the record transaction.');
     if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content','@branding'],true))||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
         throw new InvalidArgumentException('Invalid media reference owner.');
+    if ($retainHistory&&($module!=='@content'||$scope!=='catalog')) throw new InvalidArgumentException('Invalid historical reference owner.');
     $next=[];
     foreach($references as $field=>$ref) {
         if (!is_array($ref)||!is_bool($ref['public']??null)||!cms_media_owner_key((string)$field))
@@ -39,14 +40,22 @@ function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,str
     $owner=[$module,$scope,$record];$old=[];
     foreach(cms_query($db,'SELECT field_key,path,public FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=?',$owner) as $row)
         $old[$row['field_key']]=['path'=>$row['path'],'public'=>(int)$row['public']===1];
-    foreach($old as $field=>$ref) if (!isset($next[$field]))
-        cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=? AND field_key=?',[...$owner,(string)$field]);
-    foreach($next as $field=>$ref) if (($old[$field]??null)!==$ref) {
-        cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES(?)',[$ref['path']]);
-        cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)
-            ON CONFLICT(module_id,scope_key,record_key,field_key) DO UPDATE SET path=excluded.path,public=excluded.public',
-            [...$owner,(string)$field,$ref['path'],$ref['public']?1:0]);
+    // A material's historical paths stay claimed but never confer public access.
+    // The existing owner rows already prove their claim exists through the FK.
+    if ($retainHistory) foreach($old as $ref) if (!isset($next[$ref['path']])) {
+        if (!cms_media_owner_key($ref['path'])) throw new InvalidArgumentException('Invalid historical reference.');
+        $next[$ref['path']]=['path'=>cms_media_reference_key($ref['path']),'public'=>false];
     }
+    $known=array_fill_keys(array_column($old,'path'),true);$claims=$rows=[];
+    foreach($next as $field=>$ref) if (($old[$field]??null)!==$ref) {
+        if (!isset($known[$ref['path']])) $claims[$ref['path']]=[$ref['path']];
+        $rows[]=[...$owner,(string)$field,$ref['path'],$ref['public']?1:0];
+    }
+    foreach(array_chunk(array_keys(array_diff_key($old,$next)),797) as $fields)
+        cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=? AND field_key IN ('.implode(',',array_fill(0,count($fields),'?')).')',[...$owner,...array_map('strval',$fields)]);
+    cms_insert_batches($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES',array_values($claims));
+    cms_insert_batches($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES',$rows,
+        ' ON CONFLICT(module_id,scope_key,record_key,field_key) DO UPDATE SET path=excluded.path,public=excluded.public');
 }
 function cms_media_module_state(PDO $db): array {
     $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();

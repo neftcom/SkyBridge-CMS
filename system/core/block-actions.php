@@ -30,9 +30,8 @@ function cms_block_action_context(array $post,object $user,object $config): arra
     $path=sps_site_page_path($slug,$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
     return ['block'=>$row,'provider'=>$provider,'path'=>$path];
 }
-function cms_block_form(array $block,string $permission='comment',?string $entryId=null): array {
-    $user=$GLOBALS['User']??null;
-    $ok=defined('HTTPS')&&HTTPS&&($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_content_access_block(cms_db(),$user->id,$block,$permission,$entryId);
+function cms_block_form(array $block,?int $actor,string $permission='comment',?string $entryId=null): array {
+    $ok=defined('HTTPS')&&HTTPS&&$actor!==null&&cms_db_exists()&&cms_content_access_block(cms_db(),$actor,$block,$permission,$entryId);
     if ($ok) header('Cache-Control: private, no-store');
     return ['allowed'=>$ok,'id'=>(int)$block['id'],'revision'=>(int)$block['revision'],
         'csrf'=>$ok?cms_user_csrf():'','lang'=>cms_locale()];
@@ -44,6 +43,7 @@ function cms_block_return(array $ctx,string $result,array $params=[]): string {
         require_once __DIR__.'/content.php';
         $query['pi_'.$id]=cms_content_id($params['pi_'.$id]);
     }
+    if ($ctx['block']['module_id']==='@content'&&($params['own_'.$id]??null)==='1') $query['own_'.$id]='1';
     if ($ctx['block']['module_id']==='@content'&&isset($params['mc_'.$id])) $query['mc_'.$id]=cms_content_key($params['mc_'.$id]);
     if ($ctx['block']['module_id']==='ai-chat'&&isset($params['ch_'.$id])&&is_string($params['ch_'.$id])&&preg_match('/^[a-f0-9]{32}$/D',$params['ch_'.$id])) $query['ch_'.$id]=$params['ch_'.$id];
     $locale=isset($_POST['ui_language'])&&is_string($_POST['ui_language'])&&isset(cms_languages()[$_POST['ui_language']])?$_POST['ui_language']:cms_locale();

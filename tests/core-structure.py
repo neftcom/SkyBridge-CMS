@@ -7,13 +7,22 @@ import re
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {x["path"] for x in manifest["files"]}
-core = {"file_manager", "site-editor", "content-blocks", "mod.sitemap", "diagnostics"}
+core = {"file_manager", "site-editor", "content-blocks", "diagnostics"}
 for name in core:
     path = f"system/core/{name}/module.json"
     assert path in paths and not (root / "modules" / name).exists(), name
     data = json.loads((root / path).read_text())
     assert data["id"] == name and data["storage"] == "core", name
     assert not any(p.startswith(f"data/modules/{name}/") for p in paths), name
+assert "modules/sitemap/module.json" in paths and not any(p.startswith("system/core/sitemap/") for p in paths)
+for member in ("api.php","admin.php","block.php","format.php","routes.php","sitemap.php"):
+    assert f"modules/sitemap/{member}" in paths, member
+assert "templates/base-minimal/modules/sitemap/block.php" in paths
+assert not any(p.startswith("templates/admin/modules/") for p in paths)
+assert all(f"modules/feeds/{member}" in paths for member in ("module.json","rss.php","json.php"))
+assert not any(p.startswith("modules/mod.") for p in paths)
+assert "templates/base-minimal/blocks/sitemap.php" not in paths
+assert "system/core/public-addresses.php" in paths and "system/core/output-format.php" in paths
 defaults = json.loads((root / "system/core/module-defaults.json").read_text())
 assert not any(k.split("/")[0] in core for k in defaults)
 assert "@core/file-policy.json" in defaults
@@ -31,7 +40,7 @@ for path in ("vid/iframefiles.php", "vid/include/storage.php", "vid/include/text
              "vid/include/backups.php"):
     assert path not in paths, path
 # Source-level audit of old internal deployment paths, not Git history or docs.
-old = re.compile(r"(?<![A-Za-z])modules/(?:file_manager|site-editor|content-blocks|mod\.sitemap|diagnostics)/|vid/iframefiles\.php|vid/include/(?:storage|text-files|backups)\.php")
+old = re.compile(r"(?<![A-Za-z])modules/(?:file_manager|site-editor|content-blocks|diagnostics)/|system/core/mod\.sitemap/|system/core/sitemap(?:-format)?\.php|vid/iframefiles\.php|vid/include/(?:storage|text-files|backups)\.php")
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".css", ".json", ".html"):
         continue

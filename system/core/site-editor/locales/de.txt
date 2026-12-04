@@ -198,7 +198,7 @@ Platzierungskontext konnte nicht geladen werden.
 Einstellungen angezeigter Parameter
 Fragment einfügen
 Keine Einfügungen im gewählten Kontext verfügbar.
-Materialfelder innerhalb der Schleife mit $m, $view und $item einfügen, Platzierungsfunktionen außerhalb. Allgemeine Beispiele benötigen die Variablen der aktuellen Datei. Der Katalog ist keine PHP-Sandbox.
+Kopieren Sie das gewünschte Fragment, wählen Sie die Cursorposition in der geöffneten Quelldatei und fügen Sie den Code ein. Der Platzierungskontext bestimmt die verfügbaren Funktionen, nicht die Einfügestelle. Materialfelder benötigen die Schleife mit $m, $view und $item; Platzierungsfunktionen stehen außerhalb. Allgemeine Beispiele verwenden die Variablen der aktuellen Datei. Der Katalog ist keine PHP-Sandbox.
 PHP-Syntax ist gültig. Kein Code wurde ausgeführt.
 Text gelesen. CSS und JavaScript erfordern eine separate Syntaxprüfung.
 PHP-Syntaxfehler:

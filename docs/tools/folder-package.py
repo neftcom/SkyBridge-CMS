@@ -26,14 +26,15 @@ def pack(entries):
 
 def update_inventory(root, records):
     # The source inventory covers every byte, including the temporary tree.
-    manifest = json.loads((root / 'update/manifest.json').read_bytes())
+    source = root / 'install/update'
+    manifest = json.loads((source / 'manifest.json').read_bytes())
     if set(manifest) != {'format','files'} or manifest['format'] != 1 or not isinstance(manifest['files'],dict):
         raise ValueError('Invalid update manifest')
     core = json.loads((root/'system/core/schema-contract.json').read_bytes())
     base = int(re.search(rb'const CMS_DB_BASE=(\d+);',(root/'system/core/db-migrations.php').read_bytes())[1])
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',(root/'system/core/db.php').read_bytes())[1])
     if (set(core) != {'format','base','target','steps','objects'} or core['format'] != 1 or
-            core['base'] != base or core['target'] != target or base != 40 or
+            core['base'] != base or core['target'] != target or base != 47 or
             set(core['steps']) != {str(v) for v in range(base+1,target+1)} or
             set(core['objects']) != {str(v) for v in range(base,target)}):
         raise ValueError('Invalid core forward schema contract')
@@ -50,14 +51,16 @@ def update_inventory(root, records):
     if manifest['files']!=wanted:
         raise ValueError('Update manifest differs from persistent schema contracts')
     selected={'update/.htaccess','update/manifest.json'}|{'update/'+n for n in wanted}
-    if set(n for n in records if n.startswith('update/'))-{'update/README.md'} != selected:
+    if set(n.removeprefix('install/') for n in records if n.startswith('install/update/'))-{'update/README.md'} != selected:
         raise ValueError('Unexpected or missing temporary update member')
     for name,h in wanted.items():
-        if not re.fullmatch(r'(?:core|modules/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*)/[0-9]{6}\.sql',name) or not re.fullmatch(r'[a-f0-9]{64}',h) or hashlib.sha256((root/'update'/name).read_bytes()).hexdigest()!=h:
+        if not re.fullmatch(r'(?:core|modules/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*)/[0-9]{6}\.sql',name) or not re.fullmatch(r'[a-f0-9]{64}',h) or hashlib.sha256((source/name).read_bytes()).hexdigest()!=h:
             raise ValueError('Migration digest or path mismatch: '+name)
     if any(re.match(r'(?:system/core/migrations|modules/[^/]+/migrations)/',n) for n in records):
-        raise ValueError('Migration SQL must be centralized in update/')
-    return {n:(root/n).read_bytes() for n in sorted(selected)}
+        raise ValueError('Migration SQL must be centralized in install/update/')
+    # The released agent verifies the signed inner payload using update/ keys.
+    # This is its private staging protocol, not a second source or site tree.
+    return {n:(root/'install'/n).read_bytes() for n in sorted(selected)}
 
 
 def build(destination):

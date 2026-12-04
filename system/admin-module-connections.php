@@ -48,8 +48,8 @@ function sps_module_connections(array $report): array {
     foreach (['telegram'=>'Telegram — публикации','max'=>'MAX — публикации'] as $id=>$title) {
         $add($title,$id,'cfg',static function() use($id) {
             require_once DR.'/system/bot-credentials.php';
-            return sps_module_connection_messenger(sps_bot_token($id)!=='',
-                sps_storage_json_read(sps_data_path('modules/'.$id.'/settings.dat'),['channel'=>'','auto'=>false]));
+            require_once DR.'/system/messaging/publication.php';
+            return sps_module_connection_messenger(sps_bot_token($id)!=='',cms_messaging_settings($id));
         });
     }
     $add('Telegram — ИИ-помощник','telegram','assistant',static function() {

@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 fields = {"id", "api", "version", "schema_version", "schema_base", "schema_steps", "schema_equivalent", "storage", "requires", "permissions",
-          "title", "description", "group", "purpose", "function_actions", "function_settings", "admin", "block", "views", "writes", "uses", "capabilities"}
-protected = re.compile(r"\b(?:core_account_challenges|core_account_individual(?:_permissions|_scopes)?|core_roles|core_groups|core_role_permissions|core_group_roles|core_account_roles|core_account_groups|core_site_owner|core_content_(?:access|roles|role_templates|account_roles|group_roles)|cms_content_access_admin_save|cms_content_manage_action(?:_inside)?|cms_access_(?:assign|delete|role_save|group_save|individual_admin|individual_mode_inside)|cms_owner_create_inside)\b", re.I)
+          "title", "description", "group", "purpose", "function_actions", "function_settings", "admin", "block", "views", "writes", "uses", "capabilities", "api_operations", "data_requests", "event_subscriptions", "provides_operations", "public_routes", "package_files", "feed_formats", "template_files", "delivery_provider"}
+protected = re.compile(r"\b(?:core_account_challenges|core_account_individual(?:_permissions|_scopes)?|core_roles|core_groups|core_role_permissions|core_group_roles|core_account_roles|core_account_groups|core_site_owner|core_content_(?:access|roles|role_templates|account_roles|group_roles)|core_placement_(?:access|roles|account_roles|group_roles)|core_site_instances|core_scheduled_operations|core_operation_events|cms_scheduler_run_claim|cms_core_event_append|cms_site_section_register_instance_inside|cms_site_builder_add_instance_inside|cms_content_access_admin_save|cms_access_editor_write_inside|cms_content_manage_action_inside|cms_content_manage_type_rules_inside|cms_content_manage_placement_inside|cms_access_(?:assign|delete|role_save|group_save|individual_admin|individual_mode_inside)|cms_owner_create_inside)\b", re.I)
 for path in (root / "modules").rglob("*"):
     if not path.is_file():
         continue
@@ -33,8 +33,8 @@ for path in (root / "modules").rglob("*"):
         if "schema_equivalent" in manifest:
             assert isinstance(manifest["schema_equivalent"], list) and all(isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for v in manifest["schema_equivalent"]), path
         assert re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?", manifest["version"]), f"Invalid package version: {path}"
-        assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "mod.sitemap"}, f"Unauthorized core storage: {path}"
-        assert set(manifest.get("capabilities", {})) <= {"search", "sitemap", "media", "backup", "ai", "presentation"}, f"Unauthorized capability: {path}"
+        assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "diagnostics"}, f"Unauthorized core storage: {path}"
+        assert set(manifest.get("capabilities", {})) <= {"search", "public_addresses", "media", "backup", "ai", "presentation"}, f"Unauthorized capability: {path}"
     elif path.suffix in {".php", ".dat", ".sql"}:
         match = protected.search(path.read_text(encoding="utf-8"))
         assert match is None, f"Module crosses core access boundary: {path}: {match.group(0) if match else ''}"

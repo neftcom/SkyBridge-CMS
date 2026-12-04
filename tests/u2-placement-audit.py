@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Exercise the U2.2 inventory against the current SQL and PHP classifier."""
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import sqlite3
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+tool = runpy.run_path(str(root / 'docs/tools/u2-placement-audit.py'))
+q = tool['relation']()
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / 'copy.sqlite3'
+    db = sqlite3.connect(path)
+    db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
+    for name in ('schema.sql', 'access-schema.sql', 'content-schema.sql', 'content-language.sql',
+                 'site-sections.sql', 'content-pages.sql', 'content-access.sql'):
+        db.executescript((root / ('system/core/' + name)).read_text())
+    db.execute('PRAGMA user_version=47')
+    a, b = '1'*32, '2'*32
+    for uid, slug in ((a, 'forum'), (b, 'ordinary')):
+        db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')", (uid, slug, slug, slug))
+    for key in ('main', 'second'):
+        db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)', (key, key))
+        db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')", (key, key))
+    for position, (uid, key) in enumerate(((a, 'main'), (a, 'second'), (b, 'main'), (b, ''))):
+        db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',?,?)", (uid, position, json.dumps({'type':key,'set':key,'view':'forum'})))
+    db.execute("INSERT INTO core_site_sections VALUES(?,1,'forum','main','main',NULL,'/forum')", (a,))
+    db.execute('INSERT INTO core_site_instances(block_id,page_uid) VALUES(2,?)',(a,))
+    db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','hash',1,1)")
+    db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
+    db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='second'")
+    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'main','Title','Body','en','published',0,1,1)", ('c-'+'3'*32,))
+    db.execute("INSERT INTO core_content_members VALUES('main',?)", ('c-'+'3'*32,))
+    db.commit()
+    before = hashlib.sha256(path.read_bytes()).hexdigest()
+    baseline = tool['read_copy'](path)
+    assert baseline['status'] == 'BASELINE_OK'
+    assert baseline['placements'] == {'primary':1, 'secondary':1, 'other_content_blocks':2}
+    assert baseline['receipts']['acl']['core_content_account_roles']['rows'] == 1
+    assert baseline['receipts']['material']['core_content_members']['rows'] == 1
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == before
+    db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='second'")
+    db.commit()
+    changed = tool['read_copy'](path)
+    assert baseline['receipts']['material'] == changed['receipts']['material']
+    assert baseline['receipts']['placement'] == changed['receipts']['placement']
+    assert baseline['receipts']['acl'] != changed['receipts']['acl']
+    db.execute("UPDATE core_page_blocks SET config_json=? WHERE id=3", (json.dumps({'type':'missing','set':'main'}),))
+    db.commit()
+    blocked = tool['read_copy'](path)
+    assert blocked['status'] == 'BLOCKED' and blocked['blockers']['unresolved_block_type'] == 1
+    db.execute('PRAGMA user_version=44')
+    try:
+        tool['audit'](db, q)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Unknown schema accepted')
+    db.close()
+print('PASS: U2.2 read-only baseline, U2.1 classification, preservation receipts, ACL changes, orphan and schema gates')

@@ -22,6 +22,12 @@ function cms_content_media_field_refs(array $fields): array {
     }
     return $out;
 }
+// One projection shared by public reads and the transactional finalizer.
+function cms_content_media_projection(array $entry,array $fields,iterable $translatedBodies,string $site): array {
+    $refs=empty($entry['thread_id'])?cms_content_media_paths($entry['body'],$site):[];
+    foreach($translatedBodies as $body) if ($body!=='') $refs+=cms_content_media_paths($body,$site);
+    return $refs+cms_content_media_field_refs($fields);
+}
 // Only caller-selected objects enter the projection; the field definitions
 // and all translated bodies are read in the current snapshot.
 function cms_content_current_media_many(PDO $db,array $entries,string $site,bool $public=true): array {
@@ -32,9 +38,8 @@ function cms_content_current_media_many(PDO $db,array $entries,string $site,bool
             $translations[$row['entry_id']][]=$row['body'];
         $values=cms_content_values_many($db,$batch,$public);
         foreach($batch as $entry) {
-            $id=$entry['entry_id'];$refs=empty($entry['thread_id'])?cms_content_media_paths($entry['body'],$site):[];
-            foreach($translations[$id]??[] as $body) $refs+=cms_content_media_paths($body,$site);
-            $out[$id]=$refs+cms_content_media_field_refs($values[$entry['type_key']][$id]??[]);
+            $id=$entry['entry_id'];
+            $out[$id]=cms_content_media_projection($entry,$values[$entry['type_key']][$id]??[],$translations[$id]??[],$site);
         }
     }
     return $out;
@@ -77,8 +82,9 @@ function cms_content_media_sync(PDO $db,string $id): void {
     // Current field paths are candidates only. Read-side authorization always
     // joins the live field definition; changing its privacy revokes access immediately.
     $entry=cms_content_object($db,$id)??throw new LogicException('Material unavailable.');
-    $refs=cms_content_current_media($db,$entry,$site,false);
-    foreach(cms_query($db,"SELECT path FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key=?",[$id]) as $r)
-        if (!isset($refs[$r['path']])) $refs[$r['path']]=['path'=>$r['path'],'public'=>false];
-    cms_media_owner_replace_inside($db,'@content','catalog',$id,$refs);
+    cms_content_media_sync_refs($db,$id,cms_content_current_media($db,$entry,$site,false));
+}
+function cms_content_media_sync_refs(PDO $db,string $id,array $refs): void {
+    if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
+    cms_media_owner_replace_inside($db,'@content','catalog',$id,$refs,true);
 }

@@ -1,0 +1,2 @@
+Flux de contenus
+RSS et JSON Feed à partir d’une sélection commune de contenus publics.

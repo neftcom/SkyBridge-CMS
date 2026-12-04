@@ -29,8 +29,8 @@ function cms_theme_slot_context(string $key,string $view,string $mode,bool $deta
     return match($rule) {
         'any','attributes'=>true,
         'image'=>cms_theme_thumbnail_enabled($layout,$mode),
-        'detail'=>$detail,'agenda'=>$mode==='agenda',
-        'forum_discussion'=>$view==='forum'&&cms_content_output_enabled($layout,$mode,'discussion',$policy),
+        'detail'=>$detail,'agenda'=>cms_presentation_has($mode,'event_date'),
+        'forum_discussion'=>!$detail&&cms_presentation_has($mode,'discussion_stats')&&cms_content_output_enabled($layout,$mode,'discussion',$policy),
         default=>false
     };
 }
@@ -138,7 +138,7 @@ function cms_theme_context_notices(string $source,array $slots,array $features,a
 function cms_theme_module_slots(string $file,?callable $enabled=null,array $modes=[],?array $policy=null): array {
     $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
-    return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
+    return $module!==null&&$file===cms_presentation_module_path($module,cms_presentation_module_view($module))&&$enabled($module)?
         array_filter(cms_presentation_module_blocks()[$module][2],static fn($slot)=>cms_module_output_allowed($modes,$module,$slot,$policy),ARRAY_FILTER_USE_KEY):[];
 }
 function cms_theme_snippet_label(string $file,string $label): string {
@@ -171,7 +171,7 @@ function cms_theme_feature(array $m,string $view,array $block,string $key): stri
 // All values come from the already authorized block model, not storage or a request.
 function cms_theme_module_feature(array $block,string $key): string {
     $view=$block['view']??'';if (!is_string($view)) return '';
-    $module=cms_presentation_module_files()['blocks/'.$view.'.php']??null;
+    $module=cms_presentation_module_id($view);
     if ($module===null||cms_presentation_module_view($module)!==$view) return '';
     if (str_starts_with($view,'ext-')&&!cms_presentation_provider_ready($module)) return '';
     $spec=cms_presentation_module_blocks()[$module][2][$key]??null;
@@ -195,7 +195,7 @@ function cms_theme_module_feature(array $block,string $key): string {
         $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
     }
     $root=$block['theme_root']??cms_active_theme_root();
-    $partial=cms_presentation_partial($view,$target);
+    $partial=$target==='pagination'?'blocks/pagination.php':cms_presentation_partial($view,$target);
     $file=$target==='pagination'?cms_theme_variant_file($root,'pagination',$block['pagination_variant']??null,$partial):cms_theme_source_file($root,$partial);
     if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}

@@ -2,12 +2,13 @@
 if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
 base_minimal_head($Config,$vm['title'],$vm['description'],$vm['url'],$vm['private']);
 $currentLabel=null;
-base_minimal_header($Config,$page,$currentLabel);
+$navigation=$vm['navigation']??cms_nav_projection($page,$Config);
+base_minimal_header($Config,$page,$currentLabel,$navigation);
 $labels=[$vm['heading'],$vm['activeTitle']??null];
 $selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['heading']===($vm['activeTitle']??null));
 ?>
 <main id="main" class="base-frame base-main" tabindex="-1">
-<?=cms_nav_block($page,$Config,'gorizont','breadcrumbs')?>
+<?=cms_nav_block($page,$Config,'gorizont','breadcrumbs',$currentLabel,$navigation['model'])?>
 <header class="<?=$selectedHeading?'base-sr-only':'base-title'?>"><h1><?=cms_h($vm['heading'])?></h1></header>
 <?php if(isset($vm['typed'])): $typed=$vm['typed']; ?>
 <article class="cms-typed-page <?=$typed['presentation']==='card'?'cms-typed-card':''?>">

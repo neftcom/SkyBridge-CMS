@@ -5,8 +5,7 @@ function cms_content_id($value): string {
     return $value;
 }
 function cms_content_order_modes(): array {
-    return ['newest'=>'material_newest','oldest'=>'material_oldest','activity'=>'content_last_activity','title'=>'title','position'=>'position',
-        'field_asc'=>'content_sort_asc','field_desc'=>'content_sort_desc'];
+    return cms_presentation_catalog()['order_modes'];
 }
 function cms_content_pin_ids($raw): array {
     if (!is_string($raw)) throw new InvalidArgumentException('Invalid pinned content.');
@@ -15,7 +14,8 @@ function cms_content_pin_ids($raw): array {
     return array_keys($ids);
 }
 function cms_content_order_config(array $input): array {
-    $order=$input['order']??'newest';$field=$input['sort_field']??'';$pin=$input['pin']??'';
+    $defaults=cms_collection_defaults();
+    $order=$input['order']??$defaults['order'];$field=$input['sort_field']??$defaults['sort_field'];$pin=$input['pin']??'';
     if (!is_string($order)||!isset(cms_content_order_modes()[$order])||!is_string($field)||!is_string($pin))
         throw new InvalidArgumentException('Invalid content order.');
     if ($field!==''&&!preg_match('/^@p-[a-f0-9]{32}$/D',$field)) cms_material_field_key($field);

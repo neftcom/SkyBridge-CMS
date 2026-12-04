@@ -104,13 +104,23 @@ content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>true]
 $page=(object)['id'=>'index','uid'=>$uid];$_GET=[];
 $models=cms_block_models($page);
 content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
-$contract=cms_content_block_contract();$layoutConfig=($contract['validate'])($content+['view'=>'table','show_fields'=>1,'navigation'=>'vertical','card_width'=>'wide','preview_fields'=>"phase\ncost\nsecret",'detail_fields'=>'phase','show_summary'=>0,'preview_groups'=>"Characteristics | phase cost\nPrivate | secret",'detail_groups'=>'Phase | phase','image_position'=>'left','grid_columns'=>'3','scroll_height'=>'compact','field_labels'=>'hide']);
+$contract=cms_content_block_contract();$layoutInput=$content+['view'=>'table','show_fields'=>1,'navigation'=>'vertical','card_width'=>'wide','preview_fields'=>"phase\ncost\nsecret",'detail_fields'=>'phase','show_summary'=>0,'preview_groups'=>"Characteristics | phase cost\nPrivate | secret",'detail_groups'=>'Phase | phase','image_position'=>'left','grid_columns'=>'3','scroll_height'=>'compact','field_labels'=>'hide'];$layoutConfig=($contract['validate'])($layoutInput);
 content_check(cms_content_selection_scope($layoutConfig)===cms_content_selection_scope($content),'presentation never changes query scope');
-$layoutBlock=array_replace(array_values(array_filter(cms_block_rows($uid),static fn($b)=>(int)$b['id']===$b2))[0],['config'=>$layoutConfig]);$shown=($contract['model'])($layoutBlock,$page);
+cms_block_save(['page_uid'=>$uid,'block_id'=>$b2,'revision'=>1,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>$layoutInput]);
+$shown=array_column(cms_block_models($page),'data','id')[$b2];
+$renderContext=CmsCoreApiContext::pageRender($db,$page);
+$rendered=cms_core_api_read_many('content.placement.render',[
+    ['block_id'=>$b2,'revision'=>1],['block_id'=>$b2,'revision'=>2],['block_id'=>PHP_INT_MAX,'revision'=>1]
+],$renderContext);
+content_check($rendered[0]===['model'=>null,'failed'=>0]&&$rendered[2]===['model'=>null,'failed'=>0],'stale and absent placements return no browser model');
+content_check($rendered[1]['failed']===0&&$rendered[1]['model']['items']===$shown['items'],'live render operation matches page projection');
+$otherPage=(object)['id'=>'index','uid'=>str_repeat('f',32)];
+content_check(cms_core_api_read_many('content.placement.render',[['block_id'=>$b2,'revision'=>2]],CmsCoreApiContext::pageRender($db,$otherPage))===[['model'=>null,'failed'=>0]],'page context cannot read a different placement');
+
 content_check(array_keys($shown['columns'])===['phase','cost']&&array_keys($shown['items'][0]['attributes'])===['phase','cost'],'table columns and preview order; private fields excluded');
 content_check($shown['layout']['navigation']==='vertical'&&!$shown['flags']['summary']&&$shown['layout']['grid_columns']==='3'&&$shown['layout']['scroll_height']==='compact','scroll and summary configuration');
 content_check(count($shown['items'][0]['attribute_sections'])===1&&$shown['items'][0]['attribute_sections'][0]['title']==='Characteristics','hidden group excluded from model');
-$_GET=['pi_'.$b2=>$id];$detail=($contract['model'])($layoutBlock,$page);$_GET=[];
+$_GET=['pi_'.$b2=>$id];$detail=array_column(cms_block_models($page),'data','id')[$b2];$_GET=[];
 content_check(array_keys($detail['items'][0]['attributes'])===['phase']&&$detail['items'][0]['attribute_sections'][0]['title']==='Phase','independent detail projection');
 content_reject(fn()=>($contract['validate'])($content+['view'=>'cards','preview_fields'=>'unknown-field']));
 
@@ -168,8 +178,20 @@ content_reject(fn()=>cms_content_save($db,$update));
 $versionQuery=['ctype'=>$post['type_key'],'entry_id'=>$id,'hr'=>'1'];
 $oldText=cms_content_admin_model($db,'content_records',$versionQuery+['edit_version'=>'2']);
 content_check($oldText['revision_loaded']&&$oldText['revision_text']['title']===$post['title']&&(int)$oldText['entry']['revision']===2,'stage historical text against current revision');
+$schema=(string)cms_content_type($db,$key)['revision'];
+$fullStage=cms_content_admin_model($db,'content_records',$versionQuery+['edit_version'=>'2','restore_scope'=>'material','restore_schema'=>$schema]);
+content_check($fullStage['material_loaded']&&$fullStage['revision_loaded']&&$fullStage['entry']['state']==='archived'&&(int)$fullStage['entry']['revision']===2,'stage material through current editor without publishing or writing history');
+$staleSchema=cms_content_admin_model($db,'content_records',$versionQuery+['edit_version'=>'2','restore_scope'=>'material','restore_schema'=>'0']);
+content_check($staleSchema['revision_stale']&&!$staleSchema['revision_loaded'],'historical material staging requires current type revision');
 $stale=cms_content_admin_model($db,'content_records',$versionQuery+['edit_version'=>'1']);
 content_check($stale['revision_stale']&&!$stale['revision_loaded'],'stale comparison cannot stage history');
+$diff=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'2']);
+content_check($diff['comparison_target']===2&&in_array('state',array_column($diff['comparison'],'key'),true),'structured comparison includes publication state');
+$same=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'1']);
+content_check($same['comparison']===[],'same saved revision has no differences');
+$bad=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'999999']);
+content_check($bad['comparison']===null,'unavailable revision does not fall back silently');
+content_check($diff['history_total']===2&&$diff['history_pages']===1,'bounded history page preserves total');
 content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'revision history');
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

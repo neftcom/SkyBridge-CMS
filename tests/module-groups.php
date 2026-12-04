@@ -24,7 +24,7 @@ group_check(array_keys(sps_admin_module_list_rows($rows,'output','off'))===['ind
 group_check(array_keys(sps_admin_module_list_rows($rows,'output','problem'))===['telegram'],'diagnostic filter');
 group_check(array_keys(sps_admin_module_list_rows($rows,'input','all','news-digest'))===['news-digest'],'query scoped');
 $page=sps_admin_module_list_page($rows,'output','all','',1);
-group_check($page['total']===3&&count($page['items'])===3,'three outputs in their tab');
+group_check($page['total']===5&&count($page['items'])===5,'five outputs in their tab');
 $fixture=sys_get_temp_dir().'/cms-removal-'.bin2hex(random_bytes(8));mkdir($fixture);mkdir($fixture.'/fixture');
 try {
     $r=['fixture'=>['optional'=>true,'extension_package'=>true,'requires'=>[]]];$off=['installed'=>true,'requested'=>false];
@@ -38,7 +38,7 @@ try {
     try {group_check(cms_module_removal_state('fixture',$r,$off,$fixture,['dependent'=>false])==='module_remove_blocked','shared package file must remain available');} finally {rmdir($fixture.'/dependent');}
     group_check(cms_module_removal_state('indexnow',$registry,$off,$fixture)==='module_remove_unavailable','absent package cannot be removed');
 } finally {rmdir($fixture.'/fixture');rmdir($fixture);}
-foreach(['news-digest','contact-inbox','telegram','max','ai-chat','indexnow'] as $id) {
+foreach(['news-digest','contact-inbox','telegram','max','ai-chat','indexnow','feeds','sitemap'] as $id) {
     group_check(!empty($registry[$id]['optional']),'switchable extension '.$id);
     group_check(!cms_module_requested_state($registry[$id],[$id=>false],$id),'explicit disable '.$id);
     group_check(cms_module_requested_state($registry[$id],[$id=>true],$id),'explicit enable '.$id);
@@ -52,7 +52,7 @@ parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['grou
 $return=sps_admin_module_return_url(['return_group'=>'https://invalid.test','return_state'=>[],'return_q'=>[],'return_p'=>'-7'],$groups);
 parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'output','state'=>'all','q'=>'','p'=>'1'],'return rejects invalid context');
 $registered=array_keys($registry);sort($registered,SORT_STRING);
-group_check($registered===['ai-chat','base-minimal','contact-inbox','content-blocks','diagnostics','file_manager','indexnow','max','mod.sitemap','news-digest','site-editor','telegram'],'clean distribution registry contains only declared components');
+group_check($registered===['ai-chat','avatars','base-minimal','contact-inbox','content-blocks','diagnostics','feeds','file_manager','indexnow','max','news-digest','site-editor','sitemap','telegram'],'clean distribution registry contains only declared components');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
 group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
 $report['modules']['fixture']['requested']=false;

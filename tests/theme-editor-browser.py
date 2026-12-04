@@ -14,8 +14,8 @@ fixture = '''<form data-theme-editor data-theme-dirty="0">
 <button type="button" data-theme-copy>Copy</button><button type="button" data-theme-download>Download</button>
 <input data-theme-code-query><button type="button" data-theme-code-next>Find</button><output data-theme-code-position></output></form>
 <details data-theme-comparison open><pre data-theme-active>\nalpha\nbeta\nalpha</pre><output data-theme-diff></output></details>
-<input data-theme-find-snippet><output data-theme-snippet-count></output>
-<div class="cms-theme-snippet">Title <code>title</code><button data-theme-insert="&lt;?= title ?&gt;">Insert</button></div><div class="cms-theme-snippet">Author <code>author</code><button data-theme-insert="&lt;?= author ?&gt;">Insert</button></div>'''
+<input data-theme-find-snippet><output data-theme-snippet-count></output><output data-theme-copy-status data-copied="Copied" data-manual="Copy selected code"></output>
+<div class="cms-theme-snippet">Title <code>&lt;?= title ?&gt;</code><button type="button" data-theme-snippet-copy="&lt;?= title ?&gt;" data-completion="1">Copy</button></div><div class="cms-theme-snippet">Author <code>&lt;?= author ?&gt;</code><button type="button" data-theme-snippet-copy="&lt;?= author ?&gt;" data-completion="1">Copy</button></div>'''
 n=0
 def ck(ok,label):
     global n
@@ -36,8 +36,18 @@ with sync_playwright() as p:
     ck(source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')==[0,5],'first occurrence')
     page.locator('[data-theme-code-next]').click();ck(source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')==[11,16],'next occurrence')
     page.locator('[data-theme-code-next]').click();ck(source.evaluate('(e)=>e.selectionStart')==0,'wrap search')
-    page.locator('.cms-theme-snippet:visible button').click();ck(source.input_value().startswith('<?= author ?>'),'insert is text only')
-    ck(restore.is_disabled(),'insert prevents destructive restore')
+    page.evaluate("""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedSnippet=text}}})""")
+    before=source.input_value()
+    selection=source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')
+    page.locator('.cms-theme-snippet:visible button').click()
+    page.wait_for_function("document.querySelector('[data-theme-copy-status]').textContent==='Copied'")
+    ck(page.evaluate('window.copiedSnippet')=='<?= author ?>','exact fragment copied')
+    ck(source.input_value()==before and source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')==selection,'copy preserves source and cursor selection')
+    ck(restore.is_enabled(),'copy does not mark draft changed')
+    page.evaluate("""navigator.clipboard.writeText=async()=>{throw Error('clipboard denied')}""")
+    page.locator('.cms-theme-snippet:visible button').click()
+    page.wait_for_function("document.querySelector('[data-theme-copy-status]').textContent==='Copy selected code'")
+    ck(page.evaluate('window.getSelection().toString()')=='<?= author ?>' and source.input_value()==before,'clipboard denial selects only snippet for manual copy')
     page.set_content(fixture.replace('data-theme-dirty="0"','data-theme-dirty="1"'));page.add_script_tag(content=js);page.locator('[name=history_revision]').select_option('new');ck(page.locator('[data-theme-restore]').is_disabled(),'server reports unsaved checked text')
     page.set_content(fixture);page.add_script_tag(content=js);source=page.locator('[name=source]')
     hostile = '<?php echo "<img src=x onerror=alert(1)>"; ?>'

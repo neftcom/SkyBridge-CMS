@@ -2,24 +2,45 @@
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/db-maintenance.php';
 
-// Plan every installed module in dependency order. A missing package or
-// dependency is a blocker, never a request to drop data or install a module.
+// A removed stateless module has only an empty receipt; no data is lost.
+function cms_db_stateless_module_plan(PDO $db,string $id,array $row,?array $p,array $actual): ?array {
+    if ($p!==null||$row['storage']!=='none') return null;
+    if (file_exists(cms_package_directory($id))||is_link(cms_package_directory($id)))
+        throw new DomainException('Invalid deployed stateless package: '.$id);
+    if ((int)$row['version']!==1) throw new DomainException('Incompatible stateless package: '.$id);
+    $owned=cms_module_owned_objects($db,$id);
+    if ($owned) throw new DomainException('Stateless package has owned schema objects: '.$id);
+    cms_module_check_receipts($db,['id'=>$id,'schema_version'=>1,'storage'=>'none'],$row,$actual,null,$owned);
+    return ['from'=>1,'target'=>1,'storage'=>'none','steps'=>[],'objects'=>[],'detached'=>true];
+}
+// Plan every installed module in dependency order. Missing stateful packages
+// and dependencies remain blockers; verified empty detached receipts do not.
 function cms_db_update_plan(PDO $db): array {
+    $pending=glob(sps_data_path('private/module-packages').'/*.pending.json')?:[];
+    if ($pending) throw new DomainException('Recover pending module packages before database maintenance.');
     $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
     cms_core_verify_schema($db,$from);
     cms_db_integrity($db,true);
     $core=cms_core_migration_hashes($from);
     $installed=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
-    $ordered=[];
-    foreach($installed as $id=>$row)
-        foreach(cms_module_dependency_order($id) as $dep) {
+    $packages=cms_module_discovery()['packages'];$ordered=[];$special=[];
+    $objects=$installed?cms_module_schema_objects($db):[];
+    foreach($installed as $id=>$row) {
+        $step=cms_db_stateless_module_plan($db,$id,$row,$packages[$id]??null,$objects);
+        if ($step!==null) $special[$id]=$step;
+        if ($step!==null&&!isset($packages[$id])) {$ordered[$id]=true;continue;}
+        foreach(cms_module_dependency_order($id,$packages) as $dep) {
             if (!isset($installed[$dep])) throw new DomainException('Installed module dependency has no registered schema: '.$dep);
             $ordered[$dep]=true;
         }
+    }
     $modules=[];$changed=$core!==[];
-    $objects=$ordered&&$db->inTransaction()?cms_module_schema_objects($db):null;
     foreach(array_keys($ordered) as $id) {
-        $p=cms_module_package($id);$row=$installed[$id];
+        if (isset($special[$id])) {
+            $modules[$id]=$special[$id];
+            continue;
+        }
+        $p=$packages[$id];$row=$installed[$id];
         cms_module_check_receipts($db,$p,$row,$objects);
         $current=(int)$row['version'];$target=$p['schema_version'];$steps=[];
         foreach(cms_module_pending_steps($p,$current) as $version=>$step) $steps[$version]=$step['sha256'];
@@ -112,8 +133,11 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         // VACUUM INTO cannot run inside a write transaction. Refuse an
         // intervening commit; reserve the SQLite writer before rechecking.
         $rebuild=false;
-        foreach($plan['modules'] as $id=>$step) foreach(cms_module_pending_steps(cms_module_package($id),$step['from']) as $migration)
-            if (in_array('expand-locale',array_column($migration['operations'],'op'),true)) $rebuild=true;
+        foreach($plan['modules'] as $id=>$step) {
+            if (isset($step['detached'])) continue;
+            foreach(cms_module_pending_steps(cms_module_package($id),$step['from']) as $migration)
+                if (in_array('expand-locale',array_column($migration['operations'],'op'),true)) $rebuild=true;
+        }
         $transaction=$rebuild?'cms_schema_rebuild_transaction':'cms_transaction';
         $transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
             $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');
@@ -121,8 +145,9 @@ function cms_db_apply_update(PDO $db,string $expected): array {
                 !hash_equals($plan['id'],cms_db_update_plan($db)['id']))
                 throw new DomainException('Database changed after planning or checkpoint; retry offline.');
             cms_core_migrate_inside($db,$plan['from'],$checkpoint['id']);
-            foreach($plan['modules'] as $id=>$step)
+            foreach($plan['modules'] as $id=>$step) {
                 if ($step['from']<$step['target']) cms_module_prepare_one($db,cms_module_package($id),true);
+            }
             $after=cms_db_update_plan($db);
             if ($after['changed']) throw new RuntimeException('Incomplete schema update.');
             cms_query($db,'INSERT INTO core_database_updates VALUES(?,?,?,?,?)',

@@ -19,7 +19,8 @@ require_once dirname(__DIR__).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/system/core/blocks.php';
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','mod.sitemap'],true);}
+    public static array $extra=['telegram','max'];
+    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','sitemap','feeds',...self::$extra],true);}
 }
 try {
     sps_storage_assert_layout();
@@ -48,6 +49,7 @@ try {
     ensure_delivery($item!==null&&str_contains($item['url'],'pi_'.$id.'='.$new),'authorized placement URL');
     reject_delivery(fn()=>cms_transaction($db,fn($db)=>cms_delivery_claim($db,'telegram','-100123',$source,$new,'en',str_repeat('f',64),false)));
     ensure_delivery(cms_delivery_receipt($db,'telegram','-100123',$new)===null,'stale proof rolls back reservation');
+    reject_delivery(fn()=>cms_transaction($db,fn($db)=>cms_delivery_claim($db,'unregistered','-100123',$source,$new,$item['language']??'en',$item['proof'],false)));
     $claim=cms_transaction($db,fn($db)=>cms_delivery_claim($db,'telegram','-100123',$source,$new,'en',$item['proof'],false));
     ensure_delivery($claim!==null&&cms_delivery_receipt($db,'telegram','-100123',$new)['status']==='pending','reservation before transport');
     ensure_delivery(cms_delivery_next($db,$source,'en','telegram','-100123',$base)===null,'pending never automatically retried');
@@ -62,6 +64,25 @@ try {
     ensure_delivery(cms_delivery_next($db,$source,'en','max','-77',$base)===$new,'service-independent receipts');
     $second=cms_transaction($db,fn($db)=>cms_delivery_claim($db,'max','-77',$source,$new,'en',$item['proof'],false));
     ensure_delivery($second!==null&&count(cms_delivery_pending($db,'max'))===1,'old channel journal retained');
+    // Common publisher, real SQLite receipts and a fixture transport.
+    require_once dirname(__DIR__).'/system/messaging/publication.php';
+    putenv('SPS_TELEGRAM_BOT_TOKEN=1:fixture');
+    Module::$extra=['telegram'];
+    sps_bot_lock(static fn()=>cms_messaging_configure('telegram','-100999','',false,'block-'.$id,'en'));
+    $calls=0;
+    $send=static function(string $service,string $channel,string $text,bool $preview,string $token) use($db,$new,&$calls): array {
+        ensure_delivery(!$db->inTransaction()&&$service==='telegram'&&$channel==='-100999'&&$preview&&$token==='1:fixture','transport outside DB transaction');
+        ensure_delivery(cms_delivery_receipt($db,$service,$channel,$new)['status']==='pending','actual reservation before transport');
+        ++$calls;return ['ok'=>true,'message_id'=>'fixture-confirmed'];
+    };
+    $publish=static fn()=>cms_messaging_publish('telegram',$new,'block-'.$id,'en',$item['proof'],false,'-100999',$send);
+    ensure_delivery($publish()==='sent'&&$calls===1,'common publisher confirms');
+    ensure_delivery(cms_delivery_receipt($db,'telegram','-100999',$new)['message_id']==='fixture-confirmed','actual persisted receipt');
+    ensure_delivery($publish()==='already'&&$calls===1,'common publisher prevents duplicate');
+    $configuration=cms_messaging_settings('telegram');Module::$extra=[];
+    ensure_delivery($publish()==='disabled'&&cms_messaging_auto_next('telegram')===null&&$calls===1,'disabled module stops new publication');
+    ensure_delivery(cms_messaging_settings('telegram')===$configuration,'disabled module preserves settings');
+    putenv('SPS_TELEGRAM_BOT_TOKEN');
     cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
     ensure_delivery(cms_delivery_source($db,'block-'.$id)===null,'private structure denied');
     ensure_delivery(cms_delivery_item($db,$source,$new,'en')===null,'stale source cannot read closed type');

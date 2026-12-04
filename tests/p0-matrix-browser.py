@@ -102,7 +102,7 @@ with sync_playwright() as pw:
                                     form={'csrf': csrf, 'act': 'save_default', 'complete': '1'},
                                     max_redirects=0)
         assert response.status == 409
-    for route in ['core.php?view=search', 'core.php?view=sitemap', 'core.php?view=backups', 'modules.php', 'files.php', 'setting.php']:
+    for route in ['core.php?view=search', 'core.php?view=public_addresses', 'core.php?view=backups', 'modules.php', 'files.php', 'setting.php']:
         separator = '&' if '?' in route else '?'
         global_url = base + '/vid/' + route
         assert ctx.request.get(global_url + separator + 'section_uid=' + ids[0]).status == 404
@@ -153,7 +153,42 @@ with sync_playwright() as pw:
     assert anon.request.head(path + '/feed.json').status == 200
     assert anon.request.post(path + '/feed.json').status == 405
     anon.close()
-    global_matrix = base + '/vid/core.php?view=json_feed'
+    global_matrix = base + '/vid/core.php?view=feed_catalog'
+    # The combined catalog keeps both stable addresses and independent toggles
+    # in the same placement form. A toggle must reopen the selected placement.
+    page.goto(global_matrix + '&feed_block=' + block_id)
+    placement = page.locator('details[data-feed-placement="' + block_id + '"]')
+    assert placement.evaluate('(e) => e.open')
+    rss_row = placement.locator('[data-feed-format=rss]')
+    json_row = placement.locator('[data-feed-format=json]')
+    assert rss_row.locator('input[type=url]').input_value().startswith(path + '/rss.xml')
+    assert json_row.locator('input[type=url]').input_value().startswith(path + '/feed.json')
+    assert rss_row.locator('button[data-copy-url]').is_enabled()
+    assert rss_row.locator('button[data-icon=external]').is_disabled()
+    assert json_row.locator('a[data-icon=external]').count() == 1
+    assert rss_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'false'
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    rss_row.locator('button[data-icon=power]').click()
+    page.wait_for_url('**/*saved=1*')
+    assert placement.evaluate('(e) => e.open')
+    assert rss_row.locator('a[data-icon=external]').count() == 1
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    rss_row.locator('button[data-icon=power]').click()
+    page.wait_for_url('**/*saved=1*')
+    assert rss_row.locator('button[data-icon=external]').is_disabled()
+    assert json_row.locator('a[data-icon=external]').count() == 1
+    feed_title = placement.locator('input[name="feed[feed_title]"]')
+    original_title = feed_title.input_value()
+    feed_title.fill('Combined feed regression')
+    feed_title.press('Enter')
+    page.wait_for_url('**/*saved=1*')
+    assert placement.evaluate('(e) => e.open')
+    assert feed_title.input_value() == 'Combined feed regression'
+    assert rss_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'false'
+    assert json_row.locator('button[data-icon=power]').get_attribute('aria-pressed') == 'true'
+    feed_title.fill(original_title)
+    placement.locator('button[data-icon=save]').click()
+    page.wait_for_url('**/*saved=1*')
     site_form = page.locator('form').filter(has=page.locator('input[name=discovery_action][value=site]'))
     def select_site_json(value):
         page.goto(global_matrix)
@@ -173,7 +208,7 @@ with sync_playwright() as pw:
     editor = page.locator('form[data-theme-editor]')
     feed_sample = "<?= cms_theme_feature($m, $view, $block, 'feed_links') ?>"
     def editor_samples():
-        return page.locator('[data-theme-insert]').evaluate_all('(xs) => xs.map(x => x.dataset.themeInsert)')
+        return page.locator('[data-theme-snippet-copy]').evaluate_all('(xs) => xs.map(x => x.dataset.themeSnippetCopy)')
     assert feed_sample in editor_samples()
     editor_form = {key: editor.locator(f'[name="{key}"]').input_value() for key in ('csrf', 'base', 'revision', 'placement_revision', 'source')}
     editor_form['action'] = 'check'

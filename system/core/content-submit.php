@@ -59,7 +59,7 @@ function cms_content_submission_change(PDO $db,array $before,array $after): void
 function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array $additionalSets=[]): array {
     if (!$db->inTransaction()) throw new LogicException('Submission transaction required.');
     $m=cms_content_submission_model($db,$c,cms_function_policy($db,true));
-    if ($m) cms_content_access_require($db,$actor,$m['type']['type_key'],'submit');
+    if ($m) cms_content_selection_require($db,$actor,$c,'submit');
     if (!$m||cms_content_revision($post['type_revision']??null,1)!==(int)$m['type']['revision'])
         throw new DomainException('Submission form changed.');
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete submission.');
@@ -74,4 +74,20 @@ function cms_content_submit_inside(PDO $db,array $c,int $actor,array $post,array
         'sets'=>$m['selection']['set']===''?[]:[$m['selection']['set'],...$additionalSets]
     ],$actor);
     return ['id'=>$id,'state'=>$state];
+}
+
+// A personal blog or gallery is a projection of the author's materials in
+// one existing managed structure. It is not a new type, grant or storage.
+function cms_content_personal_kind(PDO $db,array $block,?int $actor): ?string {
+    if ($actor===null||$actor<1||($block['module_id']??null)!=='@content') return null;
+    $c=$block['config'];
+    if (in_array($c['view']??'',['component','form'],true)) return null;
+    $row=cms_query($db,"SELECT preset,type_key,set_key FROM core_site_sections
+        WHERE block_id=? AND page_uid=? AND preset IN ('blog','gallery')",
+        [(int)$block['id'],$block['page_uid']])->fetch();
+    if (!$row||$row['type_key']!==($c['type']??null)||$row['set_key']!==($c['set']??null)||
+        !cms_content_access_block($db,$actor,$block,'view')) return null;
+    $type=cms_content_type($db,$row['type_key']);
+    if (!$type||!(int)$type['enabled']||!cms_content_group_available($db,$row['set_key'],(bool)$type['catalog_required'])) return null;
+    return $row['preset'];
 }

@@ -30,3 +30,5 @@ Anfragefehler
 Verlaufsseiten
 Noch keine Anfragen.
 Anfrageverlauf löschen
+Öffentlicher Katalog: %d ungeprüfte Änderungssignale. Prüfen Sie die Adressen vor der Übermittlung an die Suchmaschine.
+Änderungen als geprüft markieren

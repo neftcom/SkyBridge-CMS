@@ -3,6 +3,13 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/ai/policy-format.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('AI policy check '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){ck(true);return;}throw new LogicException('Expected rejection');}
+$contract=['search.evidence'=>['version'=>1,'fields'=>['question'=>'string'],'result'=>['sources'=>'array']]];
+ck(cms_ai_contract_revision($contract)===cms_ai_contract_revision(['search.evidence'=>array_reverse($contract['search.evidence'],true)]));
+$changed=$contract;$changed['search.evidence']['fields']['question']='integer';
+ck(cms_ai_contract_revision($contract)!==cms_ai_contract_revision($changed));
+$changed=$contract;$changed['search.evidence']['result']['sources']='string';
+ck(cms_ai_contract_revision($contract)!==cms_ai_contract_revision($changed));
+ck(cms_ai_contract_revision([])!==cms_ai_contract_revision($contract));
 $decl=['data'=>'private-own','description'=>'Own dialogue'];
 $request=['api'=>1,'tasks'=>['private-chat'=>$decl]];
 ck(cms_ai_declaration($request)===$request);

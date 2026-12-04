@@ -940,7 +940,7 @@ Add to group
 Remove from group
 Choose a group and at least one material.
 Inspect module ZIP
-Choose a ZIP with module.json at its root to inspect its version, compatibility and contents before deployment.
+Choose a root-relative ZIP containing modules/<id>/module.json. Review compatibility, files and schema steps before installing.
 Package version
 Check the ZIP structure, version and module manifest.
 Storage or schema version is incompatible with the installed database.
@@ -1037,7 +1037,7 @@ Confirm ZIP installation
 Package installed
 Select the reviewed ZIP again
 The server owner must approve this package’s SHA-256.
-Use the maintenance updater with a backup for this schema upgrade.
+Table rebuilds require an offline module update and a verified checkpoint.
 Protected update
 The update service is unavailable.
 The service rejected the request or release signature.
@@ -1146,7 +1146,7 @@ Installation mode
 Regular site
 Demo site
 Separate demo JSON file
-For a demo site select demo/site.json. Two forums, a blog and a gallery will be created. Regular setup does not use this file.
+For a demo site select install/demo/site.json. Two forums, a blog and a gallery will be created. Regular setup does not use this file.
 SQLite journal mode
 Database optimization
 Feed
@@ -1186,3 +1186,148 @@ The current password is incorrect.
 Password changed. Sign in again.
 Administration panel
 User profile menu
+Random order
+SMTP/MIME mail
+Video and audio
+Photo viewer
+Code highlighting
+List reordering
+Candidate, not installed
+Adapter compatibility
+Verified version
+Editor installed
+Not verified
+API compatibility, detected version and qualified version are separate facts. Candidates without an adapter are not executed; native CMS functions remain available.
+Snippet copied
+Snippet selected. Copy it manually.
+Contact phone
+First name
+Last name
+City
+Organization
+Personal website
+Account registration date
+These details are stored in your private profile and are not published automatically.
+The time zone is used for the registration date displayed in your account.
+Change email
+New email address
+Confirm new email
+Enter your new address and current password, request a code, then enter the code from the email to confirm. The code expires in 30 minutes. Your old address remains active until confirmation.
+Enter a different, available email address.
+A code for this address has already been sent. Check your email or wait until it expires.
+The code could not be sent. Check the site's mail settings.
+A code was sent to your new address. Enter it to confirm.
+Email changed. Sign in again.
+The owner manages chats through the protected administration panel. To chat with participants, use a separate ordinary account with chat permission.
+Configure chat placement
+No chat placements are available to you.
+Telegram account
+MAX account
+Avatar
+Save avatar
+Remove avatar
+Create content
+Create blog post
+Add gallery item
+Create news item
+My blog
+My gallery
+Create a blog
+Create a personal gallery
+Gender
+Not specified
+Male
+Female
+Allow custom avatar uploads
+Appearance
+Color scheme
+Light
+Dark
+System preference
+Text scale
+Interface density
+More compact
+More spacious
+Preview applies immediately. Save to use these settings on your next visit.
+Account appearance preview
+Source revision
+Comparison revision
+Compare revisions
+No differences in the saved data.
+Changed field
+System record fields
+Material parameters
+Load text, fields and groups into the editor
+Text, active fields and groups from revision #%s are loaded. Review and save the form; status, translations and layout are unchanged.
+Historical fields or groups are unavailable in the current schema. Load text only or correct the definitions.
+Placement permissions add to material-type restrictions. Both must allow access. Inherited mode does not apply local assignments.
+Own permissions
+Scheduler
+Public addresses
+Common rules for including public addresses in the catalog. Used by the sitemap, indexing and other independent services. The core always checks access permissions.
+Data output formats
+Include tab addresses
+Exclude address type
+MAX did not confirm the token.
+Telegram rejected the token (HTTP %d). Check the complete BotFather token.
+Telegram did not confirm the token.
+Telegram did not confirm the token (code %d).
+Token verified and saved.
+Disconnect the publishing channel first.
+First disable inquiry delivery via this bot in inquiry settings.
+Token removed.
+Check the channel fields.
+Enter the public HTTPS channel link.
+Save the bot token first.
+Channel connected. Publishing permission confirmed.
+Channel disconnected.
+Reconciliation result saved.
+Content sent.
+Content already sent.
+%s connection
+Could not read token settings.
+Bot token configured.
+Bot token not configured.
+Publishing bot token
+New token (replacement only)
+Paste the bot token
+Verify and save token
+Remove the token? Inquiry delivery via this bot will stop.
+Remove bot token
+Connection diagnostics
+Checks run from the site host without transmitting the token. IPv4 and IPv6 are tested separately.
+Check API access
+Connection mode
+Check result
+An HTTP response indicates HTTPS availability; token validity is checked separately.
+Publishing channel
+For inquiry delivery a token and configured recipient suffice. To publish content, add the bot as an administrator of your channel.
+Channel
+Channel ID
+Public channel URL for the footer
+Automatic distribution source
+Send newly published content automatically
+For automatic sending, schedule a periodic CLI run of system/cli/scheduler.php run 30. Previously published content is not sent when enabling it.
+Verify and save channel
+Disconnect channel
+Go to content publishing
+Content in %s
+Connection settings
+Channel not connected.
+Content source
+No published content is available.
+Sent to channel
+Publication reconciliation required
+Could not retrieve public content. Check the site address and source.
+Verify delivery of %s in channel %s before retrying.
+Publication found
+Missing from channel, allow manual retry
+Channel connections
+Configure Telegram and MAX tokens once. Independent publication and contact modules can use these connections. Recipients, publication rules and queues are configured separately.
+The new bot's access to the saved contact recipient could not be verified.
+Recover interrupted package
+Schema steps
+This type is used by multiple placements. Edit shared rules and rights in type settings; local rights in placement settings.
+Change material sources
+This changes the selection used by this placement, linked widgets, feeds and deliveries. Existing materials and local permissions remain. Incompatible display settings must be corrected first.
+Confirm source change

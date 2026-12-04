@@ -1,6 +1,10 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-feed-format.php';
+class Module {
+    public static bool $feeds=true;
+    public static function enabled($id): bool {return $id==='feeds'&&self::$feeds;}
+}
 $n=0;
 function feed_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Feed check '.($n+1));++$n;}
 feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20,'feed_text'=>'summary','feed_attachments'=>0,'feed_title'=>'','feed_description'=>'','feed_order'=>'placement','feed_sources'=>'']);
@@ -29,8 +33,8 @@ feed_check(str_contains($rss,'&amp;lang=en')&&str_contains($rss,'isPermaLink="fa
 feed_check(!str_contains(cms_content_feed_render(array_replace($m,['items'=>[]]),'rss'),'<item>'));
 feed_check(cms_content_feed_source_ids("12, 8\n12\t3")===[12,8,3]);
 feed_check(cms_content_feed_config(['feed_sources'=>'2 1 2'])['feed_sources']==="2\n1");
-feed_check(cms_content_feed_plain('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
-feed_check(cms_content_feed_plain('<table><tr><td>A</td><td>B</td></tr></table>')==="A\tB");
+feed_check(cms_html_plain_text('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
+feed_check(cms_html_plain_text('<table><tr><td>A</td><td>B</td></tr></table>')==="A\tB");
 $custom=cms_content_feed_config(['feed_title'=>' Title ','feed_description'=>'Description & <text>']);
 feed_check($custom['feed_title']==='Title'&&$custom['feed_description']==='Description & <text>');
 $described=$m+['description'=>$custom['feed_description']];
@@ -51,4 +55,15 @@ foreach([array_replace($a,['url'=>'https://user@host.test/files/a.pdf']),array_r
     feed_check(!cms_content_feed_attachment_valid($invalid));
 $generated=$m;$generated['items']=(static function()use($m){yield from $m['items'];})();
 feed_check(cms_content_feed_render($generated,'json')===cms_content_feed_render($m,'json'));
+feed_check(cms_content_feed_provider('rss')==='feeds'&&cms_content_feed_provider('json')==='feeds');
+$cfg=['feed_format'=>'both'];
+Module::$feeds=false;
+feed_check(cms_content_feed_formats($cfg)===[]&&cms_content_feed_selection($cfg)===['rss','json']);
+feed_check(!cms_content_feed_controls($cfg,[])['rss']['effective']&&!cms_content_feed_controls($cfg,[])['json']['effective']);
+foreach(['rss','json'] as $format) {
+    try {cms_content_feed_render($m,$format);throw new LogicException('Disabled provider rendered');}
+    catch(InvalidArgumentException $expected) {feed_check(true);}
+}
+Module::$feeds=true;
+feed_check(cms_content_feed_formats($cfg)===['rss','json']);
 echo "PASS: $n content feed format checks.\n";

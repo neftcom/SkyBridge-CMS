@@ -16,10 +16,12 @@ readme = read('docs/README.md')
 assert f'| Версия приложения | [VERSION](../VERSION): {version} |' in readme
 assert f'| Целевая схема ядра SQLite | **{schema}**' in readme
 assert f'| База цепочки миграций ядра | **{base}**' in readme
-assert f'| Исходная схема новой установки | **{base}**' in readme
-assert int(base) == 40 <= int(schema)
+assert f'| Исходная схема новой установки | **{schema}**' in readme
+assert int(base) == 47 <= int(schema)
 assert chat['schema_base'] == chat['schema_version'] == 3
-assert (root/'update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
+assert (root/'install/demo/site.json').is_file()
+assert not (root/'demo').exists() and not (root/'update').exists()
+assert (root/'install/update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
 assert not (root/'modules/ai-chat/migrations').exists()
 assert f'| Схема ai-chat | **{chat["schema_version"]}**' in readme
 assert f'SQLite {sqlite}+' in readme
@@ -41,6 +43,11 @@ rows = re.findall(r'^\| (P[0-6]) \| ([A-Z0-9][A-Z0-9./_-]+) \| (.+) \| (.+) \|$'
 assert rows and len({key for _,key,_,_ in rows}) == len(rows)
 assert [p for p,_,_,_ in rows] == sorted(p for p,_,_,_ in rows)
 assert {p for p,_,_,_ in rows} == {f'P{i}' for i in range(7)}
+assert len(rows) == 170
+assert all(re.match(r'Пакет (?:0[1-9]|10)\. ', desc) for _,_,desc,_ in rows)
+assert {status for _,_,_,status in rows} <= {'IMPLEMENTED / незавершенная приемка', 'PARTIAL / OPEN', 'OPEN'}
+assert 'AI Chat' in plan and 'ai-core-api.md' in plan
+assert all('базы 40' not in desc and 'База 40' not in desc for _,key,desc,_ in rows if key in {'CORE-DB-05','CORE-DB-07'})
 assert f'ядро SQLite {schema} (база миграций {base})' in plan
 assert 'development-history.md' in plan and '## История выполненных пакетов' not in plan
 assert '## История выполненных пакетов' in read('docs/development-history.md')
@@ -73,7 +80,8 @@ assert 'base-minimal/components/<имя>' in theme
 # The operator's documented profile modes must match the one catalog, not a
 # stale independent default. Weight and field order come from the runtime.
 modes = ['Скрытый', 'Необязательный', 'Обязательный']
-for key, (_, profile) in catalog['presets'].items():
+for key, spec in catalog['presets'].items():
+    profile = spec['author_profile']
     expected = [modes[(profile // catalog['system_input'][name]['weight']) % 3] for name in ('title','summary','body')]
     actual = re.search(r'^\| [^|]+ \| `' + re.escape(key) + r'` \| (.+) \| (.+) \| (.+) \|$', settings, re.M)
     assert actual and list(actual.groups()) == expected, (key, expected)

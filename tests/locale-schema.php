@@ -12,9 +12,7 @@ function denied(PDO $db,string $sql,array $args): void {
 $uid=str_repeat('a',32);$id='c-'.str_repeat('b',32);$chat=str_repeat('c',32);$guest=str_repeat('d',32);
 $origin='https://example.test';
 cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) {
-    foreach(cms_core_base_sql() as $sql) $db->exec($sql);
-    $db->exec('PRAGMA user_version='.CMS_DB_BASE);
-    if (CMS_DB_SCHEMA>CMS_DB_BASE) cms_core_migrate_inside($db,CMS_DB_BASE,null);
+    cms_core_install_inside($db);
     cms_query($db,"INSERT INTO core_accounts(id,login,email,password_hash,created_at) VALUES(1,'fixture','fixture@example.test','hash',1)");
     cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'home','Home','Home',1,1,1,0,1,'{}')",[$uid]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',0)",[$uid]);

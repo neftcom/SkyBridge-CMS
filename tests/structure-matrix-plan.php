@@ -5,7 +5,7 @@ require_once dirname(__DIR__)."/system/core/locale.php";
 require_once dirname(__DIR__).'/system/core/theme-fields.php';
 require_once dirname(__DIR__).'/system/core/structure-functions.php';
 $n=0;function matrix_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
-function matrix_reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException $expected) {matrix_check(true,'invalid change rejected');return;}throw new LogicException('Invalid matrix plan accepted.');}
+function matrix_reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|DomainException $expected) {matrix_check(true,'invalid change rejected');return;}throw new LogicException('Invalid matrix plan accepted.');}
 // Real core catalog; only the availability of the declared test provider is simulated.
 $catalog=cms_structure_function_catalog();$provider='provider:ai-chat';$child=cms_module_output_key('ai-chat','compose');$other=cms_module_output_key('ai-chat','history');
 foreach($catalog as &$spec) if (($spec['owner']??'')==='ai-chat') $spec['ready']=true;unset($spec);
@@ -76,4 +76,24 @@ matrix_check($projected[0]['feed_controls']===cms_content_feed_controls($config,
 matrix_check(array_keys($projected[1]['options'])===[1],'block form preserves denied layout choice');
 $h='cms_h';$field=$projected[0];ob_start();require dirname(__DIR__).'/templates/admin/components/block-field.php';$html=ob_get_clean();
 matrix_check(str_contains($html,'name="config[feed_modes][rss]"')&&!str_contains($html,'name="config[feed_modes][json]"')&&!str_contains($html,'name="config[feed_format]"'),'actual block template omits prohibited input');
-echo "PASS: $n matrix plan, dependency, preview and feed mode checks.\n";
+// Four independent creation combinations and shared type edit guards.
+require_once dirname(__DIR__).'/system/core/site-builder.php';
+foreach([
+    [[],['preset'=>'forum','independent_type'=>1,'independent_catalog'=>1]],
+    [['source_type'=>'shared'],['preset'=>'shared','independent_catalog'=>1]],
+    [['source_catalog'=>'common'],['preset'=>'forum','independent_type'=>1,'source_catalog'=>'common']],
+    [['source_type'=>'shared','source_catalog'=>'common'],['preset'=>'shared','source_catalog'=>'common']]
+] as [$selection,$expected]) matrix_check(cms_site_builder_source_plan('forum',$selection)===$expected,'independent source selection');
+foreach([['source_type'=>null],['source_type'=>[]],['source_type'=>'../bad'],['source_catalog'=>null],['source_catalog'=>'../bad']] as $bad)
+    matrix_reject(fn()=>cms_site_builder_source_plan('forum',$bad));
+$shared=$row+['shared_type'=>true,'visibility'=>'assigned','default_role'=>'reader'];
+$rules=cms_content_rule_values($shared);
+matrix_check(cms_site_builder_type_changes($shared,$rules,(int)$shared['author_profile'],'assigned','reader')===['rules'=>false,'access'=>false],'unchanged shared rules do not bump revision');
+matrix_reject(fn()=>cms_site_builder_type_changes($shared,array_replace($rules,['comments'=>1-$rules['comments']])));
+matrix_reject(fn()=>cms_site_builder_type_changes($shared,$rules,null,'public'));
+matrix_reject(fn()=>cms_site_builder_type_changes($shared,$rules,((int)$shared['author_profile']+1)%27));
+$typical=cms_structure_function_typical_changes($shared,$catalog,[]);
+matrix_check(!isset($typical['comments'])&&!isset($typical['input_title'])&&isset($typical['accept_entries']),'typical mode only changes local controls of shared type');
+$sharedProjection=cms_structure_function_projection($shared,$catalog,true,[]);
+matrix_check($sharedProjection['blocked']['comments']==='structure_shared_type'&&$sharedProjection['blocked']['input_title']==='structure_shared_type','matrix identifies common rule ownership');
+echo "PASS: $n matrix plan, dependency, preview, feed mode and shared-source checks.\n";

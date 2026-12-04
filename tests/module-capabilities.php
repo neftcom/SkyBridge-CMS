@@ -3,21 +3,96 @@ if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/module-catalog.php';
 function cap_check(bool $ok): void {if (!$ok) throw new LogicException('Capability check failed.');}
 function cap_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException $e){return;}throw new LogicException('Invalid capability accepted.');}
-$m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'sitemap'=>['api'=>1,'types'=>['notes']]]];
+$m=['id'=>'notes','api'=>1,'schema_version'=>1,'storage'=>'sql','requires'=>[],'title'=>'Notes','description'=>'Notes catalog','group'=>'materials','block'=>true,'uses'=>['search','wysiwyg','files','public_addresses'],'capabilities'=>['search'=>['api'=>1,'source'=>'block','deduplicate'=>'scope','types'=>['notes'=>['fields'=>['title','text'],'label'=>'title']]],'public_addresses'=>['api'=>1,'types'=>['notes']]]];
 cap_check(cms_module_manifest_validate($m,'notes')['uses']===$m['uses']);
+$api=$m;$api['api_operations']=['search.query'=>1,'search.evidence'=>1];
+cap_check(cms_module_manifest_validate($api,'notes')['api_operations']===$api['api_operations']);
+foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.query'],null] as $requirements) {
+    $bad=$api;$bad['api_operations']=$requirements;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
+$bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
+foreach(['telegram','max'] as $id) {
+    $provider=cms_module_package($id);
+    cap_check($provider['delivery_provider']===1&&in_array('delivery.php',cms_module_required_members($provider),true));
+    foreach([0,'1',true,2,null] as $value) cap_reject(fn()=>cms_module_manifest_validate(array_replace($provider,['delivery_provider'=>$value]),$id));
+    $bad=$provider;unset($bad['delivery_provider']);cap_reject(fn()=>cms_module_manifest_validate($bad,$id));
+    $bad=$provider;$bad['uses']=array_values(array_diff($bad['uses'],['scheduler']));cap_reject(fn()=>cms_module_manifest_validate($bad,$id));
+}
+$delivery=['id'=>'email','api'=>1,'schema_version'=>1,'storage'=>'none','uses'=>['delivery','scheduler'],'delivery_provider'=>1,'purpose'=>'output','title'=>'Email','description'=>'Fixture delivery','group'=>'services','capabilities'=>['backup'=>['api'=>1,'shared'=>['delivery']]]];
+cap_check(cms_module_manifest_validate($delivery,'email')['delivery_provider']===1);
+cap_check(in_array('delivery.php',cms_module_required_members($delivery),true));
+$feeds=cms_module_package('feeds');
+cap_check($feeds['feed_formats']===['rss','json']&&$feeds['storage']==='none');
+foreach ([['feed_formats'=>['rss']],['public_routes'=>['/feeds/block-{id}/rss.xml']],['package_files'=>['rss.php']]] as $change) {
+    $bad=array_replace($feeds,$change);cap_reject(fn()=>cms_module_manifest_validate($bad,'feeds'));
+}
+$map=cms_module_package('sitemap');
+cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='none'&&!cms_core_package('sitemap'));
+cap_check($map['public_routes']===['/sitemap.xml']&&cms_module_template_files($map)===['templates/base-minimal/modules/sitemap/block.php']);
+foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
+    $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
+}
+$bad=$map;$bad['public_routes']=['/feeds/x.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
+$bad=$map;$bad['public_routes']=['/sitemap.xml','/sitemap.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
+$bad=$m;$bad['uses']=array_values(array_diff($bad['uses'],['public_addresses']));cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$events=$api;$events['uses'][]='events';$events['event_subscriptions']=['public.catalog.changed'=>1];
+cap_check(cms_module_manifest_validate($events,'notes')['event_subscriptions']===$events['event_subscriptions']);
+foreach([['scheduler.completed'=>1],['public.catalog.changed'=>2],['unknown'=>null],['public.catalog.changed'=>'1'],[],null] as $bad) {
+    $next=$events;$next['event_subscriptions']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
+}
+$bad=$events;$bad['uses']=$api['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('indexnow')['event_subscriptions']===['public.catalog.changed'=>1]);
+$provider=cms_module_package('avatars');
+cap_check($provider['provides_operations']['image']['result']===['svg'=>'string']);
+$consumer=$m;$consumer['uses'][]='modules';$consumer['requires']=['avatars'];
+$consumer['api_operations']=['module.avatars.image'=>1];$consumer['data_requests']=['page.render'=>['module.avatars.image']];
+$consumer=cms_module_manifest_validate($consumer,'notes');
+cms_module_api_validate_links($consumer,['avatars'=>$provider,'notes'=>$consumer]);
+$bad=$consumer;$bad['api_operations']['module.avatars.image']=2;
+cap_reject(fn()=>cms_module_api_validate_links($bad,['avatars'=>$provider,'notes'=>$bad]));
+cap_reject(fn()=>cms_module_api_validate_links($consumer,['notes'=>$consumer]));
+$bad=$consumer;$bad['requires']=[];
+cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$provider;$bad['provides_operations']['image']['effect']='write';
+cap_reject(fn()=>cms_module_manifest_validate($bad,'avatars'));
+$bad=$provider;$bad['provides_operations']['image']['handler']='system';
+cap_reject(fn()=>cms_module_manifest_validate($bad,'avatars'));
+$bad=$provider;$bad['provides_operations']['image']['result']=['data'=>'array'];
+cap_reject(fn()=>cms_module_manifest_validate($bad,'avatars'));
+$bad=$provider;$bad['provides_operations']['image']['access']='account';
+cap_reject(fn()=>cms_module_manifest_validate($bad,'avatars'));
+$bad['permissions']=['render'];$bad['provides_operations']['image']['permission']='render';
+cap_check(cms_module_manifest_validate($bad,'avatars')['provides_operations']['image']['access']==='account');
+$bad=$provider;$bad['provides_operations']['image']['fields']['size']='positive';
+cap_reject(fn()=>cms_module_api_check_upgrade($provider,$bad));
+$bad['provides_operations']['image']['version']=2;cms_module_api_check_upgrade($provider,$bad);
+$planned=$api;$planned['data_requests']=['page.render'=>['search.query']];
+cap_check(cms_module_manifest_validate($planned,'notes')['data_requests']===$planned['data_requests']);
+$own=$planned;$own['uses'][]='modules';$own['data_requests']['page.render'][]='module.placement.render';
+cap_check(cms_module_manifest_validate($own,'notes')['data_requests']===$own['data_requests']);
+$bad=$own;$bad['uses']=array_values(array_diff($bad['uses'],['modules']));cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$own;$bad['api_operations']['module.placement.render']=1;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$own;$bad['block']=false;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('ai-chat')['data_requests']===['page.render'=>['module.placement.render']]);
+foreach([['page.render'=>['database.raw']],['page.render'=>['search.query','search.query']],['page.render'=>['search.evidence'=>1]],['after.write'=>['search.query']],['page.render'=>[]]] as $bad) {
+    $next=$planned;$next['data_requests']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
+}
+$next=$planned;$next['uses'][]='content_types';$next['api_operations']['types.rules.write']=1;$next['data_requests']['page.render']=['types.rules.write'];
+cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
 cap_check(cms_module_manifest_validate($m,'notes')['capabilities']['search']['files']===false);
 foreach(['core'=>true,'grants'=>['admin'],'storage'=>'core','uses'=>['missing']] as $k=>$v) cap_reject(fn()=>cms_module_manifest_validate(array_replace($m,[$k=>$v]),'notes'));
 foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'label'=>'title']],'deduplicate'=>'global','files'=>'yes'] as $k=>$v) {
     $bad=$m;$bad['capabilities']['search'][$k]=$v;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-$bad=$m;$bad['capabilities']['sitemap']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$bad=$m;$bad['capabilities']['public_addresses']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
 cap_check(array_keys(cms_module_capability_registry('search'))===['content-blocks']);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
 cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
 foreach (['experts','documents','advantages','gratitude','newstape','jobs','scientific','events','publication'] as $retired) cap_check(!isset(cms_module_discovery()['packages'][$retired]));
-cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['sitemap']['types'],true));
+cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['public_addresses']['types'],true));
 foreach(cms_core_packages() as $id) {
     cap_check(cms_module_package($id)['storage']==='core');
     cap_check(cms_package_relative($id)==='system/core/'.$id);

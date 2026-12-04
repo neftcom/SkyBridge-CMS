@@ -137,6 +137,7 @@ function cms_block_query_value(string $kind,$value): bool {
     if (!is_string($value)||$value==='') return false;
     return (bool)match($kind) {
         'bp','ft'=>preg_match('/^[1-9]\d*$/D',$value),
+        'own'=>$value==='1',
         'pi'=>preg_match('/^c-[a-f0-9]{32}$/D',$value),
         'ch'=>preg_match('/^[a-f0-9]{32}$/D',$value),
         'mc'=>preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$value),
@@ -147,7 +148,7 @@ function cms_block_query_value(string $kind,$value): bool {
 }
 function cms_block_query(array $query): array {
     $out=[];
-    foreach($query as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)&&cms_block_query_value($m[1],$v)) $out[$key]=$v;
+    foreach($query as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv|own)_[1-9]\d*$/D',$key,$m)&&cms_block_query_value($m[1],$v)) $out[$key]=$v;
     return $out;
 }
 // Visitor input is validated, not silently discarded and widened.
@@ -162,7 +163,7 @@ function cms_content_browse_request(array $query,int $id): array {
     return $out;
 }
 function cms_language_query_params(array $query): array {
-    $keep=['act','view','module','group','state','filter','q','kind','p','tab','days','dir','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p','new_entry','folder','type','order','ext','size','tree_p'];
+    $keep=['act','view','module','group','state','filter','q','kind','p','tab','days','dir','id','new_page','page','uid','prompt_lang','collection','profile','page_uid','language','album','g0','translation_locale','scope','ctype','entry_id','cset','cp','hr','new_type','create_page','manage_type','manage_block','placement_id','structure','section_uid','block_id','rp','snapshot','account_open','individual_account','remove','return_group','return_state','return_q','return_p','new_entry','folder','type','order','ext','size','tree_p'];
     $out=[];
     foreach ($keep as $key) if (isset($query[$key]) && is_string($query[$key]) && strlen($query[$key])<=1024) $out[$key]=$query[$key];
     if (($query['view']??null)==='theme_editor') {

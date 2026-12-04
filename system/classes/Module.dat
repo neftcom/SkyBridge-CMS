@@ -78,7 +78,7 @@ class Module {
     private static function ready(string $id,array $state): void {
         foreach(cms_module_dependency_order($id) as $dep) {
             $d=self::definition($dep);
-            if (!$d||!self::exists($dep)||($dep!==$id&&!cms_module_requested_state($d,$state,$dep)))
+            if (cms_module_package_pending($dep)||!$d||!self::exists($dep)||($dep!==$id&&!cms_module_requested_state($d,$state,$dep)))
                 throw new DomainException('Dependency unavailable: '.$dep);
             if (self::missingHandlers($dep)) throw new DomainException('Incomplete package: '.$dep);
             foreach($d['health_files']??[] as $path) if (self::canonical($path)===false) throw new DomainException('Incomplete package: '.$dep);
@@ -131,10 +131,8 @@ class Module {
             $source=self::canonical('modules/'.$id,true);
             if($source===false)throw new DomainException(cms_t('module_remove_unavailable'));
             $archive=sps_private_area('module-packages');
-            $from=stat($source);$to=stat($archive);
-            if(!$from||!$to||$from['dev']!==$to['dev'])return false;
-            $target=$archive.'/'.$id.'-'.bin2hex(random_bytes(16));
-            return !file_exists($target)&&!is_link($target)&&@rename($source,$target);
+            require_once dirname(__DIR__).'/core/module-attach.php';
+            return cms_module_zip_remove($id,$archive);
         } finally {fclose($guard);}
     }
     public static function prepareSchema(string $id): void {
@@ -184,7 +182,7 @@ class Module {
         foreach(array_keys($d['http']??[]) as $name) $needed[]=$prefix.'/'.$name;
         if (isset($d['block'])) {
             $needed[]=$d['block']['provider'];
-            $view=$d['block']['view'];$needed[]='templates/base-minimal/blocks/'.$view.'.php';
+            $view=$d['block']['view'];$needed[]='templates/base-minimal/'.cms_presentation_module_path($id,$view);
             foreach($d['block']['presentation']['partials']??[] as $part) $needed[]='templates/base-minimal/'.cms_presentation_partial($view,$part);
         }
         return array_values(array_filter(array_unique($needed),static function($name) {

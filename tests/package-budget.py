@@ -79,3 +79,6 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         raise AssertionError("Changed installation bytes accepted")
 print("PASS: independent source integrity, installation size measurement and SVG-only shipped graphics.")
+
+# Installation data and migration sources are not persistent runtime files.
+assert package.install_records({"index.php": (1, fake), "install/index.php": (1, fake), "install/demo/site.json": (1, fake), "install/update/manifest.json": (1, fake)}) == {"index.php": (1, fake), "install/index.php": (1, fake)}

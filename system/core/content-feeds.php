@@ -76,7 +76,7 @@ function cms_content_feed_rows(PDO $db,array $items,array $sources,string $local
         $matches=[];
         foreach ($sources as $source) {
             if (!$remaining) break;
-            [$from,$args]=cms_content_union_from($db,[$source['config']],true,null,$full?$locale:null,entryIds:array_keys($remaining));
+            [$from,$args]=cms_content_union_from($db,[cms_content_placed_selection($source)],true,null,$full?$locale:null,entryIds:array_keys($remaining));
             $columns=$full?'e.entry_id,e.body,e.locale,tr.locale AS translation_locale,tr.body AS translation_body':'e.entry_id';
             $rows=cms_query($db,'SELECT '.$columns.$from,$args);
             foreach ($rows as $row) {
@@ -115,7 +115,7 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
             $body=null;
             if ($content!==null) {
                 $body=$content['body'];
-                $r['text']=cms_content_feed_plain($body);
+                $r['text']=cms_html_plain_text($body);
                 $r['language']=$content['body_locale'];
             } else $r['language']=$item['summary_locale']??$item['locale'];
             if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($paths[$key],$marks,$origin);
@@ -137,7 +137,7 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
     }
     $origin=cms_current_origin();$path=cms_content_placement_path($row);$sources=cms_content_feed_sources($db,$row,$policy);
     if ($policy['feed_order']!=='placement') $c['order']=$policy['feed_order'];
-    $page=cms_content_page($db,$c,1,$policy['feed_size'],true,null,$locale,null,array_column($sources,'config'));
+    $page=cms_content_page($db,$c,1,$policy['feed_size'],true,null,$locale,null,array_map('cms_content_placed_selection',$sources));
     $items=cms_content_feed_items($db,$page,$sources,$policy,$locale,$origin,$functionPolicy);
     return ['title'=>$title,'description'=>$policy['feed_description']!==''?$policy['feed_description']:$title,'home'=>$origin.$path.'?lang='.$locale,
         'url'=>$origin.cms_content_feed_path($id,$format,$locale),'locale'=>$locale,'items'=>$stream?$items:iterator_to_array($items,false)];

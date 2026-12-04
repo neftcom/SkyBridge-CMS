@@ -17,14 +17,65 @@ function cms_ai_declaration($raw): array {
         throw new InvalidArgumentException(cms_t('ai_request_invalid'));
     $tasks=[];
     foreach($raw['tasks'] as $key=>$task) {
-        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description'])||
+        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description','operations'])||
             !in_array($task['data']??null,cms_ai_data_classes(),true)||!is_string($task['description']??null)||
             trim($task['description'])===''||!preg_match('//u',$task['description'])||
             preg_match('/[\\x00-\\x1f\\x7f]/',$task['description']))
             throw new InvalidArgumentException(cms_t('ai_request_invalid'));
         $tasks[$key]=['data'=>$task['data'],'description'=>trim($task['description'])];
+        if (array_key_exists('operations',$task)) {
+            $ops=$task['operations'];
+            // The input data class and accessible API results are separate.
+            // Account-scoped reads also require a separate user-selected scope.
+            if (!in_array($task['data'],['public-source','private-own'],true)||!is_array($ops)||!$ops||array_is_list($ops))
+                throw new InvalidArgumentException(cms_t('ai_request_invalid'));
+            foreach($ops as $name=>$version)
+                if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D',$name)||!is_int($version)||$version<1)
+                    throw new InvalidArgumentException(cms_t('ai_request_invalid'));
+            ksort($ops,SORT_STRING);$tasks[$key]['operations']=$ops;
+        }
     }
     ksort($tasks,SORT_STRING);return ['api'=>1,'tasks'=>$tasks];
+}
+// Only explicitly reviewed public or account-scoped reads are eligible.
+// A module dependency is not permission; account reads also need user consent.
+function cms_ai_task_operation_contracts(array $task,array $requires,array $definitions): array {
+    $out=[];
+    foreach($task['operations']??[] as $name=>$version) {
+        $def=$definitions[$name]??null;
+        $public=($def['ai_public']??false)===true&&($def['access']??null)==='public';
+        $account=($def['ai_account']??false)===true&&($def['access']??null)==='account'&&($task['data']??null)==='private-own';
+        if (!in_array($task['data']??null,['public-source','private-own'],true)||($requires[$name]??null)!==$version||
+            ($def['version']??null)!==$version||(!$public&&!$account)||
+            ($def['effect']??null)!=='read'||isset($def['transport'])||isset($def['module_owner']))
+            throw new InvalidArgumentException('Operation is not available to the declared AI task.');
+        // Never expose handlers, connection data, or internal execution flags.
+        $out[$name]=array_intersect_key($def,array_fill_keys(['version','description','fields','required','result'],true));
+        if ($account) $out[$name]['scope']='account';
+    }
+    return $out;
+}
+// The selection comes from the authenticated conversation form, never the
+// model. Absent selection grants no account-scoped operations.
+function cms_ai_read_scope(array $contracts,array $selected): array {
+    if (!array_is_list($selected)) throw new InvalidArgumentException('Invalid delegated operation selection.');
+    $allowed=[];
+    foreach($selected as $name) {
+        if (!is_string($name)||isset($allowed[$name])||($contracts[$name]['scope']??null)!=='account')
+            throw new DomainException('Unknown or duplicate delegated operation.');
+        $allowed[$name]=true;
+    }
+    return array_filter($contracts,static fn(array $c,string $name)=>($c['scope']??null)!=='account'||isset($allowed[$name]),ARRAY_FILTER_USE_BOTH);
+}
+// Bind the execution epoch to the actual typed operation contract, not just
+// the declared operation name/version. No credentials enter this digest.
+function cms_ai_contract_revision(array $contracts): string {
+    $normalize=static function(array $value) use (&$normalize): array {
+        if (!array_is_list($value)) ksort($value,SORT_STRING);
+        foreach($value as &$item) if (is_array($item)) $item=$normalize($item);
+        unset($item);return $value;
+    };
+    return hash('sha256',json_encode($normalize($contracts),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
     return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));

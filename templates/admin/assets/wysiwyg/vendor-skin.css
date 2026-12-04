@@ -1,0 +1,12 @@
+/* CMS-owned skin for the isolated vendor editor frame. Vendor files stay intact. */
+:root{--ink:#293b4b;--muted:#526679;--brand:#245e90;--line:#cbd7e4;--canvas:#f7f9fc;--surface:#fff;--focus:#2b6ea6;--selected:#deebfc;color-scheme:light}
+body{margin:0;color:var(--ink);background:var(--surface);font:.9375rem/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body>textarea{box-sizing:border-box;width:100%;min-height:12rem;border:1px solid var(--line);font:inherit}
+.jodit-container,.sun-editor{color:var(--ink);border-color:var(--line);border-radius:.4rem;font:inherit}
+.jodit-container .jodit-toolbar__box,.jodit-container .jodit-status-bar,.sun-editor .se-toolbar,.sun-editor .se-resizing-bar{background:var(--canvas);border-color:var(--line);color:var(--ink)}
+.jodit-container .jodit-workplace,.sun-editor .se-wrapper{background:var(--surface)}
+.jodit-container .jodit-wysiwyg,.sun-editor .se-wrapper-inner{font-family:inherit;line-height:1.55}
+.jodit-container .jodit-toolbar-button__button,.sun-editor .se-btn{border-radius:.3rem;color:var(--ink)}
+.jodit-container .jodit-toolbar-button__button:hover,.sun-editor .se-btn:hover,.sun-editor .se-btn.active{background:var(--selected)}
+.jodit-container :focus-visible,.sun-editor :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+@media(pointer:coarse){.jodit-container .jodit-toolbar-button__button,.sun-editor .se-btn{min-width:44px;min-height:44px}}

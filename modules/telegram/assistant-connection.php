@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/client.php';
+require_once dirname(__DIR__,2).'/system/messaging/telegram.php';
 
 function sps_assistant_quota($value,string $label): int {
     if ((!is_string($value) && !is_int($value)) || !preg_match('/^[1-9][0-9]{0,4}$/D',(string)$value)

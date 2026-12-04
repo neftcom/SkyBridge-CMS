@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__.'/client.php';
+require_once dirname(__DIR__,2).'/system/messaging/telegram.php';
 require_once __DIR__.'/assistant-state.php';
-require_once __DIR__.'/assistant-search.php';
+require_once __DIR__.'/assistant-answer.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
 
 function sps_assistant_help(string $origin): string {
@@ -18,6 +18,7 @@ function sps_assistant_contact(array $message,string $origin,string $receipt): s
         return "Напишите /contact и текст обращения (до 1800 символов), укажите обратный контакт. Отправляя команду, вы разрешаете передать обращение сотрудникам компании.";
     if ($message['username']==='' && !sps_assistant_private_text($text))
         return 'Добавьте в текст обращения обратный email или телефон, чтобы специалист мог ответить.';
+    if (!class_exists('Module')||!Module::enabled('contact-inbox')) return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';
     require_once dirname(__DIR__).'/contact-inbox/delivery.php';
     $settings=sps_contact_settings();$channel=sps_contact_choose($settings);
     if ($channel==='') return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';
@@ -40,8 +41,8 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
     if ($mode==='contact') return ($contact ?? 'sps_assistant_contact')($message,$origin,$claim['receipt']);
     if ($question==='' || !preg_match('/^.{1,1200}$/usD',$question)) return 'Введите вопрос или поисковую фразу длиной до 1200 символов.';
     if (sps_assistant_private_text($question)) return 'Не отправляйте персональные контакты в поиск и ИИ. Для передачи обращения используйте /contact.';
-    if ($items===null) {require_once dirname(__DIR__,2).'/system/core/search.php';$items=static fn()=>sps_search_public_items('all');}
-    $results=sps_assistant_find($items(),$question,$origin);
+    $results=$items===null?cms_core_api_call('search.evidence',['question'=>$question],CmsCoreApiContext::anonymous($origin))['sources']
+        :cms_search_evidence_rank($items(),$question,$origin);
     if (!$results) return 'В открытых материалах сайта подходящих сведений не найдено. Уточните запрос или обратитесь к специалистам: '.$origin.'/contacts';
     if ($mode==='question') {
         try {

@@ -940,7 +940,7 @@ Zur Gruppe hinzufügen
 Aus Gruppe entfernen
 Gruppe und mindestens einen Beitrag auswählen.
 Modul-ZIP prüfen
-ZIP mit module.json im Stammverzeichnis wählen, um Version, Kompatibilität und Inhalt vor dem Bereitstellen zu prüfen.
+Wählen Sie ein ZIP relativ zum CMS-Stamm mit modules/<id>/module.json. Prüfen Sie Kompatibilität, Dateien und Schemaschritte vor der Installation.
 Paketversion
 ZIP-Struktur, Version und Modulmanifest prüfen.
 Speicher oder Schemaversion sind mit der installierten Datenbank inkompatibel.
@@ -1037,7 +1037,7 @@ ZIP-Installation bestätigen
 Paket installiert
 Geprüfte ZIP-Datei erneut auswählen
 Der Serverbetreiber muss den SHA-256-Wert dieses Pakets bestätigen.
-Dieses Schema-Upgrade erfordert den Wartungsassistenten mit Sicherung.
+Tabellenumbauten erfordern ein Offline-Modulupdate mit geprüftem Sicherungspunkt.
 Geschütztes Update
 Der Update-Dienst ist nicht verfügbar.
 Der Dienst hat die Anfrage oder die Release-Signatur abgelehnt.
@@ -1146,7 +1146,7 @@ Installationsart
 Normale Website
 Testwebsite
 Separate JSON-Testdatei
-Für die Testwebsite demo/site.json auswählen. Zwei Foren, ein Blog und eine Galerie werden erstellt. Die normale Installation nutzt diese Datei nicht.
+Für die Testwebsite install/demo/site.json auswählen. Zwei Foren, ein Blog und eine Galerie werden erstellt. Die normale Installation nutzt diese Datei nicht.
 SQLite-Journalmodus
 Datenbankoptimierung
 Feed
@@ -1186,3 +1186,148 @@ Das aktuelle Passwort ist falsch.
 Passwort geändert. Melden Sie sich erneut an.
 Administrationsbereich
 Benutzerprofilmenü
+Zufällige Reihenfolge
+SMTP/MIME-E-Mail
+Video und Audio
+Fotoanzeige
+Syntaxhervorhebung
+Listen umsortieren
+Kandidat, nicht installiert
+Adapter-Kompatibilität
+Geprüfte Version
+Editor installiert
+Nicht geprüft
+API-Kompatibilität, erkannte Version und geprüfte Version sind getrennte Angaben. Kandidaten ohne Adapter werden nicht ausgeführt; die CMS-Funktionen bleiben verfügbar.
+Fragment kopiert
+Fragment markiert. Bitte manuell kopieren.
+Kontakttelefon
+Vorname
+Nachname
+Stadt
+Organisation
+Persönliche Website
+Registrierungsdatum des Kontos
+Diese Angaben werden im privaten Profil gespeichert und nicht automatisch veröffentlicht.
+Die Zeitzone gilt für das im Konto angezeigte Registrierungsdatum.
+E-Mail ändern
+Neue E-Mail-Adresse
+Neue E-Mail bestätigen
+Geben Sie die neue Adresse und das aktuelle Passwort ein, fordern Sie einen Code an und bestätigen Sie mit dem Code aus der E-Mail. Der Code gilt 30 Minuten. Die bisherige Adresse bleibt bis zur Bestätigung aktiv.
+Geben Sie eine andere verfügbare E-Mail-Adresse ein.
+Ein Code für diese Adresse wurde bereits gesendet. Prüfen Sie Ihre E-Mails oder warten Sie bis zum Ablauf.
+Der Code konnte nicht gesendet werden. Prüfen Sie die Mail-Einstellungen der Website.
+Ein Code wurde an die neue Adresse gesendet. Geben Sie ihn zur Bestätigung ein.
+E-Mail geändert. Melden Sie sich erneut an.
+Der Eigentümer verwaltet Chats im geschützten Administrationsbereich. Zum Chatten ist ein separates normales Konto mit Chat-Berechtigung erforderlich.
+Chat-Platzierung konfigurieren
+Keine Chat-Platzierungen für Sie verfügbar.
+Telegram-Konto
+MAX-Konto
+Profilbild
+Profilbild speichern
+Profilbild entfernen
+Inhalt erstellen
+Blogbeitrag erstellen
+Galerieeintrag hinzufügen
+Nachricht erstellen
+Mein Blog
+Meine Galerie
+Blog erstellen
+Persönliche Galerie erstellen
+Geschlecht
+Nicht angegeben
+Männlich
+Weiblich
+Eigene Avatare hochladen erlauben
+Darstellung
+Farbschema
+Hell
+Dunkel
+Systemeinstellung
+Textgröße
+Anzeigedichte
+Kompakter
+Großzügiger
+Die Vorschau wirkt sofort. Speichern Sie die Einstellungen für den nächsten Besuch.
+Vorschau der Kontodarstellung
+Ausgangsrevision
+Vergleichsrevision
+Revisionen vergleichen
+Keine Unterschiede in den gespeicherten Daten.
+Geändertes Feld
+Systemfelder des Eintrags
+Materialparameter
+Text, Felder und Gruppen in den Editor laden
+Text, aktive Felder und Gruppen aus Revision #%s sind geladen. Prüfen und speichern Sie das Formular; Status, Übersetzungen und Layout bleiben unverändert.
+Historische Felder oder Gruppen sind im aktuellen Schema nicht verfügbar. Laden Sie nur den Text oder korrigieren Sie die Definitionen.
+Platzierungsrechte ergänzen die Einschränkungen des Materialtyps. Beide müssen den Zugriff erlauben. Im Vererbungsmodus gelten lokale Zuweisungen nicht.
+Eigene Rechte
+Aufgabenplanung
+Öffentliche Adressen
+Gemeinsame Regeln für öffentliche Adressen im Katalog. Sie gelten für Sitemap, Indexierung und andere unabhängige Dienste. Der Kern prüft stets die Zugriffsrechte.
+Datenausgabeformate
+Registerkartenadressen aufnehmen
+Adresstyp ausschließen
+MAX hat das Token nicht bestätigt.
+Telegram hat das Token abgelehnt (HTTP %d). Prüfen Sie das vollständige BotFather-Token.
+Telegram hat das Token nicht bestätigt.
+Telegram hat das Token nicht bestätigt (Code %d).
+Token geprüft und gespeichert.
+Trennen Sie zuerst den Veröffentlichungskanal.
+Deaktivieren Sie zuerst die Zustellung von Anfragen über diesen Bot in den Anfrageeinstellungen.
+Token entfernt.
+Prüfen Sie die Kanalfelder.
+Geben Sie den öffentlichen HTTPS-Kanallink an.
+Speichern Sie zuerst das Bot-Token.
+Kanal verbunden. Veröffentlichungsrecht bestätigt.
+Kanal getrennt.
+Abgleichergebnis gespeichert.
+Inhalt gesendet.
+Inhalt bereits gesendet.
+%s-Verbindung
+Token-Einstellungen konnten nicht gelesen werden.
+Bot-Token konfiguriert.
+Bot-Token nicht konfiguriert.
+Token des Veröffentlichungsbots
+Neues Token (nur zum Ersetzen)
+Bot-Token einfügen
+Token prüfen und speichern
+Token entfernen? Die Zustellung von Anfragen über diesen Bot wird beendet.
+Bot-Token entfernen
+Verbindungsdiagnose
+Die Prüfung erfolgt vom Website-Host ohne Tokenübertragung. IPv4 und IPv6 werden getrennt geprüft.
+API-Zugriff prüfen
+Verbindungsmodus
+Prüfergebnis
+Eine HTTP-Antwort zeigt HTTPS-Erreichbarkeit; die Tokengültigkeit wird separat geprüft.
+Veröffentlichungskanal
+Für die Zustellung von Anfragen genügen Token und Empfänger. Zum Veröffentlichen von Inhalten fügen Sie den Bot als Kanaladministrator hinzu.
+Kanal
+Kanal-ID
+Öffentliche Kanal-URL für die Fußzeile
+Quelle für automatische Verteilung
+Neu veröffentlichte Inhalte automatisch senden
+Für automatischen Versand planen Sie regelmäßige CLI-Ausführungen von system/cli/scheduler.php run 30. Zuvor veröffentlichte Inhalte werden beim Aktivieren nicht versandt.
+Kanal prüfen und speichern
+Kanal trennen
+Zur Inhaltsveröffentlichung
+Inhalte in %s
+Verbindungseinstellungen
+Kanal nicht verbunden.
+Inhaltsquelle
+Keine veröffentlichten Inhalte verfügbar.
+An Kanal gesendet
+Veröffentlichungsabgleich erforderlich
+Öffentliche Inhalte konnten nicht abgerufen werden. Prüfen Sie Website-Adresse und Quelle.
+Prüfen Sie den Versand von %s im Kanal %s vor der Wiederholung.
+Veröffentlichung gefunden
+Im Kanal nicht vorhanden, manuelle Wiederholung erlauben
+Kanalverbindungen
+Konfigurieren Sie Telegram- und MAX-Token einmal. Unabhängige Veröffentlichungs- und Kontaktmodule können diese Verbindungen nutzen. Empfänger, Veröffentlichungsregeln und Warteschlangen werden separat eingestellt.
+Der Zugriff des neuen Bots auf den gespeicherten Kontaktempfänger konnte nicht bestätigt werden.
+Unterbrochene Installation wiederherstellen
+Schemaschritte
+Dieser Typ wird an mehreren Stellen verwendet. Gemeinsame Regeln und Rechte in den Typeinstellungen, lokale Rechte in den Platzierungseinstellungen ändern.
+Materialquellen ändern
+Die Auswahl dieser Platzierung, verknüpfter Widgets, Feeds und Zustellungen ändert sich. Materialien und lokale Rechte bleiben erhalten. Korrigieren Sie zuerst inkompatible Anzeigeeinstellungen.
+Quellenänderung bestätigen

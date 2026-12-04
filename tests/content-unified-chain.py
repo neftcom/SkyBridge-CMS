@@ -19,16 +19,14 @@ def check(ok,label):
     n+=1
 
 def fresh(end):
-    assert base_version<=end<=target
+    assert end==target
     db=sqlite3.connect(':memory:',isolation_level=None)
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
     for file in base: db.executescript((core/file).read_text())
-    db.execute(f'PRAGMA user_version={base_version}')
     for version in range(base_version+1,end+1):
-        raw=(core.parent.parent/'update/core'/f'{version:06d}.sql').read_bytes()
-        db.executescript(raw.decode('utf-8'))
+        raw=(core.parent.parent/'install/update/core'/f'{version:06d}.sql').read_bytes()
         db.execute('INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)',(version,hashlib.sha256(raw).hexdigest()))
-        db.execute(f'PRAGMA user_version={version}')
+    db.execute(f'PRAGMA user_version={end}')
     return db
 
 def rejected(db,sql,args=()):

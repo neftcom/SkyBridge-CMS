@@ -940,7 +940,7 @@ Ajouter au groupe
 Retirer du groupe
 Sélectionnez un groupe et au moins un contenu.
 Examiner le ZIP du module
-Choisissez un ZIP contenant module.json à la racine pour vérifier la version, la compatibilité et le contenu avant le déploiement.
+Choisissez un ZIP relatif à la racine du CMS contenant modules/<id>/module.json. Vérifiez la compatibilité, les fichiers et les étapes du schéma avant installation.
 Version du paquet
 Vérifiez la structure du ZIP, la version et le manifeste du module.
 Le stockage ou la version du schéma est incompatible avec la base installée.
@@ -1037,7 +1037,7 @@ Confirmer l’installation du ZIP
 Paquet installé
 Sélectionnez à nouveau le ZIP vérifié
 Le propriétaire du serveur doit approuver le SHA-256 de ce paquet.
-Utilisez la maintenance avec sauvegarde pour mettre à jour ce schéma.
+La reconstruction des tables exige une mise à jour hors ligne du module et un point de sauvegarde vérifié.
 Mise à jour protégée
 Le service de mise à jour est indisponible.
 Le service a rejeté la demande ou la signature de la version.
@@ -1146,7 +1146,7 @@ Mode d’installation
 Site normal
 Site de démonstration
 Fichier JSON de démonstration séparé
-Pour le site de démonstration, choisissez demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
+Pour le site de démonstration, choisissez install/demo/site.json. Deux forums, un blog et une galerie seront créés. Le site normal n’utilise pas ce fichier.
 Mode de journal SQLite
 Optimisation de la base
 Flux
@@ -1186,3 +1186,148 @@ Le mot de passe actuel est incorrect.
 Mot de passe modifié. Reconnectez-vous.
 Panneau d'administration
 Menu du profil utilisateur
+Ordre aléatoire
+Courrier SMTP/MIME
+Vidéo et audio
+Visionneuse photo
+Coloration syntaxique
+Réorganisation des listes
+Candidat, non installé
+Compatibilité de l’adaptateur
+Version vérifiée
+Éditeur installé
+Non vérifiée
+La compatibilité API, la version détectée et la version qualifiée sont distinctes. Les candidats sans adaptateur ne sont pas exécutés ; les fonctions natives restent disponibles.
+Fragment copié
+Fragment sélectionné. Copiez-le manuellement.
+Téléphone de contact
+Prénom
+Nom
+Ville
+Organisation
+Site personnel
+Date d’inscription du compte
+Ces informations sont conservées dans le profil privé et ne sont pas publiées automatiquement.
+Le fuseau horaire s’applique à la date d’inscription affichée dans votre compte.
+Changer l’adresse e-mail
+Nouvelle adresse e-mail
+Confirmer la nouvelle adresse
+Saisissez la nouvelle adresse et le mot de passe actuel, demandez un code puis saisissez le code reçu par e-mail. Le code expire après 30 minutes. L’ancienne adresse reste active jusqu’à la confirmation.
+Indiquez une autre adresse e-mail disponible.
+Un code a déjà été envoyé à cette adresse. Vérifiez vos e-mails ou attendez son expiration.
+Le code n’a pas pu être envoyé. Vérifiez les paramètres de messagerie du site.
+Un code a été envoyé à la nouvelle adresse. Saisissez-le pour confirmer.
+Adresse e-mail modifiée. Reconnectez-vous.
+Le propriétaire gère les conversations dans l’administration protégée. Pour discuter, utilisez un compte ordinaire distinct disposant des droits nécessaires.
+Configurer le placement du chat
+Aucun espace de chat ne vous est accessible.
+Compte Telegram
+Compte MAX
+Avatar
+Enregistrer l’avatar
+Supprimer l’avatar
+Créer un contenu
+Créer un article de blog
+Ajouter un élément à la galerie
+Créer une actualité
+Mon blog
+Ma galerie
+Créer un blog
+Créer une galerie personnelle
+Sexe
+Non renseigné
+Masculin
+Féminin
+Autoriser le téléversement d’un avatar personnel
+Apparence
+Palette de couleurs
+Clair
+Sombre
+Selon le système
+Échelle du texte
+Densité de l’interface
+Plus compact
+Plus espacé
+L’aperçu s’applique immédiatement. Enregistrez pour conserver ces réglages.
+Aperçu de l’apparence du compte
+Révision de départ
+Révision à comparer
+Comparer les révisions
+Aucune différence dans les données enregistrées.
+Champ modifié
+Champs système de la fiche
+Paramètres du contenu
+Charger le texte, les champs et les groupes dans l’éditeur
+Le texte, les champs actifs et les groupes de la révision #%s sont chargés. Vérifiez et enregistrez le formulaire ; le statut, les traductions et la mise en page restent inchangés.
+Les champs ou groupes historiques sont indisponibles dans le schéma actuel. Chargez uniquement le texte ou corrigez les définitions.
+Les droits du placement complètent les restrictions du type de contenu. Les deux doivent autoriser l’accès. En mode hérité, les affectations locales ne s’appliquent pas.
+Droits propres
+Planificateur
+Adresses publiques
+Règles communes d’inclusion des adresses publiques dans le catalogue. Le plan du site, l’indexation et les autres services indépendants les utilisent. Le noyau vérifie toujours les droits d’accès.
+Formats de sortie des données
+Inclure les adresses des onglets
+Exclure un type d’adresse
+MAX n’a pas confirmé le jeton.
+Telegram a refusé le jeton (HTTP %d). Vérifiez le jeton BotFather complet.
+Telegram n’a pas confirmé le jeton.
+Telegram n’a pas confirmé le jeton (code %d).
+Jeton vérifié et enregistré.
+Déconnectez d’abord le canal de publication.
+Désactivez d’abord la transmission des demandes via ce bot dans les réglages des demandes.
+Jeton supprimé.
+Vérifiez les champs du canal.
+Indiquez le lien HTTPS public du canal.
+Enregistrez d’abord le jeton du bot.
+Canal connecté. Autorisation de publication confirmée.
+Canal déconnecté.
+Résultat de vérification enregistré.
+Contenu envoyé.
+Contenu déjà envoyé.
+Connexion %s
+Impossible de lire les réglages du jeton.
+Jeton du bot configuré.
+Jeton du bot non configuré.
+Jeton du bot de publication
+Nouveau jeton (remplacement uniquement)
+Collez le jeton du bot
+Vérifier et enregistrer le jeton
+Supprimer le jeton ? La transmission des demandes via ce bot cessera.
+Supprimer le jeton du bot
+Diagnostic de connexion
+La vérification s’effectue depuis l’hébergement sans transmettre le jeton. IPv4 et IPv6 sont testés séparément.
+Vérifier l’accès à l’API
+Mode de connexion
+Résultat de la vérification
+Une réponse HTTP indique la disponibilité HTTPS ; la validité du jeton est vérifiée séparément.
+Canal de publication
+Pour transmettre les demandes, un jeton et un destinataire configuré suffisent. Pour publier, ajoutez le bot comme administrateur du canal.
+Canal
+ID du canal
+Adresse publique du canal pour le pied de page
+Source de diffusion automatique
+Envoyer automatiquement les nouveaux contenus publiés
+Pour l’envoi automatique, planifiez l’exécution CLI périodique de system/cli/scheduler.php run 30. Les contenus publiés auparavant ne sont pas envoyés lors de l’activation.
+Vérifier et enregistrer le canal
+Déconnecter le canal
+Vers la publication de contenus
+Contenus dans %s
+Réglages de connexion
+Canal non connecté.
+Source des contenus
+Aucun contenu publié disponible.
+Envoyé au canal
+Vérification de publication requise
+Impossible de récupérer les contenus publics. Vérifiez l’adresse du site et la source.
+Vérifiez l’envoi de %s dans le canal %s avant de réessayer.
+Publication trouvée
+Absente du canal, autoriser un nouvel envoi manuel
+Connexions des canaux
+Configurez une seule fois les jetons Telegram et MAX. Les modules indépendants de publication et de contact peuvent utiliser ces connexions. Les destinataires, règles de publication et files d’attente sont configurés séparément.
+L’accès du nouveau bot au destinataire enregistré des demandes n’a pas pu être vérifié.
+Récupérer une installation interrompue
+Étapes du schéma
+Ce type est utilisé dans plusieurs emplacements. Modifiez les règles et droits communs dans les paramètres du type, et les droits locaux dans ceux de l’emplacement.
+Modifier les sources de contenus
+La sélection de cet emplacement, des widgets liés, des flux et des livraisons change. Les contenus et droits locaux sont conservés. Corrigez d’abord les réglages incompatibles.
+Confirmer le changement de sources

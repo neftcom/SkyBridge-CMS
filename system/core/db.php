@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=40;
+const CMS_DB_SCHEMA=47;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {
@@ -100,6 +100,18 @@ function cms_query(PDO $db,string $sql,array $args=[]): PDOStatement {
         });
     }
     $q->execute();return $q;
+}
+// Trusted writers supply a fixed INSERT prefix and an optional fixed conflict
+// clause. Bound batches limit statement size, not the number of saved values.
+function cms_insert_batches(PDO $db,string $prefix,array $rows,string $suffix=''): void {
+    if (!$db->inTransaction()) throw new LogicException('Batch transaction required.');
+    if (!$rows) return;
+    $width=count($rows[0]);
+    if ($width<1||$width>800) throw new LogicException('Invalid row width.');
+    foreach(array_chunk($rows,intdiv(800,$width)) as $batch) {
+        $tuple='('.implode(',',array_fill(0,$width,'?')).')';
+        cms_query($db,$prefix.implode(',',array_fill(0,count($batch),$tuple)).$suffix,array_merge(...$batch));
+    }
 }
 function cms_transaction(PDO $db,callable $fn): mixed {
     $db->beginTransaction();

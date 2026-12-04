@@ -34,7 +34,7 @@ file_put_contents($package.'/locales/en.txt',"Local heading\nLocal resources\nLo
 file_put_contents($package.'/block.php',<<<'BLOCK'
 <?php return ['options'=>static fn()=>[],'fields'=>static fn($o)=>[['key'=>'card_text','label'=>'Card text','type'=>'text'],['key'=>'caption','label'=>'Caption','type'=>'text']],'validate'=>static fn($c)=>$c,'model'=>static fn()=>[]];
 BLOCK);
-$theme=DR.'/templates/base-minimal';$relative='blocks/ext-fixture-display.php';$partial='blocks/ext-fixture-display/card.php';mkdir(dirname($theme.'/'.$partial),0700);
+$theme=DR.'/templates/base-minimal';$relative='modules/fixture-display/block.php';$partial='modules/fixture-display/card.php';mkdir(dirname($theme.'/'.$partial),0700);
 file_put_contents($theme.'/'.$relative,<<<'THEME'
 <?php foreach(['headline','links','card'] as $key) echo cms_theme_module_feature($block,$key);
 THEME);
@@ -53,7 +53,7 @@ ck(cms_presentation_module_view('fixture-display')==='ext-fixture-display','cano
 ck(cms_presentation_module_files()[$partial]==='fixture-display','namespaced partial');
 ck(!in_array('templates/base-minimal/'.$partial,cms_theme_required_files(),true),'optional extension not mandatory theme file');
 ck(cms_theme_editor_source(DR.'/templates',$relative)===$theme.'/'.$relative&&cms_theme_editor_source(DR.'/templates',$partial)===$theme.'/'.$partial,'editor resolves declared files');
-ck(cms_theme_editor_source(DR.'/templates','blocks/ext-fixture-display/secret.php')===null,'editor rejects undeclared file');
+ck(cms_theme_editor_source(DR.'/templates','modules/fixture-display/secret.php')===null,'editor rejects undeclared file');
 $snippets=cms_theme_general_snippets($relative);ck(array_keys($snippets)===['heading','resources','card_label'],'editor uses same functions');
 ck(cms_theme_snippet_label($relative,'heading')==='Local heading','editor uses module dictionary');
 ck(cms_theme_general_snippets($partial)===[],'root functions not offered in partial');
@@ -94,7 +94,7 @@ $providerOff=['provider:fixture-display'=>'0'];
 ck(!isset(cms_block_types($providerOff)['fixture-display'])&&cms_theme_general_snippets($relative,null,$providerOff)===[],'provider disabled in constructor and placement editor');
 ck(!cms_module_output_allowed($providerOff+[cms_module_output_key('fixture-display','headline')=>'1'],'fixture-display','headline')&&cms_module_placement_allowed($providerOff,'@content'),'disabled provider takes precedence over individual slots without hiding core content');
 ck(!isset(cms_block_types($disabled)['fixture-display']['functions']['headline'])&&isset(cms_block_types($disabled)['fixture-display']['functions']['links']),'constructor respects independent enabled slots');
-ck(!isset(cms_theme_module_slots('blocks/ext-fixture-display.php',static fn()=>true,$disabled)['headline']),'disabled output excluded from placement suggestions');
+ck(!isset(cms_theme_module_slots('modules/fixture-display/block.php',static fn()=>true,$disabled)['headline']),'disabled output excluded from placement suggestions');
 require_once DR.'/system/core/site-builder-admin.php';
 // The constructor's global block list must not allow a forged toggle to
 // re-enable a placement whose provider the matrix denies. Disabling remains

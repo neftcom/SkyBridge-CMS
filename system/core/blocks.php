@@ -45,7 +45,14 @@ function cms_block_contract(string $module): array {
         throw new RuntimeException('Declared scope search has no scope resolver.');
     if (isset($capabilities['media'])&&!is_callable($provider['scope']??null))
         throw new RuntimeException('Declared media capability has no scope resolver.');
-    return $cache[$module]=['view'=>$contract['view']]+$provider;
+    $declarations=cms_module_package($module)['data_requests']??[];
+    $operations=$declarations['page.render']??[];
+    $own=in_array('module.placement.render',$operations,true);
+    $external=(bool)array_diff($operations,['module.placement.render']);
+    if (isset($provider['data_requests'])||isset($provider['read_models'])!==$own||isset($provider['requests'])!==$external||
+        ($own&&!is_callable($provider['read_models']))||($external&&!is_callable($provider['requests'])))
+        throw new RuntimeException('Invalid block data request contract.');
+    return $cache[$module]=['view'=>$contract['view'],'data_requests'=>$declarations]+$provider;
 }
 function cms_block_types(array $modes=[],?array $policy=null): array {
     $core=cms_block_contract('@content');
@@ -166,7 +173,7 @@ function cms_block_save(array $post): int {
     $db=cms_db();
     return $db->inTransaction()?cms_block_save_inside($db,$post):cms_transaction($db,static fn(PDO $db)=>cms_block_save_inside($db,$post));
 }
-function cms_block_save_inside(PDO $db,array $post): int {
+function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): int {
     $uid=$post['page_uid']??null;$module=$post['module_id']??null;
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
@@ -177,6 +184,7 @@ function cms_block_save_inside(PDO $db,array $post): int {
     $provider=cms_block_contract($module);
     $input=$post['config']??[];
     if (!is_array($input)) throw new InvalidArgumentException('Invalid block configuration.');
+    if ($rebindManaged&&(!$db->inTransaction()||$module!=='@content'||!$id)) throw new LogicException('Managed source transaction required.');
     $previous=$id?cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=?',[$id,$uid,$module])->fetchColumn():null;
     if ($id&&$previous===false) throw new DomainException('Block changed.');
     $saved=$previous?json_decode($previous,true,32,JSON_THROW_ON_ERROR):[];
@@ -212,11 +220,13 @@ function cms_block_save_inside(PDO $db,array $post): int {
                 throw new InvalidArgumentException(cms_t('request_rejected'));
         }
         if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];
-        $managed=$id?cms_query($db,'SELECT type_key,set_key FROM core_site_sections WHERE block_id=?',[$id])->fetch():false;
+        $managed=$id?cms_query($db,"SELECT json_extract(b.config_json,'$.type') AS type_key,json_extract(b.config_json,'$.set') AS set_key
+            FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.block_id=?",[$id])->fetch():false;
+        if ($rebindManaged&&!$managed) throw new DomainException('Managed placement required.');
         if ($managed) {
             // Matrix-only keys are not editable by a placement form.
             $config+=array_intersect_key($saved,array_flip(['module_output','search_index']));
-            if ($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
+            if ((!$rebindManaged&&($config['type']!==$managed['type_key']||$config['set']!==$managed['set_key']))||!empty($config['entry'])||in_array($config['view'],['component','form'],true))
                 throw new DomainException('The site builder owns this section type and catalog.');
         }
     }
@@ -242,7 +252,7 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     $params=cms_block_query($_GET);
     $key='bp_'.$id;
     if ($number>1) $params[$key]=$number;else unset($params[$key]);
-    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv)_[1-9]\d*$/D',$key,$m)) {
+    foreach($extra as $key=>$v) if (is_string($key)&&preg_match('/^(bp|ft|pi|ch|mc|mf|mv|own)_[1-9]\d*$/D',$key,$m)) {
         if (in_array($m[1],['bp','ft'],true)&&is_int($v)) $v=(string)$v;
         if (cms_block_query_value($m[1],$v)) $params[$key]=$v;else unset($params[$key]);
     }
@@ -250,20 +260,118 @@ function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): st
     if (isset($_GET['lang'])&&is_string($_GET['lang'])&&isset(cms_languages()[$_GET['lang']])) $params['lang']=$_GET['lang'];
     return $pagePath.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');
 }
-function cms_block_models(object $page): array {
+// Forum instances are siblings only on the section index. A branch or topic
+// request belongs to a single enabled forum placement of the current page.
+// Other kinds of placements retain their independently configured behavior.
+function cms_block_context_rows(array $rows,array $query): array {
+    $own=[];
+    foreach($rows as $row) if ($row['module_id']==='@content'&&array_key_exists('own_'.(int)$row['id'],$query)) $own[]=(int)$row['id'];
+    if ($own) {
+        $focus=count($own)===1?$own[0]:null;
+        return array_values(array_filter($rows,static fn(array $row): bool=>$row['module_id']!=='@content'||(int)$row['id']===$focus));
+    }
+    $forum=static fn(array $row): bool=>$row['module_id']==='@content'&&($row['config']['view']??'')==='forum';
+    $topics=[];$branches=[];
+    foreach($rows as $row) {
+        if (!$forum($row)||(int)$row['enabled']!==1) continue;
+        $id=(int)$row['id'];
+        if (array_key_exists('pi_'.$id,$query)) $topics[$id]=true;
+        if (array_key_exists('mc_'.$id,$query)&&$query['mc_'.$id]!=='') $branches[$id]=true;
+    }
+    // A topic link has precedence over stale branch state. Ambiguous
+    // selections cannot expand the view to the unrelated forum indexes.
+    $selected=$topics?:$branches;
+    if (!$selected) return $rows;
+    $focus=count($selected)===1?array_key_first($selected):null;
+    return array_values(array_filter($rows,static fn(array $row): bool=>!$forum($row)||(int)$row['id']===$focus));
+}
+// Only the kernel groups requests. The provider returns typed inputs, not SQL.
+function cms_block_data_requests(array $provider,array $block,object $page): array {
+    $operations=$provider['data_requests']['page.render']??[];
+    if (!$operations&&!isset($provider['requests'])) return [];
+    require_once __DIR__.'/api.php';
+    $own=in_array('module.placement.render',$operations,true);
+    $requests=isset($provider['requests'])?($provider['requests'])($block,$page):[];
+    if (!is_array($requests)) throw new InvalidArgumentException('Invalid block requests.');
+    foreach($requests as $key=>$request) {
+        if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($request)||
+            array_diff(array_keys($request),['operation','input','bindings'])||!is_string($request['operation']??null)||
+            !in_array($request['operation'],$operations,true)||$request['operation']==='module.placement.render'||
+            ($own&&$key==='placement')||!is_array($request['input']??null))
+            throw new InvalidArgumentException('Undeclared block data request.');
+    }
+    // The kernel, never a provider callback, binds the private operation
+    // to the current placement. A module cannot request another module's model.
+    if ($own) {
+        $input=['block_id'=>(int)$block['id'],'revision'=>(int)$block['revision']];
+        cms_core_api_input('module.placement.render',$input);
+        $requests['placement']=['operation'=>'module.placement.render','input'=>$input];
+    }
+    if ($requests) cms_core_api_compile_read_job($requests);
+    return $requests;
+}
+function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor): array {
+    require_once __DIR__.'/module-render-plan.php';
     require_once __DIR__.'/site-section-routes.php';
-    if (cms_db_exists()&&(!cms_site_section_page_allowed(cms_db(),$page->uid)||!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null)))) return [];
+    if (!$db->inTransaction()) throw new LogicException('Module render snapshot required.');
+    $access=cms_query($db,'SELECT access FROM core_pages WHERE uid=? AND published=1',[$page->uid])->fetchColumn();
+    if (!in_array((int)$access,[1,2],true)||((int)$access===2&&($actor===null||!cms_access_allowed($db,$actor,'page.restricted')))||
+        !cms_site_section_page_allowed($db,$page->uid)||!cms_content_page_scope_allowed($db,$page->uid,$actor,cms_site_section_host_key()))
+        return array_fill(0,count($inputs),['model'=>null,'failed'=>0]);
+    $rows=array_column(cms_block_rows($page->uid,true),null,'id');
+    return cms_module_render_plan($inputs,$rows,static function(string $module) use($db,$page,$actor): ?callable {
+        if (!cms_module_placement_current($db,$page->uid,$module)) return null;
+        $provider=cms_block_contract($module);
+        if (!in_array('module.placement.render',$provider['data_requests']['page.render']??[],true)) return null;
+        return static function(array $rows) use($provider,$db,$page,$actor): array {
+            foreach($rows as $row) if (isset($provider['scope'])&&($provider['scope'])($row['config'])!==$row['scope_key'])
+                throw new RuntimeException('Invalid placement scope.');
+            return ($provider['read_models'])($db,$rows,$page,$actor);
+        };
+    });
+}
+function cms_block_models(object $page,?array &$navigation=null,?object $config=null): array {
+    if ($config!==null) {
+        require_once __DIR__.'/navigation-view.php';
+        $navigation=cms_nav_empty_projection();
+    }
+    require_once __DIR__.'/site-section-routes.php';
+    if (cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid,cms_content_access_actor($GLOBALS['User']??null),cms_site_section_host_key())) return [];
     require_once __DIR__.'/presentation-functions.php';
     $modes=cms_db_exists()?cms_section_output_modes(cms_db(),$page->uid):[];
-    $out=[];
-    foreach (cms_block_rows($page->uid,true) as $block) {
+    $out=[];$prepared=[];$jobs=[];$failed=[];$data=[];
+    if ($config!==null) $jobs[0]=['shell'=>['operation'=>'navigation.group.render','input'=>['group'=>'gorizont']]];
+    foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
         try {
             $provider=cms_block_contract($block['module_id']);
             if (isset($provider['scope'])&&($provider['scope'])($block['config'])!==$block['scope_key'])
                 throw new RuntimeException('Invalid placement scope.');
-            $model=($provider['model'])($block,$page);
+            $requests=cms_block_data_requests($provider,$block,$page);
+            if ($requests) $jobs[$block['id']]=$requests;
+            $prepared[$block['id']]=[$block,$provider];
+        } catch(Throwable $e) {$prepared[$block['id']]=[$block,[]];$failed[$block['id']]=$e;}
+    }
+    if ($jobs) {
+        require_once __DIR__.'/api.php';
+        $db=cms_db_exists()?cms_db():null;
+        $context=CmsCoreApiContext::pageRender($db,$page,$config);
+        try {
+            $plan=cms_core_api_read_jobs($jobs,$context);
+            $data=$plan['results'];$failed+=$plan['failed'];
+        } catch(Throwable $e) {
+            foreach($jobs as $id=>$requests) $failed[$id]=$e;
+        }
+    }
+    if ($config!==null) {
+        if (isset($data[0]['shell'])) $navigation=$data[0]['shell'];
+        elseif (isset($failed[0])) error_log('CMS: navigation shell unavailable: '.get_class($failed[0]));
+    }
+    foreach($prepared as $id=>[$block,$provider]) {
+        try {
+            if (isset($failed[$id])) throw $failed[$id];
+            $model=!empty($provider['data_requests']['page.render'])?($provider['model'])($block,$page,$data[$id]??[]):($provider['model'])($block,$page);
         } catch(Throwable $e) {
             // A disabled, incomplete or damaged module must not take down
             // unrelated page content. Do not expose paths or SQL errors.

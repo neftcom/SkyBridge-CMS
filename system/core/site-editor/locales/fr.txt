@@ -198,7 +198,7 @@ Impossible de charger le contexte de placement.
 Paramètres des champs affichés
 Insérer le fragment
 Aucune insertion disponible dans le contexte sélectionné.
-Insérez les champs dans la boucle avec $m, $view et $item, les fonctions de placement en dehors. Les exemples généraux exigent les variables du fichier courant. Le catalogue n’est pas un bac à sable PHP.
+Copiez le fragment souhaité, placez le curseur dans le fichier source ouvert et collez le code. Le contexte de placement détermine les fonctions disponibles, pas le point d’insertion. Les champs du contenu nécessitent la boucle avec $m, $view et $item ; les fonctions de placement sont en dehors. Les exemples utilisent les variables du fichier courant. Ce catalogue n’est pas un bac à sable PHP.
 La syntaxe PHP est valide. Aucun code n’a été exécuté.
 Texte lu. CSS et JavaScript nécessitent une vérification syntaxique distincte.
 Erreur de syntaxe PHP :

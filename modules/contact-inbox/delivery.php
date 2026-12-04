@@ -1,7 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
-require_once dirname(__DIR__).'/max/client.php';
+require_once dirname(__DIR__,2).'/system/messaging/service.php';
 require_once __DIR__.'/public.php';
 require_once dirname(__DIR__,2).'/system/private-storage.php';
 require_once dirname(__DIR__,2).'/system/storage-atomic.php';
@@ -17,29 +17,19 @@ function sps_contact_settings() {
 }
 
 function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_max_api') {
+    // The same lock protects verifying and binding recipients against token rotation.
+    sps_bot_lock(static function() use($post,$defaultEmail,$tg,$max) {
     $settings=[];
     foreach (['mail','telegram','max'] as $key) {
         $enabled=isset($post['enabled'][$key]);
         $to=trim($post['to'][$key] ?? '');
         if ($enabled && $key==='mail' && !filter_var($to ?: $defaultEmail,FILTER_VALIDATE_EMAIL))
             throw new InvalidArgumentException(cms_mt('contact-inbox','recipient_email'));
-        if ($enabled && $key==='telegram') {
-            if (!preg_match('/^-?[1-9]\d{0,18}$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','telegram_id'));
-            $chat=$tg('getChat',['chat_id'=>$to])['result'] ?? [];
-            $type=$chat['type'] ?? '';
-            $publicGroup=$type!=='private' && (!empty($chat['username']) || !empty($chat['active_usernames']));
-            if (!in_array($type,['private','group','supergroup'],true) || $publicGroup)
-                throw new RuntimeException(cms_mt('contact-inbox','telegram_access'));
-        }
-        if ($enabled && $key==='max') {
-            if (preg_match('/^user:[1-9]\d{0,18}$/D',$to)) {
-                if (empty($max('GET','/me')['ok'])) throw new RuntimeException(cms_mt('contact-inbox','max_token'));
-            } else {
-                if (!preg_match('/^-?[1-9]\d{0,18}$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','max_id'));
-                $chat=$max('GET','/chats/'.$to)['result'] ?? [];
-                if (!in_array($chat['type'] ?? '',['chat','dialog'],true) || ($chat['status'] ?? '')!=='active' || !empty($chat['is_public']))
-                    throw new RuntimeException(cms_mt('contact-inbox','max_access'));
-            }
+        if ($enabled&&$key!=='mail') {
+            if ($key==='telegram'&&!preg_match('/^-?[1-9]\d{0,18}$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','telegram_id'));
+            if ($key==='max'&&!preg_match('/^(?:user:[1-9]\d{0,18}|-?[1-9]\d{0,18})$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','max_id'));
+            if (!cms_messaging_private_recipient($key,$to,$key==='telegram'?$tg:$max))
+                throw new RuntimeException(cms_mt('contact-inbox',$key==='max'&&str_starts_with($to,'user:')?'max_token':$key.'_access'));
         }
         $settings[$key]=['enabled'=>$enabled,'to'=>$to];
 
@@ -50,6 +40,7 @@ function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_ma
         foreach(sps_contact_validate_links($post['public_url']) as $key=>$url) $settings[$key]['public_url']=$url;
     }
     sps_contact_merge_settings($settings);
+    });
 }
 
 function sps_contact_validate_links($input): array {
@@ -57,7 +48,7 @@ function sps_contact_validate_links($input): array {
     foreach(['telegram','max'] as $key) {
         if (!is_array($input)||!is_string($input[$key]??null)) throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
         $url=trim($input[$key]);
-        if ($url!==''&&sps_contact_public_url($key,$url)==='') throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
+        if ($url!==''&&cms_messaging_public_url($key,$url)==='') throw new InvalidArgumentException(cms_mt('contact-inbox','check_link'));
         $links[$key]=$url;
     }
     return $links;
@@ -140,11 +131,7 @@ function sps_contact_send($key,$to,$text,$reply) {
         if (filter_var($reply,FILTER_VALIDATE_EMAIL)) $headers['Reply-To']=$reply;
         return mail($to,cms_mt('contact-inbox','mail_subject','',cms_language_settings()['default']),$text,$headers);
     }
-    $r=$key==='max' ? sps_max_send($to,$text) : sps_tg_api('sendMessage',[
-        'chat_id'=>$to,'text'=>$text,'link_preview_options'=>['is_disabled'=>true]]);
-    if (empty($r['ok'])) return false;
-    if (empty($r['result']['message_id'])) throw new RuntimeException(cms_mt('contact-inbox','no_confirmation'));
-    return true;
+    return sps_bot_lock(static fn(array $state)=>cms_messaging_send_private($key,$to,$text,sps_bot_token($key,$state))['ok']);
 }
 
 // Keep the destination and confirmed part number with the original request.

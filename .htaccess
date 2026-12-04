@@ -49,7 +49,7 @@ RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|
 # These aliases must reach the authorization-aware public router, even if a
 # physical file or directory happens to share a name.
 RewriteRule ^(?:files|pages|feeds)(?:/|$) index.php [END,NC]
-RewriteRule ^sitemap\.xml$ index.php [END]
+RewriteRule ^[a-z][a-z0-9-]*\.(?:xml|json)$ index.php [END]
 RewriteRule ^vid/include/.*\.(?:css|js|svg|png|ico)$ index.php [END,NC]
 RewriteRule ^vid/include(?:/|$) - [F,END,NC]
 RewriteRule ^templates/admin/build(?:/|$) - [F,END,NC]

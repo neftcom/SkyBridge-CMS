@@ -11,8 +11,12 @@ function cms_mt($module,$key): string {return $key;}
 function cms_content_locale(): string {return 'en';}
 function cms_text_version($title,$translations,$locale,$max): string {return $title;}
 class Module {
-    public static function registry(): array {return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']]];}
-    public static function enabled($id): bool {return $id==='fixture';}
+    public static bool $sitemap=true;
+    public static function registry(): array {
+        return ['fixture'=>['block'=>['view'=>'ext-fixture']],'disabled'=>['block'=>['view'=>'ext-disabled']],
+            'sitemap'=>['block'=>['view'=>'ext-sitemap','presentation'=>json_decode(file_get_contents(DR.'/modules/sitemap/module.json'),true)['capabilities']['presentation']]]];
+    }
+    public static function enabled($id): bool {return $id==='fixture'||($id==='sitemap'&&self::$sitemap);}
 }
 $root=DR.'/templates/base-minimal';$n=0;
 function theme_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
@@ -149,7 +153,13 @@ theme_check(substr_count($groupHtml,'cms-component-group')===2&&preg_match('~Nes
 theme_check(substr_count($groupHtml,'<div')===substr_count($groupHtml,'</div>'),'balanced nested wrappers');
 theme_check(str_contains($html,'rel="noopener noreferrer"')&&str_contains($html,'Go &lt;now&gt;')&&str_contains($html,'<p>Approved</p>'),'component nodes');
 theme_check(str_contains(theme_render(['title'=>'Text','body'=>'<plain>'],'text'),'&lt;plain&gt;'),'text block');
-theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'sitemap'),'href="/other"'),'sitemap block');
+theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'ext-sitemap'),'href="/other"'),'module bundled sitemap block');
+theme_check(cms_theme_block_file($root,'ext-sitemap')===DR.'/templates/base-minimal/modules/sitemap/block.php','owned theme namespace');
+theme_check(array_keys(cms_theme_block_forms($root,'ext-sitemap'))===['list','nav_dropdown','columns'],'previous display choices retained');
+theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/other','title'=>'Other']]],'ext-sitemap',['display_variant'=>'columns']),'cms-sitemap-columns'),'bundled columns variant');
+Module::$sitemap=false;
+theme_check(cms_theme_block_file($root,'ext-sitemap')===null,'disabled module template not executable');
+Module::$sitemap=true;
 theme_check(str_contains(theme_render(['title'=>'Chat','notice'=>'','form'=>['allowed'=>false],'login'=>'/account.php'],'chat'),'signin_required'),'guest chat');
 foreach(['../page','/etc/passwd','component','unknown','ext-missing',null,[]] as $bad)
     theme_check(cms_theme_block_file($root,$bad)===null,'unsafe or missing view');
@@ -164,17 +174,17 @@ $html=theme_render($formModel);
 theme_check(str_contains($html,'data-content-view="form"')&&str_contains($html,'value="form_submit"')&&str_contains($html,'name="values[tags][]"'),'universal form with typed fields');
 theme_check(str_contains($html,'&lt;Write only&gt;')&&str_contains($html,'&lt;A&gt;')&&str_contains($html,'name="delivery_consent"'),'form escapes labels and requires delivery consent');
 theme_check(!str_contains(theme_render(array_replace($formModel,['form_input'=>null])),'value="form_submit"'),'unavailable form has no POST action');
-$tmp=sys_get_temp_dir().'/cms-theme-'.bin2hex(random_bytes(6));mkdir($tmp,0700);mkdir($tmp.'/blocks',0700);
+$tmp=sys_get_temp_dir().'/cms-theme-'.bin2hex(random_bytes(6));mkdir($tmp,0700);mkdir($tmp.'/modules/fixture',0700,true);
 try {
-    symlink($root.'/blocks/text.php',$tmp.'/blocks/ext-fixture.php');
+    symlink($root.'/blocks/text.php',$tmp.'/modules/fixture/block.php');
     theme_check(cms_theme_block_file($tmp,'ext-fixture')===null,'symlink rejected');
-    unlink($tmp.'/blocks/ext-fixture.php');file_put_contents($tmp.'/blocks/ext-fixture.php','<?php echo "extension";');
-    theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/blocks/ext-fixture.php','canonical registered extension view');
+    unlink($tmp.'/modules/fixture/block.php');file_put_contents($tmp.'/modules/fixture/block.php','<?php echo "extension";');
+    theme_check(cms_theme_block_file($tmp,'ext-fixture')===$tmp.'/modules/fixture/block.php','canonical registered extension view');
     foreach(['unregistered','disabled'] as $name) {
-        $path=$tmp.'/blocks/ext-'.$name.'.php';file_put_contents($path,'<?php echo 1;');
+        $path=$tmp.'/modules/fixture/'.$name.'.php';file_put_contents($path,'<?php echo 1;');
         try {theme_check(cms_theme_block_file($tmp,'ext-'.$name)===null,'unregistered or disabled extension is not executable');} finally {unlink($path);}
     }
-} finally {if (file_exists($tmp.'/blocks/ext-fixture.php')||is_link($tmp.'/blocks/ext-fixture.php')) unlink($tmp.'/blocks/ext-fixture.php');rmdir($tmp.'/blocks');rmdir($tmp);}
+} finally {if (file_exists($tmp.'/modules/fixture/block.php')||is_link($tmp.'/modules/fixture/block.php')) unlink($tmp.'/modules/fixture/block.php');rmdir($tmp.'/modules/fixture');rmdir($tmp.'/modules');rmdir($tmp);}
 $detailFixture=$detail;
 $golden=[];
 foreach(['blog','directory','catalog','feed','list','cards','table','documents','agenda','forum','gallery'] as $mode)
@@ -236,6 +246,6 @@ PHP;
 theme_check(cms_theme_context_notices($literal,['title'=>'Title'],[])===['cms_theme_field: secret','cms_theme_feature: discussion'],'literal context advice ignores comments');
 foreach(['../site/page.php','site/../common/chrome.php','blocks/content/detail.php','template.json',null,[]] as $bad)
     theme_check(cms_theme_source_file($root,$bad)===null,'only current reviewed source paths');
-foreach(cms_theme_contract() as $name=>$spec) theme_check(cms_theme_source_file($root,$name)!==null,'contract source exists '.$name);
+foreach(cms_theme_contract() as $name=>$spec) theme_check((str_ends_with($name,'.php')?cms_theme_source_file($root,$name):cms_theme_editor_source(dirname($root),$name))!==null,'contract source exists '.$name);
 foreach(cms_content_output_functions() as $spec) theme_check(isset(cms_theme_contract()[$spec[3]]),'function fragment is declared');
 echo "PASS: $n actual template contract and model-rendering checks.\n";

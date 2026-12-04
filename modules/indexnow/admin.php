@@ -1,8 +1,9 @@
 <?php
 if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);exit;}
-require_once DR.'/system/core/sitemap.php';
+require_once DR.'/system/core/public-addresses.php';
 require_once DR.'/system/storage-atomic.php';
 require_once __DIR__.'/client.php';
+require_once DR.'/system/core/operation-events.php';
 
 $directory=sps_module_data('indexnow');
 if (!is_dir($directory)&&!mkdir($directory,0700,true)&&!is_dir($directory))
@@ -21,6 +22,15 @@ if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
         $return=($_POST['return_view']??'')==='history'?'history':'index';
         switch($act) {
+            case 'review_events':
+                $expected=filter_var($_POST['acknowledged']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+                $through=filter_var($_POST['generation']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                if ($expected===false||$through===false) throw new InvalidArgumentException(cms_t('request_rejected'));
+                require_once DR.'/system/content-backup.php';
+                $backup=sps_backup_lock(false);
+                try {cms_module_event_ack(cms_db(),'indexnow','public.catalog.changed',$expected,$through);}
+                finally {fclose($backup);}
+                break;
             case 'clear':
                 $storage->set('listHistory','[]');$notice=cms_mt('indexnow','history_cleared');break;
             case 'add':
@@ -57,16 +67,26 @@ unset($_SESSION['indexnow_notice']);
 $rootUrl=sps_admin_module_url('indexnow');
 $historyUrl=sps_admin_module_url('indexnow','history');
 $h='cms_h';
+$events=null;$eventUnavailable=false;
+if (!$historyView) {
+    try {$events=cms_db_exists()?cms_module_event_inbox(cms_db(),'indexnow')['public.catalog.changed']:null;}
+    catch(Throwable $e) {$eventUnavailable=true;error_log('CMS: IndexNow event inbox unavailable: '.get_class($e));}
+}
 ?>
 <section class="content">
 <?php if($notice!==''): ?><p role="status"><?=$h($notice)?></p><?php endif; ?>
 <?php if(!$historyView): ?>
 <h2><?=cms_h(cms_mt('indexnow','page_indexing'))?></h2>
+<?php if($eventUnavailable): ?><p role="status"><?=cms_h(cms_mt('indexnow','request_failed'))?></p>
+<?php elseif(($events['pending']??0)>0): ?>
+<p role="status"><?=cms_h(sprintf(cms_mt('indexnow','pending_catalog_events'),$events['pending']))?></p>
+<?=sps_admin_button($rootUrl,['act'=>'review_events','acknowledged'=>$events['acknowledged'],'generation'=>$events['generation']],cms_mt('indexnow','review_catalog_events'))?>
+<?php endif; ?>
 <p><?=cms_h(cms_mt('indexnow','url_help'))?></p>
 <form action="<?=$h($rootUrl)?>" method="post" class="settings-fields">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="add">
 <div class="settings-grid"><label><?=cms_h(cms_mt('indexnow','page_select'))?><select name="known_url"><option value="">—</option>
-<?php foreach(sps_sitemap_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
+<?php foreach(cms_public_address_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
 </select></label><label><?=cms_h(cms_mt('indexnow','full_url'))?><input type="url" name="indexNowUrl" placeholder="<?=$h(cms_current_origin().'/')?>"></label></div>
 <button><?=cms_h(cms_t('send'))?></button></form>
 <p><?=cms_h(sprintf(cms_mt('indexnow','key_summary'), $keyValid($key)?cms_mt('indexnow','key_created'):cms_mt('indexnow','key_first_request'),count($history)))?></p>

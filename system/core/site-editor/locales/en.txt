@@ -198,7 +198,7 @@ Could not load the placement context.
 Displayed parameter settings
 Insert snippet
 No insertions are available in the selected context.
-Insert material fields inside the loop with $m, $view and $item; placement functions outside it. General examples require the current file variables. The catalog is not a PHP sandbox.
+Copy the required fragment, choose the cursor position in the open source file and paste it. Placement context determines available functions, not the insertion position. Material fields require the loop with $m, $view and $item; placement functions belong outside it. General examples use the current file variables. The catalog is not a PHP sandbox.
 PHP syntax is valid. No code was executed.
 Text read. CSS and JavaScript require a separate syntax check.
 PHP syntax error:

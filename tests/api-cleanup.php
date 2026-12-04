@@ -9,13 +9,14 @@ require_once DR.'/system/core/content-access.php';
 require_once DR.'/system/core/content.php';
 require_once DR.'/system/content-index.php';
 require_once DR.'/system/core/blocks.php';
-require_once DR.'/system/core/sitemap.php';
+require_once DR.'/system/core/public-addresses.php';
+require_once DR.'/system/core/output-format.php';
 require_once DR.'/system/public-media.php';
 require_once DR.'/system/record-fields.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 // Do not treat an unused-by-core function as dead when an external module or
 // template may need it. Keep explicit regression coverage of these entrypoints.
-foreach(['cms_media_ref_replace','cms_content_browse_selection','cms_content_access_user','cms_content_browse_groups','cms_content_public_entries','cms_block_slug','cms_content_reply_counts','sps_content_index_bytes','sps_site_file_url','sps_sitemap_xml','sps_fields','sps_fields_decode'] as $name)
+foreach(['cms_media_ref_replace','cms_content_browse_selection','cms_content_access_user','cms_content_browse_groups','cms_content_public_entries','cms_block_slug','cms_content_reply_counts','sps_content_index_bytes','sps_site_file_url','cms_public_address_rows','cms_xml_escape','cms_iterable_pages','sps_fields','sps_fields_decode'] as $name)
     ck(is_callable($name),'retained API '.$name);
 foreach(['<script>alert(1)</script>',"'\"<&>","broken \xff UTF-8",'Русский & Français',42,0,false,true,null,'&amp;'] as $v) {
     $expected=htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');

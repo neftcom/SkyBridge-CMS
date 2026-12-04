@@ -64,6 +64,91 @@ function life_table(PDO $db,string $name): bool {return cms_query($db,"SELECT 1 
 $db=cms_db();
 life_check(life_table($db,'core_accounts')&&life_table($db,'core_records')&&!life_table($db,'module_records'),'core only at initialization');
 life_check(!life_table($db,'mod_gallery__albums')&&!life_table($db,'mod_newstape__records'),'no unused module tables');
+// Actual optional provider, owned settings and private avatar endpoint model.
+require_once DR.'/system/core/account-avatar.php';
+require_once DR.'/modules/avatars/model.php';
+life_check(!Module::requested('avatars')&&!life_table($db,'mod_avatars__records'),'avatars optional and not installed by default');
+$avatarActor=cms_account_create('avatar-fixture','avatar-fixture@example.test','avatar-fixture-password',true);
+$neutralAvatar=cms_account_avatar_display($db,$avatarActor,false);
+life_check($neutralAvatar===['mime'=>'image/svg+xml','bytes'=>cms_account_avatar_neutral()],'disabled provider uses core neutral');
+Module::setEnabled('avatars',true,false);
+life_check(Module::enabled('avatars')&&cms_avatars_settings()===['mode'=>'neutral','revision'=>0],'real activation, safe default');
+life_check(Module::adminRequest('avatars','index','POST')===200,'owner settings route');
+cms_avatars_settings_save('gender','0');
+life_check(cms_avatars_settings()===['mode'=>'gender','revision'=>1],'persist mode');
+life_reject(fn()=>cms_avatars_settings_save('zodiac','0'));
+$avatarProfile=static function(string $gender,string $birthday) use($db,$avatarActor): void {
+    $p=cms_account_self_model($db,$avatarActor,false);
+    cms_transaction($db,static fn(PDO $db)=>cms_account_self_write_inside($db,$avatarActor,false,'account_profile',['revision'=>$p['revision'],'gender'=>$gender,'birthday'=>$birthday,'about'=>'']));
+};
+$avatarProfile('male','');
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('male'),'gender without birthday');
+$ctx=CmsCoreApiContext::anonymous();
+$inputs=[['gender'=>'male','birthday'=>''],['gender'=>'female','birthday'=>''],['gender'=>'','birthday'=>'']];
+$images=cms_core_api_read_many('module.avatars.image',$inputs,$ctx);
+life_check($images===[['svg'=>cms_avatars_svg('male')],['svg'=>cms_avatars_svg('female')],['svg'=>'']],'same module operation batches different inputs');
+life_reject(fn()=>cms_core_api_call('module.avatars.image',$inputs[0],$ctx,2));
+life_check((int)$db->query('PRAGMA query_only')->fetchColumn()===0,'connection write state restored');
+$avatarProfile('','1985-04-15');
+life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'missing gender despite birthday');
+foreach (['decade'=>'1980','generation'=>'millennials','zodiac'=>'aries'] as $mode=>$key) {
+    cms_avatars_settings_save($mode,(string)cms_avatars_settings()['revision']);
+    life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg($key),'birth mode without gender '.$mode);
+    $avatarProfile('male','');
+    life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'birth mode without birthday '.$mode);
+    $avatarProfile('','1985-04-15');
+}
+$modeBefore=cms_avatars_settings();
+Module::setEnabled('avatars',false,true);
+life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar&&cms_avatars_settings()===$modeBefore,'disable preserves settings and restores neutral');
+life_reject(fn()=>cms_avatars_settings_save('gender',(string)$modeBefore['revision']));
+Module::setEnabled('avatars',true,false);
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'reenable restores selected mode');
+// The package may disappear even after discovery in this request.
+$avatarPackage=DR.'/modules/avatars';$hiddenPackage=DR.'/avatars-absent';
+if (!rename($avatarPackage,$hiddenPackage)) throw new RuntimeException('Cannot stage absent package fixture.');
+try {
+    life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'physically absent module restores core avatar');
+} finally {if (!rename($hiddenPackage,$avatarPackage)) throw new RuntimeException('Cannot restore fixture package.');}
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'provider returns after restoration');
+Module::setEnabled('avatars',false,true);
+
+// Extracted stateless Sitemap: preserve its old receipt, placement and the
+// shared address policy in the ordinary maintenance/checkpoint transaction.
+require_once DR.'/system/core/public-addresses.php';
+require_once DR.'/system/core/module-public-routes.php';
+putenv('SPS_SITE_URL=https://example.test');
+$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=>null,'home_uid'=>''];
+life_check(Module::requested('sitemap')&&!cms_core_package('sitemap'),'distributed sitemap is optional, initially enabled');
+cms_transaction($db,static fn(PDO $db)=>cms_module_prepare_inside($db,'sitemap'));
+$mapUid=$db->query('SELECT uid FROM core_pages ORDER BY position,uid LIMIT 1')->fetchColumn();
+$mapBlock=cms_block_save(['page_uid'=>$mapUid,'module_id'=>'sitemap','position'=>99,'enabled'=>1,
+    'config'=>['size'=>5,'display_variant'=>'columns','pagination_variant'=>'compact']]);
+$mapRow=static fn()=>cms_query($db,'SELECT * FROM core_page_blocks WHERE id=?',[$mapBlock])->fetch();
+$oldMap=$mapRow();
+cms_public_address_save(['tabs'=>false,'types_off'=>[]],cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog()));
+$addressPolicy=cms_public_address_policy();
+life_check(cms_module_installed($db,'sitemap')['storage']==='none','stateless package installed directly');
+$readMap=static fn(string $method='GET',array $query=[])=>cms_transaction($db,static fn(PDO $db)=>cms_module_public_route_response('/sitemap.xml',$query,$method,$db));
+$xml=$readMap();life_check($xml['status']===200&&str_contains($xml['body'],'<urlset'),'active optional XML route');
+life_check($readMap('HEAD')===['status'=>200,'body'=>'']&&$readMap('POST')===['status'=>405,'body'=>''],'HTTP methods are kernel-owned');
+$xmlApi=cms_core_api_call('module.sitemap.xml',[],CmsCoreApiContext::session($db),1);
+life_check($xmlApi===$xml,'same XML adapter for registered API and public route');
+$address=static fn()=>cms_core_api_call('public_addresses.page',['number'=>1,'size'=>20],CmsCoreApiContext::session($db),1);
+$catalogBefore=$address();
+Module::setEnabled('sitemap',false,true);
+life_check($readMap()===['status'=>404,'body'=>'']&&$address()===$catalogBefore&&$mapRow()===$oldMap,'disable removes route, not addresses or placement');
+life_check(!cms_theme_block_file(cms_active_theme_root(),'ext-sitemap'),'disabled bundled template not dispatched');
+$mapPackage=DR.'/modules/sitemap';$mapAbsent=DR.'/sitemap-absent';
+if (!rename($mapPackage,$mapAbsent)) throw new RuntimeException('Cannot stage missing sitemap fixture.');
+try {
+    life_check($readMap()===['status'=>404,'body'=>'']&&$address()===$catalogBefore,'absent package has no common service dependency');
+    $detached=cms_db_stateless_module_plan($db,'sitemap',cms_module_installed($db,'sitemap'),null,cms_module_schema_objects($db));
+    life_check($detached['detached']===true&&$detached['steps']===[],'verified empty detached receipt needs no package code');
+} finally {if (!rename($mapAbsent,$mapPackage)) throw new RuntimeException('Cannot restore sitemap fixture.');}
+Module::setEnabled('sitemap',true,false);
+life_check($readMap()===$xml&&$mapRow()===$oldMap&&cms_public_address_policy()===$addressPolicy,'reenable restores route and prior choices');
+
 life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');
 life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(cms_module_prefix('a-b'),cms_module_prefix('a')),'nonoverlapping table namespaces');
 life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
@@ -72,7 +157,8 @@ life_reject(fn()=>cms_module_dependency_order('fixture-cycle-a'));
 require_once DR.'/system/core/module-zip.php';
 $archive=$root.'/inspect.zip';$writer=new ZipArchive();$writer->open($archive,ZipArchive::CREATE);
 $manifest=['id'=>'zip-demo','api'=>1,'version'=>'1.2.0','schema_version'=>1,'storage'=>'none','title'=>'Demo','description'=>'Review','group'=>'services','admin'=>true];
-$writer->addFromString('module.json',json_encode($manifest));$writer->addFromString('admin.php','<?php throw new LogicException("Archive code executed.");');$writer->close();
+$writer->addEmptyDir('templates/admin/modules/zip-demo');
+$writer->addFromString('modules/zip-demo/module.json',json_encode($manifest));$writer->addFromString('modules/zip-demo/admin.php','<?php throw new LogicException("Archive code executed.");');$writer->close();
 $inspection=cms_module_zip_review($db,$archive,Module::registry());
 life_check($inspection['id']==='zip-demo'&&$inspection['version']==='1.2.0'&&$inspection['current']===null&&$inspection['sha256']===hash_file('sha256',$archive)&&!is_dir(DR.'/modules/zip-demo'),'read-only ZIP inspection');
 require_once DR.'/system/core/module-attach.php';
@@ -82,11 +168,11 @@ life_check(!file_exists(DR.'/modules/zip-demo'),'untrusted package does not publ
 putenv('SKYBRIDGE_MODULE_PINS='.json_encode(['zip-demo'=>$inspection['sha256']]));
 $receipt=cms_module_zip_attach($db,$archive,$offer);
 $area=sps_private_area('module-packages');
-life_check(is_file(DR.'/modules/zip-demo/admin.php')&&is_file($area.'/'.$receipt['transaction'].'/receipt.json')&&$receipt['sha256']===$inspection['sha256'],'confirmed reviewed bytes published with receipt');
+life_check(is_file(DR.'/modules/zip-demo/admin.php')&&is_file($area.'/'.$receipt['transaction'].'/receipt.json')&&$receipt['sha256']===$inspection['sha256']&&!file_exists(DR.'/templates/admin/modules'),'confirmed reviewed bytes published with receipt; empty ZIP directories ignored');
 life_reject(fn()=>cms_module_zip_attach($db,$archive,$offer));
 $updateArchive=DR.'/data/private/update.zip';$writer->open($updateArchive,ZipArchive::CREATE);
-$prior['version']='1.1.0';$writer->addFromString('module.json',json_encode($prior,JSON_THROW_ON_ERROR));
-$writer->addFromString('admin.php','<?php // version 1.1.0');$writer->close();
+$prior['version']='1.1.0';$writer->addFromString('modules/zip-update/module.json',json_encode($prior,JSON_THROW_ON_ERROR));
+$writer->addFromString('modules/zip-update/admin.php','<?php // version 1.1.0');$writer->close();
 $update=cms_module_zip_review($db,$updateArchive,Module::registry());$offered=cms_module_zip_offer($update);
 putenv('SKYBRIDGE_MODULE_PINS='.json_encode(['zip-update'=>$update['sha256']]));
 Module::setEnabled('zip-update',true,false);
@@ -96,14 +182,14 @@ Module::setEnabled('zip-update',false,true);
 $offered=cms_module_zip_offer(cms_module_zip_review($db,$updateArchive,Module::registry()));
 $priorCode=file_get_contents(DR.'/modules/zip-update/admin.php');
 $receipt=cms_module_zip_attach($db,$updateArchive,$offered);
-life_check(file_get_contents($area.'/'.$receipt['transaction'].'/old/admin.php')===$priorCode&&$receipt['previous']==='1.0.0'&&!Module::requested('zip-update'),'disabled upgrade retains previous code and state');
-$job=bin2hex(random_bytes(16));mkdir($area.'/'.$job,0700);mkdir($area.'/'.$job.'/new',0700);
-rename(DR.'/modules/zip-update',$area.'/'.$job.'/old');
+life_check(file_get_contents($area.'/'.$receipt['transaction'].'/old/modules/zip-update/admin.php')===$priorCode&&$receipt['previous']==='1.0.0'&&!Module::requested('zip-update'),'disabled upgrade retains previous code and state');
+$job=bin2hex(random_bytes(16));mkdir($area.'/'.$job,0700);mkdir($area.'/'.$job.'/new/modules/zip-update',0700,true);mkdir($area.'/'.$job.'/old/modules',0700,true);
+rename(DR.'/modules/zip-update',$area.'/'.$job.'/old/modules/zip-update');
 sps_storage_atomic($area.'/zip-update.pending.json',json_encode(array_replace($receipt,['transaction'=>$job]),JSON_THROW_ON_ERROR));
 cms_module_zip_recover($area,'zip-update');
 life_check(is_file(DR.'/modules/zip-update/module.json')&&!is_dir($area.'/'.$job),'interrupted switch restores previous directory');
 putenv('SKYBRIDGE_MODULE_PINS');
-$writer->open($archive);$writer->deleteName('admin.php');$writer->close();
+$writer->open($archive);$writer->deleteName('modules/zip-demo/admin.php');$writer->close();
 life_reject(fn()=>cms_module_zip_review($db,$archive,Module::registry()));
 Module::setEnabled('fixture-base',true,false);
 life_check(Module::enabled('fixture-base')&&life_table($db,'mod_fixture_base__records'),'activation creates records table');
@@ -172,5 +258,5 @@ Module::setEnabled('fixture-notes',false,true);
 Module::setEnabled('fixture-base',false,true);
 life_check(Module::removePackage('fixture-base'),'disabled package detached');
 life_check(!is_dir(DR.'/modules/fixture-base')&&life_table($db,'mod_fixture_base__records'),'package removal preserves data');
-life_check(count(glob(DR.'/data/private/module-packages/fixture-base-*'))===1,'package retained in private recovery area');
+life_check(count(glob(DR.'/data/private/module-packages/*/old/modules/fixture-base'))===1,'package retained in private recovery area');
 echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks, removal and rollback.\n";

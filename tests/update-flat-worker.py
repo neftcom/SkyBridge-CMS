@@ -20,13 +20,13 @@ checks = 0
 with tempfile.TemporaryDirectory() as work:
     package = Path(work) / "fixture.zip"
     for version, extra, allowed in (
-        (40, None, True), (39, None, False), (38, None, False),
-        (40, "update/manifest.json", False),
-        (40, "system/core/migrations/000040.sql", False),
-        (40, "modules/ai-chat/migrations/000003.sql", False),
+        (47, None, True), (46, None, False), (45, None, False), (44, None, False), (40, None, False), (39, None, False), (38, None, False),
+        (47, "update/manifest.json", False),
+        (47, "system/core/migrations/000040.sql", False),
+        (47, "modules/ai-chat/migrations/000003.sql", False),
     ):
         entries = {name: b"fixture" for name in worker.packaging.REQUIRED}
-        entries["VERSION"] = b"0.1b.17-dev"
+        entries["VERSION"] = b"0.2a.2-dev"
         entries["system/core/db.php"] = f"<?php const CMS_DB_SCHEMA={version};".encode()
         if extra:
             entries[extra] = b"temporary"
@@ -50,7 +50,7 @@ for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
         install = site / "install"
         install.mkdir()
         (install / "index.php").write_bytes(b"fixture")
-        (site / "VERSION").write_text("0.1b.17-dev")
+        (site / "VERSION").write_text("0.2a.2-dev")
         sha = "a" * 64
         detached = state / ("accepted-install-" + sha)
         worker.save(state, "candidate-inventory", {"sha": sha, "files": {
@@ -81,7 +81,7 @@ for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
             else:
                 assert (site / "update/local").read_text() == "preserve"
         assert "install/index.php" not in worker.record(state, "baseline")["files"]
-        assert (site / "VERSION").read_text() == "0.1b.17-dev"
+        assert (site / "VERSION").read_text() == "0.2a.2-dev"
         checks += 1
 
 print(f"PASS: {checks} isolated flat-package schema/cleanup scenarios")

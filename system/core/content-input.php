@@ -5,11 +5,11 @@ require_once __DIR__.'/presentation-functions.php';
 
 // Three base-3 digits: 0 hidden, 1 optional, 2 required. One canonical
 // author profile; privileged editors retain access to all existing content.
-const CMS_CONTENT_AUTHOR_PROFILE=23;
-const CMS_CONTENT_REPLY_PROFILE=18;
+define('CMS_CONTENT_AUTHOR_PROFILE',cms_presentation_catalog()['input_profiles']['author']);
+define('CMS_CONTENT_REPLY_PROFILE',cms_presentation_catalog()['input_profiles']['reply']);
 // The matrix, constructor and specialized forms own the same type rules.
 function cms_content_rule_labels(): array {
-    return ['comments'=>'content_comments','moderated'=>'content_moderated','allow_create'=>'content_allow_create','submit_moderated'=>'content_submit_moderated'];
+    return array_map(static fn($rule)=>$rule[0],cms_presentation_catalog()['type_rules']);
 }
 function cms_content_rule_values(array $input,bool $checkbox=false): array {
     $rules=[];
@@ -24,10 +24,10 @@ function cms_content_rule_values(array $input,bool $checkbox=false): array {
     return $rules;
 }
 function cms_structure_rule_defaults(string $preset): array {
-    return ['comments'=>(int)in_array($preset,['forum','blog'],true),'moderated'=>1,
-        'allow_create'=>(int)($preset==='forum'),'submit_moderated'=>1];
+    $catalog=cms_presentation_catalog();
+    return array_replace(array_map(static fn($rule)=>$rule[1],$catalog['type_rules']),$catalog['presets'][$preset]['rules']??[]);
 }
-function cms_content_typical_input(string $preset): int {return cms_presentation_catalog()['presets'][$preset][1]??CMS_CONTENT_AUTHOR_PROFILE;}
+function cms_content_typical_input(string $preset): int {return cms_presentation_catalog()['presets'][$preset]['author_profile']??CMS_CONTENT_AUTHOR_PROFILE;}
 function cms_content_system_fields(): array {return cms_presentation_catalog()['system_input'];}
 function cms_content_input_modes(int $profile): array {
     if ($profile<0||$profile>26) throw new InvalidArgumentException('Invalid system parameters.');

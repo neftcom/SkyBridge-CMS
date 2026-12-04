@@ -124,31 +124,67 @@ function cms_search_items(string $kind='all',?int $actor=null): iterable {
         yield $doc;
     }
 }
-// The controller prepares the view model; the template only displays it.
+// Query and pagination are shared by HTML, modules and the public API. The
+// actor is passed by a verified server controller, never by request data.
+function cms_search_query_input(array $query,?array $labels=null): array {
+    $q=$query['q']??'';$kind=$query['kind']??'all';$mode=$query['match']??'all';$sort=$query['sort']??'relevance';$size=$query['size']??'12';
+    $terms=sps_search_terms($q);$labels??=sps_search_kinds();
+    if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
+    $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    if ($number===false) throw new InvalidArgumentException('Invalid result page.');
+    if (!is_string($mode)||!isset(sps_search_match_modes()[$mode])||!is_string($sort)||!isset(sps_search_sort_modes()[$sort])||
+        (!is_string($size)&&!is_int($size))||filter_var($size,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])===false) throw new InvalidArgumentException('Invalid search options.');
+    return ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>(int)$size,'p'=>$number,'terms'=>$terms,'labels'=>$labels];
+}
+function cms_search_query(array $input,?int $actor=null): array {
+    return cms_search_queries([$input],$actor)[0];
+}
+function cms_search_queries(array $inputs,?int $actor=null): array {
+    if (!array_is_list($inputs)) throw new InvalidArgumentException('Invalid search plan.');
+    $labels=sps_search_kinds();$requests=[];$queries=[];
+    foreach($inputs as $input) {
+        if (!is_array($input)) throw new InvalidArgumentException('Invalid search input.');
+        $request=cms_search_query_input($input,$labels);$requests[]=$request;
+        ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'terms'=>$terms]=$request;
+        $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
+        $queries[]=compact('terms','kind','mode','sort','phrase');
+    }
+    $ranked=sps_search_results_many(static fn(string $kind): iterable=>cms_search_items($kind,$actor),$queries,$labels);
+    $out=[];
+    foreach($requests as $i=>$request) {
+        ['size'=>$size,'p'=>$number]=$request;$results=$ranked[$i];
+        $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
+        $out[]=$request+['items'=>array_slice($results,($number-1)*$size,$size),'total'=>$total,'number'=>$number,'pages'=>$pages];
+    }
+    return $out;
+}
+// The HTML controller adds presentation details, never a separate query engine.
 function cms_search_view(array $query): array {
-    $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$results=[];$terms=[];$error='';
+    $q=$query['q']??'';$kind=$query['kind']??'all';$number=1;$items=[];$terms=[];$error='';$total=0;$pages=1;
     $mode=$query['match']??'all';$sort=$query['sort']??'relevance';$size=$query['size']??'12';
     $matches=sps_search_match_modes();$sorts=sps_search_sort_modes();$sizes=[12,24,48,96];
     $labels=['all'=>cms_t('j0452')];
     try {
-        $labels=sps_search_kinds();
-        $terms=sps_search_terms($q);
-        if (!is_string($kind)||!isset($labels[$kind])) throw new InvalidArgumentException('Invalid search type.');
-        $number=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-        if ($number===false) throw new InvalidArgumentException('Invalid result page.');
-        if (!is_string($mode)||!isset($matches[$mode])||!is_string($sort)||!isset($sorts[$sort])||
-            (!is_string($size)&&!is_int($size))||!in_array((string)$size,array_map('strval',$sizes),true)) throw new InvalidArgumentException('Invalid search options.');
-        $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
-        if ($terms) $results=sps_search_results(cms_search_items($kind,cms_search_request_actor()),$terms,$kind,$mode,$sort,$phrase);
-    } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('j0363');$number=1;}
+        if ((!is_string($size)&&!is_int($size))||!in_array((string)$size,array_map('strval',$sizes),true)) throw new InvalidArgumentException('Invalid search page size.');
+        require_once __DIR__.'/api.php';
+        $input=array_intersect_key($query,array_flip(['q','kind','match','sort','size','p']));
+        $input['q']=$q;$input['size']=(int)$size;
+        if (array_key_exists('p',$input)) {
+            $page=filter_var($input['p'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if ($page===false) throw new InvalidArgumentException('Invalid result page.');
+            $input['p']=$page;
+        }
+        $context=cms_db_exists()?CmsCoreApiContext::session(cms_db()):CmsCoreApiContext::anonymous();
+        $result=cms_core_api_call('search.query',$input,$context);
+        ['labels'=>$labels,'terms'=>$terms,'total'=>$total,'pages'=>$pages,'number'=>$number,'items'=>$items]=$result;
+    } catch(InvalidArgumentException $e) {http_response_code(400);$error=cms_t('j0363');$number=1;try {$labels=sps_search_kinds();} catch(Throwable $ignored) {}}
     catch(Throwable $e) {http_response_code(503);$error=cms_t('j0397');$number=1;error_log('CMS: search unavailable');}
     $q=is_string($q)&&strlen($q)<=480?$q:'';$kind=is_string($kind)&&isset($labels[$kind])?$kind:'all';
     $mode=is_string($mode)&&isset($matches[$mode])?$mode:'all';$sort=is_string($sort)&&isset($sorts[$sort])?$sort:'relevance';
     $size=(is_int($size)||is_string($size))&&in_array((string)$size,array_map('strval',$sizes),true)?(int)$size:12;
-    $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
     $pager=static fn($p)=>cms_local_path('/search?'.http_build_query(['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>$size,'p'=>$p],'','&',PHP_QUERY_RFC3986));
     return ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'size'=>$size,'sizes'=>$sizes,'matches'=>array_map('cms_t',$matches),'sorts'=>array_map('cms_t',$sorts),'labels'=>$labels,'terms'=>$terms,'error'=>$error,'total'=>$total,
-        'items'=>array_slice($results,($number-1)*$size,$size),'number'=>$number,'pages'=>$pages,
+        'items'=>$items,'number'=>$number,'pages'=>$pages,
         'previous'=>$number>1?$pager($number-1):null,'next'=>$number<$pages?$pager($number+1):null,
         'language'=>cms_content_locale()];
 }
