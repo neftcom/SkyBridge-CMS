@@ -26,33 +26,24 @@ function cms_workspace_require(int $mask,int $wanted): void {
     if (($mask&$wanted)!==$wanted) throw new DomainException('Workspace resource access denied.');
 }
 function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
-    if (!$db->inTransaction()) throw new LogicException('Workspace snapshot required.');
-    $row=cms_query($db,"SELECT w.workspace_id,w.title,w.group_id,w.revision,g.owner_account_id,g.visibility AS group_visibility
-        FROM core_workspaces w JOIN core_project_groups g USING(group_id)
-        WHERE w.workspace_id=? AND g.state='active'",[cms_workspace_id($workspace)])->fetch();
-    if (!$row) throw new DomainException('Workspace unavailable.');
+    if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
+    $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_workspace_id($workspace)])->fetch();
+    if (!$row) throw new DomainException('File resource unavailable.');
     $valid=$actor!==null&&cms_access_current($db,$actor)&&!cms_access_owner($db,$actor);
     $private=$valid&&cms_access_allowed($db,$actor,'files.private');
-    $member=$private?cms_query($db,'SELECT state FROM core_project_members WHERE group_id=? AND account_id=?',[$row['group_id'],$actor])->fetchColumn():false;
-    $local=$member==='active'?cms_workspace_bits(cms_project_grants($db,$row['group_id'],$actor)):0;
-    return $row+['actor'=>$actor,'valid'=>$valid,'private'=>$private,'member'=>$member,'local'=>$local,
-        'owner'=>$private&&$member==='active'&&(int)$row['owner_account_id']===$actor,
-        'root_create'=>$private&&$member==='active'&&($local&CMS_WS_CREATE)!==0,
-        'show_metadata'=>$member==='active'||$row['group_visibility']==='public'];
+    $owner=$private&&(int)$row['owner_account_id']===$actor;
+    return $row+['actor'=>$actor,'valid'=>$valid,'private'=>$private,'owner'=>$owner,'root_create'=>$owner];
 }
-// Read policy rows and matching principal grants once per workspace/selection.
-// The local group's own role ceiling cannot be bypassed via a site group or
-// a grant to another project. External project grants have their own ceiling.
 function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
     if (!$db->inTransaction()) throw new LogicException('Workspace snapshot required.');
     $where='workspace_id=?';$args=[$ctx['workspace_id']];
     if ($scope!==null) {$where.=' AND scope_id=?';$args[]=cms_workspace_id($scope);}
     $masks=[];$public=[];
-    foreach(cms_query($db,'SELECT scope_id,public_mask,registered_mask,member_mask FROM core_workspace_policies WHERE '.$where,$args) as $p) {
+    foreach(cms_query($db,'SELECT scope_id,public_mask,registered_mask FROM core_workspace_policies WHERE '.$where,$args) as $p) {
         $id=$p['scope_id'];
         // A supplied but ineligible account never gains a private grant.
         $public[$id]=$ctx['actor']===null||$ctx['valid']?(int)$p['public_mask']:0;
-        $masks[$id]=$ctx['private']?((int)$p['registered_mask']|($ctx['member']==='active'?(int)$p['member_mask']:0)|($ctx['owner']?CMS_WS_ALL:0)):0;
+        $masks[$id]=$ctx['private']?((int)$p['registered_mask']|($ctx['owner']?CMS_WS_ALL:0)):0;
     }
     if ($ctx['private']) {
         $actor=$ctx['actor'];
@@ -64,7 +55,7 @@ function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
                  WHERE m.group_id=a.project_group_id AND m.account_id=? AND m.state='active' AND g.state='active'
                  AND (a.principal='project_group' OR EXISTS(SELECT 1 FROM core_project_member_roles r
                     WHERE r.group_id=m.group_id AND r.account_id=m.account_id AND r.role_id=a.role_id)))))";
-        $ceilings=[$ctx['group_id']=>$ctx['local']];
+        $ceilings=[];
         foreach(cms_query($db,$sql,[...$args,$actor,$actor,$actor]) as $grant) {
             $mask=(int)$grant['mask'];
             if ($grant['project_group_id']!==null) {
@@ -75,10 +66,8 @@ function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
             $masks[$grant['scope_id']]|=$mask;
         }
     }
-    // A pending invitation is not a membership grant. Public read/download
-    // remains independently available to any eligible viewer.
-    $ceiling=$ctx['member']===false?CMS_WS_ALL:$ctx['local'];
-    foreach($masks as $id=>&$mask) $mask=$public[$id]|($mask&$ceiling);
+    // Public access is independent; group ceilings apply only to their own grants.
+    foreach($masks as $id=>&$mask) $mask|=$public[$id];
     unset($mask);return $masks;
 }
 function cms_workspace_mask(PDO $db,array $ctx,string $scope): int {
@@ -88,7 +77,7 @@ function cms_workspace_mask(PDO $db,array $ctx,string $scope): int {
 }
 function cms_workspace_policy_data(PDO $db,string $workspace,string $scope): array {
     if (!$db->inTransaction()) throw new LogicException('Workspace snapshot required.');
-    $row=cms_query($db,'SELECT public_mask,registered_mask,member_mask FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$workspace,$scope])->fetch();
+    $row=cms_query($db,'SELECT public_mask,registered_mask FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$workspace,$scope])->fetch();
     if (!$row) throw new RuntimeException('Workspace policy missing.');
     $row=array_map('intval',$row);$row['grants']=[];
     foreach(cms_query($db,'SELECT principal,account_id,site_group_id,project_group_id,role_id,mask
@@ -98,14 +87,14 @@ function cms_workspace_policy_data(PDO $db,string $workspace,string $scope): arr
     return $row;
 }
 function cms_workspace_policy_union(array $policy): int {
-    $mask=$policy['public_mask']|$policy['registered_mask']|$policy['member_mask'];
+    $mask=$policy['public_mask']|$policy['registered_mask'];
     foreach($policy['grants'] as $g) $mask|=$g['mask'];
     return $mask;
 }
 function cms_workspace_policy_validate(PDO $db,array $policy): array {
-    if (array_diff_key($policy,array_flip(['public_mask','registered_mask','member_mask','grants']))||count($policy)!==4)
+    if (array_diff_key($policy,array_flip(['public_mask','registered_mask','grants']))||count($policy)!==3)
         throw new InvalidArgumentException('Invalid workspace policy.');
-    foreach(['public_mask'=>3,'registered_mask'=>63,'member_mask'=>127] as $key=>$max)
+    foreach(['public_mask'=>3,'registered_mask'=>63] as $key=>$max)
         if (!is_int($policy[$key])||$policy[$key]<0||$policy[$key]>$max) throw new InvalidArgumentException('Invalid workspace audience mask.');
     if (!is_array($policy['grants'])||!array_is_list($policy['grants'])) throw new InvalidArgumentException('Invalid workspace grant list.');
     $seen=[];
@@ -133,9 +122,9 @@ function cms_workspace_policy_validate(PDO $db,array $policy): array {
 // ceiling. Replacing rows is atomic; the surrounding workspace CAS is shared.
 function cms_workspace_policy_store_inside(PDO $db,string $workspace,string $scope,array $policy): void {
     if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
-    cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id,public_mask,registered_mask,member_mask) VALUES(?,?,?,?,?)
-        ON CONFLICT(workspace_id,scope_id) DO UPDATE SET public_mask=excluded.public_mask,registered_mask=excluded.registered_mask,member_mask=excluded.member_mask',
-        [$workspace,$scope,$policy['public_mask'],$policy['registered_mask'],$policy['member_mask']]);
+    cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id,public_mask,registered_mask) VALUES(?,?,?,?)
+        ON CONFLICT(workspace_id,scope_id) DO UPDATE SET public_mask=excluded.public_mask,registered_mask=excluded.registered_mask',
+        [$workspace,$scope,$policy['public_mask'],$policy['registered_mask']]);
     cms_query($db,'DELETE FROM core_workspace_grants WHERE workspace_id=? AND scope_id=?',[$workspace,$scope]);
     $rows=[];
     foreach($policy['grants'] as $g) $rows[]=[$workspace,$scope,$g['principal'],$g['account_id']?:null,$g['site_group_id']?:null,$g['project_group_id']?:null,$g['role_id']?:null,$g['mask']];

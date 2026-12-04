@@ -530,7 +530,7 @@ Only the core assigns roles and groups. Modules declare permissions without gran
 Access denied.
 Personal storage quota exceeded.
 Used
-Also delete the user's personal files
+Archive the account’s files and preserve their history
 Initial setup
 Hosting owner token
 Set the canonical HTTPS origin and a one-time secret in the hosting environment.
@@ -1395,7 +1395,7 @@ Edit project materials
 Publish project materials
 Delete project materials
 File and material permissions are role declarations; they do not enable a resource without its own access policy.
-Project files
+Files and folders
 Personal files
 The file operation was not completed. Refresh the page and check access and values.
 File name (optional)
@@ -1442,3 +1442,5 @@ Revoke grant
 Save grant
 Select a group or enter its identifier
 Account: project file spaces
+Delete permanently
+Confirm permanent removal of this item, all descendants and versions

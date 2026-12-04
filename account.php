@@ -9,7 +9,6 @@ header('Cache-Control: private, no-store');header('Content-Type: text/html; char
 header('Referrer-Policy: strict-origin');header('X-Robots-Tag: noindex, nofollow');
 if (!HTTPS) {http_response_code(403);exit(cms_t('https_required'));}
 require_once sps_site_template_root($Config->template).'/common/chrome.php';
-require_once DR.'/system/core/personal-files.php';
 require_once DR.'/system/core/content-management.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 $owner=$status==='admin';
@@ -26,14 +25,13 @@ if (array_key_exists('avatar',$_GET)) {
 }
 // The unqualified account address is the public login form; old links to
 // private management views are not login entrypoints. Downloads keep 404.
-if (!$User->authorized&&$status!=='admin'&&!array_key_exists('download',$_GET)&&
+if (!$User->authorized&&$status!=='admin'&&
     (array_key_exists('manage_type',$_GET)||array_key_exists('manage_block',$_GET)||array_key_exists('p',$_GET))&&
     cms_request_redirect_home('/account.php',$_SERVER)) exit;
 
 $notice='';$error=false;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 try {
-    if (isset($_GET['download'])) cms_personal_download($_GET['download']);
     if ($method==='POST') {
         if (!sps_same_origin()) throw new DomainException(cms_t('access_denied'));
         if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish','account_avatar','account_avatar_remove'],true)) {
@@ -152,16 +150,12 @@ try {
             try {$params=cms_workspace_account_submit($_POST,CmsCoreApiContext::session(cms_db(),cms_current_origin()));}
             catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('workspace_request_rejected'));}
             header('Location: '.cms_local_path('/account.php?'.http_build_query($params)),true,303);exit;
-        } elseif (!$owner&&$User->authorized&&$act==='delete_file') {
-            cms_personal_delete($_POST['file_id']??null);
-            header('Location: '.cms_local_path('/account.php?tab=files'),true,303);exit;
         } else throw new DomainException(cms_t('access_denied'));
         if (!in_array($act,['register_request','register_finish','reset_request','reset_finish'],true)) {
             header('Location: '.cms_local_path('/account.php'),true,303);exit;
         }
     }
 } catch(Throwable $e) {
-    if (isset($_GET['download'])) {http_response_code(404);exit;}
     $error=true;$notice=$e instanceof DomainException?$e->getMessage():cms_t('j0397');
     $tab=match($act) {'account_profile','account_avatar','account_avatar_remove'=>'profile','account_preferences'=>'preferences','account_password','account_email_request','account_email_finish'=>'security',default=>$tab};
     if (http_response_code()<400) http_response_code($e instanceof DomainException?403:503);
@@ -176,7 +170,7 @@ $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(strin
     'authorized'=>$actor>0,'owner'=>$owner,'tab'=>$tab,'notice'=>$notice,'error'=>$error,'csrf'=>$csrf,
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
-    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'personal'=>null,'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[],'profile_sections'=>[],'projects'=>null,'workspace_mode'=>false,'workspaces'=>null];
+    'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[],'profile_sections'=>[],'projects'=>null,'workspaces'=>null];
 if ($actor>0) {
     try {
         $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
@@ -220,15 +214,12 @@ if (!$owner&&$User->authorized&&$tab==='structures') {
     catch(Throwable $e) {http_response_code(403);$vm['notice']=cms_t('j0530');$vm['error']=true;}
 }
 if (!$owner&&$User->authorized&&$tab==='files') {
-    $vm['workspace_mode']=array_key_exists('space',$_GET);
     try {
-        if ($vm['workspace_mode']) {
-            require_once DR.'/system/core/workspace-account.php';
-            $vm['workspaces']=cms_workspace_account_read($_GET,CmsCoreApiContext::session(cms_db(),cms_current_origin()));
-        } else $vm['personal']=cms_personal_model($User,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+        require_once DR.'/system/core/workspace-account.php';
+        $vm['workspaces']=cms_workspace_account_read($_GET,CmsCoreApiContext::session(cms_db(),cms_current_origin()));
     } catch(Throwable $e) {
-        $vm['notice']=cms_t($vm['workspace_mode']?'workspace_request_rejected':'j0397');$vm['error']=true;
-        if ($vm['workspace_mode']&&http_response_code()<400) http_response_code($e instanceof DomainException||$e instanceof InvalidArgumentException?403:503);
+        $vm['notice']=cms_t('workspace_request_rejected');$vm['error']=true;
+        if (http_response_code()<400) http_response_code($e instanceof DomainException||$e instanceof InvalidArgumentException?403:503);
     }
 }
 $page=Page::find($Config->indexPage,$Config);

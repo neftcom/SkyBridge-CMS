@@ -8,23 +8,10 @@ if (($_POST['scope']??null)==='workspace') {
     try {
         if ($status==='admin') throw new DomainException('Account session required.');
         $result=cms_workspace_http_upload($_POST,$_FILES['file']??[],CmsCoreApiContext::session(cms_db(),cms_current_origin()));
-        header('Location: '.cms_local_path('/account.php?'.http_build_query(['tab'=>'files','space'=>$result['workspace_id'],'parent'=>$result['parent_id'],'saved'=>1])),true,303);exit;
+        header('Location: '.cms_local_path('/account.php?'.http_build_query((['tab'=>'files','saved'=>1]+($result['parent_id']===''?[]:['space'=>$result['workspace_id'],'parent'=>$result['parent_id']])))),true,303);exit;
     } catch(Throwable $e) {
         header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: no-store');
         http_response_code($e instanceof LengthException?413:($e instanceof DomainException?403:($e instanceof InvalidArgumentException?422:503)));
-        echo cms_t($e instanceof DomainException?'access_denied':'block_error');exit;
-    }
-}
-// Personal uploads use the same core endpoint, but a separate identity and
-// private storage contract. Never route a visitor into public library code.
-if (($_POST['scope']??null)==='personal') {
-    require_once DR.'/system/core/personal-files.php';
-    try {
-        cms_personal_upload($_FILES['file']??[]);
-        header('Location: '.cms_local_path('/account.php?tab=files'),true,303);exit;
-    } catch(Throwable $e) {
-        http_response_code($e instanceof DomainException?403:($e instanceof LengthException?413:($e instanceof InvalidArgumentException?422:503)));
-        header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: no-store');
         echo cms_t($e instanceof DomainException?'access_denied':'block_error');exit;
     }
 }

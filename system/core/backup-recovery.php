@@ -32,7 +32,7 @@ function cms_recovery_full(string $archive,string $stage): array {
     if (($manifest['version']??null)!==1||sps_backup_selection($manifest['include']??[])!==array_keys(sps_backup_categories())||
         !isset($manifest['files']['data/private/core/site.sqlite3'])) throw new DomainException('A complete initialized database and file archive is required.');
     $data=$stage.'/data';
-    foreach(['config/site-files','media','private/core','private/user-files','private/media-trash','backups','temp','cache','logs','users','pages','navigation','history','modules'] as $dir)
+    foreach(['config/site-files','media','private/core','private/media-trash','backups','temp','cache','logs','users','pages','navigation','history','modules'] as $dir)
         sps_private_mkdir($data.'/'.$dir);
     $source=dirname(__DIR__,2).'/data';
     foreach(['layout.json','.htaccess'] as $file) {

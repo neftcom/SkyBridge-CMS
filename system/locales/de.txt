@@ -530,7 +530,7 @@ Nur der Kern weist Rollen und Gruppen zu. Module deklarieren Berechtigungen ohne
 Zugriff verweigert.
 Persönliches Speicherlimit überschritten.
 Belegt
-Auch persönliche Dateien des Nutzers löschen
+Dateien des Kontos mit Verlauf archivieren
 Ersteinrichtung
 Token des Hosting-Inhabers
 HTTPS-Adresse und Einmal-Token in der Hosting-Umgebung setzen.
@@ -1395,7 +1395,7 @@ Projektinhalte bearbeiten
 Projektinhalte veröffentlichen
 Projektinhalte löschen
 Datei- und Inhaltsrechte sind Rollendeklarationen; sie öffnen keine Ressource ohne eigene Zugriffsregel.
-Projektdateien
+Dateien und Ordner
 Persönliche Dateien
 Dateivorgang nicht ausgeführt. Aktualisieren Sie die Seite und prüfen Sie Zugriff und Eingaben.
 Dateiname (optional)
@@ -1442,3 +1442,5 @@ Freigabe entziehen
 Freigabe speichern
 Gruppe auswählen oder Kennung eingeben
 Konto: Projektdateibereiche
+Endgültig löschen
+Endgültiges Löschen dieses Elements, aller Unterelemente und Versionen bestätigen

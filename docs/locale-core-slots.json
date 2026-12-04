@@ -1443,7 +1443,9 @@
     "workspace_revoke",
     "workspace_grant",
     "workspace_target",
-    "theme_file_account_workspaces_php"
+    "theme_file_account_workspaces_php",
+    "workspace_purge",
+    "workspace_purge_confirm"
   ],
   "aliases": {
     "content_files": "files",

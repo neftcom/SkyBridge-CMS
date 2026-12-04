@@ -4,9 +4,9 @@
 class CmsFixtureStatement extends PDOStatement {
     private array $args=[],$rows=[];private int $changed=0;
     public function __construct(private string $sql) {}
-    public function bindValue(string|int $param,mixed $value,int $type=PDO::PARAM_STR): bool {$this->args[$param]=$value;return true;}
+    public function bindValue(string|int $param,mixed $value,int $type=PDO::PARAM_STR): bool {$this->args[$param]=$type===PDO::PARAM_LOB?['blob'=>base64_encode($value)]:$value;return true;}
     public function execute(?array $params=null): bool {
-        ksort($this->args);$answer=CmsFixturePDO::response(['sql'=>$this->sql,'args'=>$params??array_values($this->args)]);$this->rows=$answer['rows'];$this->changed=$answer['changed']??0;return true;
+        ksort($this->args);$answer=CmsFixturePDO::response(['sql'=>$this->sql,'args'=>$params??array_values($this->args)]);$this->rows=array_map(static fn(array $r)=>array_map(static fn($v)=>is_array($v)&&isset($v['blob'])?base64_decode($v['blob'],true):$v,$r),$answer['rows']);$this->changed=$answer['changed']??0;return true;
     }
     public function rowCount(): int {return $this->changed;}
     public function getIterator(): Iterator {return new ArrayIterator($this->rows);}

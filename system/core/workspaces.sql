@@ -1,12 +1,12 @@
--- Shared project file spaces. Bytes are private SQLite data, never web paths.
+-- Unified user file tree; owner namespaces are internal storage partitions. Bytes are private SQLite data, never web paths.
 CREATE TABLE core_workspaces (
  workspace_id TEXT PRIMARY KEY CHECK(length(workspace_id)=32 AND workspace_id NOT GLOB '*[^0-9a-f]*'),
- group_id TEXT NOT NULL REFERENCES core_project_groups(group_id) ON DELETE RESTRICT,
- title TEXT NOT NULL CHECK(length(trim(title))>0),
+ owner_account_id INTEGER UNIQUE REFERENCES core_accounts(id) ON DELETE RESTRICT,
+ state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived')),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
- created_at INTEGER NOT NULL CHECK(created_at>=0)
+ created_at INTEGER NOT NULL CHECK(created_at>=0),
+ CHECK((state='active')=(owner_account_id IS NOT NULL))
 ) STRICT;
-CREATE INDEX core_workspaces_group ON core_workspaces(group_id,workspace_id);
 CREATE TABLE core_workspace_nodes (
  workspace_id TEXT NOT NULL REFERENCES core_workspaces(workspace_id) ON DELETE RESTRICT,
  node_id TEXT NOT NULL CHECK(length(node_id)=32 AND node_id NOT GLOB '*[^0-9a-f]*'),
@@ -54,7 +54,6 @@ CREATE TABLE core_workspace_policies (
  scope_id TEXT NOT NULL,
  public_mask INTEGER NOT NULL DEFAULT 0 CHECK(public_mask BETWEEN 0 AND 3),
  registered_mask INTEGER NOT NULL DEFAULT 0 CHECK(registered_mask BETWEEN 0 AND 63),
- member_mask INTEGER NOT NULL DEFAULT 0 CHECK(member_mask BETWEEN 0 AND 127),
  PRIMARY KEY(workspace_id,scope_id),
  FOREIGN KEY(workspace_id,scope_id) REFERENCES core_workspace_nodes(workspace_id,node_id) ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
@@ -89,8 +88,8 @@ CREATE TABLE core_workspace_events (
  created_at INTEGER NOT NULL CHECK(created_at>=0),
  UNIQUE(workspace_id,revision)
 ) STRICT;
-CREATE TRIGGER core_workspace_identity BEFORE UPDATE OF workspace_id,group_id ON core_workspaces
-WHEN OLD.workspace_id<>NEW.workspace_id OR OLD.group_id<>NEW.group_id
+CREATE TRIGGER core_workspace_identity BEFORE UPDATE OF workspace_id ON core_workspaces
+WHEN OLD.workspace_id<>NEW.workspace_id
 BEGIN SELECT RAISE(ABORT,'Workspace identity is immutable'); END;
 CREATE TRIGGER core_workspace_node_identity BEFORE UPDATE OF workspace_id,node_id,kind ON core_workspace_nodes
 WHEN OLD.workspace_id<>NEW.workspace_id OR OLD.node_id<>NEW.node_id OR OLD.kind<>NEW.kind

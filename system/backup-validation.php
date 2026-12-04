@@ -24,8 +24,7 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
         if ($path==='' || str_starts_with($path,'/') || str_ends_with($path,'/') || !preg_match('//u',$path)
             || preg_match('~(?:^|/)\.|//|[\x00-\x1f\x7f:]~',$path) || str_contains($path,'\\') || isset($paths[$path]))
             throw new RuntimeException('Unsafe or conflicting archive path.');
-        $private=str_starts_with($path,'data/private/user-files/');
-        $allowed=!$directory&&in_array('articles',$manifest['include']??[],true)&&($path==='data/private/core/site.sqlite3'||$path==='data/private/backup-policy.json'||($private&&preg_match('~^data/private/user-files/[a-f0-9]{32}$~D',$path)&&isset($manifest['files']['data/private/core/site.sqlite3'])));
+        $allowed=!$directory&&in_array('articles',$manifest['include']??[],true)&&in_array($path,['data/private/core/site.sqlite3','data/private/backup-policy.json'],true);
         if ($version===2) {
             $allowed=!$directory&&($path==='selection/records.jsonl'||str_starts_with($path,'data/media/'));
         } else foreach ($roots as $root) if (($directory && $path===$root) || str_starts_with($path,$root.'/')) {$allowed=true;break;}

@@ -8,7 +8,7 @@ require_once __DIR__.'/file-policy.php';
 const CMS_WORKSPACE_CHUNK=262144;
 function cms_workspace_storage_budget(PDO $db,int $actor,int $owner): int {
     if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
-    $policy=cms_file_policy();
+    $policy=cms_file_policy(sps_storage_json_read(sps_data_path('config/file-policy.json'),[],$db));
     if (!$policy['uploads_enabled']||!cms_access_allowed($db,$actor,'files.upload')||
         !cms_access_allowed($db,$actor,'files.private')) throw new DomainException('Workspace content write denied.');
     $quota=cms_access_quota($db,$owner);$used=cms_file_account_usage($db,$owner);

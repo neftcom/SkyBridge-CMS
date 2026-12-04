@@ -28,11 +28,7 @@ function cms_file_upload_enabled_for_request(): bool {
 }
 
 
-// Both personal files and owned project histories consume the existing site
-// quota. Transfer of group ownership changes accounting, not stored bytes.
+// Every retained file version contributes to the same owner quota.
 function cms_file_account_usage(PDO $db,int $account): int {
-    return (int)cms_query($db,'SELECT
-        (SELECT coalesce(sum(bytes),0) FROM core_user_files WHERE account_id=?)
-        +(SELECT coalesce(sum(v.bytes),0) FROM core_workspace_versions v JOIN core_workspaces w USING(workspace_id)
-           JOIN core_project_groups g USING(group_id) WHERE g.owner_account_id=?)',[$account,$account])->fetchColumn();
+    return (int)cms_query($db,'SELECT coalesce(sum(v.bytes),0) FROM core_workspace_versions v JOIN core_workspaces w USING(workspace_id) WHERE w.owner_account_id=?',[$account])->fetchColumn();
 }

@@ -36,13 +36,3 @@ CREATE TABLE core_site_owner (
  factor_marker TEXT NOT NULL DEFAULT '',
  factor_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(factor_json))
 ) STRICT;
-CREATE TABLE core_user_files (
- file_id TEXT PRIMARY KEY CHECK(length(file_id)=32 AND file_id NOT GLOB '*[^0-9a-f]*'),
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE RESTRICT,
- name TEXT NOT NULL,
- mime TEXT NOT NULL,
- bytes INTEGER NOT NULL CHECK(bytes>=0),
- sha256 TEXT NOT NULL CHECK(length(sha256)=64),
- created_at INTEGER NOT NULL
-) STRICT;
-CREATE INDEX core_user_files_owner ON core_user_files(account_id,created_at,file_id);

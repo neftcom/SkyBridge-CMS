@@ -1457,5 +1457,7 @@
   "workspace_revoke": 1441,
   "workspace_grant": 1442,
   "workspace_target": 1443,
-  "theme_file_account_workspaces_php": 1444
+  "theme_file_account_workspaces_php": 1444,
+  "workspace_purge": 1445,
+  "workspace_purge_confirm": 1446
 }

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run the real account lifecycle on a disposable SQLite database via a test-only PHP bridge."""
 import json
+import base64
+import sys
 from pathlib import Path
 import re
 import sqlite3
@@ -15,7 +17,9 @@ source = (CORE / 'db-migrations.php').read_text()
 files = re.findall(r"'([^']+\.sql)'", re.search(r'function cms_core_base_sql\(\): array\s*\{\s*\$files=\[(.*?)\];', source, re.S)[1])
 for name in files:
     db.executescript((CORE/name).read_text())
-cmd = ['php', '-d', 'error_reporting=-1', str(ROOT/'tests/account-unification.php'), '--bridge']
+test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
+assert test in ('account-unification.php','workspaces.php')
+cmd = ['php', '-d', 'error_reporting=-1', str(ROOT/'tests'/test), '--bridge']
 with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
     result = None
     for line in p.stdout:
@@ -30,8 +34,9 @@ with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr
                 db.execute(sql)
                 reply = {'rows':[]}
             else:
-                cursor = db.execute(message['sql'], message['args'])
-                reply = {'rows':[dict(row) for row in cursor], 'changed':max(cursor.rowcount,0)}
+                args = [base64.b64decode(v['blob'], validate=True) if isinstance(v,dict) and 'blob' in v else v for v in message['args']]
+                cursor = db.execute(message['sql'], args)
+                reply = {'rows':[{k:({'blob':base64.b64encode(v).decode('ascii')} if isinstance(v,bytes) else v) for k,v in dict(row).items()} for row in cursor], 'changed':max(cursor.rowcount,0)}
         except sqlite3.Error as exc:
             reply = {'error':str(exc)}
         p.stdin.write(json.dumps(reply)+'\n');p.stdin.flush()

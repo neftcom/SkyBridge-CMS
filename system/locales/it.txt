@@ -530,7 +530,7 @@ Solo il nucleo assegna ruoli e gruppi. I moduli dichiarano i permessi senza conc
 Accesso negato.
 Quota personale superata.
 Utilizzato
-Elimina anche i file personali dell'utente
+Archiviare i file dell’account conservando la cronologia
 Configurazione iniziale
 Token del proprietario
 Imposta l'origine HTTPS e il segreto monouso nell'ambiente hosting.
@@ -1395,7 +1395,7 @@ Modificare contenuti del progetto
 Pubblicare contenuti del progetto
 Eliminare contenuti del progetto
 I permessi di file e contenuti sono dichiarazioni di ruolo; serve anche la politica di accesso della risorsa.
-File dei progetti
+File e cartelle
 File personali
 Operazione sui file non riuscita. Aggiorna la pagina e verifica accesso e valori.
 Nome del file (facoltativo)
@@ -1442,3 +1442,5 @@ Revoca autorizzazione
 Salva autorizzazione
 Seleziona un gruppo o inserisci il suo identificativo
 Account: spazi file dei progetti
+Elimina definitivamente
+Conferma l’eliminazione definitiva di questo elemento, di tutti i discendenti e delle versioni

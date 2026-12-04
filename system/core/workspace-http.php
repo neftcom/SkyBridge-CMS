@@ -13,7 +13,7 @@ function cms_workspace_http_upload_input(array $post): array {
     if (array_diff_key($post,array_flip($fields))) throw new InvalidArgumentException('Unexpected upload field.');
     $text=$post['text']??'0';
     if (!in_array($text,['0','1'],true)) throw new InvalidArgumentException('Invalid upload content type.');
-    $result=['mode'=>$mode,'workspace_id'=>cms_api_form_id($post['workspace_id']??null),
+    $result=['mode'=>$mode,'workspace_id'=>cms_api_form_id($post['workspace_id']??null,$mode==='create'&&($post['parent_id']??null)===''),
         'revision'=>cms_api_form_positive($post['revision']??null),
         'parent_id'=>cms_api_form_id($post['parent_id']??null,true),'mime'=>$text==='1'?'text/plain':'application/octet-stream'];
     if ($mode==='create') {
@@ -66,7 +66,8 @@ function cms_workspace_http_upload(array $post,array $file,CmsCoreApiContext $co
     try {
         return cms_core_api_browser_write($context,static function(PDO $db,int $actor) use($input,$source,$file,$context): array {
             cms_workspace_api_guard($context,$db,$actor,true);
-            $ctx=cms_workspace_guard($db,$actor,$input['workspace_id'],$input['revision']);
+            $ctx=$input['mode']==='create'?cms_workspace_create_context_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['parent_id']):cms_workspace_guard($db,$actor,$input['workspace_id'],$input['revision']);
+            $input['workspace_id']=$ctx['workspace_id'];
             if ($input['mode']==='create') cms_workspace_parent_for_create($db,$ctx,$input['parent_id']);
             else {
                 $row=cms_workspace_path($db,$ctx,$input['node_id']);

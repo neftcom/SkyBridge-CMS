@@ -84,17 +84,6 @@ function sps_backup_is_image(string $name): bool {
 }
 function sps_backup_files(?array $include=null,?PDO $snapshotDb=null) {
     $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
-    // Database and private file payloads are one backup category.
-    if (in_array('articles',$scope,true)) {
-        require_once __DIR__.'/core/db.php';
-        if ($snapshotDb!==null||cms_db_exists()) foreach(($snapshotDb??cms_db())->query('SELECT file_id,bytes,sha256 FROM core_user_files ORDER BY file_id') as $row) {
-            $id=$row['file_id'];
-            if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('Invalid private file identity.');
-            $name='data/private/user-files/'.$id;$path=DR.'/'.$name;
-            if (realpath($path)!==$path||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256']) throw new RuntimeException('Missing or damaged private file.');
-            yield $name;
-        }
-    }
     if (in_array('articles',$scope,true)&&is_file(sps_data_path('private/backup-policy.json'))) yield 'data/private/backup-policy.json';
     foreach (sps_backup_folders() as $folder) {
         if ($folder==='data/media') {
@@ -272,15 +261,6 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
     if ($db->query("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__guest_sessions' AND type='table'")->fetchColumn()!==false&&
         $db->query('SELECT 1 FROM mod_ai_chat__guest_sessions LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Archive contains live guest credentials.');
-    $expected=[];
-    foreach($db->query('SELECT file_id,bytes,sha256 FROM core_user_files') as $row) {
-        $name='data/private/user-files/'.$row['file_id'];$expected[$name]=true;
-        if (!preg_match('/^[a-f0-9]{32}$/D',$row['file_id'])||
-            ($manifest['files'][$name]??null)!==$row['sha256']||($members[$name]??null)!==(int)$row['bytes'])
-            throw new RuntimeException('Private file does not match archived database.');
-    }
-    foreach($manifest['files'] as $name=>$digest)
-        if (str_starts_with($name,'data/private/user-files/')&&!isset($expected[$name])) throw new RuntimeException('Unexpected private file.');
     if (sps_backup_selection($manifest['include']??[])===array_keys(sps_backup_categories())) {
         require_once __DIR__.'/core/media-identity.php';
         foreach($db->query('SELECT DISTINCT path FROM core_media_references') as $row) {

@@ -103,40 +103,29 @@ function cms_account_list(): array {
 }
 // Account removal is a single lifecycle transaction, including resource
 // dependencies. A transport may require a confirmation, not a second writer.
-function cms_account_delete_inside(PDO $db,int $id,string $login,int $revision,bool $confirmFiles): array {
+function cms_account_delete_inside(PDO $db,int $id,string $login,int $revision,bool $confirmFiles): void {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
     require_once __DIR__.'/project-groups.php';
     require_once __DIR__.'/workspaces.php';
     $row=cms_query($db,'SELECT email FROM core_accounts WHERE id=? AND login=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$id,$login,$revision])->fetch();
     if (!$row) throw new DomainException('Account changed.');
-    $files=cms_query($db,'SELECT file_id FROM core_user_files WHERE account_id=? ORDER BY file_id',[$id])->fetchAll(PDO::FETCH_COLUMN);
-    if ($files&&!$confirmFiles) throw new DomainException(cms_t('j0533'));
     if (!cms_project_account_delete_inside($db,$id)) throw new DomainException('Resolve project ownership first.');
-    cms_workspace_account_delete_inside($db,$id);
+    cms_workspace_account_delete_inside($db,$id,$confirmFiles);
     cms_account_revoke_security_inside($db,$id,[$row['email']]);
-    cms_query($db,'DELETE FROM core_user_files WHERE account_id=?',[$id]);
     if (cms_query($db,'DELETE FROM core_accounts WHERE id=? AND revision=?',[$id,$revision])->rowCount()!==1)
         throw new DomainException('Account changed.');
-    return $files;
 }
 function cms_account_delete(string $login,?int $revision=null,bool $confirmFiles=false): bool {
     if (!cms_db_exists()) return false;
     $login=cms_account_login($login);$db=cms_db();
-    require_once __DIR__.'/personal-files.php';
+    require_once dirname(__DIR__).'/content-backup.php';
     $row=cms_query($db,'SELECT id,revision FROM core_accounts WHERE login=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$login])->fetch();
     if (!$row||($revision!==null&&$revision!==(int)$row['revision'])) return false;
-    $id=(int)$row['id'];$revision=(int)$row['revision'];$gate=sps_backup_lock(false);$lock=null;
+    $id=(int)$row['id'];$revision=(int)$row['revision'];$gate=sps_backup_lock(false);
     try {
-        $lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$id.'.lock',true);
-        $files=cms_transaction($db,static fn(PDO $db)=>cms_account_delete_inside($db,$id,$login,$revision,$confirmFiles));
-        foreach($files as $file) {
-            try {
-                $path=cms_personal_path($file);
-                if (is_file($path)&&!unlink($path)) error_log('CMS: private file cleanup required');
-            } catch(Throwable $e) {error_log('CMS: private file cleanup required');}
-        }
+        cms_transaction($db,static function(PDO $db) use($id,$login,$revision,$confirmFiles): void {cms_account_delete_inside($db,$id,$login,$revision,$confirmFiles);});
         return true;
-    } finally {if (is_resource($lock)) fclose($lock);fclose($gate);}
+    } finally {fclose($gate);}
 }
 // Credential changes invalidate both sessions and pending account challenges.
 // A changed email invalidates challenges to both the old and new addresses.

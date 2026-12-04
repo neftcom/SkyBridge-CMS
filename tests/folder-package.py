@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as work:
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())
-    assert meta['target'] == meta['base'] == 49
+    assert meta['target'] == meta['base'] == 50
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as work:
     ob_start();folder_owner($site);$html=ob_get_clean();
     if (!str_contains($html,'SQLite '.$meta['base'].' → '.$meta['target'])||str_contains($html,'name="password"'))
         throw new Exception('Current baseline preflight failed');
-    foreach([38,39,40,41,42,43,44,45,46,47,48] as $old) {
+    foreach([38,39,40,41,42,43,44,45,46,47,48,49] as $old) {
         $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version='.$old);$db=null;
         ob_start();folder_owner($site);$html=ob_get_clean();
         if (http_response_code()!==422||str_contains($html,'name="password"')) throw new Exception('Old schema accepted');

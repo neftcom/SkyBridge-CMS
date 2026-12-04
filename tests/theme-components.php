@@ -65,7 +65,7 @@ ck(str_contains($html,'&lt;file&gt;.png')&&str_contains($html,'&lt;dir&gt;')&&st
 $html=picker_html(true);
 ck(str_contains($html,'data-resume-folder="docs" data-block="8192" data-limit="65536"')&&str_contains($html,'name="csrf" value="fixture"')&&str_contains($html,'name="userfile[]"')&&str_contains($html,'required multiple'),'resumable upload form unchanged');
 ck(str_contains($html,'64 KB')&&str_contains($html,'8 KB')&&str_contains($html,'16 KB')&&str_contains($html,'4 KB'),'prepared display sizes');
-ck(cms_theme_general_snippets('blocks/common/form.php')['content_form']!==''&&cms_theme_general_snippets('account/personal-files.php')['file_upload']!=='','valid context examples');
+ck(cms_theme_general_snippets('blocks/common/form.php')['content_form']!==''&&cms_theme_general_snippets('account/workspaces.php')['file_upload']!=='','valid context examples');
 foreach(array_keys(cms_theme_contract()) as $file) foreach(cms_theme_general_snippets($file) as $snippet) {
     token_get_all($snippet,TOKEN_PARSE);ck(!str_contains($snippet,'wysiwyg.php')&&!str_contains($snippet,'photo-dialog.php')&&!str_contains($snippet,'media-picker.php'),'no admin widgets in public template help');
 }

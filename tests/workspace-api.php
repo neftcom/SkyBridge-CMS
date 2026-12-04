@@ -23,7 +23,7 @@ wa_check(cms_core_api_input('workspace.file.create_text',$write)===$write);
 wa_reject(fn()=>cms_core_api_call('workspace.file.create_text',$write,CmsCoreApiContext::anonymous()));
 wa_reject(fn()=>cms_core_api_input('workspace.file.create_text',$write+['mime'=>'text/html']));
 wa_reject(fn()=>cms_core_api_input('workspace.file.create_text',array_replace($write,['revision'=>0])));
-$policy=['workspace_id'=>$id,'revision'=>2,'scope_id'=>$id,'public_mask'=>1,'registered_mask'=>0,'member_mask'=>0,'grants'=>[]];
+$policy=['workspace_id'=>$id,'revision'=>2,'scope_id'=>$id,'public_mask'=>1,'registered_mask'=>0,'grants'=>[]];
 wa_check(cms_core_api_input('workspace.policy.write',$policy)===$policy);
 wa_reject(fn()=>cms_core_api_input('workspace.policy.write',array_replace($policy,['grants'=>[['principal'=>'account','account_id'=>1,'mask'=>1]]])));
 echo "PASS: $n workspace API declarations and argument boundaries.\n";

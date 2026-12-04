@@ -530,7 +530,7 @@ Seul le noyau attribue les rôles et groupes. Les modules déclarent les droits 
 Accès refusé.
 Quota personnel dépassé.
 Utilisé
-Supprimer aussi les fichiers personnels
+Archiver les fichiers du compte en conservant leur historique
 Configuration initiale
 Jeton du propriétaire
 Définissez l'adresse HTTPS et le secret à usage unique dans l'environnement d'hébergement.
@@ -1395,7 +1395,7 @@ Modifier les contenus du projet
 Publier les contenus du projet
 Supprimer les contenus du projet
 Les droits des fichiers et contenus sont des déclarations de rôle ; la ressource doit aussi autoriser l’accès.
-Fichiers des projets
+Fichiers et dossiers
 Fichiers personnels
 L’opération sur les fichiers a échoué. Actualisez la page et vérifiez les accès et les valeurs.
 Nom du fichier (facultatif)
@@ -1442,3 +1442,5 @@ Révoquer l’autorisation
 Enregistrer l’autorisation
 Sélectionnez un groupe ou saisissez son identifiant
 Compte : espaces de fichiers des projets
+Supprimer définitivement
+Confirmer la suppression définitive de cet élément, de ses descendants et versions

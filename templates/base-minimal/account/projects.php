@@ -55,7 +55,7 @@ $ref=['group_id'=>$selected['group_id'],'revision'=>(int)$selected['revision']];
 ?>
 <section class="base-account-card">
 <h2><?=cms_h($selected['title'])?></h2>
-<?php if ($selected['state']==='active'&&$selected['membership']==='active'): ?><p><a href="<?=cms_h(cms_local_path('/account.php?tab=files&space='))?>"><?=cms_h(cms_t('workspace_title'))?></a></p><?php endif; ?>
+<?php if ($selected['state']==='active'&&$selected['membership']==='active'): ?><p><a href="<?=cms_h(cms_local_path('/account.php?tab=files'))?>"><?=cms_h(cms_t('workspace_title'))?></a></p><?php endif; ?>
 <p><?=cms_h(cms_profile_project_status($selected))?> · <?=cms_h(cms_t($selected['visibility']==='public'?'project_public':'project_private'))?></p>
 <?php if ($selected['roles']): ?><p><?=cms_h(cms_t('roles'))?>: <?=cms_h(implode(', ',array_column($selected['roles'],'title')))?></p><?php endif; ?>
 <?php if ($selected['state']==='archived'): ?>
