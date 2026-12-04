@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "5b73d2b777faf74a4b4b65a563bdc558dbee2ce3",
+  "base_code_commit": "98d1f921bd0408773f60a1b04f8fdddb26dfd0dc",
   "files": [
     {
       "path": ".gitignore",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/design/project-groups.sql",
-      "bytes": 4658,
-      "git_blob_sha1": "f9156e5ab8a59e77b4fadb1b793ab88ccd6b70d3"
+      "bytes": 5896,
+      "git_blob_sha1": "3b9e4e5e73ec98ba29f679d66bcf1718464f1e3e"
     },
     {
       "path": "docs/development-history.md",
@@ -171,8 +171,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 112328,
-      "git_blob_sha1": "09f707ea91bcb58a9b3831f24051a3d38335d668"
+      "bytes": 112815,
+      "git_blob_sha1": "d3f900fe570ee10c6ce7ca6de0a7f8586c999a34"
     },
     {
       "path": "docs/license-audit.json",
@@ -211,8 +211,8 @@
     },
     {
       "path": "docs/project-collaboration.md",
-      "bytes": 26881,
-      "git_blob_sha1": "e2d63e0ac43dae2b5838f6c23ebdeea05c9cc3ce"
+      "bytes": 31295,
+      "git_blob_sha1": "c0d19f8d75fce23a4b01e007aafdb2ff9653b2c1"
     },
     {
       "path": "docs/published-folder.json",
@@ -2290,6 +2290,11 @@
       "git_blob_sha1": "30348998d21318fc402b299c116a41d64d8d58e2"
     },
     {
+      "path": "system/core/project-groups.php",
+      "bytes": 18834,
+      "git_blob_sha1": "f09c469adc06a1cd673b3f7b4545d081d4c3cd31"
+    },
+    {
       "path": "system/core/public-addresses.php",
       "bytes": 6025,
       "git_blob_sha1": "c541bdc508a9980d0a3d5c3ad97073f1a9b5f3b1"
@@ -3791,8 +3796,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 23963,
-      "git_blob_sha1": "6b1f6c6fe0edf85c1e4a14b802ef13566ae8f237"
+      "bytes": 24142,
+      "git_blob_sha1": "a140ca2801a7fa3e0540641958f52cc1529c21fa"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4960,9 +4965,19 @@
       "git_blob_sha1": "56ca962a88d38fd2aaa753a4d8f0595f12a798a3"
     },
     {
+      "path": "tests/project-groups-core-integration.py",
+      "bytes": 5991,
+      "git_blob_sha1": "ae2456d3ac9eb5bc83c74750316b4e3f8ca867d7"
+    },
+    {
       "path": "tests/project-groups-model.py",
       "bytes": 8740,
       "git_blob_sha1": "2f1ae3123ea3beb1a3af9cf811aefccf424e567f"
+    },
+    {
+      "path": "tests/project-groups-service.php",
+      "bytes": 5850,
+      "git_blob_sha1": "7437b6976dddfba8a36dc470a83e4f1cc354084c"
     },
     {
       "path": "tests/public-search.php",
