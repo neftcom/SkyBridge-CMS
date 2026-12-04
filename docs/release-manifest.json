@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "9f4b293460549334d879db9f88e71523923376db",
+  "base_code_commit": "78b49c3185446c259ea7130c1ef16b6b9e012980",
   "files": [
     {
       "path": ".gitignore",
@@ -141,8 +141,8 @@
     },
     {
       "path": "docs/ai-core-api.md",
-      "bytes": 7181,
-      "git_blob_sha1": "cb0eba63046240b7dbd2ae0b673bb7ee1ba472ef"
+      "bytes": 8164,
+      "git_blob_sha1": "4a82457b6b9dff862ab587d18ed79a3fcc1d6153"
     },
     {
       "path": "docs/blocks-and-widgets.md",
@@ -396,8 +396,8 @@
     },
     {
       "path": "modules/ai-chat/actions.php",
-      "bytes": 9062,
-      "git_blob_sha1": "bdf52684a123819b4d588053f97e076e16e2073a"
+      "bytes": 9472,
+      "git_blob_sha1": "dcb4a9a1b4d2a02ebbc5f1e09f10901ab3064265"
     },
     {
       "path": "modules/ai-chat/block.php",
@@ -1226,13 +1226,13 @@
     },
     {
       "path": "system/ai/policy-format.php",
-      "bytes": 10236,
-      "git_blob_sha1": "22dfe0dba85e5ed41d56aafc1436de5819324222"
+      "bytes": 10815,
+      "git_blob_sha1": "9f20facfe461750120fe8d8d0cb3139d30e64ee3"
     },
     {
       "path": "system/ai/policy.php",
-      "bytes": 5797,
-      "git_blob_sha1": "a0b0bdd9a42689fd119eb94b070ea45d5d697020"
+      "bytes": 6025,
+      "git_blob_sha1": "2ba1bdf4109bb8ae21c0aa43ab4c504b75c27222"
     },
     {
       "path": "system/ai/profiles.php",
@@ -3851,8 +3851,8 @@
     },
     {
       "path": "tests/ai-policy-format.php",
-      "bytes": 7512,
-      "git_blob_sha1": "c2537b37299edf29e30c777fe9caec4345e5808c"
+      "bytes": 8148,
+      "git_blob_sha1": "fd1665fd4ddef100ddde45ff40d18e486ad8abde"
     },
     {
       "path": "tests/ai-policy-source.py",
