@@ -118,7 +118,10 @@ foreach ($registry as $id=>&$definition) {
     $definition['requires']=$package['requires']??[];
     $definition['capabilities']=$package['capabilities']??[];
     $definition['uses']=$package['uses']??[];
-    if (is_array($package)) foreach(cms_module_required_members($package) as $member) $definition['health_files'][]=cms_package_relative($id).'/'.$member;
+    if (is_array($package)) {
+        foreach(cms_module_required_members($package) as $member) $definition['health_files'][]=cms_package_relative($id).'/'.$member;
+        array_push($definition['health_files'],...cms_module_template_files($package));
+    }
     if (($package['capabilities']['media']['source']??null)==='catalog') {
         $definition['health_files'][]='modules/'.$id.'/media.php';
     }
@@ -132,7 +135,7 @@ foreach($packages as $id=>$package) {
         $definition=cms_module_extension_definition($package);
         // Distribution default, not a hard dependency. An installed package
         // may still be disabled explicitly; absent packages are not registered.
-        if (in_array($id,['mod.sitemap','mod.rss','mod.json-feed'],true)) $definition['default_enabled']=true;
+        if (in_array($id,['sitemap','feeds'],true)) $definition['default_enabled']=true;
         $definition['function_actions']=$package['function_actions']??[];
         $definition['function_settings']=$package['function_settings']??[];
         if (empty($cmsRegistryRaw)) {

@@ -9,7 +9,7 @@ retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newst
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 # This gate checks the clean distribution, not independently installed extensions.
-shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "indexnow", "max", "mod.sitemap", "news-digest", "telegram"}
+shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "feeds", "indexnow", "max", "sitemap", "news-digest", "telegram"}
 shipped_theme_roots = {"admin", "base-minimal"}
 assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
 assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules

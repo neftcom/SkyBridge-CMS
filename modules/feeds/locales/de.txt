@@ -1,0 +1,2 @@
+Inhaltsfeeds
+RSS und JSON Feed aus einer gemeinsamen Auswahl öffentlicher Inhalte.

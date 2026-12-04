@@ -21,12 +21,15 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
             if (!$directory) $files[$key]=$info['size'];
         }
         // Only metadata is inflated. A large compressed asset cannot exhaust memory during inspection.
-        if (array_intersect_key($files,$parents)||!isset($files['module.json'])||$files['module.json']>1048576) throw $invalid();
-        $raw=$zip->getFromName('module.json',1048577);
-        if (!is_string($raw)||strlen($raw)!==$files['module.json']) throw $invalid();
+        if (array_intersect_key($files,$parents)) throw $invalid();
+        $member=cms_module_zip_manifest_member($files);
+        if ($files[$member]>1048576) throw $invalid();
+        $raw=$zip->getFromName($member,1048577);
+        if (!is_string($raw)||strlen($raw)!==$files[$member]) throw $invalid();
         $manifest=json_decode($raw,true,32);
         $id=$manifest['id']??null;
         if (!is_array($manifest)||!cms_module_id_valid($id)||cms_core_package($id)||!isset($manifest['version'])) throw $invalid();
+        if ($member!=='modules/'.$id.'/module.json') throw $invalid();
         $m=cms_module_manifest_validate($manifest,$id);
         $known=cms_module_discovery()['packages'];
         $prospective=[$id=>$m]+$known;
@@ -53,9 +56,9 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
             // Schema transitions are supplied only in the common CMS update
             // bundle, not hidden inside a runtime module ZIP.
             foreach(array_keys($files) as $name)
-                if (str_starts_with($name,'migrations/')||str_starts_with($name,'update/')) throw $invalid();
+                if (str_starts_with($name,'modules/'.$id.'/migrations/')||str_starts_with($name,'modules/'.$id.'/update/')) throw $invalid();
         }
-        if (array_diff($required,array_keys($files))) throw $invalid();
+        $roots=cms_module_zip_members($files,$m,$required);
         $deps=cms_module_dependency_order($id,[$id=>$m]+$known);array_pop($deps);
         $installed=cms_module_installed($db,$id);
         if ($installed&&($installed['storage']!==$m['storage']||((int)$installed['version']<cms_module_schema_base($m)||(int)$installed['version']>$m['schema_version'])))
@@ -63,6 +66,6 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         ksort($files,SORT_STRING);
         return ['id'=>$id,'version'=>$m['version'],'current'=>$known[$id]['version']??null,'api'=>$m['api'],
             'schema'=>$m['schema_version'],'installed'=>(int)($installed['version']??0),'requires'=>$deps,
-            'files'=>$files,'sha256'=>hash_file('sha256',$path)];
+            'files'=>$files,'roots'=>$roots,'sha256'=>hash_file('sha256',$path)];
     } finally {$zip->close();}
 }

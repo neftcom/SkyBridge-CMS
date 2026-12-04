@@ -14,9 +14,13 @@ for name in core:
     data = json.loads((root / path).read_text())
     assert data["id"] == name and data["storage"] == "core", name
     assert not any(p.startswith(f"data/modules/{name}/") for p in paths), name
-assert "modules/mod.sitemap/module.json" in paths and not any(p.startswith("system/core/mod.sitemap/") for p in paths)
-for member in ("api.php","admin.php","block.php","format.php","routes.php","sitemap.php","templates/block.php"):
-    assert f"modules/mod.sitemap/{member}" in paths, member
+assert "modules/sitemap/module.json" in paths and not any(p.startswith("system/core/sitemap/") for p in paths)
+for member in ("api.php","admin.php","block.php","format.php","routes.php","sitemap.php"):
+    assert f"modules/sitemap/{member}" in paths, member
+assert "templates/base-minimal/modules/sitemap/block.php" in paths
+assert not any(p.startswith("templates/admin/modules/") for p in paths)
+assert all(f"modules/feeds/{member}" in paths for member in ("module.json","rss.php","json.php"))
+assert not any(p.startswith("modules/mod.") for p in paths)
 assert "templates/base-minimal/blocks/sitemap.php" not in paths
 assert "system/core/public-addresses.php" in paths and "system/core/output-format.php" in paths
 defaults = json.loads((root / "system/core/module-defaults.json").read_text())

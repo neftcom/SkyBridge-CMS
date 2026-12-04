@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['content-blocks','mod.sitemap','ai-chat'],true);}
+    public static function enabled($id): bool {return in_array($id,['content-blocks','sitemap','ai-chat'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/content-query.php';
@@ -130,11 +130,11 @@ cms_public_address_save([],cms_public_address_revision(cms_public_address_policy
 cms_query($db,'UPDATE core_pages SET sitemap=0 WHERE uid=?',[$uid]);
 mod_check(iterator_to_array(cms_public_address_rows(),false)===[],'page sitemap flag excludes descendants');
 cms_query($db,'UPDATE core_pages SET sitemap=1 WHERE uid=?',[$uid]);
-$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1,'display_variant'=>'columns','pagination_variant'=>'compact']]);
+$mapBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'sitemap','position'=>2,'enabled'=>1,'config'=>['size'=>1,'display_variant'=>'columns','pagination_variant'=>'compact']]);
 $stored=cms_query($db,'SELECT config_json,revision FROM core_page_blocks WHERE id=?',[$mapBlock])->fetch();
 $decoded=json_decode($stored['config_json'],true,32,JSON_THROW_ON_ERROR);
 mod_check($decoded['display_variant']==='columns'&&$decoded['pagination_variant']==='compact','sitemap stores both placement choices');
-$update=['page_uid'=>$uid,'module_id'=>'mod.sitemap','block_id'=>$mapBlock,'position'=>2,'revision'=>$stored['revision'],'enabled'=>1];
+$update=['page_uid'=>$uid,'module_id'=>'sitemap','block_id'=>$mapBlock,'position'=>2,'revision'=>$stored['revision'],'enabled'=>1];
 try {cms_block_save($update+['config'=>['pagination_variant'=>'unknown']]);throw new LogicException('invalid pager accepted');} catch(InvalidArgumentException) {}
 cms_block_save($update+['config'=>['size'=>1,'display_variant'=>'']]);
 $decoded=json_decode(cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=?',[$mapBlock])->fetchColumn(),true);
@@ -143,11 +143,11 @@ mod_check(!isset($decoded['display_variant'])&&$decoded['pagination_variant']===
 $slice=cms_core_api_call('public_addresses.page',['number'=>2,'size'=>1],CmsCoreApiContext::session($db),1);
 mod_check($slice['number']===2&&count($slice['items'])===1,'shared address pagination');
 // The page planner sends both sitemap requests to the same API operation.
-$mapTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'mod.sitemap','position'=>3,'enabled'=>1,'config'=>['size'=>2]]);
+$mapTwo=cms_block_save(['page_uid'=>$uid,'module_id'=>'sitemap','position'=>3,'enabled'=>1,'config'=>['size'=>2]]);
 $_GET=['bp_'.$mapBlock=>'2','bp_'.$mapTwo=>'999'];
 $maps=array_column(cms_block_models((object)['id'=>'index','uid'=>$uid]),null,'id');
-mod_check($maps[$mapBlock]['view']==='ext-mod-sitemap'&&$maps[$mapBlock]['data']['number']===2&&count($maps[$mapBlock]['data']['items'])===1,'planned first sitemap slice');
-mod_check($maps[$mapTwo]['view']==='ext-mod-sitemap'&&$maps[$mapTwo]['data']['number']===1&&count($maps[$mapTwo]['data']['items'])===2,'planned second sitemap slice');
+mod_check($maps[$mapBlock]['view']==='ext-sitemap'&&$maps[$mapBlock]['data']['number']===2&&count($maps[$mapBlock]['data']['items'])===1,'planned first sitemap slice');
+mod_check($maps[$mapTwo]['view']==='ext-sitemap'&&$maps[$mapTwo]['data']['number']===1&&count($maps[$mapTwo]['data']['items'])===2,'planned second sitemap slice');
 $_GET=[];cms_block_delete($uid,$mapTwo,1);
 cms_block_delete($uid,$mapBlock,(int)$stored['revision']+1);
 cms_block_delete($uid,$gallery,1);

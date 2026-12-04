@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','public_addresses.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image','module.mod.sitemap.xml'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','public_addresses.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image','module.sitemap.xml'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management','scheduler.list'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -88,7 +88,7 @@ foreach(['types.rules.write'=>$write,'placements.submission.write'=>$placement] 
     catch(DomainException $e) {api_check(true,'anonymous write denied');}
 }
 api_check($catalog['public_addresses.page']['batch']===true&&!isset($catalog['public_addresses.page']['batch_handler']),'batch handler not exposed');
-api_check($catalog['module.mod.sitemap.xml']['module_owner']==='mod.sitemap'&&$catalog['module.mod.sitemap.xml']['access']==='public','Sitemap protocol belongs to an optional provider');
+api_check($catalog['module.sitemap.xml']['module_owner']==='sitemap'&&$catalog['module.sitemap.xml']['access']==='public','Sitemap protocol belongs to an optional provider');
 api_check(!isset($catalog['sitemap.page'])&&!isset(cms_core_services()['sitemap']),'retired sitemap service is not an alias');
 api_check(cms_core_api_requirements(['public_addresses'],['public_addresses.page'=>1])===['public_addresses.page'=>1],'independent common address service');
 api_check(cms_core_api_read_many('search.query',[['q'=>'***'],['q'=>'***']])===[cms_core_api_call('search.query',['q'=>'***']),cms_core_api_call('search.query',['q'=>'***'])],'shared dispatcher preserves input order');

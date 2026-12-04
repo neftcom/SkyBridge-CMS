@@ -20,7 +20,7 @@ require_once dirname(__DIR__).'/system/core/blocks.php';
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
     public static array $extra=[];
-    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','mod.sitemap',...self::$extra],true);}
+    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','sitemap','feeds',...self::$extra],true);}
 }
 try {
     sps_storage_assert_layout();

@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
-require dirname(__DIR__).'/modules/mod.sitemap/format.php';
+require dirname(__DIR__).'/modules/sitemap/format.php';
 $count=0;
 function sitemap_check(bool $ok): void {global $count;if (!$ok) throw new LogicException('Sitemap test '.($count+1).' failed.');++$count;}
 $origin='https://example.test';$index=$origin.'/sitemap.xml?lang=fr';

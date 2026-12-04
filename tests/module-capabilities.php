@@ -12,14 +12,19 @@ foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.
 }
 $bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
-$map=cms_module_package('mod.sitemap');
-cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='none'&&!cms_core_package('mod.sitemap'));
-cap_check($map['public_routes']===['/sitemap.xml']&&in_array('templates/block.php',cms_module_required_members($map),true));
-foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
-    $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
+$feeds=cms_module_package('feeds');
+cap_check($feeds['feed_formats']===['rss','json']&&$feeds['storage']==='none');
+foreach ([['feed_formats'=>['rss']],['public_routes'=>['/feeds/block-{id}/rss.xml']],['package_files'=>['rss.php']]] as $change) {
+    $bad=array_replace($feeds,$change);cap_reject(fn()=>cms_module_manifest_validate($bad,'feeds'));
 }
-$bad=$map;$bad['public_routes']=['/feeds/x.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
-$bad=$map;$bad['public_routes']=['/sitemap.xml','/sitemap.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'mod.sitemap'));
+$map=cms_module_package('sitemap');
+cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='none'&&!cms_core_package('sitemap'));
+cap_check($map['public_routes']===['/sitemap.xml']&&cms_module_template_files($map)===['templates/base-minimal/modules/sitemap/block.php']);
+foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
+    $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
+}
+$bad=$map;$bad['public_routes']=['/feeds/x.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
+$bad=$map;$bad['public_routes']=['/sitemap.xml','/sitemap.xml'];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
 $bad=$m;$bad['uses']=array_values(array_diff($bad['uses'],['public_addresses']));cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 $events=$api;$events['uses'][]='events';$events['event_subscriptions']=['public.catalog.changed'=>1];
 cap_check(cms_module_manifest_validate($events,'notes')['event_subscriptions']===$events['event_subscriptions']);

@@ -1,5 +1,5 @@
 <?php
-function mod_mod_json_feed__chunks(array $model): iterable {
+function mod_feeds__json_chunks(array $model): iterable {
         $encode=static fn($value)=>json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $header=['version'=>'https://jsonfeed.org/version/1.1','title'=>$model['title'],'home_page_url'=>$model['home'],
             'feed_url'=>$model['url'],'language'=>$model['locale']];
@@ -17,4 +17,3 @@ function mod_mod_json_feed__chunks(array $model): iterable {
         }
         yield ']}';
 }
-return 'mod_mod_json_feed__chunks';

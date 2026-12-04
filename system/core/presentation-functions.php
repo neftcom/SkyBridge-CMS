@@ -146,8 +146,17 @@ function cms_presentation_module_blocks(bool $installed=true): array {
     }
     return $cache=$out;
 }
+function cms_presentation_module_id(string $view): ?string {
+    foreach(cms_presentation_module_blocks() as $id=>$spec) if ($spec[0]===$view) return $id;
+    return null;
+}
+function cms_presentation_module_path(string $id,string $view,string $part='block'): string {
+    return str_starts_with($view,'ext-')?'modules/'.$id.'/'.$part.'.php':'blocks/'.($part==='block'?$view:$part).'.php';
+}
 function cms_presentation_partial(string $view,string $part): string {
-    return 'blocks/'.(str_starts_with($view,'ext-')?$view.'/':'').$part.'.php';
+    $id=cms_presentation_module_id($view);
+    if ($id===null) throw new InvalidArgumentException('Unknown module view.');
+    return cms_presentation_module_path($id,$view,$part);
 }
 function cms_presentation_module_files(bool $installed=true): array {
     static $cache=[];
@@ -155,8 +164,8 @@ function cms_presentation_module_files(bool $installed=true): array {
     if (isset($cache[(int)$installed])) return $cache[(int)$installed];
     $files=[];
     foreach(cms_presentation_module_blocks($installed) as $id=>[$view,$parts]) {
-        $files['blocks/'.$view.'.php']=$id;
-        foreach($parts as $name) $files[cms_presentation_partial($view,$name)]=$id;
+        $files[cms_presentation_module_path($id,$view)]=$id;
+        foreach($parts as $name) $files[cms_presentation_module_path($id,$view,$name)]=$id;
     }
     return $cache[(int)$installed]=$files;
 }

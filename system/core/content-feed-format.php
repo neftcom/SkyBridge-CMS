@@ -97,10 +97,11 @@ function cms_content_feed_update(array $saved,array $input,array $policy): array
 function cms_content_feed_controls(array $config,array $policy): array {
     $out=[];
     foreach(cms_content_feed_local_modes($config) as $key=>$mode) {
-        $effective=cms_function_effective($key,$mode,false,$policy);
+        $available=cms_content_feed_provider($key)!==null;
+        $effective=$available&&cms_function_effective($key,$mode,false,$policy);
         $out[$key]=['label'=>$key==='rss'?'RSS':'JSON Feed','mode'=>$mode,'effective'=>$effective,
             'blocked'=>($policy[$key]??null)==='deny',
-            'options'=>['auto'=>cms_t('content_auto').' ('.cms_t(cms_function_effective($key,'auto',false,$policy)?'yes':'no').')','0'=>cms_t('no'),'1'=>cms_t('yes')]];
+            'options'=>['auto'=>cms_t('content_auto').' ('.cms_t($available&&cms_function_effective($key,'auto',false,$policy)?'yes':'no').')','0'=>cms_t('no'),'1'=>cms_t('yes')]];
     }
     return $out;
 }
@@ -157,7 +158,7 @@ function cms_content_feed_provider(string $format): ?string {
     require_once __DIR__.'/module-catalog.php';
     $owners=[];
     foreach(cms_module_discovery()['packages'] as $id=>$package)
-        if (($package['feed_format']??null)===$format) $owners[]=$id;
+        if (in_array($format,$package['feed_formats']??[],true)) $owners[]=$id;
     if (count($owners)!==1) return null;
     $id=$owners[0];
     if (class_exists('Module',false)&&!Module::enabled($id)) return null;
@@ -166,9 +167,9 @@ function cms_content_feed_provider(string $format): ?string {
 function cms_content_feed_chunks(array $model,string $format): iterable {
     $id=cms_content_feed_provider($format);
     if ($id===null) throw new InvalidArgumentException('Feed provider unavailable.');
-    $file=cms_package_directory($id).'/format.php';
+    $file=cms_package_directory($id).'/'.$format.'.php';
     if (!is_file($file)||realpath($file)!==$file) throw new RuntimeException('Feed provider unavailable.');
-    $handler=cms_module_prefix($id).'chunks';
+    $handler=cms_module_prefix($id).$format.'_chunks';
     require_once $file;
     if (!function_exists($handler)) throw new RuntimeException('Invalid feed provider.');
     yield from $handler($model);

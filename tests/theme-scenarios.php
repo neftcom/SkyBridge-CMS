@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','mod.sitemap'],true);}
+    public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','sitemap'],true);}
 }
 require $source.'/system/core/blocks.php';
 require $source.'/system/core/theme-contract.php';

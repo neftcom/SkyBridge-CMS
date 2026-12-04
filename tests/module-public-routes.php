@@ -5,13 +5,13 @@
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 $root=sys_get_temp_dir().'/cms-document-routes-'.bin2hex(random_bytes(12));
-mkdir($root.'/system/core',0700,true);mkdir($root.'/modules/mod.sitemap',0700,true);
+mkdir($root.'/system/core',0700,true);mkdir($root.'/modules/sitemap',0700,true);
 register_shutdown_function(static function() use($root) {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
     rmdir($root);
 });
-foreach(['system/core/module-public-routes.php','system/core/output-format.php','modules/mod.sitemap/format.php','modules/mod.sitemap/sitemap.php','modules/mod.sitemap/routes.php'] as $member)
+foreach(['system/core/module-public-routes.php','system/core/output-format.php','modules/sitemap/format.php','modules/sitemap/sitemap.php','modules/sitemap/routes.php'] as $member)
     if (!copy($source.'/'.$member,$root.'/'.$member)) throw new RuntimeException('Fixture copy failed.');
 foreach(['module-catalog.php','public-addresses.php','dictionary.php'] as $file) file_put_contents($root.'/system/core/'.$file,"<?php\n");
 define('DR',$root);
@@ -52,7 +52,7 @@ class RouteDb extends PDO {
 require $root.'/system/core/module-public-routes.php';
 $n=0;function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function rejected(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|LogicException $e){ck(true,'rejected');return;}throw new RuntimeException('Expected rejection.');}
-$packages=['mod.sitemap'=>['public_routes'=>['/sitemap.xml']]];$reads=0;
+$packages=['sitemap'=>['public_routes'=>['/sitemap.xml']]];$reads=0;
 $rows=[['url'=>'https://example.test/a?x=1&y=2','title'=>'A','modified'=>1700000000,'child'=>false],
        ['url'=>'https://example.test/b','title'=>'B','modified'=>0,'child'=>true]];
 $routes=static fn(array $query=[],string $method='GET',?PDO $db=null)=>cms_module_public_route_response('/sitemap.xml',$query,$method,$db);
@@ -68,7 +68,7 @@ rejected(fn()=>cms_module_public_routes_validate(['/feeds/block-{other}/rss.xml'
 rejected(fn()=>cms_module_public_route_require_unique(['a'=>['public_routes'=>['/feeds/block-{id}/rss.xml']],'b'=>['public_routes'=>['/feeds/block-{id}/rss.xml']]]));
 file_put_contents($root.'/collision.xml','static');rejected(fn()=>cms_module_public_routes_validate(['/collision.xml']));
 $conflicts=$packages+['other'=>['public_routes'=>['/sitemap.xml','/other.json']]];
-ck(cms_module_public_route_owners($conflicts)===['routes'=>[],'conflicts'=>['mod.sitemap','other']],'conflicts fail closed for both providers');
+ck(cms_module_public_route_owners($conflicts)===['routes'=>[],'conflicts'=>['sitemap','other']],'conflicts fail closed for both providers');
 rejected(fn()=>cms_module_public_route_require_unique($conflicts));
 ck(cms_module_public_route_response('/missing.xml',[],'GET')===['status'=>404,'body'=>''],'unknown route unavailable');
 Module::$enabled=false;
@@ -87,10 +87,10 @@ $activeDb->queryOnly=true;ck($routes([],'GET',$activeDb)===$result&&$activeDb->q
 $activeDb->active=false;rejected(fn()=>$routes([],'GET',$activeDb));unset($activeDb);
 Module::$enabled=false;ck($routes()===['status'=>404,'body'=>''],'disable after provider loaded');
 Module::$enabled=true;ck($routes()===$result,'reenable restores XML');
-rename($root.'/modules/mod.sitemap',$root.'/removed');
+rename($root.'/modules/sitemap',$root.'/removed');
 ck($routes()===['status'=>404,'body'=>''],'physical absence');
-rename($root.'/removed',$root.'/modules/mod.sitemap');
-$file=$root.'/modules/mod.sitemap/routes.php';
+rename($root.'/removed',$root.'/modules/sitemap');
+$file=$root.'/modules/sitemap/routes.php';
 file_put_contents($file,"<?php return ['unexpected'=>static fn()=>[]];");
 ck($routes()===['status'=>503,'body'=>''],'manifest/provider mismatch rejected');
 file_put_contents($file,"<?php return ['/sitemap.xml'=>static function(){echo 'leak';return ['status'=>200,'body'=>''];}];");

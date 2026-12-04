@@ -85,7 +85,7 @@ function cms_module_public_route_dispatch(string $path,array $query): bool {
         $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$template]??null;
         $format=$template==='/feeds/block-{id}/rss.xml'?'rss':'json';
         if ($id===null||!class_exists('Module')||!Module::enabled($id)||
-            (cms_module_package($id)['feed_format']??null)!==$format) {
+            !in_array($format,cms_module_package($id)['feed_formats']??[],true)) {
             header('Cache-Control: no-store');http_response_code(404);return true;
         }
         require_once __DIR__.'/content-feeds.php';

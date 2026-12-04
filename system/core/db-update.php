@@ -2,29 +2,16 @@
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/db-maintenance.php';
 
-// Maintenance-only ownership transfers for extracted stateless core packages.
-// An empty receipt is not application data. Keep its identity and hash;
-// never rewrite owned objects, material rows or activation settings.
+// A removed stateless module has only an empty receipt; no data is lost.
 function cms_db_stateless_module_plan(PDO $db,string $id,array $row,?array $p,array $actual): ?array {
-    $transfers=['mod.sitemap'=>['from'=>'core','to'=>'none','version'=>1]];
-    $transfer=$transfers[$id]??null;
-    $moving=$transfer!==null&&$row['storage']===$transfer['from'];
-    $detached=$p===null&&$row['storage']==='none';
-    if (!$moving&&!$detached) return null;
-    if ($p===null&&(file_exists(cms_package_directory($id))||is_link(cms_package_directory($id))))
+    if ($p!==null||$row['storage']!=='none') return null;
+    if (file_exists(cms_package_directory($id))||is_link(cms_package_directory($id)))
         throw new DomainException('Invalid deployed stateless package: '.$id);
-    if ((int)$row['version']!==1||($moving&&$p!==null&&
-        ($p['storage']!==$transfer['to']||$p['schema_version']!==$transfer['version']||cms_module_schema_base($p)!==1)))
-        throw new DomainException('Incompatible stateless package transfer: '.$id);
+    if ((int)$row['version']!==1) throw new DomainException('Incompatible stateless package: '.$id);
     $owned=cms_module_owned_objects($db,$id);
     if ($owned) throw new DomainException('Stateless package has owned schema objects: '.$id);
-    // Use the ordinary receipt verifier for the exact source contract,
-    // including an empty SHA-256 baseline and the unregistered-object check.
-    cms_module_check_receipts($db,['id'=>$id,'schema_version'=>1,'storage'=>$row['storage']],$row,$actual,null,$owned);
-    $step=['from'=>1,'target'=>1,'storage'=>$row['storage'],'steps'=>[],'objects'=>[]];
-    if ($moving) $step['reclassify']=$transfer['to'];
-    elseif ($detached) $step['detached']=true;
-    return $step;
+    cms_module_check_receipts($db,['id'=>$id,'schema_version'=>1,'storage'=>'none'],$row,$actual,null,$owned);
+    return ['from'=>1,'target'=>1,'storage'=>'none','steps'=>[],'objects'=>[],'detached'=>true];
 }
 // Plan every installed module in dependency order. Missing stateful packages
 // and dependencies remain blockers; verified empty detached receipts do not.
@@ -49,7 +36,6 @@ function cms_db_update_plan(PDO $db): array {
     foreach(array_keys($ordered) as $id) {
         if (isset($special[$id])) {
             $modules[$id]=$special[$id];
-            if (isset($special[$id]['reclassify'])) $changed=true;
             continue;
         }
         $p=$packages[$id];$row=$installed[$id];
@@ -146,7 +132,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         // intervening commit; reserve the SQLite writer before rechecking.
         $rebuild=false;
         foreach($plan['modules'] as $id=>$step) {
-            if (isset($step['reclassify'])||isset($step['detached'])) continue;
+            if (isset($step['detached'])) continue;
             foreach(cms_module_pending_steps(cms_module_package($id),$step['from']) as $migration)
                 if (in_array('expand-locale',array_column($migration['operations'],'op'),true)) $rebuild=true;
         }
@@ -158,13 +144,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
                 throw new DomainException('Database changed after planning or checkpoint; retry offline.');
             cms_core_migrate_inside($db,$plan['from'],$checkpoint['id']);
             foreach($plan['modules'] as $id=>$step) {
-                if (isset($step['reclassify'])) {
-                    // The preceding plan recheck under the SQLite write lock
-                    // proves the empty receipt and exact ownership boundary.
-                    if (cms_query($db,'UPDATE core_module_schema SET storage=?,updated_at=? WHERE module_id=? AND storage=? AND version=?',
-                        [$step['reclassify'],time(),$id,$step['storage'],$step['from']])->rowCount()!==1)
-                        throw new DomainException('Module ownership changed.');
-                } elseif ($step['from']<$step['target']) cms_module_prepare_one($db,cms_module_package($id),true);
+                if ($step['from']<$step['target']) cms_module_prepare_one($db,cms_module_package($id),true);
             }
             $after=cms_db_update_plan($db);
             if ($after['changed']) throw new RuntimeException('Incomplete schema update.');

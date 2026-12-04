@@ -93,7 +93,7 @@ if (!class_exists('Module',false)) {
     class Module {
         public static array $catalog=[];
         public static function registry(): array {return self::$catalog;}
-        public static function enabled($id): bool {return isset(self::$catalog[$id]['block']);}
+        public static function enabled($id): bool {return $id==='feeds'||isset(self::$catalog[$id]['block']);}
         public static int $batchReads=0;
         public static function enabledMany(array $ids): array {++self::$batchReads;return array_combine($ids,array_map([self::class,'enabled'],$ids));}
     }

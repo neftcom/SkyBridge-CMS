@@ -1,6 +1,10 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/content-feed-format.php';
+class Module {
+    public static bool $feeds=true;
+    public static function enabled($id): bool {return $id==='feeds'&&self::$feeds;}
+}
 $n=0;
 function feed_check(bool $ok): void {global $n;if (!$ok) throw new LogicException('Feed check '.($n+1));++$n;}
 feed_check(cms_content_feed_config([])===['feed_format'=>'off','feed_size'=>20,'feed_text'=>'summary','feed_attachments'=>0,'feed_title'=>'','feed_description'=>'','feed_order'=>'placement','feed_sources'=>'']);
@@ -51,4 +55,15 @@ foreach([array_replace($a,['url'=>'https://user@host.test/files/a.pdf']),array_r
     feed_check(!cms_content_feed_attachment_valid($invalid));
 $generated=$m;$generated['items']=(static function()use($m){yield from $m['items'];})();
 feed_check(cms_content_feed_render($generated,'json')===cms_content_feed_render($m,'json'));
+feed_check(cms_content_feed_provider('rss')==='feeds'&&cms_content_feed_provider('json')==='feeds');
+$cfg=['feed_format'=>'both'];
+Module::$feeds=false;
+feed_check(cms_content_feed_formats($cfg)===[]&&cms_content_feed_selection($cfg)===['rss','json']);
+feed_check(!cms_content_feed_controls($cfg,[])['rss']['effective']&&!cms_content_feed_controls($cfg,[])['json']['effective']);
+foreach(['rss','json'] as $format) {
+    try {cms_content_feed_render($m,$format);throw new LogicException('Disabled provider rendered');}
+    catch(InvalidArgumentException $expected) {feed_check(true);}
+}
+Module::$feeds=true;
+feed_check(cms_content_feed_formats($cfg)===['rss','json']);
 echo "PASS: $n content feed format checks.\n";

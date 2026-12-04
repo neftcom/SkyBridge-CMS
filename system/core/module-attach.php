@@ -8,20 +8,28 @@ function cms_module_zip_trusted(array $review): bool {
     $pin=is_array($pins)?($pins[$review['id']]??null):null;
     return is_string($pin)&&hash_equals($pin,$review['sha256']);
 }
-function cms_module_target_stamp(string $id): ?string {
-    $root=cms_package_directory($id);
-    if (!file_exists($root)&&!is_link($root)) return null;
-    if (realpath($root)!==$root||!is_dir($root)) throw new DomainException(cms_t('module_zip_invalid'));
+function cms_module_target_stamp(string $id,array $roots=[]): ?string {
+    $base=dirname(__DIR__,2);$code=cms_package_directory($id);
+    if (!file_exists($code)&&!is_link($code)) return null;
+    $known=cms_module_discovery()['packages'][$id]??throw new DomainException('Invalid deployed package.');
+    $roots=array_values(array_unique([...cms_module_package_roots($known),...$roots]));sort($roots,SORT_STRING);
     $files=[];
-    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
-        if ($entry->isLink()||(!$entry->isDir()&&!$entry->isFile())) throw new DomainException(cms_t('module_zip_invalid'));
-        if ($entry->isFile()) $files[substr($entry->getPathname(),strlen($root)+1)]=hash_file('sha256',$entry->getPathname());
+    foreach($roots as $relative) {
+        if (!cms_module_owned_root($id,$relative)) throw new DomainException('Invalid package root.');
+        $root=$base.'/'.$relative;
+        if (!file_exists($root)&&!is_link($root)) {$files[$relative]=null;continue;}
+        if (realpath($root)!==$root||!is_dir($root)) throw new DomainException(cms_t('module_zip_invalid'));
+        $files[$relative]=[];
+        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+            if ($entry->isLink()||(!$entry->isDir()&&!$entry->isFile())) throw new DomainException(cms_t('module_zip_invalid'));
+            if ($entry->isFile()) $files[$relative][substr($entry->getPathname(),strlen($root)+1)]=hash_file('sha256',$entry->getPathname());
+        }
+        ksort($files[$relative],SORT_STRING);
     }
-    ksort($files,SORT_STRING);
     return hash('sha256',json_encode($files,JSON_THROW_ON_ERROR));
 }
 function cms_module_zip_offer(array $review): array {
-    return ['id'=>$review['id'],'sha256'=>$review['sha256'],'installed'=>$review['installed'],'target'=>cms_module_target_stamp($review['id'])];
+    return ['id'=>$review['id'],'sha256'=>$review['sha256'],'installed'=>$review['installed'],'target'=>cms_module_target_stamp($review['id'],$review['roots'])];
 }
 function cms_module_zip_unpack(string $path,array $files,string $dir): void {
     require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
@@ -82,22 +90,89 @@ function cms_module_zip_cleanup(string $dir): void {
     }
     rmdir($dir);
 }
-// Only the generated transaction directory and a validated module id enter paths.
-// Finish a published switch or put the prior directory back after an interruption.
+// All moves are between canonical directories on the same filesystem.
+// Existing roots outside the previous manifest's ownership are never adopted.
+function cms_module_zip_root_plan(string $id,array $old,array $new,string $area): array {
+    $base=dirname(__DIR__,2);$code='modules/'.$id;
+    $roots=array_values(array_unique([...$old,...$new]));$roots=array_values(array_diff($roots,[$code]));sort($roots,SORT_STRING);$roots[]=$code;
+    $plan=[];
+    foreach($roots as $relative) {
+        if (!cms_module_owned_root($id,$relative)) throw new DomainException('Invalid module package root.');
+        $target=$base.'/'.$relative;$parent=dirname($target);
+        // Planning is read-only. A template parent is created only when
+        // a staged, nonempty owned root is actually switched into place.
+        $check=$parent;
+        if (!file_exists($parent)&&!is_link($parent)&&str_starts_with($relative,'templates/')) $check=dirname($parent);
+        if (realpath($check)!==$check||!is_dir($check)||!is_writable($check)||stat($check)['dev']!==stat($area)['dev']) throw new DomainException(cms_t('module_remove_host'));
+        $exists=file_exists($target)||is_link($target);
+        if ($exists&&(!in_array($relative,$old,true)||realpath($target)!==$target||!is_dir($target))) throw new DomainException('Package root already belongs to another installation.');
+        $plan[$relative]=['old'=>$exists,'new'=>in_array($relative,$new,true)];
+    }
+    return $plan;
+}
+function cms_module_zip_move(string $from,string $to): void {
+    if (realpath($from)!==$from||!is_dir($from)||file_exists($to)||is_link($to)) throw new RuntimeException('Invalid package move.');
+    $parent=dirname($to);
+    if (!is_dir($parent)&&!mkdir($parent,0700,true)) throw new RuntimeException('Cannot stage package root.');
+    if (realpath($parent)!==$parent||!rename($from,$to)) throw new RuntimeException('Cannot switch package root.');
+}
+// Remove only empty shared template parents; never remove a theme or
+// another module's files. Recheck under the common module-state lock.
+function cms_module_zip_prune_template_parents(array $roots): void {
+    $base=dirname(__DIR__,2);
+    foreach(array_keys($roots) as $relative) if (str_starts_with($relative,'templates/')) {
+        $parent=dirname($base.'/'.$relative);
+        if (realpath($parent)===$parent&&is_dir($parent)&&scandir($parent)===['.','..']) {
+            if (!@rmdir($parent)) throw new RuntimeException('Cannot remove empty template module directory.');
+        }
+    }
+}
 function cms_module_zip_recover(string $area,string $id): ?array {
     $pending=$area.'/'.$id.'.pending.json';
     if (!is_file($pending)) return null;
     $receipt=json_decode(file_get_contents($pending),true,32,JSON_THROW_ON_ERROR);
-    if (($receipt['id']??null)!==$id||!preg_match('/^[a-f0-9]{32}$/D',$receipt['transaction']??'')) throw new RuntimeException('Invalid package transaction.');
-    $job=$area.'/'.$receipt['transaction'];$target=cms_package_directory($id);
-    if (is_dir($target)&&!is_dir($job.'/new')) {
+    if (($receipt['id']??null)!==$id||!preg_match('/^[a-f0-9]{32}$/D',$receipt['transaction']??'')||!is_array($receipt['roots']??null)) throw new RuntimeException('Invalid package transaction.');
+    $job=$area.'/'.$receipt['transaction'];$base=dirname(__DIR__,2);
+    foreach($receipt['roots'] as $relative=>$state)
+        if (!cms_module_owned_root($id,$relative)||!is_array($state)||!is_bool($state['old']??null)||!is_bool($state['new']??null)) throw new RuntimeException('Invalid package root receipt.');
+    if (is_file($job.'/committed')) {
+        cms_module_zip_prune_template_parents($receipt['roots']);
         sps_storage_atomic($job.'/receipt.json',json_encode($receipt,JSON_THROW_ON_ERROR));
-        unlink($pending);
-        return $receipt;
+        unlink($pending);return $receipt;
     }
-    if (!is_dir($target)&&is_dir($job.'/old')&&!rename($job.'/old',$target)) throw new RuntimeException('Cannot restore module package.');
-    unlink($pending);cms_module_zip_cleanup($job);
-    return null;
+    foreach(array_reverse($receipt['roots'],true) as $relative=>$state) {
+        $target=$base.'/'.$relative;$old=$job.'/old/'.$relative;$new=$job.'/new/'.$relative;
+        if (is_dir($old)) {
+            if (is_dir($target)) cms_module_zip_move($target,$new);
+            cms_module_zip_move($old,$target);
+        } elseif (!$state['old']&&$state['new']&&is_dir($target)&&!is_dir($new)) cms_module_zip_move($target,$new);
+    }
+    cms_module_zip_prune_template_parents($receipt['roots']);
+    unlink($pending);cms_module_zip_cleanup($job);return null;
+}
+function cms_module_zip_switch(string $area,array $receipt): array {
+    $id=$receipt['id'];$job=$area.'/'.$receipt['transaction'];$pending=$area.'/'.$id.'.pending.json';$base=dirname(__DIR__,2);
+    sps_storage_atomic($pending,json_encode($receipt,JSON_THROW_ON_ERROR));
+    // On removal withdraw executable code before its presentation. On install
+    // publish it only after every template root has been staged and switched.
+    $plan=$receipt['roots'];
+    if (empty($plan['modules/'.$id]['new'])) $plan=array_reverse($plan,true);
+    foreach($plan as $relative=>$state) {
+        $target=$base.'/'.$relative;
+        if ($state['old']) cms_module_zip_move($target,$job.'/old/'.$relative);
+        if ($state['new']) cms_module_zip_move($job.'/new/'.$relative,$target);
+    }
+    sps_storage_atomic($job.'/committed','1');
+    return cms_module_zip_recover($area,$id)??throw new RuntimeException('Incomplete package transaction.');
+}
+// Caller holds the common module-state lock and has checked dependencies.
+function cms_module_zip_remove(string $id,string $area): bool {
+    cms_module_zip_recover($area,$id);
+    $p=cms_module_package($id);$receipt=['id'=>$id,'version'=>null,'previous'=>$p['version']??null,'time'=>time(),'transaction'=>bin2hex(random_bytes(16)),
+        'roots'=>cms_module_zip_root_plan($id,cms_module_package_roots($p),[],$area)];
+    $job=$area.'/'.$receipt['transaction'];if (!mkdir($job,0700)) return false;
+    try {cms_module_zip_switch($area,$receipt);return true;}
+    catch(Throwable $e) {if (is_file($area.'/'.$id.'.pending.json')) cms_module_zip_recover($area,$id);else cms_module_zip_cleanup($job);throw $e;}
 }
 function cms_module_zip_attach(PDO $db,string $path,array $offer): array {
     require_once dirname(__DIR__).'/runtime-check.php';sps_runtime_require_feature('archives');
@@ -120,20 +195,18 @@ function cms_module_zip_attach(PDO $db,string $path,array $offer): array {
             if ($allowed!=='ready') throw new DomainException(cms_t($allowed));
         } elseif (Module::requested($id)||!empty(sps_storage_json_read(sps_data_path('config/module-state.dat'))[$id]))
             throw new DomainException(cms_t('module_remove_off'));
-        $root=cms_module_code_root();
-        if (realpath($root)!==$root||!is_writable($root)||stat($area)['dev']!==stat($root)['dev']) throw new DomainException(cms_t('module_remove_host'));
+        $old=$offer['target']===null?[]:cms_module_package_roots(cms_module_package($id));
+        $roots=cms_module_zip_root_plan($id,$old,$review['roots'],$area);
         $receipt=['id'=>$id,'version'=>$review['version'],'previous'=>$review['current'],'sha256'=>$review['sha256'],
-            'schema'=>$review['schema'],'time'=>time(),'transaction'=>bin2hex(random_bytes(16))];
+            'schema'=>$review['schema'],'time'=>time(),'transaction'=>bin2hex(random_bytes(16)),'roots'=>$roots];
         $job=$area.'/'.$receipt['transaction'];$pending=$area.'/'.$id.'.pending.json';
         if (!mkdir($job,0700)) throw new RuntimeException('Cannot stage module.');
         try {
             if (!mkdir($job.'/new',0700)) throw new RuntimeException('Cannot stage package.');
             cms_module_zip_unpack($path,$review['files'],$job.'/new');
-            cms_module_zip_check_schema($db,$review,$job.'/new');
-            sps_storage_atomic($pending,json_encode($receipt,JSON_THROW_ON_ERROR));
-            if ($offer['target']!==null&&!rename($target,$job.'/old')) throw new RuntimeException('Cannot retain previous package.');
-            if (!rename($job.'/new',$target)) throw new RuntimeException('Cannot attach package.');
-            return cms_module_zip_recover($area,$id)??throw new RuntimeException('Incomplete package transaction.');
+            cms_module_zip_check_schema($db,$review,$job.'/new/modules/'.$id);
+            if (!hash_equals($review['sha256'],hash_file('sha256',$path))) throw new DomainException('Package changed during staging.');
+            return cms_module_zip_switch($area,$receipt);
         } catch(Throwable $failure) {
             if (is_file($pending)) cms_module_zip_recover($area,$id);
             else cms_module_zip_cleanup($job);

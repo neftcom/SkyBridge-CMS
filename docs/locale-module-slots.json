@@ -1115,7 +1115,11 @@
       "theme_file_account_menu_js": -1188
     }
   },
-  "modules/mod.sitemap": {
+  "modules/feeds": {
+    "slots": ["title", "description"],
+    "shared": {}
+  },
+  "modules/sitemap": {
     "slots": [
       "description"
     ],

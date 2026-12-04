@@ -138,7 +138,7 @@ function cms_theme_context_notices(string $source,array $slots,array $features,a
 function cms_theme_module_slots(string $file,?callable $enabled=null,array $modes=[],?array $policy=null): array {
     $module=cms_presentation_module_files()[$file]??null;
     $enabled??=static fn(string $id): bool=>cms_presentation_provider_ready($id);
-    return $module!==null&&$file==='blocks/'.cms_presentation_module_view($module).'.php'&&$enabled($module)?
+    return $module!==null&&$file===cms_presentation_module_path($module,cms_presentation_module_view($module))&&$enabled($module)?
         array_filter(cms_presentation_module_blocks()[$module][2],static fn($slot)=>cms_module_output_allowed($modes,$module,$slot,$policy),ARRAY_FILTER_USE_KEY):[];
 }
 function cms_theme_snippet_label(string $file,string $label): string {
@@ -171,7 +171,7 @@ function cms_theme_feature(array $m,string $view,array $block,string $key): stri
 // All values come from the already authorized block model, not storage or a request.
 function cms_theme_module_feature(array $block,string $key): string {
     $view=$block['view']??'';if (!is_string($view)) return '';
-    $module=cms_presentation_module_files()['blocks/'.$view.'.php']??null;
+    $module=cms_presentation_module_id($view);
     if ($module===null||cms_presentation_module_view($module)!==$view) return '';
     if (str_starts_with($view,'ext-')&&!cms_presentation_provider_ready($module)) return '';
     $spec=cms_presentation_module_blocks()[$module][2][$key]??null;
