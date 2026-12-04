@@ -6,6 +6,7 @@ require dirname(__DIR__).'/system/core/content-query.php';
 require_once dirname(__DIR__).'/system/core/content-media.php';
 require_once dirname(__DIR__).'/system/core/content-block.php';
 require_once dirname(__DIR__).'/system/core/selection-block.php';
+require_once dirname(__DIR__).'/system/core/content-api-read.php';
 define('DR',dirname(__DIR__));
 $_GET['lang']='de';
 class LocationFixturePDO extends PDO {
@@ -166,6 +167,7 @@ try {
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
         $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
     } else $db=new LocationFixturePDO();
+    if ($db instanceof LocationNativePDO&&in_array($request['mode'],['api-placement-catalog','api-placement-read'],true)) $db->beginTransaction();
     $out=match($request['mode']) {
         'scope'=>cms_content_selection_scope($request['args'][0]),
         'location'=>cms_content_public_locations($db,...$request['args']),
@@ -180,6 +182,8 @@ try {
         'media'=>cms_content_visible_media_many($db,$request['args'][0],dirname(__DIR__),$request['args'][1]),
         'media-single'=>fixture_media_single($db,...$request['args']),
         'discussion'=>cms_content_discussion_page($db,...$request['args']),
+        'api-placement-catalog'=>cms_content_api_catalog($db,...$request['args']),
+        'api-placement-read'=>cms_content_api_read($db,...$request['args']),
         'content-page'=>cms_content_page($db,...$request['args']),
         'sort-field'=>cms_content_sort_field($db,cms_content_selection($request['args'][0])),
         'selection-models'=>cms_selection_models($db,...$request['args']),

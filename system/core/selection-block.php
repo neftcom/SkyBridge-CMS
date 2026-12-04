@@ -231,7 +231,7 @@ function cms_selection_project(array $rows,array $c,string $locale,array $policy
         if ($image!==''&&empty($marks[$image])) $image='';
         if ($c['record_kind']==='images'&&$image==='') continue;
         $reply=(int)$r['reply_no']!==0;
-        $text=$flags['summary']?cms_content_feed_plain($reply?$r['body']:($c['selection_text']==='full'&&$r['body']!==''?$r['body']:$r['summary'])):'';
+        $text=$flags['summary']?cms_html_plain_text($reply?$r['body']:($c['selection_text']==='full'&&$r['body']!==''?$r['body']:$r['summary'])):'';
         $items[]=['kind'=>$reply?'reply':'material','title'=>$r['title'],'text'=>$text,'image'=>$image,
             'href'=>cms_selection_href($r,$locale),'stamp'=>(int)$r['stamp'],'author'=>$flags['author']?($r['author']??''):'',
             'show_date'=>$flags['date'],'source'=>$r['source']['config']['title']??''];

@@ -57,7 +57,9 @@
       "conversation_tools",
       "guest_privacy",
       "ai_read_structures",
-      "ai_read_jobs"
+      "ai_read_jobs",
+      "ai_read_placements",
+      "ai_read_materials"
     ],
     "shared": {
       "title": -391

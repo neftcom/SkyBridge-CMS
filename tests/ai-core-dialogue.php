@@ -6,7 +6,12 @@ function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|
 $p=cms_module_package('ai-chat');$tasks=$p['capabilities']['ai']['tasks'];$decl=$tasks['private-chat'];$definitions=cms_core_builtin_api_definitions();
 $all=cms_ai_task_operation_contracts($decl,$p['api_operations'],$definitions);
 $contracts=cms_ai_read_scope($all,[]);
-ck(array_keys($all)===['public_addresses.page','scheduler.metadata','search.evidence','structures.catalog']);
+ck(array_keys($all)===['content.placement.read','content.placements.catalog','public_addresses.page','scheduler.metadata','search.evidence','structures.catalog']);
+ck(array_keys(cms_ai_read_scope($all,['content.placements.catalog','content.placement.read']))===['content.placement.read','content.placements.catalog','public_addresses.page','search.evidence']);
+$material=['operation'=>'content.placement.read','version'=>1,'input'=>['block_id'=>1,'revision'=>1,'number'=>1,'size'=>20]];
+reject(fn()=>cms_ai_core_nodes(['material'=>$material],$contracts));
+reject(fn()=>cms_ai_core_nodes(['material'=>$material],cms_ai_read_scope($all,['content.placements.catalog'])));
+ck(cms_ai_core_nodes(['material'=>$material],cms_ai_read_scope($all,['content.placement.read']))['material']['operation']==='content.placement.read');
 ck(array_keys(cms_ai_read_scope($all,['structures.catalog']))===['public_addresses.page','search.evidence','structures.catalog']);
 ck(array_keys(cms_ai_read_scope($all,['scheduler.metadata']))===['public_addresses.page','scheduler.metadata','search.evidence']);
 foreach([['structures.catalog','structures.catalog'],['search.evidence'],['scheduler.list'],[1],['x'=>'structures.catalog']] as $bad) reject(fn()=>cms_ai_read_scope($all,$bad));

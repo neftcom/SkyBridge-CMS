@@ -33,8 +33,8 @@ feed_check(str_contains($rss,'&amp;lang=en')&&str_contains($rss,'isPermaLink="fa
 feed_check(!str_contains(cms_content_feed_render(array_replace($m,['items'=>[]]),'rss'),'<item>'));
 feed_check(cms_content_feed_source_ids("12, 8\n12\t3")===[12,8,3]);
 feed_check(cms_content_feed_config(['feed_sources'=>'2 1 2'])['feed_sources']==="2\n1");
-feed_check(cms_content_feed_plain('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
-feed_check(cms_content_feed_plain('<table><tr><td>A</td><td>B</td></tr></table>')==="A\tB");
+feed_check(cms_html_plain_text('<p>First &amp; second</p><p>&lt;script&gt; text</p><script>hidden</script>')==="First & second\n<script> text");
+feed_check(cms_html_plain_text('<table><tr><td>A</td><td>B</td></tr></table>')==="A\tB");
 $custom=cms_content_feed_config(['feed_title'=>' Title ','feed_description'=>'Description & <text>']);
 feed_check($custom['feed_title']==='Title'&&$custom['feed_description']==='Description & <text>');
 $described=$m+['description'=>$custom['feed_description']];

@@ -12,6 +12,8 @@ $action=$guest?'guest_chat_send':($support?'support_send':'chat_send'); ?>
 <?php if(!$guest&&!$support&&$chat['kind']==='ai'): ?>
 <label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="structures.catalog"><?=cms_h($tr('ai_read_structures'))?></label>
 <label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="scheduler.metadata"><?=cms_h($tr('ai_read_jobs'))?></label>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placements.catalog"><?=cms_h($tr('ai_read_placements'))?></label>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placement.read"><?=cms_h($tr('ai_read_materials'))?></label>
 <?php endif; ?>
 <?php if($chat['kind']==='ai'): ?><label class="cms-check"><input name="consent" type="checkbox" value="1" required><?=cms_h($tr('consent'))?></label><?php endif; ?>
 <div class="cms-chat-input-row"><textarea name="question" rows="2" required aria-label="<?=cms_h(cms_t('message'))?>" placeholder="<?=cms_h(cms_t('message'))?>"></textarea>

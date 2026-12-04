@@ -115,7 +115,7 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
             $body=null;
             if ($content!==null) {
                 $body=$content['body'];
-                $r['text']=cms_content_feed_plain($body);
+                $r['text']=cms_html_plain_text($body);
                 $r['language']=$content['body_locale'];
             } else $r['language']=$item['summary_locale']??$item['locale'];
             if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($paths[$key],$marks,$origin);

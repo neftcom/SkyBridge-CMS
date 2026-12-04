@@ -203,14 +203,14 @@ function cms_content_project_fields(array $fields,string $order,callable $resolv
 }
 // Authorization and host/locale routing are evaluated against the current DB.
 // This cache is local to one projection, never reused after a write or across requests.
-function cms_content_display_fields_many(PDO $db,array $entries,string $locale,?int $actor=null,string $order='*'): array {
+function cms_content_display_fields_many(PDO $db,array $entries,string $locale,?int $actor=null,string $order='*',bool $localOnly=false): array {
     $values=cms_content_values_many($db,$entries,true,false,$locale);$ids=[];
     // Resolve only selected public fields, not every stored relationship.
     foreach($values as $records) foreach($records as $fields)
         foreach(cms_content_layout_select($fields,$order) as $field)
             if (cms_content_reference_type($field['field_type']))
                 foreach(cms_content_reference_ids($field['field_type'],$field['value']) as $id) $ids[$id]=true;
-    $links=[];foreach(cms_content_public_locations($db,array_keys($ids),$locale,false,$actor,false,true) as $id=>$location)
+    $links=[];foreach(cms_content_public_locations($db,array_keys($ids),$locale,$localOnly,$actor,false,true) as $id=>$location)
         $links[$id]=['href'=>cms_content_location_href($location,$id,$locale),'title'=>$location['title']];
     foreach($values as &$records) foreach($records as &$fields) $fields=cms_content_project_fields($fields,$order,static fn($id)=>$links[$id]??null);
     unset($fields,$records);return $values;

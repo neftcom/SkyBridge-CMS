@@ -193,6 +193,16 @@ function cms_core_api_selection_batch(array $inputs,CmsCoreApiContext $context,?
     $db??=cms_db();if ($db!==cms_db()) throw new LogicException('Mismatched API site database.');
     return cms_selection_models($db,array_column($inputs,'config'),cms_content_locale(),$actor);
 }
+function cms_core_api_content_placements_catalog(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/content-api-read.php';
+    if ($db===null||$actor===null||($GLOBALS['cms_host']['origin']??null)!==$context->origin()) throw new DomainException('Placement API context denied.');
+    return cms_content_api_catalog($db,$actor,$inputs,cms_content_locale());
+}
+function cms_core_api_content_placement_read(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/content-api-read.php';
+    if ($db===null||$actor===null||($GLOBALS['cms_host']['origin']??null)!==$context->origin()) throw new DomainException('Placement API context denied.');
+    return cms_content_api_read($db,$actor,$input,cms_content_locale());
+}
 function cms_core_api_type_rules_write(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/content-management.php';
     require_once __DIR__.'/scheduler.php';

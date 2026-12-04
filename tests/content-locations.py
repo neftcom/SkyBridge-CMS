@@ -197,6 +197,73 @@ db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')"
 out,_=resolve([secret],actor=1);ck(out[secret]['block']==pb,'assigned actor sees allowed placement')
 db.execute("DELETE FROM core_content_account_roles WHERE type_key='private' AND account_id=1")
 out,_=resolve([secret],actor=1);ck(not out,'revocation checked by next read')
+# The API reads exactly the live placement, never a request-supplied selection.
+def api_catalog(actor=1, host='', windows=None):
+    return call('api-placement-catalog',[actor,windows or [dict(number=1,size=200)],'de'],host)
+def api_read(block_id, actor=1, host='', **kw):
+    return call('api-placement-read',[actor,dict(block_id=block_id,revision=1,number=1,size=20)|kw,'de'],host)[0]
+
+def api_check(ok,label): ck(ok,'Material API: '+label)
+catalog,queries=api_catalog(windows=[dict(number=1,size=1),dict(number=99,size=2),dict(number=1,size=200)])
+visible={r['block_id'] for r in catalog[2]['items']}
+api_check(lb in visible and pb not in visible and fb not in visible,'only current-origin visible placements')
+api_check(all(r['view']!='form' for r in catalog[2]['items']),'exclude noncollection form')
+api_check(catalog[0]['items']==catalog[2]['items'][:1] and catalog[1]['number']==catalog[1]['pages'],'shared pagination and clamping')
+api_check(len(queries)==len(api_catalog()[1]),'three requested catalog windows use same number of SQL queries as one')
+api_check(api_catalog(host=foreign_host)[0][0]['items'][0]['block_id']==fb,'alias exposes only its placement')
+api_check(api_read(fb)['available'] is False,'foreign managed placement inaccessible from primary')
+api_check(api_read(lb,host=foreign_host)['available'] is False,'primary-only placement inaccessible from alias')
+api_check(api_read(lb,revision=2)['available'] is False,'stale placement revision denied')
+db.execute('UPDATE core_pages SET access=2 WHERE uid=?',(local,))
+api_check(not api_read(lb)['available'] and lb not in {r['block_id'] for r in api_catalog()[0][0]['items']},'restricted page cannot be discovered or read without permission')
+db.execute('UPDATE core_pages SET access=1 WHERE uid=?',(local,))
+api_check(api_read(pb,entry_id=secret)['available'] is False,'assigned type denied without role')
+db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')")
+api_check(pb in {r['block_id'] for r in api_catalog()[0][0]['items']},'assigned placement discoverable after grant')
+api_check(api_read(pb,entry_id=secret)['items'][0]['entry_id']==secret,'authorized type uses common ACL')
+db.execute("DELETE FROM core_content_account_roles WHERE type_key='private' AND account_id=1")
+api_check(api_read(pb,entry_id=secret)['available'] is False,'type revocation effective immediately')
+for target in (secret,closed,pending,future,no_comment):
+    api_check(api_read(lb,entry_id=target)['available'] is False,'wrong placement, unpublished or closed record denied')
+api_check(api_read(lb,entry_id=items[0],entry_revision=2)['available'] is False,'stale entry revision denied')
+api_check(api_read(lb,entry_revision=1)=={'rejected':True},'revision without identity rejected')
+api_check(api_read(lb,size=201)=={'rejected':True},'invalid page window rejected')
+api_check(api_read(lb,entry_id='bad')=={'rejected':True},'invalid material ID rejected')
+old_body=db.execute('SELECT body FROM core_content_entries WHERE entry_id=?',(items[0],)).fetchone()[0]
+db.execute("UPDATE core_content_entries SET body='<p>Readable &amp; text</p><script>hidden</script>',summary='Visible summary' WHERE entry_id=?",(items[0],))
+for key,kind,public in [('api-visible','text',1),('api-secret','text',0),('api-media','file',1),('api-related','reference',1)]:
+    db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES(?,?,?,?,?)',('fixture',key,key,kind,public))
+for key,val in [('api-visible','A < B'),('api-secret','SECRET'),('api-media','/files/private-fixture.pdf')]:
+    db.execute('INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES(?,?,?,?)',('fixture',items[0],key,val))
+db.execute("INSERT INTO core_content_links VALUES('fixture',?,'api-related',?,0)",(items[0],secret))
+record=api_read(lb,entry_id=items[0],entry_revision=1)['items'][0]
+api_check(record['title']=='Translated' and record['title_locale']=='de' and record['body_locale']=='en','localized title and body fallback')
+api_check(record['body']=='Readable & text' and record['summary']=='Visible summary','shared plain-text projection')
+api_check(record['fields']==[dict(key='api-visible',title='api-visible',kind='text',value='A < B')],'exclude private fields, binary paths, inaccessible relations; preserve plain scalar')
+api_check('author_id' not in record and 'config' not in record,'no browser state or author identity')
+api_check(f'pi_{lb}={items[0]}' in record['href'],'canonical bound detail link')
+config_json=db.execute('SELECT config_json FROM core_page_blocks WHERE id=?',(lb,)).fetchone()[0]
+# Presentation settings must apply to the API without changing the saved selection identity.
+config=json.loads(config_json)|{'show_summary':'0','detail_fields':'-'}
+db.execute('UPDATE core_page_blocks SET config_json=? WHERE id=?',(json.dumps(config),lb))
+limited=api_read(lb,entry_id=items[0])['items'][0]
+api_check(limited['summary']==limited['summary_locale']=='' and limited['fields']==[] and limited['body']==record['body'],'honor hidden summary and field layout')
+db.execute('UPDATE core_page_blocks SET config_json=? WHERE id=?',(config_json,lb))
+listing=api_read(lb,size=3)
+api_check(listing['available'] and listing['total']==402 and len(listing['items'])==3 and all(not r['body'] for r in listing['items']),'exact paged collection without full bodies')
+db.execute('INSERT INTO core_placement_access(block_id) VALUES(?)',(lb,))
+api_check(lb not in {r['block_id'] for r in api_catalog()[0][0]['items']} and not api_read(lb)['available'],'local policy applies to both catalog and reads')
+db.execute("INSERT INTO core_placement_account_roles VALUES(?,1,'reader')",(lb,))
+api_check(api_read(lb,entry_id=items[0])['available'],'local grant restores access')
+db.execute("UPDATE core_placement_account_roles SET role_key='blocked' WHERE block_id=? AND account_id=1",(lb,))
+api_check(not api_read(lb)['available'],'local grant revocation')
+db.execute('DELETE FROM core_placement_access WHERE block_id=?',(lb,))
+# Restore other test fixtures exactly.
+db.execute("DELETE FROM core_content_links WHERE field_key='api-related'")
+db.execute("DELETE FROM core_content_values WHERE field_key LIKE 'api-%'")
+db.execute("DELETE FROM core_content_fields WHERE field_key LIKE 'api-%'")
+db.execute("UPDATE core_content_entries SET body=?,summary='' WHERE entry_id=?",(old_body,items[0]))
+
 db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(items[0],))
 out,_=resolve([items[0],items[1]],prefer=True);ck(items[0] not in out and items[1] in out,'archive revokes next read')
 db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(lb,))

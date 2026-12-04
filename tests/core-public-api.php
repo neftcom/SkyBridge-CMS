@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','public_addresses.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.metadata','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image','module.sitemap.xml'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','public_addresses.page','selection.query','placements.submission.write','content.placements.catalog','content.placement.read','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.metadata','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image','module.sitemap.xml'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management','scheduler.list','scheduler.metadata'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -20,6 +20,15 @@ api_reject(fn()=>cms_core_api_call('structures.catalog',['actor'=>1]));
 api_reject(fn()=>cms_core_api_call('scheduler.metadata',['actor'=>1]));
 api_check(!isset($catalog['scheduler.metadata']['result']['jobs']['$list']['last_result'])&&$catalog['scheduler.metadata']['ai_account']===true,'safe job metadata excludes results');
 api_check(!cms_core_api_type([['title'=>'x','url'=>'https://example.test/','mask'=>1,'secret'=>'hidden']],$catalog['structures.catalog']['result']['structures']),'structure result rejects undeclared fields');
+$material=['block_id'=>1,'revision'=>2,'number'=>1,'size'=>20];
+api_check(cms_core_api_input('content.placement.read',$material)===$material,'typed placement read');
+api_check($catalog['content.placement.read']['ai_account']===true&&$catalog['content.placements.catalog']['batch']===true,'declared account scope and shared catalog batch');
+foreach(['actor'=>1,'config'=>[],'sql'=>'SELECT 1','origin'=>'https://other.test','moderating'=>true] as $key=>$value)
+    api_reject(fn()=>cms_core_api_input('content.placement.read',$material+[$key=>$value]));
+foreach(['content.placements.catalog'=>['number'=>1,'size'=>20],'content.placement.read'=>$material] as $name=>$input) {
+    try {cms_core_api_call($name,$input);throw new LogicException('Anonymous material read accepted.');}
+    catch(DomainException $e) {api_check(true,'material operation denies anonymous');}
+}
 $render=['block_id'=>1,'revision'=>2];
 api_check(cms_core_api_input('content.placement.render',$render)===$render&&$catalog['content.placement.render']['transport']==='page_render','typed internal render operation');
 api_reject(fn()=>cms_core_api_requirements(['content'],['content.placement.render'=>1]));
