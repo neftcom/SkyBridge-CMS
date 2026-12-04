@@ -34,3 +34,40 @@ function cms_module_zip_members(array $files,array $package,array $required): ar
         throw new InvalidArgumentException('Package member outside module ownership.');
     return cms_module_package_roots($package);
 }
+
+// Pending packages must never be executable, including default-active packages
+// newly visible to a different PHP process during a filesystem switch.
+function cms_module_package_pending(string $id): bool {
+    if (!cms_module_id_valid($id)) throw new InvalidArgumentException('Invalid package ID.');
+    $path=function_exists('sps_data_path')?sps_data_path('private/module-packages/'.$id.'.pending.json'):
+        dirname(__DIR__,2).'/data/private/module-packages/'.$id.'.pending.json';
+    clearstatcache(true,$path);
+    return file_exists($path)||is_link($path);
+}
+function cms_module_zip_migration_members(array $files,array $package,int $installed): array {
+    $id=$package['id'];$root='modules/'.$id.'/';$prefix=$root.'migrations/';$steps=[];
+    $base=cms_module_schema_base($package);$target=$package['schema_version'];
+    foreach($files as $name=>$size) {
+        if (str_starts_with(strtolower($name),$root.'update/')) throw new InvalidArgumentException('Use the module migration directory.');
+        if (!str_starts_with(strtolower($name),$prefix)) continue;
+        if ($package['storage']!=='sql'||!preg_match('~^'.preg_quote($prefix,'~').'([0-9]{6})\.sql$~D',$name,$m))
+            throw new InvalidArgumentException('Invalid module migration member.');
+        $v=(int)$m[1];$hash=$package['schema_steps'][$v]??null;
+        if ($v<=$base||$v>$target||!cms_update_digest($hash)||!is_int($size)||$size<=0)
+            throw new InvalidArgumentException('Unregistered module migration member.');
+        $steps[$v]=['member'=>$name,'sha256'=>$hash];
+    }
+    if ($installed>0) for($v=$installed+1;$v<=$target;++$v)
+        if (!isset($steps[$v])) throw new DomainException('Missing module migration step '.$v.'.');
+    ksort($steps,SORT_NUMERIC);return $steps;
+}
+function cms_module_zip_migration_sql(array $package,int $version,string $stage): string {
+    $hash=$package['schema_steps'][$version]??null;
+    $path=$stage.'/migrations/'.sprintf('%06d',$version).'.sql';
+    if (!cms_update_digest($hash)||!is_file($path)||realpath($path)!==$path||!is_readable($path))
+        throw new RuntimeException('Missing staged module migration.');
+    $sql=file_get_contents($path);
+    if (!is_string($sql)||trim($sql)===''||!hash_equals($hash,hash('sha256',$sql)))
+        throw new RuntimeException('Module migration digest mismatch.');
+    return $sql;
+}

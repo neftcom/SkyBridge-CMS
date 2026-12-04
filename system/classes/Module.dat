@@ -78,7 +78,7 @@ class Module {
     private static function ready(string $id,array $state): void {
         foreach(cms_module_dependency_order($id) as $dep) {
             $d=self::definition($dep);
-            if (!$d||!self::exists($dep)||($dep!==$id&&!cms_module_requested_state($d,$state,$dep)))
+            if (cms_module_package_pending($dep)||!$d||!self::exists($dep)||($dep!==$id&&!cms_module_requested_state($d,$state,$dep)))
                 throw new DomainException('Dependency unavailable: '.$dep);
             if (self::missingHandlers($dep)) throw new DomainException('Incomplete package: '.$dep);
             foreach($d['health_files']??[] as $path) if (self::canonical($path)===false) throw new DomainException('Incomplete package: '.$dep);

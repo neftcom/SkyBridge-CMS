@@ -1326,7 +1326,9 @@
     "messaging_publication_missing",
     "messaging_connections",
     "messaging_connections_help",
-    "messaging_contact_verify_failed"
+    "messaging_contact_verify_failed",
+    "module_zip_recovery",
+    "module_zip_steps"
   ],
   "aliases": {
     "content_files": "files",

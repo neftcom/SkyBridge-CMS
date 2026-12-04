@@ -51,4 +51,61 @@ mkdir($area.'/'.$remove['transaction'],0700);cms_module_zip_switch($area,$remove
 ck(!file_exists($root.'/'.$view)&&!file_exists($root.'/'.$code)&&is_file($root.'/templates/admin/modules/other/panel.php'));
 unlink($root.'/templates/admin/modules/other/panel.php');rmdir($root.'/templates/admin/modules/other');
 cms_module_zip_prune_template_parents([$view=>[]]);ck(!file_exists($root.'/templates/admin/modules'));
+// A module ZIP contains only declared and digest-pinned forward steps.
+require_once $source.'/system/core/schema-update-source.php';
+$sql='ALTER TABLE mod_demo__items ADD COLUMN note TEXT;';
+$schema=['id'=>'demo','storage'=>'sql','schema_version'=>2,'schema_steps'=>[2=>hash('sha256',$sql)]];
+$step='modules/demo/migrations/000002.sql';
+ck(cms_module_zip_migration_members([$step=>strlen($sql)],$schema,1)===[2=>['member'=>$step,'sha256'=>hash('sha256',$sql)]]);
+ck(cms_module_zip_migration_members([],$schema,0)===[]);
+reject(fn()=>cms_module_zip_migration_members([],$schema,1));
+foreach(['modules/demo/migrations/000001.sql','modules/demo/migrations/000003.sql','modules/demo/migrations/run.php','modules/demo/Migrations/000002.sql','modules/demo/update/000002.sql'] as $bad)
+    reject(fn()=>cms_module_zip_migration_members([$bad=>1],$schema,0));
+reject(fn()=>cms_module_zip_migration_members([$step=>strlen($sql)],array_replace($schema,['storage'=>'none']),0));
+mkdir($root.'/sql/migrations',0700,true);file_put_contents($root.'/sql/migrations/000002.sql',$sql);
+ck(cms_module_zip_migration_sql($schema,2,$root.'/sql')===$sql);
+file_put_contents($root.'/sql/migrations/000002.sql',$sql.' ');
+try {cms_module_zip_migration_sql($schema,2,$root.'/sql');throw new LogicException('Expected digest rejection');} catch(RuntimeException $e) {ck(true);}
+// Fake only the SQLite query; exercise real journal and filesystem operations.
+class PackageJournalDb extends PDO {
+    public bool $active=false;
+    public int $version=1;
+    public ?string $committed=null;
+    public function __construct() {}
+    public function inTransaction(): bool {return $this->active;}
+}
+class PackageJournalValue extends PDOStatement {
+    public function __construct(private mixed $value) {}
+    public function fetchColumn(int $column=0): mixed {return $this->value;}
+}
+function cms_query(PDO $db,string $sql,array $args=[]): PDOStatement {
+    if (!str_contains($sql,'module.package.committed')) throw new LogicException('Unexpected fixture query.');
+    return new PackageJournalValue($db->committed===$args[0]&&$args[1]===2?1:false);
+}
+function cms_module_installed(PDO $db,string $id): ?array {return ['version'=>$db->version];}
+$journalDb=new PackageJournalDb();
+mkdir($root.'/'.$code,0700);file_put_contents($root.'/'.$code.'/module.json','old code');
+$stage=function() use($area,$root,$code,$view): array {
+    $tx=['id'=>'demo','database'=>true,'from_schema'=>1,'schema'=>2,'transaction'=>bin2hex(random_bytes(16)),
+        'roots'=>cms_module_zip_root_plan('demo',[$code],[$code,$view],$area)];
+    $job=$area.'/'.$tx['transaction'];mkdir($job.'/new/'.$code,0700,true);mkdir($job.'/new/'.$view,0700,true);
+    file_put_contents($job.'/new/'.$code.'/module.json','new code');file_put_contents($job.'/new/'.$view.'/panel.php','new panel');
+    file_put_contents($job.'/db-before.sqlite3','fixture checkpoint');
+    sps_storage_atomic($area.'/demo.pending.json',json_encode($tx,JSON_THROW_ON_ERROR));
+    cms_module_zip_switch_roots($area,$tx);return $tx;
+};
+$tx=$stage();$job=$area.'/'.$tx['transaction'];
+ck(file_get_contents($root.'/'.$code.'/module.json')==='new code');
+// A file marker is not authority for a database transaction.
+file_put_contents($job.'/committed','1');
+ck(cms_module_zip_recover($area,'demo',$journalDb)===null&&file_get_contents($root.'/'.$code.'/module.json')==='old code');
+ck(!file_exists($root.'/templates/admin/modules')&&is_file($job.'/db-before.sqlite3')&&is_file($job.'/rollback.json'));
+$tx=$stage();$job=$area.'/'.$tx['transaction'];$journalDb->version=2;
+try {cms_module_zip_recover($area,'demo',$journalDb);throw new LogicException('Expected inconsistent journal rejection');} catch(RuntimeException $e) {ck(true);}
+ck(is_file($area.'/demo.pending.json')&&file_get_contents($root.'/'.$code.'/module.json')==='new code');
+$journalDb->committed=$tx['transaction'];$journalDb->active=true;
+try {cms_module_zip_recover($area,'demo',$journalDb);throw new RuntimeException('Expected active transaction rejection');} catch(LogicException $e) {ck(true);}
+$journalDb->active=false;
+ck(cms_module_zip_recover($area,'demo',$journalDb)===$tx&&is_file($job.'/receipt.json')&&!file_exists($area.'/demo.pending.json'));
+ck(file_get_contents($root.'/'.$code.'/module.json')==='new code'&&file_get_contents($job.'/old/'.$code.'/module.json')==='old code'&&is_file($root.'/'.$view.'/panel.php'));
 echo "PASS: $n root module package layout and filesystem transaction checks.\n";

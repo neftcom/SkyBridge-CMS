@@ -258,5 +258,5 @@ Module::setEnabled('fixture-notes',false,true);
 Module::setEnabled('fixture-base',false,true);
 life_check(Module::removePackage('fixture-base'),'disabled package detached');
 life_check(!is_dir(DR.'/modules/fixture-base')&&life_table($db,'mod_fixture_base__records'),'package removal preserves data');
-life_check(count(glob(DR.'/data/private/module-packages/fixture-base-*'))===1,'package retained in private recovery area');
+life_check(count(glob(DR.'/data/private/module-packages/*/old/modules/fixture-base'))===1,'package retained in private recovery area');
 echo "PASS: module discovery, activation, schema ownership, upgrade, dependency checks, removal and rollback.\n";

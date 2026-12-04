@@ -940,7 +940,7 @@ Ajouter au groupe
 Retirer du groupe
 Sélectionnez un groupe et au moins un contenu.
 Examiner le ZIP du module
-Choisissez un ZIP contenant module.json à la racine pour vérifier la version, la compatibilité et le contenu avant le déploiement.
+Choisissez un ZIP relatif à la racine du CMS contenant modules/<id>/module.json. Vérifiez la compatibilité, les fichiers et les étapes du schéma avant installation.
 Version du paquet
 Vérifiez la structure du ZIP, la version et le manifeste du module.
 Le stockage ou la version du schéma est incompatible avec la base installée.
@@ -1037,7 +1037,7 @@ Confirmer l’installation du ZIP
 Paquet installé
 Sélectionnez à nouveau le ZIP vérifié
 Le propriétaire du serveur doit approuver le SHA-256 de ce paquet.
-Utilisez la maintenance avec sauvegarde pour mettre à jour ce schéma.
+La reconstruction des tables exige une mise à jour hors ligne du module et un point de sauvegarde vérifié.
 Mise à jour protégée
 Le service de mise à jour est indisponible.
 Le service a rejeté la demande ou la signature de la version.
@@ -1325,3 +1325,5 @@ Absente du canal, autoriser un nouvel envoi manuel
 Connexions des canaux
 Configurez une seule fois les jetons Telegram et MAX. Les modules indépendants de publication et de contact peuvent utiliser ces connexions. Les destinataires, règles de publication et files d’attente sont configurés séparément.
 L’accès du nouveau bot au destinataire enregistré des demandes n’a pas pu être vérifié.
+Récupérer une installation interrompue
+Étapes du schéma

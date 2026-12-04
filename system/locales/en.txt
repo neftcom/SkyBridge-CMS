@@ -940,7 +940,7 @@ Add to group
 Remove from group
 Choose a group and at least one material.
 Inspect module ZIP
-Choose a ZIP with module.json at its root to inspect its version, compatibility and contents before deployment.
+Choose a root-relative ZIP containing modules/<id>/module.json. Review compatibility, files and schema steps before installing.
 Package version
 Check the ZIP structure, version and module manifest.
 Storage or schema version is incompatible with the installed database.
@@ -1037,7 +1037,7 @@ Confirm ZIP installation
 Package installed
 Select the reviewed ZIP again
 The server owner must approve this package’s SHA-256.
-Use the maintenance updater with a backup for this schema upgrade.
+Table rebuilds require an offline module update and a verified checkpoint.
 Protected update
 The update service is unavailable.
 The service rejected the request or release signature.
@@ -1325,3 +1325,5 @@ Missing from channel, allow manual retry
 Channel connections
 Configure Telegram and MAX tokens once. Independent publication and contact modules can use these connections. Recipients, publication rules and queues are configured separately.
 The new bot's access to the saved contact recipient could not be verified.
+Recover interrupted package
+Schema steps

@@ -19,7 +19,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
-        'scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
+        'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>false
     };
     if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)) throw new InvalidArgumentException('Invalid event identity.');

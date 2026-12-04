@@ -80,6 +80,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
         $members=[];
         foreach($m['package_files'] as $member) {
             if (!is_string($member)||!preg_match('~^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$~D',$member)||
+                (str_starts_with(strtolower($member),'migrations/')||str_starts_with(strtolower($member),'update/'))||
                 isset($members[strtolower($member)])) throw new InvalidArgumentException('Invalid or duplicate package file.');
             $members[strtolower($member)]=true;
         }

@@ -16,6 +16,8 @@ function cms_db_stateless_module_plan(PDO $db,string $id,array $row,?array $p,ar
 // Plan every installed module in dependency order. Missing stateful packages
 // and dependencies remain blockers; verified empty detached receipts do not.
 function cms_db_update_plan(PDO $db): array {
+    $pending=glob(sps_data_path('private/module-packages').'/*.pending.json')?:[];
+    if ($pending) throw new DomainException('Recover pending module packages before database maintenance.');
     $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
     cms_core_verify_schema($db,$from);
     cms_db_integrity($db,true);

@@ -940,7 +940,7 @@ Aggiungi al gruppo
 Rimuovi dal gruppo
 Seleziona un gruppo e almeno un contenuto.
 Verifica ZIP del modulo
-Seleziona uno ZIP con module.json alla radice per verificare versione, compatibilità e contenuto prima della distribuzione.
+Seleziona uno ZIP relativo alla radice del CMS con modules/<id>/module.json. Verifica compatibilità, file e passaggi dello schema prima dell’installazione.
 Versione del pacchetto
 Controlla struttura dello ZIP, versione e manifesto del modulo.
 Archiviazione o versione dello schema incompatibile con il database installato.
@@ -1037,7 +1037,7 @@ Conferma installazione ZIP
 Pacchetto installato
 Seleziona di nuovo lo ZIP verificato
 Il proprietario del server deve approvare lo SHA-256 di questo pacchetto.
-Aggiorna lo schema tramite manutenzione con backup.
+La ricostruzione delle tabelle richiede un aggiornamento offline del modulo con un punto di ripristino verificato.
 Aggiornamento protetto
 Il servizio di aggiornamento non è disponibile.
 Il servizio ha rifiutato la richiesta o la firma della versione.
@@ -1325,3 +1325,5 @@ Assente nel canale, consenti nuovo invio manuale
 Connessioni dei canali
 Configura una sola volta i token Telegram e MAX. I moduli indipendenti di pubblicazione e contatto possono usare queste connessioni. Destinatari, regole di pubblicazione e code si configurano separatamente.
 Impossibile verificare l’accesso del nuovo bot al destinatario dei contatti salvato.
+Ripristina installazione interrotta
+Passaggi dello schema

@@ -940,7 +940,7 @@ Zur Gruppe hinzufügen
 Aus Gruppe entfernen
 Gruppe und mindestens einen Beitrag auswählen.
 Modul-ZIP prüfen
-ZIP mit module.json im Stammverzeichnis wählen, um Version, Kompatibilität und Inhalt vor dem Bereitstellen zu prüfen.
+Wählen Sie ein ZIP relativ zum CMS-Stamm mit modules/<id>/module.json. Prüfen Sie Kompatibilität, Dateien und Schemaschritte vor der Installation.
 Paketversion
 ZIP-Struktur, Version und Modulmanifest prüfen.
 Speicher oder Schemaversion sind mit der installierten Datenbank inkompatibel.
@@ -1037,7 +1037,7 @@ ZIP-Installation bestätigen
 Paket installiert
 Geprüfte ZIP-Datei erneut auswählen
 Der Serverbetreiber muss den SHA-256-Wert dieses Pakets bestätigen.
-Dieses Schema-Upgrade erfordert den Wartungsassistenten mit Sicherung.
+Tabellenumbauten erfordern ein Offline-Modulupdate mit geprüftem Sicherungspunkt.
 Geschütztes Update
 Der Update-Dienst ist nicht verfügbar.
 Der Dienst hat die Anfrage oder die Release-Signatur abgelehnt.
@@ -1325,3 +1325,5 @@ Im Kanal nicht vorhanden, manuelle Wiederholung erlauben
 Kanalverbindungen
 Konfigurieren Sie Telegram- und MAX-Token einmal. Unabhängige Veröffentlichungs- und Kontaktmodule können diese Verbindungen nutzen. Empfänger, Veröffentlichungsregeln und Warteschlangen werden separat eingestellt.
 Der Zugriff des neuen Bots auf den gespeicherten Kontaktempfänger konnte nicht bestätigt werden.
+Unterbrochene Installation wiederherstellen
+Schemaschritte

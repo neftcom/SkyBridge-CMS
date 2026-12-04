@@ -250,6 +250,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "extension-catalog.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-localization.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-module-store.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-lifecycle.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-package-layout.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-zip-upgrade.php")])
 for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-publication-restore.php", "backup-selection.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])
