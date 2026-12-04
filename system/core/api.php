@@ -27,6 +27,11 @@ final class CmsCoreApiContext {
 }
 function cms_core_api_type(mixed $value,string|array $type): bool {
     if (is_array($type)) {
+        if (array_keys($type)===['$list']) {
+            if (!is_array($value)||!array_is_list($value)) return false;
+            foreach($value as $item) if (!cms_core_api_type($item,$type['$list'])) return false;
+            return true;
+        }
         if (!is_array($value)||array_diff_key($value,$type)||array_diff_key($type,$value)) return false;
         foreach($type as $key=>$field) if (!cms_core_api_type($value[$key],$field)) return false;
         return true;
@@ -45,8 +50,10 @@ function cms_core_api_input(string $operation,array $input): array {
 // Public operations never inherit a browser session. Writes require the
 // trusted browser transport and an owned transaction. No model or module
 // declaration can turn a read or a request parameter into a write grant.
-function cms_core_api_call(string $operation,array $input,?CmsCoreApiContext $context=null): array {
-    if ((cms_core_api_definitions()[$operation]['effect']??null)==='read') return cms_core_api_read_many($operation,[$input],$context)[0];
+function cms_core_api_call(string $operation,array $input,?CmsCoreApiContext $context=null,?int $version=null): array {
+    $def=cms_core_api_definitions()[$operation]??null;
+    if ($version!==null&&($def['version']??null)!==$version) throw new InvalidArgumentException('Operation version unavailable.');
+    if (($def['effect']??null)==='read') return cms_core_api_read_many($operation,[$input],$context)[0];
     return cms_core_api_write($operation,$input,$context);
 }
 function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiContext $context=null): array {
@@ -84,7 +91,8 @@ function cms_core_api_compile_read_job(array $requests): array {
     return cms_read_job_compile($requests,cms_core_api_definitions(),'cms_core_api_type');
 }
 // Compile every job before opening the snapshot. One actor is resolved for
-// all waves; a public operation deliberately receives neither actor nor db.
+// all waves; public operations never inherit an actor. A module provider
+// receives only the shared guarded database snapshot for its declared read.
 function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): array {
     if (!$jobs) throw new InvalidArgumentException('Empty read plan.');
     $context??=CmsCoreApiContext::anonymous();
@@ -110,7 +118,7 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
             $def=$defs[$operation];$public=$def['access']==='public';
             if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
             if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
-            return cms_core_api_dispatch($def,$inputs,$context,$public?null:$db,$public?null:$actor);
+            return cms_core_api_dispatch($def,$inputs,$context,$public&&!isset($def['module_owner'])?null:$db,$public?null:$actor);
         },'cms_core_api_input');
     };
     return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
@@ -119,7 +127,10 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
     $background=($definition['transport']??null)==='background_db';
     if ($background!==$context->isBackground()||($background&&($db===null||$db!==$context->database()||!$db->inTransaction()||$actor===null)))
         throw new DomainException('Invalid background operation context.');
-    if (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
+    if (isset($definition['module_owner'])) {
+        require_once __DIR__.'/module-api.php';
+        $results=cms_module_api_batch($definition,$inputs,$db,$actor);
+    } elseif (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
     else {
         $results=[];$shared=[];
         foreach($inputs as $input) {

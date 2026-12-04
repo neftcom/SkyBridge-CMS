@@ -83,6 +83,12 @@ $avatarProfile=static function(string $gender,string $birthday) use($db,$avatarA
 };
 $avatarProfile('male','');
 life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('male'),'gender without birthday');
+$ctx=CmsCoreApiContext::anonymous();
+$inputs=[['gender'=>'male','birthday'=>''],['gender'=>'female','birthday'=>''],['gender'=>'','birthday'=>'']];
+$images=cms_core_api_read_many('module.avatars.image',$inputs,$ctx);
+life_check($images===[['svg'=>cms_avatars_svg('male')],['svg'=>cms_avatars_svg('female')],['svg'=>'']],'same module operation batches different inputs');
+life_reject(fn()=>cms_core_api_call('module.avatars.image',$inputs[0],$ctx,2));
+life_check((int)$db->query('PRAGMA query_only')->fetchColumn()===0,'connection write state restored');
 $avatarProfile('','1985-04-15');
 life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'missing gender despite birthday');
 foreach (['decade'=>'1980','generation'=>'millennials','zodiac'=>'aries'] as $mode=>$key) {
@@ -98,6 +104,13 @@ life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar&&
 life_reject(fn()=>cms_avatars_settings_save('gender',(string)$modeBefore['revision']));
 Module::setEnabled('avatars',true,false);
 life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'reenable restores selected mode');
+// The package may disappear even after discovery in this request.
+$avatarPackage=DR.'/modules/avatars';$hiddenPackage=DR.'/avatars-absent';
+if (!rename($avatarPackage,$hiddenPackage)) throw new RuntimeException('Cannot stage absent package fixture.');
+try {
+    life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'physically absent module restores core avatar');
+} finally {if (!rename($hiddenPackage,$avatarPackage)) throw new RuntimeException('Cannot restore fixture package.');}
+life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'provider returns after restoration');
 Module::setEnabled('avatars',false,true);
 
 life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');

@@ -122,6 +122,7 @@ foreach ($registry as $id=>&$definition) {
     $definition['requires']=$package['requires']??[];
     $definition['capabilities']=$package['capabilities']??[];
     $definition['uses']=$package['uses']??[];
+    if (isset($package['provides_operations'])) $definition['health_files'][]='modules/'.$id.'/api.php';
     if (($package['capabilities']['media']['source']??null)==='catalog') {
         $definition['health_files'][]='modules/'.$id.'/media.php';
     }
@@ -141,6 +142,7 @@ foreach($packages as $id=>$package) {
         }
         $definition['capabilities']=$package['capabilities'];
         $definition['uses']=$package['uses'];
+        if (isset($package['provides_operations'])) $definition['health_files'][]='modules/'.$id.'/api.php';
         if (($package['capabilities']['media']['source']??null)==='catalog') $definition['health_files'][]='modules/'.$id.'/media.php';
         $registry[$id]=$definition;
     } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}

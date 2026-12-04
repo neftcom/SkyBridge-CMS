@@ -14,9 +14,9 @@ function cms_core_packages(): array {
 }
 function cms_core_package(string $id): bool {return in_array($id,cms_core_packages(),true);}
 
-// Core-owned operation contracts: module dependencies, discovery and execution
-// use the same registry. Handlers are never supplied by a module or model.
-function cms_core_api_definitions(): array {
+// Built-in contracts and validated module declarations are merged into one
+// catalog. JSON and model arguments never select an executable handler.
+function cms_core_builtin_api_definitions(): array {
     require_once __DIR__.'/presentation-functions.php';
     $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
     $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive','repeat_seconds'=>'integer','occurrence_at'=>'positive','last_result'=>'nullable_array'];
@@ -95,32 +95,41 @@ function cms_core_api_definitions(): array {
             'authorize'=>'cms_scheduler_observe_authorize','handler'=>'cms_core_api_background_observe']
     ];
 }
+function cms_core_api_definitions(): array {
+    require_once __DIR__.'/module-catalog.php';
+    require_once __DIR__.'/module-api.php';
+    return cms_core_builtin_api_definitions()+cms_module_api_definitions(cms_module_discovery()['packages']);
+}
 function cms_core_api_catalog(): array {
-    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler'],$definition['authorize']);return $definition;},cms_core_api_definitions());
+    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler'],$definition['authorize'],$definition['module_operation']);return $definition;},cms_core_api_definitions());
 }
 // Manifest declares the phase and allowed operations; actual typed arguments
 // depend on the current placement. Only implemented phases are accepted.
-function cms_core_api_data_requests(array $requirements,$phases,bool $ownRender=false): array {
+function cms_core_api_data_requests(array $requirements,$phases,bool $ownRender=false,?array $declaring=null): array {
     if (!is_array($phases)||!$phases||array_diff(array_keys($phases),['page.render']))
         throw new InvalidArgumentException('Invalid data request phase.');
-    $catalog=cms_core_api_catalog();
+    $catalog=$declaring===null?cms_core_api_definitions():cms_core_builtin_api_definitions();
     foreach($phases as $operations) {
         if (!is_array($operations)||!array_is_list($operations)||!$operations) throw new InvalidArgumentException('Invalid data requests.');
         $seen=[];
         foreach($operations as $operation) {
             if (!is_string($operation)||isset($seen[$operation])||
                 (!isset($requirements[$operation])&&!($ownRender&&$operation==='module.placement.render'))||
-                ($catalog[$operation]['effect']??null)!=='read')
+                (($catalog[$operation]['effect']??null)!=='read'&&!($declaring!==null&&isset($requirements[$operation])&&cms_module_api_name($operation)!==null&&!isset($catalog[$operation]))))
                 throw new InvalidArgumentException('Undeclared or non-read data request.');
             $seen[$operation]=true;
         }
     }
     return $phases;
 }
-function cms_core_api_requirements(array $uses,$requirements): array {
+function cms_core_api_requirements(array $uses,$requirements,?array $declaring=null): array {
     if (!is_array($requirements)) throw new InvalidArgumentException('Invalid API requirements.');
-    $catalog=cms_core_api_catalog();
+    $catalog=$declaring===null?cms_core_api_definitions():cms_core_builtin_api_definitions();
     foreach($requirements as $name=>$version) {
+        if (!is_string($name)||!is_int($version)) throw new InvalidArgumentException('Invalid API dependency.');
+        if ($declaring!==null&&!isset($catalog[$name])&&cms_module_api_name($name)!==null) {
+            cms_module_api_reference($declaring,$name,$version);continue;
+        }
         $operation=$catalog[$name]??null;
         if (!$operation||in_array($operation['transport']??null,['page_render','background_db'],true)||$version!==$operation['version']||!in_array($operation['service'],$uses,true))
             throw new InvalidArgumentException('Incompatible core API operation or undeclared service.');

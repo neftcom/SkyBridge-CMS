@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/ai/policy-format.php';
+require_once __DIR__.'/module-api.php';
 // Deployed manifests are descriptive JSON, never executable installer code.
 // Executable packages are deployment-owned. The admin installer can attach
 // only a reviewed archive pinned independently by the deployment owner.
@@ -70,7 +71,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
@@ -100,7 +101,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
-    if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations']);
+    if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
+    if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
     if (array_key_exists('event_subscriptions',$m)) {
         require_once __DIR__.'/operation-events.php';
         $m['event_subscriptions']=cms_core_event_subscriptions($uses,$m['event_subscriptions']);
@@ -109,7 +111,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
         require_once __DIR__.'/presentation-functions.php';
         if (($m['block']??null)!==true&&!isset(cms_presentation_catalog()['module_blocks'][$id]))
             throw new InvalidArgumentException('Page requests require a block.');
-        $m['data_requests']=cms_core_api_data_requests($m['api_operations']??[],$m['data_requests'],!cms_core_package($id)&&in_array('modules',$uses,true));
+        $m['data_requests']=cms_core_api_data_requests($m['api_operations']??[],$m['data_requests'],!cms_core_package($id)&&in_array('modules',$uses,true),$m);
     }
     if (in_array('ai',$uses,true)!==isset($m['capabilities']['ai']))
         throw new InvalidArgumentException('AI use requires an explicit task request.');
@@ -271,6 +273,11 @@ function cms_module_discovery(): array {
             $m=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
             if (!is_array($m)) throw new InvalidArgumentException('Invalid manifest.');
             $m=cms_module_manifest_validate($m,$id);
+            if (isset($m['provides_operations'])) {
+                $provider=cms_package_directory($id).'/api.php';
+                if (!is_file($provider)||realpath($provider)!==$provider||!is_readable($provider))
+                    throw new RuntimeException('Module operation provider unavailable.');
+            }
             $prefix=cms_module_prefix($id);
             if (isset($prefixes[$prefix])) {
                 $other=$prefixes[$prefix];unset($packages[$other]);
@@ -281,6 +288,15 @@ function cms_module_discovery(): array {
             $packages[$id]=$m;
         } catch(Throwable $e) {$errors[$id]=$e->getMessage();}
     }
+    // Resolve links only after every manifest has been parsed. Removing an
+    // incompatible provider also invalidates its dependents, regardless of scan order.
+    do {
+        $changed=false;
+        foreach($packages as $id=>$package) {
+            try {cms_module_api_validate_links($package,$packages);}
+            catch(Throwable $e) {unset($packages[$id]);$errors[$id]=$e->getMessage();$changed=true;}
+        }
+    } while($changed);
     return $result=['packages'=>$packages,'errors'=>$errors];
 }
 function cms_module_schema_base(array $package): int {return $package['schema_base']??1;}
@@ -326,6 +342,7 @@ function cms_module_dependency_order(string $id,?array $packages=null): array {
         if (isset($done[$name])) return;
         if (isset($visiting[$name])) throw new DomainException('Circular module dependency: '.$name);
         $m=$packages[$name]??throw new DomainException('Missing dependency: '.$name);
+        cms_module_api_validate_links($m,$packages);
         $visiting[$name]=true;
         foreach($m['requires']??[] as $dep) $visit($dep);
         unset($visiting[$name]);$done[$name]=true;$out[]=$name;

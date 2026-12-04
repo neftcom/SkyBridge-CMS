@@ -1,0 +1,121 @@
+<?php
+// Declarations are data; the fixed api.php provider is loaded only during
+// authorized execution. Installed PHP remains deployment-trusted, not sandboxed.
+function cms_module_api_name(string $name): ?array {
+    if (!preg_match('/^module\.(.+)\.([a-z][a-z0-9_]*)$/D',$name,$m)||!cms_module_id_valid($m[1])) return null;
+    return [$m[1],$m[2]];
+}
+function cms_module_api_type_spec($type): void {
+    if (is_array($type)) {
+        if (array_keys($type)===['$list']) {cms_module_api_type_spec($type['$list']);return;}
+        cms_module_api_fields($type);return;
+    }
+    if (!in_array($type,['string','integer','positive','flag'],true)) throw new InvalidArgumentException('Invalid module operation type.');
+}
+function cms_module_api_fields($fields): array {
+    if (!is_array($fields)) throw new InvalidArgumentException('Invalid operation fields.');
+    foreach($fields as $key=>$type) {
+        if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)) throw new InvalidArgumentException('Invalid module operation field.');
+        cms_module_api_type_spec($type);
+    }
+    return $fields;
+}
+function cms_module_api_exports(array $package,$exports): array {
+    if (cms_core_package($package['id'])||!in_array('modules',$package['uses'],true)||!is_array($exports)||!$exports)
+        throw new InvalidArgumentException('Module operations require the modules service.');
+    foreach($exports as $name=>$spec) {
+        if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($spec)||
+            array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result'])||
+            !is_int($spec['version']??null)||$spec['version']<1||($spec['effect']??null)!=='read'||
+            !in_array($spec['access']??null,['public','account'],true)||!is_string($spec['description']??null)||trim($spec['description'])==='')
+            throw new InvalidArgumentException('Invalid module operation declaration.');
+        if (isset(cms_core_builtin_api_definitions()['module.'.$package['id'].'.'.$name]))
+            throw new InvalidArgumentException('Reserved core operation identity.');
+        $fields=cms_module_api_fields($spec['fields']??null);$result=cms_module_api_fields($spec['result']??null);
+        $required=$spec['required']??null;
+        if (!$result||!is_array($required)||!array_is_list($required)||
+            array_filter($required,static fn($v)=>!is_string($v)||!isset($fields[$v]))||count(array_unique($required))!==count($required))
+            throw new InvalidArgumentException('Invalid required or result fields.');
+        if ($spec['access']==='public') {
+            if (array_key_exists('permission',$spec)) throw new InvalidArgumentException('Public operation cannot request account permission.');
+        } elseif (!is_string($spec['permission']??null)||!in_array($spec['permission'],$package['permissions'],true))
+            throw new InvalidArgumentException('Account operation requires its declared module permission.');
+    }
+    return $exports;
+}
+function cms_module_api_definitions(array $packages): array {
+    $out=[];
+    foreach($packages as $id=>$p) foreach($p['provides_operations']??[] as $name=>$spec) {
+        $full='module.'.$id.'.'.$name;
+        $out[$full]=$spec+['service'=>'modules','module_owner'=>$id,'module_operation'=>$name,'batch_handler'=>'cms_module_api_batch'];
+    }
+    return $out;
+}
+// Structural checks during manifest discovery do not recurse into the
+// runtime registry. Resolve exact provider versions in a second phase.
+function cms_module_api_reference(array $package,string $name,int $version): void {
+    $parts=cms_module_api_name($name);
+    if ($version<1||$parts===null||!in_array('modules',$package['uses'],true)||
+        ($parts[0]!==$package['id']&&!in_array($parts[0],$package['requires'],true)))
+        throw new InvalidArgumentException('Module operation requires an explicit provider dependency.');
+}
+function cms_module_api_validate_links(array $package,array $packages): void {
+    foreach($package['api_operations']??[] as $name=>$version) {
+        if (!str_starts_with($name,'module.')||$name==='module.placement.render') continue;
+        cms_module_api_reference($package,$name,$version);
+        [$id,$local]=cms_module_api_name($name);
+        $spec=$packages[$id]['provides_operations'][$local]??null;
+        if (!$spec||$spec['version']!==$version) throw new InvalidArgumentException('Missing or incompatible module operation: '.$name);
+    }
+}
+function cms_module_api_check_upgrade(?array $old,array $next): void {
+    foreach($old['provides_operations']??[] as $name=>$previous) {
+        $candidate=$next['provides_operations'][$name]??null;
+        if ($candidate===null) continue; // links to a removed operation are checked separately
+        if ($candidate['version']<$previous['version']) throw new InvalidArgumentException('Operation version downgrade.');
+        if ($candidate['version']!==$previous['version']) continue;
+        unset($previous['description'],$candidate['description']);
+        if ($previous!=$candidate) throw new InvalidArgumentException('Operation contract changed without a new version.');
+    }
+}
+function cms_module_api_provider(string $id): array {
+    static $loaded=[];
+    $package=cms_module_package($id);
+    $path=cms_package_directory($id).'/api.php';
+    if (!is_file($path)||realpath($path)!==$path||!is_readable($path)) throw new RuntimeException('Module operation provider unavailable.');
+    if (isset($loaded[$id])) return $loaded[$id];
+    $provider=(static fn(string $path)=>require $path)($path);
+    $exports=$package['provides_operations']??[];
+    if (!is_array($provider)||array_diff_key($provider,$exports)||array_diff_key($exports,$provider))
+        throw new RuntimeException('Module operation provider does not match its manifest.');
+    foreach($provider as $handler) if (!$handler instanceof Closure) throw new RuntimeException('Invalid module operation handler.');
+    return $loaded[$id]=$provider;
+}
+function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/module-lifecycle.php';
+    require_once __DIR__.'/module-store.php';
+    if ($db===null||!$db->inTransaction()) throw new DomainException('Module operation requires a live read snapshot.');
+    $id=$definition['module_owner'];$name=$definition['module_operation'];
+    $package=cms_module_package($id);
+    $spec=$package['provides_operations'][$name]??null;
+    if (!$spec||$definition!==($spec+['service'=>'modules','module_owner'=>$id,'module_operation'=>$name,'batch_handler'=>'cms_module_api_batch']))
+        throw new DomainException('Module operation contract changed.');
+    $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
+    $state=json_decode($raw===false?cms_store_defaults()['@core/module-state.dat']:$raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($state)||!cms_module_runtime_enabled($id,cms_module_raw_registry(),$state,$db))
+        throw new DomainException('Module operation unavailable.');
+    if ($spec['access']==='account') {
+        require_once __DIR__.'/access.php';
+        if ($actor===null||!cms_access_allowed($db,$actor,'module.'.$id.'.'.$spec['permission'])) throw new DomainException('Module operation access denied.');
+    } else $actor=null;
+    // Defensive write guard for the shared PDO connection; not a sandbox
+    // against deployment-trusted code opening other resources.
+    $previous=(int)$db->query('PRAGMA query_only')->fetchColumn();
+    $db->exec('PRAGMA query_only=ON');
+    try {
+        $provider=cms_module_api_provider($id);
+        $results=$provider[$name]($db,$inputs,$actor);
+        if (!$db->inTransaction()||!is_array($results)) throw new LogicException('Invalid module operation execution.');
+        return $results;
+    } finally {$db->exec('PRAGMA query_only='.($previous===0?'OFF':'ON'));}
+}

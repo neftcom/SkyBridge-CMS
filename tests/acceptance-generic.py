@@ -178,6 +178,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.p
 check(["python3", str(root / "tests/access-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolated.php")])
 for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-adapters.php")])

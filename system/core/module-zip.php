@@ -29,6 +29,9 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         if (!is_array($manifest)||!cms_module_id_valid($id)||cms_core_package($id)||!isset($manifest['version'])) throw $invalid();
         $m=cms_module_manifest_validate($manifest,$id);
         $known=cms_module_discovery()['packages'];
+        $prospective=[$id=>$m]+$known;
+        cms_module_api_check_upgrade($known[$id]??null,$m);
+        foreach($prospective as $package) cms_module_api_validate_links($package,$prospective);
         foreach(array_keys($known) as $other)
             if ($other!==$id&&cms_module_prefix($other)===cms_module_prefix($id)) throw $invalid();
         $definition=!empty($registry[$id]['builtin'])?$registry[$id]:cms_module_extension_definition($m);
@@ -41,6 +44,7 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
             $required[]=substr($definition['block']['provider'],strlen('modules/'.$id.'/'));
         foreach($definition['health_files']??[] as $file)
             if (str_starts_with($file,'modules/'.$id.'/')) $required[]=substr($file,strlen('modules/'.$id.'/'));
+        if (isset($m['provides_operations'])) $required[]='api.php';
         if (($m['capabilities']['media']['source']??null)==='catalog') $required[]='media.php';
         if ($m['storage']==='sql') {
             $required[]='schema.sql';

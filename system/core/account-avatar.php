@@ -78,12 +78,12 @@ function cms_account_avatar_display(PDO $db,int $id,bool $owner): array {
     $png=cms_account_avatar_decode($profile['data']['avatar_png']??null);
     if ($png!==null) return ['mime'=>'image/png','bytes'=>$png];
     try {
-        $path=dirname(__DIR__,2).'/modules/avatars/model.php';
-        if (is_file($path)&&realpath($path)===$path&&is_callable(['Module','enabled'])&&Module::enabled('avatars')) {
-            require_once $path;
-            $svg=cms_avatars_image(cms_avatars_settings()['mode'],$profile['data']['gender']??'', $profile['birthday']??'');
-            if ($svg!==null) return ['mime'=>'image/svg+xml','bytes'=>$svg];
-        }
+        require_once __DIR__.'/api.php';
+        $gender=$profile['data']['gender']??'';$birthday=$profile['birthday']??'';
+        $result=cms_core_api_call('module.avatars.image',['gender'=>is_string($gender)?$gender:'','birthday'=>is_string($birthday)?$birthday:''],CmsCoreApiContext::session($db),1);
+        if ($result['svg']!=='') return ['mime'=>'image/svg+xml','bytes'=>$result['svg']];
+    } catch(InvalidArgumentException|DomainException $e) {
+        // An absent, disabled or incompatible optional provider is normal.
     } catch(Throwable $e) {error_log('CMS: optional avatar provider unavailable');}
     return ['mime'=>'image/svg+xml','bytes'=>cms_account_avatar_neutral()];
 }

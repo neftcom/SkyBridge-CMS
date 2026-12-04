@@ -9,7 +9,7 @@ api_check(!isset($catalog['search.query']['handler']),'discovery excludes execut
 api_check(cms_core_api_requirements(['search'],['search.evidence'=>1])===['search.evidence'=>1],'compatible required operation');
 foreach([['search.evidence'=>2],['search.evidence'=>'1'],['system.exec'=>1],['search.query'],null] as $required) api_reject(fn()=>cms_core_api_requirements(['search'],$required));
 api_reject(fn()=>cms_core_api_requirements([],['search.evidence'=>1]));
-api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe'],'canonical operation catalog');
+api_check(array_keys($catalog)===['search.query','search.evidence','structures.catalog','content.management','types.rules.write','sitemap.page','selection.query','placements.submission.write','content.placement.render','module.placement.render','navigation.group.render','scheduler.enqueue','scheduler.list','scheduler.cancel','scheduler.pause','scheduler.resume','content.archive','content.publish','events.observe','module.avatars.image'],'canonical operation catalog');
 foreach($catalog as $operation=>$contract) api_check(isset(cms_core_services()[$contract['service']])&&in_array($contract['access'],['public','viewer','account'],true)&&in_array($contract['effect'],['read','write'],true)&&count($contract['result'])>0,'registered typed service');
 foreach(['structures.catalog','content.management','scheduler.list'] as $name) {
     try {cms_core_api_call($name,[]);throw new LogicException('Anonymous account operation accepted.');}
@@ -59,6 +59,14 @@ foreach(['scheduler.pause','scheduler.resume'] as $name) {
     try {cms_core_api_call($name,$control);throw new LogicException('Anonymous control accepted.');}
     catch(DomainException $e) {api_check(true,'anonymous control denied');}
 }
+$avatar=['gender'=>'male','birthday'=>''];
+api_check(cms_core_api_input('module.avatars.image',$avatar)===$avatar&&$catalog['module.avatars.image']['module_owner']==='avatars'&&$catalog['module.avatars.image']['batch']===true,'module operation in unified catalog');
+api_reject(fn()=>cms_core_api_input('module.avatars.image',$avatar+['account_id'=>1]));
+api_reject(fn()=>cms_core_api_input('module.avatars.image',['gender'=>1,'birthday'=>'']));
+api_reject(fn()=>cms_core_api_call('module.avatars.image',$avatar,null,2));
+api_check(cms_core_api_type([['title'=>'a'],['title'=>'b']],['$list'=>['title'=>'string']]),'typed list of records');
+api_check(!cms_core_api_type([['title'=>'a','secret'=>'x']],['$list'=>['title'=>'string']]),'nested undeclared result denied');
+api_check(!cms_core_api_type(['key'=>['title'=>'a']],['$list'=>['title'=>'string']]),'list cannot be associative');
 $observe=['kind'=>'public.catalog.changed'];
 api_check(cms_core_api_input('events.observe',$observe)===$observe&&$catalog['events.observe']['repeatable']===true,'repeatable internal projection');
 api_reject(fn()=>cms_core_api_requirements(['events'],['events.observe'=>1]));
