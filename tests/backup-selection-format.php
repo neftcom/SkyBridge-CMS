@@ -84,6 +84,20 @@ $bad=$rows;$bad[5]['key']['path']='/files/a.pdf';
 rejected(fn()=>verify_fixture($manifest,$bad));
 $bad=$manifest;$bad['tables']['core_records']=$desc(['space','record_key'],1);
 rejected(fn()=>verify_fixture($bad,[...$rows,['kind'=>'row','table'=>'core_records','row'=>['space'=>'private','record_key'=>'ai/connection.json']]]));
+// Selected snapshots use the same validated identity as live history.
+$version='20261205-010000-000000-01234567';
+$pageRow=['space'=>'history','record_key'=>'page/'.$uid.'/'.$version.'.dat','format'=>'json','payload'=>json_encode(['saved'=>1,'row'=>implode('<||>',['Title','Title','','','1','no/module','1','def/template','1','',$uid]),'article'=>['schema'=>'sps.article']],JSON_THROW_ON_ERROR),'revision'=>1,'updated_at'=>1];
+$selected=$manifest;$selected['tables']['core_records']=$desc(array_keys($pageRow),1);
+$recordRow=static fn(array $row)=>['kind'=>'row','table'=>'core_records','row'=>$row];
+verify_fixture($selected,[...$rows,$recordRow($pageRow)]);ck(true);
+foreach([['record_key'=>'page/'.str_repeat('c',32).'/'.$version.'.dat'],['record_key'=>'page/'.$uid.'/invalid.dat'],['record_key'=>'template/'.str_repeat('b',64).'/'.str_repeat('c',64).'.dat'],['payload'=>'{}'],['revision'=>2]] as $bad)
+    rejected(fn()=>verify_fixture($selected,[...$rows,$recordRow(array_replace($pageRow,$bad))]));
+$materialId='c-'.$uid;$materialRow=['entry_id'=>$materialId,'revision'=>1,'snapshot'=>json_encode(['entry'=>['entry_id'=>$materialId,'revision'=>1],'sets'=>[],'values'=>[],'translations'=>[]],JSON_THROW_ON_ERROR),'created_at'=>1];
+$selected['tables']['core_content_history']=$desc(array_keys($materialRow),1);
+$materialRecord=['kind'=>'row','table'=>'core_content_history','row'=>$materialRow];
+verify_fixture($selected,[...$rows,$recordRow($pageRow),$materialRecord]);ck(true);
+$materialRecord['row']['revision']=2;
+rejected(fn()=>verify_fixture($selected,[...$rows,$recordRow($pageRow),$materialRecord]));
 $blank=['storage'=>'records','version'=>null,'records'=>[],'groups'=>[],'tables'=>[],'shared'=>['delivery']];
 ck(cms_backup_module_scope_error(null,['module','contact-inbox','all'])!==null);
 foreach(['all','record','group','table'] as $part)

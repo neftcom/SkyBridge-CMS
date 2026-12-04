@@ -2,6 +2,7 @@
 require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/history-store.php';
 // Pure projection helper: absent translations fall back field by field.
 function cms_content_localize_row(array $row): array {
     $lang=$row['translation_locale']??null;
@@ -71,8 +72,8 @@ function cms_content_history_capture(PDO $db,string $id): array {
 function cms_content_history_store(PDO $db,array $snapshot): void {
     if (!$db->inTransaction()) throw new LogicException('Content history requires a transaction.');
     $entry=$snapshot['entry'];
-    cms_query($db,'INSERT INTO core_content_history(entry_id,revision,snapshot,created_at) VALUES(?,?,?,?)',
-        [$entry['entry_id'],(int)$entry['revision'],json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),(int)$entry['updated_at']]);
+    cms_history_append_inside($db,'material',$entry['entry_id'],(int)$entry['revision'],
+        json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),(int)$entry['updated_at']);
 }
 function cms_content_history_append(PDO $db,string $id): void {
     cms_content_history_store($db,cms_content_history_capture($db,$id)['snapshot']);

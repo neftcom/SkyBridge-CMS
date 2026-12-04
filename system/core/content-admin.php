@@ -227,11 +227,11 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation']=$out['translation_locale']!==''?cms_content_translation($db,$id,$out['translation_locale']):null;
         $out['translation_fields']=cms_content_translatable_projection($out['fields'],$out['values']);
         $historySize=30;
-        $historyTotal=(int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn();
+        $historyTotal=cms_history_count($db,'material',$id);
         $historyPages=max(1,(int)ceil($historyTotal/$historySize));
         $historyPage=min($historyPages,filter_var($query['hp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
         $out['history_page']=$historyPage;$out['history_pages']=$historyPages;$out['history_total']=$historyTotal;
-        $out['history']=cms_query($db,'SELECT revision,created_at FROM core_content_history WHERE entry_id=? ORDER BY revision DESC LIMIT ? OFFSET ?',[$id,$historySize,($historyPage-1)*$historySize])->fetchAll();
+        $out['history']=array_map(static fn(array $v)=>['revision'=>$v['version'],'created_at'=>$v['saved']],cms_history_list($db,'material',$id,$historySize,($historyPage-1)*$historySize));
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['revision_text']=null;$out['revision_number']=$rev;$out['revision_loaded']=false;
         $out['revision_stale']=false;$out['comparison']=null;$out['material_loaded']=false;$out['material_unavailable']=false;

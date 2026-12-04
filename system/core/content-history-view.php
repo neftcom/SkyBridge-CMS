@@ -1,35 +1,12 @@
 <?php
-// Read-only projection of existing snapshots. Never executes saved HTML or
-// treats history as a second writer, and never compares different objects.
+require_once __DIR__.'/history-store.php';
+// Read-only projection. Authorization and restoration stay in the owning writer.
 function cms_content_history_decode(string $raw,string $id,int $revision): ?array {
-    try {$snapshot=json_decode($raw,true,512,JSON_THROW_ON_ERROR);}
-    catch(JsonException $e) {return null;}
-    if (!is_array($snapshot)||!is_array($snapshot['entry']??null)||
-        ($snapshot['entry']['entry_id']??null)!==$id||
-        (string)($snapshot['entry']['revision']??'')!==(string)$revision) return null;
-    foreach(['sets','values','translations'] as $key) if (!is_array($snapshot[$key]??null)) return null;
-    foreach($snapshot['translations'] as $translation)
-        if (!is_array($translation)||!is_array($translation['values']??[])) return null;
-    return $snapshot;
+    try {return cms_history_decode('material',$id,$revision,$raw);}
+    catch(JsonException|InvalidArgumentException $e) {return null;}
 }
-// Fetch two revisions of the same record in one indexed statement. For the
-// previous mode choose the preceding stored revision, not revision minus one.
 function cms_content_history_pair(PDO $db,string $id,int $revision,int|false|string $target): array {
-    if ($revision<1) return ['snapshot'=>false,'target'=>$target==='previous'?false:$target,'other'=>false];
-    if ($target==='previous') {
-        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,(SELECT max(revision) FROM core_content_history WHERE entry_id=? AND revision<?))';
-        $args=[$id,$revision,$id,$revision];
-    } else {
-        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,?)';
-        $args=[$id,$revision,$target===false?$revision:$target];
-    }
-    $snapshots=[];
-    foreach(cms_query($db,$sql,$args) as $row) $snapshots[(int)$row['revision']]=$row['snapshot'];
-    if ($target==='previous') {
-        $others=array_diff(array_keys($snapshots),[$revision]);
-        $target=$others?max($others):false;
-    }
-    return ['snapshot'=>$snapshots[$revision]??false,'target'=>$target,'other'=>$target===false?false:($snapshots[$target]??false)];
+    return cms_history_material_pair($db,$id,$revision,$target);
 }
 function cms_content_history_changes(array $left,array $right): array {
     $out=[];

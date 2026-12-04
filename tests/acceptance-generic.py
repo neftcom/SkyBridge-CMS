@@ -249,6 +249,8 @@ for test in ("admin-actions.php", "admin-storage.php", "record-core.php", "publi
 check([php, str(root / "tests" / "page-composition.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "page-document.php")])
 check([sys.executable, "-B", str(root / "tests/page-history-contract.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "history-store.php")])
+check([sys.executable, "-B", str(root / "tests" / "history-store-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-drafts.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-draft-contract.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-preview.php")])

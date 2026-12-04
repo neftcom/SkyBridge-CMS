@@ -315,6 +315,7 @@ function cms_backup_emit_table(PDO $db,$out,string $table,string $where,array $a
             'blob'=>['base64'=>base64_encode($r[$i])],'integer'=>(int)$r[$i],
             'real'=>(float)$r[$i],'null'=>null,default=>$r[$i]
         };
+        cms_history_backup_validate_row($table,$row);
         cms_backup_stream_write($out,['kind'=>'row','table'=>$table,'row'=>$row]);++$count;
     }
     return ['count'=>$count,'owner'=>$owner,'schema_sha256'=>hash('sha256',$schema),'columns'=>$cols,

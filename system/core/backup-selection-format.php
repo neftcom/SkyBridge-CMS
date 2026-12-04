@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/history-store.php';
 // A selection is data, never a table name or an executable export expression.
 function cms_backup_content_parts(): array {
     return ['all'=>127,'definition'=>0,'records'=>1,'comments'=>3,'history'=>5,
@@ -151,10 +152,7 @@ function cms_backup_stream_verify($stream,array $manifest): void {
                 (!is_array($value)||array_keys($value)!==['base64']||!is_string($value['base64'])||
                     base64_decode($value['base64'],true)===false||base64_encode(base64_decode($value['base64'],true))!==$value['base64']))
                 throw new RuntimeException('Invalid backup value.');
-            if (in_array($table,['core_records','core_record_rows'],true)&&
-                (($row['space']??null)!=='history'||!is_string($row['record_key']??null)||
-                    !preg_match('~^page/[a-f0-9]{32}/[0-9a-f-]+\\.dat$~D',$row['record_key'])))
-                throw new RuntimeException('Unexpected private core record.');
+            cms_history_backup_validate_row($table,$row);
             if ($table==='core_media_claims') {$path=cms_media_reference_key($row['path']??null);if(isset($claims[$path])) throw new RuntimeException('Duplicate media claim.');$claims[$path]=true;}
             if ($table==='core_media_references') $refs[cms_media_reference_key($row['path']??null)]=true;
             if (++$counts[$table]>$manifest['tables'][$table]['count']) throw new RuntimeException('Unexpected extra row.');

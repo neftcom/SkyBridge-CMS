@@ -3,6 +3,7 @@ require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/services.php';
 require_once __DIR__.'/dictionary.php';
 require_once __DIR__.'/pages.php';
+require_once __DIR__.'/history-store.php';
 // Logical record repository. Legacy editorial interfaces still identify
 // records by names, but these namespaces have only one durable backend: SQLite.
 // Actual files (uploads, code, lock files, caches) keep filesystem semantics.
@@ -139,6 +140,10 @@ function cms_store_read(array $a,?PDO $snapshot=null): ?string {
     if ($a['space']==='pages') return cms_page_record_read($a);
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';return cms_nav_record_read($a);}
     $db=$snapshot??cms_store_db($a['site']);
+    if ($a['space']==='history') {
+        [$kind,$subject,$version]=cms_history_logical_identity($a['key']);
+        return $db?cms_history_read_raw($db,$kind,$subject,$version):null;
+    }
     if (!$db||!($tables=cms_store_tables($db,$a))) return cms_store_default($a);
     [$records,$rowTable]=$tables;
     $row=cms_query($db,'SELECT format,payload FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetch();
@@ -162,6 +167,7 @@ function cms_store_read(array $a,?PDO $snapshot=null): ?string {
 }
 function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     if (!$db->inTransaction()) throw new LogicException('Record transaction required.');
+    if (in_array($a['space'],['history','drafts'],true)) throw new LogicException('Use the history and draft writer.');
     cms_store_assert_clean($a);
     if ($a['space']==='pages') {cms_page_body_write_inside($db,$a,$bytes);return;}
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';cms_nav_record_write($db,$a,$bytes);return;}
@@ -248,6 +254,7 @@ function cms_store_write(array $a,string $bytes): void {
     else cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$a,$bytes));
 }
 function cms_store_delete(array $a): bool {
+    if (in_array($a['space'],['history','drafts'],true)) throw new LogicException('Use the history and draft writer.');
     cms_store_assert_clean($a);
     if ($a['space']==='pages') throw new LogicException('Delete pages through the page service.');
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';return cms_nav_record_delete($a);}

@@ -3,6 +3,7 @@ require_once dirname(__DIR__,3).'/system/core/module-store.php';
 require_once __DIR__.'/article.php';
 require_once dirname(__DIR__,3).'/system/storage/paths.php';
 require_once dirname(__DIR__,3).'/system/editor-revision.php';
+require_once dirname(__DIR__).'/history-store.php';
 // Each article carries its own lineage so changing its URL keeps the versions together.
 function sps_history_time_column($kind) {
     if ($kind!=='page') throw new InvalidArgumentException('Unknown history kind.');
@@ -23,9 +24,15 @@ function sps_history_path($kind,$lineage) {
 }
 function sps_history_versions($dir) {
     if (is_link($dir)) throw new RuntimeException('Недопустимый каталог истории.');
-    $files=array_values(array_filter(cms_store_glob($dir.'/*.dat') ?: [],static fn($path)=>!is_link($path) && cms_record_is_file($path) && preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}\.dat$/D',basename($path))));
-    rsort($files,SORT_STRING);
-    return $files;
+    $a=cms_store_address($dir.'/00000000-000000-000000-00000000.dat');
+    if (!$a||$a['space']!=='history') throw new InvalidArgumentException('Invalid history directory.');
+    [$kind,$subject]=cms_history_logical_identity($a['key']);
+    if ($kind!=='page') throw new InvalidArgumentException('Invalid page history directory.');
+    $db=cms_store_db($a['site']);if (!$db) return [];
+    $out=[];foreach(cms_history_list($db,$kind,$subject) as $row) {
+        $path=$dir.'/'.$row['version'].'.dat';cms_store_assert_clean(cms_store_address($path));$out[]=$path;
+    }
+    return $out;
 }
 // Append a private logical record on the actual writer connection. No
 // physical version directories, automatic retention cap or global DB switch.
@@ -37,13 +44,14 @@ function sps_history_snapshot_inside(PDO $db,string $lineage,string $row,array $
     if (!$address||$address['space']!=='history') throw new LogicException('Invalid page history address.');
     // Insert only: a collision cannot replace any earlier snapshot.
     cms_store_assert_clean($address);
-    cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('history',?,'json',?,?)",
-        [$address['key'],sps_article_bytes(['saved'=>time(),'row'=>$row,'article'=>$article]),time()]);
+    $saved=time();
+    cms_history_append_inside($db,'page',$lineage,$version,sps_article_bytes(['saved'=>$saved,'row'=>$row,'article'=>$article]),$saved);
     return $version;
 }
 function sps_history_prepare_inside(PDO $db,string $oldRow,string $newRow,array $previous,array $record,string $uid): array {
     if (!$db->inTransaction()) throw new LogicException('Page history transaction required.');
     $lineage=$previous['history_id']??null;$version=$previous['history_version']??null;
+    if ($lineage!==null&&$lineage!==$uid) throw new DomainException('Page history identity changed.');
     unset($previous['history_id'],$previous['history_version'],$record['history_id'],$record['history_version']);
     if ($previous!==$record||sps_history_columns('page',$oldRow)!==sps_history_columns('page',$newRow)) {
         $lineage??=$uid;
@@ -115,6 +123,8 @@ function sps_history_current($kind,$id) {
         $body=$dir.'/page_'.$id.'.dat';$edit='editor.php?page='.rawurlencode($id);$lines=[];
     }
     $raw=sps_editor_revision_file($body);$article=sps_article_decode($raw);
+    if (isset($article['history_id'])&&$article['history_id']!==(explode('<||>',$row)[10]??null))
+        throw new RuntimeException('Page history identity changed.');
     $history=isset($article['history_id'])?sps_history_path($kind,$article['history_id']):null;
     // Keep the established page-draft base token compatible across upgrades.
     $revision=hash('sha256',sps_article_bytes([$row,$article]));
@@ -124,16 +134,18 @@ function sps_history_load($current,$version) {
     if (!$current['history'] || !is_string($version) || !preg_match('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{8}$/D',$version))
         throw new RuntimeException('Версия не найдена.');
     $file=$current['history'].'/'.$version.'.dat';
-    $record=json_decode(sps_editor_revision_file($file),true,512,JSON_THROW_ON_ERROR);
-    if (!is_array($record) || !is_string($record['row'] ?? null) || !is_array($record['article'] ?? null)
-        || ($record['article']['schema'] ?? null)!=='sps.article') throw new RuntimeException('Повреждена версия материала.');
+    $a=cms_store_address($file);
+    if (!$a||$a['space']!=='history') throw new RuntimeException('Версия не найдена.');
+    [$kind,$subject,$key]=cms_history_logical_identity($a['key']);
+    if ($kind!=='page') throw new RuntimeException('Версия не найдена.');
+    $record=cms_history_decode($kind,$subject,$key,sps_editor_revision_file($file));
     sps_article_decode(sps_article_bytes($record['article']));
     return $record;
 }
 function sps_history_restore($kind,$id,$current,$version,$revision) {
     // Caller holds the write lock: always compare with the live record again.
     $live=sps_history_current($kind,$id);
-    if (!is_string($revision) || !hash_equals($live['revision'],$revision) || !hash_equals($current['revision'],$live['revision'])) throw new RuntimeException('Материал уже изменен. Обновите историю перед восстановлением.');
+    if (!cms_history_token_matches($live['revision'],$revision) || !cms_history_token_matches($current['revision'],$live['revision'])) throw new RuntimeException('Материал уже изменен. Обновите историю перед восстановлением.');
     $current=$live;
     $saved=sps_history_load($current,$version);
     $fields=explode('<||>',$saved['row']);
