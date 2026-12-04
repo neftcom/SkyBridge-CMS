@@ -69,7 +69,7 @@ function cms_account_challenge_finish(PDO $db,string $purpose,$email,string $ori
                     WHERE id=? AND email=? AND revision=? AND banned_until<=? AND id NOT IN (SELECT account_id FROM core_site_owner)',
                     [$hash,$id,$email,(int)$row['account_revision'],$now]);
                 if ($q->rowCount()!==1) return false;
-                cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
+                cms_account_revoke_security_inside($db,$id,[$email]);
             }
             cms_query($db,'DELETE FROM core_account_challenges WHERE email=?',[$email]);
             return true;
@@ -150,8 +150,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_password_rules'));}
         if (cms_query($db,'UPDATE core_accounts SET password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
             [$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
-        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
-        cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=? OR email=?',[$id,$row['email']]);
+        cms_account_revoke_security_inside($db,$id,[$row['email']]);
         // Existing administrator sessions are bound to the old credential.
         // Old recovery codes must not survive the owner's password change.
         if ($owner) cms_query($db,"UPDATE core_site_owner SET recovery_hash='' WHERE account_id=?",[$id]);

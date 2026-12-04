@@ -17,7 +17,7 @@ function cms_content_manage_types(PDO $db,int $actor): array {
     return $out;
 }
 function cms_content_manage_session(PDO $db,int $actor): void {
-    if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('Access denied.');
+    if (cms_account_session_actor($db)!==$actor) throw new DomainException('Access denied.');
 }
 function cms_content_manage_entry(PDO $db,string $type,$id): array {
     $entry=cms_content_entry($db,cms_content_id($id));

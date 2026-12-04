@@ -3,16 +3,13 @@ require_once __DIR__.'/core/accounts.php';
 require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/core/login-policy.php';
 require_once __DIR__.'/core/owner.php';
-require_once __DIR__.'/core/security.php';
-function sps_user_session_key($token): ?string {
-    return is_string($token) && preg_match('/^[a-f0-9]{64}$/D',$token)?hash('sha256',$token):null;
-}
+require_once __DIR__.'/core/account-session.php';
 function sps_user_session_issue(User $user): string {
     if (!cms_login_public_accounts() || !$user->authorized || !$user->emailChecked || $user->timeBan>time() || !is_int($user->id))
         throw new RuntimeException('Login unavailable.');
     $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
-        if (!cms_login_public_accounts((object)cms_site_config($db))) throw new DomainException('Public accounts disabled.');
+        if (!cms_login_public_accounts((object)cms_site_settings_read($db))) throw new DomainException('Public accounts disabled.');
         cms_query($db,'DELETE FROM core_user_sessions WHERE expires_at<=?',[time()]);
         $q=cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at)
             SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=? AND id NOT IN (SELECT account_id FROM core_site_owner)',
@@ -22,14 +19,9 @@ function sps_user_session_issue(User $user): string {
     return $token;
 }
 function sps_user_session_user($token): User {
-    if (!cms_login_public_accounts()) return new User();
-    $hash=sps_user_session_key($token);
-    if (!$hash) return new User();
     try {
-        if (!cms_db_exists()) return new User();
-        $row=cms_query(cms_db(),'SELECT a.* FROM core_user_sessions s JOIN core_accounts a ON a.id=s.account_id
-            WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=? AND a.id NOT IN (SELECT account_id FROM core_site_owner)',
-            [$hash,cms_current_origin(),time(),time()])->fetch();
+        if (!sps_user_session_key($token)||!cms_db_exists()) return new User();
+        $row=cms_account_session_lookup(cms_db(),$token,cms_current_origin(),time(),true);
         if (!$row) return new User();
         $record=cms_account_record($row);
         return User::fromAuthenticatedRecord($record->login,$record);

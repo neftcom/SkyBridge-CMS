@@ -23,12 +23,7 @@ function cms_workspace_api_definitions(): array {
     ];
 }
 function cms_workspace_api_guard(CmsCoreApiContext $context,?PDO $db,?int $actor,bool $write=false): void {
-    if ($db===null||!$db->inTransaction()||$context->isBackground()||
-        ($context->database()!==null&&$context->database()!==$db)||
-        ($actor!==null&&$context->database()!==$db)||
-        ($write&&($actor===null||$context->database()!==$db))||
-        ($GLOBALS['cms_host']['origin']??null)!==$context->origin())
-        throw new DomainException('Workspace API context denied.');
+    cms_core_api_require_context($context,$db,$actor,$write,false);
     require_once __DIR__.'/workspaces.php';
 }
 function cms_core_api_workspace_catalog(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {

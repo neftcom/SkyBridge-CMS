@@ -23,33 +23,27 @@ function cms_workspace_account_grant(array $post): array {
     foreach($grant as $value) if (!is_string($value)) throw new InvalidArgumentException('Invalid grant target.');
     $principal=$grant['principal']??'';
     $a=$grant['account_id']??'0';$site=$grant['site_group_id']??'';$project=$grant['project_group_id']??'';$role=$grant['role_id']??'';
-    if ($a!=='0') $a=cms_workspace_http_revision($a);else $a=0;
+    if ($a!=='0') $a=cms_api_form_positive($a);else $a=0;
     if (isset($post['target_role'])) {
         if ($principal!=='project_role'||$project!==''||$role!==''||!is_string($post['target_role'])) throw new InvalidArgumentException('Ambiguous project role.');
         $parts=explode(':',$post['target_role']);
         if (count($parts)!==2) throw new InvalidArgumentException('Invalid project role.');
         [$project,$role]=$parts;
     }
-    if ($project!=='') cms_workspace_http_id($project);
+    if ($project!=='') cms_api_form_id($project);
     $remove=$post['remove']??'0';
     if (!in_array($remove,['0','1'],true)) throw new InvalidArgumentException('Invalid grant action.');
     return ['grant'=>['principal'=>$principal,'account_id'=>$a,'site_group_id'=>$site,'project_group_id'=>$project,'role_id'=>$role,
         'mask'=>$remove==='1'?1:cms_workspace_account_mask($post['bits']??[])],'remove'=>$remove==='1'];
 }
 function cms_workspace_account_form(array $post): array {
-    $op=$post['operation']??null;
-    if (($post['act']??null)!=='workspace_action'||($post['complete']??null)!=='1'||!is_string($op)||!in_array($op,cms_workspace_account_operations(),true))
-        throw new InvalidArgumentException('Invalid or incomplete workspace form.');
-    $common=array_flip(['act','operation','csrf','complete','return_parent','return_trash']);
-    $def=cms_workspace_api_definitions()[$op];$fields=$def['fields'];$allowed=$common+$fields;
-    if ($op==='workspace.policy.audience') $allowed+=array_flip(['public_bits','registered_bits','member_bits']);
-    elseif ($op==='workspace.policy.grant') $allowed+=array_flip(['bits','target_role']);
-    elseif ($op==='workspace.policy.grant_login') $allowed['bits']=true;
-    elseif (in_array($op,['workspace.node.delete','workspace.node.restore'],true)) {
-        $allowed['confirm']=true;
-        if (($post['confirm']??null)!=='1') throw new InvalidArgumentException('Confirmation required.');
-    }
-    if (array_diff_key($post,$allowed)) throw new InvalidArgumentException('Unexpected workspace form field.');
+    $contract=cms_api_form_contract($post,'workspace_action',cms_workspace_account_operations());
+    $op=$contract['operation'];$fields=$contract['fields'];
+    $extra=['return_parent','return_trash'];
+    if ($op==='workspace.policy.audience') $extra=array_merge($extra,['public_bits','registered_bits','member_bits']);
+    elseif ($op==='workspace.policy.grant') $extra=array_merge($extra,['bits','target_role']);
+    elseif ($op==='workspace.policy.grant_login') $extra[]='bits';
+    cms_api_form_fields($post,$fields,$extra,in_array($op,['workspace.node.delete','workspace.node.restore'],true));
     $input=[];
     foreach($fields as $key=>$type) {
         $v=$post[$key]??null;
@@ -66,18 +60,14 @@ function cms_workspace_account_form(array $post): array {
             if (array_key_exists('mask',$post)) throw new InvalidArgumentException('Use permission selections.');
             $input[$key]=cms_workspace_account_mask($post['bits']??[]);continue;
         }
-        if ($type==='positive') $v=cms_workspace_http_revision($v);
-        elseif ($type==='boolean') {
-            $v??='0';if (!in_array($v,['0','1'],true)) throw new InvalidArgumentException('Invalid confirmation.');
-            $v=$v==='1';
-        } elseif (!is_string($v)) throw new InvalidArgumentException('Missing workspace field.');
-        if (in_array($key,['workspace_id','group_id','node_id','scope_id','parent_id'],true)) $v=cms_workspace_http_id($v,$key==='parent_id');
+        $v=cms_api_form_value($v,$type,true);
+        if (in_array($key,['workspace_id','group_id','node_id','scope_id','parent_id'],true)) $v=cms_api_form_id($v,$key==='parent_id');
         // Browser text forms have an LF editing contract; binary transport
         // preserves the exact original bytes, including CRLF and mixed EOL.
         if ($key==='text') $v=str_replace(["\r\n","\r"],"\n",$v);
         $input[$key]=$v;
     }
-    $parent=cms_workspace_http_id($post['return_parent']??'',true);
+    $parent=cms_api_form_id($post['return_parent']??'',true);
     $trash=$post['return_trash']??'0';
     if (!in_array($trash,['0','1'],true)) throw new InvalidArgumentException('Invalid workspace view.');
     return ['operation'=>$op,'input'=>cms_core_api_input($op,$input),'return_parent'=>$parent,'return_trash'=>$trash==='1'];
@@ -94,9 +84,9 @@ function cms_workspace_account_submit(array $post,CmsCoreApiContext $context): a
     return $params;
 }
 function cms_workspace_account_read(array $query,CmsCoreApiContext $context): array {
-    $space=isset($query['space'])?cms_workspace_http_id($query['space'],true):'';
-    $parent=cms_workspace_http_id($query['parent']??'',true);
-    $node=cms_workspace_http_id($query['node']??'',true);
+    $space=isset($query['space'])?cms_api_form_id($query['space'],true):'';
+    $parent=cms_api_form_id($query['parent']??'',true);
+    $node=cms_api_form_id($query['node']??'',true);
     $panel=$query['panel']??'browse';$trash=$query['trash']??'0';
     if (!in_array($panel,['browse','edit','policy','move'],true)||!in_array($trash,['0','1'],true)||
         ($panel!=='browse'&&($space===''||$node===''||$trash==='1'))||

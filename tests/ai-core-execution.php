@@ -35,7 +35,7 @@ function cms_core_builtin_api_definitions(): array {return $GLOBALS['defs'];}
 function cms_core_api_compile_read_job(array $nodes): array {if (!$nodes) throw new InvalidArgumentException('Empty graph.');return $nodes;}
 function cms_db_exists(): bool {return true;}
 function cms_db(): PDO {return $GLOBALS['db'];}
-function cms_content_access_session_actor(PDO $db): ?int {return $GLOBALS['session'];}
+function cms_account_session_actor(PDO $db): ?int {return $GLOBALS['session'];}
 function sps_backup_lock(bool $exclusive) {return fopen('php://temp','w+b');}
 function cms_transaction(PDO $db,callable $fn): mixed {
     global $events;$before=$events;$db->active=true;$db->writer=false;

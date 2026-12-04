@@ -31,7 +31,7 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
 // An HTTP search gets its actor from the verified host-bound session only.
 // Do not use query parameters or the separate administrative session.
 function cms_search_request_actor(): ?int {
-    return cms_db_exists()?cms_content_access_session_actor(cms_db()):null;
+    return cms_db_exists()?cms_account_session_actor(cms_db()):null;
 }
 function cms_search_page_rows(?int $actor=null,?string $locale=null): iterable {
     $db=cms_page_db();

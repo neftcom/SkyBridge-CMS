@@ -112,7 +112,7 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
         $actor=null;
         if ($sessionDb!==null&&$needsActor) {
             require_once __DIR__.'/content-access.php';
-            $actor=cms_content_access_session_actor($sessionDb);
+            $actor=cms_account_session_actor($sessionDb);
         }
         return cms_read_jobs_execute($compiled,static function(string $operation,array $inputs) use($defs,$db,$context,$actor): array {
             $def=$defs[$operation];$public=$def['access']==='public';
@@ -147,19 +147,30 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
         return array_intersect_key($result,$definition['result']);
     },$results);
 }
+// All session-scoped domain APIs use one context rule. Anonymous viewer
+// operations may use the dispatcher's read snapshot; account operations must
+// use exactly the connection in the authenticated context.
+function cms_core_api_require_context(CmsCoreApiContext $context,?PDO $db,?int $actor,bool $write,bool $account): void {
+    if ($db===null||!$db->inTransaction()||$context->isBackground()||
+        (($account||$write)&&$actor===null)||
+        ($context->database()!==null&&$context->database()!==$db)||
+        ($actor!==null&&$context->database()!==$db)||
+        ($GLOBALS['cms_host']['origin']??null)!==$context->origin())
+        throw new DomainException('API context denied.');
+}
 // The existing browser write boundary is also used by the trusted multipart
 // adapter. Callables are core code, never manifest or request values.
 function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute): array {
     $db=$context->database();
     if ($context->isBackground()||$db===null||$db->inTransaction()) throw new DomainException('Write context denied.');
     $origin=$GLOBALS['cms_host']['origin']??'';
-    if (!is_string($origin)||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
+    if (!is_string($origin)||$context->origin()!==$origin||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
         throw new DomainException('Request denied.');
     require_once dirname(__DIR__).'/content-backup.php';
     $lock=sps_backup_lock(false);
     try {return cms_transaction($db,static function(PDO $db) use($execute): array {
         require_once __DIR__.'/content-access.php';
-        $actor=cms_content_access_session_actor($db);
+        $actor=cms_account_session_actor($db);
         if ($actor===null) throw new DomainException('API access denied.');
         return $execute($db,$actor);
     });} finally {fclose($lock);}

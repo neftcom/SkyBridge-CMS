@@ -375,3 +375,16 @@ function cms_workspace_policy_targets(PDO $db,int $actor,array $policy): array {
         JOIN core_project_members m USING(group_id) WHERE m.account_id=? AND m.state='active' AND g.state='active' ORDER BY g.title,r.title,r.role_id",[$actor])->fetchAll();
     return ['labels'=>$labels,'site_groups'=>$site,'projects'=>$projects,'roles'=>$roles];
 }
+
+function cms_workspace_account_delete_inside(PDO $db,int $account): void {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    $rows=cms_query($db,'SELECT DISTINCT w.workspace_id,w.revision FROM core_workspaces w JOIN core_workspace_grants g USING(workspace_id) WHERE g.account_id=? ORDER BY w.workspace_id',[$account])->fetchAll();
+    if (!$rows) return;
+    $admin=cms_owner_id($db);
+    if ($admin===null||$admin===$account) throw new DomainException('Account removal requires site ownership.');
+    foreach($rows as $row) {
+        $scopes=cms_query($db,'SELECT scope_id FROM core_workspace_grants WHERE workspace_id=? AND account_id=? ORDER BY scope_id',[$row['workspace_id'],$account])->fetchAll(PDO::FETCH_COLUMN);
+        cms_query($db,'DELETE FROM core_workspace_grants WHERE workspace_id=? AND account_id=?',[$row['workspace_id'],$account]);
+        cms_workspace_finish($db,$row+['actor'=>$admin],'account.removed',['account_id'=>$account,'scopes'=>$scopes]);
+    }
+}

@@ -54,7 +54,7 @@ function cms_ai_core_read(string $module,string $task,string $stamp,string $orig
             $guard();cms_ai_assert_stamp($module,$task,$stamp);
             if ($actor!==null) {
                 require_once dirname(__DIR__).'/core/content-access.php';
-                if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('AI actor changed.');
+                if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI actor changed.');
             }
             $plan=cms_core_api_read_jobs([$execution=>$nodes],$context);
             $failed=isset($plan['failed'][$execution]);

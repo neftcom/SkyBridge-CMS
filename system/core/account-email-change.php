@@ -71,8 +71,7 @@ function cms_account_email_change_finish(PDO $db,int $id,bool $owner,array $post
             $next=cms_account_password($post['current_password']);
             if (cms_query($db,'UPDATE core_accounts SET email=?,email_checked=1,password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
                 [$email,$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
-            cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
-            cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=? OR email IN (?,?)',[$id,$row['email'],$email]);
+            cms_account_revoke_security_inside($db,$id,[$row['email'],$email]);
             if ($owner) cms_query($db,"UPDATE core_site_owner SET recovery_hash='' WHERE account_id=?",[$id]);
             return $row['email'];
         });

@@ -53,23 +53,7 @@ function cms_admin_account_save(array $post): int {
 }
 function cms_admin_account_delete(array $post): void {
     $login=cms_account_login($post['old_login']??null);$revision=cms_block_int($post['revision']??0,1);
-    require_once __DIR__.'/personal-files.php';
-    $db=cms_db();$row=cms_query($db,'SELECT id FROM core_accounts WHERE login=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$login,$revision])->fetch();
-    if (!$row) throw new DomainException('Account changed.');
-    $id=(int)$row['id'];$lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$id.'.lock',true);
-    try {
-        $files=cms_transaction($db,static function(PDO $db) use($id,$revision,$post) {
-            $files=cms_query($db,'SELECT file_id FROM core_user_files WHERE account_id=?',[$id])->fetchAll(PDO::FETCH_COLUMN);
-            if ($files&&($post['confirm_files']??null)!=='1') throw new DomainException(cms_t('j0533'));
-            cms_query($db,'DELETE FROM core_user_files WHERE account_id=?',[$id]);
-            if (cms_query($db,'DELETE FROM core_accounts WHERE id=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$id,$revision])->rowCount()!==1) throw new DomainException('Account changed.');
-            return $files;
-        });
-        foreach($files as $file) {
-            $path=cms_personal_path($file);
-            if (is_file($path)&&!unlink($path)) error_log('CMS: private file cleanup required');
-        }
-    } finally {fclose($lock);}
+    if (!cms_account_delete($login,$revision,($post['confirm_files']??null)==='1')) throw new DomainException('Account changed.');
 }
 function cms_admin_hosts(): array {
     return cms_db_exists()?cms_db()->query('SELECT h.* FROM core_site_hosts h WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.host_origin=h.origin) ORDER BY h.origin')->fetchAll():[];

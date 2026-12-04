@@ -77,7 +77,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
     $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
     $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
     require_once __DIR__.'/site-section-routes.php';
-    $actor=$authenticated?cms_content_access_session_actor($db):null;$ready=[];$pagePaths=[];$catalogPaths=[];
+    $actor=$authenticated?cms_account_session_actor($db):null;$ready=[];$pagePaths=[];$catalogPaths=[];
     $pageAccess=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {

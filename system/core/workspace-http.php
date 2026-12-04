@@ -1,18 +1,8 @@
 <?php
-require_once __DIR__.'/api.php';
+require_once __DIR__.'/api-form.php';
 require_once __DIR__.'/workspaces.php';
 
 // Transport parsers accept only logical identities and expected revisions.
-function cms_workspace_http_id($value,bool $root=false): string {
-    if (!is_string($value)||($value===''&&!$root)) throw new InvalidArgumentException('Invalid workspace identity.');
-    return $value===''?'':cms_workspace_id($value);
-}
-function cms_workspace_http_revision($value): int {
-    if (!is_string($value)||!preg_match('/^[1-9][0-9]*$/D',$value)||
-        ($value=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]))===false)
-        throw new InvalidArgumentException('Invalid workspace revision.');
-    return $value;
-}
 function cms_workspace_http_upload_input(array $post): array {
     if (($post['scope']??null)!=='workspace'||($post['complete']??null)!=='1')
         throw new InvalidArgumentException('Incomplete upload.');
@@ -23,16 +13,16 @@ function cms_workspace_http_upload_input(array $post): array {
     if (array_diff_key($post,array_flip($fields))) throw new InvalidArgumentException('Unexpected upload field.');
     $text=$post['text']??'0';
     if (!in_array($text,['0','1'],true)) throw new InvalidArgumentException('Invalid upload content type.');
-    $result=['mode'=>$mode,'workspace_id'=>cms_workspace_http_id($post['workspace_id']??null),
-        'revision'=>cms_workspace_http_revision($post['revision']??null),
-        'parent_id'=>cms_workspace_http_id($post['parent_id']??null,true),'mime'=>$text==='1'?'text/plain':'application/octet-stream'];
+    $result=['mode'=>$mode,'workspace_id'=>cms_api_form_id($post['workspace_id']??null),
+        'revision'=>cms_api_form_positive($post['revision']??null),
+        'parent_id'=>cms_api_form_id($post['parent_id']??null,true),'mime'=>$text==='1'?'text/plain':'application/octet-stream'];
     if ($mode==='create') {
         $name=$post['name']??'';
         if (!is_string($name)) throw new InvalidArgumentException('Invalid upload name.');
         $result['name']=$name===''?'':cms_workspace_name($name);
     } else {
-        $result['node_id']=cms_workspace_http_id($post['node_id']??null);
-        $result['node_revision']=cms_workspace_http_revision($post['node_revision']??null);
+        $result['node_id']=cms_api_form_id($post['node_id']??null);
+        $result['node_revision']=cms_api_form_positive($post['node_revision']??null);
     }
     return $result;
 }
@@ -40,8 +30,8 @@ function cms_workspace_http_delivery_input(array $query): array {
     if (array_diff_key($query,array_flip(['workspace','node','mode','lang']))) throw new InvalidArgumentException('Unexpected delivery field.');
     $mode=$query['mode']??null;
     if (!in_array($mode,['view','download'],true)) throw new InvalidArgumentException('Invalid delivery mode.');
-    return ['workspace_id'=>cms_workspace_http_id($query['workspace']??null),
-        'node_id'=>cms_workspace_http_id($query['node']??null),'mode'=>$mode,
+    return ['workspace_id'=>cms_api_form_id($query['workspace']??null),
+        'node_id'=>cms_api_form_id($query['node']??null),'mode'=>$mode,
         'permission'=>$mode==='view'?CMS_WS_READ:CMS_WS_DOWNLOAD];
 }
 // Validate UTF-8 incrementally; preserve partial multi-byte sequences between
@@ -101,7 +91,7 @@ function cms_workspace_http_upload(array $post,array $file,CmsCoreApiContext $co
 function cms_workspace_http_open(PDO $db,array $input): array {
     return cms_transaction($db,static function(PDO $db) use($input): array {
         require_once __DIR__.'/content-access.php';
-        $actor=cms_content_access_session_actor($db);
+        $actor=cms_account_session_actor($db);
         $file=cms_workspace_open_current($db,$actor,$input['workspace_id'],$input['node_id'],$input['permission']);
         try {
             if ($input['mode']==='view') {

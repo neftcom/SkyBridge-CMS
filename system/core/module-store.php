@@ -132,11 +132,13 @@ function cms_store_tables(PDO $db,array $a,bool $write=false): ?array {
     if (!$write&&isset(cms_module_discovery()['packages'][$id])) cms_module_runtime_check($db,cms_module_package($id),$r);
     return [$prefix.'records',$prefix.'record_rows'];
 }
-function cms_store_read(array $a): ?string {
+function cms_store_read(array $a,?PDO $snapshot=null): ?string {
+    if ($snapshot!==null&&($a['site']!==(defined('DR')?DR:dirname(__DIR__,2))||in_array($a['space'],['pages','navigation'],true)))
+        throw new LogicException('Record snapshot context mismatch.');
     cms_store_assert_clean($a);
     if ($a['space']==='pages') return cms_page_record_read($a);
     if ($a['space']==='navigation') {require_once __DIR__.'/navigation.php';return cms_nav_record_read($a);}
-    $db=cms_store_db($a['site']);
+    $db=$snapshot??cms_store_db($a['site']);
     if (!$db||!($tables=cms_store_tables($db,$a))) return cms_store_default($a);
     [$records,$rowTable]=$tables;
     $row=cms_query($db,'SELECT format,payload FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetch();

@@ -18,42 +18,13 @@ if NATIVE:
 PHP = r'''
 $root=$argv[1];define('DR',$root);define('HTTPS',true);$_GET=['lang'=>'en'];$_COOKIE=[];
 require $root.'/system/core/db.php';
-class HealthStatement extends PDOStatement {
-    private array $args=[],$rows=[];private int $changed=0;
-    public function __construct(private string $sql) {}
-    public function bindValue(string|int $param,mixed $value,int $type=PDO::PARAM_STR): bool {$this->args[$param]=$value;return true;}
-    public function execute(?array $params=null): bool {
-        ksort($this->args);$answer=HealthPDO::response(['sql'=>$this->sql,'args'=>$params??array_values($this->args)]);$this->rows=$answer['rows'];$this->changed=$answer['changed']??0;return true;
-    }
-    public function rowCount(): int {return $this->changed;}
-    public function getIterator(): Iterator {return new ArrayIterator($this->rows);}
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return array_shift($this->rows)??false;}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[$args[0]??0],$this->rows):$this->rows;}
-    public function fetchColumn(int $column=0): mixed {$row=$this->fetch();return $row===false?false:array_values($row)[$column];}
-}
-class HealthPDO extends PDO {
-    private bool $active=false;
-    public function __construct() {}
-    public static function response(array $message): array {
-        echo json_encode($message,JSON_THROW_ON_ERROR)."\n";flush();
-        $answer=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);
-        if (isset($answer['error'])) throw new PDOException('Fixture SQL rejected.');
-        return $answer;
-    }
-    public static function exchange(array $message): array {return self::response($message)['rows'];}
-    public function prepare(string $query,array $options=[]): PDOStatement|false {return new HealthStatement($query);}
-    public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false {$q=$this->prepare($query);$q->execute();return $q;}
-    public function inTransaction(): bool {return $this->active;}
-    public function beginTransaction(): bool {self::exchange(['transaction'=>'BEGIN']);return $this->active=true;}
-    public function commit(): bool {self::exchange(['transaction'=>'COMMIT']);$this->active=false;return true;}
-    public function rollBack(): bool {self::exchange(['transaction'=>'ROLLBACK']);$this->active=false;return true;}
-}
+require $root.'/tests/sqlite-bridge.php';
 class HealthNativePDO extends PDO {
     public array $queries=[];
     public function prepare(string $query,array $options=[]): PDOStatement|false {$this->queries[]=$query;return parent::prepare($query,$options);}
     public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false {$this->queries[]=$query;return parent::query($query,$fetchMode,...$args);}
 }
-$db=$argv[2]!==''?new HealthNativePDO('sqlite:'.$argv[2],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]):new HealthPDO();
+$db=$argv[2]!==''?new HealthNativePDO('sqlite:'.$argv[2],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]):new CmsFixturePDO();
 require $root.'/system/core/content-management.php';
 require_once $root.'/system/core/site-section-routes.php';
 require_once $root.'/system/core/access-admin.php';
@@ -201,7 +172,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
     db=sqlite3.connect(path,isolation_level=None)
     db.row_factory=sqlite3.Row
     db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-    for name in ('schema.sql','access-schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','content-access.sql'):
+    for name in ('schema.sql','module-store.sql','access-schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql','content-access.sql'):
         db.executescript((root/'system/core'/name).read_text())
     for actor,checked in ((1,1),(2,1),(3,0),(4,1),(5,1)):
         db.execute('INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?,1)',(actor,str(actor),str(actor)+'@example.test','fixture',checked))
@@ -235,6 +206,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                         'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',
                         'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
                         'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
+                        'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',
                         "UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'"),sql
                     queries.append(sql)
                     try:

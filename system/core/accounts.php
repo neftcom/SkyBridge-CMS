@@ -77,8 +77,7 @@ function cms_account_save(string $old,object $record): bool {
             [$login,$email,$hash,$checked,$ban,cms_account_profile($record),$record->id,$record->revision]);
         if ($q->rowCount()!==1) return false;
         if ($changed) {
-            cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$record->id]);
-            cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=? OR email=?',[$record->id,$current['email']]);
+            cms_account_revoke_security_inside($db,$record->id,[$current['email'],$email]);
         }
         return true;
     });
@@ -102,13 +101,48 @@ function cms_account_list(): array {
     if (!cms_db_exists()) return [];
     return cms_db()->query('SELECT id,login,email,email_checked,banned_until,revision,created_at FROM core_accounts ORDER BY login')->fetchAll();
 }
-function cms_account_delete(string $login): bool {
-    if (!cms_db_exists()) return false;
-    $login=cms_account_login($login);
+// Account removal is a single lifecycle transaction, including resource
+// dependencies. A transport may require a confirmation, not a second writer.
+function cms_account_delete_inside(PDO $db,int $id,string $login,int $revision,bool $confirmFiles): array {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
     require_once __DIR__.'/project-groups.php';
-    return cms_transaction(cms_db(),static function(PDO $db) use($login): bool {
-        $id=cms_query($db,'SELECT id FROM core_accounts WHERE login=?',[$login])->fetchColumn();
-        if ($id===false||cms_access_owner($db,(int)$id)||!cms_project_account_delete_inside($db,(int)$id)) return false;
-        return cms_query($db,'DELETE FROM core_accounts WHERE id=?',[(int)$id])->rowCount()===1;
-    });
+    require_once __DIR__.'/workspaces.php';
+    $row=cms_query($db,'SELECT email FROM core_accounts WHERE id=? AND login=? AND revision=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$id,$login,$revision])->fetch();
+    if (!$row) throw new DomainException('Account changed.');
+    $files=cms_query($db,'SELECT file_id FROM core_user_files WHERE account_id=? ORDER BY file_id',[$id])->fetchAll(PDO::FETCH_COLUMN);
+    if ($files&&!$confirmFiles) throw new DomainException(cms_t('j0533'));
+    if (!cms_project_account_delete_inside($db,$id)) throw new DomainException('Resolve project ownership first.');
+    cms_workspace_account_delete_inside($db,$id);
+    cms_account_revoke_security_inside($db,$id,[$row['email']]);
+    cms_query($db,'DELETE FROM core_user_files WHERE account_id=?',[$id]);
+    if (cms_query($db,'DELETE FROM core_accounts WHERE id=? AND revision=?',[$id,$revision])->rowCount()!==1)
+        throw new DomainException('Account changed.');
+    return $files;
+}
+function cms_account_delete(string $login,?int $revision=null,bool $confirmFiles=false): bool {
+    if (!cms_db_exists()) return false;
+    $login=cms_account_login($login);$db=cms_db();
+    require_once __DIR__.'/personal-files.php';
+    $row=cms_query($db,'SELECT id,revision FROM core_accounts WHERE login=? AND id NOT IN (SELECT account_id FROM core_site_owner)',[$login])->fetch();
+    if (!$row||($revision!==null&&$revision!==(int)$row['revision'])) return false;
+    $id=(int)$row['id'];$revision=(int)$row['revision'];$gate=sps_backup_lock(false);$lock=null;
+    try {
+        $lock=sps_storage_lock(sps_private_area('file-locks').'/user-'.$id.'.lock',true);
+        $files=cms_transaction($db,static fn(PDO $db)=>cms_account_delete_inside($db,$id,$login,$revision,$confirmFiles));
+        foreach($files as $file) {
+            try {
+                $path=cms_personal_path($file);
+                if (is_file($path)&&!unlink($path)) error_log('CMS: private file cleanup required');
+            } catch(Throwable $e) {error_log('CMS: private file cleanup required');}
+        }
+        return true;
+    } finally {if (is_resource($lock)) fclose($lock);fclose($gate);}
+}
+// Credential changes invalidate both sessions and pending account challenges.
+// A changed email invalidates challenges to both the old and new addresses.
+function cms_account_revoke_security_inside(PDO $db,int $id,array $emails=[]): void {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
+    cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=?',[$id]);
+    foreach(array_unique($emails) as $email) cms_query($db,'DELETE FROM core_account_challenges WHERE email=?',[$email]);
 }

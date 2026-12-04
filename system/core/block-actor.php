@@ -4,7 +4,7 @@ require_once __DIR__.'/content-access.php';
 // Recheck at write boundaries and after a slow model call. No credential or
 // permission information is supplied to the model.
 function cms_block_actor_current(PDO $db,array $block,object $user,string $permission='comment',?string $entryId=null): bool {
-    $actor=cms_content_access_session_actor($db);
+    $actor=cms_account_session_actor($db);
     if ($actor===null||$actor!==($user->id??null)) return false;
     if (!cms_block_available($block['module_id'])||!cms_module_placement_current($db,$block['page_uid'],$block['module_id'],$block['requested_action']??null)||($block['module_id']==='@content'&&in_array($block['config']['view']??'',['component','form'],true))) return false;
     // The content mask already verifies the full placement identity and live

@@ -251,7 +251,7 @@ function cms_nav_public_menu(object $page,object $config,string $group='gorizont
     $db=cms_page_db();
     $read=static function() use($db,$page,$config,$group): array {
         require_once __DIR__.'/content-access.php';
-        $actor=$db?cms_content_access_session_actor($db):null;
+        $actor=$db?cms_account_session_actor($db):null;
         return cms_nav_public_menus($db,$page,$config,[$group],$actor)[$group];
     };
     return $db&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();

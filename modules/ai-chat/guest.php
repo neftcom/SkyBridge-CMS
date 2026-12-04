@@ -160,7 +160,7 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
         if (!in_array($action,['guest_chat_clear','guest_chat_send'],true)) throw new DomainException('Guest action unavailable.');
         $ctx=cms_chat_guest_live($db,$id,$rev,$action);
         $current=static function() use($db,$id,$rev,$action): array {
-            if (cms_content_access_session_actor($db)!==null) throw new DomainException('Guest session changed.');
+            if (cms_account_session_actor($db)!==null) throw new DomainException('Guest session changed.');
             return cms_chat_guest_live($db,$id,$rev,$action);
         };
         $rate=hash('sha256',IP);$session=cms_chat_guest_binding($ctx['block'],$token,'session');$c=$ctx['block']['config'];

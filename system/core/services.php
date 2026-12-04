@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/project-api.php';
+require_once __DIR__.'/workspace-api.php';
 // The distribution owns these services. Modules consume them, not replace them.
 function cms_core_services(): array {
     return [
@@ -18,8 +20,6 @@ function cms_core_package(string $id): bool {return in_array($id,cms_core_packag
 // catalog. JSON and model arguments never select an executable handler.
 function cms_core_builtin_api_definitions(): array {
     require_once __DIR__.'/presentation-functions.php';
-    require_once __DIR__.'/project-api.php';
-    require_once __DIR__.'/workspace-api.php';
     $rules=array_fill_keys(array_keys(cms_presentation_catalog()['type_rules']),'flag');
     $job=['job_id'=>'string','operation'=>'string','state'=>'string','execute_at'=>'positive','available_at'=>'positive','attempts'=>'integer','revision'=>'positive','repeat_seconds'=>'integer','occurrence_at'=>'positive','last_result'=>'nullable_array'];
     return [

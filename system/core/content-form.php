@@ -76,7 +76,7 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
     if (($row['config']['view']??null)!=='form'||cms_content_selection_scope($row['config'])!==$row['scope_key'])
         throw new DomainException('Form unavailable.');
-    $actor=cms_content_access_session_actor($db);
+    $actor=cms_account_session_actor($db);
     $viewer=(object)['authorized'=>$actor!==null,'id'=>$actor];
     $slug=cms_page_by_uid($row['page_uid']);
     $page=$slug===null?null:Page::find($slug,$config);

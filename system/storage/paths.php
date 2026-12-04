@@ -26,8 +26,8 @@ function sps_module_data(string $id): string {
     return sps_data_path('modules/'.$id);
 }
 function sps_media_root(): string {return sps_data_path('media');}
-function sps_storage_json_read(string $path, array $default=[]): array {
-    $bytes=sps_record_read_bytes($path,true);
+function sps_storage_json_read(string $path, array $default=[],?PDO $snapshot=null): array {
+    $bytes=sps_record_read_bytes($path,true,$snapshot);
     if ($bytes===null) return $default;
     $value=json_decode($bytes,true,512,JSON_THROW_ON_ERROR);
     if (!is_array($value)) throw new RuntimeException('Некорректный формат данных JSON.');

@@ -56,6 +56,6 @@ class User {
     public static function delete($login,$dellEmail=true): bool {
         if (!is_string($login)) return false;
         try {return cms_account_delete($login);}
-        catch(InvalidArgumentException|PDOException) {return false;}
+        catch(InvalidArgumentException|DomainException|PDOException) {return false;}
     }
 }

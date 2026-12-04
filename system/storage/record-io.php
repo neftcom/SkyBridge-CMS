@@ -3,13 +3,14 @@ require_once dirname(__DIR__).'/core/module-store.php';
 // Low-level record boundary. Callers resolve trusted storage paths and hold
 // existing collection locks. Missing optional records are distinct from
 // empty records; malformed paths and unreadable files never become empty data.
-function sps_record_read_bytes(string $path,bool $optional=false): ?string {
+function sps_record_read_bytes(string $path,bool $optional=false,?PDO $snapshot=null): ?string {
     $a=cms_store_address($path);
     if ($a!==null) {
-        $v=cms_store_read($a);
+        $v=cms_store_read($a,$snapshot);
         if ($v===null&&!$optional) throw new RuntimeException('Logical record unavailable.');
         return $v;
     }
+    if ($snapshot!==null) throw new LogicException('Physical file is not a database record.');
     if ($path==='' || is_link($path)) throw new RuntimeException('Недопустимый файл записи.');
     if (!file_exists($path)) {
         if ($optional) return null;

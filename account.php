@@ -123,7 +123,7 @@ try {
             require_once DR.'/system/core/api.php';
             if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete settings form.');
             $common=['csrf'=>true,'act'=>true,'complete'=>true];
-            $context=CmsCoreApiContext::session(cms_db());
+            $context=CmsCoreApiContext::session(cms_db(),cms_current_origin());
             if ($act==='scope_placement_settings') {
                 if (array_diff_key($_POST,$common+array_flip(['block_id','block_revision','accept_entries']))) throw new InvalidArgumentException('Invalid placement settings form.');
                 $result=cms_core_api_call('placements.submission.write',[
@@ -140,7 +140,7 @@ try {
             header('Location: '.cms_local_path('/account.php?'.http_build_query(['saved'=>1]+$params)),true,303);exit;
         } elseif (!$owner&&$User->authorized&&$act==='project_action') {
             require_once DR.'/system/core/project-account.php';
-            try {$result=cms_project_account_submit($_POST,CmsCoreApiContext::session(cms_db()));}
+            try {$result=cms_project_account_submit($_POST,CmsCoreApiContext::session(cms_db(),cms_current_origin()));}
             catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('project_request_rejected'));}
             $params=['tab'=>'projects','saved'=>1];
             if (!in_array($_POST['operation'],['project.member.leave','project.group.detach'],true)&&
@@ -191,7 +191,7 @@ if ($actor>0) {
 if (!$owner&&$User->authorized&&in_array($tab,['profile','projects'],true)) {
     require_once DR.'/system/core/project-account.php';
     try {
-        $context=CmsCoreApiContext::session(cms_db());
+        $context=CmsCoreApiContext::session(cms_db(),cms_current_origin());
         if ($tab==='profile') $vm['profile_sections']=cms_profile_sections_read($context);
         else $vm['projects']=cms_project_account_read($_GET,$context);
     } catch(Throwable $e) {
@@ -215,7 +215,7 @@ if (!$owner&&$User->authorized&&$tab==='structures') {
         $input=array_intersect_key($_GET,array_flip(['manage_type','manage_block']));
         if (array_key_exists('manage_block',$input)&&$input['manage_block']!=='') $input['manage_block']=cms_content_revision($input['manage_block'],1);
         else unset($input['manage_block']);
-        $vm['management']=cms_core_api_call('content.management',$input,CmsCoreApiContext::session(cms_db()))['model'];
+        $vm['management']=cms_core_api_call('content.management',$input,CmsCoreApiContext::session(cms_db(),cms_current_origin()))['model'];
     }
     catch(Throwable $e) {http_response_code(403);$vm['notice']=cms_t('j0530');$vm['error']=true;}
 }

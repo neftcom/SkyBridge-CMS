@@ -103,7 +103,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                 $guard=static function() use($db,$current,$chat,$actor,$members,$job,$locale,$prompt): void {
                     $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat','private-chat',$job['stamp']);
                     require_once dirname(__DIR__,2).'/system/core/content-access.php';
-                    if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
+                    if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
                     if (!hash_equals($members,cms_chat_member_stamp($db,$chat))||
                         !hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision']))
                         throw new DomainException('Conversation context changed.');
@@ -117,7 +117,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
                 $current();cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
                 require_once dirname(__DIR__,2).'/system/core/content-access.php';
-                if (cms_content_access_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
+                if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
                 if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
                 if (!hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision'])) throw new DomainException('Prompt changed.');
                 cms_chat_finish($db,$chat,$actor,$r['id'],$answer,$locale);

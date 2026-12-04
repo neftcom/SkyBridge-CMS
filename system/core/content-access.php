@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/account-session.php';
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/material-value.php';
 
@@ -165,16 +166,6 @@ function cms_content_access_can_read(PDO $db,string $key,?int $actor=null): bool
 }
 // Media delivery runs before the normal User bootstrap. Revalidate the
 // opaque cookie against the current registered HTTPS origin in its snapshot.
-function cms_content_access_session_actor(PDO $db): ?int {
-    require_once __DIR__.'/owner.php';
-    if (!cms_login_public_accounts((object)cms_site_config($db))) return null;
-    $token=$_COOKIE['__Host-cms_user']??null;$origin=$GLOBALS['cms_host']['origin']??null;
-    if (!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token)||!is_string($origin)||!str_starts_with($origin,'https://')) return null;
-    $id=cms_query($db,'SELECT a.id FROM core_user_sessions s JOIN core_accounts a ON a.id=s.account_id
-        WHERE s.token_hash=? AND s.origin=? AND s.expires_at>? AND a.email_checked=1 AND a.banned_until<=?
-        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)',[hash('sha256',$token),$origin,time(),time()])->fetchColumn();
-    return $id===false?null:(int)$id;
-}
 function cms_content_access_label(array $role): string {
     $title=$role['title'];return str_starts_with($title,'scope_')?cms_t($title):$title;
 }

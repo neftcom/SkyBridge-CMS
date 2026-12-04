@@ -24,9 +24,7 @@ function cms_project_api_definitions(): array {
     ];
 }
 function cms_project_api_guard(CmsCoreApiContext $context,?PDO $db,?int $actor,bool $write): void {
-    if ($db===null||$actor===null||$context->database()!==$db||$context->isBackground()||
-        ($GLOBALS['cms_host']['origin']??null)!==$context->origin()||($write&&!$db->inTransaction()))
-        throw new DomainException('Project API context denied.');
+    cms_core_api_require_context($context,$db,$actor,$write,true);
     require_once __DIR__.'/project-groups.php';
 }
 function cms_core_api_project_groups_mine(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
