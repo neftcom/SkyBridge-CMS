@@ -184,6 +184,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-access.php
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-language.php")])
 check(["python3", str(root / "tests/access-contract.py")])
 check([sys.executable, "-B", str(root / "tests/project-groups-model.py")])
+check([sys.executable, "-B", str(root / "tests/project-groups-core-integration.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-service.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolated.php")])

@@ -223,6 +223,7 @@ function cms_project_archive_inside(PDO $db,int $actor,string $group,int $revisi
 // The own-profile projection never lists third-party memberships, addresses,
 // emails or credentials. Public profile and resource authorization are separate.
 function cms_project_my_groups(PDO $db,int $actor): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_project_my_groups($db,$actor));
     cms_project_actor($db,$actor);
     $rows=cms_query($db,'SELECT g.group_id,g.title,g.state,g.visibility,g.revision,m.state AS membership,
         CASE WHEN g.owner_account_id=m.account_id THEN 1 ELSE 0 END AS is_owner
@@ -235,6 +236,7 @@ function cms_project_my_groups(PDO $db,int $actor): array {
     unset($row);return $rows;
 }
 function cms_project_admin_model(PDO $db,string $group,int $actor): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_project_admin_model($db,$group,$actor));
     cms_project_actor($db,$actor);
     $grants=cms_project_grants($db,$group,$actor);
     if (!array_intersect($grants,['project.members.manage','project.roles.manage','project.members.invite']))

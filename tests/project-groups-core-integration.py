@@ -81,12 +81,18 @@ def main():
     assert grants(a,2)
     assert db.execute('SELECT * FROM core_account_groups').fetchall() == [(1,'members')]
     assert db.execute('SELECT quota_bytes FROM core_groups').fetchall() == [(1000,)]
+    # Retain an auditable history and pending transfer through snapshot/restore.
+    db.execute("INSERT INTO core_project_events(group_id,actor_account_id,group_revision,action,detail_json,created_at) VALUES(?,1,1,'create','{}',1)", (a,))
+    db.execute("INSERT INTO core_project_owner_offers VALUES(?,1,2,1,1)", (a,))
+    rejected(db, 'DELETE FROM core_project_groups WHERE group_id=?', (a,))
+    rejected(db, "INSERT INTO core_project_events(group_id,actor_account_id,group_revision,action,detail_json,created_at) VALUES(?,1,1,'duplicate','{}',1)", (a,))
+    rejected(db, 'INSERT INTO core_project_owner_offers VALUES(?,3,2,1,1)', (b,))
     check(db)
     backup = connect()
     db.backup(backup)
     check(backup)
     assert objects(backup) == objects(db)
-    for table in ('core_project_groups','core_project_members','core_project_roles','core_project_member_roles','core_project_role_permissions','core_project_permissions'):
+    for table in ('core_project_groups','core_project_members','core_project_roles','core_project_member_roles','core_project_role_permissions','core_project_permissions','core_project_events','core_project_owner_offers'):
         # Compare complete rows independently of physical row order.
         assert sorted(backup.execute('SELECT * FROM '+table).fetchall(), key=repr) == sorted(db.execute('SELECT * FROM '+table).fetchall(), key=repr)
     backup.close()
