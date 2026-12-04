@@ -28,6 +28,8 @@ $fake=pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,4,'','Админис
 $other=pg_tx($db,fn()=>cms_project_role_save_inside($db,3,$b,1,'','Разработчик',['project.content.read']))['role_id'];
 pg_tx($db,fn()=>cms_project_invite_inside($db,1,$a,5,2,[$admin]));
 pg_check(cms_project_grants($db,$a,2)===[],'invitation has no grants');
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_inside($db,1,$a,6,2,[$admin])));
+pg_check(pg_rev($db,$a)===6&&cms_project_grants($db,$a,2)===[],'duplicate invitation cannot change roles or revision');
 pg_reject(fn()=>pg_tx($db,fn()=>cms_project_reply_inside($db,2,$a,5,true)));
 pg_tx($db,fn()=>cms_project_reply_inside($db,2,$a,6,true));
 pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_save_inside($db,2,$a,7,$admin,'Self',['project.roles.manage'])));

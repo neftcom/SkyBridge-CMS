@@ -2,6 +2,8 @@
 require_once dirname(__DIR__,2).'/system/core/block-actions.php';
 require_once dirname(__DIR__,2).'/system/core/block-actor.php';
 require_once __DIR__.'/format.php';
+require_once dirname(__DIR__,2).'/system/core/membership.php';
+function cms_chat_membership_store(): CmsMembershipStore {return CmsMembershipStore::moduleRetained('mod_ai_chat__members','chat_id');}
 function cms_chat_db(): PDO {return cms_module_db('ai-chat');}
 function cms_chat_eligible(PDO $db,int $actor): bool {return cms_access_allowed($db,$actor,'module.ai-chat.interact');}
 function cms_chat_require_actor(PDO $db,int $actor): void {
@@ -47,11 +49,11 @@ function cms_chat_open(PDO $db,int $actor,string $kind,$title,$peer=''): string 
             if ($mine==='invited') return $existing;
             if ($mine!=='active') {
                 $tail=cms_chat_tail($db,$existing);
-                cms_query($db,"UPDATE mod_ai_chat__members SET state='active',role='member',visible_after=?,read_through=? WHERE chat_id=? AND account_id=? AND state='left'",[$tail,$tail,$existing,$actor]);
+                cms_chat_membership_store()->changeInside($db,$existing,$actor,'rejoin',cursor:$tail);
             }
             cms_chat_require_member($db,$existing,$actor);
             $tail=cms_chat_tail($db,$existing);
-            cms_query($db,"UPDATE mod_ai_chat__members SET state='invited',role='member',invited_by=?,visible_after=?,read_through=? WHERE chat_id=? AND account_id=? AND state='left'",[$actor,$tail,$tail,$existing,$other]);
+            cms_chat_membership_store()->changeInside($db,$existing,$other,'reinvite',$actor,$tail);
             return $existing;
         }
     }
@@ -61,8 +63,8 @@ function cms_chat_open(PDO $db,int $actor,string $kind,$title,$peer=''): string 
     $chat=bin2hex(random_bytes(16));
     cms_query($db,'INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,pair_key,created_at) VALUES(?,?,?,?,?,?)',
         [$chat,$kind,$name,$private,$pair,time()]);
-    cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,?,'owner','active')",[$chat,$actor]);
-    if ($other!==null) cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,invited_by,role,state) VALUES(?,?,?,'member','invited')",[$chat,$other,$actor]);
+    cms_chat_membership_store()->changeInside($db,$chat,$actor,'join',role:'owner');
+    if ($other!==null) cms_chat_membership_store()->changeInside($db,$chat,$other,'invite',$actor);
     return $chat;
 }
 function cms_chat_invite(PDO $db,string $chat,int $actor,$login): void {
@@ -72,10 +74,7 @@ function cms_chat_invite(PDO $db,string $chat,int $actor,$login): void {
     $peer=cms_chat_peer($db,$login,$actor);
     if (cms_chat_blocked($db,$actor,$peer)) throw new DomainException('Participant unavailable.');
     $tail=cms_chat_tail($db,$chat);
-    cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,invited_by,role,state,visible_after,read_through)
-        VALUES(?,?,?,'member','invited',?,?) ON CONFLICT(chat_id,account_id) DO UPDATE SET
-        invited_by=excluded.invited_by,role='member',state='invited',visible_after=excluded.visible_after,read_through=excluded.read_through
-        WHERE state IN ('left','invited')",[$chat,$peer,$actor,$tail,$tail]);
+    cms_chat_membership_store()->changeInside($db,$chat,$peer,'invite',$actor,$tail);
 }
 function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): void {
     cms_chat_write_required($db);
@@ -86,12 +85,11 @@ function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): vo
             throw new DomainException('Invitation unavailable.');
         $tail=cms_chat_tail($db,$chat);
         $owner=cms_query($db,"SELECT 1 FROM mod_ai_chat__members WHERE chat_id=? AND role='owner' AND state='active'",[$chat])->fetchColumn();
-        cms_query($db,"UPDATE mod_ai_chat__members SET state='active',role=?,visible_after=?,read_through=? WHERE chat_id=? AND account_id=? AND state='invited'",
-            [$owner===false?'owner':'member',$tail,$tail,$chat,$actor]);
+        cms_chat_membership_store()->changeInside($db,$chat,$actor,'accept',cursor:$tail,role:$owner===false?'owner':'member');
         return;
     }
     if (($action==='decline'&&$m['state']==='invited')||($action==='leave'&&$m['state']==='active'&&$m['kind']!=='ai')) {
-        cms_query($db,"UPDATE mod_ai_chat__members SET state='left',role='member' WHERE chat_id=? AND account_id=?",[$chat,$actor]);
+        cms_chat_membership_store()->changeInside($db,$chat,$actor,$action);
         if ($m['role']==='owner'&&in_array($m['kind'],['group','mixed'],true)) {
             $next=cms_query($db,"SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND state='active' ORDER BY account_id LIMIT 1",[$chat])->fetchColumn();
             if ($next!==false) cms_query($db,"UPDATE mod_ai_chat__members SET role='owner' WHERE chat_id=? AND account_id=?",[$chat,$next]);
@@ -112,7 +110,7 @@ function cms_chat_remove_member(PDO $db,string $chat,int $actor,$login): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if (!in_array($m['kind'],['group','mixed'],true)||$m['role']!=='owner') throw new DomainException('Action unavailable.');
     $peer=cms_chat_peer($db,$login,$actor,false);
-    cms_query($db,"UPDATE mod_ai_chat__members SET state='left',role='member' WHERE chat_id=? AND account_id=? AND role<>'owner'",[$chat,$peer]);
+    cms_chat_membership_store()->changeInside($db,$chat,$peer,'remove');
 }
 function cms_chat_set_block(PDO $db,int $actor,$login,bool $blocked): void {
     cms_chat_write_required($db);cms_chat_require_actor($db,$actor);

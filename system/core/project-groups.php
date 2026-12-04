@@ -4,6 +4,7 @@
 // No module, HTTP route or AI may invoke these functions by a supplied actor ID.
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/operation-events.php';
+require_once __DIR__.'/membership.php';
 
 function cms_project_actor(PDO $db,int $actor): void {
     if (!cms_access_public_actor($db,$actor))
@@ -70,7 +71,7 @@ function cms_project_create_inside(PDO $db,int $actor,string $title,string $visi
     if (!in_array($visibility,['private','public'],true)) throw new InvalidArgumentException('Invalid project visibility.');
     $id=bin2hex(random_bytes(16));$now=time();
     cms_query($db,'INSERT INTO core_project_groups(group_id,title,owner_account_id,visibility,created_at) VALUES(?,?,?,?,?)',[$id,$title,$actor,$visibility,$now]);
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,?,'active',?)",[$id,$actor,$now]);
+    CmsMembershipStore::coreProject()->changeInside($db,$id,$actor,'join',now:$now);
     cms_core_event_append($db,'project.create',$actor,$id,1,$now,['visibility'=>$visibility]);
     return ['group_id'=>$id,'revision'=>1];
 }
@@ -126,9 +127,7 @@ function cms_project_invite_inside(PDO $db,int $actor,string $group,int $revisio
     $roles=cms_project_role_selection($db,$group,$roles);
     if ($roles) cms_project_require($ceiling,'project.members.manage');
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,$roles));
-    if (cms_query($db,'SELECT 1 FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$account])->fetchColumn())
-        throw new DomainException('Account already belongs to project or has an invitation.');
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,invited_by) VALUES(?,?,'invited',?)",[$group,$account,$actor]);
+    CmsMembershipStore::coreProject()->changeInside($db,$group,$account,'invite',$actor);
     cms_access_relation_replace_inside($db,'project.member.roles',[$group,$account],$roles);
     return cms_project_finish($db,$group,$actor,$revision,'member.invite',['account_id'=>$account,'roles'=>$roles]);
 }
@@ -137,7 +136,7 @@ function cms_project_reply_inside(PDO $db,int $actor,string $group,int $revision
     $member=cms_project_member($db,$group,$actor);
     if ($member['state']!=='invited') throw new DomainException('Invitation unavailable.');
     if (!$accept) {
-        cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$actor]);
+        CmsMembershipStore::coreProject()->changeInside($db,$group,$actor,'decline');
         return cms_project_finish($db,$group,$actor,$revision,'member.decline');
     }
     // A revoked inviter or modified role must not create new authority
@@ -147,8 +146,7 @@ function cms_project_reply_inside(PDO $db,int $actor,string $group,int $revision
     $roles=cms_project_role_ids($db,$group,$actor);
     if ($roles) cms_project_require($ceiling,'project.members.manage');
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,$roles));
-    cms_query($db,"UPDATE core_project_members SET state='active',joined_at=?,revision=revision+1 WHERE group_id=? AND account_id=?",
-        [time(),$group,$actor]);
+    CmsMembershipStore::coreProject()->changeInside($db,$group,$actor,'accept');
     return cms_project_finish($db,$group,$actor,$revision,'member.accept',['roles'=>$roles]);
 }
 function cms_project_member_roles_inside(PDO $db,int $actor,string $group,int $revision,int $account,array $roles): array {
@@ -169,7 +167,7 @@ function cms_project_member_remove_inside(PDO $db,int $actor,string $group,int $
     cms_project_member($db,$group,$account);
     $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.manage');
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,cms_project_role_ids($db,$group,$account)));
-    cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$account]);
+    CmsMembershipStore::coreProject()->changeInside($db,$group,$account,'remove');
     return cms_project_finish($db,$group,$actor,$revision,'member.remove',['account_id'=>$account]);
 }
 // An archive may not imprison a participant in a group. Leaving never
@@ -180,7 +178,7 @@ function cms_project_leave_inside(PDO $db,int $actor,string $group,int $revision
     $row=cms_query($db,'SELECT owner_account_id FROM core_project_groups WHERE group_id=? AND revision=?',[$group,$revision])->fetch();
     if (!$row||(int)$row['owner_account_id']===$actor) throw new DomainException('Project unavailable or resolve ownership first.');
     cms_project_member($db,$group,$actor);
-    cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$actor]);
+    CmsMembershipStore::coreProject()->changeInside($db,$group,$actor,'leave');
     return cms_project_finish($db,$group,$actor,$revision,'member.leave',['account_id'=>$actor]);
 }
 function cms_project_owner_offer_inside(PDO $db,int $actor,string $group,int $revision,int $target): array {
@@ -228,8 +226,7 @@ function cms_project_invite_login_inside(PDO $db,int $actor,string $group,int $r
     cms_project_require(cms_project_grants($db,$group,$actor),'project.members.invite');
     require_once __DIR__.'/accounts.php';
     $login=cms_account_login(trim($login));
-    $id=cms_query($db,'SELECT a.id FROM core_accounts a WHERE a.login=? AND a.email_checked=1 AND a.banned_until<=?
-        AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
+    $id=cms_query($db,'SELECT a.id FROM core_accounts a WHERE a.login=? AND '.cms_access_public_actor_predicate('?').'
         AND NOT EXISTS(SELECT 1 FROM core_project_members m WHERE m.group_id=? AND m.account_id=a.id)',
         [$login,time(),$group])->fetchColumn();
     if ($id===false) throw new DomainException('Invitation recipient unavailable.');
@@ -310,7 +307,7 @@ function cms_project_admin_model(PDO $db,string $group,int $actor): array {
     foreach($roles as &$role) $role['permissions']=$perms[$role['role_id']]??[];
     unset($role);
     $members=cms_query($db,'SELECT m.account_id,a.login,m.state,m.revision,
-        CASE WHEN a.email_checked=1 AND a.banned_until<=? AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id) THEN 1 ELSE 0 END AS eligible
+        CASE WHEN '.cms_access_public_actor_predicate('?').' THEN 1 ELSE 0 END AS eligible
         FROM core_project_members m JOIN core_accounts a ON a.id=m.account_id WHERE m.group_id=? ORDER BY a.login,a.id',[time(),$group])->fetchAll();
     $assigned=[];foreach(cms_query($db,'SELECT account_id,role_id FROM core_project_member_roles WHERE group_id=? ORDER BY role_id',[$group]) as $a)
         $assigned[(int)$a['account_id']][]=$a['role_id'];
@@ -351,7 +348,7 @@ function cms_project_account_delete_inside(PDO $db,int $account): bool {
     $admin=cms_owner_id($db);
     if ($admin===null||$admin===$account) return false;
     foreach($groups as $g) {
-        cms_query($db,'DELETE FROM core_project_members WHERE group_id=? AND account_id=?',[$g['group_id'],$account]);
+        CmsMembershipStore::coreProject()->changeInside($db,$g['group_id'],$account,'forget');
         cms_query($db,'UPDATE core_project_members SET invited_by=NULL,revision=revision+1 WHERE group_id=? AND invited_by=?',[$g['group_id'],$account]);
         cms_project_finish($db,$g['group_id'],$admin,(int)$g['revision'],'account.removed',['account_id'=>$account,'source'=>'core.account.delete']);
     }
