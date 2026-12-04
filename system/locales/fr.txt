@@ -1327,3 +1327,4 @@ Configurez une seule fois les jetons Telegram et MAX. Les modules indépendants 
 L’accès du nouveau bot au destinataire enregistré des demandes n’a pas pu être vérifié.
 Récupérer une installation interrompue
 Étapes du schéma
+Ce type est utilisé dans plusieurs emplacements. Modifiez les règles et droits communs dans les paramètres du type, et les droits locaux dans ceux de l’emplacement.

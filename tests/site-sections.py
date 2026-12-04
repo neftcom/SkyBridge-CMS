@@ -79,3 +79,21 @@ db.execute("UPDATE core_site_sections SET route_path='/' WHERE page_uid=?",(a,))
 reject("UPDATE core_site_hosts SET home_uid=NULL WHERE origin='https://shared.test'")
 check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'canonical route foreign keys')
 print(f'PASS: {n} total managed section checks')
+
+# Multiple routes may reuse the same type and catalog. Only route/anchor IDs
+# are unique; no material definition or membership is copied.
+db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(c,json.dumps({'type':'forum-one','set':'forum-one'})))
+peer=db.execute('SELECT id FROM core_page_blocks WHERE page_uid=?',(c,)).fetchone()[0]
+old=db.execute('SELECT count(*) FROM core_content_types').fetchone()
+db.execute("INSERT INTO core_site_sections VALUES(?,?,'forum','forum-one','forum-one',NULL,'/shared-forum')",(c,peer))
+check(db.execute("SELECT count(*) FROM core_site_sections WHERE type_key='forum-one' AND set_key='forum-one'").fetchone()==(2,), 'shared source allowed')
+check(db.execute('SELECT count(*) FROM core_content_types').fetchone()==old,'no copied type')
+check(db.execute('SELECT page_uid FROM core_site_instances WHERE block_id=?',(peer,)).fetchone()==(c,), 'new identity registered')
+reject("UPDATE core_site_sections SET route_path='/shared-forum',host_origin=NULL WHERE page_uid=?",(b,))
+reject("DELETE FROM core_content_types WHERE type_key='forum-one'")
+reject("DELETE FROM core_content_sets WHERE set_key='forum-one'")
+db.execute('BEGIN')
+db.execute('DELETE FROM core_site_sections WHERE page_uid=?',(c,));db.execute('DELETE FROM core_pages WHERE uid=?',(c,));db.commit()
+check(db.execute("SELECT count(*) FROM core_site_sections WHERE type_key='forum-one' AND set_key='forum-one'").fetchone()==(1,), 'removing placement preserves shared definition')
+check(db.execute('PRAGMA foreign_key_check').fetchall()==[],'shared source foreign keys')
+print(f'PASS: {n} managed section and shared source SQL checks.')

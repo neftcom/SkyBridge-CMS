@@ -40,7 +40,11 @@ function cms_content_preset_create(PDO $db,string $uid,array $post): array {
                 SELECT ?,field_key,option_key,title,title_i18n,position FROM core_content_choice_options WHERE type_key=?',[$key,$preset]);
         }
         $set='';
-        if (isset($post['independent_catalog'])) {
+        if (array_key_exists('source_catalog',$post)) {
+            if (isset($post['independent_catalog'])) throw new InvalidArgumentException('Conflicting catalog selection.');
+            $set=cms_content_key($post['source_catalog']);
+            if (!cms_content_group_defined($db,$set,true)) throw new DomainException('Catalog unavailable.');
+        } elseif (isset($post['independent_catalog'])) {
             $set='catalog-'.bin2hex(random_bytes(16));
             cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind,title_i18n) VALUES(?,?,'catalog',?)",[$set,$name,$title!==''?'{}':$type['title_i18n']]);
         }

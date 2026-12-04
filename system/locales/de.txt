@@ -1327,3 +1327,4 @@ Konfigurieren Sie Telegram- und MAX-Token einmal. Unabhängige Veröffentlichung
 Der Zugriff des neuen Bots auf den gespeicherten Kontaktempfänger konnte nicht bestätigt werden.
 Unterbrochene Installation wiederherstellen
 Schemaschritte
+Dieser Typ wird an mehreren Stellen verwendet. Gemeinsame Regeln und Rechte in den Typeinstellungen, lokale Rechte in den Platzierungseinstellungen ändern.

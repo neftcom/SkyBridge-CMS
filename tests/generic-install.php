@@ -30,7 +30,7 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-$packages=['ai-chat','base-minimal','contact-inbox','indexnow','max','news-digest','telegram'];
+$packages=['ai-chat','avatars','base-minimal','contact-inbox','feeds','indexnow','max','news-digest','sitemap','telegram'];
 $actual=array_map('basename',glob($source.'/modules/*',GLOB_ONLYDIR));sort($actual,SORT_STRING);
 generic_check($actual===$packages,'only declared distribution packages');
 generic_check(!array_diff(array_map('basename',glob($root.'/data/modules/*',GLOB_ONLYDIR)),$packages),'no data of undeclared packages');
@@ -321,4 +321,29 @@ generic_check($urls()===[],'banned account receives no structures');
 cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=?',[$actor]);
 cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$actor,false));
 generic_check(in_array('https://gallery.example.test/',$urls(),true)&&!in_array($primary.'/forum',$urls(),true),'catalog returns to role policy');
+// Owner creates a second route and a secondary instance using the same
+// actual definitions. Creating, editing or deleting a placement must not
+// change its common material type, group, ACL or stored data.
+$original=cms_site_builder_rows($db)[$forum['page_uid']];$source=['source_type'=>$original['type_key'],'source_catalog'=>$original['set_key']];
+$typeBefore=cms_content_type($db,$original['type_key']);$setBefore=cms_content_sets($db)[$original['set_key']];
+$accessBefore=cms_query($db,'SELECT * FROM core_content_access WHERE type_key=?',[$original['type_key']])->fetch();
+$peer=cms_structure_create($db,['preset'=>'forum','title'=>'Reused forum','address'=>'/reused-forum']+$source,$primary);
+$pr=cms_site_builder_rows($db)[$peer];
+generic_check($pr['type_key']===$original['type_key']&&$pr['set_key']===$original['set_key']&&$pr['block_id']!==$original['block_id']&&$pr['shared_type']==1,'reused source independent route');
+generic_check(cms_content_type($db,$original['type_key'])===$typeBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore&&cms_query($db,'SELECT * FROM core_content_access WHERE type_key=?',[$original['type_key']])->fetch()===$accessBefore,'creation does not mutate shared type, catalog or ACL');
+generic_check(cms_structure_navigation($db,$original['type_key'])===null,'no arbitrary type context when reused');
+$item=cms_site_builder_model($db,$primary)['rows'][$peer];$bad=$item;$bad['visibility']='public';
+try {cms_structure_save($db,['section_uid'=>$peer,'sections'=>[$peer=>$bad]],$primary);throw new LogicException('Implicit shared ACL write accepted');}
+catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$pr,'shared ACL write rolled back');}
+$item['title']='Reused forum renamed';cms_structure_save($db,['section_uid'=>$peer,'sections'=>[$peer=>$item]],$primary);
+generic_check(cms_content_type($db,$original['type_key'])===$typeBefore,'local rename leaves shared type intact');
+$second=cms_transaction($db,static fn(PDO $db)=>cms_site_builder_add_instance_inside($db,$peer,'Same source on same route',$source));
+generic_check($second['type']===$original['type_key']&&$second['set']===$original['set_key']&&$second['block_id']!==$pr['block_id'],'secondary instance reuses same source');
+$beforeCount=(int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn();
+try {cms_structure_create($db,['preset'=>'forum','title'=>'Bad source','address'=>'/bad-source','source_type'=>'missing-type'],$primary);throw new LogicException('Missing type accepted');}
+catch(DomainException $expected) {generic_check((int)$db->query('SELECT count(*) FROM core_pages')->fetchColumn()===$beforeCount,'failed reused source creation rolled back');}
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+generic_check(cms_site_builder_rows($db)[$peer]['block_id']===$second['block_id'],'shared-source secondary promoted');
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+generic_check(isset(cms_site_builder_rows($db)[$forum['page_uid']])&&cms_content_type($db,$original['type_key'])===$typeBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'deletion preserves shared source and original placement');
 echo "PASS: $n clean seed and installation checks.\n";

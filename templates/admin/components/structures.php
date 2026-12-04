@@ -39,6 +39,8 @@
 <label><?=$h($tr('structure_location'))?><select name="page_uid" required><?php foreach($s['pages'] as $uid=>$page): ?><option value="<?=$h($uid)?>"><?=$h($page['label'])?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('structure_block_kind'))?><select name="module_id"><?php foreach($s['blockTypes'] as $id=>$label): ?><option value="<?=$h($id)?>" <?=$id==='content-blocks'?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
 <?php else: ?><input type="hidden" name="preset" value="<?=$h($tab)?>">
+<label><?=$h($tr('content_types'))?><?=cms_field_select('source_type',[''=>$tr('content_new_type')]+$s['sources']['types'],isset($s['sources']['types'][$tab])?$tab:'')?></label>
+<label><?=$h($tr('catalog'))?><?=cms_field_select('source_catalog',[''=>$tr('catalog_new')]+$s['sources']['catalogs'],'')?></label>
 <label><?=$h($tr('structure_address'))?><input name="address" required value="<?=$h($creating&&is_string($_POST['address']??null)?$_POST['address']:$s['draft']['address'])?>" placeholder="/community/forum · https://forum.example.test"></label>
 <?php endif; ?></div><div class="structure-actions">
 <button type="button" data-structure-add hidden aria-controls="structure-draft" aria-expanded="false"<?=cms_admin_icon_control('plus',$tr('structure_create'))?>><?=cms_admin_icon('plus')?></button>

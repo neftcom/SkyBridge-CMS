@@ -593,5 +593,38 @@ ck(bound_total(peer)==1,'surviving placement unaffected by local deletion')
 extra=[place(ordinary,i,'secondary','secondary') for i in range(1,402)]
 out,queries=call('place-groups',[extra+[extra[0]],'de',True]);ck(len(out)==401 and all(len(tree)==2 for tree in out.values()) and len(queries)==2,'401 group trees without truncation or duplicate request work')
 ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'context fixture foreign keys intact')
+# Two managed routes with an identical type/catalog and a descendant route.
+# Neither route registration nor a local ACL can mutate the shared source.
+db=schema['fresh'](schema['target']);db.row_factory=sqlite3.Row
+add_type('shared');db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('shared','Shared','catalog')")
+db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES('child','shared','Child','catalog')")
+for i in (1,2,3): db.execute('INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',(i,f'reuse{i}',f'reuse{i}@example.test','fixture'))
+a=page(1,'reuse-a',1);b=page(2,'reuse-b',2);c=page(3,'reuse-c',3)
+pa=place(a,0,'shared','shared');pb=place(b,0,'shared','shared');pc=place(c,0,'shared','child')
+for uid,block,cat,path in [(a,pa,'shared','/reuse-a'),(b,pb,'shared','/reuse-b'),(c,pc,'child','/reuse-c')]:
+    config=json.loads(db.execute('SELECT config_json FROM core_page_blocks WHERE id=?',(block,)).fetchone()[0])
+    config|=dict(size=20,comment_size=30,show_fields=0,order='activity')
+    scope,_=call('scope',[config])
+    db.execute('UPDATE core_page_blocks SET config_json=?,scope_key=? WHERE id=?',(json.dumps(config),scope,block))
+    db.execute("INSERT INTO core_site_sections VALUES(?,?,'forum','shared',?,NULL,?)",(uid,block,cat,path))
+# Both placements keep a complete catalog tree, even when a child has its own route.
+trees,_=call('place-groups',[[pa,pb,pc],'en',True]);ck(trees[str(pa)]==trees[str(pb)] and 'child' in trees[str(pa)] and set(trees[str(pc)])=={'child'},'route registration no longer owns catalog hierarchy')
+rows,queries=call('place-builder-rows',[])
+ck(len(rows)==3 and all(row['shared_type']==1 for row in rows.values()) and len(queries)==1,'shared definition detection in one query')
+sources,_=call('place-builder-sources',[]);ck('shared' in sources['types'] and set(sources['catalogs'])=={'shared','child'},'reusable definitions available even if managed')
+# The ordinary and delegated AI APIs see the same material ID, not copies.
+material=entry(1,'shared');db.execute('INSERT INTO core_content_members VALUES(?,?)',('child',material))
+read=lambda ident,actor: call('api-placement-read',[actor,dict(block_id=ident,revision=1,number=1,size=20,entry_id=material),'en'])[0]
+ck(all(read(ident,1)['items'][0]['entry_id']==material for ident in (pa,pb,pc)),'three managed placements read one material identity through API')
+# Apply separate local rights to two routes that share the same source.
+db.execute('INSERT INTO core_placement_access(block_id) VALUES(?)',(pa,))
+ck(not call('place-scope',[a,None,''])[0] and call('place-scope',[b,None,''])[0],'local policy closes only selected managed route')
+ck(not read(pa,1)['available'] and read(pb,1)['available'],'API enforces independent shared-placement ACL')
+db.execute("INSERT INTO core_placement_account_roles VALUES(?,1,'reader')",(pa,))
+ck(call('place-scope',[a,1,''])[0] and not call('place-scope',[a,2,''])[0],'independent account rights on shared route')
+ck(read(pa,1)['available'] and not read(pa,2)['available'],'shared-source API honors local account grant')
+db.execute('BEGIN');db.execute('DELETE FROM core_site_sections WHERE page_uid=?',(a,));db.execute('DELETE FROM core_pages WHERE uid=?',(a,));db.commit()
+ck(call('place-scope',[b,None,''])[0] and db.execute("SELECT count(*) FROM core_content_types WHERE type_key='shared'").fetchone()[0]==1,'removal preserves common source and sibling route')
+ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'shared route integrity')
 environment=f'native PDO SQLite {native_version}' if native else f'SQLite {sqlite3.sqlite_version}, PHP PDO test adapter'
 print(f'PASS: {n} batched location, final URLs, UID routing, ACL and query-count checks; {environment}.')

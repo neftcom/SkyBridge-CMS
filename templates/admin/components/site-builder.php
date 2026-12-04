@@ -15,9 +15,11 @@
 <?php elseif($tab==='subforums'): ?>
 <?php $creating=!empty($vm['error'])&&($_POST['act']??null)==='create_subforum';$draft=$creating?$_POST:[]; ?>
 <div class="structure-table"><table class="tables"><thead><tr><th><?=$h($tr('forum'))?></th><th><?=$h($tr('forum_subforums'))?></th><th><?=$h($tr('theme'))?></th></tr></thead><tbody>
-<?php foreach($builder['forum_blocks'] as $forum): ?><tr><td><?=$h($forum['title'])?></td><td><ul><?php foreach($builder['subforums'] as $key=>$node): if($node['block_id']!==$forum['id']||$node['root'])continue; ?>
+<?php foreach($builder['forum_blocks'] as $forum): ?><tr><td><?=$h($forum['title'])?></td><td><ul><?php foreach($forum['groups'] as $key=>$node): if($key===$forum['set'])continue; ?>
 <li><?=$h($node['path'])?> <small><code><?=$h($key)?></code></small></li><?php endforeach; ?></ul></td><td><?php foreach($forum['theme_links']??[] as $file=>$link): ?><div><a href="<?=$h($link)?>"><?=$h($file)?></a></div><?php endforeach; ?></td></tr><?php endforeach; ?></tbody></table></div>
 <div class="structure-actions"><label><?=$h($tr('forum_add_block'))?><input form="forum-block-create" name="forum_title" required maxlength="4096" placeholder="<?=$h($tr('forum'))?>"></label>
+<label><?=$h($tr('content_types'))?><select form="forum-block-create" name="source_type"><option value=""><?=$h($tr('content_new_type'))?></option><?php foreach($builder['sources']['types'] as $key=>$label): ?><option value="<?=$h($key)?>" <?=$key===$s['selected']['type_key']?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label>
+<label><?=$h($tr('catalog'))?><select form="forum-block-create" name="source_catalog"><option value=""><?=$h($tr('catalog_new'))?></option><?php foreach($builder['sources']['catalogs'] as $key=>$label): ?><option value="<?=$h($key)?>"><?=$h($label)?></option><?php endforeach; ?></select></label>
 <button form="forum-block-create" type="submit"<?=cms_admin_icon_control('plus',$tr('forum_add_block'))?>><?=cms_admin_icon('plus')?></button></div>
 <div data-structure-create<?=$creating?' data-structure-open':''?>>
 <div id="subforum-draft" class="structure-draft" data-structure-draft>
@@ -85,12 +87,16 @@ $origin=$publicPlacement['host_origin']??cms_primary_origin(); ?>
 <label><?=$h($tr('content_feed_order'))?><?=cms_field_select($n.'[feed_order]',array_map($tr,cms_content_feed_orders()),(string)$r['feed_order'])?></label>
 <label><?=$h($tr('content_feed_sources'))?><textarea name="<?=$h($n.'[feed_sources]')?>" rows="2"><?=$h($r['feed_sources'])?></textarea></label>
 <?php elseif($tab==='access'): ?>
+<?php if(!empty($r['shared_type'])): ?><p class="comment"><?=$h($tr('structure_shared_type'))?> <a href="<?=$h('core.php?view=section_access&ctype='.rawurlencode($r['type_key']))?>"><?=$h($tr('section_access'))?></a> · <a href="<?=$h('core.php?view=section_access&placement_id='.(int)$r['block_id'])?>"><?=$h($tr('placement_access_own'))?></a></p><?=cms_field_hidden([$n.'[visibility]'=>$r['visibility'],$n.'[default_role]'=>$r['default_role']])?>
+<?php else: ?>
 <label><?=$h($tr('scope_visibility'))?><select name="<?=$h($n.'[visibility]')?>"><?php foreach(['public','registered','assigned'] as $mode): ?><option value="<?=$h($mode)?>" <?=$mode===$r['visibility']?'selected':''?>><?=$h($tr('scope_visibility_'.$mode))?></option><?php endforeach; ?></select></label>
 <label><?=$h($tr('scope_default'))?><select name="<?=$h($n.'[default_role]')?>"><?php foreach(['reader','member','blocked'] as $role): ?><option value="<?=$h($role)?>" <?=$role===$r['default_role']?'selected':''?>><?=$h($tr('scope_'.$role))?></option><?php endforeach; ?></select></label>
 <?php if(isset($r['access_url'])&&empty($vm['structure_tabs_in_chrome'])): ?><a href="<?=$h($r['access_url'])?>"><?=$h($tr('section_access'))?></a><?php endif; ?>
+<?php endif; ?>
 <?php else: ?>
 <label><?=$h($tr('content_comment_page_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[comment_size]')?>" value="<?=$h($r['comment_size'])?>" required></label>
-<?php foreach(cms_content_rule_labels() as $key=>$label): ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
+<?php if(!empty($r['shared_type'])): ?><p class="comment"><?=$h($tr('structure_shared_type'))?> <a href="<?=$h('core.php?view=content_types&ctype='.rawurlencode($r['type_key']))?>"><?=$h($tr('content_types'))?></a></p><?php endif; ?>
+<?php foreach(cms_content_rule_labels() as $key=>$label): if(!empty($r['shared_type'])) {echo cms_field_hidden([$n.'['.$key.']'=>(string)$r[$key]]);continue;} ?><label class="core-inline"><?=$h($tr($label))?><?=cms_field_select($n.'['.$key.']',$yesNo,$r[$key]?'1':'0')?></label><?php endforeach; ?>
 <?php endif; ?>
 </fieldset><?php endforeach; endif; ?>
 </section><?php endforeach; ?>

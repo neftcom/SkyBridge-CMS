@@ -1327,3 +1327,4 @@ Configura una sola volta i token Telegram e MAX. I moduli indipendenti di pubbli
 Impossibile verificare l’accesso del nuovo bot al destinatario dei contatti salvato.
 Ripristina installazione interrotta
 Passaggi dello schema
+Questo tipo è usato in più posizionamenti. Modifica regole e diritti comuni nelle impostazioni del tipo, diritti locali nelle impostazioni del posizionamento.

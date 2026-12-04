@@ -83,7 +83,9 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
         if (!is_string($edit)||!isset($rows[$edit])) throw new DomainException('Section not found in this structure.');
         $selected=cms_structure_admin_context($db,$rows[$edit]);
     }
+    $sources=cms_site_builder_sources($db);
     $editor=$model;
+    $editor['sources']=$sources;
     $editor['layout_sources']=[];
     if ($selected) foreach($model['rows'] as $peer) {
         if ($peer['block_id']!==$selected['id']&&$peer['token']!=='')
@@ -104,12 +106,13 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             foreach($editor['forum_blocks'] as &$forum) {
                 $forum['theme_links']=cms_structure_theme_links($root,$forum['id'],$forum['view'],$forum['display_variant']);
                 $tree=cms_structure_group_tree($groupTrees[$forum['id']]??[],$forum['set']);
-                foreach($tree as $key=>$node) $editor['subforums'][$key]=$node+['block_id'=>$forum['id'],'root'=>$key===$forum['set']];
+                $forum['groups']=$tree;
+                foreach($tree as $key=>$node) $editor['subforums'][$key]??=$node;
             }
             unset($forum);
         }
     }
-    return compact('tabs','tab','rows','draft','selected','editor');
+    return compact('tabs','tab','rows','draft','selected','editor','sources');
 }
 function cms_structure_group_tree(array $groups,string $root): array {
     $children=[];
@@ -146,8 +149,10 @@ function cms_structure_admin_context(PDO $db,array $section,?array $policy=null,
 }
 function cms_structure_navigation(PDO $db,string $key,bool $byUid=false): ?array {
     $column=$byUid?'s.page_uid':'s.type_key';
-    $r=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title,b.config_json FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id WHERE '.$column.'=?',[$key])->fetch();
-    if(!$r)return null;
+    if (!$byUid&&cms_query($db,"SELECT count(*) FROM core_page_blocks WHERE module_id='@content' AND (CASE WHEN json_valid(config_json) THEN json_extract(config_json,'$.type') END)=?",[$key])->fetchColumn()>1) return null;
+    $rows=cms_query($db,'SELECT s.page_uid,s.block_id,s.preset,s.type_key,s.set_key,s.host_origin,s.route_path,p.title,b.config_json FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid JOIN core_page_blocks b ON b.id=s.block_id WHERE '.$column.'=? LIMIT 2',[$key])->fetchAll();
+    if(count($rows)!==1)return null; // Shared type has no unique route context.
+    $r=$rows[0];
     $modes=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR)['module_output']??[];
     return cms_structure_admin_context($db,['id'=>$r['page_uid'],'block_id'=>(int)$r['block_id'],'preset'=>$r['preset'],'title'=>html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
         'type_key'=>$r['type_key'],'address'=>($r['host_origin']??cms_primary_origin()).$r['route_path']]+cms_structure_settings_links($r),null,null,$modes);
@@ -193,12 +198,12 @@ function cms_structure_nested_placements(PDO $db,string $page): array {
     }
     return $rows;
 }
-// A new block has its own independent type and catalog. It inherits the
-// page boundary but not the first forum's data or per-type permissions.
+// A managed block has its own identity and placement ACL; the owner may
+// select reusable sources or create independent definitions.
 function cms_structure_add_forum_block(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use($post) {
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
-        cms_site_builder_add_instance_inside($db,$row['page_uid'],cms_plain_text($post['forum_title']??null,4096));
+        cms_site_builder_add_instance_inside($db,$row['page_uid'],cms_plain_text($post['forum_title']??null,4096),$post);
     });
 }
 function cms_structure_create_subforum(PDO $db,array $post): void {
@@ -232,7 +237,7 @@ function cms_structure_create(PDO $db,array $post,string $primary): string {
     return cms_transaction($db,static function(PDO $db) use($preset,$post,$primary) {
         $draft=cms_site_builder_model($db,$primary,$preset)['rows']['new-'.$preset]??null;
         if (!$draft) throw new DomainException('Structure definition unavailable.');
-        $draft=array_replace($draft,array_intersect_key($post,array_fill_keys(['title','address'],true)));
+        $draft=array_replace($draft,array_intersect_key($post,array_fill_keys(['title','address','source_type','source_catalog'],true)));
         $draft['active']=0; // Create a configured draft, not an accidental publication.
         return cms_site_builder_apply_inside($db,['sections_complete'=>'1','sections'=>['new-'.$preset=>$draft]],$primary,true)[0];
     });

@@ -2,14 +2,18 @@ CREATE TABLE core_site_sections (
  page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT,
  block_id INTEGER NOT NULL UNIQUE REFERENCES core_page_blocks(id) ON DELETE RESTRICT,
  preset TEXT NOT NULL,
- type_key TEXT NOT NULL UNIQUE REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
- set_key TEXT NOT NULL UNIQUE REFERENCES core_content_sets(set_key) ON DELETE RESTRICT,
+ type_key TEXT NOT NULL REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
+ set_key TEXT NOT NULL REFERENCES core_content_sets(set_key) ON DELETE RESTRICT,
  host_origin TEXT REFERENCES core_site_hosts(origin) ON DELETE RESTRICT,
  route_path TEXT NOT NULL CHECK(substr(route_path,1,1)='/' AND instr(route_path,'//')=0 AND (route_path='/' OR substr(route_path,-1)<>'/')),
  CHECK(host_origin IS NOT NULL OR route_path<>'/')
 ) STRICT, WITHOUT ROWID;
 
 CREATE UNIQUE INDEX core_site_section_address ON core_site_sections(coalesce(host_origin,''),route_path);
+-- Route ownership is unique; source definitions are reusable.
+CREATE INDEX core_site_section_type ON core_site_sections(type_key);
+CREATE INDEX core_site_section_set ON core_site_sections(set_key);
+CREATE INDEX core_page_blocks_content_type ON core_page_blocks(CASE WHEN json_valid(config_json) THEN json_extract(config_json,'$.type') END) WHERE module_id='@content';
 
 CREATE TRIGGER core_site_section_insert BEFORE INSERT ON core_site_sections
 WHEN NOT EXISTS(SELECT 1 FROM core_page_blocks WHERE id=NEW.block_id AND page_uid=NEW.page_uid AND module_id='@content' AND json_valid(config_json) AND json_extract(config_json,'$.type')=NEW.type_key AND json_extract(config_json,'$.set')=NEW.set_key)

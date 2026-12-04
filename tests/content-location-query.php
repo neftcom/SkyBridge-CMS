@@ -119,7 +119,6 @@ function fixture_groups_scalar(PDO $db,array $blocks,string $locale,bool $public
         SELECT g.set_key FROM core_page_blocks b JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
         WHERE b.id=? AND b.module_id='@content' AND json_extract(b.config_json,'$.view')='forum' AND g.kind='catalog'
         UNION SELECT g.set_key FROM core_content_sets g JOIN tree t ON t.set_key=g.parent_key
-        WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
     ) SELECT g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY g.title,g.set_key";
     foreach(array_unique($blocks) as $block) foreach(cms_query($db,$sql,[$block]) as $r)
         $out[$block][$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
@@ -202,6 +201,8 @@ try {
         'place-mask'=>cms_content_access_block($db,...$request['args']),
         'place-mask-reference'=>fixture_previous_access($db,...$request['args']),
         'place-definitions'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return array_keys(cms_site_builder_definitions($db));})(),
+        'place-builder-rows'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return cms_site_builder_rows($db);})(),
+        'place-builder-sources'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return cms_site_builder_sources($db);})(),
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,$request['args'][0],'core-content')),
         'bound-page'=>cms_content_page($db,cms_content_placed_selection($request['args'][0])+($request['args'][1]??[]),1,100,true,null,null,$request['args'][2]??null),
         'bound-scope'=>cms_content_selection_scope(cms_content_placed_selection($request['args'][0])),

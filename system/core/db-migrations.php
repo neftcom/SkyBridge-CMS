@@ -1,8 +1,8 @@
 <?php
 // SPDX-License-Identifier: MIT
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
-// 0.2a starts at schema 45. Earlier development schemas are not accepted.
-const CMS_DB_BASE=45;
+// 0.2a starts at schema 46. Earlier development schemas are not accepted.
+const CMS_DB_BASE=46;
 require_once __DIR__.'/schema-locale.php';
 require_once __DIR__.'/schema-update-source.php';
 function cms_core_read_sql(string $relative): string {

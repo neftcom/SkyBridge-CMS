@@ -48,7 +48,6 @@ function cms_content_placement_groups_many(PDO $db,array $blocks,string $locale,
             JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
             WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view') IN ($views) AND g.kind='catalog'
             UNION SELECT t.block_id,g.set_key FROM tree t JOIN core_content_sets g ON t.set_key=g.parent_key
-            WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
         ) SELECT tree.block_id,g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY tree.block_id,g.title,g.set_key";
         foreach(cms_query($db,$sql,$batch) as $r)
             $out[(int)$r['block_id']][$r['set_key']]=['parent'=>$r['parent_key'],'kind'=>$r['kind'],'title'=>cms_text_version($r['title'],$r['title_i18n'],$locale,4096)];
@@ -101,9 +100,9 @@ function cms_forum_branch_activity(PDO $db,array $config,string $current,string 
     $sql="WITH RECURSIVE ".cms_content_public_sets_sql().",
         children(branch,key) AS (
             SELECT g.set_key,g.set_key FROM core_content_sets g JOIN visible_groups USING(set_key)
-            WHERE g.parent_key=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+            WHERE g.parent_key=?
             UNION ALL SELECT c.branch,g.set_key FROM children c JOIN core_content_sets g ON g.parent_key=c.key
-            JOIN visible_groups USING(set_key) WHERE NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.set_key=g.set_key)
+            JOIN visible_groups USING(set_key)
         ), topics AS (SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title,
             coalesce(nullif(e.publish_at,0),e.created_at) AS stamp,t.comments,e.author_id".$from."),
         owned AS (SELECT DISTINCT c.branch,t.* FROM children c JOIN core_content_members m ON m.set_key=c.key

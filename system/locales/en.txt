@@ -1327,3 +1327,4 @@ Configure Telegram and MAX tokens once. Independent publication and contact modu
 The new bot's access to the saved contact recipient could not be verified.
 Recover interrupted package
 Schema steps
+This type is used by multiple placements. Edit shared rules and rights in type settings; local rights in placement settings.

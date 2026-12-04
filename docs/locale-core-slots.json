@@ -1328,7 +1328,8 @@
     "messaging_connections_help",
     "messaging_contact_verify_failed",
     "module_zip_recovery",
-    "module_zip_steps"
+    "module_zip_steps",
+    "structure_shared_type"
   ],
   "aliases": {
     "content_files": "files",

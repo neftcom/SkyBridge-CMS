@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ('schema.sql', 'access-schema.sql', 'content-schema.sql', 'content-language.sql',
                  'site-sections.sql', 'content-pages.sql', 'content-access.sql'):
         db.executescript((root / ('system/core/' + name)).read_text())
-    db.execute('PRAGMA user_version=45')
+    db.execute('PRAGMA user_version=46')
     a, b = '1'*32, '2'*32
     for uid, slug in ((a, 'forum'), (b, 'ordinary')):
         db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')", (uid, slug, slug, slug))
