@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "c31245abf4130a6efebf9fbe812dd4ecd1186ec9",
+  "base_code_commit": "3c323d980decff1149f0c2c1fde0e6def22731cd",
   "files": [
     {
       "path": ".gitignore",
@@ -136,8 +136,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 38890,
-      "git_blob_sha1": "39e57525a20d5b148cc238837c4fa62e56ddc6ff"
+      "bytes": 40072,
+      "git_blob_sha1": "81dc56613dac980929e9e315f6fb7a54c17a324c"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -161,13 +161,13 @@
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 47667,
-      "git_blob_sha1": "768005b41d2ef6c766c15e5d3a9687aa151ad46e"
+      "bytes": 48818,
+      "git_blob_sha1": "2993aa626c6667b5b993d796192dc4a6ba704dd8"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 102309,
-      "git_blob_sha1": "b612a1bab3c19df4b19d78aa2d72a72f525c30c8"
+      "bytes": 103130,
+      "git_blob_sha1": "12d8cace04e2537a05c7b7db90ff6a6e194bff58"
     },
     {
       "path": "docs/license-audit.json",
@@ -191,8 +191,8 @@
     },
     {
       "path": "docs/module-package-layout.md",
-      "bytes": 7515,
-      "git_blob_sha1": "32f36bc7424ac52343eb32fd5098b30496583396"
+      "bytes": 8307,
+      "git_blob_sha1": "4f27517a8740a5c33d648a5c512c87fe2cdcdd33"
     },
     {
       "path": "docs/module-structure.md",
@@ -341,8 +341,8 @@
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 12147,
-      "git_blob_sha1": "297ce440cf900c1f5f60e4352210199154296bb2"
+      "bytes": 17266,
+      "git_blob_sha1": "3552c0f08a8c302e2040538679b7f0e974407235"
     },
     {
       "path": "downloads/README.md",
@@ -1480,6 +1480,11 @@
       "git_blob_sha1": "c7e23e0414715aa9abbd20cbea9d8da77289f60b"
     },
     {
+      "path": "system/cli/vendor-package.php",
+      "bytes": 587,
+      "git_blob_sha1": "f82d9bf25b6f43ff2f4bfb30b5854e427b68faa9"
+    },
+    {
       "path": "system/content-backup.php",
       "bytes": 30492,
       "git_blob_sha1": "d52ee90130f75f40df90984c16c9f10c7ef2f92c"
@@ -2126,8 +2131,8 @@
     },
     {
       "path": "system/core/module-attach.php",
-      "bytes": 23618,
-      "git_blob_sha1": "73fc25dc1e144a7696e4661fb793b0d12096f403"
+      "bytes": 22598,
+      "git_blob_sha1": "aa45ef2dc8199343e692cddea5a7575a38e7750d"
     },
     {
       "path": "system/core/module-catalog.php",
@@ -2176,8 +2181,8 @@
     },
     {
       "path": "system/core/module-zip.php",
-      "bytes": 5196,
-      "git_blob_sha1": "ebd3bc69d08e2a18b2fa78aa5e53e68e88d235ce"
+      "bytes": 3662,
+      "git_blob_sha1": "270ff956ea48271aab0cff5364387dc7d10537b2"
     },
     {
       "path": "system/core/navigation-plan.php",
@@ -2208,6 +2213,11 @@
       "path": "system/core/owner.php",
       "bytes": 3061,
       "git_blob_sha1": "fc631a9734380030983e468cfa971f7763e35837"
+    },
+    {
+      "path": "system/core/package-archive.php",
+      "bytes": 5818,
+      "git_blob_sha1": "5250702668d987608f9c30a1a220b7e2fd1d5c2b"
     },
     {
       "path": "system/core/package-catalog.php",
@@ -2488,6 +2498,11 @@
       "path": "system/core/vendor-apps.php",
       "bytes": 3424,
       "git_blob_sha1": "88d4833618b9737493affc665b95a30adcf5cf37"
+    },
+    {
+      "path": "system/core/vendor-package.php",
+      "bytes": 8773,
+      "git_blob_sha1": "806e547c5152a1aa992ccd6f565b20cdfa4be29e"
     },
     {
       "path": "system/core/wysiwyg.php",
@@ -3751,8 +3766,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 23046,
-      "git_blob_sha1": "a69f53af67b4378e14182e60fd2e7f20cc7915bc"
+      "bytes": 23213,
+      "git_blob_sha1": "118952da944eae7dbe9a91ad6c6cf1d0ca5ef396"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4586,8 +4601,8 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 40380,
-      "git_blob_sha1": "cf69c417a4fce13fb8b9304ef9d0e0eab73989a0"
+      "bytes": 42812,
+      "git_blob_sha1": "04d296fda0bdd31d39b35f49e16b7497502a4a78"
     },
     {
       "path": "tests/guest-chat-schema.py",
@@ -4813,6 +4828,11 @@
       "path": "tests/p0-matrix-browser.py",
       "bytes": 18557,
       "git_blob_sha1": "b0b817f52f5e67962fe454d3a6f8e5d146f183eb"
+    },
+    {
+      "path": "tests/package-archive.php",
+      "bytes": 4950,
+      "git_blob_sha1": "812a5a10ff1933660ee4a776c754f6f7919d898f"
     },
     {
       "path": "tests/package-budget.py",
@@ -5073,6 +5093,11 @@
       "path": "tests/update-flat-worker.py",
       "bytes": 3734,
       "git_blob_sha1": "1f853a889a38874c7e8742412ca01e782b0f3e67"
+    },
+    {
+      "path": "tests/vendor-zip.php",
+      "bytes": 4399,
+      "git_blob_sha1": "d407b4c3edd2ad6242c898287df67d1cd9448ad0"
     },
     {
       "path": "tests/wysiwyg-packages.php",
