@@ -64,6 +64,7 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 <?php if($item['mime']==='text/plain'): ?><a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'edit','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('workspace_edit'))?></a><?php endif; ?>
 <details><summary><?=cms_h(cms_t('workspace_replace'))?></summary><?php $upload($itemRef+['parent_id'=>$parent],true); ?></details>
 <?php endif;endif; ?>
+<?php if(($mask&(CMS_WS_READ|CMS_WS_DOWNLOAD))===(CMS_WS_READ|CMS_WS_DOWNLOAD)): ?><a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'copy','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('workspace_copy'))?></a><?php endif; ?>
 <?php if($mask&CMS_WS_MOVE): ?><a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'move','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('workspace_move'))?></a><?php endif; ?>
 <?php if($parent===''&&($mask&CMS_WS_SHARE)): ?><a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'policy','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('workspace_access'))?></a><?php endif; ?>
 <?php if($mask&CMS_WS_DELETE): ?><details><summary><?=cms_h(cms_t('delete'))?></summary><?php $start('workspace.node.delete',$itemRef);$confirm();$finish('delete'); ?></details><?php endif; ?>
@@ -89,7 +90,7 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 </section>
 <?php if ($model['selected']!==null): $item=$model['selected'];$itemRef=['workspace_id'=>$item['workspace_id'],'revision'=>$item['workspace_revision'],'node_id'=>$item['node_id'],'node_revision'=>$item['revision']]; ?>
 <section class="base-account-section workspace-panel">
-<h2><?=cms_h($item['name'])?> · <?=cms_h(cms_t(match($panel){'edit'=>'workspace_edit','move'=>'workspace_move',default=>'workspace_access'}))?></h2>
+<h2><?=cms_h($item['name'])?> · <?=cms_h(cms_t(match($panel){'edit'=>'workspace_edit','move'=>'workspace_move','copy'=>'workspace_copy',default=>'workspace_access'}))?></h2>
 <p><a href="<?=cms_h($link())?>"><?=cms_h(cms_t('workspace_back'))?></a></p>
 <?php if($panel==='edit'): $start('workspace.file.save_text',$itemRef); ?>
 <p class="base-account-note"><?=cms_h(cms_t('workspace_edit_help'))?></p>
@@ -102,6 +103,14 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 <?php foreach($model['destinations'] as $d): ?><option value="<?=cms_h($d['node_id'])?>"<?=$d['node_id']===$parent?' selected':''?>><?=cms_h(($d['node_id']===''?cms_t('workspace_root'):$d['label']).($d['changes_scope']?' · '.cms_t('workspace_changes_scope'):''))?></option><?php endforeach; ?>
 </select></label>
 <?php $confirm('workspace_confirm_scope',false);$finish('workspace_move'); ?>
+<?php elseif($panel==='copy'): ?>
+<p><?=cms_h(cms_t('workspace_copy_help'))?></p>
+<?php if($model['destinations']): $start('workspace.node.copy',$itemRef); ?>
+<label><?=cms_h(cms_t('name'))?><input name="name" value="<?=cms_h($item['name'])?>" required></label>
+<label><?=cms_h(cms_t('workspace_destination'))?><select name="copy_target">
+<?php foreach($model['destinations'] as $d): ?><option value="<?=cms_h($d['workspace_id'].':'.$d['revision'].':'.$d['parent_id'])?>"><?=cms_h(($d['parent_id']===''?cms_t('workspace_root'):$d['label']).($d['changes_scope']?' · '.cms_t('workspace_changes_scope'):''))?></option><?php endforeach; ?>
+</select></label>
+<?php $confirm('workspace_copy_confirm',false);$finish('workspace_copy');else: ?><p><?=cms_h(cms_t('unavailable'))?></p><?php endif; ?>
 <?php elseif($panel==='policy'): $policyModel=$model['policy'];$policy=$policyModel['policy'];$targets=$policyModel['targets'];$available=$policyModel['mask'];$policyRef=['workspace_id'=>$item['workspace_id'],'revision'=>$item['workspace_revision'],'scope_id'=>$item['node_id']];
     $canChange=($available&cms_workspace_policy_union($policy))===cms_workspace_policy_union($policy); ?>
 <p><?=cms_h(cms_t('workspace_acl_help'))?></p>

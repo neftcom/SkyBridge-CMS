@@ -1444,3 +1444,6 @@ Seleziona un gruppo o inserisci il suo identificativo
 Account: spazi file dei progetti
 Elimina definitivamente
 Conferma l’eliminazione definitiva di questo elemento, di tutti i discendenti e delle versioni
+Copia
+I file e le cartelle correnti vengono copiati con nuovi identificatori, senza la cronologia o le autorizzazioni dell’originale. Si applica la politica della cartella di destinazione.
+Conferma la copia con modifica dei destinatari

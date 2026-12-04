@@ -1459,5 +1459,8 @@
   "workspace_target": 1443,
   "theme_file_account_workspaces_php": 1444,
   "workspace_purge": 1445,
-  "workspace_purge_confirm": 1446
+  "workspace_purge_confirm": 1446,
+  "workspace_copy": 1447,
+  "workspace_copy_help": 1448,
+  "workspace_copy_confirm": 1449
 }

@@ -1444,3 +1444,6 @@ Sélectionnez un groupe ou saisissez son identifiant
 Compte : espaces de fichiers des projets
 Supprimer définitivement
 Confirmer la suppression définitive de cet élément, de ses descendants et versions
+Copier
+Les fichiers et dossiers actuels sont copiés avec de nouveaux identifiants, sans l’historique ni les droits de l’original. La politique du dossier de destination s’applique.
+Confirmer la copie avec un changement de public

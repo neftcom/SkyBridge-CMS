@@ -1444,3 +1444,6 @@ Gruppe auswählen oder Kennung eingeben
 Konto: Projektdateibereiche
 Endgültig löschen
 Endgültiges Löschen dieses Elements, aller Unterelemente und Versionen bestätigen
+Kopieren
+Aktuelle Dateien und Ordner erhalten neue Identitäten. Verlauf und Zugriffszuweisungen des Originals werden nicht übernommen. Es gilt die Richtlinie des Zielordners.
+Kopieren mit geändertem Empfängerkreis bestätigen

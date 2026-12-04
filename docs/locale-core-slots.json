@@ -1445,7 +1445,10 @@
     "workspace_target",
     "theme_file_account_workspaces_php",
     "workspace_purge",
-    "workspace_purge_confirm"
+    "workspace_purge_confirm",
+    "workspace_copy",
+    "workspace_copy_help",
+    "workspace_copy_confirm"
   ],
   "aliases": {
     "content_files": "files",

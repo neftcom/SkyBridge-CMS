@@ -59,4 +59,9 @@ wh_check(cms_workspace_account_form($move)['input']['parent_id']===''&&!cms_work
 $edit=$base+['operation'=>'workspace.file.save_text','node_id'=>$node,'node_revision'=>'3','text'=>"\nhello\r\nworld"];
 wh_check(cms_workspace_account_form($edit)['input']['text']==="\nhello\nworld",'explicit text editor line ending contract');
 wh_reject(fn()=>cms_workspace_account_form($edit+['actor'=>'1']));
+$copy=$base+['operation'=>'workspace.node.copy','node_id'=>$node,'node_revision'=>'3','copy_target'=>$id.':2:'.$node,'name'=>'copy.txt'];
+$parsed=cms_workspace_account_form($copy)['input'];
+wh_check($parsed['destination_workspace_id']===$id&&$parsed['destination_revision']===2&&$parsed['parent_id']===$node&&!$parsed['confirm'],'typed copy destination');
+wh_check(cms_workspace_account_form(array_replace($copy,['copy_target'=>':1:']))['input']['destination_workspace_id']==='','first copy creates own root');
+foreach([$copy+['destination_workspace_id'=>$id],array_replace($copy,['copy_target'=>'../:1:']),array_replace($copy,['copy_target'=>':1:'.$node]),array_replace($copy,['copy_target'=>$id.':0:'.$node])] as $bad) wh_reject(fn()=>cms_workspace_account_form($bad));
 echo "PASS: $n workspace transport, UTF-8, delivery and form checks.\n";

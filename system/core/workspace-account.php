@@ -3,7 +3,7 @@ require_once __DIR__.'/workspace-http.php';
 
 function cms_workspace_account_operations(): array {
     return ['workspace.folder.create','workspace.file.create_text','workspace.file.save_text',
-        'workspace.node.move','workspace.node.delete','workspace.node.restore','workspace.node.purge','workspace.policy.audience',
+        'workspace.node.move','workspace.node.copy','workspace.node.delete','workspace.node.restore','workspace.node.purge','workspace.policy.audience',
         'workspace.policy.grant','workspace.policy.grant_login'];
 }
 function cms_workspace_account_mask($values,int $allowed=CMS_WS_ALL): int {
@@ -39,6 +39,16 @@ function cms_workspace_account_grant(array $post): array {
 function cms_workspace_account_form(array $post): array {
     $contract=cms_api_form_contract($post,'workspace_action',cms_workspace_account_operations());
     $op=$contract['operation'];$fields=$contract['fields'];
+    if ($op==='workspace.node.copy') {
+        $target=$post['copy_target']??null;
+        if (!is_string($target)||array_intersect_key($post,array_flip(['destination_workspace_id','destination_revision','parent_id'])))
+            throw new InvalidArgumentException('Invalid copy destination.');
+        $parts=explode(':',$target);
+        if (count($parts)!==3) throw new InvalidArgumentException('Invalid copy destination.');
+        [$post['destination_workspace_id'],$post['destination_revision'],$post['parent_id']]=$parts;
+        unset($post['copy_target']);
+        if ($post['destination_workspace_id']===''&&$post['parent_id']!=='') throw new InvalidArgumentException('Invalid copy root.');
+    }
     $extra=['return_parent','return_trash'];
     if ($op==='workspace.policy.audience') $extra=array_merge($extra,['public_bits','registered_bits']);
     elseif ($op==='workspace.policy.grant') $extra=array_merge($extra,['bits','target_role']);
@@ -61,7 +71,7 @@ function cms_workspace_account_form(array $post): array {
             $input[$key]=cms_workspace_account_mask($post['bits']??[]);continue;
         }
         $v=cms_api_form_value($v,$type,true);
-        if (in_array($key,['workspace_id','group_id','node_id','scope_id','parent_id'],true)) $v=cms_api_form_id($v,$key==='parent_id'||($key==='workspace_id'&&in_array($op,['workspace.folder.create','workspace.file.create_text'],true)&&($post['parent_id']??null)===''));
+        if (in_array($key,['workspace_id','destination_workspace_id','group_id','node_id','scope_id','parent_id'],true)) $v=cms_api_form_id($v,$key==='parent_id'||($key==='destination_workspace_id'&&($post['parent_id']??null)==='')||($key==='workspace_id'&&in_array($op,['workspace.folder.create','workspace.file.create_text'],true)&&($post['parent_id']??null)===''));
         // Browser text forms have an LF editing contract; binary transport
         // preserves the exact original bytes, including CRLF and mixed EOL.
         if ($key==='text') $v=str_replace(["\r\n","\r"],"\n",$v);
@@ -77,7 +87,7 @@ function cms_workspace_account_submit(array $post,CmsCoreApiContext $context): a
     $op=$form['operation'];$input=$form['input'];
     $result=cms_core_api_call($op,$input,$context,1);
     $params=['tab'=>'files','space'=>$result['workspace_id'],'parent'=>$form['return_parent'],'saved'=>1];
-    if ($op==='workspace.node.move') $params['parent']=$input['parent_id'];
+    if (in_array($op,['workspace.node.move','workspace.node.copy'],true)) $params['parent']=$input['parent_id'];
     elseif (str_starts_with($op,'workspace.policy.')) {$params['panel']='policy';$params['node']=$input['scope_id'];}
     if ($params['parent']===''&&!isset($params['panel'])) unset($params['space']);
     if ($form['return_trash']) $params['trash']='1';
@@ -86,7 +96,7 @@ function cms_workspace_account_submit(array $post,CmsCoreApiContext $context): a
 function cms_workspace_account_read(array $query,CmsCoreApiContext $context): array {
     $space=cms_api_form_id($query['space']??'',true);$parent=cms_api_form_id($query['parent']??'',true);
     $node=cms_api_form_id($query['node']??'',true);$panel=$query['panel']??'browse';$trash=$query['trash']??'0';
-    if (!in_array($panel,['browse','edit','policy','move'],true)||!in_array($trash,['0','1'],true)||
+    if (!in_array($panel,['browse','edit','policy','move','copy'],true)||!in_array($trash,['0','1'],true)||
         ($panel!=='browse'&&($space===''||$node===''||$trash==='1'))||($parent!==''&&$space==='')) throw new InvalidArgumentException('Invalid file view.');
     $requests=$parent===''?['workspace.root'=>[['trash'=>$trash==='1']]]:['workspace.children'=>[['workspace_id'=>$space,'parent_id'=>$parent,'trash'=>$trash==='1']]];
     if ($parent!=='') $requests['workspace.node.read'][]=['workspace_id'=>$space,'node_id'=>$parent];
@@ -94,6 +104,7 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
         $requests['workspace.node.read'][]=['workspace_id'=>$space,'node_id'=>$node];
         if ($panel==='edit') $requests['workspace.file.text']=[['workspace_id'=>$space,'node_id'=>$node]];
         if ($panel==='move') $requests['workspace.destinations']=[['workspace_id'=>$space,'node_id'=>$node]];
+        if ($panel==='copy') $requests['workspace.copy.destinations']=[['workspace_id'=>$space,'node_id'=>$node]];
         if ($panel==='policy') $requests['workspace.policy.read']=[['workspace_id'=>$space,'scope_id'=>$node]];
     }
     $plan=cms_core_api_read_plan($requests,$context);
@@ -112,6 +123,7 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
             if (!$allowed) throw new DomainException('File content write unavailable.');
             $model['text']=$results['workspace.file.text'][0]['text'];
         } elseif ($panel==='move') $model['destinations']=$results['workspace.destinations'][0]['items'];
+        elseif ($panel==='copy') $model['destinations']=$results['workspace.copy.destinations'][0]['items'];
         else $model['policy']=$results['workspace.policy.read'][0];
     }
     return $model;

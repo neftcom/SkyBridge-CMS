@@ -14,9 +14,11 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php')
-if test in ('membership-transitions.php','access-principals.php','workspace-tree.php'):
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php')
+if test in ('membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php'):
     db.executescript((ROOT/'tests'/Path(test).with_suffix('.sql')).read_text())
+    if test=='file-records.php':
+        db.executescript((CORE/'workspaces.sql').read_text())
 else:
     source = (CORE / 'db-migrations.php').read_text()
     files = re.findall(r"'([^']+\.sql)'", re.search(r'function cms_core_base_sql\(\): array\s*\{\s*\$files=\[(.*?)\];', source, re.S)[1])

@@ -8,7 +8,7 @@ register_shutdown_function(static function() {
     foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
     rmdir(DR);
 });
-require_once $root.'/system/core/workspaces.php';
+require_once $root.'/system/core/workspace-copy.php';
 $bridge=($argv[1]??'')==='--bridge';
 if ($bridge) {require $root.'/tests/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=cms_db_connect(':memory:');foreach(cms_core_base_sql() as $sql) $db->exec($sql);}
@@ -142,6 +142,42 @@ ws_tx($db,fn()=>cms_workspace_purge_inside($db,1,$w,ws_rev($db,$w),$dest,ws_node
 ws_check($beforeBytes>0&&cms_file_account_usage($db,1)===0,'permanent deletion releases quota for all removed versions');
 ws_check(cms_workspace_metadata($db,1,$w,$f)['kind']==='folder','other roots preserved');
 ws_reject(fn()=>cms_workspace_metadata($db,1,$w,$file));
+$copySource=ws_tx($db,fn()=>cms_workspace_insert_node_inside($db,1,$w,ws_rev($db,$w),'','copy-source','folder'))['node_id'];
+$copyFile=ws_file($db,1,$w,$copySource,'note.txt','first')['node_id'];
+ws_save($db,1,$w,$copyFile,'latest');
+$copyTrash=ws_tx($db,fn()=>cms_workspace_insert_node_inside($db,1,$w,ws_rev($db,$w),$copySource,'trash','folder'))['node_id'];
+ws_file($db,1,$w,$copyTrash,'hidden.txt','hidden');
+ws_tx($db,fn()=>cms_workspace_delete_inside($db,1,$w,ws_rev($db,$w),$copyTrash,1,false));
+$copyTo=$independent['workspace_id'];$copyParent=$independent['node_id'];
+$doCopy=static fn(int $actor,string $target,int $rev,string $parent,string $name,bool $confirm=false)=>ws_tx($db,fn()=>cms_workspace_copy_inside($db,$actor,$w,ws_rev($db,$w),$copySource,ws_node_rev($db,$w,$copySource),$target,$rev,$parent,$name,$confirm));
+ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),'','forbidden'));
+ws_tx($db,fn()=>cms_workspace_grant_login_inside($db,1,$w,ws_rev($db,$w),$copySource,'fixture5',CMS_WS_READ));
+ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),'','no-download'));
+ws_tx($db,fn()=>cms_workspace_grant_login_inside($db,1,$w,ws_rev($db,$w),$copySource,'fixture5',CMS_WS_READ|CMS_WS_DOWNLOAD));
+$sourceRevision=ws_rev($db,$w);$destRevision=ws_rev($db,$copyTo);
+$destinations=cms_workspace_copy_destinations($db,5,$w,$copySource);
+ws_check(in_array($copyParent,array_column($destinations,'parent_id'),true)&&!in_array($copySource,array_column($destinations,'parent_id'),true),'copy destinations across namespaces, no source subtree');
+ws_reject(fn()=>$doCopy(5,$copyTo,$destRevision-1,'','stale'));
+$copy=$doCopy(5,$copyTo,$destRevision,'','copied');$copied=$copy['node_id'];
+ws_check($copy['revision']===$destRevision+1&&ws_rev($db,$w)===$sourceRevision,'one destination revision, source unchanged');
+$items=cms_workspace_children($db,5,$copyTo,$copied,false)['items'];
+ws_check(count($items)===1&&$items[0]['name']==='note.txt'&&$items[0]['head_version']===1,'copy only live current versions');
+ws_check($items[0]['node_id']!==$copyFile&&cms_workspace_text($db,5,$copyTo,$items[0]['node_id'])['text']==='latest','new identity and exact current bytes');
+ws_reject(fn()=>cms_workspace_metadata($db,null,$copyTo,$copied));
+ws_check(cms_workspace_policy_read($db,5,$copyTo,$copied)['policy']===ws_policy(),'private new root does not clone grants');
+ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),'','copied'));
+ws_reject(fn()=>$doCopy(1,$w,ws_rev($db,$w),$copySource,'recursive'));
+ws_tx($db,fn()=>cms_workspace_policy_write_inside($db,5,$copyTo,ws_rev($db,$copyTo),$copyParent,ws_policy(CMS_WS_READ)));
+ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),$copyParent,'no-share',true));
+ws_tx($db,fn()=>cms_workspace_grant_login_inside($db,1,$w,ws_rev($db,$w),$copySource,'fixture5',CMS_WS_READ|CMS_WS_DOWNLOAD|CMS_WS_SHARE));
+ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),$copyParent,'need-confirm'));
+$publicCopy=$doCopy(5,$copyTo,ws_rev($db,$copyTo),$copyParent,'public-copy',true)['node_id'];
+ws_check(cms_workspace_metadata($db,null,$copyTo,$publicCopy)['kind']==='folder','confirmed audience applies destination policy');
+$before=ws_rev($db,$copyTo);$used=cms_file_account_usage($db,5);
+cms_query($db,"UPDATE core_groups SET quota_bytes=? WHERE group_id='members'",[$used]);
+ws_reject(fn()=>$doCopy(5,$copyTo,$before,'','quota-failed'));
+ws_check(ws_rev($db,$copyTo)===$before&&cms_query($db,'SELECT 1 FROM core_workspace_nodes WHERE workspace_id=? AND name=?',[$copyTo,'quota-failed'])->fetchColumn()===false,'whole tree rolled back on quota failure');
+cms_query($db,"UPDATE core_groups SET quota_bytes=4194304 WHERE group_id='members'");
 cms_workspace_verify_storage($db);
 if (!$bridge) cms_db_integrity($db,true);else ws_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_operation_events WHERE domain=\'file\' AND subject=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');

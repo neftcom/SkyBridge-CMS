@@ -109,7 +109,7 @@ function cms_workspace_open_current(PDO $db,?int $actor,string $workspace,string
     if ($row['kind']!=='file'||$row['sha256']===null) throw new DomainException('Workspace file unavailable.');
     $stream=cms_file_stream_temp();
     try {
-        cms_workspace_version_verify($db,$row+['version'=>(int)$row['head_version']],$stream);
+        cms_file_record_verify($db,$row+['version'=>(int)$row['head_version']],$stream);
         if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
         return ['stream'=>$stream,'name'=>$row['name'],'mime'=>$row['mime'],'bytes'=>(int)$row['bytes'],
             'sha256'=>$row['sha256'],'version'=>(int)$row['head_version']];
@@ -171,9 +171,7 @@ function cms_workspace_insert_node_inside(PDO $db,int $actor,string $workspace,i
     $name=cms_workspace_name($name);
     if (!in_array($kind,['folder','file'],true)||($kind==='folder'&&$source!==null)||($kind==='file'&&!is_resource($source)))
         throw new InvalidArgumentException('Invalid workspace node kind.');
-    $node=bin2hex(random_bytes(16));$now=time();
-    cms_query($db,'INSERT INTO core_workspace_nodes(workspace_id,node_id,parent_id,name,kind,head_version,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?)',[$workspace,$node,$parent===''?null:$parent,$name,$kind,$kind==='file'?1:null,$now,$now]);
+    $node=cms_file_record_insert_inside($db,$workspace,$parent,$name,$kind);
     if ($parent==='') {
         $policy=['public_mask'=>0,'registered_mask'=>0,'grants'=>[]];
         cms_workspace_policy_store_inside($db,$workspace,$node,$policy);
@@ -188,8 +186,7 @@ function cms_workspace_save_inside(PDO $db,int $actor,string $workspace,int $rev
     if ($row['kind']!=='file'||(int)$row['revision']!==$nodeRevision) throw new DomainException('Workspace file unavailable or changed.');
     cms_workspace_require($row['mask'],CMS_WS_EDIT);
     $v=cms_workspace_write_version_inside($db,$workspace,$node,(int)$row['head_version']+1,$actor,(int)$ctx['owner_account_id'],$source,$mime);
-    if (cms_query($db,'UPDATE core_workspace_nodes SET head_version=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
-        [$v['version'],time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace file changed.');
+    cms_file_record_advance_inside($db,$workspace,$node,$nodeRevision,$v['version']);
     return cms_workspace_finish($db,$ctx,'file.save',['node_id'=>$node]+$v)+['node_id'=>$node,'node_revision'=>$nodeRevision+1];
 }
 function cms_workspace_move_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,string $parent,string $name,bool $confirm): array {
@@ -215,8 +212,7 @@ function cms_workspace_move_inside(PDO $db,int $actor,string $workspace,int $rev
             if ($oldParent==='') cms_query($db,'DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$workspace,$node]);
         }
     }
-    if (cms_query($db,'UPDATE core_workspace_nodes SET parent_id=?,name=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
-        [$parent===''?null:$parent,$name,time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace node changed.');
+    cms_file_record_move_inside($db,$workspace,$node,$nodeRevision,$parent,$name);
     // Promotion to the root clones the former inherited policy. Moving a
     // first-level root into another scope removes the former policy only in
     // this transaction; SQL rejects retaining a root policy under a parent.
@@ -230,8 +226,7 @@ function cms_workspace_delete_inside(PDO $db,int $actor,string $workspace,int $r
     if ((int)$row['revision']!==$nodeRevision||($row['deleted_at']!==null)!==$restore)
         throw new DomainException('Workspace node unavailable or changed.');
     cms_workspace_require($row['mask'],CMS_WS_DELETE);
-    if (cms_query($db,'UPDATE core_workspace_nodes SET deleted_at=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=?',
-        [$restore?null:time(),time(),$workspace,$node,$nodeRevision])->rowCount()!==1) throw new DomainException('Workspace node changed.');
+    cms_file_record_trash_inside($db,$workspace,$node,$nodeRevision,$restore);
     // Descendants are hidden by the ancestor check, not recursively erased.
     return cms_workspace_finish($db,$ctx,$restore?'node.restore':'node.delete',['node_id'=>$node])+
         ['node_id'=>$node,'node_revision'=>$nodeRevision+1];
@@ -247,12 +242,7 @@ function cms_workspace_purge_inside(PDO $db,int $actor,string $workspace,int $re
     $tree=array_column(cms_file_tree_from_rows(cms_workspace_tree_rows($db,$workspace,$node),$node,true),'node_id');
     // Parent restrictions and immutable versions remain in force. Only the
     // exact deleted subtree is removed; all operations share the transaction.
-    foreach($tree as $id) {
-        cms_query($db,'DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$workspace,$id]);
-        cms_query($db,'DELETE FROM core_workspace_chunks WHERE workspace_id=? AND node_id=?',[$workspace,$id]);
-        cms_query($db,'DELETE FROM core_workspace_versions WHERE workspace_id=? AND node_id=?',[$workspace,$id]);
-        cms_query($db,'DELETE FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?',[$workspace,$id]);
-    }
+    cms_file_record_purge_inside($db,$workspace,$tree);
     return cms_workspace_finish($db,$ctx,'node.purge',['node_id'=>$node,'nodes'=>count($tree)])+['node_id'=>$node];
 }
 function cms_workspace_policy_read(PDO $db,int $actor,string $workspace,string $scope): array {

@@ -1444,3 +1444,6 @@ Select a group or enter its identifier
 Account: project file spaces
 Delete permanently
 Confirm permanent removal of this item, all descendants and versions
+Copy
+Copy the current files and folders with new identities, without the original history or access grants. The destination policy applies.
+Confirm copying to a different audience
