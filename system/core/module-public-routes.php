@@ -1,14 +1,24 @@
 <?php
-// Exact, public document routes registered by deployment-owned packages.
+// Exact and typed public document routes registered by deployment-owned packages.
 // No user-controlled PHP path, regex, method, or header comes from JSON.
 function cms_module_public_route_path(string $path): bool {
     return preg_match('~^/[a-z][a-z0-9-]*\.(?:xml|json)$~D',$path)===1;
+}
+// A closed grammar for document placement IDs, not arbitrary package regex.
+function cms_module_public_route_template(string $path): bool {
+    return cms_module_public_route_path($path)||in_array($path,['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'],true);
+}
+function cms_module_public_route_match(string $path): ?array {
+    if (cms_module_public_route_path($path)) return [$path,[]];
+    if (!preg_match('~^/feeds/block-([1-9][0-9]*)/(rss\\.xml|feed\\.json)$~D',$path,$m)) return null;
+    $id=filter_var($m[1],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    return $id===false?null:['/feeds/block-{id}/'.$m[2],['id'=>$id]];
 }
 function cms_module_public_routes_validate($routes): array {
     if (!is_array($routes)||!array_is_list($routes)||!$routes) throw new InvalidArgumentException('Invalid module public routes.');
     $seen=[];
     foreach($routes as $path) {
-        if (!is_string($path)||!cms_module_public_route_path($path)||isset($seen[$path]))
+        if (!is_string($path)||!cms_module_public_route_template($path)||isset($seen[$path]))
             throw new InvalidArgumentException('Invalid or duplicate document route.');
         if (file_exists(dirname(__DIR__,2).$path)||is_link(dirname(__DIR__,2).$path))
             throw new InvalidArgumentException('Module route shadows a deployed file.');
@@ -67,7 +77,20 @@ function cms_module_public_route_response(string $path,array $query,string $meth
     }
 }
 function cms_module_public_route_dispatch(string $path,array $query): bool {
-    if (!cms_module_public_route_path($path)) return false;
+    $match=cms_module_public_route_match($path);
+    if ($match===null) return false;
+    [$template,$params]=$match;
+    if ($params) {
+        require_once __DIR__.'/module-catalog.php';
+        $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$template]??null;
+        $format=$template==='/feeds/block-{id}/rss.xml'?'rss':'json';
+        if ($id===null||!class_exists('Module')||!Module::enabled($id)||
+            (cms_module_package($id)['feed_format']??null)!==$format) {
+            header('Cache-Control: no-store');http_response_code(404);return true;
+        }
+        require_once __DIR__.'/content-feeds.php';
+        cms_content_feed_serve([$params['id'],$format]);return true;
+    }
     require_once __DIR__.'/db.php';
     $method=$_SERVER['REQUEST_METHOD']??'GET';
     try {

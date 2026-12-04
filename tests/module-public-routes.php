@@ -59,6 +59,13 @@ $routes=static fn(array $query=[],string $method='GET',?PDO $db=null)=>cms_modul
 ck(cms_module_public_routes_validate(['/sitemap.xml','/feed.json'])===['/sitemap.xml','/feed.json'],'exact document routes');
 foreach(['/','/search','/feeds/a.xml','/../sitemap.xml','/a.php','/a.xml?x=1','//a.xml','/A.XML'] as $bad) rejected(fn()=>cms_module_public_routes_validate([$bad]));
 rejected(fn()=>cms_module_public_routes_validate(['/a.xml','/a.xml']));
+ck(cms_module_public_routes_validate(['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'])===['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'],'typed templates');
+ck(cms_module_public_route_match('/feeds/block-17/rss.xml')===['/feeds/block-{id}/rss.xml',['id'=>17]],'typed RSS placement');
+ck(cms_module_public_route_match('/feeds/block-17/feed.json')===['/feeds/block-{id}/feed.json',['id'=>17]],'typed JSON placement');
+foreach(['/feeds/block-0/rss.xml','/feeds/block-01/rss.xml','/feeds/block-999999999999999999999/rss.xml','/feeds/block-1/rss.xml/','/feeds/block-1/rss.xml?lang=en'] as $bad)
+    ck(cms_module_public_route_match($bad)===null,'invalid placement path');
+rejected(fn()=>cms_module_public_routes_validate(['/feeds/block-{other}/rss.xml']));
+rejected(fn()=>cms_module_public_route_require_unique(['a'=>['public_routes'=>['/feeds/block-{id}/rss.xml']],'b'=>['public_routes'=>['/feeds/block-{id}/rss.xml']]]));
 file_put_contents($root.'/collision.xml','static');rejected(fn()=>cms_module_public_routes_validate(['/collision.xml']));
 $conflicts=$packages+['other'=>['public_routes'=>['/sitemap.xml','/other.json']]];
 ck(cms_module_public_route_owners($conflicts)===['routes'=>[],'conflicts'=>['mod.sitemap','other']],'conflicts fail closed for both providers');

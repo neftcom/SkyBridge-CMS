@@ -48,3 +48,5 @@
 ### Feed document providers
 
 RSS and JSON Feed own their serialization independently through the validated `feed_format` manifest declaration. The core retains public placement queries, metadata, attachments, staged streaming and canonical addresses. Duplicate providers fail closed. Disabling a package suppresses its links and documents without changing saved placement settings. The existing feed route grammar remains a core contract. Generic route parameters, independent ZIP migrations and external delivery scheduling remain open.
+
+Typed public feed routes are declared by each package and use the same ownership/conflict catalog as exact public documents. The core accepts only the closed placement-ID grammar and retains staged stream delivery; no arbitrary regular expressions or handlers are accepted from manifests. ZIP review and staged attachment already share the route uniqueness check.

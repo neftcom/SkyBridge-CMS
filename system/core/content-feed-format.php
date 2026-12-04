@@ -105,9 +105,10 @@ function cms_content_feed_controls(array $config,array $policy): array {
     return $out;
 }
 function cms_content_feed_route(string $path): ?array {
-    if (!preg_match('~^/feeds/block-([1-9][0-9]*)/(rss\.xml|feed\.json)$~D',$path,$m)) return null;
-    $id=filter_var($m[1],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-    return $id===false?null:[$id,$m[2]==='rss.xml'?'rss':'json'];
+    require_once __DIR__.'/module-public-routes.php';
+    $match=cms_module_public_route_match($path);
+    if ($match===null||!$match[1]) return null;
+    return [$match[1]['id'],$match[0]==='/feeds/block-{id}/rss.xml'?'rss':'json'];
 }
 function cms_content_feed_path(int $id,string $format,string $locale): string {
     if ($id<1||!in_array($format,['rss','json'],true)||!cms_locale_code($locale))

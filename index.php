@@ -56,10 +56,8 @@ if ($GLOBALS['cms_host']['home_uid']??null) {
 }
 if ($publicPath==='/feeds'||str_starts_with($publicPath,'/feeds/')) {
     if (ob_get_level()===$renderLevel) ob_end_clean();
-    require_once DR.'/system/core/content-feeds.php';
-    $feed=cms_content_feed_route($publicPath);
-    if (!$feed) {header('Cache-Control: no-store');http_response_code(404);return;}
-    cms_content_feed_serve($feed);return;
+    if (!cms_module_public_route_dispatch($publicPath,$_GET)) {header('Cache-Control: no-store');http_response_code(404);}
+    return;
 }
 require_once DR.'/system/page-routes.php';
 require_once DR.'/system/site-templates.php';

@@ -121,7 +121,11 @@ function cms_module_manifest_validate(array $m,string $id): array {
         if (cms_core_package($id)||$m['storage']!=='none'||!in_array('modules',$uses,true)||!in_array('output_format',$uses,true)||
             !in_array($m['feed_format'],['rss','json'],true)||!in_array('format.php',$m['package_files']??[],true))
             throw new InvalidArgumentException('Invalid feed document provider.');
+        $route='/feeds/block-{id}/'.($m['feed_format']==='rss'?'rss.xml':'feed.json');
+        if (($m['public_routes']??[])!==[$route]) throw new InvalidArgumentException('Missing matching feed route.');
     }
+    foreach($m['public_routes']??[] as $route)
+        if (str_contains($route,'{id}')&&!isset($m['feed_format'])) throw new InvalidArgumentException('Typed feed route requires a feed provider.');
     if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
     if (array_key_exists('event_subscriptions',$m)) {
@@ -338,7 +342,7 @@ function cms_module_required_members(array $m): array {
     if (($m['admin']??false)===true) $files[]='admin.php';
     if (($m['block']??false)===true) $files[]='block.php';
     if (isset($m['provides_operations'])) $files[]='api.php';
-    if (isset($m['public_routes'])) $files[]='routes.php';
+    if (isset($m['public_routes'])&&!isset($m['feed_format'])) $files[]='routes.php';
     $presentation=$m['capabilities']['presentation']??[];
     if (!empty($presentation['bundled'])) {
         $files[]='templates/block.php';
