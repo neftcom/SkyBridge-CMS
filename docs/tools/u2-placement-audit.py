@@ -33,7 +33,7 @@ def relation(schema=40):
             JOIN core_site_sections s USING(page_uid) JOIN core_page_blocks b ON b.id=i.block_id
             JOIN core_content_types t ON t.type_key=json_extract(b.config_json,'$.type')
             JOIN core_content_access a ON a.type_key=t.type_key WHERE b.page_uid=i.page_uid AND b.module_id='@content'"""
-    if schema == 42:
+    if schema in (42,43):
         return subprocess.check_output(['php', '-r',
             'require $argv[1]; echo cms_site_section_instance_relation_sql();',
             str(ROOT / 'system/core/site-section-routes.php')], text=True)
@@ -58,7 +58,7 @@ def receipt(db, table):
 
 def audit(db, instance_sql):
     schema = db.execute('PRAGMA user_version').fetchone()[0]
-    if schema not in (40, 41, 42):
+    if schema not in (40, 41, 42, 43):
         raise ValueError('Unsupported placement inventory schema')
     if db.execute('PRAGMA quick_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite integrity or foreign key check failed')

@@ -414,6 +414,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(receipt=={'type_key':key,'revision':before['revision']+1,'rules':type_input['rules']},'typed type-write receipt')
             ck(db.execute('SELECT allow_create FROM core_content_types WHERE type_key=?',(key,)).fetchone()[0]==type_input['rules']['allow_create'],'type write persisted')
             ck(write('types.rules.write',type_input)=={'denied':True},'stale type revision denied')
+            ck(db.execute("SELECT count(*) FROM core_operation_events WHERE kind='types.rules.changed' AND subject=?",(key,)).fetchone()[0]==1,'one committed event after successful type write')
             ck(tuple(db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone())==tuple(place_before),'type write preserves placement')
             bad={'block_id':second,'revision':placement['revision'],'accept_entries':2}
             ck(write('placements.submission.write',bad)=={'denied':True},'invalid placement flag denied')
@@ -426,6 +427,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(db.execute('SELECT revision FROM core_content_types WHERE type_key=?',(key,)).fetchone()[0]==before['revision']+1,'placement write preserves type revision')
             new_place=place_input|{'revision':receipt['revision']}
             ck(write('placements.submission.write',new_place)['value']==receipt,'unchanged placement is not rewritten')
+            ck(db.execute("SELECT count(*) FROM core_operation_events WHERE kind='placements.submission.changed' AND subject=?",(str(second),)).fetchone()[0]==1,'no event for no-op or denied placement write')
             # Force an error at COMMIT, after the actual domain UPDATE succeeds.
             # The API must own rollback of both the changed revision and trigger write.
             db.executescript("""CREATE TABLE test_parent(id INTEGER PRIMARY KEY);
@@ -436,6 +438,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(write('placements.submission.write',new_place|{'accept_entries':1})=={'failed':True},'commit failure reported')
             ck(tuple(db.execute('SELECT revision,config_json FROM core_page_blocks WHERE id=?',(second,)).fetchone())==snapshot,'commit failure rolled back placement and revision')
             ck(db.execute('SELECT count(*) FROM test_child').fetchone()[0]==0,'deferred FK rollback removed trigger write')
+            ck(db.execute("SELECT count(*) FROM core_operation_events WHERE kind='placements.submission.changed' AND subject=?",(str(second),)).fetchone()[0]==1,'commit failure rolled back event')
             db.executescript('DROP TRIGGER test_fail_commit; DROP TABLE test_child; DROP TABLE test_parent;')
             # Use a valid catalog and current type definition for re-enabling.
             ck(write('placements.submission.write',new_place|{'accept_entries':1})['value']['revision']==receipt['revision']+1,'placement restored')

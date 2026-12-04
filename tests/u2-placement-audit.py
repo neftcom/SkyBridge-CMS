@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.commit()
     blocked = tool['read_copy'](path)
     assert blocked['status'] == 'BLOCKED' and blocked['blockers']['unresolved_block_type'] == 1
-    db.execute('PRAGMA user_version=43')
+    db.execute('PRAGMA user_version=44')
     try:
         tool['audit'](db, q)
     except ValueError:

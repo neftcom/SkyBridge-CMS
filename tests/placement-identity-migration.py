@@ -30,7 +30,9 @@ def schema(version):
     for name in base:
         path = root / 'tests/fixtures/site-sections-40.sql' if version == 40 and name == 'site-sections.sql' else core / name
         if name == 'content-access.sql': path = root / 'tests/fixtures/content-access-41.sql'
-        db.executescript(path.read_text())
+        text = path.read_text()
+        if name == 'schema.sql': text = text.split('-- Schema 43: durable local operations',1)[0]
+        db.executescript(text)
     db.execute(f'PRAGMA user_version={version}')
     if version == 41:
         db.execute('INSERT INTO core_schema_migrations VALUES(41,?,1,NULL)', (digest,))

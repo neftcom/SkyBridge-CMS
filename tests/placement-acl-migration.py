@@ -19,7 +19,9 @@ ck(contract['steps']['42']==manifest['files']['core/000042.sql']==sha,'pinned mi
 db=sqlite3.connect(':memory:',isolation_level=None);db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
 for f in base['base']:
     path=root/'tests/fixtures/content-access-41.sql' if f=='content-access.sql' else core/f
-    db.executescript(path.read_text())
+    text=path.read_text()
+    if f=='schema.sql': text=text.split('-- Schema 43: durable local operations',1)[0]
+    db.executescript(text)
 db.execute('PRAGMA user_version=41')
 db.execute('INSERT INTO core_schema_migrations VALUES(41,?,1,NULL)',(contract['steps']['41'],))
 ck(objects(db)==contract['objects']['41'],'exact source inventory')
@@ -42,7 +44,7 @@ def migrate():
     db.executescript('BEGIN IMMEDIATE;\n'+raw.decode());db.execute('INSERT INTO core_schema_migrations VALUES(42,?,1,NULL)',(sha,));db.execute('PRAGMA user_version=42')
 migrate();ck(rows()==before,'old rows preserved inside migration');db.rollback()
 ck(objects(db)==contract['objects']['41'] and rows()==before and db.execute('PRAGMA user_version').fetchone()==(41,),'migration rollback preserves DDL and data')
-migrate();db.commit();ck(objects(db)==objects(base['fresh'](base['target'])),'fresh and migrated DDL identical')
+migrate();db.commit();ck(objects(db)==contract['objects']['42'],'fresh and migrated DDL identical')
 ck(rows()==before,'all old table rows unchanged')
 ck(db.execute('SELECT count(*) FROM core_placement_access').fetchone()==(0,),'old blocks inherit, no implicit policy copies')
 ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys after migration')

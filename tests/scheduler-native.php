@@ -1,0 +1,54 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-scheduler-'.bin2hex(random_bytes(12)));
+define('HTTPS',true);
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+register_shutdown_function(static function() {
+    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
+    rmdir(DR);
+});
+class Module {
+    public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
+    public static function enabled($id): bool {return $id==='file_manager';}
+}
+require $source.'/system/core/content-management.php';
+require_once $source.'/system/core/scheduler.php';
+require_once $source.'/system/user-session.php';
+$n=0;function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+$db=cms_db();
+$alice=cms_account_create('alice','alice@example.test','fixture-password-one',true);
+$bob=cms_account_create('bob','bob@example.test','fixture-password-two',true);
+$type=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1]);
+cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$type,$alice]);
+$id=cms_content_save($db,['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],
+    'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>[],'sets'=>[],'discussion_closed'=>1]);
+$token=str_repeat('a',64);$other=str_repeat('b',64);$origin='https://example.test';
+$GLOBALS['cms_host']=['origin'=>$origin,'primary'=>true];$_SERVER=['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>$origin,'HTTP_SEC_FETCH_SITE'=>'same-origin'];
+foreach([[$alice,$token],[$bob,$other]] as [$actor,$secret])
+    cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$secret),$actor,$origin,time()+300]);
+$session=static function(string $secret) use($origin): void {$_COOKIE['__Host-cms_user']=$secret;$_POST=['csrf'=>cms_security_user_csrf($secret,$origin)];};
+$ctx=CmsCoreApiContext::session($db,$origin);
+$session($token);$entry=['type_key'=>$type,'entry_id'=>$id,'revision'=>(int)cms_content_entry($db,$id)['revision']];
+$args=['operation'=>'content.archive','input'=>$entry,'execute_at'=>time()+120,'request_key'=>str_repeat('c',32)];
+$job=cms_core_api_call('scheduler.enqueue',$args,$ctx);
+ck($job['state']==='queued'&&cms_core_api_call('scheduler.enqueue',$args,$ctx)===$job,'enqueue and idempotent retry');
+$session($other);
+ck(cms_core_api_call('scheduler.list',[],$ctx)===['jobs'=>[]],'foreign schedule hidden');
+try {cms_core_api_call('scheduler.enqueue',$args,$ctx);throw new LogicException('Foreign moderation accepted.');}
+catch(DomainException $e) {ck(true,'foreign moderation denied');}
+$session($token);
+ck(cms_core_api_call('scheduler.list',[],$ctx)['jobs']===[$job],'owner receives only job metadata');
+// Simulate elapsed wall clock without a long sleep; actual executor uses time().
+cms_query($db,'UPDATE core_scheduled_operations SET execute_at=?,available_at=? WHERE job_id=?',[time()-1,time()-1,$job['job_id']]);
+$claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
+unset($_COOKIE['__Host-cms_user']);$_POST=[];
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='completed','background worker without browser credentials');
+$saved=cms_content_entry($db,$id);
+ck($saved['state']==='archived'&&(int)$saved['revision']===$entry['revision']+1&&(int)$saved['discussion_closed']===1,'actual domain moderation and revision');
+ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='stale','duplicate worker denied');
+ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='content.archived' AND subject=?",[$id])->fetchColumn()===1,'committed domain event');
+ck((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='scheduler.completed' AND subject=?",[$job['job_id']])->fetchColumn()===1,'committed job receipt');
+cms_db_integrity($db,true);
+echo "PASS: $n native scheduler API, moderation and receipt checks.\n";
