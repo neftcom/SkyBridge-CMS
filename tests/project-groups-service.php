@@ -2,8 +2,9 @@
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);
 require_once $root.'/system/core/project-groups.php';
-$db=cms_db_connect(':memory:');
-foreach(cms_core_base_sql() as $sql) $db->exec($sql);
+$bridge=($argv[1]??'')==='--bridge';
+if ($bridge) {require $root.'/tests/sqlite-bridge.php';$db=new CmsFixturePDO();}
+else {$db=cms_db_connect(':memory:');foreach(cms_core_base_sql() as $sql) $db->exec($sql);}
 cms_access_initialize($db);
 foreach(range(1,6) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',
     [$i,'fixture'.$i,'fixture'.$i.'@example.invalid','fixture']);
@@ -64,7 +65,7 @@ pg_check(count(cms_project_grants($db,$a,4))===15&&cms_project_grants($db,$a,1)=
 pg_check(cms_project_grants($db,$b,4)===['project.content.read'],'transfer isolated');
 pg_tx($db,fn()=>cms_project_archive_inside($db,4,$a,18));
 pg_check(cms_project_grants($db,$a,4)===[]&&count(cms_project_my_groups($db,4))===2,'archive revokes without deleting');
-pg_check((int)cms_query($db,'SELECT count(*) FROM core_project_events WHERE group_id=?',[$a])->fetchColumn()===19,'atomic revision audit');
+pg_check((int)cms_query($db,'SELECT count(*) FROM core_operation_events WHERE domain=\'project\' AND subject=?',[$a])->fetchColumn()===19,'atomic revision audit');
 pg_check((int)$db->query('SELECT count(*) FROM core_account_groups')->fetchColumn()===5,'global memberships unchanged');
 pg_check(pg_tx($db,fn()=>cms_project_account_delete_inside($db,4))===false,'owning account cannot be deleted');
 pg_tx($db,fn()=>cms_project_restore_inside($db,4,$a,19));
@@ -78,7 +79,7 @@ pg_tx($db,function() use($db) {
 });
 pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$a])->fetchColumn()==='archived','ownerless archive retained');
 pg_check((int)cms_query($db,'SELECT count(*) FROM core_project_members WHERE account_id=4')->fetchColumn()===0,'ordinary membership removed');
-pg_check((int)cms_query($db,"SELECT count(*) FROM core_project_events WHERE action='account.removed' AND actor_account_id=6")->fetchColumn()===2,'administrative lifecycle audited in both groups');
+pg_check((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='project.account.removed' AND actor_id=6")->fetchColumn()===2,'administrative lifecycle audited in both groups');
 // Independent new group: exact login, current ownership offer, archived exit.
 $c=pg_tx($db,fn()=>cms_project_create_inside($db,1,'Gamma'))['group_id'];
 pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_login_inside($db,5,$c,1,'fixture2',[])));
@@ -97,5 +98,5 @@ pg_tx($db,fn()=>cms_project_archive_inside($db,1,$c,5));
 pg_tx($db,fn()=>cms_project_leave_inside($db,5,$c,6));
 pg_check(cms_project_my_groups($db,5)===[],'non-owner may leave archived group');
 pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$c])->fetchColumn()==='archived','archive retained');
-cms_db_integrity($db,true);
+if (!$bridge) cms_db_integrity($db,true);else pg_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
 echo "PASS: $n project service authorization, lifecycle and audit checks.\n";

@@ -19,11 +19,11 @@ try {
     file_put_contents($original,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg=='));
     $before=file_get_contents($original);
     check_variant(sps_image_is_static($original,'image/png'),'Static PNG');
-    $source=sps_image_variant_identity($root,'news/a.png');
+    $source=sps_derived_cache_source($root,'news/a.png','image');
     check_variant($source!==null,'Source identity');
     check_variant(sps_image_variant_path($root,'news/a.png','thumb')===null,'Missing variant fallback');
     check_variant(sps_image_variant_path($root,'news/a.png',[])===null,'Invalid preset fallback');
-    $dir=sps_image_cache_dir($root,true);
+    $dir=sps_derived_cache_dir($root,'image',true);
     $cache=$dir.'/'.$source['key'].'-thumb.webp';
     file_put_contents($cache,str_repeat('a',strlen($before)));
     check_variant(sps_image_variant_path($root,'news/a.png','thumb')===null,'No larger copy');

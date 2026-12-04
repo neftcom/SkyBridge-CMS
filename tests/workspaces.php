@@ -139,5 +139,5 @@ ws_check(cms_workspace_metadata($db,1,$w,$f)['kind']==='folder','other roots pre
 ws_reject(fn()=>cms_workspace_metadata($db,1,$w,$file));
 cms_workspace_verify_storage($db);
 if (!$bridge) cms_db_integrity($db,true);else ws_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
-ws_check((int)cms_query($db,'SELECT count(*) FROM core_workspace_events WHERE workspace_id=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');
+ws_check((int)cms_query($db,'SELECT count(*) FROM core_operation_events WHERE domain=\'file\' AND subject=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');
 echo "PASS: $n workspace ACL, content, quota, move, trash and group lifecycle checks".($bridge?" (SQLite bridge).":".")."\n";

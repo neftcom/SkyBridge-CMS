@@ -78,16 +78,13 @@ CREATE UNIQUE INDEX core_workspace_grant_identity ON core_workspace_grants(works
 CREATE INDEX core_workspace_grant_account ON core_workspace_grants(account_id,workspace_id,scope_id);
 CREATE INDEX core_workspace_grant_site_group ON core_workspace_grants(site_group_id,workspace_id,scope_id);
 CREATE INDEX core_workspace_grant_project ON core_workspace_grants(project_group_id,role_id,workspace_id,scope_id);
-CREATE TABLE core_workspace_events (
- event_id INTEGER PRIMARY KEY,
- workspace_id TEXT NOT NULL REFERENCES core_workspaces(workspace_id) ON DELETE RESTRICT,
- revision INTEGER NOT NULL CHECK(revision>0),
- actor_id INTEGER NOT NULL CHECK(actor_id>0),
- action TEXT NOT NULL CHECK(length(action)>0),
- detail_json TEXT NOT NULL CHECK(json_valid(detail_json)),
- created_at INTEGER NOT NULL CHECK(created_at>=0),
- UNIQUE(workspace_id,revision)
-) STRICT;
+-- Keep domain referential integrity without a separate event repository.
+CREATE TRIGGER core_workspaces_event_subject BEFORE INSERT ON core_operation_events
+WHEN NEW.domain='file' AND NOT EXISTS(SELECT 1 FROM core_workspaces WHERE workspace_id=NEW.subject AND revision=NEW.revision)
+BEGIN SELECT RAISE(ABORT,'Invalid operation event resource or revision'); END;
+CREATE TRIGGER core_workspaces_event_delete BEFORE DELETE ON core_workspaces
+WHEN EXISTS(SELECT 1 FROM core_operation_events WHERE domain='file' AND subject=OLD.workspace_id)
+BEGIN SELECT RAISE(ABORT,'Resource has operation history'); END;
 CREATE TRIGGER core_workspace_identity BEFORE UPDATE OF workspace_id ON core_workspaces
 WHEN OLD.workspace_id<>NEW.workspace_id
 BEGIN SELECT RAISE(ABORT,'Workspace identity is immutable'); END;

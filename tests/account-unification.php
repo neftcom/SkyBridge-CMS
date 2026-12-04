@@ -66,8 +66,8 @@ au_check(au_count($db,'SELECT count(*) FROM core_accounts WHERE id=2')===0&&cms_
 au_check(au_count($db,'SELECT count(*) FROM core_workspace_versions WHERE node_id=?',[$personal])===1,'owned file history retained');
 au_check(au_count($db,'SELECT count(*) FROM core_project_members WHERE account_id=2')===0&&au_count($db,'SELECT count(*) FROM core_project_members WHERE account_id=4 AND invited_by IS NULL')===1,'membership revoked, invitation origin cleared');
 au_check(au_count($db,'SELECT count(*) FROM core_project_owner_offers WHERE group_id=?',[$g])===0,'ownership offer invalidated');
-au_check(au_count($db,'SELECT count(*) FROM core_project_events WHERE group_id=? AND action=\'account.removed\' AND actor_account_id=1',[$g])===1&&au_count($db,'SELECT revision FROM core_project_groups WHERE group_id=?',[$g])===2,'group deletion audit and revision');
-au_check(au_count($db,'SELECT count(*) FROM core_workspace_grants WHERE account_id=2')===0&&au_count($db,'SELECT count(*) FROM core_workspace_events WHERE workspace_id=? AND action=\'account.removed\' AND actor_id=1',[$w])===1&&au_count($db,'SELECT revision FROM core_workspaces WHERE workspace_id=?',[$w])===2,'resource grant deletion audit and revision');
+au_check(au_count($db,'SELECT count(*) FROM core_operation_events WHERE subject=? AND kind=\'project.account.removed\' AND actor_id=1',[$g])===1&&au_count($db,'SELECT revision FROM core_project_groups WHERE group_id=?',[$g])===2,'group deletion audit and revision');
+au_check(au_count($db,'SELECT count(*) FROM core_workspace_grants WHERE account_id=2')===0&&au_count($db,'SELECT count(*) FROM core_operation_events WHERE subject=? AND kind=\'file.account.removed\' AND actor_id=1',[$w])===1&&au_count($db,'SELECT revision FROM core_workspaces WHERE workspace_id=?',[$w])===2,'resource grant deletion audit and revision');
 au_check(au_count($db,'SELECT count(*) FROM core_workspace_nodes WHERE workspace_id=?',[$w])===1,'shared resource retained');
 au_check(cms_account_session_lookup($db,$otherToken,$origin,$now)===['id'=>3],'other account session retained');
 au_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

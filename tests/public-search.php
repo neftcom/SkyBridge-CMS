@@ -93,7 +93,7 @@ try {
     foreach($offsets as $offset)$pdf.=sprintf("%010d 00000 n \n",$offset);
     $pdf.="trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";file_put_contents($file,$pdf);
     search_check(sps_pdf_search_read($root,$relative)==='','Missing cache');
-    $source=sps_pdf_search_source($root,$relative);
+    $source=sps_derived_cache_source($root,$relative,'pdf');
     search_check($source!==null,'PDF identity');
     $binary=sps_pdf_search_binary();
     if ($binary && function_exists('proc_open')) {
@@ -101,7 +101,7 @@ try {
         search_check(str_contains(sps_pdf_search_read($root,$relative),'Public search fixture'),'Extracted text');
         search_check(sps_pdf_search_prepare($root,$relative,$binary)==='ready','Cache reuse');
     } else {
-        $cache=sps_pdf_search_dir($root,true).'/'.$source['key'].'.txt';file_put_contents($cache,'Public search fixture');
+        $cache=sps_derived_cache_dir($root,'pdf',true).'/'.$source['key'].'.txt';file_put_contents($cache,'Public search fixture');
         echo "SKIP: real extraction requires pdftotext.\n";
     }
     if (function_exists('proc_open')) {

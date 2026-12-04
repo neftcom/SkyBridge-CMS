@@ -6,7 +6,7 @@ try {
     $action=$argv[1] ?? '--status';
     if (count($argv)>2 || !in_array($action,['--status','--build','--clear'],true))
         throw new InvalidArgumentException('image-cache.php [--status|--build|--clear]');
-    $dir=sps_image_cache_dir(DR,$action!=='--status');
+    $dir=sps_derived_cache_dir(DR,'image',$action!=='--status');
     if ($action==='--clear') {
         $lockPath=$dir.'/build.lock';
         if (is_link($lockPath) || !($lock=fopen($lockPath,'c')) || !flock($lock,LOCK_EX|LOCK_NB))

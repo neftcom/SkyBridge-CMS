@@ -23,8 +23,8 @@ try {
     $cfg=$site.'/data/pages/cfg_sample.dat';$page=$site.'/data/pages/page_sample.dat';
     $visible='Sample<||>Sample<||><||><||>1<||>no/module<||>0<||>def/template<||>1';
     file_put_contents($cfg,$visible);file_put_contents($page,'<img src="/files/editor/page/a.png" alt="">');
-    $key=sps_image_variant_identity($site,'editor/page/a.png')['key'];
-    $dir=sps_image_cache_dir($site,true);$cache=$dir.'/'.$key.'-thumb.webp';
+    $key=sps_derived_cache_source($site,'editor/page/a.png','image')['key'];
+    $dir=sps_derived_cache_dir($site,'image',true);$cache=$dir.'/'.$key.'-thumb.webp';
     check_delivery(delivery($site,'thumb')===[200,$png],'Missing cache falls back to original');
     file_put_contents($cache,$webp);
     check_delivery(sps_image_variant_path($site,'editor/page/a.png','thumb')===$cache,'Valid cached image');

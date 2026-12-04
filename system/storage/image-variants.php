@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/paths.php';
+require_once __DIR__.'/derived-cache.php';
 // Cache is outside the media tree. The original remains the only authority for access.
 function sps_image_presets(): array {return ['thumb'=>320,'card'=>720,'large'=>1440];}
 function sps_image_variant_url(string $url,string $preset): string {
@@ -7,29 +7,12 @@ function sps_image_variant_url(string $url,string $preset): string {
     if (!preg_match('~^/files/[^?#]+\.(?:jpe?g|png|webp)$~iD',$url)) return $url;
     return $url.'?variant='.$preset;
 }
-function sps_image_variant_identity(string $site,string $relative): ?array {
-    if (!preg_match('~\.(?:jpe?g|png|webp)$~iD',$relative)) return null;
-    $path=sps_data_path('media/'.$relative,$site);
-    clearstatcache(true,$path);
-    if (!is_file($path) || realpath($path)!==$path) return null;
-    $stat=stat($path);
-    if (!$stat || $stat['size']<=0 || $stat['size']>20*1024*1024) return null;
-    // Atomic replacements change the inode. Include ctime as well as mtime.
-    $key=hash('sha256',json_encode(['sps-image-v1',$relative,$stat['dev'],$stat['ino'],$stat['size'],$stat['mtime'],$stat['ctime']],JSON_THROW_ON_ERROR));
-    return ['path'=>$path,'key'=>$key,'size'=>$stat['size']];
-}
-function sps_image_cache_dir(string $site,bool $create=false): string {
-    $dir=sps_data_path('cache/image-variants',$site);
-    if ($create && !is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Image cache unavailable');
-    if (is_dir($dir) && realpath($dir)!==$dir) throw new RuntimeException('Invalid image cache');
-    return $dir;
-}
 function sps_image_variant_path(string $site,string $relative,$preset): ?string {
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) return null;
-    $source=sps_image_variant_identity($site,$relative);
+    $source=sps_derived_cache_source($site,$relative,'image');
     if ($source===null) return null;
-    $file=sps_image_cache_dir($site).'/'.$source['key'].'-'.$preset.'.webp';
-    if (is_link($file) || !is_file($file) || realpath($file)!==$file) return null;
+    $file=sps_derived_cache_file($site,'image',$source,$preset);
+    if (!sps_derived_cache_regular($file)) return null;
     $bytes=@filesize($file);$info=@getimagesize($file);$edge=sps_image_presets()[$preset];
     if (!$bytes || $bytes>=$source['size'] || !$info || ($info['mime'] ?? '')!=='image/webp'
         || min($info[0],$info[1])<1 || max($info[0],$info[1])>$edge) return null;
@@ -90,7 +73,7 @@ function sps_image_cache_used(string $dir): int {
 // decode images. A busy cache or unsupported/oversized source is a safe fallback.
 function sps_image_prepare(string $site,string $relative): array {
     if (!function_exists('imagewebp') || !function_exists('imagecreatetruecolor')) return ['state'=>'no-gd','created'=>0];
-    $source=sps_image_variant_identity($site,$relative);
+    $source=sps_derived_cache_source($site,$relative,'image');
     if (!$source) return ['state'=>'unsupported','created'=>0];
     $path=$source['path'];$info=@getimagesize($path);
     if (!$info || !in_array($info['mime'] ?? '',['image/jpeg','image/png','image/webp'],true)
@@ -103,7 +86,7 @@ function sps_image_prepare(string $site,string $relative): array {
     foreach(sps_image_presets() as $name=>$edge)
         if (max($info[0],$info[1])>$edge && !sps_image_variant_path($site,$relative,$name)) $pending[$name]=$edge;
     if (!$pending) return ['state'=>'ready','created'=>0];
-    $dir=sps_image_cache_dir($site,true);$lockPath=$dir.'/build.lock';
+    $dir=sps_derived_cache_dir($site,'image',true);$lockPath=$dir.'/build.lock';
     if (is_link($lockPath) || !($lock=fopen($lockPath,'c'))) throw new RuntimeException('Image cache lock unavailable');
     $created=0;$image=null;
     try {
@@ -127,8 +110,8 @@ function sps_image_prepare(string $site,string $relative): array {
                 clearstatcache(true,$tmp);$bytes=filesize($tmp);$check=@getimagesize($tmp);
                 if (!$bytes || !$check || $check[0]!==$w || $check[1]!==$h || $check['mime']!=='image/webp'
                     || $bytes>=$source['size'] || $used+$bytes>$quota) continue;
-                if (sps_image_variant_identity($site,$relative)!==$source) return ['state'=>'source-changed','created'=>$created];
-                $dest=$dir.'/'.$source['key'].'-'.$name.'.webp';
+                if (sps_derived_cache_source($site,$relative,'image')!==$source) return ['state'=>'source-changed','created'=>$created];
+                $dest=sps_derived_cache_file($site,'image',$source,$name);
                 if (is_link($dest)) continue;
                 if (@rename($tmp,$dest)) {$tmp=null;$used+=$bytes;++$created;}
             } finally {if ($tmp && is_file($tmp)) @unlink($tmp);imagedestroy($canvas);}

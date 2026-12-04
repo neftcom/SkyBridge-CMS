@@ -20,10 +20,10 @@ checks = 0
 with tempfile.TemporaryDirectory() as work:
     package = Path(work) / "fixture.zip"
     for version, extra, allowed in (
-        (50, None, True), (49, None, False), (48, None, False), (47, None, False), (46, None, False), (45, None, False), (44, None, False), (40, None, False), (39, None, False), (38, None, False),
-        (50, "update/manifest.json", False),
-        (50, "system/core/migrations/000040.sql", False),
-        (50, "modules/ai-chat/migrations/000003.sql", False),
+        (51, None, True), (50, None, False), (49, None, False), (48, None, False), (47, None, False), (46, None, False), (45, None, False), (44, None, False), (40, None, False), (39, None, False), (38, None, False),
+        (51, "update/manifest.json", False),
+        (51, "system/core/migrations/000040.sql", False),
+        (51, "modules/ai-chat/migrations/000003.sql", False),
     ):
         entries = {name: b"fixture" for name in worker.packaging.REQUIRED}
         entries["VERSION"] = b"0.2a.2-dev"

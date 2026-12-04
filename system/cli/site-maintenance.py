@@ -76,8 +76,8 @@ def inventory(package):
         match = re.search(rb"\bconst\s+CMS_DB_SCHEMA\s*=\s*(\d+)\s*;", archive.read("system/core/db.php"), re.M)
         if not match or not re.fullmatch(r"[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9.-]+)?", version):
             raise ValueError("Invalid version metadata")
-        if int(match[1]) < 50:
-            raise ValueError("Unsupported database schema below 50")
+        if int(match[1]) < 51:
+            raise ValueError("Unsupported database schema below 51")
         return result, version, int(match[1])
 
 
@@ -275,7 +275,7 @@ def trial(site, state, update):
         raise ValueError("Live site and private staging must use the same filesystem")
     update["operation"] = "source_db"
     current = cli(site, "check")
-    if current.get("version") != schema or schema < 50:
+    if current.get("version") != schema or schema < 51:
         raise ValueError("Database schema changes require the verified folder bundle")
     if (site / "update").exists() or (site / "update").is_symlink():
         raise ValueError("Temporary migration tree belongs to the verified folder bundle")

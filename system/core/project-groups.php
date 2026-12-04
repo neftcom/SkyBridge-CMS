@@ -3,6 +3,7 @@
 // Only trusted core adapters may supply the actor resolved from a live session.
 // No module, HTTP route or AI may invoke these functions by a supplied actor ID.
 require_once __DIR__.'/access.php';
+require_once __DIR__.'/operation-events.php';
 
 function cms_project_actor(PDO $db,int $actor): void {
     if (!cms_access_current($db,$actor)||cms_access_owner($db,$actor))
@@ -55,18 +56,11 @@ function cms_project_require(array $grants,string $permission): void {
 function cms_project_owner_only(array $group,int $actor): void {
     if ((int)$group['owner_account_id']!==$actor) throw new DomainException('Project owner required.');
 }
-function cms_project_event(PDO $db,string $group,int $actor,int $revision,string $action,array $detail): void {
-    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
-    cms_query($db,'INSERT INTO core_project_events(group_id,actor_account_id,group_revision,action,detail_json,created_at)
-        VALUES(?,?,?,?,?,?)',[$group,$actor,$revision,$action,json_encode($detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),time()]);
-}
 function cms_project_finish(PDO $db,string $group,int $actor,int $revision,string $action,array $detail=[],bool $keepOffer=false): array {
-    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
-    if (cms_query($db,'UPDATE core_project_groups SET revision=revision+1 WHERE group_id=? AND revision=?',[$group,$revision])->rowCount()!==1)
-        throw new DomainException('Project changed.');
-    if (!$keepOffer) cms_query($db,'DELETE FROM core_project_owner_offers WHERE group_id=?',[$group]);
-    cms_project_event($db,$group,$actor,$revision+1,$action,$detail);
-    return ['group_id'=>$group,'revision'=>$revision+1];
+    return cms_core_resource_revision_inside($db,'project',$group,$actor,$revision,$action,$detail,
+        $keepOffer?null:static function(PDO $db) use($group): void {
+            cms_query($db,'DELETE FROM core_project_owner_offers WHERE group_id=?',[$group]);
+        });
 }
 function cms_project_create_inside(PDO $db,int $actor,string $title,string $visibility='private'): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
@@ -78,7 +72,7 @@ function cms_project_create_inside(PDO $db,int $actor,string $title,string $visi
     $id=bin2hex(random_bytes(16));$now=time();
     cms_query($db,'INSERT INTO core_project_groups(group_id,title,owner_account_id,visibility,created_at) VALUES(?,?,?,?,?)',[$id,$title,$actor,$visibility,$now]);
     cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,?,'active',?)",[$id,$actor,$now]);
-    cms_project_event($db,$id,$actor,1,'create',['visibility'=>$visibility]);
+    cms_core_event_append($db,'project.create',$actor,$id,1,$now,['visibility'=>$visibility]);
     return ['group_id'=>$id,'revision'=>1];
 }
 function cms_project_metadata_inside(PDO $db,int $actor,string $group,int $revision,string $title,string $visibility): array {

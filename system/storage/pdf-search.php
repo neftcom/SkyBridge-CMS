@@ -1,30 +1,16 @@
 <?php
-require_once __DIR__.'/paths.php';
+require_once __DIR__.'/derived-cache.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
 
 // Rebuildable text cache, never a source of authorization or a public URL.
-function sps_pdf_search_source(string $site,string $relative): ?array {
-    if (!preg_match('/\.pdf$/iD',$relative)) return null;
-    $path=sps_data_path('media/'.$relative,$site);clearstatcache(true,$path);
-    if (!is_file($path) || realpath($path)!==$path) return null;
-    $stat=stat($path);
-    if (!$stat || $stat['size']<1 || $stat['size']>64*1024*1024) return null;
-    $key=hash('sha256',json_encode(['sps.pdf-text.v1',$relative,$stat['dev'],$stat['ino'],$stat['size'],$stat['mtime'],$stat['ctime']],JSON_THROW_ON_ERROR));
-    return ['path'=>$path,'key'=>$key];
-}
-function sps_pdf_search_dir(string $site,bool $create=false): string {
-    $dir=sps_data_path('cache/pdf-text',$site);
-    if ($create && !is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Недоступен кеш PDF.');
-    return $dir;
-}
 function sps_pdf_search_read(string $site,string $relative): string {
     // Every consumer must check the original file's current public visibility
     // before calling. A missing/stale cache is a title-only result.
     try {
-        $source=sps_pdf_search_source($site,$relative);
+        $source=sps_derived_cache_source($site,$relative,'pdf');
         if (!$source) return '';
-        $path=sps_pdf_search_dir($site).'/'.$source['key'].'.txt';
-        if (is_link($path) || !is_file($path) || filesize($path)>2097152) return '';
+        $path=sps_derived_cache_file($site,'pdf',$source);
+        if (!sps_derived_cache_regular($path) || filesize($path)>2097152) return '';
         $text=file_get_contents($path);
         return is_string($text) && preg_match('//u',$text) ? $text : '';
     } catch (Throwable $error) {return '';}
@@ -74,14 +60,14 @@ function sps_pdf_search_extract(string $path,string $binary,float $timeout=30.0)
 }
 function sps_pdf_search_prepare(string $site,string $relative,string $binary): string {
     if (PHP_SAPI!=='cli') throw new RuntimeException('Только CLI.');
-    $source=sps_pdf_search_source($site,$relative);
+    $source=sps_derived_cache_source($site,$relative,'pdf');
     if (!$source || (new finfo(FILEINFO_MIME_TYPE))->file($source['path'])!=='application/pdf') return 'unsupported';
-    $cache=sps_pdf_search_dir($site,true).'/'.$source['key'].'.txt';
+    sps_derived_cache_dir($site,'pdf',true);$cache=sps_derived_cache_file($site,'pdf',$source);
     if (is_link($cache)) throw new RuntimeException('Недопустимый кеш PDF.');
-    if (is_file($cache) && filesize($cache)<=2097152) return 'ready';
+    if (sps_derived_cache_regular($cache) && filesize($cache)<=2097152) return 'ready';
     $text=sps_pdf_search_extract($source['path'],$binary);
     if ($text===null) return 'failed';
-    if (sps_pdf_search_source($site,$relative)!==$source) return 'changed';
+    if (sps_derived_cache_source($site,$relative,'pdf')!==$source) return 'changed';
     sps_storage_atomic($cache,$text);
     return $text===''?'no-text':'created';
 }

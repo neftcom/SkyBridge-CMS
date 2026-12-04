@@ -17,6 +17,7 @@ CREATE TABLE core_project_roles(group_id TEXT NOT NULL REFERENCES core_project_g
 INSERT INTO core_accounts VALUES(1),(2),(3);
 INSERT INTO core_groups VALUES('members');
 ''')
+db.executescript((ROOT/'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n',1)[1])
 db.executescript(DDL.read_text())
 a,b,w,x,f,g,n,m = (c*32 for c in 'abcdef12')
 checks = 0

@@ -7,7 +7,7 @@ try {
     $action=$argv[1] ?? '--status';
     if (count($argv)>2 || !in_array($action,['--status','--build','--clear'],true))
         throw new InvalidArgumentException('search-pdf.php [--status|--build|--clear]');
-    $dir=sps_pdf_search_dir(DR,$action!=='--status');
+    $dir=sps_derived_cache_dir(DR,'pdf',$action!=='--status');
     $counts=[];
     if ($action!=='--status') {
         $lockPath=$dir.'/write.lock';

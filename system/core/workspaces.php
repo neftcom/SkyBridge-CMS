@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/workspace-policy.php';
 require_once __DIR__.'/workspace-storage.php';
+require_once __DIR__.'/operation-events.php';
 
 function cms_workspace_name(string $name): string {
     if (trim($name)===''||in_array($name,['.','..'],true)||!preg_match('//u',$name)||
@@ -143,11 +144,6 @@ function cms_workspace_text_stream(string $text) {
         return $stream;
     } catch(Throwable $e) {fclose($stream);throw $e;}
 }
-function cms_workspace_event_inside(PDO $db,string $workspace,int $actor,int $revision,string $action,array $detail): void {
-    if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
-    cms_query($db,'INSERT INTO core_workspace_events(workspace_id,revision,actor_id,action,detail_json,created_at) VALUES(?,?,?,?,?,?)',
-        [$workspace,$revision,$actor,$action,json_encode($detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),time()]);
-}
 // A first write creates the owner's internal namespace in the same transaction.
 // A stale empty-root request must not silently overwrite a newer revision.
 function cms_workspace_create_context_inside(PDO $db,int $actor,string $workspace,int $revision,string $parent): array {
@@ -159,7 +155,7 @@ function cms_workspace_create_context_inside(PDO $db,int $actor,string $workspac
         throw new DomainException('File root changed.');
     $id=bin2hex(random_bytes(16));
     cms_query($db,'INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,?,?)',[$id,$actor,time()]);
-    cms_workspace_event_inside($db,$id,$actor,1,'workspace.create',[]);
+    cms_core_event_append($db,'file.workspace.create',$actor,$id,1,time());
     return cms_workspace_guard($db,$actor,$id,1);
 }
 function cms_workspace_guard(PDO $db,int $actor,string $workspace,int $revision): array {
@@ -168,12 +164,7 @@ function cms_workspace_guard(PDO $db,int $actor,string $workspace,int $revision)
     return $ctx;
 }
 function cms_workspace_finish(PDO $db,array $ctx,string $action,array $detail=[]): array {
-    if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
-    $id=$ctx['workspace_id'];$rev=(int)$ctx['revision'];
-    if (cms_query($db,'UPDATE core_workspaces SET revision=revision+1 WHERE workspace_id=? AND revision=?',[$id,$rev])->rowCount()!==1)
-        throw new DomainException('Workspace changed.');
-    cms_workspace_event_inside($db,$id,$ctx['actor'],$rev+1,$action,$detail);
-    return ['workspace_id'=>$id,'revision'=>$rev+1];
+    return cms_core_resource_revision_inside($db,'file',$ctx['workspace_id'],$ctx['actor'],(int)$ctx['revision'],$action,$detail);
 }
 function cms_workspace_parent_for_create(PDO $db,array $ctx,string $parent): ?array {
     if ($parent==='') {

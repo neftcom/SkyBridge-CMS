@@ -18,7 +18,7 @@ files = re.findall(r"'([^']+\.sql)'", re.search(r'function cms_core_base_sql\(\)
 for name in files:
     db.executescript((CORE/name).read_text())
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php')
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php')
 cmd = ['php', '-d', 'error_reporting=-1', str(ROOT/'tests'/test), '--bridge']
 with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
     result = None

@@ -82,16 +82,16 @@ CREATE VIEW core_project_grant_candidates AS
 
 -- Project lifecycle additions. Audit records outlive the account and cannot
 -- be removed by deleting a group. No credentials or file contents are logged.
-CREATE TABLE core_project_events (
- event_id INTEGER PRIMARY KEY,
- group_id TEXT NOT NULL REFERENCES core_project_groups(group_id) ON DELETE RESTRICT,
- actor_account_id INTEGER NOT NULL CHECK(actor_account_id>0),
- group_revision INTEGER NOT NULL CHECK(group_revision>0),
- action TEXT NOT NULL CHECK(length(action)>0),
- detail_json TEXT NOT NULL CHECK(json_valid(detail_json)),
- created_at INTEGER NOT NULL CHECK(created_at>=0),
- UNIQUE(group_id,group_revision)
-) STRICT;
+-- Keep domain referential integrity without a separate event repository.
+CREATE TRIGGER core_project_groups_event_subject BEFORE INSERT ON core_operation_events
+WHEN NEW.domain='project' AND NOT EXISTS(SELECT 1 FROM core_project_groups WHERE group_id=NEW.subject AND revision=NEW.revision)
+BEGIN SELECT RAISE(ABORT,'Invalid operation event resource or revision'); END;
+CREATE TRIGGER core_project_groups_event_delete BEFORE DELETE ON core_project_groups
+WHEN EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
+BEGIN SELECT RAISE(ABORT,'Resource has operation history'); END;
+CREATE TRIGGER core_project_groups_event_identity BEFORE UPDATE OF group_id ON core_project_groups
+WHEN OLD.group_id<>NEW.group_id AND EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
+BEGIN SELECT RAISE(ABORT,'Resource identity has operation history'); END;
 
 CREATE TABLE core_project_owner_offers (
  group_id TEXT PRIMARY KEY REFERENCES core_project_groups(group_id) ON DELETE CASCADE,

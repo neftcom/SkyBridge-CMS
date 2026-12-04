@@ -13,26 +13,135 @@ function cms_core_event_subscriptions(array $uses,$value): array {
             throw new InvalidArgumentException('Unsupported event subscription.');
     return $value;
 }
-function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,int $revision,int $now): void {
+// Domain receipt details are selected by operation, not by an arbitrary
+// caller-supplied payload. Values originate in the already validated writer.
+function cms_core_event_detail_fields(string $kind): ?array {
+    return match($kind) {
+        'project.create','project.metadata'=>['visibility'],
+        'project.role.save'=>['role_id','before','after'],
+        'project.role.delete'=>['role_id','before'],
+        'project.member.invite'=>['account_id','roles'],
+        'project.member.accept'=>['roles'],
+        'project.member.roles'=>['account_id','before','after'],
+        'project.member.remove','project.member.leave','project.owner.offer'=>['account_id'],
+        'project.owner.accept','project.owner.decline'=>['previous_owner'],
+        'project.account.removed'=>['account_id','source'],
+        'project.member.decline','project.owner.cancel','project.archive','project.restore','project.archive.detach','file.workspace.create'=>[],
+        'file.node.create'=>['node_id','parent_id','kind','version','bytes','sha256','mime'],
+        'file.file.save'=>['node_id','version','bytes','sha256','mime'],
+        'file.node.move'=>['node_id','from_parent','to_parent','from_scope','to_scope','old_policy','destination_policy'],
+        'file.node.delete','file.node.restore'=>['node_id'],
+        'file.node.purge'=>['node_id','nodes'],
+        'file.policy.write'=>['scope_id','before','after'],
+        'file.account.removed'=>['account_id','scopes'],
+        'file.owner.archived'=>['account_id'],
+        default=>null
+    };
+}
+// Receipts contain only logical IDs, permission sets, revisions and hashes.
+// A structured policy snapshot is allowed, but not names, paths, source bytes
+// or arbitrary nested JSON. Historical values are validated structurally,
+// never against the *current* permission catalog (a revoked grant is history).
+function cms_core_event_detail_id($value,int $length=32,bool $empty=false): bool {
+    return is_string($value)&&(($empty&&$value==='')||strlen($value)===$length&&preg_match('/^[a-f0-9]+$/D',$value)===1);
+}
+function cms_core_event_detail_key($value): bool {
+    return is_string($value)&&preg_match('/^[a-z0-9][a-z0-9._-]*$/D',$value)===1;
+}
+function cms_core_event_detail_list($value,callable $check): bool {
+    if (!is_array($value)||!array_is_list($value)) return false;
+    foreach($value as $item) if (!$check($item)) return false;
+    return true;
+}
+function cms_core_event_detail_policy($value): bool {
+    if (!is_array($value)||count($value)!==3||array_diff(array_keys($value),['public_mask','registered_mask','grants'])) return false;
+    if (!is_int($value['public_mask'])||$value['public_mask']<0||$value['public_mask']>3||
+        !is_int($value['registered_mask'])||$value['registered_mask']<0||$value['registered_mask']>63) return false;
+    return cms_core_event_detail_list($value['grants'],static function($g): bool {
+        if (!is_array($g)||count($g)!==6||array_diff(array_keys($g),['principal','account_id','site_group_id','project_group_id','role_id','mask'])||
+            !is_int($g['account_id'])||$g['account_id']<0||!is_int($g['mask'])||$g['mask']<1||$g['mask']>127) return false;
+        $a=$g['account_id'];$s=$g['site_group_id'];$p=$g['project_group_id'];$r=$g['role_id'];
+        return match($g['principal']) {
+            'account'=>$a>0&&$s===''&&$p===''&&$r==='',
+            'site_group'=>$a===0&&cms_core_event_detail_key($s)&&$p===''&&$r==='',
+            'project_group'=>$a===0&&$s===''&&cms_core_event_detail_id($p)&&$r==='',
+            'project_role'=>$a===0&&$s===''&&cms_core_event_detail_id($p)&&cms_core_event_detail_key($r),
+            default=>false
+        };
+    });
+}
+function cms_core_event_detail_valid(string $kind,array $detail,?array $fields): bool {
+    if ($fields===null) return $detail===[];
+    if ($kind==='file.node.create'&&($detail['kind']??null)==='folder') $fields=['node_id','parent_id','kind'];
+    if (count($detail)!==count($fields)||array_diff(array_keys($detail),$fields)) return false;
+    foreach($detail as $key=>$value) {
+        $valid=match($key) {
+            'visibility'=>in_array($value,['private','public'],true),
+            'role_id'=>cms_core_event_detail_key($value),
+            'roles'=>cms_core_event_detail_list($value,'cms_core_event_detail_key'),
+            'account_id','previous_owner','version','nodes'=>is_int($value)&&$value>0,
+            'bytes'=>is_int($value)&&$value>=0,
+            'source'=>$value==='core.account.delete',
+            'node_id','scope_id','from_scope','to_scope'=>cms_core_event_detail_id($value),
+            'parent_id','from_parent','to_parent'=>cms_core_event_detail_id($value,32,true),
+            'kind'=>in_array($value,['folder','file'],true),
+            'sha256'=>cms_core_event_detail_id($value,64),
+            'mime'=>in_array($value,['text/plain','application/octet-stream'],true),
+            'scopes'=>cms_core_event_detail_list($value,'cms_core_event_detail_id'),
+            'old_policy','destination_policy'=>$value===null||cms_core_event_detail_policy($value),
+            'before','after'=>$kind==='file.policy.write'?cms_core_event_detail_policy($value):cms_core_event_detail_list($value,'cms_core_event_detail_key'),
+            default=>false
+        };
+        if (!$valid) return false;
+    }
+    return true;
+}
+function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,int $revision,int $now,array $detail=[]): void {
     if (!$db->inTransaction()) throw new LogicException('Event transaction required.');
+    // Public generation is independent from private event IDs. Allocation
+    // and append share one statement, even with concurrent writers.
+    if ($kind==='public.catalog.changed') {
+        if ($actor!==null||$subject!=='catalog'||$revision!==0||$now<0||$detail) throw new InvalidArgumentException('Invalid catalog event.');
+        cms_query($db,"INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at)
+            SELECT 'public.catalog.changed',NULL,'catalog',coalesce((SELECT revision FROM core_operation_events WHERE kind='public.catalog.changed' ORDER BY event_id DESC LIMIT 1),0)+1,?",[$now]);
+        return;
+    }
+    $fields=cms_core_event_detail_fields($kind);
     $valid=match($kind) {
         'ai.api.read.completed','ai.api.read.failed'=>preg_match('~^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+/[a-f0-9]{32}$~D',$subject)===1,
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed','placements.sources.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
         'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
-        default=>false
+        default=>$fields!==null&&$actor!==null&&preg_match('/^[a-f0-9]{32}$/D',$subject)===1
     };
-    if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)) throw new InvalidArgumentException('Invalid event identity.');
-    cms_query($db,'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',[$kind,$actor,$subject,$revision,$now]);
+    if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)||!cms_core_event_detail_valid($kind,$detail,$fields))
+        throw new InvalidArgumentException('Invalid event identity or detail.');
+    $args=[$kind,$actor,$subject,$revision,$now];
+    if ($detail) cms_query($db,'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at,detail_json) VALUES(?,?,?,?,?,?)',
+        [...$args,json_encode((object)$detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+    else cms_query($db,'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',$args);
 }
-// A separate sequence for public changes does not reveal the number of
-// internal events between two notifications. The journal index serves the
-// latest-generation lookup; no per-module fan-out is needed on writes.
+// Aggregate writers share CAS and the transactional receipt. A domain can
+// supply its own ordered cleanup after a successful CAS and before append.
+// This callable is trusted kernel code, never a request or manifest field.
+function cms_core_resource_revision_inside(PDO $db,string $domain,string $subject,int $actor,int $revision,string $action,array $detail=[],?callable $afterCas=null): array {
+    if (!$db->inTransaction()) throw new LogicException('Resource transaction required.');
+    [$table,$key]=match($domain) {
+        'project'=>['core_project_groups','group_id'],
+        'file'=>['core_workspaces','workspace_id'],
+        default=>throw new InvalidArgumentException('Unknown resource revision domain.')
+    };
+    if ($revision<1||$revision===PHP_INT_MAX||$actor<1||!cms_core_event_detail_id($subject)||cms_core_event_detail_fields($domain.'.'.$action)===null)
+        throw new InvalidArgumentException('Invalid resource revision.');
+    if (cms_query($db,"UPDATE $table SET revision=revision+1 WHERE $key=? AND revision=?",[$subject,$revision])->rowCount()!==1)
+        throw new DomainException('Resource changed.');
+    if ($afterCas!==null) $afterCas($db);
+    cms_core_event_append($db,$domain.'.'.$action,$actor,$subject,$revision+1,time(),$detail);
+    return [$key=>$subject,'revision'=>$revision+1];
+}
 function cms_core_public_catalog_changed(PDO $db): void {
-    if (!$db->inTransaction()) throw new LogicException('Event transaction required.');
-    cms_query($db,"INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at)
-        SELECT 'public.catalog.changed',NULL,'catalog',coalesce((SELECT revision FROM core_operation_events WHERE kind='public.catalog.changed' ORDER BY event_id DESC LIMIT 1),0)+1,?",[time()]);
+    cms_core_event_append($db,'public.catalog.changed',null,'catalog',0,time());
 }
 function cms_core_event_public_material(PDO $db,string $id): bool {
     require_once __DIR__.'/content-query.php';

@@ -191,11 +191,27 @@ BEGIN SELECT RAISE(ABORT,'Public address already assigned to a section'); END;
 CREATE TABLE core_operation_events (
  event_id INTEGER PRIMARY KEY AUTOINCREMENT,
  kind TEXT NOT NULL CHECK(length(kind)>0 AND kind NOT GLOB '*[^a-z0-9._-]*'),
- actor_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
+ actor_id INTEGER CHECK(actor_id IS NULL OR actor_id>0),
  subject TEXT NOT NULL CHECK(length(subject)>0),
  revision INTEGER NOT NULL CHECK(revision>0),
- occurred_at INTEGER NOT NULL CHECK(occurred_at>=0)
+ occurred_at INTEGER NOT NULL CHECK(occurred_at>=0),
+ detail_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(detail_json) AND json_type(detail_json)='object'),
+ domain TEXT GENERATED ALWAYS AS (CASE WHEN kind GLOB 'project.*' THEN 'project' WHEN kind GLOB 'file.*' THEN 'file' ELSE 'core' END) VIRTUAL,
+ CHECK(domain='core' OR (actor_id IS NOT NULL AND length(subject)=32 AND subject NOT GLOB '*[^0-9a-f]*')),
+ CHECK(domain<>'core' OR detail_json='{}')
 ) STRICT;
+CREATE UNIQUE INDEX core_operation_events_resource_revision ON core_operation_events(domain,subject,revision) WHERE domain IN ('project','file');
+-- Do not allow INSERT OR REPLACE to erase a receipt. A historical actor
+-- survives account deletion; every newly attributed event names a live row.
+CREATE TRIGGER core_operation_event_append_guard BEFORE INSERT ON core_operation_events
+WHEN (NEW.actor_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM core_accounts WHERE id=NEW.actor_id))
+ OR EXISTS(SELECT 1 FROM core_operation_events WHERE event_id=NEW.event_id)
+ OR (NEW.domain IN ('project','file') AND EXISTS(SELECT 1 FROM core_operation_events WHERE domain=NEW.domain AND subject=NEW.subject AND revision=NEW.revision))
+BEGIN SELECT RAISE(ABORT,'Invalid or duplicate operation event'); END;
+CREATE TRIGGER core_operation_event_immutable_update BEFORE UPDATE ON core_operation_events
+BEGIN SELECT RAISE(ABORT,'Operation event is immutable'); END;
+CREATE TRIGGER core_operation_event_immutable_delete BEFORE DELETE ON core_operation_events
+BEGIN SELECT RAISE(ABORT,'Operation event is immutable'); END;
 
 CREATE TABLE core_scheduled_operations (
  job_id TEXT PRIMARY KEY CHECK(length(job_id)=32 AND job_id NOT GLOB '*[^0-9a-f]*'),

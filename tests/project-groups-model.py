@@ -25,6 +25,7 @@ INSERT INTO core_group_roles VALUES('members','member');
 INSERT INTO core_role_permissions VALUES('member','page.restricted');
 INSERT INTO core_account_groups VALUES(1,'members'),(2,'members');
 ''')
+db.executescript((ROOT/'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n',1)[1])
 db.executescript(DDL.read_text())
 a, b, c = (x*32 for x in 'abc')
 n = 0
