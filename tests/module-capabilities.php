@@ -12,6 +12,16 @@ foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.
 }
 $bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
+foreach(['telegram','max'] as $id) {
+    $provider=cms_module_package($id);
+    cap_check($provider['delivery_provider']===1&&in_array('delivery.php',cms_module_required_members($provider),true));
+    foreach([0,'1',true,2,null] as $value) cap_reject(fn()=>cms_module_manifest_validate(array_replace($provider,['delivery_provider'=>$value]),$id));
+    $bad=$provider;unset($bad['delivery_provider']);cap_reject(fn()=>cms_module_manifest_validate($bad,$id));
+    $bad=$provider;$bad['uses']=array_values(array_diff($bad['uses'],['scheduler']));cap_reject(fn()=>cms_module_manifest_validate($bad,$id));
+}
+$delivery=['id'=>'email','api'=>1,'schema_version'=>1,'storage'=>'none','uses'=>['delivery','scheduler'],'delivery_provider'=>1,'purpose'=>'output','title'=>'Email','description'=>'Fixture delivery','group'=>'services','capabilities'=>['backup'=>['api'=>1,'shared'=>['delivery']]]];
+cap_check(cms_module_manifest_validate($delivery,'email')['delivery_provider']===1);
+cap_check(in_array('delivery.php',cms_module_required_members($delivery),true));
 $feeds=cms_module_package('feeds');
 cap_check($feeds['feed_formats']===['rss','json']&&$feeds['storage']==='none');
 foreach ([['feed_formats'=>['rss']],['public_routes'=>['/feeds/block-{id}/rss.xml']],['package_files'=>['rss.php']]] as $change) {

@@ -99,14 +99,18 @@ function sps_storage_write_batch_disk(array $files,array $expected=[]): void {
 }
 
 // Shared file lock for existing backup and section lock paths.
-function sps_storage_lock(string $path,bool $exclusive,bool $readWrite=false,bool $nonblocking=false) {
+function sps_storage_lock(string $path,bool $exclusive,bool $readWrite=false,bool $nonblocking=false,bool $skipBusy=false) {
+    if ($skipBusy&&!$nonblocking) throw new InvalidArgumentException('Nonblocking lock required.');
     if (is_link($path) || realpath(dirname($path))!==dirname($path) || (file_exists($path) && !is_file($path)))
         throw new RuntimeException('Недопустимый файл блокировки.');
     $file=@fopen($path,$readWrite?'c+':'c');
     if (!$file) throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
     $stat=fstat($file);
-    if (!$stat || ($stat['mode']&0170000)!==0100000 || !flock($file,($exclusive?LOCK_EX:LOCK_SH)|($nonblocking?LOCK_NB:0))) {
-        fclose($file);throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
+    $busy=0;
+    if (!$stat || ($stat['mode']&0170000)!==0100000 || !flock($file,($exclusive?LOCK_EX:LOCK_SH)|($nonblocking?LOCK_NB:0),$busy)) {
+        fclose($file);
+        if ($skipBusy&&$busy===1) return null;
+        throw new RuntimeException('Не удалось зафиксировать состояние материалов.');
     }
     return $file;
 }

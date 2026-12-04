@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory() as work:
     db.row_factory = sqlite3.Row
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;CREATE TABLE core_accounts(id INTEGER PRIMARY KEY);INSERT INTO core_accounts VALUES(1);')
     db.executescript((root/'system/core/module-store.sql').read_text())
-    db.executescript((root/'install/update/core/000043.sql').read_text())
+    db.executescript((root/'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n',1)[1])
     proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
     result=None
     try:

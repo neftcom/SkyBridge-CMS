@@ -73,7 +73,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if (array_key_exists('package_files',$m)) {
         if (!is_array($m['package_files'])||!array_is_list($m['package_files'])) throw new InvalidArgumentException('Invalid package file list.');
@@ -134,6 +134,12 @@ function cms_module_manifest_validate(array $m,string $id): array {
     }
     foreach($m['public_routes']??[] as $route)
         if (str_contains($route,'{id}')&&!isset($m['feed_formats'])) throw new InvalidArgumentException('Typed feed route requires a feed provider.');
+    if (array_key_exists('delivery_provider',$m)) {
+        if (cms_core_package($id)||$m['delivery_provider']!==1||!in_array('delivery',$uses,true)||!in_array('scheduler',$uses,true))
+            throw new InvalidArgumentException('Invalid delivery provider contract.');
+    }
+    if (in_array('delivery',$m['capabilities']['backup']['shared']??[],true)&&!isset($m['delivery_provider']))
+        throw new InvalidArgumentException('Delivery receipt backup requires a registered provider.');
     if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
     if (array_key_exists('event_subscriptions',$m)) {
@@ -221,8 +227,7 @@ function cms_module_capabilities_validate($value,string $id): array {
         if (!is_array($b)||array_diff(array_keys($b),['api','shared','groups'])||($b['api']??null)!==1||
             !is_array($b['shared']??null)||!array_is_list($b['shared'])||
             array_filter($b['shared'],static fn($v)=>!is_string($v))||
-            array_diff($b['shared'],['imports','delivery'])||count(array_unique($b['shared']))!==count($b['shared'])||
-            (in_array('delivery',$b['shared'],true)&&!in_array($id,['telegram','max'],true)))
+            array_diff($b['shared'],['imports','delivery'])||count(array_unique($b['shared']))!==count($b['shared']))
             throw new InvalidArgumentException('Invalid backup ownership capability.');
         $groups=$b['groups']??[];
         if (!is_array($groups)||($groups&&array_is_list($groups))) throw new InvalidArgumentException('Invalid backup group declarations.');
@@ -355,6 +360,7 @@ function cms_module_required_members(array $m): array {
     if (($m['block']??false)===true) $files[]='block.php';
     if (isset($m['provides_operations'])) $files[]='api.php';
     if (isset($m['public_routes'])&&!isset($m['feed_formats'])) $files[]='routes.php';
+    if (isset($m['delivery_provider'])) $files[]='delivery.php';
     return array_values(array_unique($files));
 }
 function cms_module_extension_definition(array $m): array {
@@ -366,7 +372,7 @@ function cms_module_extension_definition(array $m): array {
     $group=$groups[$m['group']??(isset($m['purpose'])?'services':'')]??throw new InvalidArgumentException('Unknown module group.');
     $admin=$m['admin']??false;$block=$m['block']??false;
     $purpose=$m['purpose']??($block?'output':'standalone');
-    if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block&&!isset($m['feed_formats'])&&!in_array($purpose,['library','component'],true))) throw new InvalidArgumentException('Missing module entrypoint.');
+    if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block&&!isset($m['feed_formats'])&&!isset($m['delivery_provider'])&&!in_array($purpose,['library','component'],true))) throw new InvalidArgumentException('Missing module entrypoint.');
     if ((isset($m['capabilities']['search'])||isset($m['capabilities']['media']))&&!$block)
         throw new InvalidArgumentException('Public provider requires a block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'purpose'=>$purpose,'hooks'=>$admin?['admin']:[],

@@ -1307,7 +1307,7 @@ Channel ID
 Public channel URL for the footer
 Automatic distribution source
 Send newly published content automatically
-For automatic sending, schedule a periodic CLI run of system/cli/distribute-content.php. Previously published content is not sent when enabling it.
+For automatic sending, schedule a periodic CLI run of system/cli/scheduler.php run 30. Previously published content is not sent when enabling it.
 Verify and save channel
 Disconnect channel
 Go to content publishing

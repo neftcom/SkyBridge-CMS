@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify actual schema 40 -> 41 migration, canonical membership and rollback."""
+"""Verify current explicit placement identities and backup dependencies."""
 from pathlib import Path
 import hashlib
 import json
@@ -13,10 +13,6 @@ base = ('schema.sql', 'module-store.sql', 'access-schema.sql', 'content-schema.s
         'content-language.sql', 'site-sections.sql', 'content-pages.sql', 'content-access.sql',
         'content-delivery.sql', 'content-import.sql', 'branding.sql')
 audit = runpy.run_path(str(root / 'docs/tools/u2-placement-audit.py'))
-contract = json.loads((core / 'schema-contract.json').read_text())
-migration = (root / 'install/update/core/000041.sql').read_text()
-digest = hashlib.sha256(migration.encode()).hexdigest()
-manifest = json.loads((root / 'install/update/manifest.json').read_text())
 n = 0
 
 def ck(ok, reason):
@@ -24,23 +20,12 @@ def ck(ok, reason):
     assert ok, reason
     n += 1
 
-def schema(version):
+def schema():
     db = sqlite3.connect(':memory:', isolation_level=None)
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;')
-    for name in base:
-        path = root / 'tests/fixtures/site-sections-40.sql' if version == 40 and name == 'site-sections.sql' else core / name
-        if name == 'content-access.sql': path = root / 'tests/fixtures/content-access-41.sql'
-        text = path.read_text()
-        if name == 'schema.sql': text = text.split('-- Schema 43: durable local operations',1)[0]
-        db.executescript(text)
-    db.execute(f'PRAGMA user_version={version}')
-    if version == 41:
-        db.execute('INSERT INTO core_schema_migrations VALUES(41,?,1,NULL)', (digest,))
+    for name in base: db.executescript((core/name).read_text())
+    db.execute('PRAGMA user_version=45')
     return db
-
-def objects(db):
-    return {name: [kind, hashlib.sha256(sql.encode()).hexdigest()] for name, kind, sql in db.execute(
-        "SELECT name,type,sql FROM sqlite_schema WHERE sql IS NOT NULL AND substr(name,1,5)='core_' ORDER BY name")}
 
 def fixture(db):
     a,b,c = ('1'*32,'2'*32,'3'*32)
@@ -74,37 +59,15 @@ def rejected(db,sql,args=()):
     else:
         raise AssertionError('Invalid relationship accepted')
 
-def migrate(db,commit):
-    # sqlite3.executescript otherwise commits an existing transaction. BEGIN
-    # belongs to this test script so the real migration is tested atomically.
-    db.executescript('BEGIN IMMEDIATE;\n'+migration)
-    db.execute('INSERT INTO core_schema_migrations VALUES(41,?,1,?)',(digest,'fixture-checkpoint'))
-    db.execute('PRAGMA user_version=41')
-    if commit:
-        db.commit()
-
-ck(contract['base']==40 and contract['target']>=41 and contract['steps']['41']==digest==manifest['files']['core/000041.sql'],'pinned migration digest')
-db=schema(40);current=schema(41)
-ck(objects(db)==contract['objects']['40'],'exact schema 40 object receipt')
+db=schema()
 a,b,c,main,second,third,foreign,copy,reuse_set,ordinary,other_module,block=fixture(db)
-old=audit['audit'](db,audit['relation'](40))
-ck(old['status']=='BASELINE_OK' and old['placements']=={'primary':2,'secondary':2,'other_content_blocks':3},'source memberships include disabled independent instance')
-migrate(db,False)
-ck(db.execute('PRAGMA user_version').fetchone()==(41,),'migration inside transaction')
-db.rollback()
-ck(db.execute('PRAGMA user_version').fetchone()==(40,) and objects(db)==contract['objects']['40'],'full DDL and data rollback')
-ck(audit['audit'](db,audit['relation'](40))==old,'rollback preserves all checksummed data')
-migrate(db,True)
-new=audit['audit'](db,audit['relation'](41))
-ck(objects(db)==objects(current),'clean DDL exactly equals upgraded DDL')
-ck(new['status']=='BASELINE_OK' and new['placements']==old['placements'],'classification preserved')
-ck(new['membership_sha256']==old['membership_sha256'],'stable membership identities')
-ck(new['receipts']==old['receipts'],'all material, placement and ACL table hashes unchanged')
-ck(db.execute('SELECT version,sha256,checkpoint_id FROM core_schema_migrations').fetchone()==(41,digest,'fixture-checkpoint'),'real migration receipt')
+for instance in (second,third): db.execute('INSERT INTO core_site_instances VALUES(?,?)',(instance,a))
+current=audit['audit'](db,audit['relation']())
+ck(current['status']=='BASELINE_OK' and current['placements']=={'primary':2,'secondary':2,'other_content_blocks':3},'explicit identities including disabled independent instance')
 ck(db.execute('SELECT block_id FROM core_site_instances ORDER BY block_id').fetchall()==[(main,),(second,),(third,),(foreign,)],'no implicit ordinary instances')
 # A new independent-looking ordinary block must not become a managed placement.
 late=block(a,6,'future')
-relation=audit['relation'](41)
+relation=audit['relation']()
 ck(db.execute(f'SELECT block_id FROM ({relation}) WHERE block_id=?',(late,)).fetchone() is None,'ordinary block not inferred')
 rejected(db,'INSERT INTO core_site_instances VALUES(?,?)',(late,b))
 rejected(db,'INSERT INTO core_site_instances VALUES(?,?)',(other_module,a))
@@ -149,14 +112,4 @@ db.execute(expand)
 ck(db.execute('SELECT id FROM backup_blocks ORDER BY id').fetchall()==[(second,),(third,)],'selected secondary includes routing anchor')
 ck(db.execute('SELECT block_id FROM core_site_instances WHERE '+specs['core_site_instances']+' ORDER BY block_id').fetchall()==[(second,),(third,)],'backup exports exactly selected membership plus anchor')
 ck(db.execute('SELECT block_id FROM core_site_sections WHERE '+specs['core_site_sections']).fetchall()==[(second,)],'backup exports route dependency')
-# A malformed source cannot claim a successful migration with an omitted primary.
-bad=schema(40);fixture(bad)
-bad.execute("DELETE FROM core_content_access WHERE type_key='main'")
-try:
-    migrate(bad,True)
-except sqlite3.IntegrityError:
-    bad.rollback()
-    ck(bad.execute('PRAGMA user_version').fetchone()==(40,) and objects(bad)==contract['objects']['40'],'invalid source rejects and rolls back migration')
-else:
-    raise AssertionError('Damaged source accepted')
-print(f'PASS: {n} explicit placement identity, migration, preservation and rollback checks; SQLite {sqlite3.sqlite_version}.')
+print(f'PASS: {n} current placement identity, ownership and backup checks; SQLite {sqlite3.sqlite_version}.')

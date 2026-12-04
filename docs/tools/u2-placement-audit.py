@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only U2.2 baseline inventory; run against a consistent schema-40/41/42 copy."""
+"""Read-only U2.2 baseline inventory; run against a consistent current 0.2a copy."""
 import argparse
 import hashlib
 import json
@@ -21,23 +21,12 @@ ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles
        'core_account_individual_scopes', 'core_account_groups')
 
 
-def relation(schema=40):
-    if schema == 40:
-        # Read the pinned source relation from the actual forward migration.
-        migration = (ROOT / 'install/update/core/000041.sql').read_text()
-        return migration.split('-- BEGIN SCHEMA 40 MEMBERSHIP\n', 1)[1].split('\n-- END SCHEMA 40 MEMBERSHIP', 1)[0]
-    if schema == 41:
-        return """SELECT s.page_uid,s.preset,s.block_id AS primary_id,b.id AS block_id,b.revision,
-            b.config_json,b.position,b.enabled,t.type_key,t.enabled AS type_enabled,a.visibility,
-            json_extract(b.config_json,'$.set') AS set_key FROM core_site_instances i
-            JOIN core_site_sections s USING(page_uid) JOIN core_page_blocks b ON b.id=i.block_id
-            JOIN core_content_types t ON t.type_key=json_extract(b.config_json,'$.type')
-            JOIN core_content_access a ON a.type_key=t.type_key WHERE b.page_uid=i.page_uid AND b.module_id='@content'"""
-    if schema in (42,43):
-        return subprocess.check_output(['php', '-r',
-            'require $argv[1]; echo cms_site_section_instance_relation_sql();',
-            str(ROOT / 'system/core/site-section-routes.php')], text=True)
-    raise ValueError('Unsupported placement inventory schema')
+def relation(schema=45):
+    if schema != 45:
+        raise ValueError('Unsupported placement inventory schema')
+    return subprocess.check_output(['php', '-r',
+        'require $argv[1]; echo cms_site_section_instance_relation_sql();',
+        str(ROOT / 'system/core/site-section-routes.php')], text=True)
 
 
 def receipt(db, table):
@@ -58,7 +47,7 @@ def receipt(db, table):
 
 def audit(db, instance_sql):
     schema = db.execute('PRAGMA user_version').fetchone()[0]
-    if schema not in (40, 41, 42, 43):
+    if schema != 45:
         raise ValueError('Unsupported placement inventory schema')
     if db.execute('PRAGMA quick_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite integrity or foreign key check failed')
@@ -110,7 +99,7 @@ def main():
         result = read_copy(args.database)
     except (OSError, sqlite3.Error, ValueError, subprocess.SubprocessError):
         # Never disclose raw database values or private paths on failure.
-        result = {'status': 'BLOCKED', 'error': 'Unable to verify schema-40/41/42 inventory'}
+        result = {'status': 'BLOCKED', 'error': 'Unable to verify current 0.2a inventory'}
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result['status'] == 'BASELINE_OK' else 1
 

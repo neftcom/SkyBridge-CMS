@@ -19,7 +19,7 @@ require_once dirname(__DIR__).'/system/core/module-store.php';
 require_once dirname(__DIR__).'/system/core/blocks.php';
 class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
-    public static array $extra=[];
+    public static array $extra=['telegram','max'];
     public static function enabled($id): bool {return in_array($id,['file_manager','site-editor','content-blocks','sitemap','feeds',...self::$extra],true);}
 }
 try {
@@ -49,6 +49,7 @@ try {
     ensure_delivery($item!==null&&str_contains($item['url'],'pi_'.$id.'='.$new),'authorized placement URL');
     reject_delivery(fn()=>cms_transaction($db,fn($db)=>cms_delivery_claim($db,'telegram','-100123',$source,$new,'en',str_repeat('f',64),false)));
     ensure_delivery(cms_delivery_receipt($db,'telegram','-100123',$new)===null,'stale proof rolls back reservation');
+    reject_delivery(fn()=>cms_transaction($db,fn($db)=>cms_delivery_claim($db,'unregistered','-100123',$source,$new,$item['language']??'en',$item['proof'],false)));
     $claim=cms_transaction($db,fn($db)=>cms_delivery_claim($db,'telegram','-100123',$source,$new,'en',$item['proof'],false));
     ensure_delivery($claim!==null&&cms_delivery_receipt($db,'telegram','-100123',$new)['status']==='pending','reservation before transport');
     ensure_delivery(cms_delivery_next($db,$source,'en','telegram','-100123',$base)===null,'pending never automatically retried');

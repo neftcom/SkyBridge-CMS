@@ -1307,7 +1307,7 @@ Kanal-ID
 Öffentliche Kanal-URL für die Fußzeile
 Quelle für automatische Verteilung
 Neu veröffentlichte Inhalte automatisch senden
-Für automatischen Versand planen Sie regelmäßige CLI-Ausführungen von system/cli/distribute-content.php. Zuvor veröffentlichte Inhalte werden beim Aktivieren nicht versandt.
+Für automatischen Versand planen Sie regelmäßige CLI-Ausführungen von system/cli/scheduler.php run 30. Zuvor veröffentlichte Inhalte werden beim Aktivieren nicht versandt.
 Kanal prüfen und speichern
 Kanal trennen
 Zur Inhaltsveröffentlichung

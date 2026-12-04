@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the U2.2 inventory against the actual U2.1 SQL and PHP classifier."""
+"""Exercise the U2.2 inventory against the current SQL and PHP classifier."""
 import hashlib
 import json
 from pathlib import Path
@@ -16,9 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
     for name in ('schema.sql', 'access-schema.sql', 'content-schema.sql', 'content-language.sql',
                  'site-sections.sql', 'content-pages.sql', 'content-access.sql'):
-        historical={'site-sections.sql':'site-sections-40.sql','content-access.sql':'content-access-41.sql'}
-        db.executescript((root / ('tests/fixtures/'+historical[name] if name in historical else 'system/core/' + name)).read_text())
-    db.execute('PRAGMA user_version=40')
+        db.executescript((root / ('system/core/' + name)).read_text())
+    db.execute('PRAGMA user_version=45')
     a, b = '1'*32, '2'*32
     for uid, slug in ((a, 'forum'), (b, 'ordinary')):
         db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')", (uid, slug, slug, slug))
@@ -28,6 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for position, (uid, key) in enumerate(((a, 'main'), (a, 'second'), (b, 'main'), (b, ''))):
         db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',?,?)", (uid, position, json.dumps({'type':key,'set':key,'view':'forum'})))
     db.execute("INSERT INTO core_site_sections VALUES(?,1,'forum','main','main',NULL,'/forum')", (a,))
+    db.execute('INSERT INTO core_site_instances(block_id,page_uid) VALUES(2,?)',(a,))
     db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','hash',1,1)")
     db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
     db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='second'")

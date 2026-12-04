@@ -1,5 +1,3 @@
-# Temporary database update inventory
+# Temporary database update inventory (0.2a)
 
-Core scripts: `core/000041.sql` and later. Module scripts: `modules/<id>/<version>.sql`, e.g. `modules/ai-chat/000004.sql`. No historical SQL below the installation baselines. `manifest.json` contains SHA-256 for each SQL member. Core `system/core/schema-contract.json` and module `module.json` retain the reviewed forward receipt digests independently of this directory. The folder package carries these files only in its temporary archive. The agent extracts them into the private staging tree and removes them after acceptance. No executable PHP belongs here.
-
-Source path: `install/update/`. The package writer maps the reviewed members to the existing signed `update/` payload namespace; it is extracted privately by the released updater and is never permanent web-root code.
+The clean installation baseline is schema 45. There are no historical core migration scripts. Future core changes use `core/000046.sql` and later; module changes use `modules/<id>/<version>.sql`. `manifest.json` pins every SQL member. A module keeps its own version and receipts. The update agent stages reviewed SQL privately and removes it after acceptance; no executable PHP belongs here. Previous CMS generations are not migration sources.

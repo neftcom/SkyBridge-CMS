@@ -13,9 +13,8 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-# The production DDL is also the exact forward migration.
-sql = ''.join((root / 'install/update/core'/f'{v:06d}.sql').read_text() for v in (43,44))
-assert (root / 'system/core/schema.sql').read_text().endswith(sql)
+# Use the production DDL from the direct 0.2a installation.
+sql = (root / 'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n', 1)[1]
 api = r'''<?php
 class FixtureStatement extends PDOStatement {
     private array $rows=[];private int $changed=0;

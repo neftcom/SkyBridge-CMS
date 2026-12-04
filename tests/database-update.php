@@ -7,9 +7,9 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===40&&CMS_DB_SCHEMA>=CMS_DB_BASE);
+    ck(CMS_DB_BASE===45&&CMS_DB_SCHEMA>=CMS_DB_BASE);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
-    foreach([0,38,39,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
+    foreach([0,38,39,40,41,42,43,44,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
     cms_transaction($db,static function(PDO $db) {
         cms_core_install_inside($db);
@@ -25,23 +25,21 @@ try {
     ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
     $guard=sps_storage_lock(sps_private_area('core').'/schema.lock',true);
     try {reject(fn()=>cms_db_apply_update($db,$plan['id']));} finally {fclose($guard);}
-    foreach([38,39,CMS_DB_SCHEMA+1] as $v) {
+    foreach([38,39,40,41,42,43,44,CMS_DB_SCHEMA+1] as $v) {
         $db->exec('PRAGMA user_version='.$v);
         reject(fn()=>cms_db_update_plan($db));
     }
     $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     $db->exec('CREATE INDEX core_unexpected ON core_accounts(created_at)');
     reject(fn()=>cms_db_update_plan($db));$db->exec('DROP INDEX core_unexpected');
-    // Baseline audit history on an existing schema-40 site is data, not a
-    // reason to execute or require the deleted migration SQL files.
-    cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,?)',[39,str_repeat('a',64),1,'historical']);
-    cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,?)',[40,str_repeat('b',64),1,'historical']);
-    ck(cms_db_update_plan($db)===$plan);
+    cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,?)',[44,str_repeat('a',64),1,'historical']);
+    reject(fn()=>cms_db_update_plan($db));
+    cms_query($db,'DELETE FROM core_schema_migrations WHERE version=44');
     $a=cms_db_checkpoint_create($db,$plan);$b=cms_db_checkpoint_create($db,$plan);
     ck($a['id']!==$b['id']&&cms_db_checkpoint_verify($a['id'])===$a);
     $result=cms_db_apply_update($db,$plan['id']);
     ck($result===['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null]);
-    ck((int)$db->query('SELECT count(*) FROM core_schema_migrations WHERE version<=40')->fetchColumn()===2);
+    ck((int)$db->query('SELECT count(*) FROM core_schema_migrations')->fetchColumn()===0);
     ck($db->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
     ck((int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
     ck(str_contains($db->query("SELECT sql FROM sqlite_schema WHERE name='core_content_entries'")->fetchColumn(),'locale NOT GLOB'));

@@ -1307,7 +1307,7 @@ ID du canal
 Adresse publique du canal pour le pied de page
 Source de diffusion automatique
 Envoyer automatiquement les nouveaux contenus publiés
-Pour l’envoi automatique, planifiez l’exécution CLI périodique de system/cli/distribute-content.php. Les contenus publiés auparavant ne sont pas envoyés lors de l’activation.
+Pour l’envoi automatique, planifiez l’exécution CLI périodique de system/cli/scheduler.php run 30. Les contenus publiés auparavant ne sont pas envoyés lors de l’activation.
 Vérifier et enregistrer le canal
 Déconnecter le canal
 Vers la publication de contenus

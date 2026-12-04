@@ -99,6 +99,10 @@ function cms_delivery_receipt(PDO $db,string $service,string $channel,string $id
 // Reserve BEFORE transport. Uncertain transport never becomes automatic retry.
 function cms_delivery_claim(PDO $db,string $service,string $channel,array $source,string $id,string $locale,?string $proof,bool $automatic): ?array {
     if (!$db->inTransaction()) throw new LogicException('Delivery transaction required.');
+    if (!cms_module_id_valid($service)) throw new InvalidArgumentException('Invalid delivery provider ID.');
+    $provider=cms_module_discovery()['packages'][$service]??null;
+    if (($provider['delivery_provider']??null)!==1||!class_exists('Module')||!Module::enabled($service))
+        throw new DomainException('Delivery provider unavailable.');
     $attempt=bin2hex(random_bytes(16));
     // The initial write acquires the SQLite writer lock before taking a snapshot.
     // The guarded placeholder is never committed without an authorized payload.

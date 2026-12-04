@@ -187,7 +187,16 @@ CREATE TRIGGER core_site_section_page_slug_update BEFORE UPDATE OF slug ON core_
 WHEN OLD.slug<>NEW.slug AND EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin IS NULL AND page_uid<>NEW.uid AND route_path='/'||NEW.slug COLLATE NOCASE)
 BEGIN SELECT RAISE(ABORT,'Public address already assigned to a section'); END;
 
--- Schema 43: durable local operations and committed event identities.
+-- Durable scheduler and committed operation events.
+CREATE TABLE core_operation_events (
+ event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+ kind TEXT NOT NULL CHECK(length(kind)>0 AND kind NOT GLOB '*[^a-z0-9._-]*'),
+ actor_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
+ subject TEXT NOT NULL CHECK(length(subject)>0),
+ revision INTEGER NOT NULL CHECK(revision>0),
+ occurred_at INTEGER NOT NULL CHECK(occurred_at>=0)
+) STRICT;
+
 CREATE TABLE core_scheduled_operations (
  job_id TEXT PRIMARY KEY CHECK(length(job_id)=32 AND job_id NOT GLOB '*[^0-9a-f]*'),
  actor_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
@@ -204,30 +213,21 @@ CREATE TABLE core_scheduled_operations (
  lease_token TEXT CHECK(length(lease_token)=32 AND lease_token NOT GLOB '*[^0-9a-f]*'),
  lease_until INTEGER,
  failure TEXT CHECK(failure IN ('retry','denied','cancelled')),
+ paused INTEGER NOT NULL DEFAULT 0 CHECK(paused IN (0,1) AND (paused=0 OR state='queued')),
+ repeat_seconds INTEGER NOT NULL DEFAULT 0 CHECK(repeat_seconds>=0),
+ occurrence_at INTEGER CHECK((repeat_seconds=0 AND occurrence_at IS NULL) OR (repeat_seconds>0 AND occurrence_at IS NOT NULL AND occurrence_at>=execute_at AND available_at>=occurrence_at)),
+ last_result_json TEXT CHECK(last_result_json IS NULL OR (json_valid(last_result_json) AND json_type(last_result_json)='object')),
  UNIQUE(actor_id,request_key),
  CHECK((state='leased' AND lease_token IS NOT NULL AND lease_until IS NOT NULL AND lease_until>0) OR (state<>'leased' AND lease_token IS NULL AND lease_until IS NULL)),
  CHECK((state='denied' AND failure IS 'denied') OR (state='cancelled' AND failure IS 'cancelled') OR (state='queued' AND (failure IS NULL OR failure='retry')) OR (state IN ('leased','completed') AND failure IS NULL))
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX core_scheduled_operations_due ON core_scheduled_operations(available_at,created_at,job_id) WHERE state='queued';
-CREATE INDEX core_scheduled_operations_lease ON core_scheduled_operations(lease_until,job_id) WHERE state='leased';
+CREATE INDEX core_operation_events_kind ON core_operation_events(kind,event_id);
+
+CREATE INDEX core_operation_events_subject ON core_operation_events(subject,revision,kind);
+
 CREATE INDEX core_scheduled_operations_actor ON core_scheduled_operations(actor_id,created_at,job_id);
 
-CREATE TABLE core_operation_events (
- event_id INTEGER PRIMARY KEY AUTOINCREMENT,
- kind TEXT NOT NULL CHECK(length(kind)>0 AND kind NOT GLOB '*[^a-z0-9._-]*'),
- actor_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
- subject TEXT NOT NULL CHECK(length(subject)>0),
- revision INTEGER NOT NULL CHECK(revision>0),
- occurred_at INTEGER NOT NULL CHECK(occurred_at>=0)
-) STRICT;
-
-CREATE INDEX core_operation_events_kind ON core_operation_events(kind,event_id);
--- Schema 44: pause and recurring occurrences in the same durable queue.
-ALTER TABLE core_scheduled_operations ADD COLUMN paused INTEGER NOT NULL DEFAULT 0 CHECK(paused IN (0,1) AND (paused=0 OR state='queued'));
-ALTER TABLE core_scheduled_operations ADD COLUMN repeat_seconds INTEGER NOT NULL DEFAULT 0 CHECK(repeat_seconds>=0);
-ALTER TABLE core_scheduled_operations ADD COLUMN occurrence_at INTEGER CHECK((repeat_seconds=0 AND occurrence_at IS NULL) OR (repeat_seconds>0 AND occurrence_at IS NOT NULL AND occurrence_at>=execute_at AND available_at>=occurrence_at));
-ALTER TABLE core_scheduled_operations ADD COLUMN last_result_json TEXT CHECK(last_result_json IS NULL OR (json_valid(last_result_json) AND json_type(last_result_json)='object'));
-DROP INDEX core_scheduled_operations_due;
 CREATE INDEX core_scheduled_operations_due ON core_scheduled_operations(available_at,created_at,job_id) WHERE state='queued' AND paused=0;
-CREATE INDEX core_operation_events_subject ON core_operation_events(subject,revision,kind);
+
+CREATE INDEX core_scheduled_operations_lease ON core_scheduled_operations(lease_until,job_id) WHERE state='leased';

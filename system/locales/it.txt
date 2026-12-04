@@ -1307,7 +1307,7 @@ ID canale
 URL pubblico del canale per il piè di pagina
 Fonte distribuzione automatica
 Invia automaticamente i nuovi contenuti pubblicati
-Per l’invio automatico pianifica l’esecuzione CLI periodica di system/cli/distribute-content.php. I contenuti già pubblicati non vengono inviati all’attivazione.
+Per l’invio automatico pianifica l’esecuzione CLI periodica di system/cli/scheduler.php run 30. I contenuti già pubblicati non vengono inviati all’attivazione.
 Verifica e salva canale
 Disconnetti canale
 Vai alla pubblicazione contenuti
