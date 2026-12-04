@@ -4,7 +4,7 @@ require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/theme-contract.php';
 require_once __DIR__.'/block-actor.php';
 require_once __DIR__.'/file-references.php';
-require_once dirname(__DIR__).'/public-search.php';
+require_once __DIR__.'/search-text.php';
 
 // A lookup uses the same placement and field projection as the write action.
 function cms_content_author_picker_field(PDO $db,array $c,int $actor,array $post): array {

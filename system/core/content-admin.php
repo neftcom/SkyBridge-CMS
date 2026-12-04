@@ -5,7 +5,8 @@ require_once __DIR__.'/content-import.php';
 require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/revision-records.php';
-require_once dirname(__DIR__).'/public-search.php';
+require_once __DIR__.'/content-search.php';
+require_once __DIR__.'/query-page.php';
 
 function cms_content_locale_label(array $row,string $locale): array {
     $labels=cms_text_versions_read($row['title_i18n'],4096);
@@ -112,22 +113,16 @@ function cms_content_reference_choices(PDO $db,array $query): array {
     $size=30;$where=['e.thread_id IS NULL','e.entry_id<>?'];$args=[$self];
     if ($field['target_type']!==null) {$where[]='e.type_key=?';$args[]=$field['target_type'];}
     if ($q!=='') {
-        [$match,$bind]=cms_editor_title_match($db,$q);
+        [$match,$bind]=cms_content_title_match($db,$q);
         $where[]=$match;array_push($args,...$bind);
     }
     $from=' FROM core_content_entries e WHERE '.implode(' AND ',$where);
-    $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=min($pages,$number);
-    $items=cms_query($db,'SELECT e.entry_id,e.type_key,e.title,e.state'.$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
-    return compact('items','total','pages','number');
+    return cms_query_page($db,'SELECT count(*)'.$from,'SELECT e.entry_id,e.type_key,e.title,e.state'.$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',$args,$number,$size);
 }
 function cms_content_incoming_model(PDO $db,string $id,int $number): array {
     $id=cms_content_id($id);$size=30;
     $from=' FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id JOIN core_content_fields f ON f.type_key=l.type_key AND f.field_key=l.field_key LEFT JOIN core_content_entries root ON root.entry_id=e.thread_id WHERE l.target_id=?';
-    $total=(int)cms_query($db,'SELECT count(*)'.$from,[$id])->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($pages,$number));
-    $items=cms_query($db,'SELECT coalesce(e.thread_id,l.entry_id) AS entry_id,l.type_key,l.field_key,coalesce(root.title,e.title) AS title,e.reply_no,e.state,f.title AS field_title,f.archived'.$from.' ORDER BY l.type_key,l.field_key,l.entry_id LIMIT ? OFFSET ?',[$id,$size,($number-1)*$size])->fetchAll();
-    return compact('items','total','pages','number');
+    return cms_query_page($db,'SELECT count(*)'.$from,'SELECT coalesce(e.thread_id,l.entry_id) AS entry_id,l.type_key,l.field_key,coalesce(root.title,e.title) AS title,e.reply_no,e.state,f.title AS field_title,f.archived'.$from.' ORDER BY l.type_key,l.field_key,l.entry_id LIMIT ? OFFSET ?',[$id],$number,$size);
 }
 // These parameters only control the owner's record list and PRG return path.
 function cms_editor_list_context(array $query): array {
@@ -140,21 +135,6 @@ function cms_editor_list_context(array $query): array {
     if ($page>1) $out['p']=$page;
     return $out;
 }
-function cms_editor_fold(string $text): string {
-    return sps_search_fold(function_exists('mb_convert_case')?mb_convert_case($text,MB_CASE_FOLD,'UTF-8'):$text);
-}
-function cms_editor_title_match(PDO $db,string $q): array {
-    static $connections=null;
-    $connections??=new WeakMap();
-    if (!isset($connections[$db])) {
-        $db->sqliteCreateFunction('cms_editor_fold','cms_editor_fold',1);
-        $connections[$db]=true;
-    }
-    $folded=cms_editor_fold($q);
-    return ['(instr(cms_editor_fold(e.title),?)>0 OR instr(e.entry_id,?)>0 OR EXISTS
-        (SELECT 1 FROM core_content_translations tr WHERE tr.entry_id=e.entry_id AND instr(cms_editor_fold(tr.title),?)>0))',
-        [$folded,$folded,$folded]];
-}
 function cms_editor_record_page(PDO $db,string $type,string $group,array $context): array {
     [$from,$args]=cms_content_from($db,['type'=>$type,'set'=>$group],false);
     $now=time();$status=$context['record_status']??'';
@@ -162,14 +142,12 @@ function cms_editor_record_page(PDO $db,string $type,string $group,array $contex
         $from.=" AND e.state='published' AND e.publish_at".($status==='scheduled'?'>?':'<=?');$args[]=$now;
     } elseif ($status!=='') {$from.=' AND e.state=?';$args[]=$status;}
     if (isset($context['record_q'])) {
-        [$where,$bind]=cms_editor_title_match($db,$context['record_q']);
+        [$where,$bind]=cms_content_title_match($db,$context['record_q']);
         $from.=' AND '.$where;array_push($args,...$bind);
     }
-    $size=12;$total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=min($context['p']??1,$pages);
     [$order]=cms_content_order_clause([],false);
-    $items=cms_query($db,'SELECT e.entry_id,e.title,e.state,e.publish_at,e.revision'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',
-        [...$args,$size,($number-1)*$size])->fetchAll();
+    ['items'=>$items,'total'=>$total,'pages'=>$pages,'number'=>$number]=cms_query_page($db,'SELECT count(*)'.$from,
+        'SELECT e.entry_id,e.title,e.state,e.publish_at,e.revision'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',$args,$context['p']??1,12);
     $published=[];
     foreach($items as &$row) {
         if ($row['state']==='published'&&(int)$row['publish_at']>$now) $row['state']='scheduled';
@@ -228,10 +206,10 @@ function cms_content_admin_model(PDO $db,string $view,array $query): array {
         $out['translation_fields']=cms_content_translatable_projection($out['fields'],$out['values']);
         $historySize=30;
         $historyTotal=cms_history_count($db,'material',$id);
-        $historyPages=max(1,(int)ceil($historyTotal/$historySize));
-        $historyPage=min($historyPages,filter_var($query['hp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
+        $historyWindow=cms_page_window($historyTotal,filter_var($query['hp']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1,$historySize);
+        $historyPages=$historyWindow['pages'];$historyPage=$historyWindow['number'];
         $out['history_page']=$historyPage;$out['history_pages']=$historyPages;$out['history_total']=$historyTotal;
-        $out['history']=array_map(static fn(array $v)=>['revision'=>$v['version'],'created_at'=>$v['saved']],cms_history_list($db,'material',$id,$historySize,($historyPage-1)*$historySize));
+        $out['history']=array_map(static fn(array $v)=>['revision'=>$v['version'],'created_at'=>$v['saved']],cms_history_list($db,'material',$id,$historySize,$historyWindow['offset']));
         $rev=filter_var($query['hr']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $out['revision_text']=null;$out['revision_number']=$rev;$out['revision_loaded']=false;
         $out['revision_stale']=false;$out['comparison']=null;$out['material_loaded']=false;$out['material_unavailable']=false;

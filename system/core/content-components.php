@@ -2,6 +2,8 @@
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/component-format.php';
 require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/content-search.php';
+require_once __DIR__.'/query-page.php';
 require_once dirname(__DIR__).'/publication-links.php';
 
 function cms_component_fields(PDO $db,string $type): array {
@@ -46,11 +48,10 @@ function cms_component_save_inside(PDO $db,array $entry,int $rev,array $layout):
 function cms_component_library(PDO $db,array $query): array {
     $q=cms_plain_text($query['q']??'',4096,true);
     $number=cms_content_revision($query['p']??1,1);$size=30;
-    $from=" FROM core_content_entries e WHERE e.component_json<>'{}' AND (instr(lower(e.title),lower(?))>0 OR instr(e.entry_id,?)>0 OR EXISTS(SELECT 1 FROM core_content_translations tr WHERE tr.entry_id=e.entry_id AND instr(lower(tr.title),lower(?))>0))";
-    $args=[$q,$q,$q];$total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
-    $items=cms_query($db,"SELECT e.entry_id,e.type_key,e.title,e.state,e.revision,(SELECT count(*) FROM core_page_blocks b WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view')='component' AND json_extract(b.config_json,'$.entry')=e.entry_id) AS placements".$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',[...$args,$size,($number-1)*$size])->fetchAll();
-    return compact('q','items','number','pages','total');
+    [$where,$args]=cms_content_title_match($db,$q);
+    $from=" FROM core_content_entries e WHERE e.component_json<>'{}' AND ".$where;
+    return ['q'=>$q]+cms_query_page($db,'SELECT count(*)'.$from,
+        "SELECT e.entry_id,e.type_key,e.title,e.state,e.revision,(SELECT count(*) FROM core_page_blocks b WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view')='component' AND json_extract(b.config_json,'$.entry')=e.entry_id) AS placements".$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',$args,$number,$size);
 }
 function cms_component_place(PDO $db,array $post): int {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete component placement.');

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/search-blocks.php';
+require_once __DIR__.'/discovery-policy.php';
 require_once __DIR__.'/hosts.php';
 require_once dirname(__DIR__).'/page-composition.php';
 require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
@@ -16,23 +17,13 @@ function cms_public_address_policy_normalize(array $input,array $allowed,bool $s
     if (array_diff(array_keys($input),['tabs','types_off'])) throw new InvalidArgumentException('Unknown public address setting.');
     $tabs=$input['tabs']??true;$types=$input['types_off']??[];
     if (!is_bool($tabs)||!is_array($types)||!array_is_list($types)) throw new InvalidArgumentException('Invalid public address settings.');
-    $out=[];
-    foreach($types as $v) {
-        if (!is_string($v)) throw new InvalidArgumentException('Invalid public address type.');
-        if (!in_array($v,$allowed,true)) {
-            if ($strict) throw new InvalidArgumentException('Unknown public address provider.');
-            continue;
-        }
-        $out[$v]=true;
-    }
-    $types=array_keys($out);sort($types,SORT_STRING);
-    return ['tabs'=>$tabs,'types_off'=>$types];
+    return ['tabs'=>$tabs,'types_off'=>cms_discovery_selectors($types,$allowed,$strict)];
 }
 function cms_public_address_policy(): array {
-    return cms_public_address_policy_normalize(sps_storage_json_read(sps_data_path('config/sitemap.json'),[]),cms_public_address_catalog(),false);
+    return cms_discovery_policy_read('public_addresses',cms_public_address_catalog());
 }
 function cms_public_address_revision(array $policy,array $catalog): string {
-    return hash('sha256',json_encode([$policy,$catalog],JSON_THROW_ON_ERROR));
+    return cms_discovery_policy_token('public_addresses',$catalog,$policy);
 }
 function cms_public_address_registry(array $policy): array {
     $registry=cms_tool_registry('search');
@@ -54,13 +45,7 @@ function cms_public_address_model(): array {
     return ['tabs'=>$policy['tabs'],'rows'=>$rows,'revision'=>cms_public_address_revision($policy,$catalog)];
 }
 function cms_public_address_save(array $input,$revision): void {
-    $catalog=cms_public_address_catalog();$next=cms_public_address_policy_normalize($input,$catalog);
-    $path=sps_data_path('config/sitemap.json');$lock=sps_storage_lock($path.'.lock',true);
-    try {
-        if (!is_string($revision)||!hash_equals(cms_public_address_revision(cms_public_address_policy(),$catalog),$revision))
-            throw new DomainException('Public address settings changed.');
-        sps_storage_json_write($path,$next);
-    } finally {fclose($lock);}
+    cms_discovery_policy_save('public_addresses',cms_public_address_catalog(),$input,$revision);
 }
 function cms_public_address_page_rows(): iterable {
     $db=cms_page_db();

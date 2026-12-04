@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/content-query.php';
+require_once __DIR__.'/query-page.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/content-layout.php';
@@ -72,11 +73,10 @@ function cms_delivery_item(PDO $db,array $source,string $id,string $locale): ?ar
 }
 function cms_delivery_page(PDO $db,array $source,string $locale,int $number): array {
     [$from,$args]=cms_delivery_from($db,$source,$locale);
-    $total=(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn();
-    $size=30;$pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
+    ['items'=>$ids,'total'=>$total,'pages'=>$pages,'number'=>$number]=cms_query_page($db,'SELECT count(*)'.$from,
+        'SELECT e.entry_id'.$from.' ORDER BY e.publish_at DESC,e.created_at DESC,e.entry_id LIMIT ? OFFSET ?',$args,$number,30,fetchMode:PDO::FETCH_COLUMN);
     $items=[];
-    foreach(cms_query($db,'SELECT e.entry_id'.$from.' ORDER BY e.publish_at DESC,e.created_at DESC,e.entry_id LIMIT ? OFFSET ?',
-        [...$args,$size,($number-1)*$size])->fetchAll(PDO::FETCH_COLUMN) as $id)
+    foreach($ids as $id)
         if ($row=cms_delivery_item($db,$source,$id,$locale)) $items[]=$row;
     return compact('items','total','pages','number');
 }

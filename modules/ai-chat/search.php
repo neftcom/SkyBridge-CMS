@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/format.php';
+require_once dirname(__DIR__,2).'/system/core/query-page.php';
 // Literal UTF-8 substring, not SQL wildcard or FTS syntax. Search is private,
 // scoped to a single active membership and its history visibility boundary.
 function cms_chat_search_term($value): string {
@@ -17,10 +18,7 @@ function cms_chat_search(PDO $db,string $chat,int $actor,$term,int $page,int $si
     $term=cms_chat_search_term($term);
     if ($size<1||$page<1) throw new InvalidArgumentException('Invalid search page.');
     $sql=cms_chat_search_sql();$args=[$chat,(int)$m['visible_after'],$term];
-    $total=(int)cms_query($db,$sql['count'],$args)->fetchColumn();
-    $pages=max(1,intdiv(max(0,$total-1),$size)+1);$number=min($page,$pages);
-    $items=cms_query($db,$sql['items'],[...$args,$size,($number-1)*$size])->fetchAll();
-    return compact('items','total','pages','number','term');
+    return cms_query_page($db,$sql['count'],$sql['items'],$args,$page,$size)+['term'=>$term];
 }
 function cms_chat_search_links(array $search,string $path,int $blockId,string $chat,string $language): array {
     $query=['ch_'.$blockId=>$chat,'lang'=>$language];
@@ -40,5 +38,5 @@ function cms_chat_history_target(PDO $db,string $chat,int $actor,int $target,int
     if ($target<1||$size<1||$target<=(int)$m['visible_after']) return null;
     if (cms_query($db,'SELECT 1 FROM mod_ai_chat__messages WHERE chat_id=? AND id=?',[$chat,$target])->fetchColumn()===false) return null;
     $newer=(int)cms_query($db,'SELECT count(*) FROM mod_ai_chat__messages WHERE chat_id=? AND id>?',[$chat,$target])->fetchColumn();
-    return intdiv($newer,$size)+1;
+    return cms_page_number_at($newer+1,$size);
 }

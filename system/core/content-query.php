@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content.php';
 require_once __DIR__.'/content-pages.php';
+require_once __DIR__.'/query-page.php';
 
 // A selection is data. Rendering mode and pagination never grant access.
 // Each criterion uses fixed SQL and bound values.
@@ -292,13 +293,13 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
     // A detail predicate fixes the unique entry_id in every union branch.
     // The authorized row itself supplies its exact total (zero or one).
     $total=$id===null?(int)cms_query($db,'SELECT count(*)'.$from,$args)->fetchColumn():0;
-    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
+    $window=cms_page_window($total,$number,$size);$pages=$window['pages'];$number=$window['number'];
     if ($id===null&&$total===0) return ['items'=>[],'total'=>0,'pages'=>1,'number'=>1];
     if ($id===null) {
         $field=cms_content_sort_field($db,$s);
         [$order,$orderArgs]=cms_content_order_clause($selection,$locale!==null,$field,$policy);
         $tail=' ORDER BY '.$order.' LIMIT ? OFFSET ?';
-        $bind=[...$args,...$orderArgs,$size,($number-1)*$size];
+        $bind=[...$args,...$orderArgs,$size,$window['offset']];
     } else {
         $tail='';$bind=$args;
     }

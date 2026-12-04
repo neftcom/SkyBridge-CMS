@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/core/module-catalog.php';
+require_once __DIR__.'/core/query-page.php';
 
 function sps_admin_module_groups(): array {
     $groups=[];
@@ -36,8 +37,8 @@ function sps_admin_module_list_rows(array $rows,string $group,string $filter='al
 function sps_admin_module_list_page(array $rows,string $group,string $filter,string $query,int $page): array {
     if($filter!=='problem')$rows=array_filter($rows,static fn($r)=>$r['installed']??true);
     $items=sps_admin_module_list_rows($rows,$group,$filter,$query);
-    $pages=max(1,(int)ceil(count($items)/12));$page=max(1,min($page,$pages));
-    return ['items'=>array_slice($items,($page-1)*12,12,true),'page'=>$page,'pages'=>$pages,'total'=>count($items)];
+    $result=cms_array_page($items,$page,12,true);
+    return ['items'=>$result['items'],'page'=>$result['number'],'pages'=>$result['pages'],'total'=>$result['total']];
 }
 
 // Keep filters and page after a native POST; no request-provided redirect URL.

@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/query-page.php';
 if (!defined('DR') || ($status ?? '')!=='admin') {http_response_code(403);exit;}
 $root=sps_media_root();$relative=sps_media_relative($dir);
 require_once DR.'/templates/base-minimal/components/field-control.php';
@@ -30,8 +31,8 @@ $folderUrl=sps_admin_media_href($dir);
     $options=sps_media_view_options($_GET);$available=sps_media_view_summary($items);
     $items=sps_media_view_apply($items,$options);$summary=sps_media_view_summary($items);
     $page=filter_var($_GET['page'] ?? 1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: 1;
-    $pageSize=$options['size'];$pages=max(1,(int)ceil(count($items)/$pageSize));$page=min($page,$pages);
-    $list=array_slice($items,($page-1)*$pageSize,$pageSize);
+    $pageSize=$options['size'];
+    ['items'=>$list,'pages'=>$pages,'number'=>$page]=cms_array_page($items,$page,$pageSize);
     ?>
 <div class="media-tools">
 <?php if (cms_file_upload_enabled_for_request()): ?><details><summary><?=cms_h(cms_t('file_upload'))?></summary><form method="post" action="files.php" enctype="multipart/form-data" data-resume-folder="<?=$h($relative)?>" data-block="<?=sps_resume_block_size()?>" data-limit="<?=sps_media_total_limit()?>">

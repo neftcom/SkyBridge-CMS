@@ -2,6 +2,8 @@
 require_once __DIR__.'/material-value.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/query-page.php';
+require_once __DIR__.'/search-text.php';
 // The seed is trusted SQL from core callers, never a request parameter.
 function cms_content_comment_tree(string $seed): string {
     return "visible(entry_id,id) AS ($seed
@@ -48,8 +50,7 @@ function cms_content_comment_list_sql(): string {
         SELECT page_rows.*,meta.total,meta.pages,meta.number FROM meta LEFT JOIN page_rows ON 1 ORDER BY page_rows.id';
 }
 function cms_content_comment_number(int $position,int $size): int {
-    if ($position<1||$size<1) throw new InvalidArgumentException('Invalid discussion position.');
-    return intdiv($position-1,$size)+1;
+    return cms_page_number_at($position,$size);
 }
 function cms_content_comment_page(PDO $db,string $entry,int $comment,int $size): int {
     $sql='WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
@@ -120,11 +121,8 @@ function cms_content_moderation_query(string $state,string $type=''): array {
 function cms_content_moderation_page(PDO $db,string $state,string $type,int $number,int $size=40): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
     [$sql,$args]=cms_content_moderation_query($state,$type);
-    $total=(int)cms_query($db,'SELECT count(*) FROM ('.$sql.')',$args)->fetchColumn();
-    $pages=max(1,(int)ceil($total/$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,'SELECT * FROM ('.$sql.') AS queue ORDER BY queue.created_at DESC,queue.kind,queue.entry_id,queue.comment_id DESC LIMIT ? OFFSET ?',
-        [...$args,$size,($number-1)*$size])->fetchAll();
-    require_once dirname(__DIR__).'/public-search.php';
+    ['items'=>$items,'total'=>$total,'pages'=>$pages,'number'=>$number]=cms_query_page($db,'SELECT count(*) FROM ('.$sql.')',
+        'SELECT * FROM ('.$sql.') AS queue ORDER BY queue.created_at DESC,queue.kind,queue.entry_id,queue.comment_id DESC LIMIT ? OFFSET ?',$args,$number,$size);
     foreach($items as &$row) {
         $row['preview']=$row['kind']==='entry'?sps_search_plain($row['body']):$row['body'];
         $row['date']=gmdate('Y-m-d H:i',(int)$row['created_at']).' UTC';

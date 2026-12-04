@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/query-page.php';
 // The protected site owner has a separate sign-in and is excluded from all user views.
 const CMS_DIRECTORY_USERS='id NOT IN (SELECT account_id FROM core_site_owner)';
 
@@ -23,11 +24,10 @@ function cms_directory_list(PDO $db,array $input,bool $search): array {
         $where.=' AND (instr(lower(login),lower(?))>0 OR instr(lower(email),lower(?))>0)';
         $args=[$q,$q];
     }
-    $total=$search&&$q===''?0:(int)cms_query($db,'SELECT count(*) FROM core_accounts WHERE '.$where,$args)->fetchColumn();
-    $size=20;$pages=max(1,(int)ceil($total/$size));
-    $page=max(1,min($pages,filter_var($input['p']??1,FILTER_VALIDATE_INT)?:1));
-    $items=$total?cms_query($db,'SELECT id,login,email,email_checked,banned_until,created_at FROM core_accounts WHERE '.$where
-        .' ORDER BY '.$columns[$order].' '.$direction.', id LIMIT ? OFFSET ?',[...$args,$size,($page-1)*$size])->fetchAll():[];
+    $number=filter_var($input['p']??1,FILTER_VALIDATE_INT)?:1;
+    $result=$search&&$q===''?cms_array_page([],1,20):cms_query_page($db,'SELECT count(*) FROM core_accounts WHERE '.$where,
+        'SELECT id,login,email,email_checked,banned_until,created_at FROM core_accounts WHERE '.$where.' ORDER BY '.$columns[$order].' '.$direction.', id LIMIT ? OFFSET ?',$args,$number,20);
+    ['items'=>$items,'total'=>$total,'number'=>$page,'pages'=>$pages]=$result;
     return compact('items','total','order','direction','q','page','pages');
 }
 

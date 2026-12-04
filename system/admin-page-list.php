@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/core/query-page.php';
 // The same literal Unicode search and pagination for the list and search views.
 function sps_admin_page_query($query): string {
     if (!is_string($query) || !preg_match('//u',$query) || preg_match('/[\x00-\x1f\x7f]/',$query)) return '';
@@ -13,11 +14,9 @@ function sps_admin_page_match(object $page,string $query): bool {
     return false;
 }
 function sps_admin_page_slice(array $items,$requested,int $perPage=50): array {
-    if ($perPage<1) throw new InvalidArgumentException('Некорректный размер страницы.');
-    $pages=max(1,(int)ceil(count($items)/$perPage));
     $page=(is_string($requested)||is_int($requested))?filter_var($requested,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]):false;
-    $page=min($pages,$page===false?1:$page);
-    return ['page'=>$page,'pages'=>$pages,'count'=>count($items),'items'=>array_slice($items,($page-1)*$perPage,$perPage)];
+    $result=cms_array_page($items,$page===false?1:$page,$perPage);
+    return ['page'=>$result['number'],'pages'=>$result['pages'],'count'=>$result['total'],'items'=>$result['items']];
 }
 function sps_admin_page_list_url(string $query='',int $page=1): string {
     $args=[];

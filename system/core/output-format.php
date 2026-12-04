@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/query-page.php';
 // Format-neutral output helpers shared by core and independent packages.
 function cms_xml_escape(string $value): string {
     return htmlspecialchars($value,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED,'UTF-8');
@@ -23,7 +24,7 @@ function cms_iterable_pages(iterable $rows,array $inputs): array {
         ++$count;
     }
     foreach($inputs as $i=>$input) {
-        $pages=max(1,intdiv(max(0,$count-1),$input['size'])+1);$out[$i]['pages']=$pages;
+        $window=cms_page_window($count,$input['number'],$input['size']);$pages=$window['pages'];$out[$i]['pages']=$pages;
         if ($input['number']>$pages) {$out[$i]['number']=$pages;$out[$i]['items']=$last[$i];}
     }
     return $out;

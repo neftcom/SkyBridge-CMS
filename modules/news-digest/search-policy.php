@@ -1,6 +1,6 @@
 <?php
 // Automatic collection policy, independent of published thematic catalogs.
-require_once dirname(__DIR__,2).'/system/public-search.php';
+require_once dirname(__DIR__,2).'/system/core/search-text.php';
 function sps_digest_sections_labels(): array {
     return ['gost'=>'ГОСТ и поправки','sp'=>'СП и изменения','minstroy'=>'Минстрой','rostechnadzor'=>'Ростехнадзор',
         'rosstandart'=>'Росстандарт (прочие документы)','regulation'=>'Прочие проекты НПА','law'=>'Прочие нормативные акты',

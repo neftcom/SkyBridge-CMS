@@ -2,6 +2,7 @@
 require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/presentation-functions.php';
 require_once dirname(__DIR__).'/storage/paths.php';
+require_once __DIR__.'/discovery-policy.php';
 
 // The manifest declares a maximum searchable surface. Admin settings can
 // narrow it, never expose fields or sources not declared by the provider.
@@ -20,27 +21,13 @@ function cms_search_policy_normalize(array $input,array $catalog,bool $strict=tr
     if (array_diff(array_keys($input),array_keys($catalog))) throw new InvalidArgumentException('Unknown search policy.');
     $out=[];
     foreach($catalog as $key=>$allowed) {
-        $values=$input[$key]??[];
-        if (!is_array($values)||!array_is_list($values)) throw new InvalidArgumentException('Invalid search policy.');
-        $valid=[];
-        foreach($values as $v) {
-            if (!is_string($v)) throw new InvalidArgumentException('Invalid search selector.');
-            if (!in_array($v,$allowed,true)) {
-                if ($strict) throw new InvalidArgumentException('Unknown search selector.');
-                // Removed providers or fields are not searchable. Their settings
-                // have no effect on the installed manifest.
-                continue;
-            }
-            $valid[$v]=true;
-        }
-        $list=array_keys($valid);sort($list,SORT_STRING);$out[$key]=$list;
+        $out[$key]=cms_discovery_selectors($input[$key]??[],$allowed,$strict);
     }
     return $out;
 }
 function cms_search_policy(?array $registry=null): array {
-    $catalog=cms_search_policy_catalog($registry);
-    $raw=defined('DR')?sps_storage_json_read(sps_data_path('config/search.json'),[]):[];
-    return cms_search_policy_normalize($raw,$catalog,false);
+    $registry??=cms_tool_registry('search');
+    return defined('DR')?cms_discovery_policy_read('search',$registry):cms_search_policy_normalize([],cms_search_policy_catalog($registry),false);
 }
 function cms_search_policy_effective(array $registry,array $policy): array {
     foreach($registry as $id=>&$cap) {
@@ -72,7 +59,7 @@ function cms_search_registry(bool $publicAddresses=false): array {
     return $publicAddresses?$registry:cms_search_policy_effective($registry,cms_search_policy($registry));
 }
 function cms_search_policy_revision(array $registry,array $policy): string {
-    return hash('sha256',json_encode([$registry,$policy],JSON_THROW_ON_ERROR));
+    return cms_discovery_policy_token('search',$registry,$policy);
 }
 function cms_search_policy_model(): array {
     $registry=cms_tool_registry('search');$policy=cms_search_policy($registry);
@@ -93,14 +80,5 @@ function cms_search_policy_model(): array {
     return ['rows'=>$rows,'revision'=>cms_search_policy_revision($registry,$policy)];
 }
 function cms_search_policy_save(array $input,$revision): void {
-    $registry=cms_tool_registry('search');
-    $next=cms_search_policy_normalize($input,cms_search_policy_catalog($registry));
-    $path=sps_data_path('config/search.json');
-    require_once dirname(__DIR__).'/storage-atomic.php';
-    $lock=sps_storage_lock($path.'.lock',true);
-    try {
-        if (!is_string($revision)||!hash_equals(cms_search_policy_revision($registry,cms_search_policy($registry)),$revision))
-            throw new DomainException('Search settings changed.');
-        sps_storage_json_write($path,$next);
-    } finally {fclose($lock);}
+    cms_discovery_policy_save('search',cms_tool_registry('search'),$input,$revision);
 }

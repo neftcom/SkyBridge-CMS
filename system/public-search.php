@@ -4,6 +4,7 @@
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/search-policy.php';
+require_once __DIR__.'/core/search-text.php';
 function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
     $out=['all'=>cms_t('j0452',$locale),'page'=>cms_t('j0404',$locale),'document'=>cms_t('j0275',$locale)];
@@ -16,42 +17,6 @@ function sps_search_kinds(): array {
             if (!isset($out[$kind])) $out[$kind]=cms_tool_label($id,$type['label'],$kind,$locale);
     }
     return $out;
-}
-function sps_search_plain(string $html): string {
-    $html=preg_replace('~<!--.*?-->|<(?:script|style|template)\b[^>]*>.*?</(?:script|style|template)\s*>~is','',$html) ?? '';
-    $html=preg_replace('~<(?:br\b[^>]*|/(?:p|div|li|td|th|h[1-6]|summary|figcaption))>~i',' ',$html) ?? '';
-    return trim(preg_replace('/[\s\p{Z}]+/u',' ',html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
-}
-function sps_search_fold(string $text): string {
-    // Preserve byte offsets for supported Cyrillic and Latin alphabets even without mbstring.
-    static $map=null;
-    $map ??= array_combine(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯёІЎÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸŒŠŽ',-1,PREG_SPLIT_NO_EMPTY),
-        preg_split('//u','абвгдеежзийклмнопрстуфхцчшщъыьэюяеіўàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿœšž',-1,PREG_SPLIT_NO_EMPTY));
-    return strtolower(strtr($text,$map));
-}
-function sps_search_terms($query): array {
-    if (!is_string($query) || strlen($query)>480 || !preg_match('//u',$query) || preg_match('/[\x00-\x1f\x7f]/',$query))
-        throw new InvalidArgumentException('Введите корректный поисковый запрос (до 120 символов).');
-    if (preg_match('/^.{121}/us',$query)) throw new InvalidArgumentException('Запрос слишком длинный.');
-    preg_match_all('/[\p{L}\p{N}]+/u',sps_search_fold($query),$m);
-    $terms=array_values(array_unique($m[0]));
-    if (count($terms)>8) throw new InvalidArgumentException('Используйте не более восьми слов в запросе.');
-    return $terms;
-}
-function sps_search_excerpt(string $text,array $terms): string {
-    $fold=sps_search_fold($text);$at=null;
-    foreach ($terms as $term) {
-        $pos=strpos($fold,$term);
-        if ($pos!==false && ($at===null || $pos<$at)) $at=$pos;
-    }
-    return sps_search_excerpt_at($text,$at);
-}
-function sps_search_excerpt_at(string $text,?int $at): string {
-    $start=max(0,($at ?? 0)-100);
-    while ($start>0 && (ord($text[$start])&0xc0)===0x80) --$start;
-    $tail=substr($text,$start);
-    if (!preg_match('/^.{0,230}/us',$tail,$m)) return '';
-    return ($start>0?'… ':'').$m[0].(strlen($tail)>strlen($m[0])?' …':'');
 }
 function sps_search_match_modes(): array {return ['all'=>'search_match_all','any'=>'search_match_any','phrase'=>'search_match_phrase'];}
 function sps_search_sort_modes(): array {return ['relevance'=>'search_relevance','newest'=>'material_newest','oldest'=>'material_oldest','title'=>'title'];}
@@ -68,7 +33,7 @@ function sps_search_match_folded(array $item,array $terms,string $mode,string $p
         if ($phrase==='') return null;
         $present=false;
         foreach($folded as $part) {
-            $words=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',$part)??'');
+            $words=cms_search_word_spacing($part);
             if (str_contains(' '.$words.' ',' '.$phrase.' ')) {$present=true;break;}
         }
         if (!$present) return null;

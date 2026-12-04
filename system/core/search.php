@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/search-blocks.php';
+require_once __DIR__.'/query-page.php';
 require_once dirname(__DIR__).'/storage/pdf-search.php';
 require_once dirname(__DIR__).'/storage/media-access.php';
 require_once dirname(__DIR__,2).'/system/core/site-editor/article.php';
@@ -145,15 +146,14 @@ function cms_search_queries(array $inputs,?int $actor=null): array {
         if (!is_array($input)) throw new InvalidArgumentException('Invalid search input.');
         $request=cms_search_query_input($input,$labels);$requests[]=$request;
         ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'terms'=>$terms]=$request;
-        $phrase=trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',sps_search_fold($q))??'');
+        $phrase=cms_search_word_spacing(sps_search_fold($q));
         $queries[]=compact('terms','kind','mode','sort','phrase');
     }
     $ranked=sps_search_results_many(static fn(string $kind): iterable=>cms_search_items($kind,$actor),$queries,$labels);
     $out=[];
     foreach($requests as $i=>$request) {
         ['size'=>$size,'p'=>$number]=$request;$results=$ranked[$i];
-        $total=count($results);$pages=max(1,(int)ceil($total/$size));$number=min($number,$pages);
-        $out[]=$request+['items'=>array_slice($results,($number-1)*$size,$size),'total'=>$total,'number'=>$number,'pages'=>$pages];
+        $out[]=$request+cms_array_page($results,$number,$size);
     }
     return $out;
 }

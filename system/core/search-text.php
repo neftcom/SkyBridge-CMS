@@ -1,0 +1,44 @@
+<?php
+// Common text projection and normalization; no public provider or ACL dependency.
+function sps_search_plain(string $html): string {
+    $html=preg_replace('~<!--.*?-->|<(?:script|style|template)\b[^>]*>.*?</(?:script|style|template)\s*>~is','',$html) ?? '';
+    $html=preg_replace('~<(?:br\b[^>]*|/(?:p|div|li|td|th|h[1-6]|summary|figcaption))>~i',' ',$html) ?? '';
+    return trim(preg_replace('/[\s\p{Z}]+/u',' ',html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')) ?? '');
+}
+function sps_search_fold(string $text): string {
+    // Preserve byte offsets for supported Cyrillic and Latin alphabets even without mbstring.
+    static $map=null;
+    $map ??= array_combine(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯёІЎÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸŒŠŽ',-1,PREG_SPLIT_NO_EMPTY),
+        preg_split('//u','абвгдеежзийклмнопрстуфхцчшщъыьэюяеіўàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿœšž',-1,PREG_SPLIT_NO_EMPTY));
+    return strtolower(strtr($text,$map));
+}
+function sps_search_terms($query): array {
+    if (!is_string($query) || strlen($query)>480 || !preg_match('//u',$query) || preg_match('/[\x00-\x1f\x7f]/',$query))
+        throw new InvalidArgumentException('Введите корректный поисковый запрос (до 120 символов).');
+    if (preg_match('/^.{121}/us',$query)) throw new InvalidArgumentException('Запрос слишком длинный.');
+    preg_match_all('/[\p{L}\p{N}]+/u',sps_search_fold($query),$m);
+    $terms=array_values(array_unique($m[0]));
+    if (count($terms)>8) throw new InvalidArgumentException('Используйте не более восьми слов в запросе.');
+    return $terms;
+}
+function sps_search_excerpt(string $text,array $terms): string {
+    $fold=sps_search_fold($text);$at=null;
+    foreach ($terms as $term) {
+        $pos=strpos($fold,$term);
+        if ($pos!==false && ($at===null || $pos<$at)) $at=$pos;
+    }
+    return sps_search_excerpt_at($text,$at);
+}
+function sps_search_excerpt_at(string $text,?int $at): string {
+    $start=max(0,($at ?? 0)-100);
+    while ($start>0 && (ord($text[$start])&0xc0)===0x80) --$start;
+    $tail=substr($text,$start);
+    if (!preg_match('/^.{0,230}/us',$tail,$m)) return '';
+    return ($start>0?'… ':'').$m[0].(strlen($tail)>strlen($m[0])?' …':'');
+}
+function cms_search_word_spacing(string $folded): string {
+    return trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',$folded)??'');
+}
+function cms_search_title_fold(string $text): string {
+    return sps_search_fold(function_exists('mb_convert_case')?mb_convert_case($text,MB_CASE_FOLD,'UTF-8'):$text);
+}
