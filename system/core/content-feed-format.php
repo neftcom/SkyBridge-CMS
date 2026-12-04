@@ -48,7 +48,7 @@ function cms_content_feed_local_modes(array $config): array {
 }
 function cms_content_feed_formats(array $config,?array $policy=null): array {
     $out=[];
-    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false,$policy)) $out[]=$key;
+    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false,$policy)&&cms_content_feed_provider($key)!==null) $out[]=$key;
     return $out;
 }
 function cms_content_feed_selection(array $config): array {
@@ -151,42 +151,26 @@ function cms_content_feed_item_attachments(array $r): array {
 }
 // Generate one item at a time; the HTTP controller stages the complete feed
 // on a spill-to-disk stream before sending headers and releasing the snapshot.
+// Resolve the unique deployed provider; never load a caller-selected path.
+function cms_content_feed_provider(string $format): ?string {
+    require_once __DIR__.'/module-catalog.php';
+    $owners=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$package)
+        if (($package['feed_format']??null)===$format) $owners[]=$id;
+    if (count($owners)!==1) return null;
+    $id=$owners[0];
+    if (class_exists('Module',false)&&!Module::enabled($id)) return null;
+    return $id;
+}
 function cms_content_feed_chunks(array $model,string $format): iterable {
-    if ($format==='json') {
-        $encode=static fn($value)=>json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        $header=['version'=>'https://jsonfeed.org/version/1.1','title'=>$model['title'],'home_page_url'=>$model['home'],
-            'feed_url'=>$model['url'],'language'=>$model['locale']];
-        if (($model['description']??'')!=='') $header['description']=$model['description'];
-        yield substr($encode($header),0,-1).',"items":[';
-        $first=true;
-        foreach($model['items'] as $r) {
-            $item=['id'=>$r['id'],'url'=>$r['url'],'title'=>$r['title'],'content_text'=>$r['text']??$r['summary'],
-                'date_published'=>gmdate('c',$r['published']),'date_modified'=>gmdate('c',$r['modified'])];
-            if (isset($r['text'])&&$r['summary']!=='') $item['summary']=$r['summary'];
-            if (isset($r['language'])) $item['language']=$r['language'];
-            $a=cms_content_feed_item_attachments($r);
-            if ($a) $item['attachments']=$a;
-            yield ($first?'':',').$encode($item);$first=false;
-        }
-        yield ']}';return;
-    }
-    if ($format!=='rss') throw new InvalidArgumentException('Invalid feed format.');
-    $x='cms_xml_escape';
-    yield '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><channel>'.
-        '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.cms_content_feed_description($model['description']??$model['title']).'</description>'.
-        '<language>'.$x($model['locale']).'</language><atom:link href="'.$x($model['url']).'" rel="self" type="application/rss+xml"/>';
-    foreach($model['items'] as $r) {
-        $xml='<item><title>'.$x($r['title']).'</title><link>'.$x($r['url']).'</link>'.
-            '<guid isPermaLink="false">'.$x($r['id']).'</guid><description>'.cms_content_feed_description($r['text']??$r['summary']).'</description>'.
-            '<pubDate>'.gmdate(DATE_RSS,$r['published']).'</pubDate>';
-        foreach(cms_content_feed_item_attachments($r) as $i=>$a) {
-            // RSS 2.0 defines one enclosure. Additional files use Media RSS.
-            $xml.=$i===0?'<enclosure url="'.$x($a['url']).'" length="'.$a['size_in_bytes'].'" type="'.$x($a['mime_type']).'"/>':
-                '<media:content url="'.$x($a['url']).'" fileSize="'.$a['size_in_bytes'].'" type="'.$x($a['mime_type']).'"/>';
-        }
-        yield $xml.'</item>';
-    }
-    yield '</channel></rss>';
+    $id=cms_content_feed_provider($format);
+    if ($id===null) throw new InvalidArgumentException('Feed provider unavailable.');
+    $file=cms_package_directory($id).'/format.php';
+    if (!is_file($file)||realpath($file)!==$file) throw new RuntimeException('Feed provider unavailable.');
+    $handler=cms_module_prefix($id).'chunks';
+    require_once $file;
+    if (!function_exists($handler)) throw new RuntimeException('Invalid feed provider.');
+    yield from $handler($model);
 }
 function cms_content_feed_render(array $model,string $format): string {
     return implode('',iterator_to_array(cms_content_feed_chunks($model,$format),false));

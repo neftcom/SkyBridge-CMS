@@ -44,3 +44,7 @@
 - Одно владение хранилищем, общие механизмы ревизий, миграций, резервирования и проверки. Независимый ZIP должен включать код, локали, ресурсы, шаблоны и при необходимости миграции с квитанциями. Полноценный ZIP lifecycle со schema migration пока открыт.
 - По возможности чистое ядро работает без всех дополнительных пакетов. Установка/активация, несовместимая версия, выключение, физическое отсутствие, повторное включение, обновление и откат проверяются отдельно, в том числе у потребителей. Отключение не стирает данные/размещения и не меняет права; отсутствующая функция возвращает штатное нейтральное представление либо недоступность своего маршрута. Общая служба не должна исчезать вместе с пакетом.
 - Текущий перенос решает первую часть. Извлечение stateful-пакетов, полноценные операции записи/фона, декларативная маршрутизация других пространств, независимые миграции ZIP, все внешние интеграции и полная квалификация стенда остаются в открытом реестре. Не уменьшать функционал ради упрощения архитектуры.
+
+### Feed document providers
+
+RSS and JSON Feed own their serialization independently through the validated `feed_format` manifest declaration. The core retains public placement queries, metadata, attachments, staged streaming and canonical addresses. Duplicate providers fail closed. Disabling a package suppresses its links and documents without changing saved placement settings. The existing feed route grammar remains a core contract. Generic route parameters, independent ZIP migrations and external delivery scheduling remain open.
