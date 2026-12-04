@@ -10,7 +10,7 @@ function network_reject(callable $fn) {
     throw new LogicException('Unexpected successful request');
 }
 foreach (['127.0.0.1','10.0.0.1','169.254.169.254','172.16.0.1','192.168.0.1','100.64.0.1','192.0.2.10','198.18.0.1','203.0.113.1','224.0.0.1','255.255.255.255','::1','not-an-ip'] as $ip)
-    network_check(!sps_digest_public_ip($ip),'not public '.$ip);
+    network_check(!cms_net_public_ip($ip,'IPv4'),'not public '.$ip);
 network_check(sps_digest_network_ips(['8.8.8.8','1.1.1.1','8.8.8.8'])===['8.8.8.8','1.1.1.1'],'deduplicated DNS');
 network_reject(fn()=>sps_digest_network_ips(['8.8.8.8','127.0.0.1']));++$n;
 network_reject(fn()=>sps_digest_network_ips([]));++$n;

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/network/transport.php';
 // Provider-only HTTPS transport. Never display or log a URL or raw cURL error:
 // Telegram's request URL contains its bot token.
 function sps_bot_network_host(string $service): string {
@@ -26,7 +27,7 @@ function sps_bot_network_error(int $errno): string {
 // Do not retry an uncertain publication, contact delivery or webhook mutation.
 // DNS and TCP connect errors occur before the request can be sent.
 function sps_bot_network_retry(int $errno,bool $readOnly): bool {
-    return in_array($errno,[6,7],true) || ($readOnly && in_array($errno,[28,35,52,55,56],true));
+    return cms_net_retryable(0,$errno,$readOnly,false,[28,35,52,55,56],true);
 }
 function sps_bot_network_attempt(string $url,string $method,array $headers,?string $body,string $family,int $timeout=15): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для подключения требуется PHP cURL.');
@@ -34,33 +35,16 @@ function sps_bot_network_attempt(string $url,string $method,array $headers,?stri
     if (!is_array($p) || ($p['scheme'] ?? '')!=='https' || !in_array($p['host'] ?? '',[sps_bot_network_host('telegram'),sps_bot_network_host('max')],true)
         || isset($p['user']) || isset($p['pass']) || isset($p['port']) || isset($p['fragment']))
         throw new InvalidArgumentException('Недопустимый адрес API.');
-    $ch=curl_init($url);$reply='';
-    if (!$ch) throw new RuntimeException('Не удалось начать запрос к сервису.');
-    try {
-        $options=[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_HTTPHEADER=>$headers,
-            CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-            CURLOPT_CONNECTTIMEOUT=>min(5,$timeout),CURLOPT_TIMEOUT=>$timeout,
-            CURLOPT_IPRESOLVE=>match($family) {'auto'=>CURL_IPRESOLVE_WHATEVER,'IPv4'=>CURL_IPRESOLVE_V4,'IPv6'=>CURL_IPRESOLVE_V6,
-                default=>throw new InvalidArgumentException('Неизвестный сетевой режим.')},
-            CURLOPT_WRITEFUNCTION=>static function($ch,$part) use (&$reply) {
-                if (strlen($reply)+strlen($part)>1048576) return 0;
-                $reply.=$part;return strlen($part);
-            }];
-        if (defined('CURLOPT_PROTOCOLS_STR')) $options[constant('CURLOPT_PROTOCOLS_STR')]='https';
-        else $options[CURLOPT_PROTOCOLS]=CURLPROTO_HTTPS;
-        if ($body!==null) $options[CURLOPT_POSTFIELDS]=$body;
-        if (!curl_setopt_array($ch,$options)) throw new RuntimeException('Не удалось настроить HTTPS-запрос.');
-        $ok=curl_exec($ch);$errno=curl_errno($ch);
-        return ['errno'=>$ok===false?($errno ?: -1):0,'http'=>(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),
-            'value'=>json_decode($reply,true,64,JSON_BIGINT_AS_STRING),'family'=>$family];
-    } finally {curl_close($ch);}
+    $reply=cms_net_attempt($url,$method,$headers,$body,['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>1048576,'family'=>$family]);
+    return ['errno'=>$reply['errno'],'http'=>$reply['http'],
+        'value'=>json_decode($reply['body'],true,64,JSON_BIGINT_AS_STRING),'family'=>$family];
 }
 // The alternate address family is attempted only when safe. Prefer IPv4 for
 // Telegram on shared hosting; automatic selection remains available as fallback.
 function sps_bot_network_run(callable $attempt,bool $readOnly,string $first='auto'): array {
     $result=$attempt($first);
     $last=$result;
-    if ($result['errno']!==0 && sps_bot_network_retry($result['errno'],$readOnly))
+    if ($result['http']===0&&$result['errno']!==0&&sps_bot_network_retry($result['errno'],$readOnly))
         $last=$attempt($first==='IPv4'?'auto':'IPv4');
     if ($last['errno']!==0) {
         $message=$last['family'].': '.sps_bot_network_error($last['errno']).' (cURL '.$last['errno'].').';

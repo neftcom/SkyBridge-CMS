@@ -2,33 +2,12 @@
 require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
+require_once dirname(__DIR__).'/network/transport.php';
 
-// DNS pinning is required for a destination entered in the web interface.
-// All answers must be global addresses; a rebinding cannot change cURL's IP.
-function cms_ai_public_addresses(array $records): array {
-    $ips=[];
-    foreach($records as $record) {
-        $ip=$record['ip']??$record['ipv6']??null;
-        if ($ip===null) continue;
-        if (!is_string($ip)||!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_GLOBAL_RANGE)) throw new DomainException(cms_t('ai_endpoint_invalid'));
-        $packed=inet_pton($ip);
-        // Reject multicast, special-use transition and translation prefixes as well.
-        if ($packed===false||(strlen($packed)===4&&ord($packed[0])>=224)||
-            (strlen($packed)===16&&(ord($packed[0])&224)!==32))
-            throw new DomainException(cms_t('ai_endpoint_invalid'));
-        $ips[]=$ip;
-    }
-    if (!$ips) throw new DomainException(cms_t('ai_endpoint_invalid'));
-    return array_values(array_unique($ips));
-}
+// Only the approved UI-configured destination needs public DNS pinning.
 function cms_ai_public_resolve(string $url,?callable $lookup=null): array {
-    $lookup??=dns_get_record(...);
-    $host=parse_url($url,PHP_URL_HOST);
-    if (!is_string($host)) throw new DomainException(cms_t('ai_endpoint_invalid'));
-    $records=$lookup($host,DNS_A|DNS_AAAA);
-    if (!is_array($records)) throw new DomainException(cms_t('ai_endpoint_invalid'));
-    $ips=cms_ai_public_addresses($records);
-    return [$host.':443:'.implode(',',array_map(static fn($ip)=>str_contains($ip,':')?'['.$ip.']':$ip,$ips))];
+    try {return cms_net_public_dns($url,$lookup);}
+    catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('ai_endpoint_invalid'),0,$e);}
 }
 // Numeric usage only; never record a prompt, response body, credential,
 // destination URL or raw HTTP headers. Provider-native counts are normalized.
@@ -74,8 +53,7 @@ function sps_ai_request($connection,$url,$payload=null) {
     for($attempt=0;;++$attempt) {
         $reply=cms_ai_request_once($connection,$url,$payload,max(1,(int)ceil(($deadline-hrtime(true))/1_000_000_000)));
         [$status,$body,$error,$track,$retryAfter]=$reply;
-        $retry=$payload===null&&$attempt<2&&($status===429||($status>=500&&$status<=599)||
-            ($status===0&&in_array($error,[5,6,7,28,55,56],true)));
+        $retry=$attempt<2&&cms_net_retryable($status,$error,$payload===null,false,[5,6,7,28,55,56],false,true);
         $delay=$retryAfter??(1<<$attempt);
         if (!$retry||hrtime(true)+($delay+1)*1_000_000_000>=$deadline) break;
         if ($delay>0) usleep($delay*1_000_000);
@@ -97,34 +75,23 @@ function cms_ai_request_once(array $connection,string $url,?array $payload,int $
     if (!cms_ai_transport_url($connection,$url)) throw new RuntimeException(cms_t('ai_endpoint_invalid'));
     $key=$connection['key'];
     if (preg_match('/[\r\n]/',$key)) throw new RuntimeException(cms_t('ai_key_format'));
-    $ch=curl_init($url);
-    $body='';$track=null;$retryAfter=null;$headers=['Accept: application/json'];
-    $adapter=cms_ai_adapter($connection);
+    $headers=['Accept: application/json'];$adapter=cms_ai_adapter($connection);
     if (($adapter['protocol']??null)==='anthropic') {
         $headers[]='anthropic-version: 2023-06-01';$headers[]='x-api-key: '.$key;
     } elseif ($key!=='') $headers[]='Authorization: Bearer '.$key;
-    if ($connection['provider']==='compatible'&&empty($connection['server_key'])) {
+    $policy=['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>262144,'capture'=>['x-msh-track-id','retry-after']];
+    if (!empty($connection['server_key'])) $policy['trust']='operator';
+    elseif ($connection['provider']==='compatible') {
         if (!cms_ai_custom_url($connection['url'])) throw new DomainException(cms_t('ai_endpoint_invalid'));
-        curl_setopt_array($ch,[CURLOPT_RESOLVE=>cms_ai_public_resolve($url),CURLOPT_PROXY=>'',
-            CURLOPT_PROTOCOLS_STR=>'https',CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
+        $policy['trust']='public-dns';$policy['ips']=cms_ai_public_resolve($url);
     }
-    if ($payload!==null) {
-        $headers[]='Content-Type: application/json';
-        curl_setopt($ch,CURLOPT_POSTFIELDS,json_encode($payload,JSON_THROW_ON_ERROR));
-    }
-    curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>$headers,CURLOPT_FOLLOWLOCATION=>false,
-        CURLOPT_CONNECTTIMEOUT=>min(5,$timeout),CURLOPT_TIMEOUT=>$timeout,
-        CURLOPT_HEADERFUNCTION=>static function($ch,$line) use (&$track,&$retryAfter) {
-            if (preg_match('/^X-Msh-Track-Id:\s*([^\r\n]+)\s*$/iD',trim($line),$m)) $track=cms_ai_track_id(trim($m[1]));
-            if (preg_match('/^Retry-After:\s*([^\r\n]+)$/iD',trim($line),$m)) $retryAfter=cms_ai_retry_after($m[1]);
-            return strlen($line);
-        },
-        CURLOPT_WRITEFUNCTION=>static function($ch,$part) use (&$body) {
-            if (strlen($body)+strlen($part)>262144) return 0;
-            $body.=$part; return strlen($part);
-        }]);
-    curl_exec($ch);
-    return [(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),$body,curl_errno($ch),$track,$retryAfter];
+    $body=null;
+    if ($payload!==null) {$headers[]='Content-Type: application/json';$body=json_encode($payload,JSON_THROW_ON_ERROR);}
+    try {$reply=cms_net_attempt($url,$payload===null?'GET':'POST',$headers,$body,$policy);}
+    catch(RuntimeException $e) {throw new RuntimeException(cms_t('ai_transport_failed'),0,$e);}
+    $track=cms_ai_track_id($reply['headers']['x-msh-track-id']??null);
+    $retryAfter=cms_ai_retry_after($reply['headers']['retry-after']??'');
+    return [$reply['http'],$reply['body'],$reply['errno'],$track,$retryAfter];
 }
 function sps_ai_list_models(array $c,?callable $request=null): array {
     $request??=sps_ai_request(...);

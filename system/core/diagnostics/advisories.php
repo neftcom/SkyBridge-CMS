@@ -1,20 +1,15 @@
 <?php
+require_once dirname(__DIR__,2).'/network/transport.php';
 // This is an opt-in fixed destination, separate from the model. Never reuse
 // the AI credential or a user-supplied URL for advisory lookups.
 function cms_diag_nvd_request(string $url): array {
     if (!function_exists('curl_init')) throw new RuntimeException('NVD transport unavailable.');
-    $ch=curl_init($url);$body='';
-    curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Accept: application/json'],CURLOPT_FOLLOWLOCATION=>false,
-        CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>12,
-        CURLOPT_WRITEFUNCTION=>static function($ch,$part) use (&$body) {
-            if (strlen($body)+strlen($part)>4194304) return 0;
-            $body.=$part;return strlen($part);
-        }]);
-    if (defined('CURLOPT_PROTOCOLS_STR')) curl_setopt($ch,CURLOPT_PROTOCOLS_STR,'https');
-    else curl_setopt($ch,CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
-    if (curl_exec($ch)!==true||curl_getinfo($ch,CURLINFO_RESPONSE_CODE)!==200)
-        throw new RuntimeException('NVD query unavailable.');
+    $p=cms_net_url_parts($url);
+    if ($p['host']!=='services.nvd.nist.gov'||($p['path']??null)!=='/rest/json/cves/2.0'||isset($p['port']))
+        throw new InvalidArgumentException('Invalid NVD endpoint.');
+    $r=cms_net_attempt($url,'GET',['Accept: application/json'],null,['connect_ms'=>4000,'timeout_ms'=>12000,'limit'=>4194304]);
+    if (!$r['ok']||$r['http']!==200) throw new RuntimeException('NVD query unavailable.');
+    $body=$r['body'];
     $v=json_decode($body,true,128,JSON_THROW_ON_ERROR);
     if (!is_array($v)) throw new RuntimeException('Invalid NVD response.');
     return $v;

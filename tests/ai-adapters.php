@@ -79,7 +79,7 @@ foreach(['https://127.0.0.1/v1/chat/completions','https://foo.local/v1/chat/comp
     'https://foo.com/../chat/completions','https://api.openai.com/v1/chat/completions','http://foo.com/v1/chat/completions'] as $url)
     ck(!cms_ai_custom_url($url),'unsafe or reserved custom endpoint');
 foreach(['127.0.0.1','169.254.169.254','10.0.0.1','::ffff:127.0.0.1','64:ff9b::a9fe:a9fe','224.0.0.1','ff02::1'] as $ip)
-    reject(fn()=>cms_ai_public_addresses([['ip'=>'8.8.8.8'],['ip'=>$ip]]),'reject mixed private DNS answers');
+    reject(fn()=>cms_net_public_ips(['8.8.8.8',$ip]),'reject mixed private DNS answers');
 // PHP does not allow a string default for a callable-typed parameter.
 foreach(['cms_ai_public_resolve','sps_ai_list_models','sps_ai_check'] as $name) {
     $parameter=(new ReflectionFunction($name))->getParameters()[1];
@@ -92,7 +92,8 @@ reject(fn()=>sps_ai_list_models([]),'default transport rejects unconfigured prof
 ck(cms_ai_public_resolve($customC['url'],static function($host,$type) {
     ck($host==='api.openrouter.ai'&&$type===(DNS_A|DNS_AAAA),'DNS callback receives approved host and record kinds');
     return [['ip'=>'8.8.8.8'],['ipv6'=>'2001:4860:4860::8888']];
-})===['api.openrouter.ai:443:8.8.8.8,[2001:4860:4860::8888]'],'DNS pinning format');
+})===['8.8.8.8','2001:4860:4860::8888'],'DNS address selection');
+ck(cms_net_pin($customC['url'],['8.8.8.8','2001:4860:4860::8888'])===['api.openrouter.ai:443:8.8.8.8,[2001:4860:4860::8888]'],'DNS pinning format');
 reject(fn()=>cms_ai_public_resolve($customC['url'],static fn()=>false),'DNS failure rejected');
 reject(fn()=>cms_ai_public_resolve($customC['url'],static fn()=>[['ip'=>'8.8.8.8'],['ip'=>'127.0.0.1']]),'mixed DNS answers rejected through resolver');
 ck(sps_ai_list_models($k,static fn()=>['data'=>[['id'=>'kimi-k3'],['id'=>'bad model'],['id'=>'kimi-k3'],['id'=>'kimi-k2.6']]])===['kimi-k2.6','kimi-k3'],'only valid unique model IDs');

@@ -10,27 +10,12 @@ function sps_digest_source_url($url) {
         !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
     return $url;
 }
-function sps_digest_fetch_document($url,bool $manual=false): array {
+function sps_digest_fetch_document($url,bool $manual=false,?callable $resolve=null): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для чтения ленты требуется расширение PHP cURL.');
-    return sps_digest_network_fetch($url,$manual,static fn($host)=>gethostbynamel($host) ?: [],
+    return sps_digest_network_fetch($url,$manual,$resolve??static fn($host)=>gethostbynamel($host) ?: [],
         static function($url,$host,$ip,$timeout) {
-            $ch=curl_init($url);$body='';$oversize=false;
-            if (!$ch) throw new RuntimeException('Не удалось создать сетевой запрос.');
-            try {
-                if (!curl_setopt_array($ch,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',
-                    CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-                    CURLOPT_RESOLVE=>[$host.':443:'.$ip],CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_V4,
-                    CURLOPT_CONNECTTIMEOUT_MS=>min(4000,$timeout),CURLOPT_TIMEOUT_MS=>$timeout,
-                    CURLOPT_USERAGENT=>'SkyBridge CMS feed reader',CURLOPT_ENCODING=>'',
-                    CURLOPT_WRITEFUNCTION=>static function ($ch,$chunk) use (&$body,&$oversize) {
-                        if (strlen($body)+strlen($chunk)>2*1024*1024) {$oversize=true;return 0;}
-                        $body.=$chunk;return strlen($chunk);
-                    }])) throw new RuntimeException('Не удалось задать параметры безопасного соединения.');
-                $ok=curl_exec($ch);
-                return ['ok'=>$ok!==false,'http'=>(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE),'errno'=>curl_errno($ch),
-                    'redirect'=>curl_getinfo($ch,CURLINFO_REDIRECT_URL),'type'=>(string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE),
-                    'body'=>$body,'oversize'=>$oversize];
-            } finally {curl_close($ch);}
+            return cms_net_attempt($url,'GET',[],null,['trust'=>'public-dns','ips'=>[$ip],'family'=>'IPv4',
+                'connect_ms'=>4000,'timeout_ms'=>$timeout,'limit'=>2097152,'agent'=>'SkyBridge CMS feed reader','decode'=>true]);
         });
 }
 function sps_digest_parse($xml,$source) {

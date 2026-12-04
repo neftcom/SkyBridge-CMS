@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__).'/core/locale.php';
+require_once dirname(__DIR__).'/network/transport.php';
 // Reviewed provider contracts. A custom owner-selected destination is restricted to public HTTPS and the OpenAI-compatible protocol. Executable adapter names never come from a form.
 // Model identifiers retain their original case.
 function cms_ai_model_compare(string $a,string $b): int {return strcasecmp($a,$b)?:strcmp($a,$b);}
@@ -33,10 +34,9 @@ function sps_ai_profile_providers(): array {
     return $catalog=$providers;
 }
 function cms_ai_endpoint_url($value): bool {
-    if (!is_string($value)||$value===''||preg_match('~[\x00-\x20\x7f\\\\<>"\x27]~',$value)) return false;
-    $p=parse_url($value);
-    return is_array($p)&&!empty($p['host'])&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['query'])&&!isset($p['fragment'])&&
-        (($p['scheme']??'')==='https'||(($p['scheme']??'')==='http'&&in_array($p['host'],['localhost','127.0.0.1','[::1]'],true)));
+    if (!is_string($value)) return false;
+    try {$p=cms_net_url_parts($value,true);return !isset($p['query']);}
+    catch(InvalidArgumentException $e) {return false;}
 }
 function cms_ai_provider_for_url(string $url): string {
     foreach(sps_ai_profile_providers() as $id=>$p) if ($p['url']===$url||in_array($url,$p['aliases']??[],true)) return $id;

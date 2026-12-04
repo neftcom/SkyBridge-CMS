@@ -1,21 +1,15 @@
 <?php
 // Re-resolve and pin every HTTPS hop. Fail closed on mixed public/private DNS.
 require_once __DIR__.'/fetch-diagnostics.php';
-function sps_digest_public_ip($ip): bool {
-    if (!is_string($ip) || !filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)) return false;
-    if ((int)explode('.',$ip)[0]>=224) return false;
-    if (defined('FILTER_FLAG_GLOBAL_RANGE')) return (bool)filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|FILTER_FLAG_GLOBAL_RANGE);
-    return (bool)filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4|FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE)
-        && !preg_match('/^(?:0\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.(?:0|2)\.|192\.88\.99\.|198\.(?:18|19)\.|198\.51\.100\.|203\.0\.113\.|2(?:2[4-9]|3\d|4\d|5[0-5])\.)/',$ip);
-}
+require_once dirname(__DIR__,2).'/system/network/transport.php';
 function sps_digest_network_ips($answers): array {
     if (!is_array($answers) || !$answers) throw new RuntimeException('DNS: не получены публичные IPv4-адреса источника.');
-    foreach ($answers as $ip) if (!sps_digest_public_ip($ip)) throw new RuntimeException('DNS: источник содержит непубличный IPv4-адрес.');
-    return array_values(array_unique($answers));
+    try {return cms_net_public_ips($answers,'IPv4');}
+    catch(DomainException $e) {throw new RuntimeException('DNS: источник содержит непубличный IPv4-адрес.',0,$e);}
 }
 function sps_digest_network_retry(int $http,int $errno,bool $oversize): bool {
     // Never retry HTTP refusals, rate limits, certificate failures or oversized bodies.
-    return !$oversize && $http===0 && in_array($errno,[7,28,52,55,56],true);
+    return cms_net_retryable($http,$errno,true,$oversize,[7,28,52,55,56]);
 }
 function sps_digest_network_fetch($url,bool $manual,callable $resolve,callable $attempt,?callable $clock=null): array {
     $clock ??= static fn()=>hrtime(true)/1000000;

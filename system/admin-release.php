@@ -2,6 +2,7 @@
 // The owner selects a release from the project's published channel. No migration code lives here.
 require_once __DIR__.'/install-cleanup.php';
 require_once __DIR__.'/runtime-check.php';
+require_once __DIR__.'/network/transport.php';
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
 function sps_release_source_url(string $name): string {
     // Core filenames and independent catalogues share a fixed HTTPS origin.
@@ -17,20 +18,9 @@ function sps_release_source_url(string $name): string {
 function sps_release_fetch(string $name,int $limit,callable $write): void {
     $url=sps_release_source_url($name);
     sps_runtime_require_feature('transport');
-    $request=curl_init($url);
-    $received=0;
-    curl_setopt_array($request,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
-        CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45,CURLOPT_USERAGENT=>'SkyBridge-CMS',
-        CURLOPT_HTTPHEADER=>['Accept-Encoding: identity'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_WRITEFUNCTION=>static function($request,string $chunk) use (&$received,$limit,$write): int {
-            $length=strlen($chunk);
-            if ($length>$limit-$received) return 0;
-            $write($chunk);
-            $received+=$length;
-            return $length;
-        }]);
-    if (curl_exec($request)!==true||curl_getinfo($request,CURLINFO_RESPONSE_CODE)!==200)
-        throw new RuntimeException('up_offline');
+    $r=cms_net_attempt($url,'GET',['Accept-Encoding: identity'],null,
+        ['connect_ms'=>8000,'timeout_ms'=>45000,'limit'=>$limit,'response'=>'sink','agent'=>'SkyBridge-CMS'],$write);
+    if (!$r['ok']||$r['http']!==200) throw new RuntimeException('up_offline');
 }
 function sps_release_read(string $name,int $limit): string {
     $bytes='';

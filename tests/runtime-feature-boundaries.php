@@ -32,8 +32,10 @@ try {
     if (!class_exists('ZipArchive')) {
         boundary_reject(static fn()=>folder_overlay($dir,$dir.'/backup',$changes),'zip_required');
         boundary_reject(static fn()=>sps_release_unpack($dir,$dir.'/none.zip',$dir.'/stage'),'archives');
+        mkdir($dir.'/stage',0700);
         boundary_reject(static fn()=>cms_module_zip_unpack($dir.'/none.zip',[],$dir.'/stage'),'archives');
-        boundary_check(!file_exists($dir.'/stage')&&file_get_contents($dir.'/'.$file)==='unexpected','Missing ZIP leaves filesystem unchanged');
+        boundary_check(scandir($dir.'/stage')===['.','..']&&file_get_contents($dir.'/'.$file)==='unexpected','Missing ZIP leaves filesystem unchanged');
+        rmdir($dir.'/stage');
     }
     if (sps_runtime_feature_missing('transport')) {
         boundary_reject(static fn()=>sps_release_fetch('channel.json',10,static fn()=>throw new LogicException('Unexpected network callback')),'transport');
