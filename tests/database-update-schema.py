@@ -23,7 +23,7 @@ def base_db(db):
         db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={target}")
     db.commit()
-check(baseline == target == 51)
+check(baseline == target == 52)
 contract=json.loads((root/'schema-contract.json').read_text())
 check(contract=={'format':1,'base':target,'target':target,'steps':{},'objects':{}})
 check(json.loads((root.parent.parent/'install/update/manifest.json').read_text())=={'format':1,'files':{}})
@@ -44,6 +44,11 @@ with tempfile.TemporaryDirectory() as temp:
           ("CREATE INDEX core_content_entries_public ON core_content_entries(type_key,state,publish_at DESC,created_at DESC,entry_id) WHERE thread_id IS NULL",))
     db.execute("INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES('fixture','fixture@example.test','hash',1,1)")
     db.execute("INSERT INTO core_user_sessions VALUES(?,?,?,?)",("a"*64,1,"https://example.test",2000000000))
+    db.executemany("INSERT INTO core_account_challenges(email,purpose,origin,token_hash,account_id,account_revision,owner_context,credential_hash,issued_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)",[
+        ("new@example.test","register","https://example.test","b"*64,None,None,None,None,1,1801),
+        ("fixture@example.test","reset","https://example.test","c"*64,1,1,0,"e"*64,1,1801),
+        ("changed@example.test","email-change","https://example.test","d"*64,1,1,0,"e"*64,1,1801),
+    ])
     db.commit()
     db.execute("VACUUM INTO ?",(str(Path(temp)/"checkpoint.sqlite3"),))
     copy=sqlite3.connect(Path(temp)/"checkpoint.sqlite3")
@@ -56,6 +61,9 @@ with tempfile.TemporaryDirectory() as temp:
     check(copy.execute("PRAGMA user_version").fetchone()==(target,))
     check(copy.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(0,))
     check(db.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(1,))
+    check(copy.execute("SELECT count(*) FROM core_account_challenges").fetchone()==(0,))
+    check(db.execute("SELECT count(*) FROM core_account_challenges").fetchone()==(3,))
+    check(all(token.encode() not in (Path(temp)/"checkpoint.sqlite3").read_bytes() for token in ("b"*64,"c"*64,"d"*64)))
     check(copy.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
     # Exercise generic transactional DDL using an isolated prospective step,
     # never ship a synthetic next migration in the actual package.

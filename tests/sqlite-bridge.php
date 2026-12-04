@@ -26,6 +26,8 @@ class CmsFixturePDO extends PDO {
     public static function exchange(array $message): array {return self::response($message)['rows'];}
     public function prepare(string $query,array $options=[]): PDOStatement|false {return new CmsFixtureStatement($query);}
     public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false {$q=$this->prepare($query);$q->execute();return $q;}
+    public function lastInsertId(?string $name=null): string|false {return (string)$this->query('SELECT last_insert_rowid()')->fetchColumn();}
+    public function exec(string $statement): int|false {return self::response(['sql'=>$statement,'args'=>[]])['changed']??0;}
     public function inTransaction(): bool {return $this->active;}
     public function beginTransaction(): bool {self::exchange(['transaction'=>'BEGIN']);return $this->active=true;}
     public function commit(): bool {self::exchange(['transaction'=>'COMMIT']);$this->active=false;return true;}

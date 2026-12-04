@@ -38,6 +38,6 @@ function cms_site_config_write_inside(PDO $db,array $next): void {
     if (!cms_login_public_accounts((object)$next)) $db->exec('DELETE FROM core_user_sessions');
     foreach(['register','reset'] as $purpose)
         if (!cms_account_challenge_allowed($purpose,(object)$next))
-            cms_query($db,'DELETE FROM core_account_challenges WHERE purpose=?',[$purpose]);
+            cms_account_challenge_revoke_inside($db,'purpose',$purpose);
     cms_store_write_inside($db,cms_store_address(sps_data_path('config/config.dat')),json_encode($next,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
 }

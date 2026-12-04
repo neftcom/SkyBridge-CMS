@@ -10,19 +10,26 @@ CREATE TABLE core_accounts (
  created_at INTEGER NOT NULL
 ) STRICT;
 
+-- One ephemeral confirmation store, excluded from persistent backup copies.
 CREATE TABLE core_account_challenges (
  email TEXT NOT NULL COLLATE NOCASE,
- purpose TEXT NOT NULL CHECK(purpose IN ('register','reset')),
+ purpose TEXT NOT NULL CHECK(purpose IN ('register','reset','email-change')),
  origin TEXT NOT NULL,
- token_hash TEXT NOT NULL UNIQUE CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
+ token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
  account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
  account_revision INTEGER,
- issued_at INTEGER NOT NULL,
+ owner_context INTEGER CHECK(owner_context IN (0,1)),
+ credential_hash TEXT CHECK(length(credential_hash)=64 AND credential_hash NOT GLOB '*[^0-9a-f]*'),
+ issued_at INTEGER NOT NULL CHECK(issued_at>=0),
  expires_at INTEGER NOT NULL CHECK(expires_at>issued_at),
- CHECK((purpose='register' AND account_id IS NULL AND account_revision IS NULL) OR
-       (purpose='reset' AND account_id IS NOT NULL AND account_revision IS NOT NULL AND account_revision>0)),
- PRIMARY KEY(email,purpose)
+ CHECK((purpose='register' AND account_id IS NULL AND account_revision IS NULL AND owner_context IS NULL AND credential_hash IS NULL) OR
+       (purpose IN ('reset','email-change') AND account_id IS NOT NULL AND account_revision IS NOT NULL AND account_revision>0 AND owner_context IS NOT NULL AND credential_hash IS NOT NULL AND (purpose='email-change' OR owner_context=0)))
 ) STRICT, WITHOUT ROWID;
+CREATE UNIQUE INDEX core_account_challenge_public_scope ON core_account_challenges(email,purpose) WHERE purpose IN ('register','reset');
+CREATE UNIQUE INDEX core_account_challenge_email_scope ON core_account_challenges(account_id) WHERE purpose='email-change';
+CREATE INDEX core_account_challenge_account ON core_account_challenges(account_id);
+CREATE INDEX core_account_challenge_email ON core_account_challenges(email);
+CREATE INDEX core_account_challenge_origin ON core_account_challenges(origin);
 
 CREATE TABLE core_user_sessions (
  token_hash TEXT PRIMARY KEY,

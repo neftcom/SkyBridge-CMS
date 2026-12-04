@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/access.php';
+require_once __DIR__.'/account-challenges.php';
 function cms_account_login($login): string {
     if (!is_string($login) || strlen($login)>35 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$login))
         throw new InvalidArgumentException('Invalid login.');
@@ -139,6 +140,6 @@ function cms_account_delete(string $login,?int $revision=null,bool $confirmFiles
 function cms_account_revoke_security_inside(PDO $db,int $id,array $emails=[]): void {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
     cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
-    cms_query($db,'DELETE FROM core_account_challenges WHERE account_id=?',[$id]);
-    foreach(array_unique($emails) as $email) cms_query($db,'DELETE FROM core_account_challenges WHERE email=?',[$email]);
+    cms_account_challenge_revoke_inside($db,'account',$id);
+    foreach(array_unique($emails) as $email) cms_account_challenge_revoke_inside($db,'email',cms_account_email($email));
 }
