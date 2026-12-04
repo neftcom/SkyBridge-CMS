@@ -262,3 +262,6 @@ Bearbeiten Sie das gespeicherte Entwurfspaket. Die KI erhält nur die ausgewähl
 Speichern und prüfen Sie zuerst ein konsistentes Wörterbuchpaket.
 Zeilenumbruch
 Weitere Aktionen
+Große geänderte Bereiche können näherungsweise ausgerichtet sein; der gesamte Quelltext bleibt erhalten.
+Breite des Bearbeitungsbereichs
+Quelltextansichten synchron scrollen

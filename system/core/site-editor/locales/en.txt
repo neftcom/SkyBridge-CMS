@@ -262,3 +262,6 @@ Edit the saved draft bundle. AI receives only the selected row. Save updates the
 Save and check a consistent dictionary bundle first.
 Wrap lines
 More actions
+Large changed regions may use approximate alignment; the full source is preserved.
+Editing pane width
+Synchronize source scrolling

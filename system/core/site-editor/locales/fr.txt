@@ -262,3 +262,6 @@ Modifiez le lot de brouillons enregistré. L’IA reçoit uniquement la ligne ch
 Enregistrez et vérifiez d’abord un lot de dictionnaires cohérent.
 Retour à la ligne
 Autres actions
+Les grandes zones modifiées peuvent être alignées approximativement ; le code source complet est conservé.
+Largeur du volet d’édition
+Synchroniser le défilement des sources

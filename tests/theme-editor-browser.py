@@ -4,16 +4,17 @@ import shutil
 from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
-js = (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
+js = (root/'templates/admin/assets/core/code-view.js').read_text() + '\n' + (root/'templates/admin/assets/core/site-editor/theme-editor.js').read_text()
 fixture = '''<form data-theme-editor data-theme-dirty="0">
-<input type="checkbox" data-theme-wrap checked><input type="checkbox" data-theme-highlight checked><button type="button" data-theme-complete>Complete</button>
-<div class="cms-theme-code" data-theme-code data-language="php"><pre data-theme-colors aria-hidden="true"></pre><textarea class="cms-theme-source" name="source" rows="24" wrap="soft" spellcheck="false">\nalpha\nbeta\nalpha</textarea></div>
+<input type="checkbox" data-theme-wrap checked><input type="checkbox" data-theme-highlight checked><input type="checkbox" data-theme-compare><button type="button" data-theme-complete>Complete</button>
+<div class="cms-theme-split-scroll"><div class="cms-theme-split" data-theme-split><div class="cms-theme-code" data-theme-code data-language="php"><pre data-theme-colors aria-hidden="true"></pre><textarea class="cms-theme-source" name="source" rows="24" wrap="soft" spellcheck="false">\nalpha\nbeta\nalpha</textarea></div>
+<section class="cms-theme-compare-pane" data-theme-comparison hidden><pre data-theme-active class="cms-theme-source">\nalpha\nbeta\nalpha</pre></section></div></div>
+<div data-theme-compare-controls hidden><output data-theme-diff></output><small data-theme-diff-approx hidden>Approximate</small><input type="range" min="25" max="75" value="50" data-theme-split-width><input type="checkbox" data-theme-sync checked></div>
 <div data-theme-completions hidden><select data-theme-completion-list size="5"></select><button type="button" data-theme-completion-apply>Insert</button><output data-theme-completion-status data-empty="No match"></output></div>
 <select name="history_revision"><option value="">—</option><option value="new" data-matching-base="1">New</option><option value="old" data-matching-base="0">Old</option></select>
 <button type="button" data-theme-inspect disabled>Inspect</button><button type="button" data-theme-restore data-allowed="1" disabled>Restore</button>
 <button type="button" data-theme-copy>Copy</button><button type="button" data-theme-download>Download</button>
 <input data-theme-code-query><button type="button" data-theme-code-next>Find</button><output data-theme-code-position></output></form>
-<details data-theme-comparison open><pre data-theme-active>\nalpha\nbeta\nalpha</pre><output data-theme-diff></output></details>
 <input data-theme-find-snippet><output data-theme-snippet-count></output><output data-theme-copy-status data-copied="Copied" data-manual="Copy selected code"></output>
 <div class="cms-theme-snippet">Title <code>&lt;?= title ?&gt;</code><button type="button" data-theme-snippet-copy="&lt;?= title ?&gt;" data-completion="1">Copy</button></div><div class="cms-theme-snippet">Author <code>&lt;?= author ?&gt;</code><button type="button" data-theme-snippet-copy="&lt;?= author ?&gt;" data-completion="1">Copy</button></div>'''
 n=0
@@ -28,9 +29,13 @@ with sync_playwright() as p:
     ck(restore.is_disabled() and inspect.is_disabled(),'no version selected')
     history.select_option('old');ck(restore.is_disabled() and inspect.is_enabled(),'old base view only')
     history.select_option('new');ck(restore.is_enabled(),'matching base selectable')
+    page.locator('[data-theme-compare]').check()
+    page.wait_for_function("document.querySelector('[data-theme-diff]').textContent==='='")
     source.fill('alpha\nchanged\nalpha');ck(restore.is_disabled(),'dirty text protected')
+    page.wait_for_function("document.querySelector('[data-theme-diff]').textContent==='− 1 / + 1 @ 2'")
     ck(page.locator('[data-theme-diff]').inner_text()=='− 1 / + 1 @ 2','changed range')
-    source.fill('alpha\nbeta\nalpha');ck(restore.is_enabled() and page.locator('[data-theme-diff]').inner_text()=='=','unchanged text')
+    source.fill('alpha\nbeta\nalpha');page.wait_for_function("document.querySelector('[data-theme-diff]').textContent==='='")
+    ck(restore.is_enabled() and page.locator('[data-theme-diff]').inner_text()=='=','unchanged text')
     page.locator('[data-theme-find-snippet]').fill('author');ck(page.locator('.cms-theme-snippet:visible').count()==1 and page.locator('[data-theme-snippet-count]').inner_text()=='1 / 2','filter contextual help')
     page.locator('[data-theme-code-query]').fill('alpha');source.evaluate('(e)=>e.setSelectionRange(0,0)');page.locator('[data-theme-code-next]').click()
     ck(source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')==[0,5],'first occurrence')

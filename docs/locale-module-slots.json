@@ -1103,7 +1103,10 @@
       "theme_locale_row_help",
       "theme_locale_row_unavailable",
       "theme_wrap",
-      "theme_tools"
+      "theme_tools",
+      "theme_compare_approximate",
+      "theme_compare_width",
+      "theme_compare_sync"
     ],
     "shared": {
       "technical.ai": -417,

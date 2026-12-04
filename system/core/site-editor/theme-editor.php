@@ -161,8 +161,19 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <div class="sps-row-actions cms-theme-primary"><button name="action" value="save" data-editor-save<?=$secure&&!$stale?'':' disabled'?>><?=cms_h(cms_mt('site-editor','draft_save'))?></button>
 <button name="action" value="check"<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_syntax'))?></button></div>
 <div class="core-inline cms-theme-toolbar"><label><?=cms_h(cms_t('search'))?><input type="search" data-theme-code-query></label><button type="button" data-theme-code-next><?=cms_h(cms_t('next'))?></button><output data-theme-code-position aria-live="polite"></output></div>
-<div class="core-inline cms-theme-toolbar"><label for="theme-source"><?=cms_h(cms_mt('site-editor','theme_source'))?></label><label><input type="checkbox" data-theme-wrap checked> <?=cms_h(cms_mt('site-editor','theme_wrap'))?></label><label><input type="checkbox" data-theme-highlight checked> <?=cms_h(cms_mt('site-editor','theme_highlight'))?></label><button type="button" data-theme-complete<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_complete'))?></button></div>
+<div class="core-inline cms-theme-toolbar"><label for="theme-source"><?=cms_h(cms_mt('site-editor','theme_source'))?></label><label><input type="checkbox" data-theme-wrap checked> <?=cms_h(cms_mt('site-editor','theme_wrap'))?></label><label><input type="checkbox" data-theme-highlight checked> <?=cms_h(cms_mt('site-editor','theme_highlight'))?></label><button type="button" data-theme-complete<?=$secure?'':' disabled'?>><?=cms_h(cms_mt('site-editor','theme_complete'))?></button><label><input type="checkbox" data-theme-compare aria-controls="theme-comparison"> <?=cms_h(cms_mt('site-editor','theme_compare'))?></label></div>
+<div class="cms-theme-split-scroll" data-theme-split-scroll>
+<div class="cms-theme-split" data-theme-split>
 <div class="cms-theme-code" data-theme-code data-language="<?=$h(pathinfo($file,PATHINFO_EXTENSION))?>"><pre data-theme-colors aria-hidden="true"></pre><textarea id="theme-source" name="source" rows="24" wrap="soft" spellcheck="false" class="cms-theme-source"<?=$secure?'':' readonly'?>><?= "\n".$h($source)?></textarea></div>
+<section id="theme-comparison" class="cms-theme-compare-pane" data-theme-comparison hidden>
+<pre tabindex="0" data-theme-active class="cms-theme-source" aria-label="<?=cms_h(cms_mt('site-editor','theme_compare'))?>"><?= "\n".$h($active)?></pre>
+</section>
+</div></div>
+<div class="core-inline cms-theme-toolbar cms-theme-compare-controls" data-theme-compare-controls hidden>
+<output data-theme-diff aria-live="polite"></output><small data-theme-diff-approx hidden><?=cms_h(cms_mt('site-editor','theme_compare_approximate'))?></small>
+<label><?=cms_h(cms_mt('site-editor','theme_compare_width'))?><input type="range" min="25" max="75" value="50" data-theme-split-width></label>
+<label><input type="checkbox" data-theme-sync checked> <?=cms_h(cms_mt('site-editor','theme_compare_sync'))?></label>
+</div>
 <div data-theme-completions hidden><select data-theme-completion-list size="5" aria-label="<?=cms_h(cms_mt('site-editor','theme_functions'))?>"></select><button type="button" data-theme-completion-apply><?=cms_h(cms_mt('site-editor','theme_insert'))?></button><output data-theme-completion-status data-empty="<?=cms_h(cms_mt('site-editor','theme_complete_none'))?>" aria-live="polite"></output></div>
 <details class="cms-theme-extra"><summary><?=cms_h(cms_mt('site-editor','theme_tools'))?></summary><div class="sps-row-actions"><button type="button" data-theme-copy><?=cms_h(cms_mt('site-editor','theme_copy'))?></button>
 <button type="button" data-theme-download><?=cms_h(cms_mt('site-editor','theme_download'))?></button>
@@ -185,7 +196,6 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <button><?=cms_h(cms_mt('site-editor','draft_save'))?></button></form>
 <script src="/templates/admin/assets/locale-translate.js?v=2" defer></script><?php endif; ?>
 <?php if(is_array($rowSubmitted)&&$error): ?><pre class="cms-theme-source"><?=$h(json_encode($rowSubmitted,JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE))?></pre><?php endif; ?></section><?php endif; ?>
-<details data-theme-comparison><summary><?=cms_h(cms_mt('site-editor','theme_compare'))?></summary><output data-theme-diff aria-live="polite"></output><pre data-theme-active class="cms-theme-source"><?= "\n".$h($active)?></pre></details>
 <?php if($inspected!==null): ?><details open><summary><?=cms_h(cms_mt('site-editor','theme_history'))?> · <?=$h(gmdate('Y-m-d H:i:s',$inspected['updated']).' UTC')?></summary><pre class="cms-theme-source"><?= "\n".$h($inspected['data']['source'][0])?></pre></details><?php endif; ?>
 </section>
 <details class="cms-theme-panel cms-theme-inserts" data-theme-panel="inserts"><summary><?=cms_h(cms_mt('site-editor','theme_functions'))?></summary><div class="cms-theme-panel-body">
@@ -198,5 +208,6 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php if(!$snippets): ?><p class="comment"><?=cms_h(cms_mt('site-editor','theme_no_insertions'))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_insert_help'))?></p>
 </div></details></div>
-<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=7" defer></script>
+<script src="/templates/admin/assets/core/code-view.js?v=1" defer></script>
+<script src="/templates/admin/assets/core/site-editor/theme-editor.js?v=8" defer></script>
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=2" defer></script>

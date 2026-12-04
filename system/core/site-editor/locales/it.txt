@@ -262,3 +262,6 @@ Modifica il pacchetto di bozze salvato. L’IA riceve solo la riga selezionata. 
 Prima salva e verifica un pacchetto di dizionari coerente.
 A capo automatico
 Altre azioni
+Le grandi aree modificate possono essere allineate in modo approssimativo; il sorgente completo viene conservato.
+Larghezza del riquadro di modifica
+Sincronizza lo scorrimento dei sorgenti
