@@ -1,8 +1,8 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "2026-12-04",
-  "base_code_commit": "8586acc4b82ef0605c09892f61effa4fc13edd39",
+  "release": "2026-12-05",
+  "base_code_commit": "9efbd32ddeea20312ff8bb64f25adbdf26979e13",
   "files": [
     {
       "path": ".gitignore",
@@ -131,13 +131,13 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 11916,
-      "git_blob_sha1": "726cc2b68c5d89c59a4e18080e99b9fca7aa9fe2"
+      "bytes": 12665,
+      "git_blob_sha1": "b69ce9144a35c5680acd88a4db3d5aedfe79cce9"
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 56451,
-      "git_blob_sha1": "07edec96b3fa1c754f07dec7d993b80d61039dec"
+      "bytes": 58295,
+      "git_blob_sha1": "14171ef836ccce8b71ff62f434b61074991512bc"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -151,23 +151,23 @@
     },
     {
       "path": "docs/database-design-audit.md",
-      "bytes": 25317,
-      "git_blob_sha1": "9974d722e83cd711562cf7afb6f0342e3adfb9cd"
+      "bytes": 24916,
+      "git_blob_sha1": "4979e43bc11138fc6adaf1857e76f9d1c1871edc"
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 97109,
-      "git_blob_sha1": "2b915ef794d1838b59f868fc5e2d00b1f35b96c2"
+      "bytes": 100050,
+      "git_blob_sha1": "2e3a986c65803ecb4ab415057579d2520c5e47eb"
     },
     {
       "path": "docs/development-history.md",
-      "bytes": 65443,
-      "git_blob_sha1": "0fcf5ccd0b88f559a5976f36df798acc8db491f6"
+      "bytes": 66131,
+      "git_blob_sha1": "082004c923c1c05166d914d1ba06ae2f9b2064b8"
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 122400,
-      "git_blob_sha1": "4d4dc19bd8ac03ef470bf8f5305d447b3da5f659"
+      "bytes": 131528,
+      "git_blob_sha1": "a43a399b15b76ecef58469ecd8d756d0653617ff"
     },
     {
       "path": "docs/license-audit.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 35725,
-      "git_blob_sha1": "abd1d9bdea02adf267ec5ac194995447d115bbf1"
+      "bytes": 35804,
+      "git_blob_sha1": "c89bdcce0deff4d9d6b0c3e9dd2cbd4f2b2b2c34"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -186,8 +186,8 @@
     },
     {
       "path": "docs/module-boundaries.md",
-      "bytes": 20024,
-      "git_blob_sha1": "a72e2a4cf2f0ae66b0e0bd1d9bc5538673ef761f"
+      "bytes": 24080,
+      "git_blob_sha1": "84e3bc38148ae608bbbea4aa1673ce344f7ff017"
     },
     {
       "path": "docs/module-package-layout.md",
@@ -206,8 +206,8 @@
     },
     {
       "path": "docs/project-collaboration.md",
-      "bytes": 47700,
-      "git_blob_sha1": "cab68b39fd8a32f2d1cde772c3ed01249643c088"
+      "bytes": 50601,
+      "git_blob_sha1": "e8ade0c156b9bb3c25def70e57e5af81092b65b3"
     },
     {
       "path": "docs/published-folder.json",
@@ -242,7 +242,7 @@
     {
       "path": "docs/settings.md",
       "bytes": 166139,
-      "git_blob_sha1": "d5d811a773246d931c29424d4652a5a7c813af4a"
+      "git_blob_sha1": "c71f9cd8023357290f1613dbef439dc77e83331b"
     },
     {
       "path": "docs/theme-structure.md",
@@ -321,13 +321,13 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 42674,
-      "git_blob_sha1": "45f9b8dbbc9e4782c512f72c2f80ce453b451fb1"
+      "bytes": 84384,
+      "git_blob_sha1": "68bc8226b21f39d0f1f14e318de78a1bbf7ee6ce"
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 92433,
-      "git_blob_sha1": "9ed457157bbb0a5d197f66bd112ed7c464f66fd5"
+      "bytes": 92996,
+      "git_blob_sha1": "e63e702a9560b64b3d2126fa10811650755c46ec"
     },
     {
       "path": "docs/update-agent-B.md",
@@ -457,7 +457,7 @@
     {
       "path": "install/update/README.md",
       "bytes": 664,
-      "git_blob_sha1": "6c1a81a1c44c63f08453dcc177dd80ffe91434a8"
+      "git_blob_sha1": "a0bd2a5f9de980fab5e58cc780a407ca1b3026ee"
     },
     {
       "path": "install/update/manifest.json",
@@ -521,8 +521,8 @@
     },
     {
       "path": "modules/ai-chat/model.php",
-      "bytes": 17161,
-      "git_blob_sha1": "d596ff65386d9d279aa5361f3dd349c2f501aa1b"
+      "bytes": 16376,
+      "git_blob_sha1": "72f21d93450c34bb2bec430d880ebde89fe72f8f"
     },
     {
       "path": "modules/ai-chat/module.json",
@@ -536,8 +536,8 @@
     },
     {
       "path": "modules/ai-chat/search.php",
-      "bytes": 2710,
-      "git_blob_sha1": "f3d16c1950b6629ea889d5b96554e2a087b42932"
+      "bytes": 2586,
+      "git_blob_sha1": "26a86fbd8ff02ccde68df964f66ff9bcb53ae1c6"
     },
     {
       "path": "modules/avatars/admin.php",
@@ -756,8 +756,8 @@
     },
     {
       "path": "modules/indexnow/client.php",
-      "bytes": 1471,
-      "git_blob_sha1": "87eb62dcb710c25ff84a86851fbd6b9b5990c29c"
+      "bytes": 1086,
+      "git_blob_sha1": "64e9aad7cb158bfdd32c0f0415296b6425199085"
     },
     {
       "path": "modules/indexnow/integration_system.php",
@@ -866,8 +866,8 @@
     },
     {
       "path": "modules/news-digest/admin.php",
-      "bytes": 17552,
-      "git_blob_sha1": "3de0c08c76961109d4a261938e5c39db8bd0ba29"
+      "bytes": 17502,
+      "git_blob_sha1": "4bf918e0d0f5c52638b420dd674b3e150a3180c9"
     },
     {
       "path": "modules/news-digest/ai.php",
@@ -901,8 +901,8 @@
     },
     {
       "path": "modules/news-digest/feeds.php",
-      "bytes": 7294,
-      "git_blob_sha1": "14e7cc8d7e57455056a96f722e5546108de4b0ec"
+      "bytes": 6166,
+      "git_blob_sha1": "64a60ce883ef71c5fec50bbd704a66dd7b91f174"
     },
     {
       "path": "modules/news-digest/fetch-diagnostics.php",
@@ -971,8 +971,8 @@
     },
     {
       "path": "modules/news-digest/network-policy.php",
-      "bytes": 3369,
-      "git_blob_sha1": "774be5f71cc06d96e33ea0ad62e3e613c4cdf147"
+      "bytes": 2772,
+      "git_blob_sha1": "d4d5ef192bba25a82d49718d590d7a4ff0d396ff"
     },
     {
       "path": "modules/news-digest/page-feed.php",
@@ -1006,8 +1006,8 @@
     },
     {
       "path": "modules/news-digest/search-policy.php",
-      "bytes": 10152,
-      "git_blob_sha1": "535916139a62e5e731cb136a6716e4e11c736599"
+      "bytes": 10155,
+      "git_blob_sha1": "d117559c0eb9c4ab05db0021400acba0538466d0"
     },
     {
       "path": "modules/news-digest/settings-panel.php",
@@ -1231,8 +1231,8 @@
     },
     {
       "path": "system/admin-module-list.php",
-      "bytes": 3707,
-      "git_blob_sha1": "a4320eaf62508f34c5367c17a37b7754aa84495e"
+      "bytes": 3725,
+      "git_blob_sha1": "fcc4313917b102f5643824c463406f672da1f3b9"
     },
     {
       "path": "system/admin-navigation.php",
@@ -1246,8 +1246,8 @@
     },
     {
       "path": "system/admin-page-list.php",
-      "bytes": 1479,
-      "git_blob_sha1": "e58fc645b4e416976168ef4a4399f6650cc50977"
+      "bytes": 1372,
+      "git_blob_sha1": "8762d667e701b3e812de5e7c53db7b690edaf330"
     },
     {
       "path": "system/admin-recovery.php",
@@ -1256,8 +1256,8 @@
     },
     {
       "path": "system/admin-release.php",
-      "bytes": 6386,
-      "git_blob_sha1": "df1fd65653eb3451adf34d6b19e35e22776e9e1d"
+      "bytes": 5914,
+      "git_blob_sha1": "93ae1c2b1e7a2b3fe25405378e2042a43e7fe156"
     },
     {
       "path": "system/admin-session.php",
@@ -1271,8 +1271,8 @@
     },
     {
       "path": "system/ai/client.php",
-      "bytes": 9590,
-      "git_blob_sha1": "63666b288dbdedf3449403dccf0fcc99eebc09e7"
+      "bytes": 7943,
+      "git_blob_sha1": "d913bf6ae2d74362a7599a63639132c8801f6a46"
     },
     {
       "path": "system/ai/connection.php",
@@ -1326,8 +1326,8 @@
     },
     {
       "path": "system/ai/providers.php",
-      "bytes": 9254,
-      "git_blob_sha1": "29b5e08b7f34ae0eb49803c3313d929f4c4bffde"
+      "bytes": 8931,
+      "git_blob_sha1": "ee2335f029c917e189138cc5a7d3710dec4909d8"
     },
     {
       "path": "system/ai/web-format.php",
@@ -1341,8 +1341,8 @@
     },
     {
       "path": "system/backup-validation.php",
-      "bytes": 4637,
-      "git_blob_sha1": "3583a52d4991264c6f7a0c00dba9d5bf5c49d867"
+      "bytes": 4384,
+      "git_blob_sha1": "821d0b280367d9c22dc462826812f1575097595d"
     },
     {
       "path": "system/bot-credentials.php",
@@ -1351,8 +1351,8 @@
     },
     {
       "path": "system/bot-network.php",
-      "bytes": 6118,
-      "git_blob_sha1": "e8f01e93b5a04c3b1e718718556d98e803b0d85f"
+      "bytes": 4825,
+      "git_blob_sha1": "03e07693d74f1d4e0c147c0e1ef695ba72b6fb42"
     },
     {
       "path": "system/build-id.txt",
@@ -1411,8 +1411,8 @@
     },
     {
       "path": "system/cli/image-cache.php",
-      "bytes": 2124,
-      "git_blob_sha1": "9ceed7671388c15dc04741bbd376aad8e1e13840"
+      "bytes": 2110,
+      "git_blob_sha1": "961325415a871b8ac13949b77f0f17169206e229"
     },
     {
       "path": "system/cli/init-site.php",
@@ -1446,13 +1446,13 @@
     },
     {
       "path": "system/cli/search-pdf.php",
-      "bytes": 2501,
-      "git_blob_sha1": "a32ba36c7c38eb000dba8ad8d4e804139058dad6"
+      "bytes": 2506,
+      "git_blob_sha1": "60dac36b4deaa37077438686bdefec4f1b5d3b13"
     },
     {
       "path": "system/cli/site-maintenance.py",
       "bytes": 23886,
-      "git_blob_sha1": "37efacb12c2d861afad446f889911260817a6647"
+      "git_blob_sha1": "ea46e2b4cbab6cf269394819d3168e5cf02cc6ed"
     },
     {
       "path": "system/cli/telegram-digest.php",
@@ -1496,8 +1496,8 @@
     },
     {
       "path": "system/content-backup.php",
-      "bytes": 29152,
-      "git_blob_sha1": "dcc415c7bc48064219c5069f9cedd430c29ce4bb"
+      "bytes": 29236,
+      "git_blob_sha1": "f4c5383f4c71e9395c5864be7dc9de82a4b72e89"
     },
     {
       "path": "system/content-index.php",
@@ -1506,8 +1506,18 @@
     },
     {
       "path": "system/core/access-admin.php",
-      "bytes": 10688,
-      "git_blob_sha1": "cfb29f858d654321674ba23ee91fb91991c29ec1"
+      "bytes": 9805,
+      "git_blob_sha1": "8a8f3e7d48f6cdd6c32b192ecc9e09b8abc2d2e6"
+    },
+    {
+      "path": "system/core/access-principals.php",
+      "bytes": 6446,
+      "git_blob_sha1": "c2004241612d9b282c97af08fa1f40931a5619a6"
+    },
+    {
+      "path": "system/core/access-relations.php",
+      "bytes": 3948,
+      "git_blob_sha1": "c5e80508e657b7ef3dfc97f8e74ab3ce26dfad02"
     },
     {
       "path": "system/core/access-schema.sql",
@@ -1516,8 +1526,8 @@
     },
     {
       "path": "system/core/access.php",
-      "bytes": 5326,
-      "git_blob_sha1": "2c10903ae0a31ca490e884021efd694f0577a612"
+      "bytes": 5455,
+      "git_blob_sha1": "2cf957b9c21a1a6649cf8fa8b062b9df1382d01a"
     },
     {
       "path": "system/core/account-appearance.php",
@@ -1530,29 +1540,34 @@
       "git_blob_sha1": "116114ed8909ce1ed5808cfdd0df5fa32805ae51"
     },
     {
+      "path": "system/core/account-challenges.php",
+      "bytes": 7013,
+      "git_blob_sha1": "9d802ec848548c0a8b90a1b5a5fb2ce0289b21cc"
+    },
+    {
       "path": "system/core/account-directory.php",
-      "bytes": 3034,
-      "git_blob_sha1": "554e7662baea51ad515b117662cb14e40c074047"
+      "bytes": 3021,
+      "git_blob_sha1": "9541c899702a180633ee028eb02844f406a74e03"
     },
     {
       "path": "system/core/account-email-change.php",
-      "bytes": 5964,
-      "git_blob_sha1": "a92b9ebab45158ddbb7d1cbdd20806803bb9bcdd"
+      "bytes": 3816,
+      "git_blob_sha1": "5f8a08ad3e0452bab17329ddefb3ed1de627fe89"
     },
     {
       "path": "system/core/account-lifecycle.php",
-      "bytes": 18238,
-      "git_blob_sha1": "43d3c323530ef309ae7c74ae29722f9ef4467fc2"
+      "bytes": 17410,
+      "git_blob_sha1": "7808d8da497f5db3c99f25bee4c6184b6ad3a38d"
     },
     {
       "path": "system/core/account-session.php",
-      "bytes": 1244,
-      "git_blob_sha1": "d5fb4250a0e81cec3637632669ede4db06a15ac4"
+      "bytes": 1200,
+      "git_blob_sha1": "abe034d9e4aae3dc9c9acb063cad7cff517b720b"
     },
     {
       "path": "system/core/accounts.php",
-      "bytes": 9392,
-      "git_blob_sha1": "6f875097d053cd217602b240da15190f8b2d3343"
+      "bytes": 9827,
+      "git_blob_sha1": "b7fa6117f4d7b2246577daf4089ae0677d10420e"
     },
     {
       "path": "system/core/admin-dashboard.php",
@@ -1576,8 +1591,8 @@
     },
     {
       "path": "system/core/api-form.php",
-      "bytes": 2793,
-      "git_blob_sha1": "554574747423615a5c6cc27162e0c433598426bb"
+      "bytes": 2707,
+      "git_blob_sha1": "91a286f5c09897d2cb5226ab601793fac2674a33"
     },
     {
       "path": "system/core/api-read-plan.php",
@@ -1596,18 +1611,18 @@
     },
     {
       "path": "system/core/backup-restore-plan.php",
-      "bytes": 16173,
-      "git_blob_sha1": "3751bbc3a3e28241b2b9f5b8b86c56ab838d3a66"
+      "bytes": 16147,
+      "git_blob_sha1": "14136e775cf06f485a7e5169c907b443cad7c39b"
     },
     {
       "path": "system/core/backup-selection-format.php",
-      "bytes": 12814,
-      "git_blob_sha1": "125d36afcf94da6e9955f668579049791b86fecb"
+      "bytes": 12573,
+      "git_blob_sha1": "b4d4078b609cc6dd41e091dbd3429b1ec244e697"
     },
     {
       "path": "system/core/backup-selection.php",
-      "bytes": 33188,
-      "git_blob_sha1": "ab12f87485b9ec3c2faa32f880abf10c550a7e97"
+      "bytes": 33242,
+      "git_blob_sha1": "354518d92afe8a0476c7d95d010e011ec007d758"
     },
     {
       "path": "system/core/block-actions.php",
@@ -1621,8 +1636,8 @@
     },
     {
       "path": "system/core/blocks.php",
-      "bytes": 24910,
-      "git_blob_sha1": "5775e5213b451ee6721e2989bd2da3f62611ceb6"
+      "bytes": 24115,
+      "git_blob_sha1": "79bb018512e41ce0aa0491b64b64f37985f1c6d1"
     },
     {
       "path": "system/core/branding-format.php",
@@ -1631,8 +1646,8 @@
     },
     {
       "path": "system/core/branding.php",
-      "bytes": 4436,
-      "git_blob_sha1": "ab144ec4af69a5a3b8e6c5c365d321d87e5c7f4e"
+      "bytes": 4432,
+      "git_blob_sha1": "ed1f512d79ef55e643c84be6da7aa899e431eaaf"
     },
     {
       "path": "system/core/branding.sql",
@@ -1646,13 +1661,13 @@
     },
     {
       "path": "system/core/content-access-admin.php",
-      "bytes": 7756,
-      "git_blob_sha1": "a78a33bec30dec6d6fc9a3e2b4aa6c134225882c"
+      "bytes": 7552,
+      "git_blob_sha1": "022ee0c4f43aa9f4e03bacee5c742cc8db5c7e62"
     },
     {
       "path": "system/core/content-access.php",
-      "bytes": 11417,
-      "git_blob_sha1": "3596fc2cd517a80540ef9d78f5ad2b33d5a9b60e"
+      "bytes": 11340,
+      "git_blob_sha1": "e0ae81be2eb13eb2c7690aadd210d61948edd003"
     },
     {
       "path": "system/core/content-access.sql",
@@ -1661,8 +1676,8 @@
     },
     {
       "path": "system/core/content-admin.php",
-      "bytes": 18171,
-      "git_blob_sha1": "2e0b494243d54934cb97696a76c24fed361e6b5e"
+      "bytes": 17056,
+      "git_blob_sha1": "f17e283aca87147336e7f53a45ea0d6ba522dcb0"
     },
     {
       "path": "system/core/content-api-read.php",
@@ -1671,8 +1686,8 @@
     },
     {
       "path": "system/core/content-author-picker.php",
-      "bytes": 6062,
-      "git_blob_sha1": "64fa33e493db825983f0f52d461269dfbfb86486"
+      "bytes": 6051,
+      "git_blob_sha1": "c16a8f1bd5eca55bdbc648dcee487f5325b796b3"
     },
     {
       "path": "system/core/content-block.php",
@@ -1731,8 +1746,8 @@
     },
     {
       "path": "system/core/content-components.php",
-      "bytes": 5722,
-      "git_blob_sha1": "e04ced83b9c65a1b29af78fa020bcbd3cd8f8067"
+      "bytes": 5413,
+      "git_blob_sha1": "24ee3d8ef16c111728cc5e521cdda49f95b77377"
     },
     {
       "path": "system/core/content-conditions.php",
@@ -1746,8 +1761,8 @@
     },
     {
       "path": "system/core/content-delivery.php",
-      "bytes": 9734,
-      "git_blob_sha1": "d239bdcd1bbf19f4e91a56078d452a217ce13190"
+      "bytes": 9696,
+      "git_blob_sha1": "f077e10817e74eec97b7a2bae927a2e50afd212a"
     },
     {
       "path": "system/core/content-delivery.sql",
@@ -1756,8 +1771,8 @@
     },
     {
       "path": "system/core/content-discussion.php",
-      "bytes": 12141,
-      "git_blob_sha1": "4773c42ff854c71b414e2c191c4a7edbc8a04d59"
+      "bytes": 11957,
+      "git_blob_sha1": "def72403245c1c6f5a01095d5c7b9eefec20431a"
     },
     {
       "path": "system/core/content-feed-format.php",
@@ -1766,8 +1781,8 @@
     },
     {
       "path": "system/core/content-feeds.php",
-      "bytes": 10153,
-      "git_blob_sha1": "52491880fa25c416913d578f9855e56af789caaf"
+      "bytes": 10086,
+      "git_blob_sha1": "c067d3438f78683b0972734318c463cb3db93e34"
     },
     {
       "path": "system/core/content-form.php",
@@ -1781,8 +1796,8 @@
     },
     {
       "path": "system/core/content-history-view.php",
-      "bytes": 5196,
-      "git_blob_sha1": "9be1fcbb15375028b11568be1b5fde05fe56219a"
+      "bytes": 3665,
+      "git_blob_sha1": "80eeaa3c5d5d3e265e035a81f669a2bd5a126f89"
     },
     {
       "path": "system/core/content-import.php",
@@ -1806,8 +1821,8 @@
     },
     {
       "path": "system/core/content-language.php",
-      "bytes": 9060,
-      "git_blob_sha1": "351e3806d570e5dcba363e05ddfc76fdb60ce890"
+      "bytes": 8985,
+      "git_blob_sha1": "24e1f65f3d34e9021be899da26659c3290b82088"
     },
     {
       "path": "system/core/content-language.sql",
@@ -1821,8 +1836,8 @@
     },
     {
       "path": "system/core/content-management.php",
-      "bytes": 10507,
-      "git_blob_sha1": "47f757f450299d7cd7b8cd981b38b46039ae0429"
+      "bytes": 10275,
+      "git_blob_sha1": "ba7985b5f2569e4fabb7c23dd6807f8332b172a6"
     },
     {
       "path": "system/core/content-media.php",
@@ -1856,8 +1871,8 @@
     },
     {
       "path": "system/core/content-query.php",
-      "bytes": 26054,
-      "git_blob_sha1": "156ed6a78dfac8f6321ceadb4d22e718cf4b1fa8"
+      "bytes": 26117,
+      "git_blob_sha1": "386f056a7b33648aa2dd307814b5cf5f0fbc1f4d"
     },
     {
       "path": "system/core/content-render-plan.php",
@@ -1868,6 +1883,11 @@
       "path": "system/core/content-schema.sql",
       "bytes": 16951,
       "git_blob_sha1": "749c5aafbab2ee02783e7e467e0af9951e6ef390"
+    },
+    {
+      "path": "system/core/content-search.php",
+      "bytes": 700,
+      "git_blob_sha1": "c3ef8a0bc0fce48cf1a7116cc66086b35522cc53"
     },
     {
       "path": "system/core/content-submit.php",
@@ -1881,8 +1901,8 @@
     },
     {
       "path": "system/core/content.php",
-      "bytes": 33490,
-      "git_blob_sha1": "9ef2dc7550b850f58052737803743aa6dedf2ead"
+      "bytes": 34278,
+      "git_blob_sha1": "1450fbc96df8539c5488a9304835854fb6ee8bca"
     },
     {
       "path": "system/core/db-maintenance.php",
@@ -1892,7 +1912,7 @@
     {
       "path": "system/core/db-migrations.php",
       "bytes": 7201,
-      "git_blob_sha1": "814c75f38e29efe99de01322b2c2f0d8bcaadc2a"
+      "git_blob_sha1": "c31eda798aa2ff6e302f95bd3af36dcd1629cb05"
     },
     {
       "path": "system/core/db-update.php",
@@ -1902,7 +1922,7 @@
     {
       "path": "system/core/db.php",
       "bytes": 10544,
-      "git_blob_sha1": "0c6f744b5b9640beca046a0f2d504676191667bc"
+      "git_blob_sha1": "5868b3ff5766dabd83ee257e79767eb753f54a66"
     },
     {
       "path": "system/core/delivery-scheduler.php",
@@ -1916,8 +1936,8 @@
     },
     {
       "path": "system/core/diagnostics/advisories.php",
-      "bytes": 2897,
-      "git_blob_sha1": "f67ae24ec9f02df17f34d6ac6b4e3a0f92158139"
+      "bytes": 2658,
+      "git_blob_sha1": "b7d7ff7b823f9f1d3ad8bf0d62aea7ad92d79c45"
     },
     {
       "path": "system/core/diagnostics/format.php",
@@ -1980,9 +2000,19 @@
       "git_blob_sha1": "15c1c0b0dd6a78b2a550ce516591166bd6a8f5c9"
     },
     {
+      "path": "system/core/discovery-policy.php",
+      "bytes": 3459,
+      "git_blob_sha1": "2ae55f75fc9a8de8b2c7d265ab46739ced671411"
+    },
+    {
       "path": "system/core/file-policy.php",
       "bytes": 1715,
       "git_blob_sha1": "1fb1de447e46b9cfbdf1e12351a8df41e171d225"
+    },
+    {
+      "path": "system/core/file-records.php",
+      "bytes": 8092,
+      "git_blob_sha1": "e418556a2994b83032adcebf13ca8cd8430bc97d"
     },
     {
       "path": "system/core/file-references.php",
@@ -1991,8 +2021,8 @@
     },
     {
       "path": "system/core/file_manager/admin-panel.php",
-      "bytes": 11502,
-      "git_blob_sha1": "d91638e27a00a8e6a75f56ddaba47085e89efbc0"
+      "bytes": 11510,
+      "git_blob_sha1": "b327529bc21ed24f21ec3ed236af706e71d6aaa6"
     },
     {
       "path": "system/core/file_manager/backup-selection-settings.php",
@@ -2081,8 +2111,8 @@
     },
     {
       "path": "system/core/files.php",
-      "bytes": 3067,
-      "git_blob_sha1": "2bc4dc2ce7a41ebac0b8e67af89534c59b727c60"
+      "bytes": 3139,
+      "git_blob_sha1": "77451b3d755fe3db5c6593d61c2edca2a370c3ed"
     },
     {
       "path": "system/core/form-config.php",
@@ -2100,9 +2130,14 @@
       "git_blob_sha1": "791945d7c0329ec262312e95e0e44a21396fe4ab"
     },
     {
+      "path": "system/core/history-store.php",
+      "bytes": 12601,
+      "git_blob_sha1": "ee3e3fd36831ab2dc4658f479af20cbf73d26c0b"
+    },
+    {
       "path": "system/core/hosts.php",
-      "bytes": 6435,
-      "git_blob_sha1": "556f1b789ea753f3b463953a15550ce4f97f261d"
+      "bytes": 6558,
+      "git_blob_sha1": "998e7686c9c0be65d48b76acf218673fd45201a3"
     },
     {
       "path": "system/core/locale.php",
@@ -2131,13 +2166,18 @@
     },
     {
       "path": "system/core/media-identity.php",
-      "bytes": 1085,
-      "git_blob_sha1": "a602592beef7a400f23e1680163c7b95f9f894d2"
+      "bytes": 746,
+      "git_blob_sha1": "adb783d2087cd8d3838de9bf506710b85db79020"
     },
     {
       "path": "system/core/media-references.php",
-      "bytes": 11993,
-      "git_blob_sha1": "a058a0c85a5f9bd4c0e7ad96a25cefc7f48b87bc"
+      "bytes": 11903,
+      "git_blob_sha1": "532d51f197c6f64b1f73d488d999e4b4285724cf"
+    },
+    {
+      "path": "system/core/membership.php",
+      "bytes": 4272,
+      "git_blob_sha1": "c186e523a6fe97264f1e072f0920e0715cc6721e"
     },
     {
       "path": "system/core/messaging-connections.php",
@@ -2191,8 +2231,8 @@
     },
     {
       "path": "system/core/module-store.php",
-      "bytes": 23276,
-      "git_blob_sha1": "bb99a46efe7918895c9b45f0886447f43accd792"
+      "bytes": 23750,
+      "git_blob_sha1": "14899eb1f47b14a87b919e742286da421ec7768e"
     },
     {
       "path": "system/core/module-store.sql",
@@ -2221,18 +2261,18 @@
     },
     {
       "path": "system/core/operation-events.php",
-      "bytes": 15540,
-      "git_blob_sha1": "6adc42a8c1a15436b37eb18cdb5c82c247a289cc"
+      "bytes": 15673,
+      "git_blob_sha1": "f74ad5c3d6fa90c24d92f5a7c014d59378b3169b"
     },
     {
       "path": "system/core/output-format.php",
-      "bytes": 1372,
-      "git_blob_sha1": "6fb39466dc8e85920b5ea3f585c267b24c94e324"
+      "bytes": 1445,
+      "git_blob_sha1": "702f87dcd3365322d2c754a7f1c2041b74cafae5"
     },
     {
       "path": "system/core/owner.php",
-      "bytes": 3257,
-      "git_blob_sha1": "33cb20cc5aa4aaa3c262136ce7e5b999f52f5b85"
+      "bytes": 3237,
+      "git_blob_sha1": "a30a864e8b7635265b33673cbeb9600ff20c2474"
     },
     {
       "path": "system/core/package-archive.php",
@@ -2271,13 +2311,18 @@
     },
     {
       "path": "system/core/page-write.php",
-      "bytes": 5355,
-      "git_blob_sha1": "756a37171ed43349dad8867fbb5f36ce8d09ab8f"
+      "bytes": 5016,
+      "git_blob_sha1": "d58d31d15786c58c8b2608867c071263200e2715"
     },
     {
       "path": "system/core/pages.php",
       "bytes": 10336,
       "git_blob_sha1": "16608096f51ba529fae88c1dec5b0245b591370f"
+    },
+    {
+      "path": "system/core/placement-write.php",
+      "bytes": 5191,
+      "git_blob_sha1": "b80b8aba38cb12223388a7765f1f11c0fb6a7418"
     },
     {
       "path": "system/core/plain-text.php",
@@ -2311,8 +2356,8 @@
     },
     {
       "path": "system/core/project-groups.php",
-      "bytes": 26991,
-      "git_blob_sha1": "fe6075a4173964751dd511a8a777c081a12631b1"
+      "bytes": 25070,
+      "git_blob_sha1": "b85de76c48ab83b43b5acd10e1a4233cee176340"
     },
     {
       "path": "system/core/project-groups.sql",
@@ -2321,8 +2366,18 @@
     },
     {
       "path": "system/core/public-addresses.php",
-      "bytes": 6025,
-      "git_blob_sha1": "c541bdc508a9980d0a3d5c3ad97073f1a9b5f3b1"
+      "bytes": 5275,
+      "git_blob_sha1": "13b416556f27df0fec953d0debd70ae1ac95c226"
+    },
+    {
+      "path": "system/core/query-page.php",
+      "bytes": 2027,
+      "git_blob_sha1": "e98533923e95108ca71de6e33d8fc9561e5c5eaf"
+    },
+    {
+      "path": "system/core/revision-records.php",
+      "bytes": 4836,
+      "git_blob_sha1": "2905d631c1bf40786a19e28cd5666862e811797b"
     },
     {
       "path": "system/core/runtime-utilities.php",
@@ -2337,7 +2392,7 @@
     {
       "path": "system/core/schema-contract.json",
       "bytes": 80,
-      "git_blob_sha1": "8ac1ba1c321c4799ef543c20979ee4efa0b8b2ed"
+      "git_blob_sha1": "90b6a77da4c8f2d743d4215543c6b36fa36dd30e"
     },
     {
       "path": "system/core/schema-locale.php",
@@ -2351,8 +2406,8 @@
     },
     {
       "path": "system/core/schema.sql",
-      "bytes": 12355,
-      "git_blob_sha1": "380f6dcf057fd06ab62cc4bfdfcef6d06a86b021"
+      "bytes": 13273,
+      "git_blob_sha1": "b52194afbdf7f6079200f89d5cf2ed2c2475535e"
     },
     {
       "path": "system/core/search-blocks.php",
@@ -2361,13 +2416,18 @@
     },
     {
       "path": "system/core/search-policy.php",
-      "bytes": 5470,
-      "git_blob_sha1": "d296b709c238e59f483ebfa9daed4845a5774a09"
+      "bytes": 4362,
+      "git_blob_sha1": "406cdefd70c4947c4406f3efc8c82fd65f15c8cd"
+    },
+    {
+      "path": "system/core/search-text.php",
+      "bytes": 2754,
+      "git_blob_sha1": "e01210ea91e24d42c61ff83475aa5f605c702126"
     },
     {
       "path": "system/core/search.php",
-      "bytes": 12688,
-      "git_blob_sha1": "ef0ff8b9a8d545b1d9db3ae3913de30dbb315e70"
+      "bytes": 12379,
+      "git_blob_sha1": "02007109379a4d667c0e879ea193c04206a20768"
     },
     {
       "path": "system/core/security.php",
@@ -2386,13 +2446,13 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 30912,
-      "git_blob_sha1": "079cf55c3ba9fd688130487581367fcd3d6034cc"
+      "bytes": 29203,
+      "git_blob_sha1": "1bbfa3d7fbbe13c9fdeea2161b232b0bca4f2741"
     },
     {
       "path": "system/core/site-builder.php",
-      "bytes": 20464,
-      "git_blob_sha1": "1b412c64b7447613926a62b5ea6797768328b272"
+      "bytes": 20770,
+      "git_blob_sha1": "8532de16a64fe4c32ca5154f68d0836408f7d572"
     },
     {
       "path": "system/core/site-editor/article-form.php",
@@ -2411,8 +2471,8 @@
     },
     {
       "path": "system/core/site-editor/history.php",
-      "bytes": 8973,
-      "git_blob_sha1": "1f20bbb11f473e21204628a3ad030fea7f699c37"
+      "bytes": 9586,
+      "git_blob_sha1": "002cba108973fc6307a24644d42cb231fc8d59eb"
     },
     {
       "path": "system/core/site-editor/locales/be.txt",
@@ -2511,8 +2571,8 @@
     },
     {
       "path": "system/core/site-section-routes.php",
-      "bytes": 14306,
-      "git_blob_sha1": "0eaeea88d81e4ada9bf9d51fcd85c1444a76260f"
+      "bytes": 14342,
+      "git_blob_sha1": "f8e38ff692eedeb60f58a56befad447bf1596bce"
     },
     {
       "path": "system/core/site-sections.sql",
@@ -2526,8 +2586,8 @@
     },
     {
       "path": "system/core/structure-functions.php",
-      "bytes": 14510,
-      "git_blob_sha1": "4e93ce5f146f6b1ed7a5425ce82bf4d7d81d8b01"
+      "bytes": 14267,
+      "git_blob_sha1": "a457dbd74c62579697d4cf7e40c9a10177c68bd5"
     },
     {
       "path": "system/core/theme-contract.php",
@@ -2556,33 +2616,43 @@
     },
     {
       "path": "system/core/workspace-account.php",
-      "bytes": 8900,
-      "git_blob_sha1": "47f22a17731232f66635971b07c7a2dc25421519"
+      "bytes": 9996,
+      "git_blob_sha1": "bf375ddf173aea0d3de2c8dda546a20cc3456bb8"
     },
     {
       "path": "system/core/workspace-api.php",
-      "bytes": 14856,
-      "git_blob_sha1": "98e6b849843442480f7efca2f9364a3e1e37749b"
+      "bytes": 16854,
+      "git_blob_sha1": "aa01832acd265c4183ba009a35b980ea2cb25c60"
+    },
+    {
+      "path": "system/core/workspace-copy.php",
+      "bytes": 5662,
+      "git_blob_sha1": "c9a532c2e0ddd80b12db9e49a28a143c55495411"
     },
     {
       "path": "system/core/workspace-http.php",
-      "bytes": 8613,
-      "git_blob_sha1": "6a18389b383376b5151309b89bcb64f7bdd7d5be"
+      "bytes": 7394,
+      "git_blob_sha1": "b61e836bba6eb71a20e9b3d1342ccd7e7bacd8db"
     },
     {
       "path": "system/core/workspace-policy.php",
-      "bytes": 9148,
-      "git_blob_sha1": "61e075ef0c3fc8143939992652cfcfeed6b78670"
+      "bytes": 7532,
+      "git_blob_sha1": "3a90f298d158021f19306b3fbf94681659da7143"
     },
     {
       "path": "system/core/workspace-storage.php",
-      "bytes": 6335,
-      "git_blob_sha1": "e07255818e9f9294b6258f5edc57e7d63b4a92a2"
+      "bytes": 2781,
+      "git_blob_sha1": "3d05c3c8d510889585b67c838e4641f4c7f4d401"
+    },
+    {
+      "path": "system/core/workspace-tree.php",
+      "bytes": 1818,
+      "git_blob_sha1": "4a603f446b258b94f84208e32b32741d3fb692fd"
     },
     {
       "path": "system/core/workspaces.php",
-      "bytes": 30649,
-      "git_blob_sha1": "6fd3ed52004d8a0fbc5ecf9f1aceffa0a3bc888f"
+      "bytes": 25858,
+      "git_blob_sha1": "87b9a9aeade4a3aa118879b27f607d53e7e31e73"
     },
     {
       "path": "system/core/workspaces.sql",
@@ -2596,8 +2666,8 @@
     },
     {
       "path": "system/editor-drafts.php",
-      "bytes": 17527,
-      "git_blob_sha1": "f1dcf425bd9c1617c5ae59e027a0d58da8c17234"
+      "bytes": 17577,
+      "git_blob_sha1": "3382258bc2aeeaebfd8c51b3bdd31de49583f1e3"
     },
     {
       "path": "system/editor-html.php",
@@ -2606,13 +2676,13 @@
     },
     {
       "path": "system/editor-media.php",
-      "bytes": 2096,
-      "git_blob_sha1": "0cf97a05bb367a154d3581dad1d8811ced53903c"
+      "bytes": 2272,
+      "git_blob_sha1": "9c67984146ca51b6628209d0fb3504275c83e859"
     },
     {
       "path": "system/editor-revision.php",
-      "bytes": 690,
-      "git_blob_sha1": "a02b26f9c54f99ea0e1f2f59925421ff96031bbf"
+      "bytes": 727,
+      "git_blob_sha1": "6305be7d0cb0f21e8455c3a120e2e36ec4c523c8"
     },
     {
       "path": "system/function.dat",
@@ -2631,8 +2701,8 @@
     },
     {
       "path": "system/install-demo.php",
-      "bytes": 14231,
-      "git_blob_sha1": "6cd167834b49b5991c49065eaab5c9c1d59da420"
+      "bytes": 14273,
+      "git_blob_sha1": "e89c183cf04ec64c02f47f581b8386a594d14ab4"
     },
     {
       "path": "system/install-maintenance.php",
@@ -2646,43 +2716,43 @@
     },
     {
       "path": "system/install-site.php",
-      "bytes": 4973,
-      "git_blob_sha1": "04d98f89ad0d40855878708f159de1147856ee58"
+      "bytes": 5075,
+      "git_blob_sha1": "40b512da1cb355ba4e74fa61bf78a938292367f0"
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 73618,
-      "git_blob_sha1": "f8f1538a8e7983f82510254fdee3c021de439508"
+      "bytes": 73989,
+      "git_blob_sha1": "63ff985e3f7ade6ec8d70def3d9f88720cd6e8aa"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 44625,
-      "git_blob_sha1": "cafddfc278fb54d7cf84b6aac349b6da25c76ef2"
+      "bytes": 44855,
+      "git_blob_sha1": "6c56a0ae8c164bcc20f12a4f01af72c4113e260c"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 38755,
-      "git_blob_sha1": "6e39256a558bf03ddfc078db36591f75a70ce406"
+      "bytes": 38935,
+      "git_blob_sha1": "286b2109aa68156da417a02dc2b67ac8c6979191"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 47296,
-      "git_blob_sha1": "1bf70f65ac5335914e96ecfb001195c29ab7d0cc"
+      "bytes": 47532,
+      "git_blob_sha1": "87eb87bb0de42be2002a90240ee6eb009820c59b"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 40185,
-      "git_blob_sha1": "d15da08653a4fc9559944c41ca2e7ebe7a1124b5"
+      "bytes": 40276,
+      "git_blob_sha1": "ab79c8f63bd886fc02055f4b9ad3c52b0879bd04"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 44447,
-      "git_blob_sha1": "0fe288e1b2bcd5053992f9022a80cedb9e82338a"
+      "bytes": 44685,
+      "git_blob_sha1": "8023a51f8448b921355dd1c5e2269ce665456d07"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 77132,
-      "git_blob_sha1": "1d81d710e547cc70dee9bc1ff346069c3b2dcb8f"
+      "bytes": 77507,
+      "git_blob_sha1": "e411f68381431e51e0b24e59d85103e267462e25"
     },
     {
       "path": "system/login-limit.php",
@@ -2691,8 +2761,8 @@
     },
     {
       "path": "system/media-admin.php",
-      "bytes": 7639,
-      "git_blob_sha1": "529a51036e4367a347c38fdf4a590028bd2183a6"
+      "bytes": 7138,
+      "git_blob_sha1": "1ee6a75f3776a9c64fcaa83f1f59a707d12c7304"
     },
     {
       "path": "system/media-list-view.php",
@@ -2701,18 +2771,18 @@
     },
     {
       "path": "system/media-resume.php",
-      "bytes": 6836,
-      "git_blob_sha1": "1bb654dd76ef3d44b12901796087b7cea0a898d9"
+      "bytes": 6531,
+      "git_blob_sha1": "a9044a2d9d905a12a70b2460040347183e6ab1a7"
     },
     {
       "path": "system/media-scope.php",
-      "bytes": 2137,
-      "git_blob_sha1": "f58663a43123455049f8517742fd842f8940aa89"
+      "bytes": 1818,
+      "git_blob_sha1": "d01e0b37c13587416d8c157872fb920dfcb53f59"
     },
     {
       "path": "system/media-upload.php",
-      "bytes": 6819,
-      "git_blob_sha1": "3a26a62c755025e06e690b139fa777c64961b7b6"
+      "bytes": 7766,
+      "git_blob_sha1": "72521d25062f3546d03549eb550e2169acae917d"
     },
     {
       "path": "system/messaging/admin-publication.php",
@@ -2755,6 +2825,11 @@
       "git_blob_sha1": "5f70f03c40756ef94b9924b7505c0ece4f5dd286"
     },
     {
+      "path": "system/network/transport.php",
+      "bytes": 9883,
+      "git_blob_sha1": "3ad9c918f250f8278637a3472c1c4097746d83a0"
+    },
+    {
       "path": "system/page-composition.php",
       "bytes": 5976,
       "git_blob_sha1": "62378d8d23bd14beedde0a113a6316a0ee0c2162"
@@ -2771,8 +2846,8 @@
     },
     {
       "path": "system/public-media.php",
-      "bytes": 1741,
-      "git_blob_sha1": "8d8e0651a4066ea973e53d9305159db990d5399b"
+      "bytes": 1607,
+      "git_blob_sha1": "2767c353f006d862b742d2c70ecc76f4dfc981cb"
     },
     {
       "path": "system/public-routes.php",
@@ -2781,8 +2856,8 @@
     },
     {
       "path": "system/public-search.php",
-      "bytes": 14542,
-      "git_blob_sha1": "283a9545b71a7df8ff651654ce1a208d72c84c6b"
+      "bytes": 12200,
+      "git_blob_sha1": "1952cf3ed2d9b2d9761bf773998fd05234888896"
     },
     {
       "path": "system/publication-links.php",
@@ -2841,33 +2916,63 @@
     },
     {
       "path": "system/storage/derived-cache.php",
-      "bytes": 2758,
-      "git_blob_sha1": "b6d5b9c32b8fd4ebe7dc372b6354aaca17766673"
+      "bytes": 2636,
+      "git_blob_sha1": "35c48d0b8809d17382ee81682597458627f294ea"
+    },
+    {
+      "path": "system/storage/file-disk.php",
+      "bytes": 3145,
+      "git_blob_sha1": "b00581266fa7f21cc2ba258106ea963854a3b158"
+    },
+    {
+      "path": "system/storage/file-identity.php",
+      "bytes": 2816,
+      "git_blob_sha1": "a7823c8d4447883de92c79fa7c5e934812a5c628"
+    },
+    {
+      "path": "system/storage/file-stream.php",
+      "bytes": 7682,
+      "git_blob_sha1": "b81eb3f7e0c90a43a5de5acbbdd2a93c31b82256"
+    },
+    {
+      "path": "system/storage/file-tree-disk.php",
+      "bytes": 2521,
+      "git_blob_sha1": "1d983e9924899cb1dc0ee74a006b510bbb4a650a"
+    },
+    {
+      "path": "system/storage/file-tree.php",
+      "bytes": 6556,
+      "git_blob_sha1": "c45fbe1bd8164b71e53a2ffedc5247c3440241ac"
     },
     {
       "path": "system/storage/image-variants.php",
-      "bytes": 7606,
-      "git_blob_sha1": "3bc53df41bc41b1f44c6fd5096fe14c8b1690d96"
+      "bytes": 7662,
+      "git_blob_sha1": "2522a3b945df348fb4f79ed3c4ad5b11bfbe18d1"
     },
     {
       "path": "system/storage/media-access.php",
-      "bytes": 5501,
-      "git_blob_sha1": "c3cf446e3271c90cfd67e1440f84f03b8e7123d5"
+      "bytes": 5349,
+      "git_blob_sha1": "de8d7189156642edf750ab81191036cbb2eb520c"
     },
     {
       "path": "system/storage/media-http.php",
-      "bytes": 5984,
-      "git_blob_sha1": "023956dcad592a4bee173e33f90733a94e70cbd3"
+      "bytes": 5513,
+      "git_blob_sha1": "76fd5abd2dd35b483e26255ca8663b6b96485ff0"
+    },
+    {
+      "path": "system/storage/media-location.php",
+      "bytes": 1362,
+      "git_blob_sha1": "0377a12ffcf2d1cb8ca9adc1ed53bcfb6592db8c"
     },
     {
       "path": "system/storage/media-trash.php",
-      "bytes": 5351,
-      "git_blob_sha1": "c8f591c44fab4e4d4858d34295966a5e0f5c8e57"
+      "bytes": 4620,
+      "git_blob_sha1": "0e1f7e8c1030836f426ee214730ec6368cedc85e"
     },
     {
       "path": "system/storage/media-usage.php",
-      "bytes": 9334,
-      "git_blob_sha1": "705817b9e4d7f04bd1af61b274dcf80bb550fa16"
+      "bytes": 8834,
+      "git_blob_sha1": "5e8c69494207fdb7417ad19d6a2c0e5a06c8667c"
     },
     {
       "path": "system/storage/paths.php",
@@ -2876,8 +2981,8 @@
     },
     {
       "path": "system/storage/pdf-search.php",
-      "bytes": 3801,
-      "git_blob_sha1": "6c917571af83b5722fab21eee36660e1ee966f5f"
+      "bytes": 3959,
+      "git_blob_sha1": "357ed3255b3969d7e64f3638ff93681e8db0bd7d"
     },
     {
       "path": "system/storage/record-io.php",
@@ -3511,8 +3616,8 @@
     },
     {
       "path": "templates/base-minimal/account/workspaces.php",
-      "bytes": 12146,
-      "git_blob_sha1": "006a08c041b0780a414e43dd3ee95e086b61713a"
+      "bytes": 13203,
+      "git_blob_sha1": "9d38f75414b39b7adf6ac64c21c75990bf68a525"
     },
     {
       "path": "templates/base-minimal/author-picker.js",
@@ -3871,8 +3976,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 24931,
-      "git_blob_sha1": "1486529fae869281d22633913c0676b0a465555b"
+      "bytes": 26737,
+      "git_blob_sha1": "8818954fd92996c4b0c2a03522c419415ffe0605"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -3881,18 +3986,28 @@
     },
     {
       "path": "tests/access-batch.py",
-      "bytes": 39089,
-      "git_blob_sha1": "d6375ed667372c9612c4ee3131061a0b0cb8b5ae"
+      "bytes": 39154,
+      "git_blob_sha1": "88ed10c83ec260fc4877e24e74fab2ad107c6a4b"
     },
     {
       "path": "tests/access-contract.py",
-      "bytes": 4208,
-      "git_blob_sha1": "8b04cfa79afd0f4b3f36e2beb3754b5ce8280709"
+      "bytes": 4595,
+      "git_blob_sha1": "92bc54efe2b8d4a8d48dab438bb5c3903efb86f1"
     },
     {
       "path": "tests/access-policy.php",
-      "bytes": 5455,
-      "git_blob_sha1": "41586e9ced8ab05b8fc598d5c30371e3cba6e3e2"
+      "bytes": 7257,
+      "git_blob_sha1": "fdbc5800ddab480475fb7210e65bf5b860dffc5a"
+    },
+    {
+      "path": "tests/access-principals.php",
+      "bytes": 6078,
+      "git_blob_sha1": "2d618d71516b4c5edbeed1a6c48a3d1925641b84"
+    },
+    {
+      "path": "tests/access-principals.sql",
+      "bytes": 4323,
+      "git_blob_sha1": "bd3b48d9c3f850264c0edbd0cbc864237b7d4a53"
     },
     {
       "path": "tests/account-appearance-browser.py",
@@ -3905,14 +4020,19 @@
       "git_blob_sha1": "936e3660ada1bf54337cf6f0e1feefe1e5fcaeb5"
     },
     {
+      "path": "tests/account-challenges.php",
+      "bytes": 11787,
+      "git_blob_sha1": "3061ac9c71907138674ce8313824a90a83ad3bbc"
+    },
+    {
       "path": "tests/account-lifecycle.php",
       "bytes": 15283,
       "git_blob_sha1": "de7cf0e9ce0f8eb70230985024c2f0d3deb248de"
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2269,
-      "git_blob_sha1": "b240cd694368d5c55413cdc90de277af3f07c96a"
+      "bytes": 2776,
+      "git_blob_sha1": "3298ca3a9480796e37d74699548ca5aed174b484"
     },
     {
       "path": "tests/account-unification.php",
@@ -4041,8 +4161,8 @@
     },
     {
       "path": "tests/ai-adapters.php",
-      "bytes": 13948,
-      "git_blob_sha1": "33f7ca15b849f3bb5b40aece60cc718651145cc6"
+      "bytes": 14057,
+      "git_blob_sha1": "aa9004dae6df43dbd6f8b0fe9db559ce14df871b"
     },
     {
       "path": "tests/ai-core-dialogue.php",
@@ -4131,8 +4251,8 @@
     },
     {
       "path": "tests/backup-selection-format.php",
-      "bytes": 8164,
-      "git_blob_sha1": "249f9f38f31c92387ea3c26517f60ec2b2aea63e"
+      "bytes": 9778,
+      "git_blob_sha1": "3bb7c8307a0e47bfec46a78938ce7702aa66b5cc"
     },
     {
       "path": "tests/backup-selection.php",
@@ -4190,6 +4310,11 @@
       "git_blob_sha1": "f2def3a0e7ec90dcadc9afbd9e1aab91e83de55e"
     },
     {
+      "path": "tests/catalog-batch.php",
+      "bytes": 4866,
+      "git_blob_sha1": "12a929c37991dd6fd1faa871d219928956e83be5"
+    },
+    {
       "path": "tests/chat-format.php",
       "bytes": 2325,
       "git_blob_sha1": "007936e24922c1960c749495faaa59df2c4a0c80"
@@ -4201,8 +4326,8 @@
     },
     {
       "path": "tests/chat-scenarios.php",
-      "bytes": 7389,
-      "git_blob_sha1": "fff21058bf024126f7bbd328a10a59b8a8a38ac4"
+      "bytes": 7669,
+      "git_blob_sha1": "6f64ffa1e5b2fffd4653937c8bf47f2f5a1c59ae"
     },
     {
       "path": "tests/chat-schema.py",
@@ -4511,13 +4636,13 @@
     },
     {
       "path": "tests/database-update-schema.py",
-      "bytes": 4874,
-      "git_blob_sha1": "87888256577f73c7ae9c6d6bb07e3b65df6f6a47"
+      "bytes": 5666,
+      "git_blob_sha1": "fbaabdbf4d3d4e6a8cac771e8a04eec3cf7e4717"
     },
     {
       "path": "tests/database-update.php",
-      "bytes": 4709,
-      "git_blob_sha1": "e3e162899194b02a958c9ac21db8a1ca4b541ec2"
+      "bytes": 4715,
+      "git_blob_sha1": "9f9d22879dc1c98e06dfaadab14314e08445cffa"
     },
     {
       "path": "tests/db-maintenance.php",
@@ -4611,8 +4736,8 @@
     },
     {
       "path": "tests/digest-source-network.php",
-      "bytes": 7209,
-      "git_blob_sha1": "7264a149d707a4535b28b670523489966c379cc7"
+      "bytes": 7213,
+      "git_blob_sha1": "982f71de24d11126737fa883bfcf1ee705f7aeef"
     },
     {
       "path": "tests/digest-source-revisions.php",
@@ -4625,9 +4750,14 @@
       "git_blob_sha1": "88538c1170d04f594a960afd69f553c417ee9112"
     },
     {
+      "path": "tests/discovery-query.php",
+      "bytes": 7060,
+      "git_blob_sha1": "63175bc359d7a710b645e6f906e33130d94bbba2"
+    },
+    {
       "path": "tests/documentation-contract.py",
       "bytes": 6424,
-      "git_blob_sha1": "52a974c5ca937ddef52961d52849cc78b55654eb"
+      "git_blob_sha1": "da474b630f71cd09fdc7d1e2f6c3c833d0312bd4"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -4690,14 +4820,44 @@
       "git_blob_sha1": "4c0fed196ed3e2a7a27bee2deadce79024605cf6"
     },
     {
+      "path": "tests/file-identity-disk.php",
+      "bytes": 6287,
+      "git_blob_sha1": "105807c1892240549e23e10519caf55c8a32e6ca"
+    },
+    {
       "path": "tests/file-picker-path.mjs",
       "bytes": 705,
       "git_blob_sha1": "b385bda6f8b20c0d8d82e53508558ddf6a479631"
     },
     {
+      "path": "tests/file-records.php",
+      "bytes": 5572,
+      "git_blob_sha1": "8424714db27cfc08a2ab67b98dde9319fdf52e40"
+    },
+    {
+      "path": "tests/file-records.sql",
+      "bytes": 443,
+      "git_blob_sha1": "d1799745b5e8e79466281ee1a5413e4cc95e4b25"
+    },
+    {
+      "path": "tests/file-stream.php",
+      "bytes": 5513,
+      "git_blob_sha1": "4843631d9c1cf6fb92194e538f0cb1645656800f"
+    },
+    {
+      "path": "tests/file-tree-backup.php",
+      "bytes": 4329,
+      "git_blob_sha1": "69c4441d0ee91b1ce3ea4c1e34c3eb31bb9bb614"
+    },
+    {
+      "path": "tests/file-tree.php",
+      "bytes": 7417,
+      "git_blob_sha1": "187d79428a7786e1953e829e2fca5fa24c733e14"
+    },
+    {
       "path": "tests/folder-package.py",
       "bytes": 8503,
-      "git_blob_sha1": "f3a94925bd81e7d4b6e4af6d639e08858a303a34"
+      "git_blob_sha1": "0dad8a4106b775ef3dbda006a61c31eceb84a259"
     },
     {
       "path": "tests/form-config.php",
@@ -4738,6 +4898,16 @@
       "path": "tests/guest-chat-schema.py",
       "bytes": 3530,
       "git_blob_sha1": "664bf351867c2b0d27c1bb61432ed0ad4cf95ee4"
+    },
+    {
+      "path": "tests/history-store-contract.py",
+      "bytes": 2016,
+      "git_blob_sha1": "95458c80eb423cdf2ffc5ba339ddff03362edd6e"
+    },
+    {
+      "path": "tests/history-store.php",
+      "bytes": 12688,
+      "git_blob_sha1": "e1d7be67d91a6b213f8e69abc55210d206f7688b"
     },
     {
       "path": "tests/image-variants.php",
@@ -4865,9 +5035,24 @@
       "git_blob_sha1": "6b2bc369481796f4b53fce2a856b44c744b02403"
     },
     {
+      "path": "tests/media-location.php",
+      "bytes": 3480,
+      "git_blob_sha1": "1320055ee93cebcb56153d0d435ef37e70f8a49f"
+    },
+    {
       "path": "tests/media-variants-delivery.php",
       "bytes": 4523,
       "git_blob_sha1": "482df9dbc5e214f9c7da0e877c6fd85ebf4e89c8"
+    },
+    {
+      "path": "tests/membership-transitions.php",
+      "bytes": 5145,
+      "git_blob_sha1": "f1bfe3985dfdbe59f00b5ebcf61a1ddbb67fdd5e"
+    },
+    {
+      "path": "tests/membership-transitions.sql",
+      "bytes": 1165,
+      "git_blob_sha1": "3d2e6abb3a0d7378b6caec39fd6bd92c6de96a07"
     },
     {
       "path": "tests/messaging-service.php",
@@ -4960,6 +5145,26 @@
       "git_blob_sha1": "67a7b598d0e59036f0d8b4182060f10f2ce378fe"
     },
     {
+      "path": "tests/network-adapters.php",
+      "bytes": 6896,
+      "git_blob_sha1": "b5dcf2e8d483a8c4dba016e62d2d1dfa8a8c0cd6"
+    },
+    {
+      "path": "tests/network-contract.py",
+      "bytes": 1415,
+      "git_blob_sha1": "2fd74dede2965705e0d6ebf6ff4fba121ac128f5"
+    },
+    {
+      "path": "tests/network-curl-fixture.php",
+      "bytes": 2399,
+      "git_blob_sha1": "d81c72cefef8e006f57403b02222238aefbae546"
+    },
+    {
+      "path": "tests/network-transport.php",
+      "bytes": 5688,
+      "git_blob_sha1": "c60e65c7c11a1332464eb9793c6e773d1e2c247a"
+    },
+    {
       "path": "tests/operation-journal.php",
       "bytes": 7199,
       "git_blob_sha1": "56e80f0049de5cb67d06080cc38fafa13b383b1c"
@@ -4996,13 +5201,13 @@
     },
     {
       "path": "tests/page-history-contract.py",
-      "bytes": 5569,
-      "git_blob_sha1": "2a4c6d12617d72410442176203aa444d1244969e"
+      "bytes": 5624,
+      "git_blob_sha1": "105d2f172b1ce2f164c11fb32eb1342e267cb3b7"
     },
     {
       "path": "tests/page-removal-contract.py",
-      "bytes": 7456,
-      "git_blob_sha1": "638b77f0a6818f3e6011be4fca3d44cdbaa469b9"
+      "bytes": 7826,
+      "git_blob_sha1": "027b04bccb047ad090499d2df31e502e613221c8"
     },
     {
       "path": "tests/page-routes.php",
@@ -5081,8 +5286,8 @@
     },
     {
       "path": "tests/project-groups-service.php",
-      "bytes": 8639,
-      "git_blob_sha1": "989b49fb59edb75ad9883afa876394cdb8f65eb0"
+      "bytes": 9610,
+      "git_blob_sha1": "eac49dcff9cd2f08f03b466007b454df0c670031"
     },
     {
       "path": "tests/public-search.php",
@@ -5098,6 +5303,11 @@
       "path": "tests/record-core.php",
       "bytes": 3421,
       "git_blob_sha1": "c4164ae26d3bed4b179df3927620d411c8596e09"
+    },
+    {
+      "path": "tests/record-writer-contract.py",
+      "bytes": 1720,
+      "git_blob_sha1": "9939efe75c3741dd573712298947a442f8eb6c99"
     },
     {
       "path": "tests/recovery-format.php",
@@ -5120,14 +5330,19 @@
       "git_blob_sha1": "d7d486bac20abfa5db3aa0a3f9361fe5e330f5ca"
     },
     {
+      "path": "tests/revision-records.php",
+      "bytes": 11095,
+      "git_blob_sha1": "776842e1d2c4cbb9fe26541d97f4f403d4cef34e"
+    },
+    {
       "path": "tests/runtime-check.php",
       "bytes": 6002,
       "git_blob_sha1": "81ec574da2f2ea39365b3af5994bd61f7b1f6ded"
     },
     {
       "path": "tests/runtime-feature-boundaries.php",
-      "bytes": 4483,
-      "git_blob_sha1": "c970d989eb02b94140fca1d7c55f33c5efe01718"
+      "bytes": 4556,
+      "git_blob_sha1": "28a676bf87af86abba99a4b3e38f2a2217848d3c"
     },
     {
       "path": "tests/runtime-utilities.php",
@@ -5171,8 +5386,8 @@
     },
     {
       "path": "tests/sqlite-bridge.php",
-      "bytes": 2755,
-      "git_blob_sha1": "4e2261d7405273efa8574d9503be1e730f42f3a2"
+      "bytes": 3024,
+      "git_blob_sha1": "a5096afd7c7b92884efe78cf7fa88a170a32c73d"
     },
     {
       "path": "tests/storage-root-boundary.php",
@@ -5296,8 +5511,8 @@
     },
     {
       "path": "tests/update-flat-worker.py",
-      "bytes": 3810,
-      "git_blob_sha1": "0ca0ee6544a5dbd596a87c8b923b705376355223"
+      "bytes": 3829,
+      "git_blob_sha1": "ca9d3536c502976f0bfb73c8a201d2761ef0b855"
     },
     {
       "path": "tests/vendor-zip.php",
@@ -5306,13 +5521,13 @@
     },
     {
       "path": "tests/workspace-api.php",
-      "bytes": 2166,
-      "git_blob_sha1": "37c9604da7529e71f8025a05742de960c3011f82"
+      "bytes": 2686,
+      "git_blob_sha1": "f74c12f1aab02daff4aa1fe13b1127a624e061c4"
     },
     {
       "path": "tests/workspace-http.php",
-      "bytes": 6104,
-      "git_blob_sha1": "6f719b64a0ee65c5f4be46b831effa784f73c172"
+      "bytes": 6871,
+      "git_blob_sha1": "f90d3002f781408b508c87708dfaf6e9f1c4ca30"
     },
     {
       "path": "tests/workspace-model.py",
@@ -5320,9 +5535,19 @@
       "git_blob_sha1": "f65ccd9a3da0c355327fff10e012b1b64e2b29d9"
     },
     {
+      "path": "tests/workspace-tree.php",
+      "bytes": 2996,
+      "git_blob_sha1": "12e09d826937fbc77f0fd919ef369205fac4d4a1"
+    },
+    {
+      "path": "tests/workspace-tree.sql",
+      "bytes": 1107,
+      "git_blob_sha1": "161d45cbd9aedb20254926c3c417ffa14f195c76"
+    },
+    {
       "path": "tests/workspaces.php",
-      "bytes": 12160,
-      "git_blob_sha1": "53e66c084a43a8083bb87ac1758c2fc5a5fceeb0"
+      "bytes": 16438,
+      "git_blob_sha1": "c4dfacc3235f4db3bca4343895a432438a5daf22"
     },
     {
       "path": "tests/wysiwyg-packages.php",
@@ -5351,8 +5576,8 @@
     },
     {
       "path": "vid/editor-draft.php",
-      "bytes": 1807,
-      "git_blob_sha1": "bb7b3f1d392b19bfc4d1fb890d22eb17a95dc4bc"
+      "bytes": 1718,
+      "git_blob_sha1": "8088c5221ed07e89e51ce374c64e1d7a93133ea9"
     },
     {
       "path": "vid/editor-format.php",
@@ -5371,8 +5596,8 @@
     },
     {
       "path": "vid/files.php",
-      "bytes": 7168,
-      "git_blob_sha1": "2e1e4b2d9e632f85bc36b2b6fbe019c7ed29f91b"
+      "bytes": 7239,
+      "git_blob_sha1": "7ce6e56800b654904bd1565b29aee032df4e2b14"
     },
     {
       "path": "vid/history.php",
