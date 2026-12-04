@@ -21,9 +21,9 @@ try {
                 $binary=sps_pdf_search_binary();
                 if (!$binary || !function_exists('proc_open')) throw new RuntimeException('Установите pdftotext (poppler-utils) и разрешите CLI proc_open.');
                 $root=sps_media_root();$paths=[];
-                foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS)) as $entry) {
-                    if (!$entry->isFile() || $entry->isLink() || strtolower($entry->getExtension())!=='pdf') continue;
-                    $paths[]=substr($entry->getPathname(),strlen($root)+1);
+                foreach(cms_file_disk_walk($root,false,static fn(string $name)=>cms_file_name_valid($name,'media-public')) as $entry) {
+                    if ($entry['kind']!=='file'||strtolower(pathinfo($entry['name'],PATHINFO_EXTENSION))!=='pdf') continue;
+                    $paths[]=cms_media_relative_path($entry['node_id'],DR);
                 }
                 // One current authorization pass. Search checks visibility again
                 // before reading the private cache, including after a later edit.

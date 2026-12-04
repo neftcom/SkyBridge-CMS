@@ -2,6 +2,7 @@
 require_once __DIR__.'/workspace-policy.php';
 require_once __DIR__.'/workspace-storage.php';
 require_once __DIR__.'/operation-events.php';
+require_once __DIR__.'/workspace-tree.php';
 
 function cms_workspace_name(string $name): string {
     if (!cms_file_name_valid($name)) throw new InvalidArgumentException('Invalid logical file name.');
@@ -17,17 +18,8 @@ function cms_workspace_path(PDO $db,array $ctx,string $node,bool $allowDeleted=f
     $id=$ctx['workspace_id'];cms_file_id128($node);
     $row=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.node_id=?',[$id,$node])->fetch();
     if (!$row||(!$allowDeleted&&$row['deleted_at']!==null)) throw new DomainException('Workspace resource unavailable.');
-    $sql='WITH RECURSIVE chain(node_id,parent_id,deleted_at,kind) AS (
-        SELECT node_id,parent_id,deleted_at,kind FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?
-        UNION SELECT n.node_id,n.parent_id,n.deleted_at,n.kind FROM core_workspace_nodes n JOIN chain c ON n.node_id=c.parent_id WHERE n.workspace_id=?
-    ) SELECT node_id,parent_id,deleted_at,kind FROM chain';
-    $scope=null;
-    foreach(cms_query($db,$sql,[$id,$node,$id]) as $ancestor) {
-        if ($ancestor['node_id']!==$node&&($ancestor['deleted_at']!==null||$ancestor['kind']!=='folder'))
-            throw new DomainException('Workspace resource unavailable.');
-        if ($ancestor['parent_id']===null) $scope=$ancestor['node_id'];
-    }
-    if ($scope===null) throw new RuntimeException('Workspace ancestry invalid.');
+    $trail=cms_workspace_tree_lineage($db,$id,$node,$allowDeleted);
+    $scope=$trail[0]['node_id'];
     $row['scope_id']=$scope;
     $row['mask']=cms_workspace_mask($db,$ctx,$scope);
     return $row;
@@ -252,10 +244,7 @@ function cms_workspace_purge_inside(PDO $db,int $actor,string $workspace,int $re
     if (!$ctx['owner']) throw new DomainException('File owner required.');
     $row=cms_workspace_path($db,$ctx,$node,true);
     if ($row['deleted_at']===null||(int)$row['revision']!==$nodeRevision) throw new DomainException('Trash item changed.');
-    $tree=cms_query($db,'WITH RECURSIVE tree(node_id,depth) AS (
-        SELECT node_id,0 FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?
-        UNION ALL SELECT n.node_id,t.depth+1 FROM core_workspace_nodes n JOIN tree t ON t.node_id=n.parent_id WHERE n.workspace_id=?
-        ) SELECT node_id FROM tree ORDER BY depth DESC,node_id',[$workspace,$node,$workspace])->fetchAll(PDO::FETCH_COLUMN);
+    $tree=array_column(cms_file_tree_from_rows(cms_workspace_tree_rows($db,$workspace,$node),$node,true),'node_id');
     // Parent restrictions and immutable versions remain in force. Only the
     // exact deleted subtree is removed; all operations share the transaction.
     foreach($tree as $id) {
@@ -306,16 +295,13 @@ function cms_workspace_destinations(PDO $db,int $actor,string $workspace,string 
     // Walk only live folder trees; the moved folder and its descendants are
     // excluded before any destination can be returned. Read rights are
     // needed for labels; create/share rights are rechecked on mutation.
-    $sql="WITH RECURSIVE tree(node_id,scope_id,label) AS (
-        SELECT node_id,node_id,name FROM core_workspace_nodes WHERE workspace_id=? AND parent_id IS NULL AND kind='folder' AND deleted_at IS NULL AND node_id<>?
-        UNION ALL SELECT n.node_id,t.scope_id,t.label||'/'||n.name FROM core_workspace_nodes n JOIN tree t ON t.node_id=n.parent_id
-         WHERE n.workspace_id=? AND n.kind='folder' AND n.deleted_at IS NULL AND n.node_id<>?)
-        SELECT node_id,scope_id,label FROM tree ORDER BY label,node_id";
+    $folders=cms_file_tree_from_rows(cms_workspace_tree_rows($db,$workspace,null,$node,true),null,false,true);
+    usort($folders,static fn(array $a,array $b)=>strcmp($a['tree_path'],$b['tree_path'])?:strcmp($a['node_id'],$b['node_id']));
     $unions=[];
-    foreach(cms_query($db,$sql,[$workspace,$node,$workspace,$node]) as $p) {
-        $scope=$p['scope_id'];$mask=$masks[$scope]??0;$cross=$scope!==$oldScope;
+    foreach($folders as $p) {
+        $scope=$p['tree_scope'];$mask=$masks[$scope]??0;$cross=$scope!==$oldScope;
         if ($p['node_id']===($row['parent_id']??'')) {
-            if (($mask&CMS_WS_READ)!==0) $out[]=['node_id'=>$p['node_id'],'label'=>$p['label'],'changes_scope'=>false];
+            if (($mask&CMS_WS_READ)!==0) $out[]=['node_id'=>$p['node_id'],'label'=>$p['tree_path'],'changes_scope'=>false];
             continue;
         }
         if (($mask&(CMS_WS_READ|CMS_WS_CREATE))!==(CMS_WS_READ|CMS_WS_CREATE)) continue;
@@ -324,7 +310,7 @@ function cms_workspace_destinations(PDO $db,int $actor,string $workspace,string 
             $unions[$scope]??=cms_workspace_policy_union(cms_workspace_policy_data($db,$workspace,$scope));
             if (($row['mask']&$unions[$scope])!==$unions[$scope]) continue;
         }
-        $out[]=['node_id'=>$p['node_id'],'label'=>$p['label'],'changes_scope'=>$cross];
+        $out[]=['node_id'=>$p['node_id'],'label'=>$p['tree_path'],'changes_scope'=>$cross];
     }
     return $out;
 }

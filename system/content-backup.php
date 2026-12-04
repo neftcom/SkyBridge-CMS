@@ -3,6 +3,7 @@ require_once __DIR__.'/private-storage.php';
 require_once __DIR__.'/backup-validation.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/backup-retention.php';
+require_once __DIR__.'/storage/media-location.php';
 require_once __DIR__.'/core/backup-selection-format.php';
 
 function sps_backup_lock($exclusive) {
@@ -64,18 +65,15 @@ function sps_backup_folders() {
     return ['data/media','data/config/site-files','data/private/media-trash'];
 }
 function sps_backup_walk($relative) {
-    if (!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
+    if (!is_string($relative)||!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
     $abs=sps_data_path(substr($relative,5));
-    if (is_file($abs)) {yield $relative;return;}
-    if (!is_dir($abs)) {
-        if (file_exists($abs)) throw new RuntimeException('Недопустимый объект в каталоге материалов.');
-        return;
-    }
-    yield $relative.'/';
-    foreach (new FilesystemIterator($abs,FilesystemIterator::SKIP_DOTS) as $entry) {
-        $name=$entry->getFilename();
-        if ($name[0]==='.' || str_ends_with($name,'.lock')) continue;
-        yield from sps_backup_walk($relative.'/'.$name);
+    if (!file_exists($abs)) return;
+    $root=sps_data_root();
+    foreach(cms_file_disk_walk($abs,true,static fn(string $name)=>$name[0]!=='.'&&!str_ends_with($name,'.lock')) as $entry) {
+        $name=cms_file_relative_to_root($root,$entry['node_id']);
+        // Preserve the data-path syntax and root checks for every member.
+        if (sps_data_path($name)!==$entry['node_id']) throw new RuntimeException('Invalid backup member path.');
+        yield 'data/'.$name.($entry['kind']==='folder'?'/':'');
     }
 }
 function sps_backup_is_image(string $name): bool {
@@ -390,15 +388,15 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         foreach($db->query('SELECT path FROM backup_media WHERE copy=1 ORDER BY path') as $row) {
             $url=$row['path'];
             if (cms_media_reference_key($url)!==$url) throw new RuntimeException('Invalid stored attachment identity.');
-            $relative=rawurldecode(substr($url,7));$name='data/media/'.$relative;
-            $file=sps_data_path('media/'.$relative);
+            $relative=cms_file_url_relative($url,'/files/','media-public');$name='data/media/'.$relative;
+            $file=cms_media_location($relative);
             if (!file_exists($file)) {
                 cms_backup_stream_write($stream,['kind'=>'missing_media','path'=>$url]);
                 ++$manifest['missing_media_count'];continue;
             }
-            if (!is_file($file)||realpath($file)!==$file||!is_readable($file)) throw new RuntimeException('Invalid attachment path.');
-            $digest=hash_file('sha256',$file);
-            if ($digest===false||!$zip->addFile($file,$name)) throw new RuntimeException('Could not archive attachment.');
+            if (cms_file_regular_stat($file)===null||!is_readable($file)) throw new RuntimeException('Invalid attachment path.');
+            $digest=cms_file_measure_regular($file)['sha256'];
+            if (!$zip->addFile($file,$name)) throw new RuntimeException('Could not archive attachment.');
             $manifest['files'][$name]=$digest;
         }
         $db=null;

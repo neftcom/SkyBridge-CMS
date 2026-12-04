@@ -73,7 +73,7 @@ function sps_trash_restore(string $id): string {
         throw new RuntimeException(cms_mt('file_manager','restore_parent'));
     if ($entry['type']==='directory') {
         // Do not restore a directory with a substituted symbolic link.
-        foreach (sps_usage_tree($entry['payload']) as $unused) {}
+        foreach(cms_file_disk_walk($entry['payload']) as $unused) {}
     }
     if (stat($parent)['dev']!==stat($entry['payload'])['dev'])
         throw new RuntimeException(cms_mt('file_manager','restore_device'));

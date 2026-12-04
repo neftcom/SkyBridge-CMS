@@ -11,25 +11,14 @@ function sps_usage_relative(string $site,string $path): string {
     try {return cms_media_relative_path($path,$site);}
     catch(InvalidArgumentException $e) {throw new RuntimeException('Недопустимый объект файлов сайта.',0,$e);}
 }
-function sps_usage_tree(string $root): iterable {
-    if (!is_dir($root) || is_link($root) || realpath($root)!==$root)
-        throw new RuntimeException('Недоступен каталог: '.basename($root));
-    foreach (new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $entry) {
-        if ($entry->isLink()) throw new RuntimeException('Символическая ссылка в каталоге: '.basename($root));
-        if ($entry->isDir()) yield from sps_usage_tree($entry->getPathname());
-        elseif ($entry->isFile()) yield $entry->getPathname();
-        else throw new RuntimeException('Неизвестный тип объекта: '.basename($root));
-    }
-}
 function sps_usage_inventory(string $site): array {
     $root=sps_data_path('media',$site);$files=[];
-    foreach (sps_usage_tree($root) as $path) {
-        $relative=sps_usage_relative($site,$path);
+    foreach(cms_file_disk_walk($root) as $entry) {
+        if ($entry['kind']!=='file') continue;
+        $path=$entry['node_id'];$relative=sps_usage_relative($site,$path);
         // Service markers are not editable files or cleanup candidates.
         if (preg_match('~(?:^|/)\.|\.lock$~',$relative)) continue;
-        $stat=cms_file_regular_stat($path);
-        if ($stat===null) throw new RuntimeException('Не удалось прочитать размер файла.');
-        $files[$relative]=['bytes'=>$stat['size'],'path'=>$path];
+        $files[$relative]=['bytes'=>$entry['bytes'],'path'=>$path];
     }
     ksort($files,SORT_STRING);return $files;
 }
@@ -56,8 +45,8 @@ function sps_usage_sources(string $site): iterable {
     foreach (['templates','modules'] as $relative) {
         $dir=$site.'/'.$relative;
         if (!is_dir($dir)) continue;
-        foreach(sps_usage_tree($dir) as $file)
-            if (preg_match('/\.(?:php|dat|json|ini|html?|js|css)$/iD',$file)) yield $file;
+        foreach(cms_file_disk_walk($dir) as $entry)
+            if ($entry['kind']==='file'&&preg_match('/\.(?:php|dat|json|ini|html?|js|css)$/iD',$entry['node_id'])) yield $entry['node_id'];
     }
 }
 // Report only concrete local media links from editorial data, not dynamic
@@ -142,27 +131,25 @@ function sps_usage_report(string $site): array {
     return $scan+['files'=>count($inventory),'bytes'=>$bytes,'referenced'=>$used,'candidates'=>$candidates,'duplicates'=>$duplicates];
 }
 function sps_usage_assert_movable(string $site,array $paths): void {
-    $files=[];$seen=[];
+    $files=[];$trails=[];$root=sps_data_path('media',$site);
     $reserved=['news','jobs','scientific','events','documents','experts','gratitude','advantages','article','patent','editor',
         'editor/page','editor/jobs','editor/scientific','editor/events'];
-    foreach ($paths as $path) {
+    foreach($paths as $path) {
         $relative=sps_usage_relative($site,$path);
-        if (isset($seen[$relative])) throw new RuntimeException('Повтор выбранного объекта.');
-        $seen[$relative]=true;
-        if (is_dir($path)) {
-            if (in_array($relative,$reserved,true))
-                throw new RuntimeException('Системную папку нельзя перемещать: '.$relative);
-            $files[]=$relative;
-            foreach(sps_usage_tree($path) as $child) {
-                $name=sps_usage_relative($site,$child);
-                if (preg_match('~(?:^|/)\.|\.lock$~',$name)) throw new RuntimeException('Папка содержит служебный файл.');
-                $files[]=$name;
-            }
-        } elseif (cms_record_is_file($path)) $files[]=$relative;
-        else throw new RuntimeException('Неизвестный объект.');
+        $trail=cms_file_disk_lineage($root,$path);
+        if ($trail===null) throw new RuntimeException('Недопустимый объект файлов сайта.');
+        $trails[]=$trail;
+        if ($trail[array_key_last($trail)]['kind']==='folder'&&in_array($relative,$reserved,true))
+            throw new RuntimeException('Системную папку нельзя перемещать: '.$relative);
     }
-    foreach ($seen as $relative=>$unused) foreach ($seen as $other=>$unused2)
-        if ($relative!==$other && str_starts_with($other,$relative.'/')) throw new RuntimeException('Выбраны и папка, и ее содержимое.');
+    try {cms_file_tree_assert_selection($trails);}
+    catch(DomainException $e) {throw new RuntimeException('Выбраны повторяющиеся или вложенные объекты.',0,$e);}
+    // Include empty folders and service directories, not only file leaves.
+    foreach($paths as $path) foreach(cms_file_disk_walk($path) as $entry) {
+        $name=sps_usage_relative($site,$entry['node_id']);
+        if (preg_match('~(?:^|/)\\.|\\.lock$~',$name)) throw new RuntimeException('Папка содержит служебный файл.');
+        $files[]=$name;
+    }
     $scan=sps_usage_references($site,$files);
     if ($scan['errors']) throw new RuntimeException('Проверка связей не завершена. Перемещение отменено.');
     foreach($scan['references'] as $relative=>$sources) if ($sources)

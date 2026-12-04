@@ -19,15 +19,13 @@ function sps_admin_media_children(string $directory,string $query='',bool $folde
     $directory=sps_media_resolve_path($directory,'dir');
     if (!preg_match('//u',$query)) throw new InvalidArgumentException(cms_mt('file_manager','check_search'));
     $query=trim($query);$items=[];
-    foreach (new FilesystemIterator($directory,FilesystemIterator::SKIP_DOTS) as $entry) {
-        $name=$entry->getFilename();
-        if (!cms_file_name_valid($name,'media-admin') || $name==='Thumbs.db' || $entry->isLink() || (!$entry->isDir() && !$entry->isFile())) continue;
-        if ($foldersOnly&&!$entry->isDir()) continue;
+    foreach(cms_file_disk_children($directory,false,static fn(string $name)=>cms_file_name_valid($name,'media-admin')&&$name!=='Thumbs.db') as $entry) {
+        $name=$entry['name'];$folder=$entry['kind']==='folder';
+        if ($foldersOnly&&!$folder) continue;
         if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$name)!==1) continue;
-        $path=$entry->getPathname();
-        $items[]=['name'=>$name,'path'=>$path,'directory'=>$entry->isDir(),'size'=>$entry->isDir()?0:$entry->getSize(),
-            'modified'=>$entry->getMTime(),'mode'=>$entry->getPerms()&0777,
-            'image'=>!$entry->isDir() && preg_match('/\.(?:png|gif|webp|jpe?g|ico|svg)$/iD',$name)===1];
+        $items[]=['name'=>$name,'path'=>$entry['node_id'],'directory'=>$folder,'size'=>$entry['bytes'],
+            'modified'=>$entry['modified'],'mode'=>$entry['mode'],
+            'image'=>!$folder && preg_match('/\.(?:png|gif|webp|jpe?g|ico|svg)$/iD',$name)===1];
     }
     usort($items,static fn($a,$b)=>($b['directory']<=>$a['directory']) ?: strnatcasecmp($a['name'],$b['name']) ?: strcmp($a['name'],$b['name']));
     return $items;
@@ -37,10 +35,12 @@ function sps_admin_media_tree(string $dir,array $query=[]): array {
     $dir=sps_media_resolve_path($dir,'dir');$root=sps_media_root();
     $options=sps_media_view_options($query);
     // Folder navigation preserves display preferences, but a search is local to its folder.
-    $trail=[];$path=$root;$parts=sps_media_relative($dir)===''?[]:explode('/',sps_media_relative($dir));
-    foreach(['',...$parts] as $part) {
-        if($part!=='')$path.='/'.$part;
-        $trail[]=['title'=>$part===''?cms_t('files'):$part,'href'=>sps_admin_media_href($path,$options),'current'=>$path===$dir];
+    $trail=[];
+    $lineage=cms_file_disk_lineage($root,$dir);
+    if ($lineage===null) throw new RuntimeException('Media folder unavailable.');
+    foreach($lineage as $entry) {
+        $path=$entry['node_id'];
+        $trail[]=['title'=>$path===$root?cms_t('files'):$entry['name'],'href'=>sps_admin_media_href($path,$options),'current'=>$path===$dir];
     }
     $folders=sps_admin_media_children($dir,'',true);
     $size=8;$pages=max(1,(int)ceil(count($folders)/$size));

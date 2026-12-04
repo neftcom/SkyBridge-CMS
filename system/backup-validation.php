@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/core/backup-selection-format.php';
+require_once __DIR__.'/storage/file-stream.php';
 // Preflight the complete manifest before creating a staging directory.
 // Size limits apply to the manifest and available disk, not to original documents.
 function sps_backup_preflight(array $manifest,array $entries,array $roots,int $available): array {
@@ -48,24 +49,16 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
 // Verify exact byte count and digest, optionally streaming into a restore file.
 // Passing null verifies the ZIP member without creating an extracted copy.
 function sps_backup_copy_checked($in,$out,int $size,string $digest): void {
-    $hash=hash_init('sha256');$written=0;
-    while (!feof($in)) {
-        $chunk=fread($in,65536);
-        if ($chunk===false || ($chunk==='' && !feof($in))) throw new RuntimeException('Could not read backup member.');
-        $length=strlen($chunk);
-        if ($length>$size-$written) throw new RuntimeException('Backup member exceeds declared size.');
-        if ($out!==null && $length && fwrite($out,$chunk)!==$length) throw new RuntimeException('Could not write restored member.');
-        hash_update($hash,$chunk);$written+=$length;
-    }
-    if ($written!==$size || !hash_equals($digest,hash_final($hash))) throw new RuntimeException('SHA-256 or member size mismatch.');
-    if ($out!==null && !fflush($out)) throw new RuntimeException('Could not flush restored member.');
+    try {$receipt=cms_file_stream_measure($in,$out,$size);}
+    catch(LengthException $e) {throw new RuntimeException('Backup member exceeds declared size.',0,$e);}
+    if ($receipt['bytes']!==$size||!hash_equals($digest,$receipt['sha256'])) throw new RuntimeException('SHA-256 or member size mismatch.');
+    if ($out!==null&&!fflush($out)) throw new RuntimeException('Could not flush restored member.');
 }
 
 // A verified ZIP stream is not proof of the bytes stored in the restored file.
 // Reopen only after closing the writer, and verify the actual staging output.
 function sps_backup_verify_restored_file(string $path,int $size,string $digest): void {
-    if (is_link($path) || !is_file($path) || !($in=@fopen($path,'rb')))
-        throw new RuntimeException('Could not read restored member.');
-    try {sps_backup_copy_checked($in,null,$size,$digest);}
-    finally {fclose($in);}
+    try {$receipt=cms_file_measure_regular($path,$size);}
+    catch(LengthException $e) {throw new RuntimeException('Backup member exceeds declared size.',0,$e);}
+    if ($receipt['bytes']!==$size||!hash_equals($digest,$receipt['sha256'])) throw new RuntimeException('SHA-256 or member size mismatch.');
 }

@@ -14,8 +14,8 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php')
-if test in ('membership-transitions.php','access-principals.php'):
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php')
+if test in ('membership-transitions.php','access-principals.php','workspace-tree.php'):
     db.executescript((ROOT/'tests'/Path(test).with_suffix('.sql')).read_text())
 else:
     source = (CORE / 'db-migrations.php').read_text()

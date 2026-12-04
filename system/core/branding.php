@@ -13,10 +13,10 @@ function cms_branding_model(PDO $db): array {
 function cms_branding_resolve(string $path,string $kind): string {
     if ($path==='') return '';
     $path=cms_branding_path($path,$kind);
-    $relative=rawurldecode(substr($path,7));
-    $file=sps_data_path('media/'.$relative);
-    $ext=strtolower(pathinfo($file,PATHINFO_EXTENSION));
-    if (!is_file($file)||realpath($file)!==$file||!sps_media_type_matches($ext,$file)||!@getimagesize($file))
+    $relative=cms_file_url_relative($path,'/files/','media-public');
+    $file=cms_media_existing($relative);
+    $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
+    if ($file===null||!sps_media_type_matches($ext,$file)||!@getimagesize($file))
         throw new InvalidArgumentException('Select an existing supported image in the site library.');
     return $path;
 }

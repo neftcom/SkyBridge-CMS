@@ -5,6 +5,7 @@ require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/site-section-routes.php';
+require_once dirname(__DIR__).'/storage/media-location.php';
 
 function cms_content_feed_placement(PDO $db,int $id): ?array {
     return cms_content_public_placement($db,$id,true);
@@ -54,15 +55,13 @@ function cms_content_feed_attachments(array $canonical,array $marks,string $orig
         if (($marks[$path]??false)!==true) continue;
         $mime=$types[strtolower(pathinfo($relative,PATHINFO_EXTENSION))]??null;
         if ($mime===null) continue;
-        $file=sps_data_path('media/'.$relative,$site);
-        clearstatcache(true,$file);
-        if (!is_file($file)||realpath($file)!==$file||!($handle=@fopen($file,'rb'))) continue;
+        $file=cms_media_existing($relative,$site);
+        if ($file===null||($handle=cms_file_open_regular($file))===null) continue;
         try {
             $before=fstat($handle);
             if (!$before||($before['mode']&0170000)!==0100000||@$finfo->file($file)!==$mime) continue;
-            clearstatcache(true,$file);$after=@stat($file);
-            if (!$after||realpath($file)!==$file) continue;
-            foreach(['dev','ino','size','mtime','ctime'] as $key) if ($before[$key]!==$after[$key]) continue 2;
+            $after=cms_file_regular_stat($file);
+            if ($after===null||cms_file_stat_identity($before)!==cms_file_stat_identity($after)) continue;
             $out[]=['url'=>$origin.$path,'mime_type'=>$mime,'size_in_bytes'=>$before['size'],'title'=>$title];
         } finally {fclose($handle);}
     }

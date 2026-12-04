@@ -11,9 +11,8 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
     if ($relative==='') return;
     try {
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
-        $path=sps_data_path('media/'.$relative);
-        if (!cms_record_is_file($path) || realpath($path)!==$path) return;
-        $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+        if (cms_media_existing($relative)===null) return;
+        $url=cms_media_url($relative);
     } catch(Throwable $error) {return;}
     if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
     $filename=basename($relative);
@@ -23,7 +22,7 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
 function sps_search_html_documents(array &$docs,string $html,string $title): void {
     foreach (sps_media_html_paths($html) as $relative) {
         if (strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') continue;
-        $url='/files/'.implode('/',array_map('rawurlencode',explode('/',$relative)));
+        $url=cms_media_url($relative);
         sps_search_add_document($docs,$url,'',$title);
     }
 }

@@ -19,9 +19,9 @@ try {
     } elseif ($action==='--build') {
         if (!function_exists('imagewebp')) throw new RuntimeException('GD with WebP support is required to build the cache');
         $root=sps_media_root();$created=0;$states=[];
-        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS)) as $entry) {
-            if (!$entry->isFile() || $entry->isLink()) continue;
-            $relative=substr($entry->getPathname(),strlen($root)+1);
+        foreach(cms_file_disk_walk($root,false,static fn(string $name)=>cms_file_name_valid($name,'media-public')) as $entry) {
+            if ($entry['kind']!=='file') continue;
+            $relative=cms_media_relative_path($entry['node_id'],DR);
             if (!preg_match('~\.(?:jpe?g|png|webp)$~iD',$relative)) continue;
             $result=sps_image_prepare(DR,$relative);$created+=$result['created'];
             $states[$result['state']]=($states[$result['state']] ?? 0)+1;

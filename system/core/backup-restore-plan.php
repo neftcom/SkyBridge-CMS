@@ -67,10 +67,9 @@ function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): s
 function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
     $key=$r['key'];$target=$r['target'];
     if ($target==='media') {
-        require_once __DIR__.'/media-identity.php';
-        $url=cms_media_reference_key($key['path']??null);
-        $path=sps_data_path('media/'.rawurldecode(substr($url,7)),$site);
-        return is_file($path)&&realpath($path)===$path;
+        require_once dirname(__DIR__).'/storage/media-location.php';
+        $relative=cms_file_url_relative($key['path']??null,'/files/','media-public');
+        return cms_media_existing($relative,$site)!==null;
     }
     if ($target==='module') {
         $id=$key['module_id']??null;

@@ -132,14 +132,15 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,array
     // Only files created by this installation are eligible for rollback.
     require_once __DIR__.'/media-upload.php';$images=[];
     foreach($demo['images'] as $png) {
-        $name='demo-'.bin2hex(random_bytes(12)).'.png';$path=sps_data_path('media/'.$name);
+        $name='demo-'.bin2hex(random_bytes(12)).'.png';$path=cms_media_location($name);
         $handle=fopen($path,'xb');if (!$handle) throw new RuntimeException('Cannot create demo image.');
         $createdImages[]=$path;
         try {
-            if (fwrite($handle,$png)!==strlen($png)||!fflush($handle)) throw new RuntimeException('Cannot write demo image.');
+            cms_file_stream_write($handle,$png);
+            if (!fflush($handle)) throw new RuntimeException('Cannot write demo image.');
         } finally {fclose($handle);}
         if (!chmod($path,0644)||!sps_media_type_matches('png',$path)) throw new InvalidArgumentException('Invalid demo image.');
-        $images[]='/files/'.$name;
+        $images[]=cms_file_url_path('/files/',$name,'media-public');
     }
     foreach($forums as $i=>$forum) {
         $type=cms_content_type($db,$forum['type'])??throw new LogicException('Demo forum type unavailable.');
