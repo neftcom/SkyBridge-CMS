@@ -48,8 +48,7 @@ function cms_workspace_root(PDO $db,int $actor,bool $trash): array {
     $sql="SELECT w.workspace_id FROM core_workspaces w WHERE w.state='active' AND (
         w.owner_account_id=? OR EXISTS(SELECT 1 FROM core_workspace_policies p WHERE p.workspace_id=w.workspace_id AND ((p.public_mask|p.registered_mask)&1)<>0)
         OR EXISTS(SELECT 1 FROM core_workspace_grants a WHERE a.workspace_id=w.workspace_id AND (a.mask&1)<>0 AND
-          (a.account_id=? OR a.site_group_id IN (SELECT group_id FROM core_account_groups WHERE account_id=?)
-           OR a.project_group_id IN (SELECT group_id FROM core_project_members WHERE account_id=? AND state='active')))) ORDER BY w.workspace_id";
+          ".cms_access_principal_match_sql().")) ORDER BY w.workspace_id";
     foreach(cms_query($db,$sql,[$actor,$actor,$actor,$actor]) as $row) {
         try {$listing=cms_workspace_children($db,$actor,$row['workspace_id'],'',$trash);}
         catch(DomainException $e) {continue;}
@@ -338,15 +337,12 @@ function cms_workspace_audience_inside(PDO $db,int $actor,string $workspace,int 
     return cms_workspace_policy_write_inside($db,$actor,$workspace,$revision,$scope,
         ['public_mask'=>$public,'registered_mask'=>$registered,'grants'=>$old['policy']['grants']]);
 }
-function cms_workspace_grant_key(array $grant): string {
-    return json_encode([$grant['principal'],$grant['account_id'],$grant['site_group_id'],$grant['project_group_id'],$grant['role_id']],JSON_THROW_ON_ERROR);
-}
 function cms_workspace_grant_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $grant,bool $remove): array {
     $old=cms_workspace_policy_read($db,$actor,$workspace,$scope);
-    $policy=$old['policy'];$key=cms_workspace_grant_key($grant);$found=false;
+    $policy=$old['policy'];$key=cms_access_principal_key($grant);$found=false;
     $next=[];
     foreach($policy['grants'] as $g) {
-        if (cms_workspace_grant_key($g)===$key) {
+        if (cms_access_principal_key($g)===$key) {
             $found=true;if (!$remove) $next[]=$grant;
         } else $next[]=$g;
     }
@@ -359,30 +355,17 @@ function cms_workspace_grant_login_inside(PDO $db,int $actor,string $workspace,i
     cms_workspace_policy_read($db,$actor,$workspace,$scope); // authorize before resolving the login
     require_once __DIR__.'/accounts.php';
     $login=cms_account_login(trim($login));
-    $id=cms_query($db,'SELECT a.id FROM core_accounts a WHERE a.login=? AND a.email_checked=1 AND a.banned_until<=? AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)',[$login,time()])->fetchColumn();
-    if ($id===false) throw new DomainException('Workspace account unavailable.');
+    $id=cms_account_id_by_login($db,$login,true);
+    if ($id===null) throw new DomainException('Workspace account unavailable.');
     return cms_workspace_grant_inside($db,$actor,$workspace,$revision,$scope,
         ['principal'=>'account','account_id'=>(int)$id,'site_group_id'=>'','project_group_id'=>'','role_id'=>'','mask'=>$mask],false);
 }
 function cms_workspace_policy_targets(PDO $db,int $actor,array $policy): array {
     // No global account directory is exposed. Known grant targets may be
     // labelled for a share manager. New accounts are resolved by exact login.
-    $labels=[];
-    foreach($policy['grants'] as $grant) {
-        $label=match($grant['principal']) {
-            'account'=>cms_query($db,'SELECT login FROM core_accounts WHERE id=?',[$grant['account_id']])->fetchColumn(),
-            'site_group'=>cms_query($db,'SELECT title FROM core_groups WHERE group_id=?',[$grant['site_group_id']])->fetchColumn(),
-            'project_group'=>cms_query($db,'SELECT title FROM core_project_groups WHERE group_id=?',[$grant['project_group_id']])->fetchColumn(),
-            'project_role'=>cms_query($db,'SELECT g.title||\' / \'||r.title FROM core_project_roles r JOIN core_project_groups g USING(group_id) WHERE r.group_id=? AND r.role_id=?',[$grant['project_group_id'],$grant['role_id']])->fetchColumn(),
-        };
-        $labels[]=$label===false?'':(string)$label;
-    }
-    $site=cms_query($db,'SELECT g.group_id,g.title FROM core_groups g JOIN core_account_groups m USING(group_id) WHERE m.account_id=? ORDER BY g.title,g.group_id',[$actor])->fetchAll();
-    $projects=cms_query($db,"SELECT g.group_id,g.title FROM core_project_groups g JOIN core_project_members m USING(group_id)
-        WHERE m.account_id=? AND m.state='active' AND g.state='active' ORDER BY g.title,g.group_id",[$actor])->fetchAll();
-    $roles=cms_query($db,"SELECT r.group_id,r.role_id,g.title||' / '||r.title AS title FROM core_project_roles r JOIN core_project_groups g USING(group_id)
-        JOIN core_project_members m USING(group_id) WHERE m.account_id=? AND m.state='active' AND g.state='active' ORDER BY g.title,r.title,r.role_id",[$actor])->fetchAll();
-    return ['labels'=>$labels,'site_groups'=>$site,'projects'=>$projects,'roles'=>$roles];
+    $labels=[];foreach($policy['grants'] as $grant) $labels[]=cms_access_principal_label($db,$grant)??'';
+    return ['labels'=>$labels,'site_groups'=>cms_access_group_catalog($db,'site',$actor),
+        'projects'=>cms_access_group_catalog($db,'project',$actor),'roles'=>cms_access_project_role_catalog($db,$actor)];
 }
 
 function cms_workspace_account_delete_inside(PDO $db,int $account,bool $confirmed): void {

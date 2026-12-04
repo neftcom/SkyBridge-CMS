@@ -5,6 +5,13 @@ function cms_account_login($login): string {
         throw new InvalidArgumentException('Invalid login.');
     return $login;
 }
+// Trusted exact-login lookup. No public account directory is exposed.
+function cms_account_id_by_login(PDO $db,string $login,bool $public=false): ?int {
+    $sql='SELECT a.id FROM core_accounts a WHERE a.login=?';$args=[cms_account_login($login)];
+    if ($public) {$sql.=' AND '.cms_access_public_actor_predicate('?');$args[]=time();}
+    $id=cms_query($db,$sql,$args)->fetchColumn();
+    return $id===false?null:(int)$id;
+}
 function cms_account_email($email): string {
     if (!is_string($email) || strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL))
         throw new InvalidArgumentException('Invalid email.');

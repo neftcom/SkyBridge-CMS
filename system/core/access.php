@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/access-relations.php';
+require_once __DIR__.'/access-principals.php';
 function cms_access_initialize(PDO $db): void {
     cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('member','Member')");
     foreach(['page.restricted','files.private'] as $permission)

@@ -23,7 +23,7 @@ function cms_access_group_save(array $post): void {
     $id=cms_access_key($post['group_id']??null);$title=cms_access_title($post['title']??null);
     $rev=cms_access_number($post['revision']??0);$quota=cms_access_number($post['quota_bytes']??0);
     cms_transaction(cms_db(),static function(PDO $db) use($post,$id,$title,$rev,$quota) {
-        $roles=cms_access_list($post['roles']??[],array_fill_keys($db->query('SELECT role_id FROM core_roles')->fetchAll(PDO::FETCH_COLUMN),true));
+        $roles=cms_access_list($post['roles']??[],array_fill_keys(array_column(cms_access_role_catalog($db),'role_id'),true));
         if (!$rev) cms_query($db,'INSERT INTO core_groups(group_id,title,quota_bytes) VALUES(?,?,?)',[$id,$title,$quota]);
         elseif (cms_query($db,'UPDATE core_groups SET title=?,quota_bytes=?,revision=revision+1 WHERE group_id=? AND revision=?',[$title,$quota,$id,$rev])->rowCount()!==1) throw new DomainException('Group changed.');
         cms_access_relation_replace_inside($db,'site.group.roles',[$id],$roles);
@@ -44,8 +44,8 @@ function cms_access_assign(array $post): void {
     $id=cms_access_number($post['account_id']??null);$rev=cms_access_number($post['revision']??null);
     cms_transaction(cms_db(),static function(PDO $db) use($post,$id,$rev) {
         if (cms_access_owner($db,$id)) throw new DomainException('Owner permissions are managed by the core.');
-        $groups=cms_access_list($post['groups']??[],array_fill_keys($db->query('SELECT group_id FROM core_groups')->fetchAll(PDO::FETCH_COLUMN),true));
-        $roles=cms_access_list($post['roles']??[],array_fill_keys($db->query('SELECT role_id FROM core_roles')->fetchAll(PDO::FETCH_COLUMN),true));
+        $groups=cms_access_list($post['groups']??[],array_fill_keys(array_column(cms_access_group_catalog($db,'site'),'group_id'),true));
+        $roles=cms_access_list($post['roles']??[],array_fill_keys(array_column(cms_access_role_catalog($db),'role_id'),true));
         if (cms_query($db,'UPDATE core_accounts SET revision=revision+1 WHERE id=? AND revision=?',[$id,$rev])->rowCount()!==1)
             throw new DomainException('Account changed.');
         cms_access_relation_replace_inside($db,'site.account.groups',[$id],$groups);
@@ -56,13 +56,13 @@ function cms_access_assign(array $post): void {
 function cms_access_model(): array {return cms_access_model_read(cms_db());}
 function cms_access_model_read(PDO $db): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_access_model_read($db));
-    $roles=$db->query('SELECT * FROM core_roles ORDER BY role_id')->fetchAll();
+    $roles=cms_access_role_catalog($db);
     $grants=[];
     foreach($db->query('SELECT role_id,permission FROM core_role_permissions ORDER BY role_id,permission') as $row)
         $grants[$row['role_id']][]=$row['permission'];
     foreach($roles as &$r) $r['permissions']=$grants[$r['role_id']]??[];
     unset($r);
-    $groups=$db->query('SELECT * FROM core_groups ORDER BY group_id')->fetchAll();
+    $groups=cms_access_group_catalog($db,'site');
     $members=[];
     foreach($db->query('SELECT group_id,role_id FROM core_group_roles ORDER BY group_id,role_id') as $row)
         $members[$row['group_id']][]=$row['role_id'];

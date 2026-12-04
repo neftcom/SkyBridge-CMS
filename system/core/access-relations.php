@@ -48,5 +48,5 @@ function cms_access_relation_replace_inside(PDO $db,string $kind,array $keys,arr
 function cms_access_site_roles_sql(string $actor): string {
     if (!in_array($actor,['?','a.id'],true)) throw new LogicException('Invalid role actor expression.');
     return "SELECT role_id FROM core_account_roles WHERE account_id=$actor
-        UNION SELECT gr.role_id FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE ag.account_id=$actor";
+        UNION SELECT gr.role_id FROM (".cms_access_memberships_sql('site',$actor).") ag JOIN core_group_roles gr ON gr.group_id=ag.group_id";
 }

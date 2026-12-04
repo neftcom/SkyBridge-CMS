@@ -47,21 +47,15 @@ function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
     }
     if ($ctx['private']) {
         $actor=$ctx['actor'];
-        $sql="SELECT scope_id,principal,project_group_id,mask FROM core_workspace_grants a WHERE ".$where."
-            AND ((a.principal='account' AND a.account_id=?)
-             OR (a.principal='site_group' AND EXISTS(SELECT 1 FROM core_account_groups s WHERE s.group_id=a.site_group_id AND s.account_id=?))
-             OR (a.principal IN ('project_group','project_role') AND EXISTS(
-                 SELECT 1 FROM core_project_members m JOIN core_project_groups g USING(group_id)
-                 WHERE m.group_id=a.project_group_id AND m.account_id=? AND m.state='active' AND g.state='active'
-                 AND (a.principal='project_group' OR EXISTS(SELECT 1 FROM core_project_member_roles r
-                    WHERE r.group_id=m.group_id AND r.account_id=m.account_id AND r.role_id=a.role_id)))))";
-        $ceilings=[];
+        $sql="SELECT scope_id,principal,project_group_id,mask FROM core_workspace_grants a WHERE ".$where." AND ".cms_access_principal_match_sql();
+        $ceilings=null;$bits=[];
         foreach(cms_query($db,$sql,[...$args,$actor,$actor,$actor]) as $grant) {
             $mask=(int)$grant['mask'];
             if ($grant['project_group_id']!==null) {
                 $g=$grant['project_group_id'];
-                $ceilings[$g]??=cms_workspace_bits(cms_project_grants($db,$g,$actor));
-                $mask&=$ceilings[$g];
+                $ceilings??=cms_access_project_grant_map($db,$actor);
+                $bits[$g]??=cms_workspace_bits($ceilings[$g]??[]);
+                $mask&=$bits[$g];
             }
             $masks[$grant['scope_id']]|=$mask;
         }
@@ -103,16 +97,8 @@ function cms_workspace_policy_validate(PDO $db,array $policy): array {
             !is_string($grant['principal'])||!is_int($grant['account_id'])||!is_string($grant['site_group_id'])||
             !is_string($grant['project_group_id'])||!is_string($grant['role_id'])||!is_int($grant['mask'])||$grant['mask']<1||$grant['mask']>CMS_WS_ALL)
             throw new InvalidArgumentException('Invalid workspace grant.');
-        $a=$grant['account_id'];$s=$grant['site_group_id'];$p=$grant['project_group_id'];$r=$grant['role_id'];
-        $valid=match($grant['principal']) {
-            'account'=>$a>0&&$s===''&&$p===''&&$r===''&&cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND NOT EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=?)',[$a,$a])->fetchColumn()!==false,
-            'site_group'=>$a===0&&$s!==''&&$p===''&&$r===''&&cms_query($db,'SELECT 1 FROM core_groups WHERE group_id=?',[$s])->fetchColumn()!==false,
-            'project_group'=>$a===0&&$s===''&&$p!==''&&$r===''&&cms_query($db,"SELECT 1 FROM core_project_groups WHERE group_id=?",[$p])->fetchColumn()!==false,
-            'project_role'=>$a===0&&$s===''&&$p!==''&&$r!==''&&cms_query($db,"SELECT 1 FROM core_project_roles r WHERE r.group_id=? AND r.role_id=?",[$p,$r])->fetchColumn()!==false,
-            default=>false
-        };
-        if (!$valid) throw new DomainException('Workspace grant principal unavailable.');
-        $key=json_encode([$grant['principal'],$a,$s,$p,$r],JSON_THROW_ON_ERROR);
+        if (cms_access_principal_label($db,$grant)===null) throw new DomainException('Workspace grant principal unavailable.');
+        $key=cms_access_principal_key($grant);
         if (isset($seen[$key])) throw new InvalidArgumentException('Duplicate workspace grant.');
         $seen[$key]=true;
     }

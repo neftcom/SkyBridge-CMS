@@ -11,9 +11,7 @@ function cms_project_actor(PDO $db,int $actor): void {
         throw new DomainException('Project account unavailable.');
 }
 function cms_project_grants(PDO $db,string $group,int $actor): array {
-    return cms_query($db,'SELECT permission FROM core_project_grant_candidates
-        WHERE group_id=? AND account_id=? AND banned_until<=? ORDER BY permission',
-        [$group,$actor,time()])->fetchAll(PDO::FETCH_COLUMN);
+    return cms_access_project_grant_map($db,$actor,$group)[$group]??[];
 }
 function cms_project_role_ids(PDO $db,string $group,int $account): array {
     return cms_access_relation_values($db,'project.member.roles',[$group,$account]);
@@ -29,7 +27,7 @@ function cms_project_role_grants(PDO $db,string $group,array $roles): array {
     $out=array_keys($out);sort($out,SORT_STRING);return $out;
 }
 function cms_project_role_selection(PDO $db,string $group,array $roles): array {
-    $catalog=array_fill_keys(cms_query($db,'SELECT role_id FROM core_project_roles WHERE group_id=?',[$group])->fetchAll(PDO::FETCH_COLUMN),true);
+    $catalog=array_fill_keys(array_column(cms_access_role_catalog($db,$group),'role_id'),true);
     $roles=cms_access_list($roles,$catalog);sort($roles,SORT_STRING);return $roles;
 }
 function cms_project_ceiling(array $ceiling,array ...$sets): void {
@@ -226,10 +224,9 @@ function cms_project_invite_login_inside(PDO $db,int $actor,string $group,int $r
     cms_project_require(cms_project_grants($db,$group,$actor),'project.members.invite');
     require_once __DIR__.'/accounts.php';
     $login=cms_account_login(trim($login));
-    $id=cms_query($db,'SELECT a.id FROM core_accounts a WHERE a.login=? AND '.cms_access_public_actor_predicate('?').'
-        AND NOT EXISTS(SELECT 1 FROM core_project_members m WHERE m.group_id=? AND m.account_id=a.id)',
-        [$login,time(),$group])->fetchColumn();
-    if ($id===false) throw new DomainException('Invitation recipient unavailable.');
+    $id=cms_account_id_by_login($db,$login,true);
+    if ($id===null||cms_query($db,'SELECT 1 FROM core_project_members WHERE group_id=? AND account_id=?',[$group,$id])->fetchColumn()!==false)
+        throw new DomainException('Invitation recipient unavailable.');
     return cms_project_invite_inside($db,$actor,$group,$revision,(int)$id,$roles);
 }
 function cms_project_admin_grants(array $grants): bool {
@@ -249,9 +246,7 @@ function cms_project_my_groups(PDO $db,int $actor): array {
     $roles=[];foreach(cms_query($db,'SELECT a.group_id,r.role_id,r.title FROM core_project_member_roles a
         JOIN core_project_roles r USING(group_id,role_id) WHERE a.account_id=? ORDER BY r.title,r.role_id',[$actor]) as $r)
         $roles[$r['group_id']][]=['role_id'=>$r['role_id'],'title'=>$r['title']];
-    $grants=[];foreach(cms_query($db,'SELECT group_id,permission FROM core_project_grant_candidates
-        WHERE account_id=? AND banned_until<=? ORDER BY group_id,permission',[$actor,time()]) as $r)
-        $grants[$r['group_id']][]=$r['permission'];
+    $grants=cms_access_project_grant_map($db,$actor);
     foreach($rows as &$row) {
         $id=$row['group_id'];
         $row['owner_offer']=$row['offer_source']===null?null:['source_account_id'=>(int)$row['offer_source'],'group_revision'=>(int)$row['offer_revision']];
@@ -301,7 +296,7 @@ function cms_project_admin_model(PDO $db,string $group,int $actor): array {
     $grants=cms_project_grants($db,$group,$actor);
     if (!cms_project_admin_grants($grants)) throw new DomainException('Project administration denied.');
     $row=cms_query($db,'SELECT group_id,title,visibility,revision,owner_account_id FROM core_project_groups WHERE group_id=?',[$group])->fetch();
-    $roles=cms_query($db,'SELECT role_id,title,revision FROM core_project_roles WHERE group_id=? ORDER BY title,role_id',[$group])->fetchAll();
+    $roles=cms_access_role_catalog($db,$group);
     $perms=[];foreach(cms_query($db,'SELECT role_id,permission FROM core_project_role_permissions WHERE group_id=? ORDER BY permission',[$group]) as $p)
         $perms[$p['role_id']][]=$p['permission'];
     foreach($roles as &$role) $role['permissions']=$perms[$role['role_id']]??[];

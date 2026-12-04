@@ -11,8 +11,8 @@ function cms_chat_require_actor(PDO $db,int $actor): void {
 }
 function cms_chat_peer(PDO $db,$login,int $actor,bool $eligible=true): int {
     $login=cms_account_login($login);
-    $id=cms_query($db,'SELECT id FROM core_accounts WHERE login=?',[$login])->fetchColumn();
-    if ($id===false||(int)$id===$actor||($eligible&&!cms_chat_eligible($db,(int)$id)))
+    $id=cms_account_id_by_login($db,$login);
+    if ($id===null||$id===$actor||($eligible&&!cms_chat_eligible($db,$id)))
         throw new DomainException('Participant unavailable.');
     return (int)$id;
 }

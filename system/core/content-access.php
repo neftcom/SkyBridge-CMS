@@ -38,9 +38,9 @@ function cms_scoped_access_query(string $kind,?string $expr): string {
     ), inherited AS (
         SELECT gr.$key,max(r.role_key='blocked') AS blocked,
             max(r.permissions&1)|max(r.permissions&2)|max(r.permissions&4)|max(r.permissions&8)|max(r.permissions&16)|max(r.permissions&32) AS permissions
-        FROM core_account_groups ag JOIN {$prefix}_group_roles gr ON gr.group_id=ag.group_id
+        FROM (".cms_access_memberships_sql('site','(SELECT id FROM eligible)').") ag JOIN {$prefix}_group_roles gr ON gr.group_id=ag.group_id
         JOIN {$prefix}_roles r ON r.$key=gr.$key AND r.role_key=gr.role_key
-        JOIN scopes sc ON sc.$key=gr.$key WHERE ag.account_id IN (SELECT id FROM eligible) GROUP BY gr.$key
+        JOIN scopes sc ON sc.$key=gr.$key GROUP BY gr.$key
     )
     SELECT $columns CASE WHEN NOT EXISTS(SELECT 1 FROM eligible) THEN 0
         $individual

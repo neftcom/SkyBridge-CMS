@@ -65,6 +65,11 @@ $policy=ws_policy(0,0,[
     ws_grant('project_group',0,'',$b,'',CMS_WS_READ)]);
 ws_tx($db,fn()=>cms_workspace_policy_write_inside($db,1,$w,ws_rev($db,$w),$f,$policy));
 ws_check(cms_workspace_metadata($db,2,$w,$file)['mask']===CMS_WS_READ,'local role is a ceiling');
+ws_check(array_column(cms_workspace_root($db,2,false)['items'],'node_id')===[$f],'candidate listing uses matching live principal');
+$targets=cms_workspace_policy_read($db,1,$w,$f)['targets'];
+ws_check(array_column($targets['projects'],'group_id')===[$a],'target catalog only active own groups');
+ws_check(in_array('Beta',$targets['labels'],true),'existing grant label includes external group');
+ws_check(cms_access_principal_key($policy['grants'][0])===cms_access_principal_key(array_replace($policy['grants'][0],['mask'=>CMS_WS_READ])),'principal identity independent of permission mask');
 ws_reject(fn()=>ws_save($db,2,$w,$file,'forbidden'));
 ws_check(cms_workspace_text($db,3,$w,$file)['text']===$body,'explicit external project grant');
 ws_check(array_column(cms_workspace_root($db,3,false)['items'],'node_id')===[$f],'shared root appears in ordinary tree');
