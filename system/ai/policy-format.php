@@ -52,6 +52,16 @@ function cms_ai_task_operation_contracts(array $task,array $requires,array $defi
     }
     return $out;
 }
+// Bind the execution epoch to the actual typed operation contract, not just
+// the declared operation name/version. No credentials enter this digest.
+function cms_ai_contract_revision(array $contracts): string {
+    $normalize=static function(array $value) use (&$normalize): array {
+        if (!array_is_list($value)) ksort($value,SORT_STRING);
+        foreach($value as &$item) if (is_array($item)) $item=$normalize($item);
+        unset($item);return $value;
+    };
+    return hash('sha256',json_encode($normalize($contracts),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}
 function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
     return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
