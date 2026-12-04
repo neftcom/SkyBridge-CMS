@@ -1262,3 +1262,4 @@ Text, aktive Felder und Gruppen aus Revision #%s sind geladen. Prüfen und speic
 Historische Felder oder Gruppen sind im aktuellen Schema nicht verfügbar. Laden Sie nur den Text oder korrigieren Sie die Definitionen.
 Platzierungsrechte ergänzen die Einschränkungen des Materialtyps. Beide müssen den Zugriff erlauben. Im Vererbungsmodus gelten lokale Zuweisungen nicht.
 Eigene Rechte
+Aufgabenplanung

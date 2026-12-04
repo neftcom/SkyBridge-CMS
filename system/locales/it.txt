@@ -1262,3 +1262,4 @@ Il testo, i campi attivi e i gruppi della revisione #%s sono caricati. Verifica 
 Campi o gruppi storici non disponibili nello schema attuale. Carica solo il testo o correggi le definizioni.
 I permessi del posizionamento si aggiungono alle restrizioni del tipo di contenuto. Entrambi devono consentire l’accesso. In modalità ereditata le assegnazioni locali non si applicano.
 Permessi propri
+Pianificatore

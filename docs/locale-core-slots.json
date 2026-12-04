@@ -1263,7 +1263,8 @@
     "history_material_loaded",
     "history_material_unavailable",
     "placement_access_help",
-    "placement_access_own"
+    "placement_access_own",
+    "scheduler"
   ],
   "aliases": {
     "content_files": "files",

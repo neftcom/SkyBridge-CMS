@@ -2,7 +2,7 @@
     'admin_service_data'=>['database','files','backups','history'],
     'admin_service_content'=>['pages','navigation','site_builder','typed_pages','content','content_types','content_queries','content_views','forms','components','branding','discussions'],
     'admin_service_access'=>['users','access','section_access','security','locale','hosts'],
-    'admin_service_integration'=>['modules','wysiwyg','search','sitemap','ai']
+    'admin_service_integration'=>['modules','wysiwyg','search','sitemap','ai','scheduler']
 ]; ?>
 <div class="structure-table"><table class="tables"><thead><tr><th><?=cms_h(cms_t('admin_services_short'))?></th><th>ID</th></tr></thead><tbody>
 <?php foreach($groups as $label=>$ids): ?><tr><th colspan="2" scope="rowgroup"><?=cms_h(cms_t($label))?></th></tr>

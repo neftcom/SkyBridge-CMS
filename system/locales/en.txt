@@ -1262,3 +1262,4 @@ Text, active fields and groups from revision #%s are loaded. Review and save the
 Historical fields or groups are unavailable in the current schema. Load text only or correct the definitions.
 Placement permissions add to material-type restrictions. Both must allow access. Inherited mode does not apply local assignments.
 Own permissions
+Scheduler
