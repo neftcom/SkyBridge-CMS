@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/page-write.php';
 // The structured page row is authoritative. The record-address adapter only
 // projects the current editor protocol in memory; no page data file is read.
 function cms_page_seed(): array {
@@ -9,6 +10,11 @@ function cms_page_seed(): array {
     $row=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     $row['body_json']=json_encode($row['body'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     unset($row['body']);return $seed=$row+['position'=>0,'modified'=>0,'revision'=>1];
+}
+function cms_content_page_empty_body(): string {
+    $body=json_decode(cms_page_seed()['body_json'],true,32,JSON_THROW_ON_ERROR);
+    $body['source_html']='';
+    return json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }
 function cms_page_assert_clean(?string $site=null): void {
     $site??=defined('DR')?DR:dirname(__DIR__,2);
@@ -79,10 +85,9 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
     if (!$db->inTransaction()) throw new LogicException('Page transaction required.');
     $p=cms_page_validate_row($slug,$row,$bytes);
     $old=$previous===null?null:cms_query($db,'SELECT * FROM core_pages WHERE slug=?',[$previous])->fetch();
-    $args=[$p['slug'],$p['name'],$p['title'],$p['keywords'],$p['description'],$p['access'],$p['published'],$p['module'],$p['layout'],$p['sitemap'],$p['modified'],$p['body_json']];
+    $fields=array_diff_key($p,['uid'=>true]);
     if ($previous===null) {
-        $position=(int)$db->query('SELECT coalesce(max(position),-1)+1 FROM core_pages')->fetchColumn();
-        cms_query($db,'INSERT INTO core_pages(slug,name,title,keywords,description,access,published,module,layout,sitemap,modified,body_json,position,uid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[...$args,$position,$p['uid']]);
+        cms_page_store_inside($db,$p['uid'],0,$fields);
         require_once __DIR__.'/page-media.php';
         cms_page_media_sync($db,$p['uid'],$p['body_json']);
         return;
@@ -96,8 +101,7 @@ function cms_page_write_inside(PDO $db,string $slug,string $row,string $bytes,?s
         if (cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$p['uid']])->fetchColumn()!==false)
             throw new DomainException('Select another public homepage for the registered subdomains first.');
     }
-    $q=cms_query($db,'UPDATE core_pages SET slug=?,name=?,title=?,keywords=?,description=?,access=?,published=?,module=?,layout=?,sitemap=?,modified=?,body_json=?,revision=revision+1 WHERE uid=? AND revision=?',[...$args,$p['uid'],(int)$old['revision']]);
-    if ($q->rowCount()!==1) throw new DomainException('Page changed.');
+    cms_page_store_inside($db,$p['uid'],(int)$old['revision'],$fields);
     require_once __DIR__.'/page-media.php';
     cms_page_media_sync($db,$p['uid'],$p['body_json']);
 }
@@ -105,9 +109,11 @@ function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
     if (!preg_match('/^page_([a-zA-Z0-9._-]+)\.dat$/D',$a['key'],$m)) throw new LogicException('Page metadata and list require the page service.');
     if (cms_query($db,'SELECT 1 FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE p.slug=?',[$m[1]])->fetchColumn()!==false) throw new DomainException('Edit this page through its content object.');
     $record=sps_article_bytes(sps_article_decode($bytes));
-    if (cms_query($db,'UPDATE core_pages SET body_json=?,modified=?,revision=revision+1 WHERE slug=?',[$record,time(),$m[1]])->rowCount()!==1)
-        throw new DomainException('Page not found.');
-    $uid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',[$m[1]])->fetchColumn();
+    if (!$db->inTransaction()) throw new LogicException('Page write transaction required.');
+    $old=cms_query($db,'SELECT uid,revision FROM core_pages WHERE slug=?',[$m[1]])->fetch();
+    if (!$old) throw new DomainException('Page not found.');
+    $uid=$old['uid'];
+    cms_page_store_inside($db,$uid,(int)$old['revision'],['body_json'=>$record,'modified'=>time()]);
     require_once __DIR__.'/page-media.php';
     cms_page_media_sync($db,$uid,$record);
 }

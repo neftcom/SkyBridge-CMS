@@ -19,11 +19,6 @@ function cms_content_page_id(PDO $db,string $uid): ?string {
 function cms_content_page_bound(PDO $db,string $uid): bool {
     return cms_content_page_id($db,$uid)!==null;
 }
-function cms_content_page_empty_body(): string {
-    $body=json_decode(cms_page_seed()['body_json'],true,32,JSON_THROW_ON_ERROR);
-    $body['source_html']='';
-    return json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-}
 function cms_content_page_bool($value): int {return cms_content_policy_flag($value);}
 function cms_content_page_settings(array $input,?string $existingSlug=null): array {
     $slug=$input['slug']??null;$presentation=$input['presentation']??null;
@@ -46,22 +41,16 @@ function cms_content_page_save_inside(PDO $db,string $id,array $input): string {
     $old=cms_content_page_binding($db,$id);$c=cms_content_page_settings($input,$old['slug']??null);
     if (($old?(int)$old['revision']:0)!==$c['revision']) throw new DomainException('Page changed. Reload the editor.');
     $uid=$old['uid']??bin2hex(random_bytes(16));
-    if (cms_query($db,'SELECT 1 FROM core_pages WHERE slug=? COLLATE NOCASE AND uid<>?',[$c['slug'],$uid])->fetchColumn()!==false)
-        throw new DomainException('Page address already used.');
+    $fields=['slug'=>$c['slug'],'access'=>$c['access'],'published'=>$c['published'],'sitemap'=>$c['sitemap'],'modified'=>time()];
     if ($old) {
         if (sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index')&&($c['slug']!==$old['slug']||!$c['published']||$c['access']!==1))
             throw new DomainException('Choose another primary homepage first.');
         if ((!$c['published']||$c['access']!==1)&&cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=?',[$uid])->fetchColumn()!==false)
             throw new DomainException('Select another public host homepage first.');
-        if (cms_query($db,'UPDATE core_pages SET slug=?,access=?,published=?,sitemap=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?',
-            [$c['slug'],$c['access'],$c['published'],$c['sitemap'],time(),$uid,$c['revision']])->rowCount()!==1)
-            throw new DomainException('Page changed.');
+        cms_page_store_inside($db,$uid,$c['revision'],$fields);
         cms_query($db,'UPDATE core_content_pages SET presentation=? WHERE page_uid=?',[$c['presentation'],$uid]);
     } else {
-        $position=(int)$db->query('SELECT coalesce(max(position),-1)+1 FROM core_pages')->fetchColumn();
-        cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,description,access,published,module,layout,sitemap,position,modified,body_json)
-            VALUES(?,?,'','','',?,?,'no/module','def/template',?,?,?,?)",
-            [$uid,$c['slug'],$c['access'],$c['published'],$c['sitemap'],$position,time(),cms_content_page_empty_body()]);
+        cms_page_store_inside($db,$uid,0,$fields+['name'=>'','title'=>'','body_json'=>cms_content_page_empty_body()]);
         cms_query($db,'INSERT INTO core_content_pages(page_uid,entry_id,presentation) VALUES(?,?,?)',[$uid,$id,$c['presentation']]);
     }
     // A blank menu label follows the object title at read time.

@@ -107,11 +107,8 @@ function cms_site_builder_model(?PDO $db,string $primary,string $new=''): array 
 }
 function cms_site_builder_create_page(PDO $db,string $slug,string $title,int $enabled): string {
     $uid=bin2hex(random_bytes(16));$name=cms_h($title);
-    $seed=cms_page_seed();$body=json_decode($seed['body_json'],true,32,JSON_THROW_ON_ERROR);$body['source_html']='';
-    $pos=(int)$db->query('SELECT coalesce(max(position),-1)+1 FROM core_pages')->fetchColumn();
-    cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,module,layout,sitemap,position,modified,body_json)
-        VALUES(?,?,?,?,1,?,'no/module','def/template',1,?,?,?)",
-        [$uid,$slug,$name,$name,$enabled,$pos,time(),json_encode($body,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
+    cms_page_store_inside($db,$uid,0,['slug'=>$slug,'name'=>$name,'title'=>$name,'access'=>1,
+        'published'=>$enabled,'sitemap'=>1,'modified'=>time(),'body_json'=>cms_content_page_empty_body()]);
     $navPos=(int)$db->query("SELECT coalesce(max(position),-1)+1 FROM core_navigation_links WHERE group_id='gorizont'")->fetchColumn();
     if (cms_query($db,"SELECT 1 FROM core_navigation_groups WHERE group_id='gorizont' AND kind='links'")->fetchColumn()!==false) {
         cms_query($db,"INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES('gorizont',?,?,?)",[$uid,$title,$navPos]);
@@ -210,8 +207,9 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
             $uid=$old['page_uid'];$key=$old['type_key'];$set=$old['set_key'];$block=(int)$old['block_id'];
             $config=json_decode($old['config_json'],true,32,JSON_THROW_ON_ERROR);$blockRevision=(int)$old['block_revision'];
             $position=(int)$old['position'];$previousOrigin=$old['host_origin'];
-            if (cms_query($db,"UPDATE core_pages SET slug=?,name=?,title=?,published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?",
-                [$slug,(int)$old['shared_route']?$old['page_name']:cms_h($title),(int)$old['shared_route']?$old['title']:cms_h($title),$pageActive,time(),$uid,(int)$old['page_revision']])->rowCount()!==1) throw new DomainException('Section page changed.');
+            cms_page_store_inside($db,$uid,(int)$old['page_revision'],['slug'=>$slug,
+                'name'=>(int)$old['shared_route']?$old['page_name']:cms_h($title),'title'=>(int)$old['shared_route']?$old['title']:cms_h($title),
+                'published'=>$pageActive,'modified'=>time()]);
             if (!(int)$old['shared_route']) {
             cms_query($db,"UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=? AND label=?)",[$uid,html_entity_decode($old['title'],ENT_QUOTES|ENT_HTML5,'UTF-8')]);
             cms_query($db,"UPDATE core_navigation_links SET label=? WHERE page_uid=? AND label=?",[$title,$uid,html_entity_decode($old['title'],ENT_QUOTES|ENT_HTML5,'UTF-8')]);

@@ -331,9 +331,8 @@ function cms_structure_toggle(PDO $db,array $post): string {
             throw new DomainException('The homepage of an independent host must be public.');
         if (!$active&&!(int)$old['shared_route']&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
             throw new DomainException('Select another main page first.');
-        if (cms_query($db,'UPDATE core_pages SET published=?,modified=?,revision=revision+1 WHERE uid=? AND revision=?',
-            [(int)$old['shared_route']?max($active,(int)$old['published']):$active,time(),$uid,(int)$old['page_revision']])->rowCount()!==1||
-            cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
+        cms_page_store_inside($db,$uid,(int)$old['page_revision'],['published'=>(int)$old['shared_route']?max($active,(int)$old['published']):$active,'modified'=>time()]);
+        if (cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
             [$active,(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1) throw new DomainException('Section changed.');
         return $old['preset'];
     });
