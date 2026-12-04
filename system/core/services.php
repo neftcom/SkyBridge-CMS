@@ -4,13 +4,13 @@ function cms_core_services(): array {
     return [
         'database'=>'admin_database','modules'=>'modules','pages'=>'pages','navigation'=>'navigation',
         'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
-        'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','sitemap'=>'sitemap',
+        'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','public_addresses'=>'public_addresses','output_format'=>'components',
         'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'admin_query_service','content_views'=>'content_view','forms'=>'blocks','components'=>'components','branding'=>'branding','discussions'=>'content_comments','section_access'=>'section_access',
         'ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access'
     ];
 }
 function cms_core_packages(): array {
-    return ['file_manager','site-editor','content-blocks','mod.sitemap','diagnostics'];
+    return ['file_manager','site-editor','content-blocks','diagnostics'];
 }
 function cms_core_package(string $id): bool {return in_array($id,cms_core_packages(),true);}
 
@@ -38,10 +38,11 @@ function cms_core_builtin_api_definitions(): array {
             'description'=>'Replace delegated material-type rules at the expected revision.',
             'required'=>['type_key','revision','rules'],'fields'=>['type_key'=>'string','revision'=>'positive','rules'=>$rules],
             'result'=>['type_key'=>'string','revision'=>'positive','rules'=>$rules],'handler'=>'cms_core_api_type_rules_write'],
-        'sitemap.page'=>['service'=>'sitemap','version'=>1,'access'=>'public','effect'=>'read',
-            'description'=>'Read a page of public sitemap links.',
+        'public_addresses.page'=>['service'=>'public_addresses','version'=>1,'access'=>'public','effect'=>'read',
+            'description'=>'Read a page of publicly discoverable canonical addresses; independent of Sitemap.',
             'required'=>['number','size'],'fields'=>['number'=>'positive','size'=>'positive'],
-            'result'=>['items'=>'array','number'=>'positive','pages'=>'positive'],'batch_handler'=>'cms_core_api_sitemap_batch'],
+            'result'=>['items'=>['$list'=>['url'=>'string','title'=>'string','modified'=>'integer','child'=>'boolean']],'number'=>'positive','pages'=>'positive'],
+            'batch_handler'=>'cms_core_api_public_addresses_batch'],
         'selection.query'=>['service'=>'content_queries','version'=>1,'access'=>'viewer','effect'=>'read',
             'description'=>'Read authorized materials and replies in a configured selection.',
             'required'=>['config'],'fields'=>['config'=>'array'],'result'=>['title'=>'string','items'=>'array'],'batch_handler'=>'cms_core_api_selection_batch'],

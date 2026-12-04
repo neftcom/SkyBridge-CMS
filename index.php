@@ -30,7 +30,7 @@ if ($publicPath==='/files'||str_starts_with($publicPath,'/files/')) {
 if (array_key_exists($publicPath,sps_site_text_files())) {
     sps_site_text_serve(__DIR__,$publicPath);return;
 }
-$cmsHtmlErrors=$publicPath!=='/sitemap.xml'&&$publicPath!=='/feeds'&&!str_starts_with($publicPath,'/feeds/');
+$cmsHtmlErrors=!preg_match('~^/[a-z][a-z0-9-]*\.xml$~D',$publicPath)&&$publicPath!=='/feeds'&&!str_starts_with($publicPath,'/feeds/');
 require __DIR__.'/system/global.dat';
 $renderLevel=ob_get_level();
 require_once DR.'/system/core/login-policy.php';
@@ -68,10 +68,8 @@ $unavailablePage=static function() use ($publicPath): void {
 $readGuards=[];
 try {
     $readGuards=sps_public_content_read_locks();
-    if ($publicPath==='/sitemap.xml') {
-        require_once DR.'/system/core/sitemap.php';
-        cms_sitemap_serve($_GET);return;
-    }
+    require_once DR.'/system/core/module-public-routes.php';
+    if (cms_module_public_route_dispatch($publicPath,$_GET)) return;
     if ($publicPath==='/search') {
         header('Cache-Control: private, no-store');
         header('Content-Type: text/html; charset=utf-8');

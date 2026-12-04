@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/ai/policy-format.php';
 require_once __DIR__.'/module-api.php';
+require_once __DIR__.'/module-public-routes.php';
 // Deployed manifests are descriptive JSON, never executable installer code.
 // Executable packages are deployment-owned. The admin installer can attach
 // only a reviewed archive pinned independently by the deployment owner.
@@ -71,7 +72,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
     $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
@@ -101,6 +102,10 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
+    if (array_key_exists('public_routes',$m)) {
+        if (cms_core_package($id)||!in_array('modules',$uses,true)) throw new InvalidArgumentException('Public routes require a module service.');
+        $m['public_routes']=cms_module_public_routes_validate($m['public_routes']);
+    }
     if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
     if (array_key_exists('event_subscriptions',$m)) {
@@ -273,10 +278,9 @@ function cms_module_discovery(): array {
             $m=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
             if (!is_array($m)) throw new InvalidArgumentException('Invalid manifest.');
             $m=cms_module_manifest_validate($m,$id);
-            if (isset($m['provides_operations'])) {
-                $provider=cms_package_directory($id).'/api.php';
-                if (!is_file($provider)||realpath($provider)!==$provider||!is_readable($provider))
-                    throw new RuntimeException('Module operation provider unavailable.');
+            foreach(cms_module_required_members($m) as $member) {
+                $file=cms_package_directory($id).'/'.$member;
+                if (!is_file($file)||realpath($file)!==$file||!is_readable($file)) throw new RuntimeException('Module provider unavailable.');
             }
             $prefix=cms_module_prefix($id);
             if (isset($prefixes[$prefix])) {
@@ -287,6 +291,9 @@ function cms_module_discovery(): array {
             $prefixes[$prefix]=$id;
             $packages[$id]=$m;
         } catch(Throwable $e) {$errors[$id]=$e->getMessage();}
+    }
+    foreach(cms_module_public_route_owners($packages)['conflicts'] as $id) {
+        unset($packages[$id]);$errors[$id]='Conflicting public module route.';
     }
     // Resolve links only after every manifest has been parsed. Removing an
     // incompatible provider also invalidates its dependents, regardless of scan order.
@@ -310,6 +317,17 @@ function cms_module_package(string $id): array {
 }
 // Extension registration is limited to the public block contract and a
 // protected administration controller. No arbitrary HTTP path or hook mapping.
+function cms_module_required_members(array $m): array {
+    $files=[];
+    if (isset($m['provides_operations'])) $files[]='api.php';
+    if (isset($m['public_routes'])) $files[]='routes.php';
+    $presentation=$m['capabilities']['presentation']??[];
+    if (!empty($presentation['bundled'])) {
+        $files[]='templates/block.php';
+        foreach($presentation['partials'] as $part) $files[]='templates/'.$part.'.php';
+    }
+    return $files;
+}
 function cms_module_extension_definition(array $m): array {
     $id=$m['id'];
     foreach(['title','description'] as $field)
@@ -326,6 +344,7 @@ function cms_module_extension_definition(array $m): array {
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
         'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
         'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage']];
+    foreach(cms_module_required_members($m) as $member) $def['health_files'][]='modules/'.$id.'/'.$member;
     if ($admin) $def['work_url']='module.php?module='.rawurlencode($id);
     if ($block) {
         $view='ext-'.str_replace(['.','_'],'-',$id);

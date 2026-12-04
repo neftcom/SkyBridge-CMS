@@ -113,19 +113,21 @@ function cms_presentation_dependency_list($required,array $slots): array {
 }
 // External modules declare data-only output slots in their own deployment manifest.
 function cms_presentation_extension_validate($spec): array {
-    if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions'])||($spec['api']??null)!==1||
+    if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions','bundled','variants'])||($spec['api']??null)!==1||
         !is_array($spec['partials']??null)||!array_is_list($spec['partials'])||!is_array($spec['functions']??null)||
         ($spec['functions']&&array_is_list($spec['functions']))) throw new InvalidArgumentException('Invalid extension presentation.');
+    if (!is_bool($spec['bundled']??false)||!is_array($spec['variants']??[])) throw new InvalidArgumentException('Invalid extension presentation options.');
+    foreach($spec['variants']??[] as $key=>$label) if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$key)||!is_string($label)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$label)) throw new InvalidArgumentException('Invalid extension display variant.');
     $parts=[];$labels=[];
     foreach($spec['partials'] as $part) {
-        if (!is_string($part)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$part)||isset($parts[$part])) throw new InvalidArgumentException('Invalid presentation partial.');
+        if (!is_string($part)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$part)||in_array($part,['block','pagination'],true)||isset($parts[$part])) throw new InvalidArgumentException('Invalid presentation partial.');
         $parts[$part]=true;
     }
     foreach($spec['functions'] as $key=>$fn) {
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($fn)||!array_is_list($fn)||count($fn)!==3||
             !is_string($fn[0])||!preg_match('/^[a-z][a-z0-9_.-]*$/D',$fn[0])||isset($labels[$fn[0]])||
             !in_array($fn[1],['text','links','partial'],true)||!is_string($fn[2])||!preg_match('/^[a-z][a-z0-9_-]*$/D',$fn[2])||
-            ($fn[1]==='partial'&&!isset($parts[$fn[2]]))) throw new InvalidArgumentException('Invalid presentation output.');
+            ($fn[1]==='partial'&&$fn[2]!=='pagination'&&!isset($parts[$fn[2]]))) throw new InvalidArgumentException('Invalid presentation output.');
         $labels[$fn[0]]=true;
     }
     return $spec;

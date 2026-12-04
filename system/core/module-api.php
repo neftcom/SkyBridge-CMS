@@ -10,7 +10,7 @@ function cms_module_api_type_spec($type): void {
         if (array_keys($type)===['$list']) {cms_module_api_type_spec($type['$list']);return;}
         cms_module_api_fields($type);return;
     }
-    if (!in_array($type,['string','integer','positive','flag'],true)) throw new InvalidArgumentException('Invalid module operation type.');
+    if (!in_array($type,['string','integer','positive','flag','boolean'],true)) throw new InvalidArgumentException('Invalid module operation type.');
 }
 function cms_module_api_fields($fields): array {
     if (!is_array($fields)) throw new InvalidArgumentException('Invalid operation fields.');

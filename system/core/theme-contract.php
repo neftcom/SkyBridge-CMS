@@ -146,7 +146,9 @@ function cms_theme_editor_id($file,string $theme='base-minimal'): ?string {
 function cms_theme_editor_source(string $root,$file,string $theme='base-minimal'): ?string {
     $id=cms_theme_editor_id($file,$theme);if ($id===null) return null;
     $path=rtrim($root,'/').'/'.$id;
-    return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
+    if (realpath($path)===$path&&is_file($path)&&is_readable($path)) return $path;
+    if (file_exists($path)||is_link($path)) return null;
+    return cms_theme_module_bundle($file);
 }
 
 function cms_theme_content_path(string $view,?string $root=null,?string $variant=null): ?string {
@@ -156,14 +158,39 @@ function cms_theme_content_path(string $view,?string $root=null,?string $variant
     foreach($manifest['files'] as $name=>$spec) if (in_array($view,$spec[1],true)) return $name;
     return null;
 }
+// Bundled templates are fixed package members, never arbitrary paths from
+// storage. An active theme may supply a reviewed override at the existing
+// logical extension path. No module must modify the installed theme.
+function cms_theme_module_bundle(string $relative): ?string {
+    $id=cms_presentation_module_files()[$relative]??null;
+    if ($id===null||!is_callable(['Module','registry'])) return null;
+    $def=Module::registry()[$id]['block']??[];
+    if (empty($def['presentation']['bundled'])) return null;
+    $view=$def['view']??null;
+    if ($relative==='blocks/'.$view.'.php') $member='block';
+    else {
+        $member=null;
+        foreach($def['presentation']['partials']??[] as $part)
+            if ($relative===cms_presentation_partial($view,$part)) {$member=$part;break;}
+        if ($member===null) return null;
+    }
+    require_once __DIR__.'/module-catalog.php';
+    return cms_theme_file(cms_package_directory($id),'templates/'.$member.'.php');
+}
+function cms_theme_optional_source(string $root,string $relative): ?string {
+    $file=cms_theme_file($root,$relative);
+    if ($file!==null) return $file;
+    $path=rtrim($root,'/').'/'.$relative;
+    if (file_exists($path)||is_link($path)) return null;
+    return cms_theme_module_bundle($relative);
+}
 function cms_theme_source_file(string $root,$relative): ?string {
     if (!is_string($relative)) return null;
     if (!isset(cms_theme_manifest($root)['files'][$relative])) {
         $id=cms_presentation_module_files()[$relative]??null;
         if ($id===null||!class_exists('Module')||!Module::enabled($id)) return null;
     }
-    $path=rtrim($root,'/').'/'.$relative;
-    return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
+    return cms_theme_optional_source($root,$relative);
 }
 function cms_theme_content_file(string $root,string $view,?string $variant=null): ?string {
     $path=cms_theme_content_path($view,$root,$variant);
@@ -174,8 +201,8 @@ function cms_theme_module_ready(string $id,?string $root=null): bool {
     if ($spec===null) return false;
     [$view,$parts]=$spec;
     $root??=cms_active_theme_root();
-    if (cms_theme_file($root,'blocks/'.$view.'.php')===null) return false;
-    foreach($parts as $part) if (cms_theme_file($root,cms_presentation_partial($view,$part))===null) return false;
+    if (cms_theme_optional_source($root,'blocks/'.$view.'.php')===null) return false;
+    foreach($parts as $part) if (cms_theme_optional_source($root,cms_presentation_partial($view,$part))===null) return false;
     return true;
 }
 function cms_theme_block_file(string $root,$view): ?string {
@@ -183,19 +210,23 @@ function cms_theme_block_file(string $root,$view): ?string {
     if (!in_array($view,['core-content','selection','unavailable',...array_column(cms_presentation_catalog()['module_blocks'],0)],true)) {
         if (!preg_match('/^ext-[a-z0-9]+(?:-[a-z0-9]+)*$/D',$view)||!class_exists('Module')) return null;
         foreach(Module::registry() as $id=>$def) if (($def['block']['view']??null)===$view&&Module::enabled($id)&&cms_theme_module_ready($id,$root))
-            return cms_theme_file($root,'blocks/'.$view.'.php');
+            return cms_theme_optional_source($root,'blocks/'.$view.'.php');
         return null;
     }
     return cms_theme_file($root,'blocks/'.$view.'.php');
 }
 // The active theme owns the available forms. Settings store keys, never PHP paths.
 function cms_theme_block_forms(string $root,string $block): array {
-    return cms_theme_manifest($root)['variants'][$block]??[];
+    $variants=cms_theme_manifest($root)['variants'][$block]??null;
+    if ($variants!==null) return $variants;
+    if (is_callable(['Module','registry'])) foreach(Module::registry() as $id=>$def)
+        if (($def['block']['view']??null)===$block) return $def['block']['presentation']['variants']??[];
+    return [];
 }
 // Only manifest-declared variants can replace the normal entry point.
 function cms_theme_variant_file(string $root,string $block,?string $variant,string $fallback): ?string {
     $path=cms_theme_manifest($root)['variant_files'][$block][$variant??'']??null;
-    return cms_theme_file($root,is_string($path)?$path:$fallback);
+    return is_string($path)?cms_theme_file($root,$path):cms_theme_source_file($root,$fallback);
 }
 function cms_theme_editor_url(string $root,string $file,?string $placement=null): string {
     $params=['view'=>'theme_editor','theme'=>basename($root),'file'=>$file];

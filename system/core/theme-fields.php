@@ -195,7 +195,7 @@ function cms_theme_module_feature(array $block,string $key): string {
         $tr=static fn($k)=>cms_mt($module,$k);$guest=($m['audience']??'registered')==='guest';$support=!$guest&&($chat['kind']??'')==='support';
     }
     $root=$block['theme_root']??cms_active_theme_root();
-    $partial=cms_presentation_partial($view,$target);
+    $partial=$target==='pagination'?'blocks/pagination.php':cms_presentation_partial($view,$target);
     $file=$target==='pagination'?cms_theme_variant_file($root,'pagination',$block['pagination_variant']??null,$partial):cms_theme_source_file($root,$partial);
     if ($file===null) return '';
     ob_start();try {require $file;return ob_get_contents();} finally {ob_end_clean();}

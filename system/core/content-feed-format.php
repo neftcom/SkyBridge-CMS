@@ -2,6 +2,7 @@
 require_once __DIR__.'/function-policy.php';
 require_once __DIR__.'/plain-text.php';
 require_once __DIR__.'/dictionary.php';
+require_once __DIR__.'/output-format.php';
 // The format has no knowledge of storage, sessions, or specialized content types.
 function cms_content_feed_modes(): array {
     return ['off'=>'content_feed_off','rss'=>'RSS','json'=>'JSON Feed','both'=>'content_feed_both'];
@@ -113,12 +114,9 @@ function cms_content_feed_path(int $id,string $format,string $locale): string {
         throw new InvalidArgumentException('Invalid feed address.');
     return '/feeds/block-'.$id.'/'.($format==='rss'?'rss.xml':'feed.json').'?lang='.$locale;
 }
-function cms_content_feed_xml(string $value): string {
-    return htmlspecialchars($value,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE|ENT_DISALLOWED,'UTF-8');
-}
 // RSS descriptions can be interpreted as HTML after XML decoding.
 function cms_content_feed_description(string $value): string {
-    return cms_content_feed_xml(htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
+    return cms_xml_escape(htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
 }
 // Feed readers receive plain text, never executable editorial HTML.
 // Preserve paragraph boundaries and do not treat escaped markup as tags.
@@ -173,7 +171,7 @@ function cms_content_feed_chunks(array $model,string $format): iterable {
         yield ']}';return;
     }
     if ($format!=='rss') throw new InvalidArgumentException('Invalid feed format.');
-    $x='cms_content_feed_xml';
+    $x='cms_xml_escape';
     yield '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><channel>'.
         '<title>'.$x($model['title']).'</title><link>'.$x($model['home']).'</link><description>'.cms_content_feed_description($model['description']??$model['title']).'</description>'.
         '<language>'.$x($model['locale']).'</language><atom:link href="'.$x($model['url']).'" rel="self" type="application/rss+xml"/>';

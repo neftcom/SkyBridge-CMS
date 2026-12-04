@@ -47,9 +47,13 @@ function cms_module_zip_check_schema(PDO $db,array $review,string $stage): void 
     $rawManifest=json_decode(file_get_contents($stage.'/module.json'),true,32,JSON_THROW_ON_ERROR);
     $m=cms_module_manifest_validate($rawManifest,$review['id']);
     $known=cms_module_discovery()['packages'];$prospective=[$m['id']=>$m]+$known;
+    cms_module_public_route_require_unique($prospective);
     cms_module_api_check_upgrade($known[$m['id']]??null,$m);
     foreach($prospective as $package) cms_module_api_validate_links($package,$prospective);
-    if (isset($m['provides_operations'])&&(!is_file($stage.'/api.php')||realpath($stage.'/api.php')!==$stage.'/api.php')) throw new DomainException('Missing module operation provider.');
+    foreach(cms_module_required_members($m) as $member) {
+        $file=$stage.'/'.$member;
+        if (!is_file($file)||realpath($file)!==$file||!is_readable($file)) throw new DomainException('Missing module provider.');
+    }
     $installed=cms_module_installed($db,$m['id']);
     // Released databases use the maintenance updater for a schema transition.
     if ($installed&&(int)$installed['version']!==$m['schema_version']) throw new DomainException(cms_t('module_zip_maintenance'));

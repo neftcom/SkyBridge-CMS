@@ -1,1 +1,0 @@
-{"id":"mod.sitemap","api":1,"schema_version":1,"storage":"core","requires":[],"uses":["sitemap"],"api_operations":{"sitemap.page":1},"data_requests":{"page.render":["sitemap.page"]},"function_settings":{"size":["links","pagination"]}}

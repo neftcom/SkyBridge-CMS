@@ -37,7 +37,7 @@ function cms_core_api_type(mixed $value,string|array $type): bool {
         return true;
     }
     return match($type) {'string'=>is_string($value),'integer'=>is_int($value),'array'=>is_array($value),
-        'positive'=>is_int($value)&&$value>0,'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),default=>false};
+        'positive'=>is_int($value)&&$value>0,'boolean'=>is_bool($value),'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),default=>false};
 }
 function cms_core_api_input(string $operation,array $input): array {
     $contract=cms_core_api_definitions()[$operation]??null;
@@ -183,9 +183,10 @@ function cms_core_api_content_management(array $input,CmsCoreApiContext $context
     require_once __DIR__.'/content-management.php';
     return ['model'=>cms_content_manage_model($db,$actor,$input)];
 }
-function cms_core_api_sitemap_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
-    require_once __DIR__.'/sitemap.php';
-    return cms_sitemap_pages(sps_sitemap_rows(),$inputs);
+function cms_core_api_public_addresses_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    require_once __DIR__.'/public-addresses.php';
+    require_once __DIR__.'/output-format.php';
+    return cms_iterable_pages(cms_public_address_rows(),$inputs);
 }
 function cms_core_api_selection_batch(array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/selection-block.php';

@@ -15,7 +15,6 @@ $registry=[
     'telegram'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'indexnow'=>['purpose'=>'output','group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear','review_events'],'optional'=>true],
-    'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -69,7 +68,6 @@ $registry['file_manager']['technical_routes']=[
 $registry['file_manager']['work_url']='files.php';
 $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
-$registry['mod.sitemap']['work_url']='core.php?view=blocks';
 $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','permissions'=>'core.php?view=ai_permissions','prompts'=>'core.php?view=ai_prompts'];
 
 // Explicit integration relationships; a related optional service is not a
@@ -92,7 +90,6 @@ $health=[
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','modules/max/client.php','modules/telegram/client.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['templates/base-minimal/components/media-picker.php','templates/base-minimal/components/file-upload.php','templates/base-minimal/components/field-control.php','system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
-    'mod.sitemap'=>['system/core/sitemap.php','system/core/mod.sitemap/block.php','templates/base-minimal/blocks/sitemap.php'],
     'indexnow'=>['modules/indexnow/client.php']
 ];
 $features=[
@@ -122,7 +119,7 @@ foreach ($registry as $id=>&$definition) {
     $definition['requires']=$package['requires']??[];
     $definition['capabilities']=$package['capabilities']??[];
     $definition['uses']=$package['uses']??[];
-    if (isset($package['provides_operations'])) $definition['health_files'][]='modules/'.$id.'/api.php';
+    if (is_array($package)) foreach(cms_module_required_members($package) as $member) $definition['health_files'][]='modules/'.$id.'/'.$member;
     if (($package['capabilities']['media']['source']??null)==='catalog') {
         $definition['health_files'][]='modules/'.$id.'/media.php';
     }
@@ -142,7 +139,7 @@ foreach($packages as $id=>$package) {
         }
         $definition['capabilities']=$package['capabilities'];
         $definition['uses']=$package['uses'];
-        if (isset($package['provides_operations'])) $definition['health_files'][]='modules/'.$id.'/api.php';
+        // Generic extension definition already owns its required package members.
         if (($package['capabilities']['media']['source']??null)==='catalog') $definition['health_files'][]='modules/'.$id.'/media.php';
         $registry[$id]=$definition;
     } catch(Throwable $e) {error_log('CMS: invalid extension manifest '.$id);}

@@ -1,6 +1,6 @@
 <?php
 if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);exit;}
-require_once DR.'/system/core/sitemap.php';
+require_once DR.'/system/core/public-addresses.php';
 require_once DR.'/system/storage-atomic.php';
 require_once __DIR__.'/client.php';
 require_once DR.'/system/core/operation-events.php';
@@ -86,7 +86,7 @@ if (!$historyView) {
 <form action="<?=$h($rootUrl)?>" method="post" class="settings-fields">
 <?=sps_admin_csrf_input()?><input type="hidden" name="act" value="add">
 <div class="settings-grid"><label><?=cms_h(cms_mt('indexnow','page_select'))?><select name="known_url"><option value="">—</option>
-<?php foreach(sps_sitemap_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
+<?php foreach(cms_public_address_rows() as $row): ?><option value="<?=$h($row['url'])?>"><?=$h($row['title'].' — '.$row['url'])?></option><?php endforeach; ?>
 </select></label><label><?=cms_h(cms_mt('indexnow','full_url'))?><input type="url" name="indexNowUrl" placeholder="<?=$h(cms_current_origin().'/')?>"></label></div>
 <button><?=cms_h(cms_t('send'))?></button></form>
 <p><?=cms_h(sprintf(cms_mt('indexnow','key_summary'), $keyValid($key)?cms_mt('indexnow','key_created'):cms_mt('indexnow','key_first_request'),count($history)))?></p>
