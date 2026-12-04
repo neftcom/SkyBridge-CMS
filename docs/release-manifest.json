@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-04",
-  "base_code_commit": "5d7dd461cb3f3cefc390febaa179343ecfbd99a2",
+  "base_code_commit": "c31245abf4130a6efebf9fbe812dd4ecd1186ec9",
   "files": [
     {
       "path": ".gitignore",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 102022,
-      "git_blob_sha1": "7635a8bd9ac4c4dd7532f1b7f7e0e325bfb50b3d"
+      "bytes": 102309,
+      "git_blob_sha1": "b612a1bab3c19df4b19d78aa2d72a72f525c30c8"
     },
     {
       "path": "docs/license-audit.json",
@@ -316,8 +316,8 @@
     },
     {
       "path": "docs/unified-development-roadmap.md",
-      "bytes": 86895,
-      "git_blob_sha1": "7f9f3b067cc61c80eb580d37809e4383bff14bb7"
+      "bytes": 87647,
+      "git_blob_sha1": "a426c1003845e21e02ee836a96f0b621a0cf9995"
     },
     {
       "path": "docs/update-agent-B.md",
@@ -341,8 +341,8 @@
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 7305,
-      "git_blob_sha1": "5ebe5e997295ff15abca2f56dca0c3369bf80893"
+      "bytes": 12147,
+      "git_blob_sha1": "297ce440cf900c1f5f60e4352210199154296bb2"
     },
     {
       "path": "downloads/README.md",
