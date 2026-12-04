@@ -3,6 +3,7 @@
 // operations may execute here; network and filesystem effects need a separate
 // reviewed delivery contract, not retries of ambiguous external effects.
 require_once __DIR__.'/api.php';
+require_once __DIR__.'/operation-events.php';
 
 function cms_scheduler_key(string $value): string {
     if (!preg_match('/^[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid scheduler identity.');
@@ -10,18 +11,6 @@ function cms_scheduler_key(string $value): string {
 }
 function cms_scheduler_transaction(PDO $db): void {
     if (!$db->inTransaction()) throw new LogicException('Scheduler transaction required.');
-}
-function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,int $revision,int $now): void {
-    cms_scheduler_transaction($db);
-    $valid=match($kind) {
-        'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
-        'placements.submission.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
-        'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
-        'scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
-        default=>false
-    };
-    if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)) throw new InvalidArgumentException('Invalid event identity.');
-    cms_query($db,'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',[$kind,$actor,$subject,$revision,$now]);
 }
 function cms_scheduler_definition(string $operation,array $input): array {
     $def=cms_core_api_definitions()[$operation]??null;

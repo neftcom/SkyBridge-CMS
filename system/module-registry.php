@@ -14,7 +14,7 @@ $registry=[
     'contact-inbox'=>['purpose'=>'input','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
     'telegram'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'indexnow'=>['purpose'=>'output','group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear'],'optional'=>true],
+    'indexnow'=>['purpose'=>'output','group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear','review_events'],'optional'=>true],
     'mod.sitemap'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],

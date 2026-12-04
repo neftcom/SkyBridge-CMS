@@ -155,6 +155,7 @@ echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 with tempfile.TemporaryDirectory() as work:
     p = Path(work)
     shutil.copyfile(root/'system/core/scheduler.php', p/'scheduler.php')
+    shutil.copyfile(root/'system/core/operation-events.php', p/'operation-events.php')
     (p/'api.php').write_text(api)
     for name in ('login-policy.php','content-management.php'):
         (p/name).write_text('<?php\n')

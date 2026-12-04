@@ -13,6 +13,13 @@ foreach([['search.query'=>2],['search.query'=>'1'],['database.raw'=>1],['search.
 $bad=$api;$bad['uses']=['files'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('telegram')['api_operations']===['search.evidence'=>1]);
 cap_check(cms_module_package('mod.sitemap')['data_requests']===['page.render'=>['sitemap.page']]);
+$events=$api;$events['uses'][]='events';$events['event_subscriptions']=['public.catalog.changed'=>1];
+cap_check(cms_module_manifest_validate($events,'notes')['event_subscriptions']===$events['event_subscriptions']);
+foreach([['scheduler.completed'=>1],['public.catalog.changed'=>2],['unknown'=>null],['public.catalog.changed'=>'1'],[],null] as $bad) {
+    $next=$events;$next['event_subscriptions']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
+}
+$bad=$events;$bad['uses']=$api['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+cap_check(cms_module_package('indexnow')['event_subscriptions']===['public.catalog.changed'=>1]);
 $planned=$api;$planned['data_requests']=['page.render'=>['search.query']];
 cap_check(cms_module_manifest_validate($planned,'notes')['data_requests']===$planned['data_requests']);
 $own=$planned;$own['uses'][]='modules';$own['data_requests']['page.render'][]='module.placement.render';

@@ -30,3 +30,5 @@ Erreur de requête
 Pages de l’historique
 Aucune requête pour le moment.
 Effacer l’historique des requêtes
+Catalogue public : %d signaux de changement non examinés. Vérifiez les adresses avant de les envoyer au moteur de recherche.
+Marquer les changements comme examinés

@@ -4,6 +4,7 @@ require_once __DIR__.'/content-conditions.php';
 require_once __DIR__.'/localized-text.php';
 require_once __DIR__.'/content-language.php';
 require_once __DIR__.'/content-discussion.php';
+require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-order.php';
 require_once __DIR__.'/content-parameters.php';
@@ -357,6 +358,8 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         $normalized=cms_content_validate_values($db,$active,$values,$state==='published',$id,!$sparse);
         if ($revision!==0&&cms_query($db,'SELECT 1 FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,$locale])->fetchColumn()!==false)
             throw new DomainException('Clear the translation before changing the source language.');
+        $previous=$revision===0?null:cms_content_entry($db,$id);
+        $wasPublic=$previous&&$previous['state']==='published'&&cms_core_event_public_material($db,$id);
         $now=time();
         if ($revision===0) {
             $id=cms_content_insert_object($db,$key,$author,compact('title','body','summary','locale','state','position')+['publish_at'=>$date,'discussion_closed'=>$closed]);
@@ -365,6 +368,7 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         cms_content_write_values($db,$key,$id,$active,$normalized);
         cms_content_write_members($db,$id,$sets);
         cms_content_finalize($db,$id);
+        if ($wasPublic||($state==='published'&&cms_core_event_public_material($db,$id))) cms_core_public_catalog_changed($db);
         return $id;
     };
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);

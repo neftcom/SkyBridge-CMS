@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/material-value.php';
+require_once __DIR__.'/operation-events.php';
 // The seed is trusted SQL from core callers, never a request parameter.
 function cms_content_comment_tree(string $seed): string {
     return "visible(entry_id,id) AS ($seed
@@ -158,11 +159,13 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
             require_once dirname(__DIR__).'/editor-html.php';
             sps_editor_html_validate($entry['body']);
         }
+        $wasPublic=$kind==='entry'&&$entry['state']==='published'&&cms_core_event_public_material($db,$object);
         $next=$state==='hidden'?'archived':$state;$closed=$kind==='entry'&&isset($post['discussion_closed'])?1:0;
         if (cms_query($db,'UPDATE core_content_entries SET state=?,discussion_closed=?,updated_at=?,revision=revision+1
             WHERE entry_id=? AND revision=?',[$next,$closed,time(),$object,$rev])->rowCount()!==1)
             throw new DomainException('Content changed.');
         cms_content_history_append($db,$object);
+        if ($kind==='entry'&&($wasPublic||($next==='published'&&cms_core_event_public_material($db,$object)))) cms_core_public_catalog_changed($db);
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
