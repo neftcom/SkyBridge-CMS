@@ -48,6 +48,11 @@ if (!sps_runtime_feature_missing('transport')) {
     na_reject(fn()=>sps_release_fetch('channel.json',4,static fn()=>throw new LogicException('Unexpected write')));
     echo "SKIP: successful IndexNow/release adapters require loaded cURL feature.\n";
 }
+// Transport failures must release the handle, including writer exceptions.
+na_queue(['setup'=>false]);na_reject(fn()=>cms_net_attempt('https://fixed.example/','GET',[],null,['connect_ms'=>5,'timeout_ms'=>5,'limit'=>8]));
+na_check(na_last()->closed,'failed setup releases handle');
+na_queue(['parts'=>['abc']]);na_reject(fn()=>cms_net_attempt('https://fixed.example/','GET',[],null,['connect_ms'=>5,'timeout_ms'=>5,'limit'=>8,'response'=>'sink'],static fn($part)=>throw new RuntimeException('fixture sink failed')));
+na_check(na_last()->closed,'failed sink releases handle');
 na_check($GLOBALS['net_fixture']===[],'all mock responses consumed');
 foreach($GLOBALS['net_calls'] as $ch) na_check($ch->closed,'every handle released');
 echo "PASS: $n actual adapter and cURL fixture checks (no live network).\n";

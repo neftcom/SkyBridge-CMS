@@ -5,9 +5,10 @@ require_once __DIR__.'/network-policy.php';
 function sps_digest_source_url($url) {
     if (is_string($url) && preg_match('~^http://publication\.pravo\.gov\.ru/documents/block/foiv(?:090|098|274|325)/?$~iD',$url))
         $url='https://'.substr($url,7);
-    $url=sps_digest_url($url); $p=parse_url($url);
-    if (!$url || strtolower($p['scheme'])!=='https' || ($p['port'] ?? 443)!==443 ||
-        !preg_match('/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/iD',$p['host'])) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
+    $url=sps_digest_url($url);
+    try {$host=cms_net_public_host($url);}
+    catch(InvalidArgumentException $e) {throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.',0,$e);}
+    if (!preg_match('/\.[a-z]{2,63}$/iD',$host)) throw new RuntimeException('Укажите HTTPS-адрес ленты с доменным именем.');
     return $url;
 }
 function sps_digest_fetch_document($url,bool $manual=false,?callable $resolve=null): array {

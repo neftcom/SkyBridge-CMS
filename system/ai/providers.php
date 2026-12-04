@@ -47,10 +47,10 @@ function cms_ai_provider_for_url(string $url): string {
 // operator-managed contract. The transport pins a validated public DNS answer.
 function cms_ai_custom_url($value): bool {
     if (!cms_ai_endpoint_url($value)||!str_ends_with($value,'/chat/completions')) return false;
-    $parts=parse_url($value);$host=strtolower($parts['host']??'');
-    return $parts['scheme']==='https'&&(!isset($parts['port'])||$parts['port']===443)&&strlen($host)<=253
-        &&preg_match('/\A(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z])\z/D',$host)===1
-        &&!preg_match('/(?:^|\.)(?:localhost|local|internal|test|invalid|example|lan|onion|arpa)$/D',$host)
+    try {$host=strtolower(cms_net_public_host($value));}
+    catch(InvalidArgumentException $e) {return false;}
+    $parts=parse_url($value);
+    return !preg_match('/(?:^|\.)(?:localhost|local|internal|test|invalid|example|lan|onion|arpa)$/D',$host)
         &&preg_match('~\A/(?:[A-Za-z0-9_-]+/)*chat/completions\z~D',$parts['path']??'')===1
         &&cms_ai_provider_for_url($value)==='compatible';
 }

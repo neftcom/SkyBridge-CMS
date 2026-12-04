@@ -31,9 +31,8 @@ function sps_bot_network_retry(int $errno,bool $readOnly): bool {
 }
 function sps_bot_network_attempt(string $url,string $method,array $headers,?string $body,string $family,int $timeout=15): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для подключения требуется PHP cURL.');
-    $p=parse_url($url);
-    if (!is_array($p) || ($p['scheme'] ?? '')!=='https' || !in_array($p['host'] ?? '',[sps_bot_network_host('telegram'),sps_bot_network_host('max')],true)
-        || isset($p['user']) || isset($p['pass']) || isset($p['port']) || isset($p['fragment']))
+    $p=cms_net_url_parts($url);
+    if (!in_array($p['host'],[sps_bot_network_host('telegram'),sps_bot_network_host('max')],true)||isset($p['port']))
         throw new InvalidArgumentException('Недопустимый адрес API.');
     $reply=cms_net_attempt($url,$method,$headers,$body,['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>1048576,'family'=>$family]);
     return ['errno'=>$reply['errno'],'http'=>$reply['http'],
