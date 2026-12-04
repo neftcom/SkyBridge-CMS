@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/page-write.php';
+require_once __DIR__.'/placement-write.php';
 // The matrix uses the same presentation and policy keys as the structure editor.
 function cms_structure_function_catalog(): array {
     $out=[];
@@ -191,11 +193,8 @@ function cms_structure_save_functions(PDO $db,array $post): void {
         $typeChanges=cms_site_builder_type_changes($row,$rules,$profile);
         require_once __DIR__.'/content-submit.php';
         cms_content_submission_change($db,$config,$next);
-        if ($next!==$config&&cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=?',
-            [json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$row['block_id'],$row['page_uid'],$row['block_revision']])->rowCount()!==1)
-            throw new DomainException(cms_t('mt_stale'));
-        if ($sitemap!==(int)$row['sitemap']&&cms_query($db,'UPDATE core_pages SET sitemap=?,revision=revision+1 WHERE uid=? AND revision=?',
-            [$sitemap,$row['page_uid'],$row['page_revision']])->rowCount()!==1) throw new DomainException(cms_t('mt_stale'));
+        if ($next!==$config) cms_placement_store_inside($db,$row['page_uid'],'@content',(int)$row['block_id'],(int)$row['block_revision'],['config'=>$next]);
+        if ($sitemap!==(int)$row['sitemap']) cms_page_store_inside($db,$row['page_uid'],(int)$row['page_revision'],['sitemap'=>$sitemap]);
         if ($typeChanges['rules'])
             cms_content_type_rules_write_inside($db,$row['type_key'],(int)$row['type_revision'],$rules,$profile);
     });

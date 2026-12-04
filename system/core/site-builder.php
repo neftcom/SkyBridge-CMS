@@ -6,6 +6,7 @@ require_once __DIR__.'/content-feed-format.php';
 require_once __DIR__.'/structure-address.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once __DIR__.'/pages.php';
+require_once __DIR__.'/placement-write.php';
 require_once __DIR__.'/admin-views.php';
 
 // The builder is a facade over pages, blocks, type definitions and hosts.
@@ -235,8 +236,12 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $post=['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$block,'revision'=>$blockRevision,'position'=>$position,'config'=>$config];
         if ($blockActive) $post['enabled']=1;
         cms_block_save_inside($db,$post);
-        if ($single&&!$old&&!array_key_exists('feed_modes',$item)) cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.feed_inherit',json(?)),revision=revision+1 WHERE id=?",
-            [json_encode(['rss','json'],JSON_THROW_ON_ERROR),$block]);
+        if ($single&&!$old&&!array_key_exists('feed_modes',$item)) {
+            $saved=cms_query($db,'SELECT config_json FROM core_page_blocks WHERE id=? AND page_uid=? AND revision=?',[$block,$uid,$blockRevision+1])->fetchColumn();
+            if ($saved===false) throw new DomainException('Block changed.');
+            $stored=json_decode($saved,true,32,JSON_THROW_ON_ERROR);$stored['feed_inherit']=['rss','json'];
+            cms_placement_store_inside($db,$uid,'@content',$block,$blockRevision+1,['config'=>$stored]);
+        }
         if ($origin!==null) cms_site_section_register_origin($db,$origin,$path,$uid,$locale,$old!==null&&$previousOrigin===$origin);
         if ($old) cms_query($db,'UPDATE core_site_sections SET host_origin=?,route_path=? WHERE page_uid=?',[$origin,$path,$uid]);
         else cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',[$uid,$block,$preset,$key,$set,$origin,$path]);

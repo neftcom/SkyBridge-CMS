@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/revision-records.php';
 // Internal persistence boundary shared by ordinary pages, typed pages and the
 // structure builder. Domain callers still authorize and validate their content.
 const CMS_PAGE_WRITE_FIELDS=['slug','name','title','keywords','description','access','published','module','layout','sitemap','modified','body_json'];
@@ -11,29 +12,21 @@ function cms_page_write_fields(array $input,bool $create): array {
     $out=[];
     foreach(CMS_PAGE_WRITE_FIELDS as $field) {
         if (!array_key_exists($field,$input)) continue;
-        $value=$input[$field];
-        $valid=match($field) {
-            'access'=>in_array($value,[0,1,2],true),
-            'published','sitemap'=>in_array($value,[0,1],true),
-            'modified'=>is_int($value)&&$value>=0,
-            'body_json'=>is_string($value)&&json_validate($value),
-            'slug'=>is_string($value)&&strlen($value)<=180&&preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$value)===1,
-            default=>is_string($value)&&preg_match('//u',$value)===1&&!str_contains($value,"\0")
-        };
-        if (!$valid) throw new InvalidArgumentException('Invalid page field: '.$field);
-        $out[$field]=$value;
+        $out[$field]=$input[$field];
     }
+    cms_revision_record_validate_fields('page',$out);
+    if (isset($out['slug'])&&(strlen($out['slug'])>180||!preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$out['slug'])))
+        throw new InvalidArgumentException('Invalid page field: slug.');
     return $out;
 }
 function cms_page_write_plan(string $uid,int $revision,array $input): array {
-    if (!preg_match('/^[a-f0-9]{32}$/D',$uid)||$revision<0) throw new InvalidArgumentException('Invalid page identity or revision.');
+    if (!cms_revision_record_identity('uid',$uid)||$revision<0) throw new InvalidArgumentException('Invalid page identity or revision.');
     $fields=cms_page_write_fields($input,$revision===0);$keys=array_keys($fields);$args=array_values($fields);
     if ($revision===0) {
         $sql='INSERT INTO core_pages('.implode(',',$keys).',uid,position) VALUES('.implode(',',array_fill(0,count($keys)+1,'?')).', (SELECT coalesce(max(position),-1)+1 FROM core_pages))';
         $args[]=$uid;
     } else {
-        $sql='UPDATE core_pages SET '.implode(',',array_map(static fn($field)=>$field.'=?',$keys)).',revision=revision+1 WHERE uid=? AND revision=?';
-        array_push($args,$uid,$revision);
+        return cms_revision_record_plan('page',['uid'=>$uid],$revision,$fields);
     }
     return compact('sql','args');
 }
@@ -56,10 +49,10 @@ function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input): 
     // Obtain the SQLite writer lock before checking the other namespace.
     // The following CAS still rejects stale revision tokens.
     if (isset($input['slug'])) {
-        $db->exec('UPDATE core_pages SET revision=revision WHERE 0');
+        cms_revision_record_reserve_inside($db,'page');
         cms_page_address_guard_inside($db,$uid,$input['slug']);
     }
-    if (cms_query($db,$plan['sql'],$plan['args'])->rowCount()!==1) throw new DomainException('Page changed.');
+    cms_revision_record_execute_inside($db,'page',$plan);
     return $uid;
 }
 
@@ -67,17 +60,19 @@ function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input): 
 // attached materials and managed structures. Retain the material itself.
 function cms_page_remove_inside(PDO $db,string $uid,int $revision): void {
     if (!$db->inTransaction()) throw new LogicException('Page removal transaction required.');
-    if (!preg_match('/^[a-f0-9]{32}$/D',$uid)||$revision<1) throw new InvalidArgumentException('Invalid page identity or revision.');
-    $db->exec('UPDATE core_pages SET revision=revision WHERE 0');
+    if (!cms_revision_record_identity('uid',$uid)||$revision<1) throw new InvalidArgumentException('Invalid page identity or revision.');
+    cms_revision_record_reserve_inside($db,'page');
     if (cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND revision=?',[$uid,$revision])->fetchColumn()===false)
         throw new DomainException('Page changed.');
     if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=? UNION ALL
         SELECT 1 FROM core_site_sections WHERE page_uid=? UNION ALL
         SELECT 1 FROM core_site_hosts WHERE home_uid=? LIMIT 1',[$uid,$uid,$uid])->fetchColumn()!==false)
         throw new DomainException('Resolve page dependencies first.');
+    require_once __DIR__.'/placement-write.php';
+    $blocks=array_map('intval',cms_query($db,'SELECT id FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchAll(PDO::FETCH_COLUMN));
+    cms_placement_prepare_removal_inside($db,$blocks);
     cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
     require_once __DIR__.'/media-references.php';
     cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
-    if (cms_query($db,'DELETE FROM core_pages WHERE uid=? AND revision=?',[$uid,$revision])->rowCount()!==1)
-        throw new DomainException('Page changed.');
+    cms_revision_record_write_inside($db,'page',['uid'=>$uid],$revision,null);
 }

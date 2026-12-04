@@ -270,6 +270,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-input.php"
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-core.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-lifecycle.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-challenges.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "revision-records.php")])
+check([sys.executable, "-B", str(root / "tests" / "record-writer-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-unification.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "operation-journal.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "derived-cache.php")])

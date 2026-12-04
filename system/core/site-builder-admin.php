@@ -258,7 +258,7 @@ function cms_structure_rebind_sources_inside(PDO $db,array $post): array {
     if (!$db->inTransaction()) throw new LogicException('Managed source transaction required.');
     if (($post['confirm']??null)!=='1') throw new DomainException('Confirm source replacement.');
     // Take the writer lock before checking the reviewed source and revision.
-    $db->exec('UPDATE core_page_blocks SET revision=revision WHERE 0');
+    cms_revision_record_reserve_inside($db,'placement');
     $section=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
     $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['revision']??null,1);
     $row=cms_query($db,'SELECT b.* FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.page_uid=? AND b.page_uid=i.page_uid AND b.id=? AND b.revision=?',[$section['page_uid'],$id,$revision])->fetch();
@@ -332,21 +332,9 @@ function cms_structure_toggle(PDO $db,array $post): string {
         if (!$active&&!(int)$old['shared_route']&&sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index'))
             throw new DomainException('Select another main page first.');
         cms_page_store_inside($db,$uid,(int)$old['page_revision'],['published'=>(int)$old['shared_route']?max($active,(int)$old['published']):$active,'modified'=>time()]);
-        if (cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',
-            [$active,(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1) throw new DomainException('Section changed.');
+        cms_placement_store_inside($db,$uid,'@content',(int)$old['block_id'],(int)$old['block_revision'],['enabled'=>$active]);
         return $old['preset'];
     });
-}
-// Do not leave an invalid source ID in a combined feed when deleting a placement.
-function cms_structure_check_block_dependencies(PDO $db,int $id): void {
-    require_once __DIR__.'/selection-block.php';
-    foreach(cms_query($db,"SELECT module_id,config_json FROM core_page_blocks WHERE module_id IN ('@content','@selection') AND id<>?",[$id]) as $r) {
-        $config=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if ($r['module_id']==='@selection'&&($config['source_scope']??'')==='selected'&&in_array($id,cms_selection_source_ids($config['selection_sources']??''),true))
-            throw new DomainException('Remove this placement from selected widgets first.');
-        if ($r['module_id']==='@content'&&in_array($id,cms_content_feed_source_ids($config['feed_sources']??''),true))
-            throw new DomainException('Remove this placement from combined feeds first.');
-    }
 }
 function cms_structure_delete(PDO $db,array $post): string {
     if (($post['confirm']??null)!=='1') throw new DomainException('Confirm section deletion.');
@@ -357,20 +345,16 @@ function cms_structure_delete(PDO $db,array $post): string {
         $peer=cms_query($db,"SELECT * FROM (".cms_site_section_instance_relation_sql(true).")
             WHERE block_id<>primary_id ORDER BY enabled DESC,type_enabled DESC,position,block_id LIMIT 1",[$uid])->fetch();
         if ($peer) {
-            cms_structure_check_block_dependencies($db,(int)$old['block_id']);
             $before=json_decode($old['config_json'],true,32,JSON_THROW_ON_ERROR);
             $after=json_decode($peer['config_json'],true,32,JSON_THROW_ON_ERROR);
             // Section-wide module output belongs to the address, not the removed forum.
             if (array_key_exists('module_output',$before)) $after['module_output']=$before['module_output'];
             else unset($after['module_output']);
-            if (cms_query($db,'UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND revision=?',
-                [json_encode($after,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),(int)$peer['block_id'],(int)$peer['revision']])->rowCount()!==1)
-                throw new DomainException('Forum changed.');
+            cms_placement_store_inside($db,$uid,'@content',(int)$peer['block_id'],(int)$peer['revision'],['config'=>$after]);
             cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
             cms_query($db,'INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,host_origin,route_path) VALUES(?,?,?,?,?,?,?)',
                 [$uid,(int)$peer['block_id'],$old['preset'],$peer['type_key'],$peer['set_key'],$old['host_origin'],$old['route_path']]);
-            if (cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[(int)$old['block_id'],(int)$old['block_revision']])->rowCount()!==1)
-                throw new DomainException('Forum changed.');
+            cms_placement_delete_inside($db,$uid,(int)$old['block_id'],(int)$old['block_revision']);
             return $old['preset'];
         }
         if (sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index')) throw new DomainException('Select another main page first.');
@@ -384,7 +368,6 @@ function cms_structure_delete(PDO $db,array $post): string {
             throw new DomainException('The landing page has independent content or dependencies. Resolve them first.');
         // Delete the instance and its own address. The common type, catalog and
         // records remain recoverable in the data editor, not in this instance list.
-        cms_structure_check_block_dependencies($db,(int)$old['block_id']);
         cms_query($db,'DELETE FROM core_site_sections WHERE page_uid=?',[$uid]);
         if ($old['host_origin']!==null) cms_site_section_release_origin($db,$old['host_origin'],$uid);
         cms_page_remove_inside($db,$uid,(int)$old['page_revision']);
@@ -414,12 +397,10 @@ function cms_structure_block_action(PDO $db,string $action,array $post,?string $
             $active=cms_site_builder_bool($post['active']??null);
             if ($active&&(!cms_block_available($row['module_id'])||!cms_module_placement_current($db,$row['page_uid'],$row['module_id'])))
                 throw new DomainException('Block provider unavailable.');
-            $q=cms_query($db,'UPDATE core_page_blocks SET enabled=?,revision=revision+1 WHERE id=? AND revision=?',[$active,$id,$rev]);
+            cms_placement_store_inside($db,$row['page_uid'],$row['module_id'],$id,$rev,['enabled'=>$active]);
         } elseif ($action==='delete_structure_block'&&($post['confirm']??null)==='1') {
-            cms_structure_check_block_dependencies($db,$id);
-            $q=cms_query($db,'DELETE FROM core_page_blocks WHERE id=? AND revision=?',[$id,$rev]);
+            cms_placement_delete_inside($db,$row['page_uid'],$id,$rev);
         } else throw new InvalidArgumentException('Invalid block action or confirmation.');
-        if ($q->rowCount()!==1) throw new DomainException('Block changed.');
         if ($profile!==null&&$action==='toggle_structure_block'&&$active) {
             $page=cms_query($db,'SELECT revision,published FROM core_pages WHERE uid=?',[$row['page_uid']])->fetch();
             if (!$page) throw new DomainException('Section page changed.');

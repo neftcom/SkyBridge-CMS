@@ -4,6 +4,7 @@ require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/content-import.php';
 require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/access.php';
+require_once __DIR__.'/revision-records.php';
 require_once dirname(__DIR__).'/public-search.php';
 
 function cms_content_locale_label(array $row,string $locale): array {
@@ -52,7 +53,7 @@ function cms_editor_group_selection(PDO $db,array $post): array {
                 cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?) ON CONFLICT DO NOTHING',[$group,$id]):
                 cms_query($db,'DELETE FROM core_content_members WHERE set_key=? AND entry_id=?',[$group,$id]);
             if ($changed->rowCount()) {
-                cms_query($db,'UPDATE core_content_entries SET updated_at=?,revision=revision+1 WHERE entry_id=?',[time(),$id]);
+                cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$type],$rev,['updated_at'=>time()]);
                 cms_content_history_append($db,$id);
             }
         }

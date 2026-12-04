@@ -17,6 +17,7 @@ class PageRemovalStatement extends PDOStatement {
     public function __construct(private array $answer) {}
     public function fetchColumn(int $column=0): mixed {return $this->answer['rows'][0][$column]??false;}
     public function rowCount(): int {return $this->answer['changed'];}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_column($this->answer['rows'],$args[0]??0):$this->answer['rows'];}
 }
 class PageRemovalPDO extends PDO {
     private bool $active=false;
@@ -72,12 +73,14 @@ function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,str
 '''
 with tempfile.TemporaryDirectory() as work:
     p = Path(work)
-    shutil.copyfile(root/'system/core/page-write.php', p/'page-write.php')
+    for name in ('page-write.php','revision-records.php','placement-write.php'):
+        shutil.copyfile(root/'system/core'/name, p/name)
     (p/'media-references.php').write_text(media)
     db = sqlite3.connect(':memory:', isolation_level=None)
     db.executescript('''
     PRAGMA foreign_keys=ON;
     CREATE TABLE core_pages (uid TEXT PRIMARY KEY, revision INTEGER NOT NULL);
+    CREATE TABLE core_page_blocks (id INTEGER PRIMARY KEY, page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE);
     CREATE TABLE core_content_pages (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
     CREATE TABLE core_site_sections (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
     CREATE TABLE core_site_hosts (home_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);

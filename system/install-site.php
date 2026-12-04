@@ -25,10 +25,10 @@ function sps_install_home_language(PDO $db,string $language): void {
     $title=cms_t('settings_homepage',$language);
     $body=json_decode($seed['body_json'],true,32,JSON_THROW_ON_ERROR);
     $body['source_html']='<p>'.cms_h(cms_t('setup_home_ready',$language)).'</p>';
-    cms_query($db,'UPDATE core_pages SET name=?,title=?,body_json=?,modified=?,revision=revision+1
-        WHERE uid=? AND slug=? AND revision=1 AND name=? AND title=? AND body_json=?',
-        [cms_h($title),cms_h($title),json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),time(),
-        $seed['uid'],$seed['slug'],$seed['name'],$seed['title'],$seed['body_json']]);
+    cms_revision_record_reserve_inside($db,'page');
+    if (cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND slug=? AND revision=1 AND name=? AND title=? AND body_json=?',
+        [$seed['uid'],$seed['slug'],$seed['name'],$seed['title'],$seed['body_json']])->fetchColumn()!==false)
+        cms_page_store_inside($db,$seed['uid'],1,['name'=>cms_h($title),'title'=>cms_h($title),'body_json'=>json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'modified'=>time()]);
 }
 
 function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null,?array $demo=null): void {

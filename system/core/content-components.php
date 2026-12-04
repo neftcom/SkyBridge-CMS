@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-query.php';
 require_once __DIR__.'/component-format.php';
+require_once __DIR__.'/revision-records.php';
 require_once dirname(__DIR__).'/publication-links.php';
 
 function cms_component_fields(PDO $db,string $type): array {
@@ -37,8 +38,7 @@ function cms_component_save_inside(PDO $db,array $entry,int $rev,array $layout):
     $id=$entry['entry_id'];
     $json=$layout['elements']?json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE):'{}';
     if ($json!==$entry['component_json']) {
-        if (cms_query($db,'UPDATE core_content_entries SET component_json=?,updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?',
-            [$json,time(),$id,$rev])->rowCount()!==1) throw new DomainException('Content changed.');
+        cms_revision_record_write_inside($db,'material',['entry_id'=>$id],$rev,['component_json'=>$json,'updated_at'=>time()]);
         cms_content_history_append($db,$id);
     }
     return ['entry_id'=>$id,'ctype'=>$entry['type_key']];

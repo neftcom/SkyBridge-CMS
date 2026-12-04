@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/operation-events.php';
+require_once __DIR__.'/revision-records.php';
 // Pure projection helper: absent translations fall back field by field.
 function cms_content_localize_row(array $row): array {
     $lang=$row['translation_locale']??null;
@@ -125,8 +126,7 @@ function cms_content_translation_save(PDO $db,array $post): string {
         $values=cms_material_value_map($fields,$input);
         $wasPublic=$entry['state']==='published'&&cms_core_event_public_material($db,$id);
         cms_content_write_translation($db,$key,$id,$locale,compact('title','summary','body'),$fields,$values,$clear);
-        if (cms_query($db,'UPDATE core_content_entries SET updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?',[time(),$id,$revision])->rowCount()!==1)
-            throw new DomainException('Content changed.');
+        cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$key],$revision,['updated_at'=>time()]);
         cms_content_finalize($db,$id);
         if ($entry['state']==='published') cms_core_event_public_material_changed($db,$id,$wasPublic);
         return $id;

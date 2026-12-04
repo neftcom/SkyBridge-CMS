@@ -2,6 +2,7 @@
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/translations.php';
 require_once __DIR__.'/locale.php';
+require_once __DIR__.'/placement-write.php';
 
 // Deployment-owned block contracts. Database records select a registered
 // module, never a path, function name or executable template.
@@ -232,21 +233,12 @@ function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): i
     }
     $scope=isset($provider['scope'])?($provider['scope'])($config):'';
     if (!is_string($scope)) throw new RuntimeException('Invalid block scope.');
-    $json=json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    if (!$id) {
-        if ($revision!==0) throw new InvalidArgumentException('Invalid revision.');
-        // Position is user-supplied; do not overwrite another block.
-        cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,$scope,$position,$json,$enabled]);
-        return (int)$db->lastInsertId();
-    }
-    if (cms_query($db,'UPDATE core_page_blocks SET scope_key=?,position=?,config_json=?,enabled=?,revision=revision+1 WHERE id=? AND page_uid=? AND module_id=? AND revision=?',
-        [$scope,$position,$json,$enabled,$id,$uid,$module,$revision])->rowCount()!==1) throw new DomainException('Block changed.');
-    return $id;
+    return cms_placement_store_inside($db,$uid,$module,$id,$revision,['scope_key'=>$scope,'position'=>$position,'config'=>$config,'enabled'=>$enabled]);
 }
 function cms_block_delete(string $uid,int $id,int $revision): void {
-    if (cms_query(cms_db(),'SELECT 1 FROM core_site_sections WHERE block_id=?',[$id])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
-    if (cms_query(cms_db(),'DELETE FROM core_page_blocks WHERE page_uid=? AND id=? AND revision=?',[$uid,$id,$revision])->rowCount()!==1)
-        throw new DomainException('Block changed.');
+    $db=cms_db();
+    $write=static fn(PDO $db)=>cms_placement_delete_inside($db,$uid,$id,$revision);
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function cms_block_url(string $pagePath,int $id,int $number,array $extra=[]): string {
     $params=cms_block_query($_GET);

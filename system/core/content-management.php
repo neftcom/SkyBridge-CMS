@@ -3,6 +3,7 @@ require_once __DIR__.'/content-admin.php';
 require_once __DIR__.'/content-access.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/content-submit.php';
+require_once __DIR__.'/placement-write.php';
 
 // Management is separate from the owner panel. Only scoped actions are
 // accepted here; arbitrary owner operations, account grants, and page
@@ -58,9 +59,7 @@ function cms_content_manage_placement_inside(PDO $db,int $actor,int $id,int $rev
     if ($accept!==$block['accept_entries']) {
         $config=$block['config'];$config['accept_entries']=$accept;
         cms_content_submission_change($db,$block['config'],$config);
-        if (cms_query($db,"UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'",
-            [json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,$block['page_uid'],$revision])->rowCount()!==1)
-            throw new DomainException('Placement changed.');
+        cms_placement_store_inside($db,$block['page_uid'],'@content',$id,$revision,['config'=>$config],1);
         ++$revision;
     }
     return ['block_id'=>$id,'revision'=>$revision,'accept_entries'=>$accept];
@@ -92,8 +91,8 @@ function cms_content_manage_object_inside(PDO $db,string $key,string $action,arr
         $revision=cms_content_revision($post['revision']??null,1);
         $reply=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE thread_id=? AND reply_no=? AND revision=?',[$id,$number,$revision])->fetchColumn();
         $value=cms_content_plain_input(cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE),['body'=>$post['body']??null]);
-        if (!$reply||cms_query($db,'UPDATE core_content_entries SET body=?,updated_at=?,revision=revision+1 WHERE entry_id=? AND revision=?',
-            [$value['body'],time(),$reply,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
+        if (!$reply) throw new DomainException('Content changed.');
+        cms_revision_record_write_inside($db,'material',['entry_id'=>$reply,'type_key'=>$key,'thread_id'=>$id],$revision,['body'=>$value['body'],'updated_at'=>time()]);
         cms_content_history_append($db,$reply);
         return [];
     }

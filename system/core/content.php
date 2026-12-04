@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/revision-records.php';
 require_once __DIR__.'/content-conditions.php';
 require_once __DIR__.'/localized-text.php';
 require_once __DIR__.'/content-language.php';
@@ -363,8 +364,8 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
         $now=time();
         if ($revision===0) {
             $id=cms_content_insert_object($db,$key,$author,compact('title','body','summary','locale','state','position')+['publish_at'=>$date,'discussion_closed'=>$closed]);
-        } elseif (cms_query($db,'UPDATE core_content_entries SET title=?,body=?,summary=?,locale=?,state=?,publish_at=?,updated_at=?,discussion_closed=?,position=?,revision=revision+1 WHERE entry_id=? AND type_key=? AND revision=? AND thread_id IS NULL',
-            [$title,$body,$summary,$locale,$state,$date,$now,$closed,$position,$id,$key,$revision])->rowCount()!==1) throw new DomainException('Content changed.');
+        } else cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$key,'thread_id'=>null],$revision,
+            compact('title','body','summary','locale','state','position')+['publish_at'=>$date,'updated_at'=>$now,'discussion_closed'=>$closed]);
         cms_content_write_values($db,$key,$id,$active,$normalized);
         cms_content_write_members($db,$id,$sets);
         cms_content_finalize($db,$id);
@@ -395,7 +396,7 @@ function cms_content_delete(PDO $db,array $post): string {
         // Outgoing links from doomed replies must not restrict deletion of their own root.
         cms_query($db,'DELETE FROM core_content_links WHERE entry_id IN (SELECT entry_id FROM core_content_entries WHERE thread_id=?)',[$id]);
         cms_query($db,"DELETE FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE entry_id=? OR thread_id=?)",[$id,$id]);
-        if (cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=? AND revision=?',[$id,$rev])->rowCount()!==1) throw new DomainException('Content changed.');
+        cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'thread_id'=>null],$rev,null);
         return $entry['type_key'];
     });
 }
