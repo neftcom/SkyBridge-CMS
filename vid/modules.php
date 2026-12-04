@@ -88,6 +88,11 @@ $groups=sps_admin_module_groups();
 $group=sps_admin_module_list_group($_GET['group']??null,$groups);
 $checkingZip=$act==='index'&&$group==='diagnostics';
 if ($checkingZip) {
+    require_once DR.'/system/core/package-catalog.php';
+    $packageCatalog=cms_package_catalog_model('modules',array_column(cms_module_discovery()['packages'],'version','id'),
+        CMS_MODULE_API,$method==='GET'&&($_GET['catalog']??null)==='1');
+}
+if ($checkingZip) {
     require_once DR.'/system/core/module-attach.php';
     try {$pendingPackages=cms_module_zip_pending_ids();}
     catch(Throwable $failure) {$notice=cms_t('unavailable');}
@@ -151,6 +156,7 @@ require DR.'/templates/admin/start.php';
 <?php endforeach; ?></tbody></table><p><?=cms_h(cms_t('module_relations_help'))?></p></details><?php endif; ?>
 <?php if(!$row['optional']): ?><p><?=cms_h(cms_t('module_required'))?></p><?php endif; ?>
 <?php endif; elseif($group==='diagnostics'): ?>
+<?php require DR.'/templates/admin/components/package-catalog.php'; ?>
 <?php if($report['registry_errors']): ?><details open><summary><?=cms_h(cms_t('module_registry_errors'))?>: <?=count($report['registry_errors'])?></summary><ul><?php foreach($report['registry_errors'] as $problem): ?><li><?=cms_h($problem)?></li><?php endforeach; ?></ul></details><?php endif; ?>
 <?php if($pendingPackages): ?><h3><?=cms_h(cms_t('module_zip_recovery'))?></h3><?php foreach($pendingPackages as $pendingId): ?>
 <form method="post" action="modules.php?group=diagnostics">

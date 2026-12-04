@@ -45,6 +45,24 @@ def receipt(db, table):
     return {'rows': count, 'sha256': digest.hexdigest()}
 
 
+def page_sources(db):
+    # U3 inventory by ownership, never by title, slug or guessed profile.
+    # This is not a conversion or proof of rendering equivalence.
+    sql = """SELECT count(*) AS total,
+        count(*) FILTER(WHERE cp.page_uid IS NOT NULL AND s.page_uid IS NULL) AS material_bound,
+        count(*) FILTER(WHERE cp.page_uid IS NULL AND s.page_uid IS NOT NULL) AS managed,
+        count(*) FILTER(WHERE cp.page_uid IS NULL AND s.page_uid IS NULL AND p.module='no/module') AS ordinary_unbound,
+        count(*) FILTER(WHERE cp.page_uid IS NULL AND s.page_uid IS NULL AND p.module<>'no/module') AS module_pages,
+        count(*) FILTER(WHERE cp.page_uid IS NOT NULL AND s.page_uid IS NOT NULL) AS ambiguous
+        FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
+        LEFT JOIN core_site_sections s ON s.page_uid=p.uid"""
+    cursor = db.execute(sql)
+    result = dict(zip((column[0] for column in cursor.description), cursor.fetchone()))
+    if result['total'] != sum(value for key, value in result.items() if key != 'total'):
+        raise ValueError('Page classification inconsistent')
+    return result
+
+
 def audit(db, instance_sql):
     schema = db.execute('PRAGMA user_version').fetchone()[0]
     if schema != 47:
@@ -60,6 +78,8 @@ def audit(db, instance_sql):
         'duplicate_instance_identity': f"SELECT count(*) FROM (SELECT block_id FROM ({instance_sql}) GROUP BY block_id HAVING count(*)<>1)",
     }
     blockers = {key: db.execute(sql).fetchone()[0] for key, sql in problems.items()}
+    pages = page_sources(db)
+    blockers['ambiguous_page_ownership'] = pages['ambiguous']
     primary, secondary = db.execute(f"SELECT count(*) FILTER(WHERE block_id=primary_id), count(*) FILTER(WHERE block_id<>primary_id) FROM ({instance_sql})").fetchone()
     total = db.execute("SELECT count(*) FROM core_page_blocks WHERE module_id='@content'").fetchone()[0]
     membership = hashlib.sha256()
@@ -72,10 +92,10 @@ def audit(db, instance_sql):
         blockers['invalid_placement_policy'] = db.execute("SELECT count(*) FROM core_placement_access a WHERE NOT EXISTS(SELECT 1 FROM core_page_blocks b WHERE b.id=a.block_id AND b.module_id='@content') OR NOT EXISTS(SELECT 1 FROM core_placement_roles r WHERE r.block_id=a.block_id AND r.role_key=a.default_role)").fetchone()[0]
     return {'schema': schema, 'membership_sha256': membership.hexdigest(), 'sqlite': sqlite3.sqlite_version,
             'status': 'BLOCKED' if any(blockers.values()) else 'BASELINE_OK',
-            'blockers': blockers, 'placements': {'primary': primary, 'secondary': secondary,
+            'blockers': blockers, 'page_sources': pages, 'placements': {'primary': primary, 'secondary': secondary,
             'other_content_blocks': total-primary-secondary},
             'receipts': {group: {name: receipt(db, name) for name in tables}
-                         for group, tables in [('material', MATERIAL), ('placement', PLACEMENT), ('acl', ACL)]+([('placement_acl', local_acl)] if local_acl else [])}}
+                         for group, tables in [('material', MATERIAL), ('placement', PLACEMENT), ('page_context', ('core_page_translations', 'core_navigation_groups', 'core_navigation_links')), ('acl', ACL)]+([('placement_acl', local_acl)] if local_acl else [])}}
 
 
 def read_copy(path):

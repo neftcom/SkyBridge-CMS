@@ -1331,3 +1331,7 @@ Ce type est utilisé dans plusieurs emplacements. Modifiez les règles et droits
 Modifier les sources de contenus
 La sélection de cet emplacement, des widgets liés, des flux et des livraisons change. Les contenus et droits locaux sont conservés. Corrigez d’abord les réglages incompatibles.
 Confirmer le changement de sources
+Catalogue des paquets d’installation
+Version publiée du paquet
+Version installée du paquet
+Le catalogue n’autorise pas l’installation. Télécharger et vérifier l’archive séparément ; une empreinte de confiance est requise pour l’installation.

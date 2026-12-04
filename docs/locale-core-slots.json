@@ -1332,7 +1332,11 @@
     "structure_shared_type",
     "structure_rebind_sources",
     "structure_rebind_help",
-    "structure_rebind_confirm"
+    "structure_rebind_confirm",
+    "package_catalog_title",
+    "package_catalog_available",
+    "package_catalog_installed",
+    "package_catalog_help"
   ],
   "aliases": {
     "content_files": "files",

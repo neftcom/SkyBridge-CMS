@@ -9,3 +9,5 @@
 </tbody></table></div><button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button>
 </form>
 <p class="comment"><?=cms_h(cms_t('admin_vendor_qualification_help'))?></p><p class="comment"><?=cms_h(cms_t('editor_assets'))?></p>
+
+<?php $packageCatalog=$vm['package_catalog']??['kind'=>'vendor','state'=>'idle','rows'=>[]];require __DIR__.'/package-catalog.php'; ?>

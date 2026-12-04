@@ -3,9 +3,21 @@
 require_once __DIR__.'/install-cleanup.php';
 require_once __DIR__.'/runtime-check.php';
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
+function sps_release_source_url(string $name): string {
+    // Core filenames and independent catalogues share a fixed HTTPS origin.
+    $parts=explode('/',$name);
+    if (count($parts)===1) {
+        if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/D',$name)) throw new InvalidArgumentException('Invalid release filename.');
+    } elseif (count($parts)!==2||!in_array($parts[0],['modules','vendor'],true)||
+        !preg_match('/^(?:manifest\.json|[a-z][A-Za-z0-9._-]*\.zip)$/D',$parts[1])) {
+        throw new InvalidArgumentException('Invalid package source.');
+    }
+    return SPS_RELEASE_SOURCE.implode('/',array_map('rawurlencode',$parts));
+}
 function sps_release_fetch(string $name,int $limit,callable $write): void {
+    $url=sps_release_source_url($name);
     sps_runtime_require_feature('transport');
-    $request=curl_init(SPS_RELEASE_SOURCE.rawurlencode($name));
+    $request=curl_init($url);
     $received=0;
     curl_setopt_array($request,[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>45,CURLOPT_USERAGENT=>'SkyBridge-CMS',

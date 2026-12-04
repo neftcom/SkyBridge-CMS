@@ -38,9 +38,21 @@ with tempfile.TemporaryDirectory() as tmp:
     baseline = tool['read_copy'](path)
     assert baseline['status'] == 'BASELINE_OK'
     assert baseline['placements'] == {'primary':1, 'secondary':1, 'other_content_blocks':2}
+    assert baseline['page_sources'] == {'total':2,'material_bound':0,'managed':1,'ordinary_unbound':1,'module_pages':0,'ambiguous':0}
+    assert baseline['receipts']['page_context']['core_page_translations']['rows'] == 0
     assert baseline['receipts']['acl']['core_content_account_roles']['rows'] == 1
     assert baseline['receipts']['material']['core_content_members']['rows'] == 1
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before
+    # A material-bound page, a module-owned address and an ordinary page are
+    # distinct. The trigger refuses dual page and section ownership.
+    c, d = '4'*32, '5'*32
+    empty = json.dumps({'source_html':'','page_view':'simple','layout':[],'page_blocks':[],'summary':''})
+    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'typed','','',1,1,1,2,0,?)",(c,empty))
+    db.execute("INSERT INTO core_content_pages(page_uid,entry_id) VALUES(?,?)",(c,'c-'+'3'*32))
+    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json,module) VALUES(?,'extension','','',1,1,0,3,0,'{}','example')",(d,))
+    db.commit()
+    assert tool['read_copy'](path)['page_sources'] == {'total':4,'material_bound':1,'managed':1,'ordinary_unbound':1,'module_pages':1,'ambiguous':0}
+    baseline=tool['read_copy'](path)
     db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='second'")
     db.commit()
     changed = tool['read_copy'](path)

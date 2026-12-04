@@ -279,7 +279,12 @@ try {
             $vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
         case 'editors':
             require_once DR.'/system/core/vendor-apps.php';
-            $vm['editors']=cms_wysiwyg_model();$vm['vendors']=cms_vendor_apps($vm['editors']);break;
+            $vm['editors']=cms_wysiwyg_model();$vm['vendors']=cms_vendor_apps($vm['editors']);
+            require_once DR.'/system/core/package-catalog.php';
+            require_once DR.'/system/core/module-catalog.php';
+            $vm['package_catalog']=cms_package_catalog_model('vendor',array_column($vm['vendors'],'version','id'),CMS_MODULE_API,
+                ($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['catalog']??null)==='1');
+            break;
         case 'blocks':
             $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];
             $blockPolicy=cms_function_policy(cms_db());

@@ -1331,3 +1331,7 @@ Dieser Typ wird an mehreren Stellen verwendet. Gemeinsame Regeln und Rechte in d
 Materialquellen ändern
 Die Auswahl dieser Platzierung, verknüpfter Widgets, Feeds und Zustellungen ändert sich. Materialien und lokale Rechte bleiben erhalten. Korrigieren Sie zuerst inkompatible Anzeigeeinstellungen.
 Quellenänderung bestätigen
+Katalog der Installationspakete
+Veröffentlichte Paketversion
+Installierte Paketversion
+Katalogdaten berechtigen nicht zur Installation. Archiv separat herunterladen und prüfen; die Installation erfordert eine vertrauenswürdige Prüfsumme.

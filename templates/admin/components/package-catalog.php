@@ -1,0 +1,31 @@
+<?php
+// Included only by the authenticated owner controllers. All text is escaped.
+$catalogQuery=$packageCatalog['kind']==='modules'?['group'=>'diagnostics']:['view'=>'editors'];
+$catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'core.php';
+?>
+<section class="core-field-form" aria-label="<?=cms_h(cms_t('package_catalog_title'))?>">
+<h3><?=cms_h(cms_t('package_catalog_title'))?></h3>
+<form method="get" action="<?=cms_h($catalogAction)?>">
+<?php foreach($catalogQuery as $name=>$value): ?><input type="hidden" name="<?=cms_h($name)?>" value="<?=cms_h($value)?>"><?php endforeach; ?>
+<input type="hidden" name="catalog" value="1"><button type="submit"><?=cms_h(cms_t('up_check'))?></button></form>
+<p class="comment"><?=cms_h(cms_t('package_catalog_help'))?></p>
+<?php if($packageCatalog['state']==='error'): ?><p role="alert"><?=cms_h(cms_t('unavailable'))?></p>
+<?php elseif($packageCatalog['state']==='ready'): ?>
+<?php if(!$packageCatalog['rows']): ?><p role="status"><?=cms_h(cms_t('empty'))?></p>
+<?php else: ?><div class="table-scroll"><table class="tables"><thead><tr>
+<th scope="col"><?=cms_h(cms_t('name'))?></th><th scope="col"><?=cms_h(cms_t('description'))?></th>
+<th scope="col"><?=cms_h(cms_t('package_catalog_available'))?></th><th scope="col"><?=cms_h(cms_t('package_catalog_installed'))?></th>
+<th scope="col"><?=cms_h(cms_t('component_size'))?></th><th scope="col"><?=cms_h(cms_t('actions'))?></th>
+</tr></thead><tbody>
+<?php foreach($packageCatalog['rows'] as $offer): ?><tr>
+<th scope="row"><?=cms_h($offer['title'])?><small class="admin-secondary"><?=cms_h($offer['id'])?></small></th>
+<td><?=cms_h($offer['purpose'])?><small class="admin-secondary"><?=cms_h($offer['description'])?></small></td>
+<td><?=cms_h($offer['version'])?><small class="admin-secondary">API <?=cms_h($offer['core_api'])?></small>
+<?php if(isset($offer['upstream_version'])): ?><small class="admin-secondary"><?=cms_h($offer['upstream_version'].' · '.$offer['license'])?></small><?php endif; ?></td>
+<td><?=cms_h($offer['installed']?:'—')?></td><td><?=cms_h($offer['bytes'])?> B</td>
+<td><?php if($offer['compatible']): ?><a href="<?=cms_h($offer['url'])?>" rel="noreferrer"><?=cms_h(cms_t('admin_download'))?></a>
+<?php else: ?><span><?=cms_h(cms_t('unavailable'))?></span><?php endif; ?>
+<details><summary>SHA-256</summary><code style="overflow-wrap:anywhere"><?=cms_h($offer['sha256'])?></code></details></td>
+</tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<?php endif; ?>
+</section>
