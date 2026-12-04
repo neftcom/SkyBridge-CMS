@@ -79,3 +79,27 @@ CREATE VIEW core_project_grant_candidates AS
  JOIN core_accounts a ON a.id=m.account_id CROSS JOIN core_project_permissions p
  WHERE g.state='active' AND m.state='active' AND a.email_checked=1
  AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id);
+
+-- Candidate lifecycle additions. Audit records outlive the account and cannot
+-- be removed by deleting a group. No credentials or file contents are logged.
+CREATE TABLE core_project_events (
+ event_id INTEGER PRIMARY KEY,
+ group_id TEXT NOT NULL REFERENCES core_project_groups(group_id) ON DELETE RESTRICT,
+ actor_account_id INTEGER NOT NULL CHECK(actor_account_id>0),
+ group_revision INTEGER NOT NULL CHECK(group_revision>0),
+ action TEXT NOT NULL CHECK(length(action)>0),
+ detail_json TEXT NOT NULL CHECK(json_valid(detail_json)),
+ created_at INTEGER NOT NULL CHECK(created_at>=0),
+ UNIQUE(group_id,group_revision)
+) STRICT;
+
+CREATE TABLE core_project_owner_offers (
+ group_id TEXT PRIMARY KEY REFERENCES core_project_groups(group_id) ON DELETE CASCADE,
+ source_account_id INTEGER NOT NULL,
+ target_account_id INTEGER NOT NULL,
+ group_revision INTEGER NOT NULL CHECK(group_revision>0),
+ created_at INTEGER NOT NULL CHECK(created_at>=0),
+ CHECK(source_account_id<>target_account_id),
+ FOREIGN KEY(group_id,source_account_id) REFERENCES core_project_members(group_id,account_id) ON DELETE CASCADE,
+ FOREIGN KEY(group_id,target_account_id) REFERENCES core_project_members(group_id,account_id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;

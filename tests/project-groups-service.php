@@ -1,0 +1,71 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+$root=dirname(__DIR__);
+require_once $root.'/system/core/project-groups.php';
+$db=cms_db_connect(':memory:');
+foreach(cms_core_base_sql() as $sql) $db->exec($sql);
+$db->exec(file_get_contents($root.'/docs/design/project-groups.sql'));
+cms_access_initialize($db);
+foreach(range(1,6) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',
+    [$i,'fixture'.$i,'fixture'.$i.'@example.invalid','fixture']);
+cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,6)');
+cms_query($db,"INSERT INTO core_role_permissions VALUES('member','project.create')");
+foreach([1,2,3,4,5] as $i) cms_query($db,"INSERT INTO core_account_groups VALUES(?,'members')",[$i]);
+$n=0;
+function pg_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function pg_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException $e){pg_check(true,'rejected');return;}throw new LogicException('Unauthorized operation accepted.');}
+function pg_tx(PDO $db,callable $fn): mixed {return cms_transaction($db,$fn);}
+function pg_rev(PDO $db,string $group): int {return (int)cms_query($db,'SELECT revision FROM core_project_groups WHERE group_id=?',[$group])->fetchColumn();}
+$a=pg_tx($db,fn()=>cms_project_create_inside($db,1,'Alpha'))['group_id'];
+$b=pg_tx($db,fn()=>cms_project_create_inside($db,3,'Beta'))['group_id'];
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_create_inside($db,6,'Forbidden')));
+pg_check(pg_rev($db,$a)===1,'initial revision');
+$admin=pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,1,'','Координатор',
+    ['project.roles.manage','project.members.manage','project.members.invite','project.files.read']))['role_id'];
+$read=pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,2,'','Читатель',['project.files.read']))['role_id'];
+$write=pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,3,'','Разработчик',['project.files.edit']))['role_id'];
+$fake=pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,4,'','Администратор',[]))['role_id'];
+$other=pg_tx($db,fn()=>cms_project_role_save_inside($db,3,$b,1,'','Разработчик',['project.content.read']))['role_id'];
+pg_tx($db,fn()=>cms_project_invite_inside($db,1,$a,5,2,[$admin]));
+pg_check(cms_project_grants($db,$a,2)===[],'invitation has no grants');
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_reply_inside($db,2,$a,5,true)));
+pg_tx($db,fn()=>cms_project_reply_inside($db,2,$a,6,true));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_save_inside($db,2,$a,7,$admin,'Self',['project.roles.manage'])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_save_inside($db,2,$a,7,'','Escalation',['project.files.edit'])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_save_inside($db,1,$a,7,'','Global',['files.upload'])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_save_inside($db,2,$b,2,'','Cross group',[])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_invite_inside($db,2,$a,7,4,[$other])));
+pg_check(pg_rev($db,$a)===7,'failed mutations do not advance revision');
+pg_tx($db,fn()=>cms_project_invite_inside($db,2,$a,7,4,[$read,$fake]));
+pg_tx($db,fn()=>cms_project_reply_inside($db,4,$a,8,true));
+pg_check(cms_project_grants($db,$a,4)===['project.files.read'],'role name does not grant administrator authority');
+pg_reject(fn()=>cms_project_admin_model($db,$a,4));
+pg_tx($db,fn()=>cms_project_invite_inside($db,3,$b,2,4,[$other]));
+pg_tx($db,fn()=>cms_project_reply_inside($db,4,$b,3,true));
+pg_check(count(cms_project_my_groups($db,4))===2,'multiple groups');
+pg_check(cms_project_grants($db,$b,4)===['project.content.read'],'same role title different group');
+pg_tx($db,fn()=>cms_project_member_roles_inside($db,1,$a,9,4,[$read,$write]));
+pg_check(cms_project_grants($db,$a,4)===['project.files.edit','project.files.read'],'union of local roles');
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_member_roles_inside($db,2,$a,10,4,[$read])));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_role_delete_inside($db,2,$a,10,$read)));
+pg_tx($db,fn()=>cms_project_member_roles_inside($db,1,$a,10,4,[$read]));
+pg_check(cms_project_grants($db,$b,4)===['project.content.read'],'revocation isolated');
+pg_tx($db,fn()=>cms_project_invite_inside($db,2,$a,11,5,[$read]));
+pg_tx($db,fn()=>cms_project_member_remove_inside($db,1,$a,12,2));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_reply_inside($db,5,$a,13,true)));
+pg_tx($db,fn()=>cms_project_reply_inside($db,5,$a,13,false));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_member_remove_inside($db,1,$a,14,1)));
+pg_tx($db,fn()=>cms_project_owner_offer_inside($db,1,$a,14,4));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_owner_reply_inside($db,3,$a,15,true)));
+pg_tx($db,fn()=>cms_project_metadata_inside($db,1,$a,15,'Alpha revised','private'));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_owner_reply_inside($db,4,$a,16,true)));
+pg_tx($db,fn()=>cms_project_owner_offer_inside($db,1,$a,16,4));
+pg_tx($db,fn()=>cms_project_owner_reply_inside($db,4,$a,17,true));
+pg_check(count(cms_project_grants($db,$a,4))===15&&cms_project_grants($db,$a,1)===[],'consented ownership transfer');
+pg_check(cms_project_grants($db,$b,4)===['project.content.read'],'transfer isolated');
+pg_tx($db,fn()=>cms_project_archive_inside($db,4,$a,18));
+pg_check(cms_project_grants($db,$a,4)===[]&&count(cms_project_my_groups($db,4))===2,'archive revokes without deleting');
+pg_check((int)cms_query($db,'SELECT count(*) FROM core_project_events WHERE group_id=?',[$a])->fetchColumn()===19,'atomic revision audit');
+pg_check((int)$db->query('SELECT count(*) FROM core_account_groups')->fetchColumn()===5,'global memberships unchanged');
+cms_db_integrity($db,true);
+echo "PASS: $n candidate project service authorization, lifecycle and audit checks.\n";
