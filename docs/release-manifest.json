@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "680208bc29802f3feeef8ac6cdc40e13e032a398",
+  "base_code_commit": "a7a91e016131dda984239c0d5f54dceb12933166",
   "files": [
     {
       "path": ".gitignore",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 121678,
-      "git_blob_sha1": "375ffad373e6eddf233f4d68a08799963ed9dce4"
+      "bytes": 128110,
+      "git_blob_sha1": "3b4843b1e73c713b1f03986abed9790fad519916"
     },
     {
       "path": "docs/development-history.md",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 135675,
-      "git_blob_sha1": "6099305b67a8889c124bcf0cb91e72e339578125"
+      "bytes": 137115,
+      "git_blob_sha1": "e81ff5d1df1b7a47a779e03b883af1a28458bfa7"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 94861,
-      "git_blob_sha1": "271424e0390eaf7bcbcd42556e8f68ae1494931a"
+      "bytes": 96252,
+      "git_blob_sha1": "8cccc4a29ea6e5299d158162c4ffb0a41acb5212"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -1511,18 +1511,18 @@
     },
     {
       "path": "system/core/access-admin.php",
-      "bytes": 9805,
-      "git_blob_sha1": "8a8f3e7d48f6cdd6c32b192ecc9e09b8abc2d2e6"
+      "bytes": 9427,
+      "git_blob_sha1": "56f0f934e1509da07609204fe7dff3af44be8930"
     },
     {
       "path": "system/core/access-principals.php",
-      "bytes": 6446,
-      "git_blob_sha1": "c2004241612d9b282c97af08fa1f40931a5619a6"
+      "bytes": 9228,
+      "git_blob_sha1": "2586ad2320787aa56e5960640d97943aa5cf4694"
     },
     {
       "path": "system/core/access-relations.php",
-      "bytes": 3948,
-      "git_blob_sha1": "c5e80508e657b7ef3dfc97f8e74ab3ce26dfad02"
+      "bytes": 5799,
+      "git_blob_sha1": "5469b421461ed67b744bed33e756ff8b3c36fdf7"
     },
     {
       "path": "system/core/access-schema.sql",
@@ -1531,8 +1531,8 @@
     },
     {
       "path": "system/core/access.php",
-      "bytes": 5834,
-      "git_blob_sha1": "8bce03b153df266032635a66d9f12f0fc0ed8d6c"
+      "bytes": 5871,
+      "git_blob_sha1": "5b1b64232a5fb8991fa91cc8fabbc2f270656e96"
     },
     {
       "path": "system/core/account-appearance.php",
@@ -2366,8 +2366,8 @@
     },
     {
       "path": "system/core/project-groups.php",
-      "bytes": 25070,
-      "git_blob_sha1": "b85de76c48ab83b43b5acd10e1a4233cee176340"
+      "bytes": 24210,
+      "git_blob_sha1": "5425da35d5241b1abb5f890e924341de79c52a84"
     },
     {
       "path": "system/core/project-groups.sql",
@@ -3991,8 +3991,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 27169,
-      "git_blob_sha1": "07226ba882eaa851b986e8303d229da87979f3d3"
+      "bytes": 27258,
+      "git_blob_sha1": "3f4d6fc84cd1f062ee99a33ed8d2ee24a98cc1d2"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4002,12 +4002,12 @@
     {
       "path": "tests/access-batch.py",
       "bytes": 39145,
-      "git_blob_sha1": "46a23b59d38425474e66f061ac89772b5be24559"
+      "git_blob_sha1": "0743460d5a123a6d3efabe40478aeb171200dbba"
     },
     {
       "path": "tests/access-contract.py",
-      "bytes": 4595,
-      "git_blob_sha1": "92bc54efe2b8d4a8d48dab438bb5c3903efb86f1"
+      "bytes": 4787,
+      "git_blob_sha1": "82e748f2c69ff530fc17c7c49a527f4c4b5bd9cb"
     },
     {
       "path": "tests/access-policy.php",
@@ -4046,8 +4046,8 @@
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2970,
-      "git_blob_sha1": "b4404906e470c3ff996944054083ade85fe6788d"
+      "bytes": 2995,
+      "git_blob_sha1": "6a02717e3553e6c955f5829be3fd17f1b3b20caa"
     },
     {
       "path": "tests/account-unification.php",
@@ -5325,6 +5325,11 @@
       "git_blob_sha1": "eac49dcff9cd2f08f03b466007b454df0c670031"
     },
     {
+      "path": "tests/project-role-batch.php",
+      "bytes": 12402,
+      "git_blob_sha1": "3341ae7882114bc29ee947351612faf34dd875e1"
+    },
+    {
       "path": "tests/public-search.php",
       "bytes": 10299,
       "git_blob_sha1": "cccee83086b8f7c535464d02fadc828ec4e58ccb"
@@ -5341,8 +5346,8 @@
     },
     {
       "path": "tests/record-writer-contract.py",
-      "bytes": 3095,
-      "git_blob_sha1": "c23e33c1cd89fac37f8ea7a34bbc6be2ad04f1db"
+      "bytes": 4133,
+      "git_blob_sha1": "dd5f410b200e71d5ec79db30f9afa17cfa056cb0"
     },
     {
       "path": "tests/recovery-format.php",
