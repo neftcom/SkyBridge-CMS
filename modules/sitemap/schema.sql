@@ -16,7 +16,8 @@ CREATE TABLE mod_sitemap__connections (
  UNIQUE(origin,provider)
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE mod_sitemap__attempts (
- attempt_id TEXT PRIMARY KEY CHECK(length(attempt_id)=32 AND attempt_id NOT GLOB '*[^0-9a-f]*'),
+ sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+ attempt_id TEXT NOT NULL UNIQUE CHECK(length(attempt_id)=32 AND attempt_id NOT GLOB '*[^0-9a-f]*'),
  scope TEXT NOT NULL REFERENCES mod_sitemap__connections(scope),
  connection_revision INTEGER NOT NULL CHECK(connection_revision>0),
  action TEXT NOT NULL CHECK(action IN ('submit','monitor','inspect')),
@@ -35,11 +36,11 @@ CREATE TABLE mod_sitemap__attempts (
  CHECK((state='queued' AND started_at IS NULL AND completed_at IS NULL AND result_json IS NULL)
  OR (state='running' AND started_at IS NOT NULL AND completed_at IS NULL AND result_json IS NULL)
  OR (state='done' AND completed_at IS NOT NULL AND result_json IS NOT NULL))
-) STRICT, WITHOUT ROWID;
+) STRICT;
 CREATE UNIQUE INDEX mod_sitemap__one_pending ON mod_sitemap__attempts(scope,action,target_url) WHERE state IN ('queued','running');
-CREATE INDEX mod_sitemap__queue ON mod_sitemap__attempts(state,created_at,attempt_id);
-CREATE INDEX mod_sitemap__history ON mod_sitemap__attempts(scope,created_at DESC,attempt_id DESC);
-CREATE INDEX mod_sitemap__inspection ON mod_sitemap__attempts(scope,connection_revision,target_url,completed_at DESC,attempt_id DESC) WHERE action='inspect' AND state='done';
-CREATE INDEX mod_sitemap__latest ON mod_sitemap__attempts(scope,connection_revision,action,completed_at DESC,attempt_id DESC) WHERE state='done';
+CREATE INDEX mod_sitemap__queue ON mod_sitemap__attempts(state,created_at,sequence);
+CREATE INDEX mod_sitemap__history ON mod_sitemap__attempts(scope,created_at DESC,sequence DESC);
+CREATE INDEX mod_sitemap__inspection ON mod_sitemap__attempts(scope,connection_revision,target_url,completed_at DESC,sequence DESC) WHERE action='inspect' AND state='done';
+CREATE INDEX mod_sitemap__latest ON mod_sitemap__attempts(scope,connection_revision,action,completed_at DESC,sequence DESC) WHERE state='done';
 CREATE INDEX mod_sitemap__monitor_due ON mod_sitemap__connections(monitor_due,scope) WHERE enabled=1 AND monitor_seconds>0;
 CREATE INDEX mod_sitemap__submit_due ON mod_sitemap__connections(submit_due,scope) WHERE enabled=1 AND submit_seconds>0;

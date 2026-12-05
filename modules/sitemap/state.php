@@ -132,8 +132,8 @@ function mod_sitemap__connections_view(PDO $db,string $origin): array {
     ];
     if (!cms_module_installed($db,'sitemap')) return $out;
     foreach(cms_query($db,'SELECT c.*,
-        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'submit\' AND a.state=\'done\' AND json_extract(a.result_json,\'$.state\')<>\'unchanged\' ORDER BY a.completed_at DESC,a.attempt_id DESC LIMIT 1) AS submit,
-        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\' ORDER BY a.completed_at DESC,a.attempt_id DESC LIMIT 1) AS monitor,
+        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'submit\' AND a.state=\'done\' AND json_extract(a.result_json,\'$.state\')<>\'unchanged\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS submit,
+        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS monitor,
         (SELECT max(a.completed_at) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\') AS observed_at,
         (SELECT count(*) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.state IN (\'queued\',\'running\')) AS pending
         FROM mod_sitemap__connections c WHERE c.origin=?',[$origin]) as $r) {
@@ -149,7 +149,7 @@ function mod_sitemap__history(PDO $db,string $origin,int $page=1,int $size=30): 
     require_once dirname(__DIR__,2).'/system/core/query-page.php';
     if (!cms_module_installed($db,'sitemap')) return ['items'=>[],'total'=>0,'number'=>1,'pages'=>1];
     $from=' FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope WHERE c.origin=?';
-    $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin,c.revision AS current_revision'.$from.' ORDER BY a.created_at DESC,a.attempt_id DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
+    $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin,c.revision AS current_revision'.$from.' ORDER BY a.created_at DESC,a.sequence DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
     foreach($out['items'] as &$row) {$row['result']=mod_sitemap__decode_result($row['result_json']);unset($row['result_json']);}unset($row);
     return $out;
 }

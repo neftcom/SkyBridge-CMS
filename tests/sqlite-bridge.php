@@ -20,6 +20,7 @@ class CmsFixtureStatement extends PDOStatement {
 class CmsFixturePDO extends PDO {
     private bool $active=false;
     public function __construct() {}
+    public function quote(string $string,int $type=PDO::PARAM_STR): string|false {return "'".str_replace("'","''",$string)."'";}
     public static function response(array $message): array {
         echo json_encode($message,JSON_THROW_ON_ERROR)."\n";flush();
         $answer=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);

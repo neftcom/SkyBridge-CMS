@@ -5,7 +5,7 @@ require_once __DIR__.'/state.php';
 function mod_sitemap__reserve(PDO $db,int $now): ?array {
     if (!$db->inTransaction()) throw new LogicException('Sitemap transaction required.');
     cms_store_reserve_inside($db);
-    $old=cms_query($db,"SELECT * FROM mod_sitemap__attempts WHERE state='running' ORDER BY started_at,attempt_id LIMIT 1")->fetch();
+    $old=cms_query($db,"SELECT * FROM mod_sitemap__attempts WHERE state='running' ORDER BY started_at,sequence LIMIT 1")->fetch();
     if ($old) {
         // Called only under the common worker lock: no second live worker.
         $phase=cms_external_attempt_phase($db,'sitemap.search-engine',$old['scope'],$old['attempt_id']);
@@ -21,7 +21,7 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
         return ['consumed'=>true];
     }
     $a=cms_query($db,"SELECT a.* FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope
-        WHERE a.state='queued' AND c.blocked_until<=? ORDER BY a.created_at,a.attempt_id LIMIT 1",[$now])->fetch();
+        WHERE a.state='queued' AND c.blocked_until<=? ORDER BY a.created_at,a.sequence LIMIT 1",[$now])->fetch();
     if (!$a) {
         // A periodic fingerprint read is needed even without an event:
         // scheduled publication and host/language policy can change the map.
