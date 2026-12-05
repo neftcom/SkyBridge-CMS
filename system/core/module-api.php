@@ -54,48 +54,44 @@ function cms_module_api_definitions(array $packages): array {
     }
     return $out;
 }
-// Structural checks during manifest discovery do not recurse into the
-// runtime registry. Resolve exact provider versions in a second phase.
+// A module may use core operations or its own exported operation, never
+// another module's export (including optional dependencies).
 function cms_module_api_reference(array $package,string $name,int $version): void {
     $parts=cms_module_api_name($name);
-    if ($version<1||$parts===null||!in_array('modules',$package['uses'],true)||
-        ($parts[0]!==$package['id']&&!in_array($parts[0],$package['requires'],true)))
-        throw new InvalidArgumentException('Module operation requires an explicit provider dependency.');
+    if ($version<1||$parts===null||$parts[0]!==$package['id']||!in_array('modules',$package['uses'],true))
+        throw new InvalidArgumentException('Cross-module API dependency is forbidden.');
+    if (($package['provides_operations'][$parts[1]]['version']??null)!==$version)
+        throw new InvalidArgumentException('Missing or incompatible own module operation.');
 }
-// Optional readers never turn availability into a dependency or a grant.
-// Exact versions are checked at execution through the ordinary dispatcher.
-function cms_module_optional_api_validate(array $package,$operations): array {
-    if (!is_array($operations)||!$operations||array_is_list($operations)||!in_array('modules',$package['uses'],true))
-        throw new InvalidArgumentException('Invalid optional operation catalog.');
-    foreach($operations as $name=>$version) {
-        $parts=is_string($name)?cms_module_api_name($name):null;
-        if ($parts===null||$parts[0]===$package['id']||!is_int($version)||$version<1||
-            isset($package['api_operations'][$name])) throw new InvalidArgumentException('Invalid optional operation reference.');
-    }
-    return $operations;
-}
-function cms_module_optional_read(string $consumer,string $operation,array $input,CmsCoreApiContext $context): ?array {
-    $package=cms_module_package($consumer);
-    $version=$package['optional_api_operations'][$operation]??null;
-    if (!is_int($version)) throw new DomainException('Undeclared optional operation.');
-    $definition=cms_core_api_definitions()[$operation]??null;
-    if (($definition['effect']??null)!=='read'||($definition['version']??null)!==$version) return null;
-    try {return cms_core_api_call($operation,$input,$context,$version);}
-    catch(InvalidArgumentException|DomainException|RuntimeException $e) {return null;}
-}
-function cms_module_api_validate_links(array $package,array $packages): void {
+function cms_module_api_validate_links(array $package): void {
     foreach($package['api_operations']??[] as $name=>$version) {
         if (!str_starts_with($name,'module.')||$name==='module.placement.render') continue;
         cms_module_api_reference($package,$name,$version);
-        [$id,$local]=cms_module_api_name($name);
-        $spec=$packages[$id]['provides_operations'][$local]??null;
-        if (!$spec||$spec['version']!==$version) throw new InvalidArgumentException('Missing or incompatible module operation: '.$name);
     }
+}
+// Check the direct source boundary at public dispatcher entrypoints. This is
+// an architecture guard for trusted PHP, not a sandbox or an ACL substitute.
+function cms_module_api_caller(string $file,string $root): ?string {
+    $prefix=rtrim($root,'/').'/';
+    if (!str_starts_with($file,$prefix)) return null;
+    $relative=substr($file,strlen($prefix));
+    if (!preg_match('~^(?:modules/|templates/[a-z][a-z0-9_-]*/modules/)([^/]+)/~D',$relative,$m)||!cms_module_id_valid($m[1])) return null;
+    return $m[1];
+}
+function cms_module_api_assert_caller(string $operation,string $file,?string $root=null): void {
+    if (!str_starts_with($operation,'module.')||$operation==='module.placement.render') return;
+    $caller=cms_module_api_caller($file,$root??dirname(__DIR__,2));
+    $parts=cms_module_api_name($operation);
+    if ($caller!==null&&($parts===null||$parts[0]!==$caller)) throw new DomainException('Cross-module API invocation is forbidden.');
+}
+function cms_module_api_assert_internal(string $file,?string $root=null): void {
+    if (cms_module_api_caller($file,$root??dirname(__DIR__,2))!==null)
+        throw new DomainException('Direct module access to a core dispatcher is forbidden.');
 }
 function cms_module_api_check_upgrade(?array $old,array $next): void {
     foreach($old['provides_operations']??[] as $name=>$previous) {
         $candidate=$next['provides_operations'][$name]??null;
-        if ($candidate===null) continue; // links to a removed operation are checked separately
+        if ($candidate===null) continue; // Core consumers must handle unavailable optional exports.
         if ($candidate['version']<$previous['version']) throw new InvalidArgumentException('Operation version downgrade.');
         if ($candidate['version']!==$previous['version']) continue;
         unset($previous['description'],$candidate['description']);
@@ -103,6 +99,7 @@ function cms_module_api_check_upgrade(?array $old,array $next): void {
     }
 }
 function cms_module_api_provider(string $id): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     static $loaded=[];
     $package=cms_module_package($id);
     $path=cms_package_directory($id).'/api.php';
@@ -125,6 +122,7 @@ function cms_module_owner_session(PDO $db): bool {
     return sps_is_admin($GLOBALS['Config']);
 }
 function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $actor,bool $ownerContext=false): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     require_once __DIR__.'/module-lifecycle.php';
     require_once __DIR__.'/module-store.php';
     if ($db===null||!$db->inTransaction()) throw new DomainException('Module operation requires a live read snapshot.');

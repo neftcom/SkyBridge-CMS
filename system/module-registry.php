@@ -55,13 +55,9 @@ $registry['ai-chat']['work_url']='core.php?view=blocks';
 $registry['content-blocks']['work_url']='core.php?view=blocks';
 $registry['site-editor']['technical_routes']=['ai'=>'core.php?view=ai_connections','permissions'=>'core.php?view=ai_permissions','prompts'=>'core.php?view=ai_prompts'];
 
-// Explicit integration relationships; a related optional service is not a
-// hard prerequisite for a public page. No implicit cascading activation.
+// Core components can describe their shared presentation/tools. Application
+// modules list only core services through uses, not relationships to peers.
 $relations=[
-    'news-digest'=>['site-editor'=>'Модель ИИ'],
-    'contact-inbox'=>['telegram'=>'Канал доставки','max'=>'Канал доставки'],
-    'telegram'=>['contact-inbox'=>'Обращения','site-editor'=>'ИИ-помощник'],
-    'max'=>['contact-inbox'=>'Обращения'],
     'site-editor'=>['file_manager'=>'Выбор вложений'],
     'file_manager'=>['site-editor'=>'Файлы редактора']
 ];

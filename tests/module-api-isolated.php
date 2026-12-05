@@ -108,14 +108,20 @@ rejected(fn()=>cms_module_api_batch($ownerDef,[[]],$db,7));
 rejected(fn()=>cms_module_api_batch($ownerDef,[[]],$db,7,true)); // no verified admin session
 $moduleState['avatars']=false;
 $packages['avatars']=$p;
-$other=['id'=>'reader','uses'=>['modules'],'requires'=>['avatars'],'api_operations'=>['module.avatars.image'=>1]];
-ck(cms_module_optional_api_validate($other,['module.fixture-notifications.observations'=>1])===['module.fixture-notifications.observations'=>1],'optional reference does not require the provider');
-foreach([['module.reader.x'=>1],['module.avatars.image'=>1],['module.fixture-notifications.observations'=>0],['search.query'=>1]] as $bad)
-    rejected(fn()=>cms_module_optional_api_validate($other,$bad));
-cms_module_api_validate_links($other,$packages);ck(true,'versioned dependency');
-$bad=$other;$bad['requires']=[];rejected(fn()=>cms_module_api_validate_links($bad,$packages));
-$bad=$other;$bad['api_operations']['module.avatars.image']=2;rejected(fn()=>cms_module_api_validate_links($bad,$packages));
-rejected(fn()=>cms_module_api_validate_links($other,[]));
+$other=['id'=>'reader','uses'=>['modules'],'requires'=>[],'api_operations'=>['module.avatars.image'=>1]];
+rejected(fn()=>cms_module_api_validate_links($other));
+$own=$p;$own['api_operations']=['module.avatars.image'=>1];
+cms_module_api_validate_links($own);ck(true,'own versioned export');
+$own['api_operations']['module.avatars.image']=2;rejected(fn()=>cms_module_api_validate_links($own));
+foreach(['/modules/reader/code.php','/templates/base-minimal/modules/reader/view.php'] as $file)
+    rejected(fn()=>cms_module_api_assert_caller('module.avatars.image',$root.$file,$root));
+cms_module_api_assert_caller('module.avatars.image',$root.'/modules/avatars/admin.php',$root);
+cms_module_api_assert_caller('module.avatars.image',$root.'/system/core/reader.php',$root);
+cms_module_api_assert_caller('module.placement.render',$root.'/modules/reader/block.php',$root);
+ck(true,'own, core and core placement operations remain available');
+rejected(fn()=>cms_module_api_assert_internal($root.'/modules/avatars/admin.php',$root));
+rejected(fn()=>cms_module_api_assert_internal($root.'/templates/admin/modules/avatars/view.php',$root));
+cms_module_api_assert_internal($root.'/system/core/api.php',$root);ck(true,'internal dispatcher reserved to core');
 $bad=$p;$bad['provides_operations']['image']['result']['value']='string';rejected(fn()=>cms_module_api_check_upgrade($p,$bad));
 $bad['provides_operations']['image']['version']=2;cms_module_api_check_upgrade($p,$bad);ck(true,'versioned change');
 $inputs=[['gender'=>'male','birthday'=>''],['gender'=>'female','birthday'=>''],['gender'=>'','birthday'=>'']];

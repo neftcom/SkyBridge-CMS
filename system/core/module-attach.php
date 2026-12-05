@@ -46,7 +46,7 @@ function cms_module_zip_check_schema(PDO $db,array $review,string $stage): array
     $known=cms_module_discovery()['packages'];$prospective=[$m['id']=>$m]+$known;
     cms_module_public_route_require_unique($prospective);
     cms_module_api_check_upgrade($known[$m['id']]??null,$m);
-    foreach($prospective as $package) cms_module_api_validate_links($package,$prospective);
+
     foreach(cms_module_required_members($m) as $member) {
         $file=$stage.'/'.$member;
         if (!is_file($file)||realpath($file)!==$file||!is_readable($file)) throw new DomainException('Missing module provider.');

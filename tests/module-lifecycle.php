@@ -41,7 +41,7 @@ function life_fixture(string $id,string $storage,int $version,array $deps,string
 }
 life_fixture('fixture-base','records',1,[]);
 life_fixture('fixture-other','records',1,[]);
-life_fixture('fixture-notes','sql',2,['fixture-base'],
+life_fixture('fixture-notes','sql',2,[],
     "CREATE TABLE mod_fixture_notes__notes (id INTEGER PRIMARY KEY,account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,body TEXT NOT NULL DEFAULT 'a;b') STRICT; CREATE INDEX mod_fixture_notes__body ON mod_fixture_notes__notes(body);",
     "ALTER TABLE mod_fixture_notes__notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1));\nALTER TABLE mod_fixture_notes__notes ADD COLUMN title TEXT;\nUPDATE mod_fixture_notes__notes SET title=body;\nDROP INDEX mod_fixture_notes__body;\nALTER TABLE mod_fixture_notes__notes RENAME COLUMN title TO caption;\nALTER TABLE mod_fixture_notes__notes DROP COLUMN body;\nCREATE INDEX mod_fixture_notes__pinned ON mod_fixture_notes__notes(pinned);");
 life_fixture('fixture-broken','sql',1,[],
@@ -49,6 +49,7 @@ life_fixture('fixture-broken','sql',1,[],
 life_fixture('fixture-failed-upgrade','sql',2,[],
     "CREATE TABLE mod_fixture_failed_upgrade__items (id INTEGER PRIMARY KEY, label TEXT NOT NULL) STRICT;",
     "UPDATE mod_fixture_failed_upgrade__items SET label='duplicate'; CREATE UNIQUE INDEX mod_fixture_failed_upgrade__labels ON mod_fixture_failed_upgrade__items(label);");
+life_fixture('fixture-dependent','records',1,['fixture-base']);
 life_fixture('fixture-cycle-a','records',1,['fixture-cycle-b']);
 life_fixture('fixture-cycle-b','records',1,['fixture-cycle-a']);
 life_fixture('zip-update','none',1,[]);
@@ -153,8 +154,9 @@ life_check($readMap()===$xml&&$mapRow()===$oldMap&&cms_public_address_policy()==
 
 life_check(isset(Module::registry()['fixture-notes'])&&!Module::requested('fixture-notes'),'automatic registration, disabled by default');
 life_check(cms_module_prefix('a')!==cms_module_prefix('a-b')&&!str_starts_with(cms_module_prefix('a-b'),cms_module_prefix('a')),'nonoverlapping table namespaces');
-life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
-life_check(!Module::requested('fixture-notes')&&!life_table($db,'mod_fixture_notes__notes'),'missing dependency leaves module disabled');
+life_check(cms_module_dependency_order('fixture-notes')===['fixture-notes'],'independent schema preparation');
+life_reject(fn()=>Module::setEnabled('fixture-dependent',true,false));
+life_check(!isset(Module::registry()['fixture-dependent'])&&!life_table($db,'mod_fixture_dependent__records'),'foreign manifest rejected before activation');
 life_reject(fn()=>cms_module_dependency_order('fixture-cycle-a'));
 require_once DR.'/system/core/module-zip.php';
 $archive=$root.'/inspect.zip';$writer=new ZipArchive();$writer->open($archive,ZipArchive::CREATE);
@@ -207,13 +209,15 @@ $upgrade=cms_db_apply_update($db,cms_db_update_plan($db)['id']);
 life_check($upgrade['status']==='UPDATED'&&cms_db_checkpoint_verify($upgrade['checkpoint'])['database']['schema']===CMS_DB_SCHEMA,'module-only update has independent checkpoint');
 Module::setEnabled('fixture-notes',true,false);
 life_check(Module::enabled('fixture-notes')&&cms_module_schema_status('fixture-notes')['installed']===2,'ordered schema upgrade');
-life_check(Module::enabledMany(['fixture-base','fixture-notes'])===['fixture-base'=>true,'fixture-notes'=>true],'batch accepts upgraded module and its dependency');
+life_check(Module::enabledMany(['fixture-base','fixture-notes'])===['fixture-base'=>true,'fixture-notes'=>true],'batch accepts two independent modules');
 life_check($db->query('SELECT caption FROM mod_fixture_notes__notes')->fetchColumn()==='preserved','data backfill and column rename preserve data');
 life_check(!in_array('body',array_column($db->query('PRAGMA table_info(mod_fixture_notes__notes)')->fetchAll(),'name'),true),'obsolete column removed');
 $owned=cms_module_owned_objects($db,'fixture-notes');
 life_check(!isset($owned['mod_fixture_notes__body'])&&isset($owned['mod_fixture_notes__pinned']),'index ownership updated');
 life_check((int)$db->query('SELECT pinned FROM mod_fixture_notes__notes')->fetchColumn()===0,'new column default');
-life_reject(fn()=>Module::setEnabled('fixture-base',false,true));
+Module::setEnabled('fixture-base',false,true);
+life_check(Module::enabled('fixture-notes'),'disabling unrelated package preserves notes');
+Module::setEnabled('fixture-base',true,false);
 Module::setEnabled('fixture-notes',false,true);
 life_check(!Module::enabled('fixture-notes')&&life_table($db,'mod_fixture_notes__notes'),'disable preserves tables');
 life_check(Module::enabledMany(['fixture-base','fixture-notes'])===['fixture-base'=>true,'fixture-notes'=>false],'new batch observes revocation');

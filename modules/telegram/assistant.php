@@ -12,25 +12,21 @@ function sps_assistant_help(string $origin): string {
         ."ИИ может ошибаться; точные сведения уточняйте у специалистов.\n".$origin;
 }
 function sps_assistant_contact(array $message,string $origin,string $receipt): string {
-    global $Config;
     $text=trim($message['query']);
     if ($text==='' || !preg_match('/^.{1,1800}$/usD',$text))
         return "Напишите /contact и текст обращения (до 1800 символов), укажите обратный контакт. Отправляя команду, вы разрешаете передать обращение сотрудникам компании.";
     if ($message['username']==='' && !sps_assistant_private_text($text))
         return 'Добавьте в текст обращения обратный email или телефон, чтобы специалист мог ответить.';
-    if (!class_exists('Module')||!Module::enabled('contact-inbox')) return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';
-    require_once dirname(__DIR__).'/contact-inbox/delivery.php';
-    $settings=sps_contact_settings();$channel=sps_contact_choose($settings);
-    if ($channel==='') return 'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts';
+    require_once dirname(__DIR__,2).'/system/core/contact-intake.php';
     $email='';
     if (preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}/iu',$text,$m) && filter_var($m[0],FILTER_VALIDATE_EMAIL)) $email=$m[0];
     $body="Обращение через Telegram-помощника\n".($message['username']!==''?'Telegram: @'.$message['username']."\n":'')."\n".$text;
     $id=substr(hash('sha256','telegram-assistant:'.$receipt),0,32);
-    $dir=sps_contact_dir();
-    $record=sps_contact_record($body,$email,[$channel=>$settings[$channel]],sps_contact_default_email($Config));
-    sps_contact_enqueue($dir,$id,$record);
-    try {$ok=sps_contact_process($id,sps_contact_default_email($Config));} catch(Throwable $e) {$ok=false;}
-    return $ok?'Обращение передано по настроенному каналу связи. Спасибо!':'Обращение сохранено в очереди сайта. Доставка еще не подтверждена.';
+    return match(cms_intake_submit($id,$body,$email)) {
+        'delivered'=>'Обращение передано по настроенному каналу связи. Спасибо!',
+        'queued'=>'Обращение сохранено в очереди сайта. Доставка еще не подтверждена.',
+        default=>'Прием обращений не настроен. Контакты компании: '.$origin.'/contacts'
+    };
 }
 function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $items=null,?callable $model=null,?callable $contact=null): string {
     $origin=$cfg['origin'];$mode=$claim['mode'];$question=$message['query'];

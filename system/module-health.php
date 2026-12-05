@@ -12,7 +12,7 @@ function sps_module_registry_errors(array $registry): array {
             if (isset($def['capabilities']['search'])&&!isset($def['block'])) throw new RuntimeException('Search requires a block contract.');
         } catch(Throwable $e) {$errors[]=$id.': '.$e->getMessage();}
         foreach ($def['relations'] ?? [] as $target=>$label)
-            if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='') $errors[]=$id.': неверная связь '.$target;
+            if ($id===$target || !isset($registry[$target]) || !is_string($label) || $label==='' || (empty($def['core'])&&empty($registry[$target]['core']))) $errors[]=$id.': неверная связь '.$target;
         foreach ($def['technical_routes'] ?? [] as $view=>$url) {
             if (!isset($def['technical'][$view]) || !is_string($url)
                 || (!preg_match('~^setting\.php\?act=[a-z-]+(?:&view=[a-z-]+)?$~D',$url)
@@ -27,7 +27,8 @@ function sps_module_registry_errors(array $registry): array {
         }
         foreach (($def['health_files'] ?? []) as $path)
             if (!is_string($path) || !preg_match('~^(?:modules|system|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)
-                || preg_match('~(?:^|/)\.{1,2}(?:/|$)|//~',$path)) $errors[]=$id.': неверный путь контрольного файла';
+                || preg_match('~(?:^|/)\.{1,2}(?:/|$)|//~',$path)
+                || (empty($def['core'])&&preg_match('~^(?:modules/|templates/[^/]+/modules/)([^/]+)/~',$path,$owner)&&$owner[1]!==$id)) $errors[]=$id.': неверный путь контрольного файла';
     }
     return $errors;
 }

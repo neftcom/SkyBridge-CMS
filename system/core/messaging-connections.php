@@ -52,4 +52,12 @@ try {$model=cms_messaging_connection_model($provider);}catch(Throwable $e){echo 
 <?php if($model['publication_active']): ?><p><a href="<?=$h(sps_admin_module_url($provider,'cfg'))?>"><?=$h(cms_t('messaging_publish_channel'))?></a></p><?php endif; ?>
 </fieldset>
 <?php endforeach; ?>
+<?php require_once __DIR__.'/contact-intake.php'; ?>
+<fieldset id="intake-settings"><legend><?=$h(cms_t('delivery'))?></legend>
+<?php foreach(cms_intake_provider_ids() as $id):
+    $entry=Module::registry()[$id]??[];
+    if (!Module::isAdminPage($id)) continue;
+    $url=sps_admin_module_settings_url($id)??sps_admin_module_url($id);
+?><p><a href="<?=$h($url)?>"><?=$h($entry['title']??$id)?></a></p><?php endforeach; ?>
+</fieldset>
 </section>

@@ -86,6 +86,13 @@ try {
     ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_history_snapshots']['count']===5,'selected discussions and history share object storage');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
+    // Canonical record identity works independently of a named receiver.
+    cms_query($db,'INSERT INTO '.$prefix.'records(space,record_key,format,payload,updated_at) VALUES(?,?,?,?,1)',
+        ['module:news-digest',substr($a,2).'.dat','json','{"fixture":true}']);
+    $linkedArchive=sps_backup_create_selected(true,['content/'.$type.'/'.$parent.'/records']);
+    $linkedManifest=sps_backup_verify_archive(DR.'/data/backups/'.$linkedArchive.'.zip');
+    ck($linkedManifest['tables'][$prefix.'records']['count']===1,'canonical linked record in another owned namespace');
+    cms_query($db,'DELETE FROM '.$prefix.'records WHERE space=? AND record_key=?',['module:news-digest',substr($a,2).'.dat']);
     ck(array_keys($m['files'])===['selection/records.jsonl']&&($m['tables']['core_workspace_nodes']['count']??0)===2,'exact file selection without database');
     $stage=DR.'/verified';sps_backup_unpack($file,$stage);
     // A verified extracted stream is intentionally reused, including at EOF

@@ -19,5 +19,5 @@ function sps_assistant_panel(string $csrf,?array $result=null): void {
         '<button name="assistant_action" value="status" formnovalidate>'.$h(cms_t('settings_check_needed')).'</button> '.
         '<button name="assistant_action" value="disconnect" formnovalidate>'.$h(cms_t('structure_disable')).'</button> '.
         '<button name="assistant_action" value="disable-local" formnovalidate>'.$h(cms_mt('telegram','assistant_disable_local')).'</button></div></form>'.
-        '<p>'.$h(cms_mt('telegram','commands')).' <a href="'.$h(sps_admin_module_url('contact-inbox','cfg')).'">'.$h(cms_mt('telegram','specialist_link')).'</a></p></div>';
+        '<p>'.$h(cms_mt('telegram','commands')).' <a href="'.$h('core.php?view=messaging_connections#intake-settings').'">'.$h(cms_mt('telegram','specialist_link')).'</a></p></div>';
 }

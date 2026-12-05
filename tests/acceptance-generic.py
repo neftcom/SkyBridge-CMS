@@ -224,6 +224,9 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-api
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-account-ui.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ui-surfaces.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
+check([sys.executable, str(root / "tests" / "module-autonomy.py")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-autonomy-runtime.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "contact-intake.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolated.php")])
 for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):

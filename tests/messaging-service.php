@@ -11,11 +11,18 @@ register_shutdown_function(static function() use($root) {
 });
 foreach(['telegram.php','max.php','service.php','publication.php','connections.php'] as $file)
     if (!copy($source.'/system/messaging/'.$file,$root.'/system/messaging/'.$file)) throw new RuntimeException('Fixture copy failed.');
-foreach(['bot-credentials.php','core/content-delivery.php'] as $file) file_put_contents($root.'/system/'.$file,"<?php\n");
+copy($source.'/system/core/contact-intake.php',$root.'/system/core/contact-intake.php');
+copy($source.'/system/core/module-api.php',$root.'/system/core/module-api.php');
+copy($source.'/system/core/external-receipts.php',$root.'/system/core/external-receipts.php');
+file_put_contents($root.'/system/core/operation-events.php','<?php');
+foreach(['bot-credentials.php','core/content-delivery.php','core/module-catalog.php','storage-atomic.php'] as $file) file_put_contents($root.'/system/'.$file,"<?php\n");
 class Module {
     public static array $state=[];
     public static function enabled($id): bool {return self::$state[$id]??false;}
 }
+function cms_module_discovery(): array {return ['packages'=>is_dir($GLOBALS['root'].'/modules/receiver-fixture')?['receiver-fixture'=>['intake_provider'=>1]]:[]];}
+function cms_module_package(string $id): array {return cms_module_discovery()['packages'][$id]??throw new InvalidArgumentException('Missing package');}
+function cms_package_directory(string $id): string {return $GLOBALS['root'].'/modules/'.$id;}
 class MessagingFixtureDb extends PDO {
     public bool $active=false;
     public function __construct() {}
@@ -69,8 +76,8 @@ function cms_delivery_baseline(PDO $db): array {return ['after_seq'=>8,'after_ti
 function cms_delivery_next(PDO $db,array $source,string $locale,string $service,string $channel,array $cfg): ?string {return $GLOBALS['next'];}
 function cms_transaction(PDO $db,callable $fn) {
     if ($db->active) throw new LogicException('Nested transaction.');
-    $old=$GLOBALS['receipts'];$db->active=true;
-    try {return $fn($db);}catch(Throwable $e){$GLOBALS['receipts']=$old;throw $e;}finally{$db->active=false;}
+    $old=$GLOBALS['receipts'];$oldEvents=$GLOBALS['events'];$db->active=true;
+    try {return $fn($db);}catch(Throwable $e){$GLOBALS['receipts']=$old;$GLOBALS['events']=$oldEvents;throw $e;}finally{$db->active=false;}
 }
 function cms_delivery_claim(PDO $db,string $service,string $channel,array $source,string $id,string $locale,?string $proof,bool $automatic): ?array {
     if (!$db->inTransaction()||!$GLOBALS['locked']) throw new LogicException('Expected transactional claim.');
@@ -79,17 +86,34 @@ function cms_delivery_claim(PDO $db,string $service,string $channel,array $sourc
     if ($old&&$old['status']==='pending') throw new DomainException('Pending receipt.');
     if ($proof!==null&&$proof!==str_repeat('a',64)) throw new DomainException('Stale proof.');
     $attempt=bin2hex(random_bytes(16));$GLOBALS['receipts'][$key]=['attempt'=>$attempt,'status'=>'pending','message'=>null];
+    $GLOBALS['events'][cms_external_receipt_subject('content.delivery',$id,$attempt)]='started';
     return ['attempt'=>$attempt,'message'=>'Public article'];
+}
+function cms_core_event_detail_id($value,int $max=64): bool {return is_string($value)&&$value!==''&&strlen($value)<=$max;}
+class MessagingEventValue extends PDOStatement {
+    public function __construct(private mixed $value) {}
+    public function fetchColumn(int $column=0): mixed {return $this->value;}
+}
+function cms_query(PDO $db,string $sql,array $args=[]): PDOStatement {
+    if (!str_contains($sql,'core_operation_events')) throw new LogicException('Unexpected fixture query');
+    $phase=$GLOBALS['events'][$args[0]]??null;return new MessagingEventValue($phase===null?false:'external.'.$phase);
+}
+function cms_core_external_claim_inside(PDO $db,string $subject,?int $actor,int $now): bool {
+    if (!$db->inTransaction()||($GLOBALS['events'][$subject]??null)!=='started') return false;
+    $GLOBALS['events'][$subject]='claimed';return true;
 }
 function cms_delivery_finish(PDO $db,string $service,string $channel,string $id,string $attempt,string $status,?string $message=null): void {
     $key=$service.':'.$channel.':'.$id;$old=$GLOBALS['receipts'][$key]??null;
-    if ($db->inTransaction()||!$GLOBALS['locked']||!$old||$old['attempt']!==$attempt||$old['status']!=='pending') throw new DomainException('Receipt changed.');
+    if (!$GLOBALS['locked']||!$old||$old['attempt']!==$attempt||$old['status']!=='pending') throw new DomainException('Receipt changed.');
     $GLOBALS['receipts'][$key]=['attempt'=>$attempt,'status'=>$status,'message'=>$message];
+    $GLOBALS['events'][cms_external_receipt_subject('content.delivery',$id,$attempt)]='completed';
 }
+require $root.'/system/core/module-api.php';
+require $root.'/system/core/external-receipts.php';
 require $root.'/system/messaging/connections.php';
 $n=0;function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){ck(true,'rejected');return;}throw new LogicException('Expected rejection.');}
-$db=new MessagingFixtureDb();$tokens=['telegram'=>'1:fixture','max'=>'maxfixture'];$records=[];$receipts=[];$http=[];$requests=0;$locks=0;$locked=false;$recordReads=0;$sourceAllowed=true;$next=null;
+$db=new MessagingFixtureDb();$tokens=['telegram'=>'1:fixture','max'=>'maxfixture'];$records=[];$receipts=[];$events=[];$http=[];$requests=0;$locks=0;$locked=false;$recordReads=0;$sourceAllowed=true;$next=null;
 ck(!is_dir($root.'/modules')&&!cms_messaging_publication_enabled('max'),'no optional packages in fixture');
 ck(cms_messaging_connection_model('max')===['label'=>'MAX','configured'=>true,'publication_active'=>false],'core connection model without packages');
 reject(fn()=>cms_messaging_provider('arbitrary'));
@@ -133,25 +157,30 @@ cms_messaging_connection_remove('max');ck($tokens['max']===''&&$records[sps_data
 $tokens['max']='maxfixture';Module::$state=['telegram'=>true];
 $publish=static fn(string $id,?string $proof=null)=>cms_messaging_publish('telegram',$id,'pages','en',$proof??str_repeat('a',64),false,'-100123');
 reject(fn()=>cms_messaging_connection_remove('telegram'));
-reject(fn()=>cms_messaging_publish('telegram','x','pages','en',str_repeat('a',64),false,'-100999'));
-reject(fn()=>$publish('x',str_repeat('b',64)));ck(!$receipts,'stale selection never claims');
+reject(fn()=>cms_messaging_publish('telegram','c-33333333333333333333333333333333','pages','en',str_repeat('a',64),false,'-100999'));
+reject(fn()=>$publish('c-33333333333333333333333333333333',str_repeat('b',64)));ck(!$receipts,'stale selection never claims');
 expect_tg('sendMessage',['chat_id'=>'-100123','text'=>'Public article'],false,[200,['ok'=>true,'result'=>['message_id'=>50]]]);
-ck($publish('one')==='sent'&&$receipts['telegram:-100123:one']['status']==='sent','publication commit before network, durable confirmation path');
-ck($publish('one')==='already','sent receipt prevents replay');
+ck($publish('c-11111111111111111111111111111111')==='sent'&&$receipts['telegram:-100123:c-11111111111111111111111111111111']['status']==='sent','publication commit before network, durable confirmation path');
+ck($publish('c-11111111111111111111111111111111')==='already','sent receipt prevents replay');
 expect_tg('sendMessage',['chat_id'=>'-100123','text'=>'Public article'],false,new RuntimeException('Uncertain transport'));
-reject(fn()=>$publish('two'));ck($receipts['telegram:-100123:two']['status']==='pending','uncertain transport keeps pending');
-reject(fn()=>$publish('two'));
-$attempt=$receipts['telegram:-100123:two']['attempt'];
-reject(fn()=>cms_messaging_resolve('two',false,'telegram',str_repeat('0',32),'-100123'));
-cms_messaging_resolve('two',false,'telegram',$attempt,'-100123');
-ck($receipts['telegram:-100123:two']['status']==='rejected','explicit reconciliation');
-expect_tg('sendMessage',['chat_id'=>'-100123','text'=>'Public article'],false,[403,['ok'=>false]]);reject(fn()=>$publish('two'));
-ck($receipts['telegram:-100123:two']['status']==='rejected'&&$receipts['telegram:-100123:two']['attempt']!==$attempt,'definite rejection and new attempt identity');
-Module::$state=['max'=>true];$next='one';
+reject(fn()=>$publish('c-22222222222222222222222222222222'));ck($receipts['telegram:-100123:c-22222222222222222222222222222222']['status']==='pending','uncertain transport keeps pending');
+reject(fn()=>$publish('c-22222222222222222222222222222222'));
+$attempt=$receipts['telegram:-100123:c-22222222222222222222222222222222']['attempt'];
+reject(fn()=>cms_messaging_resolve('c-22222222222222222222222222222222',false,'telegram',str_repeat('0',32),'-100123'));
+cms_messaging_resolve('c-22222222222222222222222222222222',false,'telegram',$attempt,'-100123');
+ck($receipts['telegram:-100123:c-22222222222222222222222222222222']['status']==='rejected','explicit reconciliation');
+expect_tg('sendMessage',['chat_id'=>'-100123','text'=>'Public article'],false,[403,['ok'=>false]]);reject(fn()=>$publish('c-22222222222222222222222222222222'));
+ck($receipts['telegram:-100123:c-22222222222222222222222222222222']['status']==='rejected'&&$receipts['telegram:-100123:c-22222222222222222222222222222222']['attempt']!==$attempt,'definite rejection and new attempt identity');
+Module::$state=['max'=>true];$next='c-11111111111111111111111111111111';
 expect_max('POST','/messages?chat_id=-8',['text'=>'Public article'],[200,['message'=>['body'=>['mid'=>'m-public']]]]);
-ck(cms_messaging_auto_next('max')==='sent'&&$receipts['max:-8:one']['message']==='m-public','MAX publication independent of Telegram');
+ck(cms_messaging_auto_next('max')==='sent'&&$receipts['max:-8:c-11111111111111111111111111111111']['message']==='m-public','MAX publication independent of Telegram');
 ck(cms_messaging_auto_next('telegram')===null&&$records[sps_data_path('modules/telegram/settings.dat')]===$cfg,'disabled Telegram preserves config');
-Module::$state=['contact-inbox'=>true];$records[sps_data_path('modules/contact-inbox/settings.dat')]=['telegram'=>['enabled'=>true,'to'=>'7']];
+mkdir($root.'/modules/receiver-fixture',0700,true);
+file_put_contents($root.'/modules/receiver-fixture/intake.php', <<<'PHP'
+<?php return ['channels'=>static fn()=>[], 'enqueue'=>static fn()=>null, 'dispatch'=>static fn()=>false,
+'private_target'=>static fn($service)=>$service==='telegram'?'7':null];
+PHP);
+Module::$state=['receiver-fixture'=>true];
 reject(fn()=>cms_messaging_connection_remove('telegram'));
 expect_tg('getMe',[],true,[200,['ok'=>true,'result'=>['is_bot'=>true]]],'2:replacement');
 expect_tg('getChat',['chat_id'=>'7'],true,[200,['ok'=>true,'result'=>['type'=>'channel']]],'2:replacement');

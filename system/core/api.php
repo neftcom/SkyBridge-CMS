@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/services.php';
+require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/api-read-plan.php';
 require_once __DIR__.'/security.php';
 require_once dirname(__DIR__).'/public-search.php';
@@ -57,12 +58,14 @@ function cms_core_api_input(string $operation,array $input): array {
 // trusted browser transport and an owned transaction. No model or module
 // declaration can turn a read or a request parameter into a write grant.
 function cms_core_api_call(string $operation,array $input,?CmsCoreApiContext $context=null,?int $version=null): array {
+    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     $def=cms_core_api_definitions()[$operation]??null;
     if ($version!==null&&($def['version']??null)!==$version) throw new InvalidArgumentException('Operation version unavailable.');
     if (($def['effect']??null)==='read') return cms_core_api_read_many($operation,[$input],$context)[0];
     return cms_core_api_write($operation,$input,$context);
 }
 function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiContext $context=null): array {
+    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     if ((cms_core_api_definitions()[$operation]['effect']??null)!=='read') throw new InvalidArgumentException('Batch requires a read operation.');
     $plan=cms_core_api_read_plan([$operation=>$inputs],$context);
     if (isset($plan['failed'][$operation])) throw $plan['failed'][$operation];
@@ -73,7 +76,9 @@ function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiConte
 function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null): array {
     if (!$groups) throw new InvalidArgumentException('Empty read plan.');
     $jobs=[];$targets=[];
+    $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     foreach($groups as $operation=>$inputs) {
+        if (is_string($operation)&&str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,$caller);
         if (!is_string($operation)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
             throw new InvalidArgumentException('Invalid read plan group.');
         foreach($inputs as $input) {
@@ -105,9 +110,11 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
     if ($context->isBackground()) throw new DomainException('Background context is not a browser read grant.');
     $sessionDb=$context->database();$db=$sessionDb;
     $defs=cms_core_api_definitions();$compiled=[];$needsActor=false;
+    $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     foreach($jobs as $id=>$requests) {
         if (!is_array($requests)) throw new InvalidArgumentException('Invalid read job.');
         $compiled[$id]=cms_read_job_compile($requests,$defs,'cms_core_api_type');
+        foreach($requests as $node) if (str_starts_with($node['operation'],'module.')) cms_module_api_assert_caller($node['operation'],$caller);
         foreach($requests as $node) $needsActor=$needsActor||$defs[$node['operation']]['access']!=='public';
     }
     if ($db===null&&defined('DR')) {
@@ -132,6 +139,7 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
     return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
 }
 function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     $background=($definition['transport']??null)==='background_db';
     if ($background!==$context->isBackground()||($background&&($db===null||$db!==$context->database()||!$db->inTransaction()||$actor===null)))
         throw new DomainException('Invalid background operation context.');

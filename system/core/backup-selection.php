@@ -192,23 +192,22 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         $m['inventory']=$inv;
     }
     unset($m);
-    // Form entries and their pending contact-inbox delivery records share
-    // an identity. Include the queue record without exporting the module's
-    // unrelated messages, credentials, or settings.
-    $contact=$catalog['modules']['contact-inbox']??null;
-    if ($contact&&$contact['version']!==null&&$contact['storage']==='records') {
-        $table=cms_module_prefix('contact-inbox').'records';
-        if (!in_array($table,$contact['tables'],true)) throw new RuntimeException('contact-inbox: initialized delivery records storage is missing.');
+    // A logical record named by a canonical material ID belongs to that
+    // material's linked data. This applies to every owned records namespace,
+    // including detached receivers whose manifest is no longer installed.
+    foreach($catalog['modules'] as $id=>$inventory) {
+        if ($inventory['version']===null||$inventory['storage']!=='records') continue;
+        $table=cms_module_prefix($id).'records';
+        if (!in_array($table,$inventory['tables'],true)) throw new RuntimeException($id.': initialized record storage is missing.');
         $linked=cms_query($db,'SELECT r.record_key FROM '.cms_backup_sql_name($table)." r
             JOIN backup_entries e ON r.record_key=substr(e.entry_id,3)||'.dat'
-            WHERE r.space=?",['module:contact-inbox'])->fetchAll(PDO::FETCH_COLUMN);
-        if ($linked) {
-            $m=$modules['contact-inbox']??['tables'=>[],'records'=>[],'groups'=>[],
-                'placements'=>false,'media'=>false,'imports'=>false,'delivery'=>false,'inventory'=>$contact];
-            foreach($linked as $key) $m['records'][$key]=true;
-            $modules['contact-inbox']=$m;
-            cms_query($db,'INSERT OR IGNORE INTO backup_module_refs VALUES(?)',['contact-inbox']);
-        }
+            WHERE r.space=?",['module:'.$id])->fetchAll(PDO::FETCH_COLUMN);
+        if (!$linked) continue;
+        $m=$modules[$id]??['tables'=>[],'records'=>[],'groups'=>[],
+            'placements'=>false,'media'=>false,'imports'=>false,'delivery'=>false,'inventory'=>$inventory];
+        foreach($linked as $key) $m['records'][$key]=true;
+        $modules[$id]=$m;
+        cms_query($db,'INSERT OR IGNORE INTO backup_module_refs VALUES(?)',[$id]);
     }
     // Expand only metadata dependencies. Imported objects are explicit
     // contributions; targets of ordinary object links remain external.
@@ -239,7 +238,8 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
             ON CONFLICT(path) DO UPDATE SET copy=max(copy,excluded.copy)");
     cms_backup_page_history_media($db);
     cms_backup_media_prepare($db,$mediaCategories);
-    return ['scope'=>$scope,'modules'=>$modules];
+    return ['scope'=>$scope,'modules'=>$modules,'intake_providers'=>array_keys(array_filter(cms_module_discovery()['packages'],
+        static fn($p)=>($p['intake_provider']??null)===1))];
 }
 function cms_backup_table_specs(): array {
     $types='type_key IN (SELECT type_key FROM backup_types)';
@@ -417,17 +417,19 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
     foreach($queries as $table=>[$where,$args,$owner])
         $tables[$table]=cms_backup_emit_table($db,$out,$table,$where,$args,$owner);
     $external=cms_backup_external_keys($db,$out,$queries,$tables);
-    $contactTable=cms_module_prefix('contact-inbox').'records';
-    if (isset($queries[$contactTable])) {
-        [$where,$args]=$queries[$contactTable];
-        // Selecting a queue without its original must explicitly name the
-        // missing canonical entry; historical unrelated records do not match.
-        $sql='SELECT e.entry_id,t.record_key FROM '.cms_backup_sql_name($contactTable)." t
+    foreach($modules as $id=>$module) {
+        if ($module['storage']!=='records') continue;
+        $table=cms_module_prefix($id).'records';
+        if (!isset($queries[$table])) continue;
+        [$where,$args]=$queries[$table];
+        // A selected linked record without its original explicitly names
+        // that canonical material. Preserve detached receiver ownership too.
+        $sql='SELECT e.entry_id,t.record_key FROM '.cms_backup_sql_name($table)." t
             JOIN core_content_entries e ON t.record_key=substr(e.entry_id,3)||'.dat'
-            WHERE ($where) AND t.space='module:contact-inbox'
+            WHERE ($where) AND t.space=?
             AND e.entry_id NOT IN (SELECT entry_id FROM backup_entries)";
-        foreach(cms_query($db,$sql,$args) as $row) {
-            cms_backup_stream_write($out,['kind'=>'external','source'=>$contactTable,
+        foreach(cms_query($db,$sql,[...$args,'module:'.$id]) as $row) {
+            cms_backup_stream_write($out,['kind'=>'external','source'=>$table,
                 'target'=>'core_content_entries','key'=>$row]);++$external;
         }
     }
@@ -451,12 +453,16 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
         }
         $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
         if (($c['view']??'')==='form'&&($c['form_action']??'')==='deliver') {
-            $delivery=$modules['contact-inbox']??null;
-            $settings=$delivery&&(in_array($contactTable,$delivery['selected_tables'],true)||
-                in_array('settings.dat',$delivery['selected_records'],true));
-            if (!$settings) {
-                cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks',
-                    'target'=>'module','key'=>['module_id'=>'contact-inbox','record_key'=>'settings.dat','block_id'=>(int)$row['id']]]);++$external;
+            // The form config names a channel, never a module. Report the
+            // separately owned settings of registered receivers, if omitted.
+            foreach($plan['intake_providers'] as $receiver) {
+                $delivery=$modules[$receiver]??null;$table=cms_module_prefix($receiver).'records';
+                $settings=$delivery&&(in_array($table,$delivery['selected_tables'],true)||
+                    in_array('settings.dat',$delivery['selected_records'],true));
+                if (!$settings) {
+                    cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks',
+                        'target'=>'module','key'=>['module_id'=>$receiver,'record_key'=>'settings.dat','block_id'=>(int)$row['id']]]);++$external;
+                }
             }
         }
         foreach(['entry','pin'] as $key) if (!empty($c[$key])) {

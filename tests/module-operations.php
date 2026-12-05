@@ -10,7 +10,7 @@ $graph=['a'=>['requires'=>['b']],'b'=>['requires'=>['c']],'c'=>[],'d'=>['require
 $health=array_fill_keys(array_keys($graph),['state'=>'ready','installed'=>true,'requested'=>true]);
 $health['c']['state']='off';$health['c']['requested']=false;
 $impact=sps_module_dependency_health($graph,$health);
-check_ops($impact['a']['state']==='incomplete'&&isset($impact['a']['needs']['c'])&&$impact['c']['used_by']===['a','b'],'transitive requirements and reverse impact');
+check_ops($impact['a']['state']==='incomplete'&&$impact['a']['dependency_error']&&$impact['b']['dependency_error']&&$impact['c']['state']==='off','foreign declarations invalid without cascading to independent peer');
 check_ops($impact['d']['dependency_error']&&isset($impact['d']['needs']['gone']),'missing dependency visible');
 $bad=$registry;$bad['file_manager']['relations']['missing']='bad';
 check_ops(count(sps_module_registry_errors($bad))===1,'unknown relationship rejected');
@@ -18,6 +18,10 @@ $bad=$registry;$bad['site-editor']['technical_routes']['ai']=$registry['file_man
 check_ops(count(sps_module_registry_errors($bad))===1,'duplicate settings route');
 $bad=$registry;$bad['news-digest']['health_files'][]='system/../private';
 check_ops(count(sps_module_registry_errors($bad))===1,'invalid health file path');
+$bad=$registry;$bad['telegram']['relations']['contact-inbox']='peer';
+check_ops(count(sps_module_registry_errors($bad))===1,'cross-module registry relation rejected');
+$bad=$registry;$bad['telegram']['health_files'][]='modules/contact-inbox/delivery.php';
+check_ops(count(sps_module_registry_errors($bad))===1,'foreign module file requirement rejected');
 $def=['title'=>'Fixture','group'=>'Test','optional'=>true,'relations'=>[],'health_files'=>['system/a.php'],'extensions'=>['curl']];
 $yes=static fn()=>true;$no=static fn()=>false;$empty=static fn()=>[];
 $row=static fn($installed,$requested,$handlers,$file,$ext)=>sps_module_health_one('fixture',$def,$installed,$requested,$handlers,$file,$ext);

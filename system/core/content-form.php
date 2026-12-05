@@ -38,18 +38,16 @@ function cms_content_form_definition(PDO $db,array $c,string $locale): array {
 }
 function cms_content_form_delivery(array $d): array {
     if ($d['config']['form_action']==='store') return [];
-    if (!Module::enabled('contact-inbox')) throw new DomainException('Delivery service unavailable.');
-    require_once dirname(__DIR__,2).'/modules/contact-inbox/delivery.php';
-    $settings=sps_contact_public_settings();$channels=sps_contact_channels($settings);
-    $fixed=$d['config']['form_channel'];
-    if ($fixed!=='choose') $channels=array_intersect_key($channels,[$fixed=>true]);
-    if (!$channels) throw new DomainException('No configured delivery channel.');
-    $links=[];
-    foreach(['telegram','max'] as $key) {
-        $url=cms_messaging_public_url($key,$settings[$key]['public_url']??'');
-        if (isset($channels[$key])&&$url!=='') $links[$key]=$url;
+    require_once __DIR__.'/contact-intake.php';
+    $routes=cms_intake_routes();$fixed=$d['config']['form_channel'];
+    if ($fixed!=='choose') $routes=array_intersect_key($routes,[$fixed=>true]);
+    if (!$routes) throw new DomainException('No configured delivery channel.');
+    $channels=[];$links=[];
+    foreach($routes as $channel=>$route) {
+        $channels[$channel]=$route['label'];
+        if ($route['url']!=='') $links[$channel]=$route['url'];
     }
-    return ['channels'=>$channels,'settings'=>$settings,'public_links'=>$links];
+    return ['channels'=>$channels,'routes'=>$routes,'public_links'=>$links];
 }
 function cms_content_form_model(PDO $db,array $block,?int $actor,string $locale): array {
     $d=cms_content_form_definition($db,$block['config'],$locale);
@@ -90,7 +88,7 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
     }
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete form.');
     $values=cms_form_checked_values($d,$post['values']??null);
-    $delivery=cms_content_form_delivery($d);$record=null;
+    $delivery=cms_content_form_delivery($d);$request=null;
     if ($delivery) {
         $channel=$post['delivery_channel']??null;
         if (($post['delivery_consent']??null)!=='1'||!is_string($channel)||!isset($delivery['channels'][$channel]))
@@ -103,18 +101,15 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
             $lines[]=$field['label'].': '.$value;
         }
         $reply=$d['config']['form_reply_field'];
-        $record=sps_contact_record($d['title']."\n\n".implode("\n",$lines),$reply===''?'':$values[$reply],
-            [$channel=>$delivery['settings'][$channel]],'');
+        $request=['body'=>$d['title']."\n\n".implode("\n",$lines),'reply'=>$reply===''?'':$values[$reply],
+            'channel'=>$channel,'provider'=>$delivery['routes'][$channel]['provider']];
     }
     // Always retain a private/moderated original, even if delivery succeeds.
     $entry=cms_content_create($db,$d['type'],['title'=>$d['title'],'locale'=>$locale,
         'state'=>'pending','publish_at'=>time(),'discussion_closed'=>1,'values'=>$values,
         'sets'=>$d['set']===''?[]:[$d['set']]],$actor);
     $queue=null;
-    if ($record!==null) {
-        $queue=substr($entry,2);
-        cms_contact_enqueue_inside($db,$queue,$record);
-    }
+    if ($request!==null) $queue=cms_intake_enqueue_inside($db,substr($entry,2),$request['body'],$request['reply'],$request['channel'],$request['provider']);
     $home=$GLOBALS['cms_host']['home_uid']??'';
     $path=sps_site_page_path($slug,$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
     return ['block'=>$row,'path'=>$path,'queue'=>$queue];
@@ -132,7 +127,7 @@ function cms_content_form_submit_http(array $post,object $config): never {
         $ctx=cms_transaction(cms_db(),static fn(PDO $db)=>cms_content_form_submit_inside($db,$post,$config));
         if ($ctx['queue']!==null) {
             // No network I/O while holding the SQLite writer transaction.
-            try {sps_contact_process($ctx['queue'],'');} catch(Throwable) {}
+            try {cms_intake_dispatch($ctx['queue']);} catch(Throwable) {}
         }
         header('Location: '.cms_block_return($ctx,'saved'),true,303);exit;
     } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('j0061'));}

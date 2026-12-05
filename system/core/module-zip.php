@@ -19,7 +19,7 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         $prospective=[$id=>$m]+$known;
         cms_module_public_route_require_unique($prospective);
         cms_module_api_check_upgrade($known[$id]??null,$m);
-        foreach($prospective as $package) cms_module_api_validate_links($package,$prospective);
+
         foreach(array_keys($known) as $other)
             if ($other!==$id&&cms_module_prefix($other)===cms_module_prefix($id)) throw $invalid();
         $definition=!empty($registry[$id]['builtin'])?$registry[$id]:cms_module_extension_definition($m);

@@ -84,18 +84,6 @@ function cms_messaging_private_recipient(string $service,string $target,?callabl
     cms_messaging_require_idle_db();
     return (cms_messaging_provider($service)['private'])($target,$request);
 }
-// Configuration dependency, not an include or activation of contact-inbox.
-// A saved enabled target must be disconnected explicitly before token removal.
-function cms_messaging_contact_target(string $service): ?string {
-    cms_messaging_provider($service);
-    $settings=sps_storage_json_read(sps_data_path('modules/contact-inbox/settings.dat'),[]);
-    if (!is_array($settings)||isset($settings[$service])&&(!is_array($settings[$service])||!is_bool($settings[$service]['enabled']??null)))
-        throw new RuntimeException('Invalid contact delivery configuration.');
-    if (($settings[$service]['enabled']??false)!==true) return null;
-    $target=$settings[$service]['to']??null;
-    if (!is_string($target)||$target==='') throw new RuntimeException('Invalid contact recipient.');
-    return $target;
-}
 function cms_messaging_verify_contact_token(string $service,string $target,string $token): void {
     cms_messaging_require_idle_db();
     $request=match($service) {

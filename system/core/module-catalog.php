@@ -71,11 +71,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('purpose',$m)&&!in_array($m['purpose'],CMS_MODULE_PURPOSES,true))
         throw new InvalidArgumentException('Unknown module purpose.');
     if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
-    $requires=$m['requires']??[];
-    if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
-    foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
-    $m['requires']=array_values(array_unique($requires));
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','optional_api_operations'];
+    if (array_key_exists('requires',$m)&&$m['requires']!==[]) throw new InvalidArgumentException('Modules may depend only on core services.');
+    $m['requires']=[];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if (array_key_exists('package_files',$m)) {
         if (!is_array($m['package_files'])||!array_is_list($m['package_files'])) throw new InvalidArgumentException('Invalid package file list.');
@@ -153,7 +151,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
         $m['ui_surfaces']=cms_ui_surface_manifest($m,$m['ui_surfaces']);
     }
     if (array_key_exists('api_operations',$m)) $m['api_operations']=cms_core_api_requirements($uses,$m['api_operations'],$m);
-    if (array_key_exists('optional_api_operations',$m)) $m['optional_api_operations']=cms_module_optional_api_validate($m,$m['optional_api_operations']);
+    if (array_key_exists('intake_provider',$m)&&($m['intake_provider']!==1||cms_core_package($id)||$m['storage']!=='records'||array_diff(['forms','messaging'],$uses)))
+        throw new InvalidArgumentException('Intake provider requires the core forms and messaging services and owned records.');
+    cms_module_api_validate_links($m);
     if (array_key_exists('event_subscriptions',$m)) {
         require_once __DIR__.'/operation-events.php';
         $m['event_subscriptions']=cms_core_event_subscriptions($uses,$m['event_subscriptions']);
@@ -346,15 +346,6 @@ function cms_module_discovery(): array {
     foreach(cms_module_public_route_owners($packages)['conflicts'] as $id) {
         unset($packages[$id]);$errors[$id]='Conflicting public module route.';
     }
-    // Resolve links only after every manifest has been parsed. Removing an
-    // incompatible provider also invalidates its dependents, regardless of scan order.
-    do {
-        $changed=false;
-        foreach($packages as $id=>$package) {
-            try {cms_module_api_validate_links($package,$packages);}
-            catch(Throwable $e) {unset($packages[$id]);$errors[$id]=$e->getMessage();$changed=true;}
-        }
-    } while($changed);
     return $result=['packages'=>$packages,'errors'=>$errors];
 }
 function cms_module_schema_base(array $package): int {return $package['schema_base']??1;}
@@ -375,6 +366,7 @@ function cms_module_required_members(array $m): array {
     if (isset($m['provides_operations'])) $files[]='api.php';
     if (isset($m['public_routes'])) $files[]='routes.php';
     if (isset($m['delivery_provider'])) $files[]='delivery.php';
+    if (isset($m['intake_provider'])) $files[]='intake.php';
     return array_values(array_unique($files));
 }
 function cms_module_extension_definition(array $m): array {
@@ -414,15 +406,7 @@ function cms_module_extension_definition(array $m): array {
 }
 function cms_module_dependency_order(string $id,?array $packages=null): array {
     $packages??=cms_module_discovery()['packages'];
-    $out=[];$visiting=[];$done=[];
-    $visit=static function(string $name) use(&$visit,&$out,&$visiting,&$done,$packages): void {
-        if (isset($done[$name])) return;
-        if (isset($visiting[$name])) throw new DomainException('Circular module dependency: '.$name);
-        $m=$packages[$name]??throw new DomainException('Missing dependency: '.$name);
-        cms_module_api_validate_links($m,$packages);
-        $visiting[$name]=true;
-        foreach($m['requires']??[] as $dep) $visit($dep);
-        unset($visiting[$name]);$done[$name]=true;$out[]=$name;
-    };
-    $visit($id);return $out;
+    $p=$packages[$id]??throw new DomainException('Module unavailable: '.$id);
+    if (($p['requires']??[])!==[]) throw new DomainException('Cross-module dependencies are forbidden: '.$id);
+    return [$id];
 }

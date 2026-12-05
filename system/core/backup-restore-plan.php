@@ -106,7 +106,11 @@ function cms_backup_restore_dependency(PDO $db,array $r,string $site): bool {
     $name=cms_backup_sql_name($target);
     $columns=array_column($db->query('PRAGMA table_xinfo('.$name.')')->fetchAll(),'name');
     if ($r['source']==='core_page_blocks') unset($key['block_id'],$key['field']);
-    if ($r['source']===cms_module_prefix('contact-inbox').'records'&&$target==='core_content_entries') unset($key['record_key']);
+    if ($target==='core_content_entries'&&isset($key['record_key'])&&preg_match('/^mod_[a-z0-9_]+__records$/D',$r['source'])) {
+        if (!is_string($key['entry_id']??null)||!preg_match('/^c-[a-f0-9]{32}$/D',$key['entry_id'])||
+            $key['record_key']!==substr($key['entry_id'],2).'.dat') return false;
+        unset($key['record_key']);
+    }
     if (array_keys($key)===['id']&&$target==='core_content_entries') $key=['entry_id'=>$key['id']];
     if (!$key||array_diff(array_keys($key),$columns)) return false;
     $where=implode(' AND ',array_map(static fn($v)=>cms_backup_sql_name($v).' IS ?',array_keys($key)));

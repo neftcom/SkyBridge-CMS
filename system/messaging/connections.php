@@ -10,8 +10,8 @@ function cms_messaging_connection_save(string $service,$input): void {
             $channel=cms_messaging_settings($service)['channel'];
             if ($channel!=='') cms_messaging_channel($service,$channel,$token);
         }
-        if (class_exists('Module')&&Module::enabled('contact-inbox')&&($target=cms_messaging_contact_target($service))!==null)
-            cms_messaging_verify_contact_token($service,$target,$token);
+        require_once dirname(__DIR__).'/core/contact-intake.php';
+        foreach(cms_intake_private_targets($service) as $target) cms_messaging_verify_contact_token($service,$target,$token);
     });
 }
 function cms_messaging_connection_remove(string $service): void {
@@ -19,7 +19,8 @@ function cms_messaging_connection_remove(string $service): void {
     sps_bot_remove_token($service,static function() use($service) {
         if (cms_messaging_publication_enabled($service)&&cms_messaging_settings($service)['channel']!=='')
             throw new DomainException(cms_t('messaging_disconnect_first'));
-        if (class_exists('Module')&&Module::enabled('contact-inbox')&&cms_messaging_contact_target($service)!==null)
+        require_once dirname(__DIR__).'/core/contact-intake.php';
+        if (cms_intake_private_targets($service))
             throw new DomainException(cms_t('messaging_delivery_first'));
     });
 }
