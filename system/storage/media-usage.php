@@ -6,6 +6,7 @@ require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/media-location.php';
 require_once __DIR__.'/reference-matcher.php';
 require_once __DIR__.'/record-io.php';
+require_once __DIR__.'/file-tree-disk.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
@@ -43,7 +44,7 @@ function sps_usage_sources(string $site): iterable {
 }
 // Report only concrete local media links from editorial data, not dynamic
 // expressions in source code. Historical/draft links are labelled separately.
-function sps_usage_missing_links(string $site,string $text): array {
+function sps_usage_missing_links(string $site,string $text,?array $inventory=null): array {
     $pattern=<<<'REGEX'
 ~(?<![\w/])(?:https?://[^\s/<>"']+)?/?files/[^<>"'\r\n^?&#\\\[\]{}]*?\.(?:pdf|jpe?g|png|webp|gif|zip|txt|mp4|svg|docx?|xlsx?|pptx?)(?=$|[\s<>"'^?&#\\\[\]{}),;])~iu
 REGEX;
@@ -54,11 +55,8 @@ REGEX;
     foreach($matches[0] as $url) {
         $relative=sps_media_ref_path($url,$site);
         if ($relative==='') continue;
-        try {
-            $target=$relative;
-            $path=cms_media_public_node($target,$site);
-            if ($path===null) $missing[$relative]=true;
-        } catch(Throwable $error) {$missing[$relative]=true;}
+        if ($inventory===null) $inventory=sps_usage_inventory($site);
+        if (!isset($inventory[$relative])) $missing[$relative]=true;
     }
     return array_keys($missing);
 }
@@ -75,11 +73,12 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
         return ['references'=>array_fill_keys(array_unique($relatives),[]),'errors'=>['Проверка источников не завершена: '.$error->getMessage()],'missing'=>[]];
     }
 }
-function sps_usage_references_snapshot(string $site,array $relatives,bool $checkMissing,?PDO $db): array {
+function sps_usage_references_snapshot(string $site,array $relatives,bool $checkMissing,?PDO $db,?array $inventory=null): array {
     if ($db!==null&&!$db->inTransaction()) throw new LogicException('Media inventory snapshot required.');
     $refs=array_fill_keys(array_unique($relatives),[]);$errors=[];$missing=[];$total=0;
     if (!$refs && !$checkMissing) return ['references'=>$refs,'errors'=>$errors,'missing'=>$missing];
     try {
+        if ($checkMissing&&$inventory===null) $inventory=$db?cms_media_record_inventory($db):[];
         if ($db) foreach(cms_media_usage_sources($site,array_keys($refs),$db) as $relative=>$sources) $refs[$relative]=array_merge($refs[$relative],$sources);
         $matcher=new CmsFileReferenceMatcher(array_map('strval',array_keys($refs)));
         foreach(sps_usage_records($site,$db) as $file=>$logical) {
@@ -98,7 +97,7 @@ function sps_usage_references_snapshot(string $site,array $relatives,bool $check
             }
             $text=sps_usage_text($raw);
             if ($checkMissing && str_starts_with($label,'data/')) {
-                foreach(sps_usage_missing_links($site,$text) as $relative) $missing[$relative][$label]=true;
+                foreach(sps_usage_missing_links($site,$text,$inventory) as $relative) $missing[$relative][$label]=true;
             }
             foreach($matcher->matches($text) as $relative=>$_) $refs[$relative][]=$label;
         }
@@ -108,8 +107,10 @@ function sps_usage_references_snapshot(string $site,array $relatives,bool $check
     return ['references'=>$refs,'errors'=>$errors,'missing'=>$missing];
 }
 function sps_usage_report(string $site): array {
-    $inventory=sps_usage_inventory($site);
-    $scan=sps_usage_references($site,array_keys($inventory),true);
+    [$inventory,$scan]=cms_media_snapshot($site,static function(PDO $db)use($site): array {
+        $inventory=cms_media_record_inventory($db);
+        return [$inventory,sps_usage_references_snapshot($site,array_keys($inventory),true,$db,$inventory)];
+    })??[[],sps_usage_references_snapshot($site,[],true,null,[])];
     $bySize=[];$bytes=0;$candidates=[];$used=0;
     foreach ($inventory as $relative=>$entry) {
         $bytes+=$entry['bytes'];$bySize[$entry['bytes']][]=$relative;

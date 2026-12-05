@@ -4,6 +4,7 @@ require_once __DIR__.'/backup-validation.php';
 require_once __DIR__.'/storage-atomic.php';
 require_once __DIR__.'/backup-retention.php';
 require_once __DIR__.'/storage/media-location.php';
+require_once __DIR__.'/storage/file-tree-disk.php';
 require_once __DIR__.'/core/backup-selection-format.php';
 
 function sps_backup_lock($exclusive) {

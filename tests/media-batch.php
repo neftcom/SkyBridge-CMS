@@ -308,6 +308,23 @@ $scan=cms_transaction($db,static fn(PDO $db)=>sps_usage_references_snapshot(DR,[
 mb_check(!$scan['errors'],'complete inventory scan');
 foreach(['body-only.pdf','translation-only.pdf','row-only.pdf','digest-only.pdf'] as $name) mb_check((bool)$scan['references'][$name],'index-independent source protected');
 mb_check(!$scan['references']['secret.pdf'],'private secret excluded');
+// Missing-link checks use the same materialized catalog for every document.
+// A real media node proves presence while a nonexistent ID never resolves.
+$actualMedia=cms_transaction($db,static function(PDO $db): array {
+    $in=cms_file_stream_temp();try {cms_file_stream_write($in,'fixture');rewind($in);$prepared=CmsFilePreparedSource::prepare($in,7,true);}finally{fclose($in);}
+    return cms_media_record_create_inside($db,'','audit.txt',1,$prepared,'text/plain',7);
+});
+$missingAddress=str_repeat('f',32).'.txt';
+$knownAddress=$actualMedia['address'];
+$db->resetCounts();
+$inventory=cms_media_record_inventory($db);
+mb_check($db->reads===1&&isset($inventory[$knownAddress]),'one file inventory query');
+$db->resetCounts();
+for($i=0;$i<401;++$i) {
+    $links='<a href="/files/'.$knownAddress.'">actual</a><a href="/files/'.$missingAddress.'">missing</a>';
+    if (sps_usage_missing_links(DR,$links,$inventory)!==[$missingAddress]) throw new LogicException('incorrect missing-link projection');
+}
+mb_check($db->reads===0,'401 link scans reuse the inventory without SQL');
 // An unexpected physical shadow must cause an audit error, never a false
 // assertion that the corresponding data has no references.
 $shadow=DR.'/data/modules/fixture-catalog/inventory.dat';mkdir(dirname($shadow),0700,true);file_put_contents($shadow,'shadow');
