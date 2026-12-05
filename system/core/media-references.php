@@ -26,36 +26,65 @@ function cms_media_ref_replace(PDO $db,string $module,string $scope,string $reco
     cms_module_runtime_check($db,cms_module_package($module),$installed);
     cms_media_owner_replace_inside($db,$module,$scope,$record,$references);
 }
-function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references,bool $retainHistory=false): void {
+// Single writer for one or many records in the same validated owner scope.
+// A complete replacement is validated before any reference is changed.
+function cms_media_owners_replace_inside(PDO $db,string $module,string $scope,array $replacements,bool $retainHistory=false): void {
     if (!$db->inTransaction()) throw new LogicException('File references must share the record transaction.');
-    if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content','@branding'],true))||!cms_media_owner_key($scope)||!cms_media_owner_key($record))
+    if ((!cms_module_id_valid($module)&&!in_array($module,['@page','@content','@branding'],true))||!cms_media_owner_key($scope))
         throw new InvalidArgumentException('Invalid media reference owner.');
     if ($retainHistory&&($module!=='@content'||$scope!=='catalog')) throw new InvalidArgumentException('Invalid historical reference owner.');
-    $next=[];
-    foreach($references as $field=>$ref) {
-        if (!is_array($ref)||!is_bool($ref['public']??null)||!cms_media_owner_key((string)$field))
-            throw new InvalidArgumentException('Invalid media reference.');
-        $next[(string)$field]=['path'=>cms_media_reference_key($ref['path']??null),'public'=>$ref['public']];
+    $next=[];$old=[];
+    foreach($replacements as $record=>$references) {
+        if (!cms_media_owner_key((string)$record)||!is_array($references)) throw new InvalidArgumentException('Invalid media reference owner.');
+        $next[$record]=[];$old[$record]=[];
+        foreach($references as $field=>$ref) {
+            if (!is_array($ref)||!is_bool($ref['public']??null)||!cms_media_owner_key((string)$field))
+                throw new InvalidArgumentException('Invalid media reference.');
+            $next[$record][(string)$field]=['path'=>cms_media_reference_key($ref['path']??null),'public'=>$ref['public']];
+        }
     }
-    $owner=[$module,$scope,$record];$old=[];
-    foreach(cms_query($db,'SELECT field_key,path,public FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=?',$owner) as $row)
-        $old[$row['field_key']]=['path'=>$row['path'],'public'=>(int)$row['public']===1];
-    // A material's historical paths stay claimed but never confer public access.
-    // The existing owner rows already prove their claim exists through the FK.
-    if ($retainHistory) foreach($old as $ref) if (!isset($next[$ref['path']])) {
-        if (!cms_media_owner_key($ref['path'])) throw new InvalidArgumentException('Invalid historical reference.');
-        $next[$ref['path']]=['path'=>cms_media_reference_key($ref['path']),'public'=>false];
+    foreach(array_chunk(array_keys($next),400) as $ids) {
+        $in=implode(',',array_fill(0,count($ids),'?'));
+        foreach(cms_query($db,"SELECT record_key,field_key,path,public FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key IN ($in)",[$module,$scope,...array_map('strval',$ids)]) as $row)
+            $old[$row['record_key']][$row['field_key']]=['path'=>$row['path'],'public'=>(int)$row['public']===1];
     }
-    $known=array_fill_keys(array_column($old,'path'),true);$claims=$rows=[];
-    foreach($next as $field=>$ref) if (($old[$field]??null)!==$ref) {
-        if (!isset($known[$ref['path']])) $claims[$ref['path']]=[$ref['path']];
-        $rows[]=[...$owner,(string)$field,$ref['path'],$ref['public']?1:0];
+    $known=[];$claims=[];$rows=[];$deletes=[];
+    foreach($old as $fields) foreach($fields as $ref) $known[$ref['path']]=true;
+    foreach($next as $record=>$fields) {
+        // A material's historical paths stay claimed, never public by history alone.
+        if ($retainHistory) foreach($old[$record] as $ref) if (!isset($fields[$ref['path']]))
+            $fields[$ref['path']]=['path'=>cms_media_reference_key($ref['path']),'public'=>false];
+        foreach($fields as $field=>$ref) if (($old[$record][$field]??null)!==$ref) {
+            if (!isset($known[$ref['path']])) $claims[$ref['path']]=[$ref['path']];
+            $rows[]=[$module,$scope,(string)$record,(string)$field,$ref['path'],$ref['public']?1:0];
+        }
+        foreach(array_diff_key($old[$record],$fields) as $field=>$_) $deletes[]=[(string)$record,(string)$field];
     }
-    foreach(array_chunk(array_keys(array_diff_key($old,$next)),797) as $fields)
-        cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=? AND field_key IN ('.implode(',',array_fill(0,count($fields),'?')).')',[...$owner,...array_map('strval',$fields)]);
+    // Composite identity is essential: a record in another scope or a field
+    // of another record must never be removed by a bulk replacement.
+    if ($deletes&&count($next)===1) {
+        $record=(string)array_key_first($next);
+        foreach(array_chunk(array_column($deletes,1),797) as $fields) {
+            $in=implode(',',array_fill(0,count($fields),'?'));
+            cms_query($db,"DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND record_key=? AND field_key IN ($in)",[$module,$scope,$record,...$fields]);
+        }
+    } else foreach(array_chunk($deletes,399) as $batch) {
+        $pairs=implode(',',array_fill(0,count($batch),'(?,?)'));
+        cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND (record_key,field_key) IN (VALUES '.$pairs.')',[$module,$scope,...array_merge(...$batch)]);
+    }
     cms_insert_batches($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES',array_values($claims));
     cms_insert_batches($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES',$rows,
         ' ON CONFLICT(module_id,scope_key,record_key,field_key) DO UPDATE SET path=excluded.path,public=excluded.public');
+}
+function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references,bool $retainHistory=false): void {
+    cms_media_owners_replace_inside($db,$module,$scope,[$record=>$references],$retainHistory);
+}
+// Permanent material deletion has already passed the domain archive/CAS
+// guards. Retire only the doomed root/reply owners; keep controlled claims.
+function cms_media_content_purge_inside(PDO $db,string $entry): void {
+    if (!$db->inTransaction()) throw new LogicException('File reference transaction required.');
+    require_once __DIR__.'/content-order.php';cms_content_id($entry);
+    cms_query($db,"DELETE FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE entry_id=? OR thread_id=?)",[$entry,$entry]);
 }
 function cms_media_module_state(PDO $db): array {
     $raw=cms_query($db,"SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
@@ -121,13 +150,16 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                 if (!$ready[$id]) continue;
                 if ($media[$id]['source']==='catalog') {
                     require_once __DIR__.'/media-catalog.php';
-                    foreach($records as $record=>$paths) {
-                        try {
-                            $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,(string)$record,true);
-                            foreach(array_intersect_key($paths,$catalogPaths[$id][$record]) as $path=>$_)
-                                if (($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
-                        } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
+                    $catalogPaths[$id]??=[];
+                    $missing=array_diff_key($records,$catalogPaths[$id]);
+                    if ($missing) {
+                        try {$loaded=cms_media_catalog_refs_many($db,$site,$id,array_map('strval',array_keys($missing)),true,true);}
+                        catch(Throwable $e) {$loaded=[];error_log('CMS: file reference provider unavailable: '.$id);}
+                        $catalogPaths[$id]+=$loaded+array_fill_keys(array_keys($missing),[]);
                     }
+                    foreach($records as $record=>$paths)
+                        foreach(array_intersect_key($paths,$catalogPaths[$id][$record]) as $path=>$_)
+                            if (($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
                 } else foreach($records as $paths) foreach($paths as $path=>$_) $marks[$path]=true;
             }
         }

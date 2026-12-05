@@ -147,6 +147,82 @@ $expected=['/files/outside.pdf'=>false,'/files/scope-catalog.pdf'=>false,'/files
 mb_check(cms_media_marks(DR,$moduleFiles,$db)===$expected,'installed scoped/catalog owner and live provider');
 $db->resetCounts();$snapshot=cms_media_catalog_snapshot($db,DR,'fixture-catalog','record');
 mb_check(array_keys($snapshot['records'])===['z_record.dat','a_record.dat']&&$db->reads===3,'manifest order, missing record and grouped query');
+// A real records module with many catalogue items. Both the individual and
+// bulk readers use the same provider and preserve its exact projection.
+$catalogIds=[];$catalogFiles=[];$catalogMeasure=[];$catalogWrites=[];
+$previous=0;
+foreach([1,20,100,401] as $count) {
+    cms_transaction($db,static function(PDO $db) use($previous,$count,&$catalogIds,&$catalogFiles): void {
+        $records=[];$rows=[];
+        for($i=$previous+1;$i<=$count;++$i) {
+            $id='bulk-'.$i;$file=$id.'.pdf';$catalogIds[]=$id;$catalogFiles[]=$file;
+            $records[]=['module:fixture-catalog','z_'.$id.'.dat','text','/files/'.$file,1];
+            $rows[]=['module:fixture-catalog','list.dat',$id,$i,json_encode([$id,'published'],JSON_THROW_ON_ERROR)];
+        }
+        cms_insert_batches($db,'INSERT INTO mod_fixture_catalog__records(space,record_key,format,payload,updated_at) VALUES',$records);
+        cms_insert_batches($db,'INSERT INTO mod_fixture_catalog__record_rows(space,record_key,item_id,position,fields_json) VALUES',$rows);
+    });$previous=$count;
+    cms_transaction($db,static function(PDO $db) use($count,$catalogIds,$catalogFiles,&$catalogMeasure,&$catalogWrites): void {
+        $db->resetCounts();$old=[];
+        foreach($catalogIds as $id) $old[$id]=cms_media_catalog_refs($db,DR,'fixture-catalog',$id,true);
+        $before=$db->reads;$db->resetCounts();$new=cms_media_catalog_refs_many($db,DR,'fixture-catalog',$catalogIds,true);$after=$db->reads;
+        mb_check($new===$old&&count($new)===$count,'bulk provider projection');
+        mb_check($before===3*$count&&$after===1+(int)ceil($count/400)+(int)ceil(3*$count/400),'bulk catalog budget');
+        $catalogMeasure[]="$count:$before->$after";
+        // Compare old per-owner orchestration against the common writer,
+        // rolling back the former before measuring the same initial write.
+    });
+    $db->beginTransaction();$db->resetCounts();
+    foreach($catalogIds as $id) cms_media_owner_replace_inside($db,'fixture-catalog','bulk-test',$id,cms_media_catalog_refs($db,DR,'fixture-catalog',$id,false));
+    $before=$db->reads+$db->writes;$db->rollBack();
+    $db->beginTransaction();$db->resetCounts();
+    cms_media_owners_replace_inside($db,'fixture-catalog','bulk-test',cms_media_catalog_refs_many($db,DR,'fixture-catalog',$catalogIds,false));
+    $after=$db->reads+$db->writes;
+    mb_check($before===6*$count&&$after===1+2*(int)ceil($count/400)+(int)ceil(3*$count/400)+(int)ceil($count/800)+(int)ceil($count/133),'bulk catalog writer budget');
+    $catalogWrites[]="$count:$before->$after";
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='fixture-catalog' AND scope_key='bulk-test'")->fetchColumn()===$count,'all owner rows persisted');
+    $db->rollBack();
+}
+cms_transaction($db,static function(PDO $db) use($catalogIds,$catalogFiles): void {
+    $a=['space'=>'module:fixture-catalog','key'=>'list.dat','site'=>DR];
+    cms_media_catalog_changed($db,$a,$catalogIds);
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='fixture-catalog' AND scope_key='catalog' AND record_key LIKE 'bulk-%'")->fetchColumn()===401,'actual list-change writer');
+    $db->resetCounts();cms_media_catalog_changed($db,$a,$catalogIds);
+    mb_check($db->reads===9&&$db->writes===0,'unchanged catalogue does not write');
+    // Published references are still checked against each live record/provider.
+    cms_media_owners_replace_inside($db,'fixture-catalog','catalog',cms_media_catalog_refs_many($db,DR,'fixture-catalog',$catalogIds,true));
+    $marks=cms_media_marks(DR,$catalogFiles,$db);mb_check(count(array_filter($marks))===401,'bulk live catalogue public marks');
+    cms_media_owner_replace_inside($db,'fixture-catalog','outside-catalog',$catalogIds[0],['same'=>['path'=>'/files/other-scope.pdf','public'=>false]]);
+    cms_media_owner_replace_inside($db,'@page','outside-catalog',$catalogIds[0],['same'=>['path'=>'/files/other-module.pdf','public'=>false]]);
+    // Deliberately corrupt one row's item identity (valid JSON and SQL).
+    cms_query($db,"UPDATE mod_fixture_catalog__record_rows SET fields_json=? WHERE item_id=?",['["bad-id","published"]',$catalogIds[400]]);
+    ini_set('error_log',DR.'/media-errors.log');$db->resetCounts();
+    $isolated=cms_media_catalog_refs_many($db,DR,'fixture-catalog',$catalogIds,true,true);
+    mb_check(count($isolated)===400&&!isset($isolated[$catalogIds[400]])&&isset($isolated[$catalogIds[0]]),'invalid record isolated on public path');
+    $marks=cms_media_marks(DR,[$catalogFiles[0],$catalogFiles[400]],$db);
+    mb_check($marks['/files/'.$catalogFiles[0]]&&!$marks['/files/'.$catalogFiles[400]],'one invalid record does not publish or hide a healthy one');
+    $db->resetCounts();try {cms_media_catalog_changed($db,$a,$catalogIds);throw new LogicException('Corrupt write accepted.');}
+    catch(RuntimeException $e) {mb_check($db->writes===0,'strict writer validates all batches before mutation');}
+    cms_query($db,"UPDATE mod_fixture_catalog__record_rows SET fields_json=? WHERE item_id=?",[json_encode([$catalogIds[400],'published'],JSON_THROW_ON_ERROR),$catalogIds[400]]);
+    // Invalid last reference cannot partially replace earlier owners.
+    $db->resetCounts();try {cms_media_owners_replace_inside($db,'fixture-catalog','catalog',[$catalogIds[0]=>[], $catalogIds[400]=>['bad'=>['path'=>'../unsafe','public'=>true]]]);throw new LogicException('Invalid reference accepted.');}
+    catch(InvalidArgumentException $e) {mb_check($db->reads===0&&$db->writes===0,'all references validated before reading or writing');}
+    $db->resetCounts();cms_media_owners_replace_inside($db,'fixture-catalog','catalog',array_fill_keys($catalogIds,[]));
+    mb_check($db->reads===2&&$db->writes===2,'composite deletion across batches');
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='fixture-catalog' AND scope_key='catalog' AND record_key LIKE 'bulk-%'")->fetchColumn()===0,'only selected owners cleared');
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE scope_key='outside-catalog'")->fetchColumn()===2,'other scope and module remain');
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE path LIKE '/files/bulk-%'")->fetchColumn()===401,'old claims remain protected');
+    mb_check($db->inTransaction(),'outer transaction retained');
+});
+// Bounded logical reader reconstructs the record once, not once for size
+// and again for content. Snapshot and UTF-8 byte budget are explicit.
+require_once DR.'/system/storage/record-io.php';
+cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('core','file-policy.json','json',?,1)",['{"fixture":"тест"}']);
+$recordPath=DR.'/data/config/file-policy.json';$db->resetCounts();
+$raw=sps_record_read_bytes($recordPath,false,$db,100);
+mb_check($raw==='{"fixture":"тест"}'&&$db->reads===1,'one logical record read');
+$db->resetCounts();try {sps_record_read_bytes($recordPath,false,$db,strlen($raw)-1);throw new LogicException('Record budget accepted.');}
+catch(LengthException $e) {mb_check($db->reads===1,'byte budget checked on same read');}
 cms_query($db,"UPDATE core_page_blocks SET enabled=0 WHERE module_id='fixture-catalog' AND scope_key='catalog'");
 mb_check(!cms_media_marks(DR,['z.pdf'],$db)['/files/z.pdf'],'catalog needs its own live placement');
 cms_query($db,"UPDATE core_page_blocks SET enabled=1 WHERE module_id='fixture-catalog'");
@@ -154,6 +230,21 @@ cms_query($db,"UPDATE core_module_migrations SET sha256=? WHERE module_id='fixtu
 $marks=cms_media_marks(DR,$moduleFiles,$db);mb_check(!$marks['/files/scope.pdf']&&$marks['/files/z.pdf'],'damaged receipt isolated');
 cms_query($db,"UPDATE core_records SET payload=? WHERE space='core' AND record_key='module-state.dat'",['{"fixture-scope":true,"fixture-catalog":false}']);
 mb_check(!cms_media_marks(DR,['z.pdf'],$db)['/files/z.pdf'],'disabled module revoked');
+// The actual archived-material delete must use the single reference writer
+// for root and replies while retaining historical claims and unrelated owners.
+require_once DR.'/system/core/content.php';
+$rootId='c-'.str_repeat('1',32);$replyId='c-'.str_repeat('2',32);$otherId='c-'.str_repeat('3',32);
+cms_transaction($db,static function(PDO $db) use($rootId,$replyId,$otherId): void {
+    cms_query($db,"INSERT INTO core_content_types(type_key,title,comments) VALUES('purge-fixture','Purge fixture',1)");
+    foreach([$rootId,$otherId] as $entry) cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'purge-fixture','Root','','en','archived',0,1,1)",[$entry]);
+    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'purge-fixture','','Reply','en','published',0,1,1,?,1)",[$replyId,$rootId]);
+    cms_media_owners_replace_inside($db,'@content','catalog',[$rootId=>['asset'=>['path'=>'/files/purge-root.pdf','public'=>false]],$replyId=>['asset'=>['path'=>'/files/purge-reply.pdf','public'=>false]],$otherId=>['asset'=>['path'=>'/files/purge-other.pdf','public'=>false]]]);
+});
+mb_check(cms_content_delete($db,['entry_id'=>$rootId,'revision'=>1,'confirm_remove'=>'1'])==='purge-fixture','actual material deletion');
+mb_check((int)cms_query($db,"SELECT count(*) FROM core_content_entries WHERE type_key='purge-fixture'")->fetchColumn()===1,'root and replies deleted');
+mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (?,?)",[$rootId,$replyId])->fetchColumn()===0,'root and reply references retired together');
+mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key=?",[$otherId])->fetchColumn()===1,'unrelated material preserved');
+mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE path IN ('/files/purge-root.pdf','/files/purge-reply.pdf')")->fetchColumn()===2,'claims survive archived material deletion');
 // A directory rename copies the controlled identity set, never owner rows.
 $claims=['/files/folder','/files/folder/a.pdf','/files/folder/%D0%B0.pdf','/files/folder/nested/b.pdf','/files/folder0/a.pdf','/files/folder-other/a.pdf'];
 for($i=0;$i<401;++$i) $claims[]='/files/folder/item-'.$i.'.pdf';
@@ -173,4 +264,4 @@ cms_transaction($db,static function(PDO $db) use($claims): void {
     mb_check($db->inTransaction(),'outer snapshot retained');
 });
 mb_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-echo 'PASS: '.$n.' media batch, ACL, provider and claim checks; authored page reads '.implode(', ',$measure).".\n";
+echo 'PASS: '.$n.' media batch, ACL, provider and claim checks; authored page reads '.implode(', ',$measure).'; catalogue reads '.implode(', ',$catalogMeasure).'; catalogue write SQL '.implode(', ',$catalogWrites).".\n";

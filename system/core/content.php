@@ -412,7 +412,7 @@ function cms_content_delete(PDO $db,array $post): string {
         require_once __DIR__.'/media-references.php';
         // Outgoing links from doomed replies must not restrict deletion of their own root.
         cms_query($db,'DELETE FROM core_content_links WHERE entry_id IN (SELECT entry_id FROM core_content_entries WHERE thread_id=?)',[$id]);
-        cms_query($db,"DELETE FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE entry_id=? OR thread_id=?)",[$id,$id]);
+        cms_media_content_purge_inside($db,$id);
         cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'thread_id'=>null],$rev,null);
         return $entry['type_key'];
     });

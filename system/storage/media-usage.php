@@ -3,6 +3,8 @@ require_once dirname(__DIR__).'/core/module-store.php';
 require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/media-location.php';
+require_once __DIR__.'/reference-matcher.php';
+require_once __DIR__.'/record-io.php';
 
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
@@ -76,15 +78,16 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
     try {
         require_once dirname(__DIR__).'/core/media-references.php';
         foreach(cms_media_usage_sources($site,array_keys($refs)) as $relative=>$sources) $refs[$relative]=array_merge($refs[$relative],$sources);
+        $matcher=new CmsFileReferenceMatcher(array_map('strval',array_keys($refs)));
         foreach (sps_usage_sources($site) as $file) {
             $label=substr($file,strlen($site)+1);
-            $size=cms_record_size($file);
-            if ($size===false || $size>16*1024*1024 || $total+$size>256*1024*1024) {
-                $errors[]='Не проверен источник: '.$label;continue;
-            }
-            $raw=cms_record_contents($file);
-            if ($raw===false) {$errors[]='Не прочитан источник: '.$label;continue;}
-            $total+=$size;
+            // The old size check reconstructed each logical record and the
+            // next read reconstructed it again. Read once with the same
+            // pre-existing fail-closed audit budgets.
+            try {$raw=sps_record_read_bytes($file,false,null,min(16*1024*1024,256*1024*1024-$total));}
+            catch(LengthException $e) {$errors[]='Не проверен источник: '.$label;continue;}
+            catch(RuntimeException $e) {$errors[]='Не прочитан источник: '.$label;continue;}
+            $total+=strlen($raw);
             if (preg_match('~^data/modules/[^/]+/trash/[a-f0-9]{32}\\.json$~D',$label)) {
                 $errors[]='Не проверен источник: '.$label;continue;
             }
@@ -94,11 +97,7 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
                     $missing[$relative][$label]=true;
                 }
             }
-            foreach ($refs as $relative=>&$sources) {
-                if (str_contains($text,'files/'.$relative) || str_contains($text,'media/'.$relative)
-                    || (str_contains($relative,'/') && str_contains($text,$relative))) $sources[]=$label;
-            }
-            unset($sources);
+            foreach($matcher->matches($text) as $relative=>$_) $refs[$relative][]=$label;
         }
     } catch(Throwable $error) {$errors[]='Проверка источников не завершена: '.$error->getMessage();}
     foreach($missing as &$sources) $sources=array_keys($sources);
