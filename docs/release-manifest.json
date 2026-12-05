@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "671558ec035323b7de6889b5fb322098e7dd2ef7",
+  "base_code_commit": "680208bc29802f3feeef8ac6cdc40e13e032a398",
   "files": [
     {
       "path": ".gitignore",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 115185,
-      "git_blob_sha1": "d5f79cf5acff4443f7c1016f4da61c3b1ec2bb6d"
+      "bytes": 121678,
+      "git_blob_sha1": "375ffad373e6eddf233f4d68a08799963ed9dce4"
     },
     {
       "path": "docs/development-history.md",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 134801,
-      "git_blob_sha1": "2acbf17411eb2ea17807c39c7229bb1351b12cb2"
+      "bytes": 135675,
+      "git_blob_sha1": "6099305b67a8889c124bcf0cb91e72e339578125"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 93308,
-      "git_blob_sha1": "69786ac47ff46de62fa72a3f459ede0912648891"
+      "bytes": 94861,
+      "git_blob_sha1": "271424e0390eaf7bcbcd42556e8f68ae1494931a"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -1906,8 +1906,8 @@
     },
     {
       "path": "system/core/content.php",
-      "bytes": 34278,
-      "git_blob_sha1": "1450fbc96df8539c5488a9304835854fb6ee8bca"
+      "bytes": 34112,
+      "git_blob_sha1": "ac3eb43a2e0080abdfe8c2cfef74a650686c9ed4"
     },
     {
       "path": "system/core/db-maintenance.php",
@@ -2166,8 +2166,8 @@
     },
     {
       "path": "system/core/media-catalog.php",
-      "bytes": 4061,
-      "git_blob_sha1": "4bd2fe027e5dfde8d3deb26081aa72bf4e41ffe9"
+      "bytes": 6542,
+      "git_blob_sha1": "0101e7d2b0c3d829762499926505a47ce38b0257"
     },
     {
       "path": "system/core/media-identity.php",
@@ -2176,8 +2176,8 @@
     },
     {
       "path": "system/core/media-references.php",
-      "bytes": 12145,
-      "git_blob_sha1": "b94a15d34acf0b2b6834a2ebfafa02a2ce8aeb91"
+      "bytes": 14421,
+      "git_blob_sha1": "9bc589b19fad752b01b7cfd00e8d1fa3f78c8dce"
     },
     {
       "path": "system/core/membership.php",
@@ -2981,8 +2981,8 @@
     },
     {
       "path": "system/storage/media-usage.php",
-      "bytes": 8834,
-      "git_blob_sha1": "5e8c69494207fdb7417ad19d6a2c0e5a06c8667c"
+      "bytes": 8952,
+      "git_blob_sha1": "3dd3620b96a8083a3a9f76322dd85ce856b1cb48"
     },
     {
       "path": "system/storage/paths.php",
@@ -2996,8 +2996,13 @@
     },
     {
       "path": "system/storage/record-io.php",
-      "bytes": 1550,
-      "git_blob_sha1": "97588ebf00e736d804ae0ebfa3342c55ec49f903"
+      "bytes": 2634,
+      "git_blob_sha1": "9c087deda5c5f62a1dcf93835e6ca1724c3c66e1"
+    },
+    {
+      "path": "system/storage/reference-matcher.php",
+      "bytes": 3183,
+      "git_blob_sha1": "ec2a939456625506fddd0289848bba1bbcdcc40a"
     },
     {
       "path": "system/telegram-webhook.php",
@@ -3986,8 +3991,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 27082,
-      "git_blob_sha1": "63394cbb064b9d6240233831d882a845fa473ad0"
+      "bytes": 27169,
+      "git_blob_sha1": "07226ba882eaa851b986e8303d229da87979f3d3"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -5051,8 +5056,8 @@
     },
     {
       "path": "tests/media-batch.php",
-      "bytes": 15421,
-      "git_blob_sha1": "bbf612e6fce79db4b47cf4ec0258e46c8af1024a"
+      "bytes": 24940,
+      "git_blob_sha1": "86e8f8504917b24183593c0835993c43dd23fee8"
     },
     {
       "path": "tests/media-identity.php",
@@ -5063,6 +5068,11 @@
       "path": "tests/media-location.php",
       "bytes": 3480,
       "git_blob_sha1": "1320055ee93cebcb56153d0d435ef37e70f8a49f"
+    },
+    {
+      "path": "tests/media-usage-scan.php",
+      "bytes": 5350,
+      "git_blob_sha1": "3a82edefa1542a05bfb3a25d461dd7a7b55233db"
     },
     {
       "path": "tests/media-variants-delivery.php",
@@ -5331,8 +5341,8 @@
     },
     {
       "path": "tests/record-writer-contract.py",
-      "bytes": 2370,
-      "git_blob_sha1": "6813b6c3f4971031d2a0eec59005631ff2293317"
+      "bytes": 3095,
+      "git_blob_sha1": "c23e33c1cd89fac37f8ea7a34bbc6be2ad04f1db"
     },
     {
       "path": "tests/recovery-format.php",
