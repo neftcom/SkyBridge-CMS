@@ -130,6 +130,21 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
 // Aggregate writers share CAS and the transactional receipt. A domain can
 // supply its own ordered cleanup after a successful CAS and before append.
 // This callable is trusted kernel code, never a request or manifest field.
+// Atomic single-dispatch claim for a previously committed external reservation.
+// Revisions 1/2 remain reservation/terminal receipts; the claim is a private
+// execution marker at revision 1. No input, response or token is persisted.
+function cms_core_external_claim_inside(PDO $db,string $subject,?int $actor,int $now): bool {
+    if (!$db->inTransaction()||!cms_core_event_detail_id($subject,64)||$now<0||($actor!==null&&$actor<1))
+        throw new LogicException('Invalid external claim.');
+    $q=cms_query($db,"INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at)
+        SELECT 'external.claimed',s.actor_id,s.subject,1,? FROM core_operation_events s
+        WHERE s.subject=? AND s.kind='external.started' AND s.revision=1 AND s.actor_id IS ?
+        AND NOT EXISTS(SELECT 1 FROM core_operation_events x WHERE x.subject=s.subject
+            AND x.kind GLOB 'external.*' AND x.kind<>'external.started')
+        AND (SELECT count(*) FROM core_operation_events d WHERE d.subject=s.subject AND d.kind='external.started')=1",
+        [$now,$subject,$actor]);
+    return $q->rowCount()===1;
+}
 function cms_core_resource_revision_inside(PDO $db,string $domain,string $subject,int $actor,int $revision,string $action,array $detail=[],?callable $afterCas=null): array {
     if (!$db->inTransaction()) throw new LogicException('Resource transaction required.');
     [$table,$key]=match($domain) {

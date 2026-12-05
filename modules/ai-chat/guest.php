@@ -193,33 +193,28 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
         if ($ai&&$r['new']) {
             try {
                 $chat=$thread['chat_id'];$message=(int)$r['id'];
-                // Recheck identity before sending data outside the site.
-                $live=cms_chat_guest_thread($db,$current(),$token);
-                if (!$live||$live['chat_id']!==$chat) throw new DomainException('Guest conversation changed.');
-                cms_ai_assert_stamp('ai-chat','guest-chat',$job['stamp']);
-                $history=cms_query($db,"SELECT CASE WHEN x.kind='guest' THEN 'user' ELSE 'assistant' END AS kind,x.body
-                    FROM mod_ai_chat__messages x LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
-                    WHERE x.chat_id=? AND x.domain='guest' AND x.id<? AND (x.kind='assistant' OR (x.kind='guest' AND j.status='complete'))
-                    ORDER BY x.id DESC LIMIT ?",
-                    [$chat,$message,(int)$c['context_turns']*2]);
-                $messages=cms_chat_ai_input('ai',$history,$r['body'],$job['prompt'],65536);$history=null;
-                $live=cms_chat_guest_thread($db,$current(),$token);
-                if (!$live||$live['chat_id']!==$chat) throw new DomainException('Guest conversation changed.');
-                cms_ai_assert_stamp('ai-chat','guest-chat',$job['stamp']);
-                cms_chat_store_require_pending($db,true,$chat,0,$message,['prompt_revision'=>$job['prompt']['revision'],'stamp'=>$job['stamp']]);
-                if (!hash_equals($job['prompt']['revision'],sps_ai_prompt('chat',$r['locale'])['revision']))
-                    throw new DomainException('Prompt changed.');
-                $answer=cms_chat_reply(cms_ai_model('ai-chat','guest-chat',$messages,$job['stamp']));
-                cms_transaction($db,static function() use($db,$current,$token,$chat,$message,$answer,$r,$job) {
+                $guard=static function() use($db,$current,$token,$chat,$message,$r,$job): void {
                     $live=cms_chat_guest_thread($db,$current(),$token);
                     if (!$live||$live['chat_id']!==$chat) throw new DomainException('Guest conversation changed.');
                     cms_ai_assert_stamp('ai-chat','guest-chat',$job['stamp']);
+                    cms_chat_store_require_pending($db,true,$chat,0,$message,['prompt_revision'=>$job['prompt']['revision'],'stamp'=>$job['stamp']]);
                     if (!hash_equals($job['prompt']['revision'],sps_ai_prompt('chat',$r['locale'])['revision']))
                         throw new DomainException('Prompt changed.');
-                    cms_chat_store_finish_inside($db,true,$chat,0,$message,$answer,$r['locale']);
-                });$result='saved';
+                };
+                cms_external_run_reserved($db,'ai-chat.guest',$chat,$message,null,$guard,
+                    static function() use($db,$chat,$message,$c,$r,$job): array {
+                        $history=cms_query($db,"SELECT CASE WHEN x.kind='guest' THEN 'user' ELSE 'assistant' END AS kind,x.body
+                            FROM mod_ai_chat__messages x LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
+                            WHERE x.chat_id=? AND x.domain='guest' AND x.id<? AND (x.kind='assistant' OR (x.kind='guest' AND j.status='complete'))
+                            ORDER BY x.id DESC LIMIT ?",
+                            [$chat,$message,(int)$c['context_turns']*2]);
+                        return cms_chat_ai_input('ai',$history,$r['body'],$job['prompt'],65536);
+                    },
+                    static fn(array $messages): string=>cms_chat_reply(cms_ai_model('ai-chat','guest-chat',$messages,$job['stamp'])),
+                    static fn(string $answer)=>cms_chat_store_finish_inside($db,true,$chat,0,$message,$answer,$r['locale']),
+                    static fn()=>cms_chat_store_fail($db,true,$chat,0,$message));
+                $result='saved';
             } catch(Throwable $e) {
-                cms_chat_store_fail($db,true,$thread['chat_id'],0,(int)$r['id']);
                 error_log('CMS: guest AI reply failed: '.get_class($e));$result='error';
             }
         }

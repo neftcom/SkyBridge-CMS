@@ -40,15 +40,19 @@ function cms_messaging_publish(string $service,string $id,?string $sourceId=null
         if ($automatic&&cms_delivery_next($db,$source,$locale,$service,$cfg['channel'],$cfg)!==$id) return 'changed';
         $item=cms_transaction($db,static fn(PDO $db)=>cms_delivery_claim($db,$service,$cfg['channel'],$source,$id,$locale,$proof,$automatic));
         if (!$item) return 'already';
-        $result=($send??'cms_messaging_send')($service,$cfg['channel'],$item['message'],true,sps_bot_token($service,$state));
-        if (($result['ok']??null)===false) {
-            cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'rejected');
-            throw new RuntimeException('Канал отклонил публикацию. Проверьте права бота.');
-        }
-        $mid=$result['message_id']??null;
-        if (($result['ok']??null)!==true||(!is_int($mid)&&!is_string($mid))||(string)$mid==='') throw new RuntimeException('Отправка не подтверждена. Требуется сверка.');
-        cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'sent',(string)$mid);
-        return 'sent';
+        $outcome=cms_external_run_reserved($db,'content.delivery',$id,$item['attempt'],null,
+            static fn()=>null,static fn()=>null,
+            static fn()=>($send??'cms_messaging_send')($service,$cfg['channel'],$item['message'],true,sps_bot_token($service,$state)),
+            static function($result) use($db,$service,$cfg,$id,$item): string {
+                if (($result['ok']??null)===false) {
+                    cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'rejected');return 'rejected';
+                }
+                $mid=$result['message_id']??null;
+                if (($result['ok']??null)!==true||(!is_int($mid)&&!is_string($mid))||(string)$mid==='') throw new RuntimeException('Отправка не подтверждена. Требуется сверка.');
+                cms_delivery_finish($db,$service,$cfg['channel'],$id,$item['attempt'],'sent',(string)$mid);return 'sent';
+            });
+        if ($outcome==='rejected') throw new RuntimeException('Канал отклонил публикацию. Проверьте права бота.');
+        return $outcome;
     });
 }
 function cms_messaging_auto_next(string $service): ?string {

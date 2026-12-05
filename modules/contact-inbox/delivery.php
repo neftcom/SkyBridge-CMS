@@ -142,12 +142,14 @@ function cms_contact_write_attempt(string $file,array $record,string $id,?string
     $a=cms_store_address($file);
     if ($a===null||$a['space']!=='module:contact-inbox'||$a['key']!==$id.'.dat')
         throw new LogicException('Invalid contact receipt namespace.');
-    cms_transaction(cms_db(),static function(PDO $db) use($file,$record,$id,$attempt,$phase): void {
+    $db=cms_db();
+    $write=static function(PDO $db) use($file,$record,$id,$attempt,$phase): void {
         sps_storage_json_write($file,$record);
         // Existing unconfirmed records without an attempt can be resolved
         // without manufacturing a historical reservation.
         if ($attempt!==null) cms_external_receipt_inside($db,'contact-inbox.delivery',$id,$attempt,null,$phase,time());
-    });
+    };
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function cms_contact_abandon(string $file,string $id,array $record): void {
     cms_transaction(cms_db(),static function(PDO $db) use($file,$id,$record): void {
@@ -194,13 +196,25 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
                 // the first one. Give every attempt a fresh revision identity.
                 $target['attempt']=bin2hex(random_bytes(16));
                 cms_contact_write_attempt($file,$record,$id,$target['attempt'],'started');
-                try { $ok=$send($key,$target['to'],$parts[$target['next']],$record['reply']); }
-                catch (InvalidArgumentException $e) { $ok=false; }
-                catch (Throwable $e) { break; } // Unknown delivery requires operator confirmation.
-                if ($ok) ++$target['next'];
-                $target['state']=$ok ? ($target['next']===count($parts) ? 'sent' : 'ready') : 'failed';
-                cms_contact_write_attempt($file,$record,$id,$target['attempt'],$ok?'completed':'failed');
-                if (!$ok) break;
+                try {
+                    $next=cms_external_run_reserved(cms_db(),'contact-inbox.delivery',$id,$target['attempt'],null,
+                        static fn()=>null,static fn()=>null,
+                        static function() use($send,$key,$target,$parts,$record) {
+                            try {return $send($key,$target['to'],$parts[$target['next']],$record['reply']);}
+                            catch (InvalidArgumentException $e) {return false;}
+                        },
+                        static function($ok) use($record,$target,$key,$parts,$file,$id): array {
+                            $next=$target;
+                            if ($ok) ++$next['next'];
+                            $next['state']=$ok ? ($next['next']===count($parts) ? 'sent' : 'ready') : 'failed';
+                            $updated=array_replace($record,['targets'=>array_replace($record['targets'],[$key=>$next])]);
+                            cms_contact_write_attempt($file,$updated,$id,$next['attempt'],$ok?'completed':'failed');
+                            return $next;
+                        });
+                    // Do not advance the in-memory cursor until COMMIT succeeds.
+                    $target=$next;
+                } catch (Throwable $e) { break; } // Unknown delivery requires operator confirmation.
+                if ($target['state']==='failed') break;
             }
         }
         unset($target);

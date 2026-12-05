@@ -69,6 +69,46 @@ oj_check($commit('file',1,'node.delete',['node_id'=>$subject])===['workspace_id'
 cms_query($db,'DELETE FROM core_accounts WHERE id=2');
 oj_check(oj_count($db,'SELECT count(*) FROM core_operation_events WHERE actor_id=2')===4,'historical actor survives account removal');
 oj_check(oj_count($db,'SELECT count(*) FROM core_operation_events')===6,'no rejected receipts');
+// The same executor owns the committed external claim and the domain's
+// transactional completion. Replaying a claim must not invoke transport.
+require_once dirname(__DIR__).'/system/core/external-receipts.php';
+$scope=str_repeat('c',32);$calls=0;$guards=0;$failed=0;
+$reserve=static fn(int $id)=>cms_transaction($db,static fn(PDO $db)=>cms_external_receipt_inside($db,'ai-chat.member',$scope,$id,1,'started',time()));
+$guard=static function() use(&$guards): void {++$guards;};
+$prepare=static fn()=>['message'=>'not in journal'];
+$transport=static function($input) use($db,&$calls) {
+    oj_check(!$db->inTransaction(),'network outside transaction');
+    oj_check($input===['message'=>'not in journal'],'prepared input');++$calls;return 'answer';
+};
+$finish=static function($answer) use($db,$scope): string {
+    oj_check($db->inTransaction(),'atomic completion');
+    cms_external_receipt_inside($db,'ai-chat.member',$scope,1,1,'completed',time());return $answer;
+};
+$run=static fn(int $id,callable $send,callable $done,?callable $fail=null)=>cms_external_run_reserved($db,'ai-chat.member',$scope,$id,1,$guard,$prepare,$send,$done,$fail);
+$reserve(1);
+oj_check($run(1,$transport,$finish)==='answer'&&$calls===1&&$guards===3,'common executor');
+oj_reject(fn()=>$run(1,$transport,$finish));
+oj_check($calls===1,'replay did not dispatch');
+oj_reject(fn()=>$run(99,$transport,$finish));
+$reserve(2);
+$uncertain=static function() use(&$calls): never {++$calls;throw new DomainException('uncertain');};
+oj_reject(fn()=>$run(2,$uncertain,$finish));
+oj_reject(fn()=>$run(2,$transport,$finish));
+oj_check($calls===2,'uncertain delivery is never resent');
+$reserve(3);
+$failure=static function() use($db,$scope,&$failed): void {
+    cms_transaction($db,static fn(PDO $db)=>cms_external_receipt_inside($db,'ai-chat.member',$scope,3,1,'failed',time()));++$failed;
+};
+$rollback=static function() use($db,$scope): never {
+    cms_external_receipt_inside($db,'ai-chat.member',$scope,3,1,'completed',time());
+    throw new DomainException('commit rollback');
+};
+oj_reject(fn()=>$run(3,$transport,$rollback,$failure));
+$phases=static fn(int $id)=>cms_query($db,'SELECT kind FROM core_operation_events WHERE subject=? ORDER BY event_id',[cms_external_receipt_subject('ai-chat.member',$scope,$id)])->fetchAll(PDO::FETCH_COLUMN);
+oj_check($phases(1)===['external.started','external.claimed','external.completed'],'completed attempt lifecycle');
+oj_check($phases(2)===['external.started','external.claimed'],'ambiguous attempt remains for reconciliation');
+oj_check($phases(3)===['external.started','external.claimed','external.failed']&&$failed===1,'rollback before failure receipt');
+oj_check(cms_core_event_generation($db,'public.catalog.changed')===2,'execution events remain private');
 oj_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 if (!$bridge) cms_db_integrity($db,true);
 echo "PASS: $n common operation journal, domain integrity, isolation and rollback checks.\n";

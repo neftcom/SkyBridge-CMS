@@ -22,3 +22,28 @@ function cms_external_receipt_inside(PDO $db,string $adapter,string $scope,int|s
     // No prompt, response, request key, token, or resource label is journaled.
     cms_core_event_append($db,'external.'.$phase,$actor,cms_external_receipt_subject($adapter,$scope,$item),$revision,$now);
 }
+
+// Execute only a freshly reserved, exclusively claimed attempt. The caller
+// supplies domain authorization, input and transport; the common worker owns
+// the claim and transactional completion. A lost/ambiguous attempt is never
+// dispatched again. A null failure callback deliberately retains the pending
+// delivery for reconciliation (e.g. publication or contact dispatch).
+function cms_external_run_reserved(PDO $db,string $adapter,string $scope,int|string $item,?int $actor,
+    callable $guard,callable $prepare,callable $transport,callable $finish,?callable $fail=null): mixed {
+    if ($db->inTransaction()) throw new LogicException('External transport requires an idle database.');
+    $subject=cms_external_receipt_subject($adapter,$scope,$item);
+    if (!cms_transaction($db,static fn(PDO $db)=>cms_core_external_claim_inside($db,$subject,$actor,time())))
+        throw new DomainException('External attempt unavailable or already claimed.');
+    try {
+        $guard();$input=$prepare();$guard();
+        if ($db->inTransaction()) throw new LogicException('External preparation left an active transaction.');
+        $result=$transport($input);
+        if ($db->inTransaction()) throw new LogicException('External transport left an active transaction.');
+        return cms_transaction($db,static function(PDO $db) use($guard,$finish,$result) {
+            $guard();return $finish($result);
+        });
+    } catch(Throwable $e) {
+        if ($fail!==null&&!$db->inTransaction()) $fail();
+        throw $e;
+    }
+}
