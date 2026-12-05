@@ -113,6 +113,10 @@ function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $act
     $previous=(int)$db->query('PRAGMA query_only')->fetchColumn();
     $db->exec('PRAGMA query_only=ON');
     try {
+        if (!empty($package['ui_surfaces'])||!empty($package['profile_sections'])) {
+            require_once __DIR__.'/ui-surface-access.php';
+            cms_ui_surface_export_guard($db,$package,$name,$inputs,$actor);
+        }
         $provider=cms_module_api_provider($id);
         $results=$provider[$name]($db,$inputs,$actor);
         if (!$db->inTransaction()||!is_array($results)) throw new LogicException('Invalid module operation execution.');

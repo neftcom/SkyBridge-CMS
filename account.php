@@ -186,8 +186,11 @@ if (!$owner&&$User->authorized&&in_array($tab,['profile','projects'],true)) {
     require_once DR.'/system/core/project-account.php';
     try {
         $context=CmsCoreApiContext::session(cms_db(),cms_current_origin());
-        if ($tab==='profile') $vm['profile_sections']=cms_profile_sections_read($context);
-        else $vm['projects']=cms_project_account_read($_GET,$context);
+        if ($tab==='profile') {
+            $surfaces=cms_profile_surface_model($context);
+            $vm['profile_sections']=$surfaces['section'];unset($surfaces['section']);
+            $vm['profile_surfaces']=$surfaces;
+        } else $vm['projects']=cms_project_account_read($_GET,$context);
     } catch(Throwable $e) {
         $vm['notice']=cms_t('project_request_rejected');$vm['error']=true;
         if (http_response_code()<400) http_response_code($e instanceof DomainException||$e instanceof InvalidArgumentException?403:503);
@@ -222,6 +225,8 @@ if (!$owner&&$User->authorized&&$tab==='files') {
         if (http_response_code()<400) http_response_code($e instanceof DomainException||$e instanceof InvalidArgumentException?403:503);
     }
 }
+require_once DR.'/system/core/ui-surfaces.php';
+$vm['shell_surfaces']=cms_ui_surface_shell();
 $page=Page::find($Config->indexPage,$Config);
 if (!$page) {http_response_code(503);exit;}
 require sps_site_template_root($Config->template).'/account/index.php';

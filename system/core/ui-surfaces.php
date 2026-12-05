@@ -74,3 +74,33 @@ function cms_ui_surface_shell(): array {
     $db=cms_db();
     return cms_ui_surface_optional($db,CmsCoreApiContext::session($db,cms_current_origin()),['site'=>['input'=>[],'public'=>true]])['site']??[];
 }
+
+function cms_ui_surface_page_model(PDO $db,object $page,array $model): array {
+    // The page projection and contextual module reads share the same live
+    // snapshot. An ordinary account never inherits the owner's preview.
+    $contexts=['site'=>['input'=>[],'public'=>true]];$uid=$page->uid??null;$scope=null;$materialIndex=null;
+    try {
+        require_once __DIR__.'/ui-surface-access.php';
+        $actor=cms_account_session_actor($db);
+        if (is_string($uid)&&$actor===cms_content_access_actor($GLOBALS['User']??null)&&cms_ui_surface_page_allowed($db,$uid,$actor)) {
+            $scope=$uid;$contexts['page']=['input'=>['page_uid'=>$uid],'public'=>true];
+            $subject=$model['typed']['subject']??null;$block=0;
+            if ($subject===null) {
+                $details=[];
+                foreach($model['blocks']??[] as $i=>$b)
+                    if ($b['view']==='core-content'&&!empty($b['data']['detail'])&&empty($b['data']['reviewing'])&&
+                        empty($b['data']['personal'])&&count($b['data']['items'])===1)
+                        $details[]=[$i,$b['id'],$b['data']['items'][0]];
+                if (count($details)===1) [$materialIndex,$block,$subject]=$details[0];
+            }
+            if (is_array($subject)&&($subject['state']??null)==='published'&&is_string($subject['id']??null)&&
+                (int)($subject['revision']??0)>0) $contexts['material']=['public'=>true,'input'=>[
+                    'page_uid'=>$uid,'block_id'=>(int)$block,'entry_id'=>$subject['id'],'revision'=>(int)$subject['revision']]];
+        }
+    } catch(Throwable $e) {error_log('CMS: UI object context unavailable');$contexts=['site'=>['input'=>[],'public'=>true]];$scope=null;$materialIndex=null;}
+    $zones=cms_ui_surface_optional($db,CmsCoreApiContext::session($db,cms_current_origin()),$contexts,$scope);
+    $model['shell_surfaces']=$zones['site']??[];$model['page_surfaces']=$zones['page']??[];
+    if ($materialIndex!==null) $model['blocks'][$materialIndex]['data']['ui_surfaces']=$zones['material']??[];
+    else $model['material_surfaces']=$zones['material']??[];
+    return $model;
+}

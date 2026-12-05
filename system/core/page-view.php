@@ -13,6 +13,17 @@ function cms_page_directory(object $page,object $config,bool $automatic,?array $
         'directory_form'=>cms_site_widget_form($context,$root,'section-directory')];
 }
 function cms_page_view(object $page,object $Config,string $MODULE_URI): ?array {
+    if (!cms_db_exists()) return cms_page_view_read($page,$Config,$MODULE_URI);
+    $db=cms_db();
+    $read=static function(PDO $db) use($page,$Config,$MODULE_URI): ?array {
+        $model=cms_page_view_read($page,$Config,$MODULE_URI);
+        if ($model===null) return null;
+        require_once __DIR__.'/ui-surfaces.php';
+        return cms_ui_surface_page_model($db,$page,$model);
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
+function cms_page_view_read(object $page,object $Config,string $MODULE_URI): ?array {
 $id=$page->id;
 $actor=cms_content_access_actor($GLOBALS['User']??null);
 $scopedPrivate=cms_db_exists()&&!cms_content_page_scope_allowed(cms_db(),$page->uid);
@@ -35,7 +46,7 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>$models,'navigation'=>$navigation,
-        'typed'=>['inline'=>$inline,'subject'=>['kind'=>'entry','revision'=>$entry['revision'],'state'=>$entry['state'],'discussion_closed'=>$entry['discussion_closed']],'presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
+        'typed'=>['inline'=>$inline,'subject'=>['kind'=>'entry','id'=>$entry['entry_id'],'revision'=>$entry['revision'],'state'=>$entry['state'],'discussion_closed'=>$entry['discussion_closed']],'presentation'=>$entry['presentation'],'locale'=>$entry['body_locale'],'summary'=>$entry['summary'],
             'attributes'=>cms_content_display_fields(cms_db(),$entry,$locale,$actor)]];
 }
 $record=sps_article_read(sps_data_path('pages/page_'.$id.'.dat'));

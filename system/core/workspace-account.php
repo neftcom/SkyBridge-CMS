@@ -94,6 +94,8 @@ function cms_workspace_account_submit(array $post,CmsCoreApiContext $context): a
     return $params;
 }
 function cms_workspace_account_read(array $query,CmsCoreApiContext $context): array {
+    $db=$context->database();
+    if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_account_read($query,$context));
     $space=cms_api_form_id($query['space']??'',true);$parent=cms_api_form_id($query['parent']??'',true);
     $node=cms_api_form_id($query['node']??'',true);$panel=$query['panel']??'browse';$trash=$query['trash']??'0';
     if (!in_array($panel,['browse','edit','policy','move','copy'],true)||!in_array($trash,['0','1'],true)||
@@ -126,7 +128,16 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
         elseif ($panel==='copy') $model['destinations']=$results['workspace.copy.destinations'][0]['items'];
         else $model['policy']=$results['workspace.policy.read'][0];
     }
-    return $model;
+    // A selected file/folder or the currently browsed folder is already
+    // authorized by the shared workspace.node.read operation. Never use
+    // the raw node parameter to create a module action context.
+    $object=$model['selected']??$model['folder'];$surfaces=[];
+    if ($db!==null&&$object!==null&&!$object['deleted']&&!$model['trash']) {
+        require_once __DIR__.'/ui-surfaces.php';
+        $surfaces=cms_ui_surface_optional($db,$context,['file'=>['public'=>false,'input'=>[
+            'workspace_id'=>$object['workspace_id'],'node_id'=>$object['node_id'],'revision'=>(int)$object['revision']]]])['file']??[];
+    }
+    $model['ui_surfaces']=$surfaces;return $model;
 }
 function cms_workspace_account_href(array $params=[]): string {
     return cms_local_path('/account.php?'.http_build_query(['tab'=>'files']+$params));

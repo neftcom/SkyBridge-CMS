@@ -27,6 +27,8 @@ function cms_project_account_submit(array $post,CmsCoreApiContext $context): arr
     return cms_core_api_call($form['operation'],$form['input'],$context,1);
 }
 function cms_project_account_read(array $query,CmsCoreApiContext $context): array {
+    $db=$context->database();
+    if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_project_account_read($query,$context));
     $selected='';
     if (isset($query['group'])) $selected=cms_api_form_id($query['group']);
     $requests=['project.groups.mine'=>[[]]];
@@ -40,7 +42,13 @@ function cms_project_account_read(array $query,CmsCoreApiContext $context): arra
         if (isset($plan['failed']['project.group.admin'])) throw $plan['failed']['project.group.admin'];
         $admin=$plan['results']['project.group.admin'][0]['model'];
     }
-    return $mine+['selected'=>$group,'admin'=>$admin];
+    $surfaces=[];
+    if ($db!==null&&$group!==null&&($group['membership']==='active'||!empty($group['is_owner']))) {
+        require_once __DIR__.'/ui-surfaces.php';
+        $surfaces=cms_ui_surface_optional($db,$context,['project'=>['public'=>false,'input'=>[
+            'group_id'=>$group['group_id'],'revision'=>(int)$group['revision']]]])['project']??[];
+    }
+    return $mine+['selected'=>$group,'admin'=>$admin,'ui_surfaces'=>$surfaces];
 }
 function cms_project_permission_label(string $permission): string {
     return cms_t(str_replace('.','_',$permission));

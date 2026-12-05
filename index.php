@@ -76,6 +76,8 @@ try {
         }
         require_once DR.'/system/core/search.php';
         $search=cms_search_view($_GET);
+        require_once DR.'/system/core/ui-surfaces.php';
+        $search['shell_surfaces']=cms_ui_surface_shell();
         $page=new Page($Config->indexPage,$Config);
         $page->id='search';$page->module='no/module';
         require sps_site_template_root($Config->template).'/site/search.php';return;

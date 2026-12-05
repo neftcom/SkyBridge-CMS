@@ -198,6 +198,10 @@ try {
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_input_integer($_POST['revision']??0));break;
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_input_integer($_POST['revision']??null,1));break;
             case 'translations:restore_translation': cms_translation_restore($uid,$language,cms_input_integer($_POST['version']??null,1),cms_input_integer($_POST['revision']??0),cms_input_integer($_POST['head']??null,1));break;
+            case 'widgets:save_surfaces':
+                require_once DR.'/system/core/ui-surfaces.php';
+                cms_transaction(cms_db(),static fn(PDO $db)=>cms_ui_surface_save_inside($db,$_POST));
+                $contentReturn=['surface_scope'=>$_POST['surface_scope']];break;
             case 'widgets:save_widgets':
                 $changes=$_POST['policy']??null;$specs=cms_admin_widget_specs(cms_structure_function_catalog());
                 if (!is_array($changes)||!$changes||array_diff_key($changes,$specs)) throw new DomainException(cms_t('request_rejected'));
@@ -286,6 +290,8 @@ try {
         case 'widgets':
             $policy=cms_function_policy(cms_db(),true);$catalog=cms_structure_function_catalog();
             $vm['widgets']=['specs'=>cms_admin_widget_specs($catalog),'policy'=>$policy,'token'=>cms_function_policy_token($catalog,$policy)];
+            require_once DR.'/system/core/ui-surfaces.php';
+            $vm['surfaces']=cms_ui_surface_admin_model(cms_db(),$_GET['surface_scope']??'site');
             break;
         case 'search':
             $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
