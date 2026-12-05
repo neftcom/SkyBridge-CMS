@@ -43,6 +43,7 @@ for path in paths:
     for match in media_writes.finditer(raw):
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
+    assert 'cms_store_paths(' not in raw, ('Retired per-record inventory', rel)
     assert 'core_workspace_chunks' not in raw, ('Retired per-version bytes', rel)
     assert 'core_page_translations' not in raw, ('Retired translation table', rel)
     for match in document_writes.finditer(raw):
@@ -56,6 +57,7 @@ for path in paths:
     for match in acl_writes.finditer(raw):
         assert rel == 'system/core/access-relations.php', ('Parallel ACL relation writer', rel, match.group())
     if rel.startswith('modules/'):
+        assert not re.search(r'\b(?:cms_inventory_\w+|cms_store_render_record|sps_usage_references_snapshot)\s*\(', raw), ('Internal inventory bypass', rel)
         assert not re.search(r'\bcms_document_write_inside\s*\(',raw), ('Internal document store bypass', rel)
         assert not translation_internal.search(raw), ('Internal translation store bypass', rel)
         assert not internal.search(raw), ('Internal writer bypass', rel)

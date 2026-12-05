@@ -104,7 +104,8 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
     $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
     $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
     require_once __DIR__.'/site-section-routes.php';
-    $actor=$authenticated?cms_account_session_actor($db):null;$ready=[];$pagePaths=[];$catalogPaths=[];
+    $actor=$authenticated?cms_account_session_actor($db):null;
+    $pageCandidates=[];$moduleCandidates=[];$contentPaths=[];
     $pageAccess=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
@@ -130,7 +131,6 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
                     AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v')."
                 )))";
-        $pageCandidates=[];$moduleCandidates=[];$contentPaths=[];
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];$scope=$row['scope_key'];
             if ($id===null) {$marks[$path]??=false;continue;}
@@ -142,44 +142,39 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
             if ($media[$id]['source']==='catalog'&&$scope!=='catalog') continue;
             $moduleCandidates[$id][$row['record_key']][$path]=true;
         }
-        if ($pageCandidates) {
-            require_once __DIR__.'/page-media.php';
-            $pagePaths+=cms_page_media_paths_many($db,array_keys(array_diff_key($pageCandidates,$pagePaths)),$site,$actor);
-            foreach($pageCandidates as $uid=>$paths)
-                foreach(array_intersect_key($paths,$pagePaths[$uid]) as $path=>$_) $marks[$path]=true;
+    }
+    // Deduplicate owners across the entire requested URL set, not just the
+    // current SQL parameter batch. A document/provider is checked once in
+    // this live snapshot even when it contains thousands of media paths.
+    if ($pageCandidates) {
+        require_once __DIR__.'/page-media.php';
+        foreach(cms_page_media_paths_many($db,array_keys($pageCandidates),$site,$actor) as $uid=>$paths)
+            foreach(array_intersect_key($pageCandidates[$uid],$paths) as $path=>$_) $marks[$path]=true;
+    }
+    if ($moduleCandidates) {
+        $ready=cms_module_runtime_enabled_many(array_keys($moduleCandidates),$registry,$state,$db);
+        foreach($moduleCandidates as $id=>$records) {
+            if (!($ready[$id]??false)) continue;
+            if ($media[$id]['source']==='catalog') {
+                require_once __DIR__.'/media-catalog.php';
+                try {$loaded=cms_media_catalog_refs_many($db,$site,$id,array_map('strval',array_keys($records)),true,true);}
+                catch(Throwable $e) {$loaded=[];error_log('CMS: file reference provider unavailable: '.$id);}
+                foreach($records as $record=>$paths)
+                    foreach(array_intersect_key($paths,$loaded[$record]??[]) as $path=>$_)
+                        if (($loaded[$record][$path]['public']??false)===true) $marks[$path]=true;
+            } else foreach($records as $paths) foreach($paths as $path=>$_) $marks[$path]=true;
         }
-        if ($moduleCandidates) {
-            // Installed ownership was verified by SQL. The existing bulk
-            // dependency/receipt reader replaces repeated scalar checks.
-            $ready+=cms_module_runtime_enabled_many(array_keys(array_diff_key($moduleCandidates,$ready)),$registry,$state,$db);
-            foreach($moduleCandidates as $id=>$records) {
-                if (!$ready[$id]) continue;
-                if ($media[$id]['source']==='catalog') {
-                    require_once __DIR__.'/media-catalog.php';
-                    $catalogPaths[$id]??=[];
-                    $missing=array_diff_key($records,$catalogPaths[$id]);
-                    if ($missing) {
-                        try {$loaded=cms_media_catalog_refs_many($db,$site,$id,array_map('strval',array_keys($missing)),true,true);}
-                        catch(Throwable $e) {$loaded=[];error_log('CMS: file reference provider unavailable: '.$id);}
-                        $catalogPaths[$id]+=$loaded+array_fill_keys(array_keys($missing),[]);
-                    }
-                    foreach($records as $record=>$paths)
-                        foreach(array_intersect_key($paths,$catalogPaths[$id][$record]) as $path=>$_)
-                            if (($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
-                } else foreach($records as $paths) foreach($paths as $path=>$_) $marks[$path]=true;
-            }
-        }
-        if ($contentPaths) {
-            require_once __DIR__.'/content-media.php';
-            foreach(cms_content_visible_media_many($db,array_keys($contentPaths),$site,$actor) as $record=>$refs)
-                foreach(array_intersect_key($contentPaths[$record],$refs) as $path=>$_) $marks[$path]=true;
-        }
+    }
+    if ($contentPaths) {
+        require_once __DIR__.'/content-media.php';
+        foreach(cms_content_visible_media_many($db,array_keys($contentPaths),$site,$actor) as $record=>$refs)
+            foreach(array_intersect_key($contentPaths[$record],$refs) as $path=>$_) $marks[$path]=true;
     }
     return $marks;
 }
-function cms_media_usage_sources(string $site,array $relatives): array {
+function cms_media_usage_sources(string $site,array $relatives,?PDO $db=null): array {
     if (!$relatives) return [];
-    $db=cms_media_read_existing($site);if (!$db) return [];
+    $db??=cms_media_read_existing($site);if (!$db) return [];
     $out=[];$map=[];
     foreach($relatives as $relative) $map[cms_media_url($relative)]=$relative;
     foreach(array_chunk(array_keys($map),400) as $chunk) {

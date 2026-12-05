@@ -56,10 +56,19 @@ function cms_content_author_picker_candidates(PDO $db,array $field,string $local
         [$from,$args]=cms_content_from($db,['type'=>$field['target_type']??''],true,null,$locale,null);
         // The anonymous predicate alone is insufficient: require an actual
         // current public placement, exactly as the publication validator does.
-        foreach(cms_query($db,"SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title".$from.' AND e.entry_id>? ORDER BY e.entry_id',[...$args,$after]) as $row) {
-            $candidate=['value'=>$row['entry_id'],'label'=>$row['title']];
-            if (cms_content_author_picker_match($candidate,$needle)&&cms_content_public_location($db,$row['entry_id'])!==null) yield $candidate;
-        }
+        // A bounded keyset scan keeps the existing output order and search
+        // behavior while authorizing all candidate IDs in one placement pass.
+        do {
+            $rows=cms_query($db,"SELECT e.entry_id,coalesce(nullif(tr.title,''),e.title) AS title".$from.' AND e.entry_id>? ORDER BY e.entry_id LIMIT 64',[...$args,$after])->fetchAll();
+            if (!$rows) break;
+            $after=$rows[array_key_last($rows)]['entry_id'];$candidates=[];
+            foreach($rows as $row) {
+                $candidate=['value'=>$row['entry_id'],'label'=>$row['title']];
+                if (cms_content_author_picker_match($candidate,$needle)) $candidates[$row['entry_id']]=$candidate;
+            }
+            $locations=cms_content_public_locations($db,array_keys($candidates));
+            foreach($candidates as $id=>$candidate) if (isset($locations[$id])) yield $candidate;
+        } while(count($rows)===64);
         return;
     }
     if (!cms_content_media_type($kind)) throw new InvalidArgumentException('Invalid picker field.');

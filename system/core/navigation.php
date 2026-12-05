@@ -42,22 +42,27 @@ function cms_nav_record_keys(?string $site=null): array {
         $keys[]=($g['kind']==='links'?'links_':'html_').$g['group_id'].'.dat';
     return $keys;
 }
+function cms_nav_record_side(array $groups,string $side): string {
+    $lines=[];
+    foreach($groups as $g) if ($g['side']===$side)
+        $lines[]=implode('<||>',[$g['group_id'],$g['kind'],cms_h($g['title'])]);
+    return $lines?implode("\n",$lines)."\n":'';
+}
+function cms_nav_record_group(array $g,iterable $links): string {
+    if ($g['kind']==='html') return $g['content'];
+    $lines=[];
+    foreach($links as $link)
+        $lines[]=implode('<||>',[$link['page_uid']!==null?'page':'http',$link['page_uid']!==null?$link['slug']:$link['url'],cms_h($link['label'])]);
+    return $lines?implode("\n",$lines)."\n":'';
+}
 function cms_nav_record_read(array $a): ?string {
     $key=$a['key'];$site=$a['site'];
-    if (in_array($key,['left_bloks.dat','right_bloks.dat'],true)) {
-        $lines=[];$side=explode('_',$key,2)[0];
-        foreach(cms_nav_groups($site) as $g) if ($g['side']===$side)
-            $lines[]=implode('<||>',[$g['group_id'],$g['kind'],cms_h($g['title'])]);
-        return $lines?implode("\n",$lines)."\n":'';
-    }
+    if (in_array($key,['left_bloks.dat','right_bloks.dat'],true))
+        return cms_nav_record_side(cms_nav_groups($site),explode('_',$key,2)[0]);
     if (!preg_match('/^(links|html)_([a-zA-Z0-9._-]+)\.dat$/D',$key,$m)) return null;
     $g=cms_nav_group($m[2],$site);
     if (!$g||$g['kind']!==$m[1]) return null;
-    if ($m[1]==='html') return $g['content'];
-    $lines=[];
-    foreach(cms_nav_links($m[2],$site) as $link)
-        $lines[]=implode('<||>',[$link['page_uid']!==null?'page':'http',$link['page_uid']!==null?$link['slug']:$link['url'],cms_h($link['label'])]);
-    return $lines?implode("\n",$lines)."\n":'';
+    return cms_nav_record_group($g,$g['kind']==='links'?cms_nav_links($m[2],$site):[]);
 }
 // Only the relinker uses the record-address write interface. Group creation,
 // deletion, changing target and ordering use the structured service below.

@@ -344,18 +344,19 @@ function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bo
     require_once __DIR__.'/site-section-routes.php';
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $args=$localOnly?[$host]:[];
+    $scopeSql='';
+    if ($actor!==null) {[$predicate,$scopeArgs]=cms_content_page_scope_predicate('p',$actor);$scopeSql=' AND ('.$predicate.')';array_push($args,...$scopeArgs);}
     $localPages=$localOnly&&$host!==''?' AND s.page_uid IS NOT NULL':'';
     $order='p.position,b.position,b.id';
     if (!$localOnly&&$preferLocal) {
         $order="CASE WHEN coalesce(s.host_origin,'')=? THEN 0 ELSE 1 END,".$order;
         $args[]=$host;
     }
-    $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";$scope=[];
+    $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";
     $rows=cms_query($db,"SELECT b.id,b.revision,b.scope_key,b.config_json,p.slug,p.uid,s.page_uid AS section_uid,s.host_origin,s.route_path FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid LEFT JOIN core_site_sections s ON s.page_uid=p.uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null)).$localPages." ORDER BY ".$order,$args);
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access IN ($allowed) AND p.published=1 AND p.module='no/module' AND ".($localOnly?cms_site_section_visible_sql($actor===null):cms_site_section_active_sql('p',$actor===null)).$localPages.$scopeSql." ORDER BY ".$order,$args);
     foreach($rows as $b) {
         try {
-            if ($actor!==null&&!($scope[$b['uid']]??=cms_content_page_scope_allowed($db,$b['uid'],$actor))) continue;
             $c=json_decode($b['config_json'],true,32,JSON_THROW_ON_ERROR);
             if (!is_array($c)||cms_content_selection_scope($c)!==$b['scope_key']) continue;
             $extra='';

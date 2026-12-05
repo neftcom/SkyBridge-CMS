@@ -149,23 +149,27 @@ function cms_store_read(array $a,?PDO $snapshot=null): ?string {
     [$records,$rowTable]=$tables;
     $row=cms_query($db,'SELECT format,payload FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetch();
     if (!$row) return cms_store_default($a);
+    $items=in_array($row['format'],['digest','rows'],true)?cms_query($db,'SELECT item_id,fields_json FROM '.$rowTable.' WHERE space=? AND record_key=? ORDER BY position',[$a['space'],$a['key']]):[];
+    return cms_store_render_record($row,$items);
+}
+// One serialization contract for interactive reads and inventory/audit scans.
+function cms_store_render_record(array $row,iterable $items): string {
     if ($row['format']==='digest') {
         $head=json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR);
         if (!is_array($head)||($head['items']??null)!==[]) throw new RuntimeException('Invalid digest head.');
-        foreach(cms_query($db,'SELECT item_id,fields_json FROM '.$rowTable.' WHERE space=? AND record_key=? ORDER BY position',[$a['space'],$a['key']]) as $item) {
-            $head['items'][$item['item_id']]=json_decode($item['fields_json'],true,64,JSON_THROW_ON_ERROR);
-        }
+        foreach($items as $item) $head['items'][$item['item_id']]=json_decode($item['fields_json'],true,64,JSON_THROW_ON_ERROR);
         return json_encode($head,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     }
     if ($row['format']!=='rows') return $row['payload'];
     $lines=[];
-    foreach(cms_query($db,'SELECT fields_json FROM '.$rowTable.' WHERE space=? AND record_key=? ORDER BY position',[$a['space'],$a['key']]) as $item) {
+    foreach($items as $item) {
         $fields=json_decode($item['fields_json'],true,32,JSON_THROW_ON_ERROR);
         if (!is_array($fields)||!array_is_list($fields)||!$fields) throw new RuntimeException('Invalid stored record fields.');
         $lines[]=implode('^',$fields);
     }
     return $lines?implode("\n",$lines)."\n":'';
 }
+
 function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
     if (!$db->inTransaction()) throw new LogicException('Record transaction required.');
     if (in_array($a['space'],['history','drafts'],true)) throw new LogicException('Use the history and draft writer.');
@@ -292,26 +296,6 @@ function cms_store_time(array $a): int|false {
     $tables=$db?cms_store_tables($db,$a):null;$records=$tables[0]??null;
     $value=$records!==null?cms_query($db,'SELECT updated_at FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn():false;
     return $value!==false?(int)$value:(cms_store_default($a)!==null?0:false);
-}
-function cms_store_paths(string $site,bool $includePrivate=false): iterable {
-    foreach(cms_page_list($site) as $slug) yield $site.'/data/pages/page_'.$slug.'.dat';
-    require_once __DIR__.'/navigation.php';
-    foreach(cms_nav_record_keys($site) as $key) yield $site.'/data/navigation/'.$key;
-    $db=cms_store_db($site);
-    if (!$db) return;
-    $sql='SELECT space,record_key FROM core_records'.($includePrivate?'':" WHERE space<>'private'").' ORDER BY space,record_key';
-    foreach($db->query($sql) as $row) yield $site.'/data/'.cms_store_relative($row['space'],$row['record_key']);
-    foreach(cms_history_paths($db) as $key) yield $site.'/data/history/'.$key;
-    // Include retained data of disabled/removed modules in file-reference
-    // accounting, without loading or executing their package code.
-    foreach($db->query("SELECT module_id,table_prefix FROM core_module_schema WHERE storage='records' ORDER BY module_id")->fetchAll() as $m) {
-        $prefix=cms_module_prefix($m['module_id']);
-        if ($prefix!==$m['table_prefix']) throw new RuntimeException('Invalid module ownership.');
-        foreach($db->query('SELECT space,record_key FROM '.$prefix.'records ORDER BY record_key') as $row) {
-            if (!$includePrivate&&$m['module_id']==='telegram'&&$row['record_key']==='assistant-state.json') continue;
-            yield $site.'/data/'.cms_store_relative($row['space'],$row['record_key']);
-        }
-    }
 }
 function cms_store_glob(string $pattern,int $flags=0): array|false {
     $dir=dirname($pattern);
