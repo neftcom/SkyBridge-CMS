@@ -202,6 +202,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-identity-disk
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-tree.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-tree.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-records.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-record-batch.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-tree-backup.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-location.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-api.php")])

@@ -33,16 +33,6 @@ function cms_workspace_verify_storage(PDO $db): void {
         throw new RuntimeException('Workspace root policy missing.');
     // One ordered scan verifies all file versions, including archived and
     // deleted objects. No file data is emitted or copied to public storage.
-    $sql='SELECT v.workspace_id,v.node_id,v.version,v.bytes,v.sha256,c.ordinal,c.data
-        FROM core_workspace_versions v LEFT JOIN core_workspace_chunks c USING(workspace_id,node_id,version)
-        ORDER BY v.workspace_id,v.node_id,v.version,c.ordinal';
-    $current=null;$sequence=null;
-    foreach($db->query($sql) as $row) {
-        $key=[$row['workspace_id'],$row['node_id'],(int)$row['version']];
-        if ($key!==$current) {
-            $sequence?->finish();$current=$key;$sequence=new CmsFileSequence((int)$row['bytes'],$row['sha256']);
-        }
-        if ($row['ordinal']!==null) $sequence->add((int)$row['ordinal'],$row['data']);
-    }
-    $sequence?->finish();
+    $sql=cms_file_record_version_scan_sql().' ORDER BY v.workspace_id,v.node_id,v.version,c.ordinal';
+    foreach(cms_file_record_verified_rows($db->query($sql)) as $verified) {}
 }

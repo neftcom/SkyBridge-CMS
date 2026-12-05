@@ -29,7 +29,7 @@ function cms_workspace_copy_inside(PDO $db,int $actor,string $workspace,int $rev
     $dest=cms_workspace_parent_for_create($db,$destCtx,$parent);
     if (cms_workspace_copy_audience($db,$sourceCtx,$source,$destCtx,$dest)&&!$confirm)
         throw new DomainException('Confirm the destination audience.');
-    $map=[];$count=0;$bytes=0;$newRoot=null;$budget=null;
+    $map=[];$files=[];$count=0;$bytes=0;$newRoot=null;
     foreach($tree as $row) {
         $id=$row['node_id'];$root=$id===$node;
         if ($row['deleted_at']!==null||(!$root&&!isset($map[$row['parent_id']]))) continue;
@@ -40,11 +40,12 @@ function cms_workspace_copy_inside(PDO $db,int $actor,string $workspace,int $rev
             $newRoot=$new;
             if ($parent==='') cms_workspace_policy_store_inside($db,$destination,$new,['public_mask'=>0,'registered_mask'=>0,'grants'=>[]]);
         }
-        if ($row['kind']==='file') {
-            $budget??=cms_workspace_storage_limits($db,$actor,(int)$destCtx['owner_account_id']);
-            $receipt=cms_file_record_copy_inside($db,$workspace,$id,$destination,$new,$actor,min($budget['remaining'],$budget['per_file']));
-            $budget['remaining']-=$receipt['bytes'];$bytes+=$receipt['bytes'];
-        }
+        if ($row['kind']==='file') $files[$id]=$new;
+    }
+    if ($files) {
+        $budget=cms_workspace_storage_limits($db,$actor,(int)$destCtx['owner_account_id']);
+        $receipts=cms_file_record_copy_many_inside($db,$workspace,$destination,$files,$actor,$budget['remaining'],$budget['per_file']);
+        foreach($receipts as $receipt) $bytes+=$receipt['bytes'];
     }
     if ($newRoot===null) throw new DomainException('Copy source unavailable.');
     return cms_workspace_finish($db,$destCtx,'node.copy',['node_id'=>$newRoot,'source_workspace'=>$workspace,'source_node'=>$node,'parent_id'=>$parent,'nodes'=>$count,'bytes'=>$bytes])+['node_id'=>$newRoot,'node_revision'=>1];
