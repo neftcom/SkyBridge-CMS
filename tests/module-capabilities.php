@@ -29,7 +29,7 @@ foreach ([['feed_formats'=>['rss']],['public_routes'=>['/feeds/block-{id}/rss.xm
 }
 $map=cms_module_package('sitemap');
 cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='sql'&&$map['delivery_provider']===1&&!cms_core_package('sitemap'));
-cap_check($map['public_routes']===['/sitemap.xml']&&cms_module_template_files($map)===['templates/base-minimal/modules/sitemap/block.php']);
+cap_check($map['public_routes']===['/sitemap.xml','/{key}.txt']&&cms_module_template_files($map)===['templates/base-minimal/modules/sitemap/block.php']);
 foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
     $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));
 }
@@ -42,9 +42,9 @@ foreach([['scheduler.completed'=>1],['public.catalog.changed'=>2],['unknown'=>nu
     $next=$events;$next['event_subscriptions']=$bad;cap_reject(fn()=>cms_module_manifest_validate($next,'notes'));
 }
 $bad=$events;$bad['uses']=$api['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
-cap_check(cms_module_package('indexnow')['event_subscriptions']===['public.catalog.changed'=>1]);
-cap_check(cms_module_package('indexnow')['provides_operations']['observations']['access']==='owner');
-cap_check(cms_module_package('sitemap')['optional_api_operations']===['module.indexnow.observations'=>1]&&cms_module_package('sitemap')['requires']===[]);
+cap_check($map['event_subscriptions']===['public.catalog.changed'=>1]);
+cap_check($map['provides_operations']['observations']['access']==='owner');
+cap_check(!isset($map['optional_api_operations'])&&$map['requires']===[]&&!is_dir(dirname(__DIR__).'/modules/indexnow'));
 $provider=cms_module_package('avatars');
 cap_check($provider['provides_operations']['image']['result']===['svg'=>'string']);
 $consumer=$m;$consumer['uses'][]='modules';$consumer['requires']=['avatars'];

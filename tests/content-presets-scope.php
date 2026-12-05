@@ -32,5 +32,5 @@ ck(str_starts_with($db->writes[6][0],'INSERT INTO core_content_fields')&&$db->wr
 ck(array_keys(cms_content_view_labels())===['list','cards','table','feed','forum','gallery','blog','directory','documents','catalog','agenda'],'all generic views preserved');
 ck(!array_diff(['text','textarea','number','date','boolean','url','email','file','image','reference','references','choice','choices'],cms_content_field_types()),'all general field types preserved');
 ck(cms_content_page_admin_model($db,null,'custom',true)['presentation']==='standard','ordinary page presentation independent of subject');
-foreach(['ai-chat','contact-inbox','news-digest','telegram','max','indexnow'] as $id) ck(is_file(dirname(__DIR__).'/modules/'.$id.'/module.json'),'shared service retained '.$id);
+foreach(['ai-chat','contact-inbox','news-digest','telegram','max','sitemap'] as $id) ck(is_file(dirname(__DIR__).'/modules/'.$id.'/module.json'),'shared service retained '.$id);
 echo "PASS: $n content direction, seed write and common service assertions (PDO probe).\n";

@@ -1,4 +1,4 @@
-Plan des pages publiées.
+Plan HTML/XML, soumissions aux moteurs et notifications IndexNow.
 URL du plan du site
 URL secondaires
 Documents du plan du site
@@ -96,4 +96,14 @@ Annuler l’opération en attente
 Notifications acceptées
 Notifications non acceptées
 Dernière notification
-IndexNow signale les changements d’URL. L’acceptation ne confirme pas l’indexation. Réglages et historique appartiennent à IndexNow.
+IndexNow notifie les changements d’URL. L’acceptation ne confirme pas l’indexation. Les réglages et l’historique font partie du plan du site.
+Plan du site et indexation
+Envoyer une notification
+Saisissez une URL publique du site, y compris une page supprimée. L’acceptation ne signifie pas l’indexation.
+URL à notifier
+Intervalle de vérification des changements, min (0 — manuel)
+Une clé est créée à l’activation. Sa suppression désactive les notifications. Le premier scan automatique établit un état de référence.
+Vérifier la clé publique IndexNow
+Renvoyer la notification
+Effacer l’historique IndexNow terminé ; conserver les tâches en attente et les reçus système
+Historique des notifications effacé

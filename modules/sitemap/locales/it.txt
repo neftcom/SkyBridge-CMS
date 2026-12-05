@@ -1,4 +1,4 @@
-Mappa delle pagine pubblicate.
+Mappa HTML/XML, invii ai motori e notifiche IndexNow.
 URL nella sitemap
 URL secondari
 Documenti sitemap
@@ -96,4 +96,14 @@ Annulla operazione in coda
 Notifiche accettate
 Notifiche non accettate
 Ultima notifica
-IndexNow notifica le modifiche degli URL. L’accettazione non conferma l’indicizzazione. Impostazioni e cronologia appartengono a IndexNow.
+IndexNow notifica le modifiche degli URL. L’accettazione non conferma l’indicizzazione. Impostazioni e cronologia fanno parte della mappa del sito.
+Mappa del sito e indicizzazione
+Invia notifica
+Inserire un URL pubblico del sito, anche di una pagina rimossa. L’accettazione non significa indicizzazione.
+URL da notificare
+Intervallo verifica modifiche, min (0 — manuale)
+La chiave viene creata all’attivazione. La rimozione disabilita le notifiche. La prima scansione automatica stabilisce un riferimento.
+Verifica chiave pubblica IndexNow
+Riprova notifica
+Cancella cronologia IndexNow completata; conserva attività in attesa e ricevute di sistema
+Cronologia notifiche cancellata

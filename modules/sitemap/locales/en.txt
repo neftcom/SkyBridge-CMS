@@ -1,4 +1,4 @@
-Map of published pages.
+HTML/XML sitemap, search engine submissions and IndexNow notifications.
 Sitemap URLs
 Child URLs
 Sitemap documents
@@ -96,4 +96,14 @@ Cancel queued operation
 Notifications accepted
 Notifications not accepted
 Last notification
-IndexNow notifies about URL changes. Acceptance does not confirm indexing. Settings and history belong to IndexNow.
+IndexNow notifies about URL changes. Acceptance does not confirm indexing. Settings and history are part of the sitemap workspace.
+Sitemap and indexing
+Send notification
+Enter a public URL on this site, including a removed page. Acceptance does not mean indexing.
+URL to notify
+Change scan interval, min (0 — manual)
+A key is created when enabled. Removing the key disables notifications. The first automatic scan establishes a checkpoint.
+Check public IndexNow key
+Retry notification
+Clear completed IndexNow history; queued jobs and system receipts are retained
+Notification history cleared

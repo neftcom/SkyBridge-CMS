@@ -5,7 +5,7 @@ $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/system/ai/client.php';
 require_once $root.'/system/bot-network.php';
 require_once $root.'/modules/news-digest/feeds.php';
-require_once $root.'/modules/indexnow/client.php';
+require_once $root.'/modules/sitemap/providers.php';
 require_once $root.'/system/admin-release.php';
 require_once $root.'/system/core/diagnostics/advisories.php';
 $n=0;
@@ -38,13 +38,14 @@ na_queue(['http'=>302,'redirect'=>'https://private.example/feed']);$before=count
 na_queue(['parts'=>[str_repeat('x',2097153)]]);na_reject(fn()=>sps_digest_fetch_document('https://source.example/feed',false,static fn()=>['8.8.8.8']));na_options();
 na_queue(['parts'=>['{"totalResults":0}']]);na_check(cms_diag_nvd_request('https://services.nvd.nist.gov/rest/json/cves/2.0?fixture=1')===['totalResults'=>0],'NVD adapter');na_options();
 na_reject(fn()=>cms_diag_nvd_request('https://foreign.example/rest/json/cves/2.0'));
-na_reject(fn()=>sps_indexnow_request('https://foreign.example/indexnow'));
+$indexnowKey=str_repeat('a',32);
+na_reject(fn()=>mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://foreign.example/a'));
 na_reject(fn()=>sps_release_fetch('../other',8,static fn()=>null));
 if (!sps_runtime_feature_missing('transport')) {
-    na_queue(['http'=>202,'parts'=>['discarded']]);na_check(sps_indexnow_submit('https://example.test/a','fixture'),'IndexNow fixed endpoint');na_options();
+    na_queue(['http'=>202,'parts'=>['discarded']]);na_check(mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://example.test/a')['state']==='accepted','IndexNow fixed endpoint');na_options();
     na_queue(['parts'=>['ab','cd']]);$written='';sps_release_fetch('channel.json',4,static function($bytes)use(&$written){$written.=$bytes;});na_check($written==='abcd','release sink');na_options();
 } else {
-    na_reject(fn()=>sps_indexnow_submit('https://example.test/a','fixture'));
+    na_check(mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://example.test/a')['state']==='unknown','missing transport fails closed');
     na_reject(fn()=>sps_release_fetch('channel.json',4,static fn()=>throw new LogicException('Unexpected write')));
     echo "SKIP: successful IndexNow/release adapters require loaded cURL feature.\n";
 }

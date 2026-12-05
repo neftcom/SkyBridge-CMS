@@ -9,13 +9,14 @@ retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newst
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 # This gate checks the clean distribution, not independently installed extensions.
-shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "feeds", "indexnow", "max", "sitemap", "news-digest", "telegram"}
+shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "feeds", "max", "sitemap", "news-digest", "site-diagnostics", "telegram"}
 shipped_theme_roots = {"admin", "base-minimal"}
 assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
 assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules
 assert {p.name for p in (root / "templates").iterdir() if p.is_dir()} == shipped_theme_roots
-assert {p.split("/")[1] for p in paths if p.startswith("modules/") and p.count("/") >= 2} == shipped_modules
-assert {p.split("/")[2] for p in paths if p.startswith("data/modules/") and p.count("/") >= 3} <= shipped_modules
+published_modules = {p.split("/")[1] for p in paths if p.startswith("modules/") and p.count("/") >= 2}
+assert not published_modules.intersection(retired)
+assert {p.split("/")[2] for p in paths if p.startswith("data/modules/") and p.count("/") >= 3} <= published_modules
 assert {p.split("/")[1] for p in paths if p.startswith("templates/") and p.count("/") >= 2} == shipped_theme_roots
 for name in retired:
     assert not any(p.startswith((f"modules/{name}/", f"data/modules/{name}/")) for p in paths), name
@@ -30,6 +31,11 @@ for path in ("data/config/bad_mail_domains.dat", "data/config/good_mail_domains.
              "system/admin-catalog.php", "system/admin-catalog-editor.php", "system/admin-catalog-records.php",
              "templates/admin/profiles.php", "templates/base-minimal/blocks/profiles.php"):
     assert path not in paths, path
+# The release manifest is the last published inventory; scan the current
+# source tree separately, including new files and excluding deleted packages.
+paths = {p.relative_to(root).as_posix() for p in root.iterdir() if p.is_file()}
+for area in ('system', 'modules', 'templates', 'vid', 'install', 'data', 'vendor'):
+    paths.update(p.relative_to(root).as_posix() for p in (root / area).rglob('*') if p.is_file())
 def php_tokens(source):
     script = '$out=[];foreach(token_get_all(stream_get_contents(STDIN),TOKEN_PARSE) as $t){if(is_array($t)){if(in_array($t[0],[T_WHITESPACE,T_COMMENT,T_DOC_COMMENT,T_OPEN_TAG],true))continue;$out[]=$t[1];}else $out[]=$t;}echo json_encode($out,JSON_THROW_ON_ERROR);'
     return json.loads(subprocess.check_output(['php','-r',script],input=source.encode('utf-8')))

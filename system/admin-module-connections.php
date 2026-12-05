@@ -71,9 +71,11 @@ function sps_module_connections(array $report): array {
         $channels=sps_contact_channels(sps_contact_public_settings());
         return $channels?'Включены: '.implode(', ',$channels):'Нет включенных каналов';
     });
-    $add('IndexNow','indexnow','index',static function() {
-        $key=(new EngineStorage('module.indexnow'))->get('key');
-        return is_string($key)&&preg_match('/^[a-zA-Z0-9-]{8,128}$/D',$key)?'Ключ настроен':'Ключ не создан';
+    $add('IndexNow','sitemap','settings',static function() {
+        require_once DR.'/modules/sitemap/indexnow.php';
+        $db=cms_db();
+        $key=cms_transaction($db,static fn(PDO $db)=>mod_sitemap__indexnow_key($db,cms_current_origin()));
+        return $key!==null?'Ключ настроен':'Ключ не создан';
     });
     return $rows;
 }

@@ -1,4 +1,4 @@
-Übersicht veröffentlichter Seiten.
+HTML/XML-Sitemap, Suchmaschinenübermittlung und IndexNow-Benachrichtigungen.
 Adressen in der Sitemap
 Untergeordnete Adressen
 Sitemap-Dokumente
@@ -96,4 +96,14 @@ Wartenden Vorgang abbrechen
 Angenommene Meldungen
 Nicht angenommene Meldungen
 Letzte Meldung
-IndexNow meldet URL-Änderungen. Annahme bestätigt keine Indexierung. Einstellungen und Verlauf gehören zu IndexNow.
+IndexNow meldet URL-Änderungen. Annahme bestätigt keine Indexierung. Einstellungen und Verlauf gehören zur Sitemap.
+Sitemap und Indexierung
+Benachrichtigung senden
+Geben Sie eine öffentliche URL dieser Website ein, auch für eine entfernte Seite. Annahme bedeutet keine Indexierung.
+URL für Benachrichtigung
+Änderungsprüfung in Minuten (0 — manuell)
+Beim Aktivieren wird ein Schlüssel erzeugt. Entfernen deaktiviert Benachrichtigungen. Der erste automatische Scan erstellt einen Ausgangsstand.
+Öffentlichen IndexNow-Schlüssel prüfen
+Benachrichtigung erneut senden
+Abgeschlossenen IndexNow-Verlauf löschen; offene Aufträge und Systembelege bleiben erhalten
+Benachrichtigungsverlauf gelöscht

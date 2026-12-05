@@ -2,7 +2,13 @@
 // Protocol adapters only. Credentials and raw responses never enter reports.
 // All network I/O uses the common HTTPS transport. No provider-supplied URL
 // is followed; sitemap URLs are arguments, not transport destinations.
-function mod_sitemap__providers(): array {return ['google','yandex','bing'];}
+function mod_sitemap__providers(): array {return ['google','yandex','bing','indexnow'];}
+function mod_sitemap__map_providers(): array {return array_values(array_diff(mod_sitemap__providers(),['indexnow']));}
+function mod_sitemap__validate_action(string $provider,string $action,string $target): void {
+    if (!in_array($provider,mod_sitemap__providers(),true)||
+        ($provider==='indexnow'?$action!=='notify':!in_array($action,['submit','monitor','inspect'],true))||
+        in_array($action,['inspect','notify'],true)!==($target!=='')) throw new InvalidArgumentException('Invalid indexing operation.');
+}
 function mod_sitemap__origin(string $origin): string {
     if (!preg_match('~^https://([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::([1-9][0-9]{0,4}))?$~D',$origin,$m)||
         !filter_var($origin,FILTER_VALIDATE_URL)||isset($m[2])&&((int)$m[2]>65535||(int)$m[2]===443))
@@ -26,6 +32,7 @@ function mod_sitemap__secret_fields(string $provider): array {
         'google'=>['client_id','client_secret','refresh_token'],
         'yandex'=>['access_token'],
         'bing'=>['api_key'],
+        'indexnow'=>['key'],
         default=>throw new InvalidArgumentException('Unknown provider.')
     };
 }
@@ -34,6 +41,7 @@ function mod_sitemap__secrets(string $provider,array $raw): array {
         $v=$raw[$key]??null;
         if (!is_string($v)||$v===''||strlen($v)>8192||preg_match('/[^\x21-\x7e]/D',$v))
             throw new InvalidArgumentException('Invalid or missing provider credential.');
+        if ($provider==='indexnow'&&!preg_match('/^[a-f0-9]{32}$/D',$v)) throw new InvalidArgumentException('Invalid IndexNow verification key.');
         $out[$key]=$v;
     }
     return $out;
@@ -237,14 +245,28 @@ function mod_sitemap__bing(string $origin,array $secret,string $action,callable 
     }
     return mod_sitemap__result('not_found',200);
 }
+// IndexNow has its own effect semantics, but shares the transport and receipts.
+// A successful notification is not a search-index observation.
+function mod_sitemap__indexnow(string $origin,array $secret,string $target,callable $request): array {
+    $key=mod_sitemap__secrets('indexnow',$secret)['key'];
+    $target=mod_sitemap__target($origin,$target);
+    $url='https://api.indexnow.org/indexnow?'.http_build_query(['url'=>$target,'key'=>$key,'keyLocation'=>$origin.'/'.$key.'.txt'],'','&',PHP_QUERY_RFC3986);
+    try {$r=$request($url,'GET',[],null);} catch(Throwable $e) {return mod_sitemap__result('unknown');}
+    $http=mod_sitemap__count($r['http']??null)??0;
+    if ($http===429) return mod_sitemap__result('quota',$http);
+    if (in_array($http,[401,403],true)) return mod_sitemap__result('authorization',$http);
+    if (($r['ok']??false)!==true||$http<200||$http>=500||($http>=300&&$http<400)) return mod_sitemap__result('unknown',$http);
+    return mod_sitemap__result(in_array($http,[200,202],true)?'accepted':'rejected',$http);
+}
 function mod_sitemap__execute(string $provider,string $origin,string $property,array $secret,string $action,?callable $request=null,string $target=''): array {
-    if (!in_array($action,['submit','monitor','inspect'],true)||($action==='inspect')!==($target!=='')) throw new InvalidArgumentException('Unknown sitemap operation.');
+    mod_sitemap__validate_action($provider,$action,$target);
     if ($target!=='') mod_sitemap__target($origin,$target);
     $property=mod_sitemap__property($provider,$origin,$property);$secret=mod_sitemap__secrets($provider,$secret);
     $request??='mod_sitemap__transport';
     return match($provider) {
         'google'=>mod_sitemap__google($origin,$property,$secret,$action,$request,$target),
         'yandex'=>mod_sitemap__yandex($origin,$secret,$action,$request,$target),
-        'bing'=>mod_sitemap__bing($origin,$secret,$action,$request,$target)
+        'bing'=>mod_sitemap__bing($origin,$secret,$action,$request,$target),
+        'indexnow'=>mod_sitemap__indexnow($origin,$secret,$target,$request)
     };
 }

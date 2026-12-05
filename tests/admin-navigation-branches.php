@@ -5,7 +5,7 @@ class Module {
     public static function registry(): array {return [
         'news-digest'=>['title'=>'Import','group'=>'materials','workspace'=>['publications','imports'],'technical'=>['cfg'=>'Settings','sources'=>'Sources'],'hooks'=>['admin']],
         'telegram'=>['title'=>'Telegram','group'=>'services','workspace'=>['publications','channels'],'technical'=>['cfg'=>'Settings'],'hooks'=>['admin']],
-        'indexnow'=>['title'=>'IndexNow','group'=>'indexing','technical'=>['index'=>'Settings'],'hooks'=>['admin']]
+        'sitemap'=>['title'=>'Sitemap and indexing','group'=>'indexing','technical'=>['index'=>'Settings'],'hooks'=>['admin']]
     ];}
     public static function exists($id): bool {return isset(self::registry()[$id]);}
     public static function isAdminPage($id): bool {return self::exists($id);}

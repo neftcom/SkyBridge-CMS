@@ -6,10 +6,11 @@ function cms_module_public_route_path(string $path): bool {
 }
 // A closed grammar for document placement IDs, not arbitrary package regex.
 function cms_module_public_route_template(string $path): bool {
-    return cms_module_public_route_path($path)||in_array($path,['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'],true);
+    return cms_module_public_route_path($path)||in_array($path,['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json','/{key}.txt'],true);
 }
 function cms_module_public_route_match(string $path): ?array {
     if (cms_module_public_route_path($path)) return [$path,[]];
+    if (preg_match('~^/([a-f0-9]{32})\.txt$~D',$path,$key)) return ['/{key}.txt',['key'=>$key[1]]];
     if (!preg_match('~^/feeds/block-([1-9][0-9]*)/(rss\\.xml|feed\\.json)$~D',$path,$m)) return null;
     $id=filter_var($m[1],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     return $id===false?null:['/feeds/block-{id}/'.$m[2],['id'=>$id]];
@@ -116,6 +117,7 @@ function cms_module_public_route_dispatch(string $path,array $query): bool {
                 str_ends_with($path,'/rss.xml')=>'application/rss+xml',
                 str_ends_with($path,'/feed.json')=>'application/feed+json',
                 str_ends_with($path,'.xml')=>'application/xml',
+                $match[0]==='/{key}.txt'=>'text/plain',
                 default=>'application/json'
             };
             cms_file_http_deliver($buffer,(int)$stat['size'],[

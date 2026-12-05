@@ -78,12 +78,12 @@ ck(cms_core_event_generation($db,$kind)===3,'address, archive and publish emit i
 cms_transaction($db,static function(PDO $db): void {
     require_once dirname(__DIR__).'/system/core/module-store.php';
     $address=cms_store_address(DR.'/data/config/module-state.dat');
-    cms_store_write_inside($db,$address,'{"indexnow":true}');
+    cms_store_write_inside($db,$address,'{"sitemap":true}');
 });
-$seen=cms_module_event_inbox($db,'indexnow')[$kind];
+$seen=cms_module_event_inbox($db,'sitemap')[$kind];
 ck($seen===['generation'=>3,'acknowledged'=>0,'pending'=>3],'native subscribed module inbox');
 cms_transaction($db,static fn(PDO $db)=>cms_core_public_catalog_changed($db));
-ck(cms_module_event_ack($db,'indexnow',$kind,0,3)===['generation'=>4,'acknowledged'=>3,'pending'=>1],'native durable cursor keeps new arrivals');
+ck(cms_module_event_ack($db,'sitemap',$kind,0,3)===['generation'=>4,'acknowledged'=>3,'pending'=>1],'native durable cursor keeps new arrivals');
 cms_query($db,'UPDATE core_pages SET access=2 WHERE uid=?',[$uid]);
 cms_content_moderate($db,'entry',['entry_id'=>$id,'revision'=>(int)$published['revision'],'state'=>'hidden','discussion_closed'=>1]);
 ck(cms_core_event_generation($db,$kind)===4,'private moderation does not expose a signal');
@@ -115,7 +115,7 @@ ck(cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])==='comple
 $session($token);$jobs=array_column(cms_core_api_call('scheduler.list',[],$ctx)['jobs'],null,'job_id');
 $after=$jobs[$watch['job_id']];
 ck($after['state']==='queued'&&$after['occurrence_at']>$after['last_result']['observed_at']&&$after['attempts']===0&&$after['last_result']['generation']===4,'native recurrent receipt and next occurrence');
-ck(cms_module_event_inbox($db,'indexnow')[$kind]['acknowledged']===3,'watch does not acknowledge module events');
+ck(cms_module_event_inbox($db,'sitemap')[$kind]['acknowledged']===3,'watch does not acknowledge module events');
 $cancel=cms_core_api_call('scheduler.cancel',['job_id'=>$watch['job_id'],'revision'=>$after['revision']],$ctx);
 ck($cancel['state']==='cancelled'&&$cancel['last_result']===$after['last_result'],'native recurrence cancellation retains last result');
 // U3: combined content and address writes, including rollback, use one

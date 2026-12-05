@@ -14,7 +14,6 @@ $registry=[
     'contact-inbox'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
     'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'indexnow'=>['purpose'=>'output','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear','review_events'],'optional'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -53,7 +52,7 @@ $technical=[
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
     'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
     'file_manager'=>['storage','upload','text-files','backups'],
-    'site-editor'=>['ai','permissions','prompts'],'indexnow'=>['index','history'],
+    'site-editor'=>['ai','permissions','prompts'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=array_combine($views,$views);
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
@@ -89,13 +88,11 @@ $health=[
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','system/messaging/service.php','system/messaging/max.php','system/messaging/telegram.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['templates/base-minimal/components/media-picker.php','templates/base-minimal/components/file-upload.php','templates/base-minimal/components/field-control.php','system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],
-    'indexnow'=>['modules/indexnow/client.php']
 ];
 $features=[
     'ai-chat'=>['transport'],
     'news-digest'=>['transport','editor','unicode'],
     'telegram'=>['transport','unicode'],'max'=>['transport'],'contact-inbox'=>[],
-    'indexnow'=>['transport']
 ];
 $coreExtensions=['avatars'=>['pdo_sqlite'],'ai-chat'=>['pdo_sqlite'],'news-digest'=>['iconv']];
 $packages=cms_module_discovery()['packages'];

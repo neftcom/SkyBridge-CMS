@@ -61,14 +61,46 @@ $obs=$tx(static fn(PDO $db)=>mod_sitemap__observations($db,$o,999,2));
 smq_check($obs['number']===$obs['pages']&&$obs['total']===5,'paginated retained history');
 smq_check(!array_filter($obs['items'],static fn($r)=>$r['current_connection']),'old revision marked');
 smq_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'schema integrity');
-// Optional IndexNow adapter reads its own existing records with no
-// request, cross-module table access or exposure of the verification key.
-require_once DR.'/modules/indexnow/observations.php';
-$tx(static fn(PDO $db)=>cms_module_prepare_inside($db,'indexnow'));
-$address=cms_store_address(sps_data_path('modules/indexnow/listHistory.dat'));
-$sample=[['url'=>$o.'/one','status'=>'ok','time'=>100],['url'=>$o.'/two','status'=>'error','time'=>120],['url'=>'https://other.example.test/other','status'=>'ok','time'=>999]];
-$tx(static fn(PDO $db)=>cms_store_write_inside($db,$address,json_encode($sample,JSON_THROW_ON_ERROR)));
-$indexnow=$tx(static fn(PDO $db)=>mod_indexnow__observations($db,$o));
-smq_check($indexnow===['origin'=>$o,'total'=>2,'accepted'=>1,'rejected'=>1,'latest_at'=>120],'IndexNow observations scoped by origin');
-smq_reject(fn()=>$tx(fn(PDO $db)=>mod_indexnow__observations($db,'https://other.example.test')));
+// The same owned connections, queue, receipts and observations now cover IndexNow.
+$indexScope=mod_sitemap__scope('indexnow',$o);
+$settings=['revision'=>0,'property'=>$o.'/','enabled'=>1,'monitor_minutes'=>0,'submit_minutes'=>5];
+$tx(static fn(PDO $db)=>mod_sitemap__save($db,$o,'indexnow',$settings));
+$connection=mod_sitemap__connection($db,$indexScope);$key=cms_private_connection_read($db,'sitemap',$indexScope)['key'];
+smq_check(preg_match('/^[a-f0-9]{32}$/D',$key)===1,'generated verification key');
+smq_check($tx(fn(PDO $db)=>mod_sitemap__indexnow_key_response($db,$o,$key))===['status'=>200,'body'=>$key],'exact verification key');
+smq_check($tx(fn(PDO $db)=>mod_sitemap__indexnow_key_response($db,$o,str_repeat('0',32)))===['status'=>404,'body'=>''],'wrong key denied');
+smq_check($tx(fn(PDO $db)=>mod_sitemap__indexnow_key_response($db,'https://other.example.test',$key))===['status'=>404,'body'=>''],'foreign origin denied');
+$rows=static fn(array $pages)=>array_map(static fn($r)=>['url'=>$o.'/'.$r[0],'title'=>$r[0],'modified'=>$r[1],'child'=>false],$pages);
+$scan=static fn(array $r)=>$tx(fn(PDO $db)=>mod_sitemap__indexnow_scan($db,mod_sitemap__connection($db,$indexScope),time(),$r));
+smq_check($scan($rows([['a',1],['b',1]]))===0,'first scan is baseline');
+smq_check($scan($rows([['a',2],['c',1]]))===3,'added modified removed queued');
+smq_check($scan($rows([['a',2],['c',1]]))===0,'unchanged catalogue not repeated');
+$pending=cms_query($db,"SELECT target_url,source FROM mod_sitemap__attempts WHERE scope=? AND state='queued' ORDER BY target_url",[$indexScope])->fetchAll();
+smq_check(array_column($pending,'target_url')===[$o.'/a',$o.'/b',$o.'/c']&&array_unique(array_column($pending,'source'))===['automatic'],'three canonical notifications');
+$notify=static fn(string $url,string $requestKey)=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['indexnow'],'notify',$requestKey,$url));
+smq_check($notify($o.'/a',str_repeat('1',32))===0,'same pending address coalesces');
+smq_check($notify($o.'/removed',str_repeat('2',32))===1,'explicit deleted address accepted');
+smq_reject(fn()=>$notify('https://other.example.test/secret',str_repeat('3',32)));
+smq_reject(fn()=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['indexnow'],'monitor',str_repeat('4',32))));
+smq_reject(fn()=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['bing'],'notify',str_repeat('5',32),$o.'/a')));
+$r=$tx(static fn(PDO $db)=>mod_sitemap__reserve($db,time()));$a=$r['attempt'];$id=$a['attempt_id'];
+smq_check($a['action']==='notify'&&$r['connection']['provider']==='indexnow','same worker reserves notification');
+$calls=0;
+cms_external_run_reserved($db,'sitemap.search-engine',$indexScope,$id,null,static function(){},static fn()=>['key'=>$key],
+    static function(array $input)use($db,$o,$a,&$calls): array {
+        smq_check(!$db->inTransaction(),'notification transport outside transaction');
+        return mod_sitemap__execute('indexnow',$o,'',$input,'notify',static function($url,$method,$headers,$body)use(&$calls){++$calls;return ['ok'=>true,'http'=>202];},$a['target_url']);
+    },static function(array $result)use($db,$indexScope,$id): void {
+        mod_sitemap__complete_inside($db,$id,$result,time());cms_external_receipt_inside($db,'sitemap.search-engine',$indexScope,$id,null,'completed',time());
+    });
+smq_check($calls===1&&mod_sitemap__indexnow_counts($db,$o)['accepted']===1,'notification accepted not indexing');
+$observed=$tx(fn(PDO $db)=>mod_sitemap__observations($db,$o,1,100));
+smq_check(!str_contains(json_encode($observed),$key)&&count(array_filter($observed['items'],fn($r)=>$r['provider']==='indexnow'))===4,'one diagnostic projection excludes key');
+smq_check($tx(fn(PDO $db)=>mod_sitemap__clear_notifications($db,$o))===1,'clear hides only completed notifications');
+smq_check(mod_sitemap__history($db,$o,1,100,'notify')['total']===3&&$tx(fn(PDO $db)=>mod_sitemap__observations($db,$o,1,100))['total']===$observed['total'],'history hidden but receipt observations retained');
+$next=$settings;$next['revision']=1;$next['remove']=1;
+$tx(fn(PDO $db)=>mod_sitemap__save($db,$o,'indexnow',$next));
+smq_check($tx(fn(PDO $db)=>mod_sitemap__indexnow_key_response($db,$o,$key))===['status'=>404,'body'=>''],'revocation disables key and queue');
+smq_check($tx(fn(PDO $db)=>mod_sitemap__reserve($db,time()))===null,'no pending deliveries after revocation');
+smq_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'unified schema integrity');
 echo "PASS: $n sitemap state, receipt, cancellation and observation checks.\n";

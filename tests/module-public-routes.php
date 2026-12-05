@@ -11,7 +11,7 @@ register_shutdown_function(static function() use($root) {
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
     rmdir($root);
 });
-foreach(['system/core/module-public-routes.php','system/core/output-format.php','modules/sitemap/format.php','modules/sitemap/sitemap.php','modules/sitemap/routes.php'] as $member)
+foreach(['system/core/module-public-routes.php','system/core/output-format.php','system/core/query-page.php','modules/sitemap/format.php','modules/sitemap/sitemap.php','modules/sitemap/routes.php'] as $member)
     if (!copy($source.'/'.$member,$root.'/'.$member)) throw new RuntimeException('Fixture copy failed.');
 foreach(['module-catalog.php','public-addresses.php','dictionary.php'] as $file) file_put_contents($root.'/system/core/'.$file,"<?php\n");
 define('DR',$root);
@@ -52,11 +52,14 @@ class RouteDb extends PDO {
 require $root.'/system/core/module-public-routes.php';
 $n=0;function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function rejected(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|LogicException $e){ck(true,'rejected');return;}throw new RuntimeException('Expected rejection.');}
-$packages=['sitemap'=>['public_routes'=>['/sitemap.xml']]];$reads=0;
+$packages=['sitemap'=>['public_routes'=>['/sitemap.xml','/{key}.txt']]];$reads=0;
 $rows=[['url'=>'https://example.test/a?x=1&y=2','title'=>'A','modified'=>1700000000,'child'=>false],
        ['url'=>'https://example.test/b','title'=>'B','modified'=>0,'child'=>true]];
 $routes=static fn(array $query=[],string $method='GET',?PDO $db=null)=>cms_module_public_route_response('/sitemap.xml',$query,$method,$db);
 ck(cms_module_public_routes_validate(['/sitemap.xml','/feed.json'])===['/sitemap.xml','/feed.json'],'exact document routes');
+ck(cms_module_public_route_match('/'.str_repeat('a',32).'.txt')===['/{key}.txt',['key'=>str_repeat('a',32)]],'typed IndexNow key route');
+ck(cms_module_public_routes_validate(['/{key}.txt'])===['/{key}.txt'],'declared key route');
+foreach(['/robots.txt','/short.txt','/'.str_repeat('z',32).'.txt'] as $bad) ck(cms_module_public_route_match($bad)===null,'unrelated text path untouched');
 foreach(['/','/search','/feeds/a.xml','/../sitemap.xml','/a.php','/a.xml?x=1','//a.xml','/A.XML'] as $bad) rejected(fn()=>cms_module_public_routes_validate([$bad]));
 rejected(fn()=>cms_module_public_routes_validate(['/a.xml','/a.xml']));
 ck(cms_module_public_routes_validate(['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'])===['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'],'typed templates');

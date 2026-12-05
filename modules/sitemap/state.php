@@ -48,6 +48,7 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
     $property=mod_sitemap__property($provider,$origin,is_string($post['property']??null)?$post['property']:throw new InvalidArgumentException('Invalid property.'));
     $enabled=mod_sitemap__flag($post['enabled']??'0');
     $monitor=mod_sitemap__interval($post['monitor_minutes']??null);$submit=mod_sitemap__interval($post['submit_minutes']??null);
+    if ($provider==='indexnow'&&$monitor!==0) throw new InvalidArgumentException('IndexNow has no monitoring operation.');
     $remove=mod_sitemap__flag($post['remove']??'0');
     $secrets=cms_private_connection_read($db,'sitemap',$scope);$replacement=[];
     foreach(mod_sitemap__secret_fields($provider) as $field) {
@@ -59,6 +60,7 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
         if ($replacement) throw new InvalidArgumentException('Conflicting credential change.');
         $secrets=[];$enabled=false;
     } elseif ($replacement) $secrets=mod_sitemap__secrets($provider,$replacement);
+    elseif ($provider==='indexnow'&&$enabled&&!$secrets) $secrets=$replacement=['key'=>bin2hex(random_bytes(16))];
     if ($enabled) mod_sitemap__secrets($provider,$secrets);
     $now=time();
     if ($old===null) {
@@ -74,10 +76,11 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
             mod_sitemap__complete_inside($db,$id,mod_sitemap__result('cancelled'),$now);
     }
     if ($replacement||$remove) cms_private_connection_write_inside($db,'sitemap',$scope,$secrets);
+    if ($provider==='indexnow'&&($replacement||$remove)) cms_query($db,'DELETE FROM mod_sitemap__indexnow_catalog WHERE scope=?',[$scope]);
 }
 function mod_sitemap__insert_attempt(PDO $db,array $connection,string $action,string $source,string $key,int $now,string $target=''): bool {
-    if (!in_array($action,['submit','monitor','inspect'],true)||($action==='inspect')!==($target!=='')||
-        ($action==='inspect'&&$source!=='manual')||!in_array($source,['manual','automatic'],true)||!preg_match('/^[a-f0-9]{32}$/D',$key))
+    mod_sitemap__validate_action($connection['provider'],$action,$target);
+    if (($action==='inspect'&&$source!=='manual')||!in_array($source,['manual','automatic'],true)||!preg_match('/^[a-f0-9]{32}$/D',$key))
         throw new InvalidArgumentException('Invalid operation.');
     if ($target!=='') mod_sitemap__target($connection['origin'],$target);
     $id=bin2hex(random_bytes(16));
@@ -99,8 +102,9 @@ function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $ac
         array_filter($providers,static fn($p)=>!is_string($p))||count($providers)!==count(array_unique($providers))||
         array_diff($providers,mod_sitemap__providers())) throw new InvalidArgumentException('Invalid provider selection.');
     cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
-    if (($action==='inspect')!==($target!=='')) throw new InvalidArgumentException('Invalid inspection target.');
-    if ($target!=='') mod_sitemap__public_target($db,$origin,$target);
+    foreach($providers as $provider) mod_sitemap__validate_action($provider,$action,$target);
+    if ($action==='inspect') mod_sitemap__public_target($db,$origin,$target);
+    elseif ($action==='notify') mod_sitemap__target($origin,$target);
     $rows=cms_query($db,'SELECT * FROM mod_sitemap__connections WHERE origin=? AND enabled=1 ORDER BY provider',[$origin])->fetchAll();
     $by=array_column($rows,null,'provider');$now=time();$n=0;
     foreach($providers as $provider) {
@@ -132,7 +136,7 @@ function mod_sitemap__connections_view(PDO $db,string $origin): array {
     ];
     if (!cms_module_installed($db,'sitemap')) return $out;
     foreach(cms_query($db,'SELECT c.*,
-        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'submit\' AND a.state=\'done\' AND json_extract(a.result_json,\'$.state\')<>\'unchanged\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS submit,
+        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action IN (\'submit\',\'notify\') AND a.state=\'done\' AND json_extract(a.result_json,\'$.state\')<>\'unchanged\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS submit,
         (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS monitor,
         (SELECT max(a.completed_at) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\') AS observed_at,
         (SELECT count(*) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.state IN (\'queued\',\'running\')) AS pending
@@ -145,10 +149,20 @@ function mod_sitemap__connections_view(PDO $db,string $origin): array {
     }
     return $out;
 }
-function mod_sitemap__history(PDO $db,string $origin,int $page=1,int $size=30): array {
+function mod_sitemap__clear_notifications(PDO $db,string $origin): int {
+    if (!$db->inTransaction()) throw new LogicException('Sitemap transaction required.');
+    cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
+    return cms_query($db,"UPDATE mod_sitemap__attempts SET history_hidden=1 WHERE scope=? AND action='notify' AND state='done' AND history_hidden=0",[mod_sitemap__scope('indexnow',$origin)])->rowCount();
+}
+function mod_sitemap__history(PDO $db,string $origin,int $page=1,int $size=30,string $filter='all',bool $includeHidden=false): array {
     require_once dirname(__DIR__,2).'/system/core/query-page.php';
     if (!cms_module_installed($db,'sitemap')) return ['items'=>[],'total'=>0,'number'=>1,'pages'=>1];
     $from=' FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope WHERE c.origin=?';
+    if (!in_array($filter,['all','notify','accepted','rejected'],true)) throw new InvalidArgumentException('Invalid history filter.');
+    if (!$includeHidden) $from.=' AND a.history_hidden=0';
+    if ($filter!=='all') $from.=" AND a.action='notify'";
+    if ($filter==='accepted') $from.=" AND a.state='done' AND json_extract(a.result_json,'$.state')='accepted'";
+    if ($filter==='rejected') $from.=" AND a.state='done' AND json_extract(a.result_json,'$.state') IN ('rejected','authorization','quota')";
     $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin,c.revision AS current_revision'.$from.' ORDER BY a.created_at DESC,a.sequence DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
     foreach($out['items'] as &$row) {$row['result']=mod_sitemap__decode_result($row['result_json']);unset($row['result_json']);}unset($row);
     return $out;
@@ -160,7 +174,7 @@ function mod_sitemap__observations(PDO $db,string $origin,int $number,int $size)
     if (!$db->inTransaction()) throw new LogicException('Observation snapshot required.');
     mod_sitemap__registered($db,$origin);
     if ($number<1||$size<1||$size>200) throw new InvalidArgumentException('Invalid observation page.');
-    $history=mod_sitemap__history($db,$origin,$number,$size);
+    $history=mod_sitemap__history($db,$origin,$number,$size,'all',true);
     $items=[];
     foreach($history['items'] as $r) {
         $facts=$r['result']??mod_sitemap__result('unknown');

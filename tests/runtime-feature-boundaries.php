@@ -5,7 +5,7 @@ require $root.'/system/runtime-check.php';
 require $root.'/system/editor-html.php';
 require $root.'/system/admin-release.php';
 require $root.'/system/core/module-attach.php';
-require $root.'/modules/indexnow/client.php';
+require $root.'/modules/sitemap/providers.php';
 define('SPS_FOLDER_PACKAGE',str_repeat('a',64));
 require $root.'/install/folder.php';
 $count=0;
@@ -41,16 +41,18 @@ try {
         boundary_reject(static fn()=>sps_release_fetch('channel.json',10,static fn()=>throw new LogicException('Unexpected network callback')),'transport');
         boundary_reject(static fn()=>sps_release_download($dir,[]),'transport');
     }
-    foreach([[true,200,true],[true,202,true],[true,301,false],[true,400,false],[false,200,false]] as [$ok,$status,$expected]) {
-        $result=sps_indexnow_submit('https://example.test/a?x=1&y=2','fixture-key',static function(string $endpoint) use($ok,$status): array {
-            boundary_check($endpoint==='https://api.indexnow.org/indexnow?url=https%3A%2F%2Fexample.test%2Fa%3Fx%3D1%26y%3D2&key=fixture-key','IndexNow URL remains encoded data at fixed endpoint');
-            return [$ok,$status];
-        });
-        boundary_check($result===$expected,'IndexNow response semantics');
+    $indexnowKey=str_repeat('a',32);
+    foreach([[true,200,'accepted'],[true,202,'accepted'],[true,301,'unknown'],[true,400,'rejected'],[false,200,'unknown'],[true,429,'quota']] as [$ok,$status,$expected]) {
+        $result=mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',static function(string $endpoint,string $method,array $headers,?string $body) use($ok,$status,$indexnowKey): array {
+            $parts=parse_url($endpoint);parse_str($parts['query'],$q);
+            boundary_check($parts['host']==='api.indexnow.org'&&$parts['path']==='/indexnow'&&$method==='GET'&&$body===null&&$q===['url'=>'https://example.test/a?x=1&y=2','key'=>$indexnowKey,'keyLocation'=>'https://example.test/'.$indexnowKey.'.txt'],'IndexNow URL remains encoded data at fixed endpoint');
+            return ['ok'=>$ok,'http'=>$status];
+        },'https://example.test/a?x=1&y=2');
+        boundary_check($result['state']===$expected,'IndexNow response semantics');
     }
-    try {sps_indexnow_request('https://example.test/indexnow');throw new LogicException('Foreign endpoint accepted');}
-    catch(InvalidArgumentException $e) {boundary_check(true,'Foreign IndexNow endpoint rejected before transport');}
-    if (sps_runtime_feature_missing('transport')) boundary_reject(static fn()=>sps_indexnow_submit('https://example.test/','fixture-key'),'transport');
+    try {mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://foreign.example/');throw new LogicException('Foreign URL accepted');}
+    catch(InvalidArgumentException $e) {boundary_check(true,'Foreign URL rejected before transport');}
+    if (sps_runtime_feature_missing('transport')) boundary_check(mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://example.test/')['state']==='unknown','missing transport fails closed');
     // HTML validation may be unavailable, but must never become an accept-all
     // fallback or permit active markup when DOM is installed.
     boundary_reject(static fn()=>sps_editor_html_validate('<script>alert(1)</script>'),class_exists('DOMDocument')?'HTML':'DOM');

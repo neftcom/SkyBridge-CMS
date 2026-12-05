@@ -109,8 +109,8 @@ rejected(fn()=>cms_module_api_batch($ownerDef,[[]],$db,7,true)); // no verified 
 $moduleState['avatars']=false;
 $packages['avatars']=$p;
 $other=['id'=>'reader','uses'=>['modules'],'requires'=>['avatars'],'api_operations'=>['module.avatars.image'=>1]];
-ck(cms_module_optional_api_validate($other,['module.indexnow.observations'=>1])===['module.indexnow.observations'=>1],'optional reference does not require the provider');
-foreach([['module.reader.x'=>1],['module.avatars.image'=>1],['module.indexnow.observations'=>0],['search.query'=>1]] as $bad)
+ck(cms_module_optional_api_validate($other,['module.fixture-notifications.observations'=>1])===['module.fixture-notifications.observations'=>1],'optional reference does not require the provider');
+foreach([['module.reader.x'=>1],['module.avatars.image'=>1],['module.fixture-notifications.observations'=>0],['search.query'=>1]] as $bad)
     rejected(fn()=>cms_module_optional_api_validate($other,$bad));
 cms_module_api_validate_links($other,$packages);ck(true,'versioned dependency');
 $bad=$other;$bad['requires']=[];rejected(fn()=>cms_module_api_validate_links($bad,$packages));

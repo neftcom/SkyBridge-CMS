@@ -62,4 +62,15 @@ foreach(['https://evil.test/page',$o.'/page#fragment',$o.'/bad path',$o.'/\\bad'
     try {mod_sitemap__execute('google',$o,'',$g,'inspect',static fn()=>throw new LogicException('unexpected I/O'),$bad);throw new LogicException('Invalid URL accepted');}
     catch(InvalidArgumentException $e){smp_check(true,'unsafe URL rejected before I/O');}
 }
+$key=str_repeat('a',32);
+foreach([[200,'accepted'],[202,'accepted'],[400,'rejected'],[403,'authorization'],[429,'quota'],[503,'unknown']] as [$code,$expected]) {
+    $calls=[];$r=mod_sitemap__execute('indexnow',$o,'',['key'=>$key],'notify',smp_fixture([[$code,null]],$calls),$url);
+    smp_check($r['state']===$expected&&$r['index_status']===null,'IndexNow acceptance does not prove indexing');
+    $parts=parse_url($calls[0][0]);parse_str($parts['query'],$query);
+    smp_check($parts['host']==='api.indexnow.org'&&$parts['path']==='/indexnow'&&$calls[0][1]==='GET'&&$query===['url'=>$url,'key'=>$key,'keyLocation'=>$o.'/'.$key.'.txt'],'fixed endpoint and exact key location');
+}
+foreach(['monitor','inspect','submit'] as $action) {
+    try {mod_sitemap__execute('indexnow',$o,'',['key'=>$key],$action,static fn()=>throw new LogicException('unexpected I/O'),$action==='inspect'?$url:'');throw new LogicException('Invalid action accepted');}
+    catch(InvalidArgumentException $e) {smp_check(true,'unsupported IndexNow action rejected');}
+}
 echo "PASS: $n sitemap provider protocol and observation checks.\n";

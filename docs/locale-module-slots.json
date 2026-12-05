@@ -185,48 +185,6 @@
       "verify_save": -1069
     }
   },
-  "modules/indexnow": {
-    "slots": [
-      "title",
-      "description",
-      "directory_unavailable",
-      "history_damaged",
-      "history_cleared",
-      "site_url",
-      "key_failed",
-      "history_failed",
-      "accepted_notice",
-      "rejected_notice",
-      "request_failed",
-      "page_indexing",
-      "url_help",
-      "page_select",
-      "full_url",
-      "key_summary",
-      "key_created",
-      "key_first_request",
-      "check_key",
-      "request_history",
-      "request_result",
-      "accepted_filter",
-      "error_filter",
-      "history_summary",
-      "request_time",
-      "response",
-      "retry_request",
-      "accepted",
-      "error",
-      "history_pages",
-      "empty_requests",
-      "clear_history",
-      "pending_catalog_events",
-      "review_catalog_events"
-    ],
-    "shared": {
-      "technical.index": -430,
-      "technical.history": -431
-    }
-  },
   "modules/max": {
     "slots": [
       "title",
@@ -1249,10 +1207,19 @@
       "indexnow_accepted",
       "indexnow_rejected",
       "indexnow_latest",
-      "indexnow_help"
+      "indexnow_help",
+      "title",
+      "technical.notify",
+      "notify_help",
+      "notify_url",
+      "notify_minutes",
+      "key_help",
+      "key_check",
+      "retry_notification",
+      "clear_notifications",
+      "history_cleared"
     ],
     "shared": {
-      "title": -334,
       "heading": -454,
       "links": -382,
       "pages": -404
