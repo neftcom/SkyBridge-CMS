@@ -11,8 +11,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
     try {$rel=cms_file_url_relative($url,'/files/','media-public');}
     catch(InvalidArgumentException $e) {http_response_code(404);return;}
-    $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
-        'gif'=>'image/gif','txt'=>'text/plain; charset=utf-8','zip'=>'application/zip','mp4'=>'video/mp4'];
+    $types=cms_media_record_extensions();$types['txt'].='; charset=utf-8';
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
     if (!isset($types[$ext])) {http_response_code(404);return;}
     $preset=$_GET['variant'] ?? null;

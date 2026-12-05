@@ -72,6 +72,13 @@ function cms_media_materialize(PDO $db,array $row,string $site): string {
     CmsMediaProjections::retain($path);
     return $path;
 }
+// Use an exact already resolved version for path-only codecs. No second
+// lookup by address and no accumulation of projected originals in a worker.
+function cms_media_with_projection(PDO $db,array $row,string $site,callable $inspect): mixed {
+    $path=cms_media_materialize($db,$row,$site);
+    try {return $inspect($path);}
+    finally {CmsMediaProjections::release($path);}
+}
 function cms_media_existing(string $relative,?string $site=null,string $profile='media-public',string $kind='file',bool $allowRoot=false): ?string {
     if ($kind!=='file'||$allowRoot||!cms_file_relative_valid($relative,$profile)) throw new InvalidArgumentException('Invalid media byte address.');
     $site??=defined('DR')?DR:dirname(__DIR__,2);

@@ -5,7 +5,7 @@ require_once __DIR__.'/content-layout.php';
 require_once __DIR__.'/content-media.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/site-section-routes.php';
-require_once dirname(__DIR__).'/storage/media-location.php';
+require_once dirname(__DIR__).'/storage/media-probe.php';
 
 function cms_content_feed_placement(PDO $db,int $id): ?array {
     return cms_content_public_placement($db,$id,true);
@@ -37,7 +37,7 @@ function cms_content_feed_attachment_paths(array $fields,array $config,?string $
         catch(InvalidArgumentException $e) {}
     }
     if ($body!==null) foreach(cms_content_media_paths($body,$site) as $path=>$ref)
-        $paths[$path]??=rawurldecode(basename($path));
+        $paths[$path]??='';
     $canonical=[];
     foreach($paths as $path=>$title) {
         try {$relative=rawurldecode(substr($path,7));$canonical[cms_media_url($relative)]=[$relative,$title];}
@@ -45,25 +45,17 @@ function cms_content_feed_attachment_paths(array $fields,array $config,?string $
     }
     return $canonical;
 }
-function cms_content_feed_attachments(array $canonical,array $marks,string $origin): array {
-    if (!$canonical) return [];
-    $site=DR;
-    $types=['pdf'=>'application/pdf','png'=>'image/png','webp'=>'image/webp','jpg'=>'image/jpeg','jpeg'=>'image/jpeg',
-        'gif'=>'image/gif','txt'=>'text/plain','zip'=>'application/zip','mp4'=>'video/mp4'];
-    $out=[];$finfo=new finfo(FILEINFO_MIME_TYPE);
+// The access map contains only current descriptors approved in this feed's
+// anonymous snapshot. The byte probe is shared across batches; titles and
+// URLs remain per logical reference, even if the same bytes are reused.
+function cms_content_feed_attachments(array $canonical,array $access,string $origin,callable $probe): array {
+    $out=[];$types=cms_media_record_extensions();
     foreach($canonical as $path=>[$relative,$title]) {
-        if (($marks[$path]??false)!==true) continue;
+        $row=$access[$relative]['record']??null;
+        if ($row===null||empty($access[$relative]['allowed'])) continue;
         $mime=$types[strtolower(pathinfo($relative,PATHINFO_EXTENSION))]??null;
-        if ($mime===null) continue;
-        $file=cms_media_existing($relative,$site);
-        if ($file===null||($handle=cms_file_open_regular($file))===null) continue;
-        try {
-            $before=fstat($handle);
-            if (!$before||($before['mode']&0170000)!==0100000||@$finfo->file($file)!==$mime) continue;
-            $after=cms_file_regular_stat($file);
-            if ($after===null||cms_file_stat_identity($before)!==cms_file_stat_identity($after)) continue;
-            $out[]=['url'=>$origin.$path,'mime_type'=>$mime,'size_in_bytes'=>$before['size'],'title'=>$title];
-        } finally {fclose($handle);}
+        if ($mime===null||$row['mime']!==$mime||$probe($row)!==$mime) continue;
+        $out[]=['url'=>$origin.$path,'mime_type'=>$mime,'size_in_bytes'=>(int)$row['bytes'],'title'=>$title!==''?$title:$row['name']];
     }
     return $out;
 }
@@ -91,9 +83,11 @@ function cms_content_feed_rows(PDO $db,array $items,array $sources,string $local
     }
 }
 function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy,string $locale,string $origin,array $functionPolicy): iterable {
+    if (!$db->inTransaction()) throw new LogicException('Feed snapshot required.');
     $primary=cms_primary_origin();
+    $probe=$policy['feed_attachments']?new CmsMediaMimeProbe($db,DR):null;
     foreach(cms_content_read_batches(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full')) as $batch) {
-        $paths=$marks=[];
+        $paths=$access=[];
         if ($policy['feed_attachments']) {
             $values=cms_content_media_values_many($db,array_column($batch,0),true,$locale);
             $relatives=[];
@@ -102,7 +96,7 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
                 $paths[$id]=cms_content_feed_attachment_paths($values[$item['type_key']][$id]??[],$chosen['config'],$content['body']??null);
                 foreach($paths[$id] as [$relative]) $relatives[$relative]=true;
             }
-            if ($relatives) $marks=cms_media_marks(DR,array_keys($relatives),$db,false);
+            if ($relatives) $access=sps_media_access_records(DR,array_keys($relatives),false,$db,true);
         }
         foreach($batch as [$item,$chosen,$content]) {
             $key=$item['entry_id'];
@@ -117,12 +111,18 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
                 $r['text']=cms_html_plain_text($body);
                 $r['language']=$content['body_locale'];
             } else $r['language']=$item['summary_locale']??$item['locale'];
-            if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($paths[$key],$marks,$origin);
+            if ($policy['feed_attachments']) $r['attachments']=cms_content_feed_attachments($paths[$key],$access,$origin,$probe->mime(...));
             yield $r;
         }
     }
 }
 function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bool $stream=false): ?array {
+    if (!$db->inTransaction()) {
+        // A lazy stream must be consumed by the caller inside its snapshot.
+        // Eager callers use exactly the same authorization and MIME lifetime.
+        if ($stream) throw new LogicException('Streaming feed requires a snapshot.');
+        return cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$id,$format,$locale));
+    }
     $functionPolicy=cms_function_policy($db,$db->inTransaction());
     $row=cms_content_feed_block($db,$id,$functionPolicy);
     if (!$row||!in_array($format,cms_content_feed_formats($row['config'],$functionPolicy),true)) return null;

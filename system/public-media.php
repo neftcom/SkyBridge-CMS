@@ -7,14 +7,15 @@ function sps_public_media_file($url,$extensions,$checkType=false) {
     try {
         $relative=cms_file_url_relative($url,'/files/','media-public');
         // Picker remains a managed-library operation, not a public ACL.
-        $file=cms_media_public_node($relative);
-        $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
-        if ($file===null||!in_array($ext,$extensions,true)) return '';
-        if ($checkType) {
-            $projection=cms_media_existing($relative,null,'media-admin');
-            if ($projection===null||!sps_media_type_matches($ext,$projection)) return '';
-        }
-        return cms_file_url_path('/files/',$relative,'media-public');
+        // Check the exact same version that was resolved, once.
+        $site=defined('DR')?DR:__DIR__.'/..';$site=realpath($site)?:throw new RuntimeException('Site unavailable.');
+        return cms_media_snapshot($site,static function(PDO $db) use($site,$relative,$extensions,$checkType): string {
+            $file=cms_media_record_by_address($db,$relative);
+            $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
+            if ($file===null||!in_array($ext,$extensions,true)) return '';
+            if ($checkType&&!cms_media_with_projection($db,$file,$site,static fn(string $path)=>sps_media_type_matches($ext,$path))) return '';
+            return cms_media_url($relative);
+        })??'';
     } catch(Throwable $e) {return '';}
 }
 

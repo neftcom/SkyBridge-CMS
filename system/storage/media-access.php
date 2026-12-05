@@ -80,7 +80,7 @@ function sps_media_access_flags(string $target,array $marks,?array $record): arr
 }
 // Only allowed current descriptors leave this resolver. Resolve the file
 // version, ancestry and live reference policy in the SAME database snapshot.
-function sps_media_access_records(string $site,array $relatives,bool $authenticated=false,?PDO $db=null): array {
+function sps_media_access_records(string $site,array $relatives,bool $authenticated=false,?PDO $db=null,bool $requireReference=false): array {
     require_once dirname(__DIR__).'/core/media-references.php';
     $requested=[];
     foreach($relatives as $relative) {
@@ -91,13 +91,16 @@ function sps_media_access_records(string $site,array $relatives,bool $authentica
     $addresses=array_map('strval',array_keys($requested));
     $db??=cms_media_read_existing($site);
     if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,
-        static fn(PDO $db)=>sps_media_access_records($site,$addresses,$authenticated,$db));
+        static fn(PDO $db)=>sps_media_access_records($site,$addresses,$authenticated,$db,$requireReference));
     $rows=$db===null?[]:cms_media_records_by_addresses($db,$addresses);
     $marks=$db===null?[]:cms_media_marks($site,array_keys($rows),$db,$authenticated);
     $out=[];
     foreach($addresses as $relative) {
         $row=$rows[$relative]??null;
         $flags=sps_media_access_flags($relative,$marks,$row);
+        // Discovery and author selection can demand an explicit live public
+        // reference, not the general unclaimed-library download policy.
+        if ($requireReference&&($marks[cms_media_url($relative)]??false)!==true) $flags['allowed']=false;
         $out[$relative]=$flags+['record'=>$flags['allowed']?$row:null];
     }
     return $out;

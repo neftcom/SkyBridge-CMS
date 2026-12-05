@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-feeds-'.bin2hex(random_bytes(12)));
-mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);
 register_shutdown_function(static function() {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
@@ -65,17 +65,19 @@ foreach ([['date','date',true],['visible_file','file',true],['private_file','fil
 $revision=cms_content_type($db,$type)['revision'];
 $sets=[];
 foreach (['feed-a','feed-b'] as $key) $sets[]=cms_content_set_save($db,['set_key'=>$key,'title'=>$key,'revision'=>0,'kind'=>'catalog']);
-foreach (['body','visible','private','excluded'] as $key)
-    file_put_contents(DR.'/data/media/'.$key.'.txt',"Attachment ".$key.".\n");
-$values=['date'=>'2027-01-03','visible_file'=>'/files/visible.txt','private_file'=>'/files/private.txt','excluded_file'=>'/files/excluded.txt'];
+require_once __DIR__.'/media-record-fixture.php';
+$files=[];foreach (['body','visible','private','excluded'] as $key)
+    $files[$key]=fixture_media($db,$key.'.txt',"Attachment ".$key.".\n")['address'];
+$urls=array_map('cms_media_url',$files);
+$values=['date'=>'2027-01-03','visible_file'=>$urls['visible'],'private_file'=>$urls['private'],'excluded_file'=>$urls['excluded']];
 $post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'A','summary'=>'Summary A',
-    'body'=>'<p>Complete &amp; text <a href="/files/body.txt">body</a></p>','locale'=>'en','state'=>'published','values'=>$values,'sets'=>$sets];
+    'body'=>'<p>Complete &amp; text <a href="'.$urls['body'].'">body</a></p>','locale'=>'en','state'=>'published','values'=>$values,'sets'=>$sets];
 $a=cms_content_save($db,$post);
 $b=cms_content_save($db,array_replace($post,['title'=>'B','body'=>'','values'=>array_replace($values,['date'=>'2027-01-01','visible_file'=>'','private_file'=>'','excluded_file'=>'']),'sets'=>[$sets[1]]]));
 $outside=cms_content_save($db,array_replace($post,['title'=>'Outside source','sets'=>[]]));
 $draft=cms_content_save($db,array_replace($post,['title'=>'Draft pin','state'=>'draft']));
 cms_content_translation_save($db,['entry_id'=>$a,'revision'=>1,'type_revision'=>$revision,'translation_locale'=>'de','title'=>'A Deutsch',
-    'summary'=>'Zusammenfassung','body'=>'<p>Vollständiger Text <a href="/files/body.txt">body</a></p>','values'=>[],'complete'=>'1']);
+    'summary'=>'Zusammenfassung','body'=>'<p>Vollständiger Text <a href="'.$urls['body'].'">body</a></p>','values'=>[],'complete'=>'1']);
 $place=static function(int $position,array $config) use($uid): int {
     return cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>$position,'enabled'=>1,'config'=>$config]);
 };
@@ -92,7 +94,25 @@ feed_contract_check(str_contains($m['items'][1]['url'],'pi_'.$p1.'='.$a),'first 
 feed_contract_check($m['items'][1]['language']==='de'&&str_contains($m['items'][1]['text'],'Vollständiger Text'),'localized full text');
 feed_contract_check($m['items'][0]['language']==='en','untranslated body reports original language');
 $attachments=array_column($m['items'][1]['attachments'],'url');sort($attachments);
-feed_contract_check($attachments===['https://example.test/files/body.txt','https://example.test/files/visible.txt'],'only displayed, public, existing attachments');
+$expected=['https://example.test'.$urls['body'],'https://example.test'.$urls['visible']];sort($expected);
+feed_contract_check($attachments===$expected,'only displayed, public, existing attachments');
+$projected=glob(DR.'/data/temp/media-projection/*')?:[];
+feed_contract_check($projected===[],'feed and field validation release all verified projections');
+$metadata=array_column($m['items'][1]['attachments'],null,'url');
+feed_contract_check($metadata['https://example.test'.$urls['body']]['title']==='body.txt'&&
+    $metadata['https://example.test'.$urls['body']]['size_in_bytes']===strlen("Attachment body.\n"),'inline attachment uses original name and verified length');
+// Equal bytes at different addresses do not share access rights.
+$alias=fixture_media($db,'alias.txt',"Attachment body.\n")['address'];
+$fake=fixture_media($db,'wrong.pdf','not a PDF')['address'];
+cms_transaction($db,static function(PDO $db) use($files,$alias,$fake): void {
+    $rows=cms_media_records_by_addresses($db,[$files['body'],$alias,$fake]);
+    $probe=new CmsMediaMimeProbe($db,DR);
+    feed_contract_check($probe->mime($rows[$files['body']])==='text/plain'&&$probe->mime($rows[$alias])==='text/plain','same bytes have one MIME receipt');
+    feed_contract_check($probe->mime($rows[$fake])!=='application/pdf','incorrect stored MIME cannot bypass byte probe');
+    $access=sps_media_access_records(DR,[$files['body'],$alias],false,$db,true);
+    feed_contract_check($access[$files['body']]['allowed']&&!$access[$alias]['allowed']&&$access[$alias]['record']===null,'unclaimed alias not promoted by shared payload');
+    feed_contract_check((glob(DR.'/data/temp/media-projection/*')?:[])===[],'temporary bytes released after each inspection');
+});
 $update=static function(array $config) use($uid,$root,$db): void {
     $row=cms_query($db,'SELECT revision FROM core_page_blocks WHERE id=?',[$root])->fetch();
     cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','block_id'=>$root,'revision'=>$row['revision'],'position'=>4,'enabled'=>1,'config'=>$config]);
@@ -105,7 +125,7 @@ $m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'jso
 feed_contract_check(count($m['items'])===2&&str_contains($m['items'][0]['url'],'pi_'.$p2.'='.$a),'closed first source no longer selected');
 cms_query($db,"UPDATE core_content_fields SET public=0 WHERE type_key=? AND field_key='visible_file'",[$type]);
 $m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
-feed_contract_check(array_column($m['items'][0]['attachments'],'url')===['https://example.test/files/body.txt'],'file privacy rechecked at export');
+feed_contract_check(array_column($m['items'][0]['attachments'],'url')===['https://example.test'.$urls['body']],'file privacy rechecked at export');
 cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$p2]);
 $m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
 feed_contract_check($m['items']===[],'all explicit sources closed: never fall back to root selection');

@@ -77,7 +77,7 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload,?string $expectedDigest=
         finally {fclose($out);fclose($input);}
         if ($expectedDigest!==null&&!hash_equals($expectedDigest,$receipt['sha256'])) return false;
         $type=sps_media_inspect($stage);
-        if (!$type||!sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$stage)) return false;
+        if (!$type||(cms_media_record_extensions()[strtolower(pathinfo($name,PATHINFO_EXTENSION))]??null)!==$type['mime']) return false;
         $input=cms_file_open_regular($stage);if (!$input) return false;
         try {$prepared=CmsFilePreparedSource::prepare($input,$policy['max_file_bytes'],$type['mime']==='text/plain');}finally{fclose($input);}
         if (!hash_equals($receipt['sha256'],$prepared->sha256)) return false;
