@@ -10,12 +10,14 @@ function cms_sitemap_document(iterable $rows,string $indexUrl,?int $part=null,in
     $head='<?xml version="1.0" encoding="UTF-8"?>';
     $ns=' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
     $xml=$head.'<urlset'.$ns.'>';$count=0;$selected=$part??1;$included=0;$children=0;
+    $digest=hash_init('sha256');hash_update($digest,$indexUrl."\0".$size."\n");
     foreach($rows as $row) {
         $url=$row['url']??null;
         if (!is_string($url)||!str_starts_with($url,$origin.'/')||strlen($url)>2048||preg_match('/[\x00-\x20\x7f#]/',$url))
             throw new RuntimeException('Invalid public sitemap URL.');
         $group=intdiv($count,$size)+1;++$count;
         if ($part!==null&&$group>$part) break;
+        hash_update($digest,json_encode([$url,(int)($row['modified']??0)],JSON_THROW_ON_ERROR)."\n");
         if (!empty($row['child'])) ++$children;
         if ($group!==$selected) continue;
         ++$included;
@@ -34,7 +36,7 @@ function cms_sitemap_document(iterable $rows,string $indexUrl,?int $part=null,in
         for($i=1;$i<=$parts;++$i) $xml.='<sitemap><loc>'.cms_xml_escape($indexUrl.(str_contains($indexUrl,'?')?'&':'?').'part='.$i).'</loc></sitemap>';
     }
     return ['body'=>$xml.'</'.$kind.'>','kind'=>$kind,'total'=>$count,'children'=>$children,'parts'=>$parts,
-        'included'=>$parts===1?$count:0];
+        'included'=>$parts===1?$count:0,'fingerprint'=>hash_final($digest)];
 }
 function cms_sitemap_render(iterable $rows,string $indexUrl,?int $part=null,int $size=4000): ?string {
     return cms_sitemap_document($rows,$indexUrl,$part,$size)['body'];

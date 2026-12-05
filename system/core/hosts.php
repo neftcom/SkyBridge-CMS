@@ -33,6 +33,45 @@ function cms_host_resolve(string $origin,string $primary,array $aliases): ?array
     $row=$aliases[$origin] ?? null;
     return $row===null?null:array_replace($row,['origin'=>$origin,'primary'=>false]);
 }
+// Registered, currently routed hosts share the same predicate in HTTP,
+// admin catalogues and background public-document reads.
+function cms_active_host_rows(PDO $db,?string $origin=null): array {
+    require_once __DIR__.'/site-section-routes.php';
+    $sql='SELECT h.origin,h.locale,h.home_uid FROM core_site_hosts h WHERE (
+        EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.home_uid AND p.access=1 AND p.published=1 AND '.cms_site_section_active_sql('p',false).')
+        OR EXISTS(SELECT 1 FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
+          WHERE s.host_origin=h.origin AND p.access IN (1,2) AND p.published=1 AND '.cms_site_section_has_instance_sql().' AND '.cms_content_page_active_sql().'))';
+    if ($origin!==null) $sql.=' AND h.origin=?';
+    $out=[];foreach(cms_query($db,$sql.' ORDER BY h.origin',$origin===null?[]:[$origin]) as $r) $out[$r['origin']]=$r;
+    return $out;
+}
+function cms_active_site_hosts(PDO $db): array {
+    $primary=cms_primary_origin();$out=[$primary=>cms_host_resolve($primary,$primary,[])];
+    if (sps_site_origin_configured()!=='') foreach(cms_active_host_rows($db) as $origin=>$row) {
+        $resolved=cms_host_resolve($origin,$primary,[$origin=>$row]);
+        if ($resolved!==null) $out[$origin]=$resolved;
+    }
+    return $out;
+}
+// No HTTP request may inject a host into a cross-origin document read.
+// Trusted owner/worker callers use an exact active origin; restore the
+// request context even on failure. Public catalogues ignore account cookies.
+function cms_with_public_host(PDO $db,string $origin,callable $read): mixed {
+    if (!$db->inTransaction()||$db!==cms_db()) throw new LogicException('Local public snapshot required.');
+    $origin=cms_origin_normalize($origin);$primary=cms_primary_origin();
+    $aliases=$origin!==$primary&&sps_site_origin_configured()!==''?cms_active_host_rows($db,$origin):[];
+    $row=cms_host_resolve($origin,$primary,$aliases);
+    if ($row===null) throw new DomainException('Site origin unavailable.');
+    if ($row['locale']!==null) $row['locale']=cms_language($row['locale']);
+    $had=array_key_exists('cms_host',$GLOBALS);$old=$GLOBALS['cms_host']??null;
+    $langSet=array_key_exists('lang',$_GET);$lang=$_GET['lang']??null;
+    $GLOBALS['cms_host']=$row+['primary_origin'=>$primary];unset($_GET['lang']);
+    try {return $read($db);}
+    finally {
+        if ($had) $GLOBALS['cms_host']=$old;else unset($GLOBALS['cms_host']);
+        if ($langSet) $_GET['lang']=$lang;else unset($_GET['lang']);
+    }
+}
 function cms_request_host(): void {
     if (isset($GLOBALS['cms_host'])) return;
     $https=strcasecmp((string)($_SERVER['HTTPS'] ?? ''),'on')===0 || (string)($_SERVER['SERVER_PORT'] ?? '')==='443';
@@ -47,12 +86,7 @@ function cms_request_host(): void {
     if (!$https && str_starts_with($primary,'https://')) $candidate='https://'.substr($actual,7);
     $aliases=[];
     if ($candidate!==$primary && $configured!=='' && str_starts_with($candidate,'https://') && cms_db_exists()) {
-        require_once __DIR__.'/site-section-routes.php';
-        $record=cms_query(cms_db(),'SELECT h.origin,h.locale,h.home_uid FROM core_site_hosts h WHERE h.origin=? AND (
-            EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.home_uid AND p.access=1 AND p.published=1 AND '.cms_site_section_active_sql('p',false).')
-            OR EXISTS(SELECT 1 FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-              WHERE s.host_origin=h.origin AND p.access IN (1,2) AND p.published=1 AND '.cms_site_section_has_instance_sql().' AND '.cms_content_page_active_sql().'))',[$candidate])->fetch();
-        if ($record) $aliases[$candidate]=$record;
+        $aliases=cms_active_host_rows(cms_db(),$candidate);
     }
     $row=cms_host_resolve($candidate,$primary,$aliases);
     if ($row===null) {http_response_code(421);header('Cache-Control: no-store');exit('Unknown site host.');}

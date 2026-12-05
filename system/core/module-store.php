@@ -58,7 +58,7 @@ function cms_store_address(string $path): ?array {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];
-    } elseif (preg_match('~^private/(ai/(?:connection\.json|prompts/'.CMS_LOCALE_PATTERN.'/[a-z][a-z0-9-]*\.json)|messengers/connection\.json|backup-policy\.json|events/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^private/(ai/(?:connection\.json|prompts/'.CMS_LOCALE_PATTERN.'/[a-z][a-z0-9-]*\.json)|messengers/connection\.json|connections/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-f0-9]{64}\.json|backup-policy\.json|events/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\.json)$~D',$relative,$a)) {
         $space='private';$key=$a[1];
     } elseif (str_starts_with($relative,'private/ai/prompts/')) throw new InvalidArgumentException('Invalid prompt record address.');
     else return null;
