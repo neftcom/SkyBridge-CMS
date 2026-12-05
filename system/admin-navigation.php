@@ -12,7 +12,7 @@ function sps_admin_module_url(string $id,string $view='index'): string {
 function sps_admin_module_request_context(string $id): array {
     $input=$_GET+$_POST;
     if(($input['module']??null)!==$id||!isset($input['return_group']))return [];
-    return sps_admin_module_return_params($input,sps_admin_module_groups());
+    return sps_admin_module_return_params($input,sps_admin_module_groups(),sps_admin_module_group_for($id,Module::registry()));
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {

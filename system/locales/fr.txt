@@ -1477,3 +1477,13 @@ Actions contextuelles
 Hériter
 Afficher
 Masquer
+Optimisation de la recherche et indexation
+Contenu et publications
+Communications et intégrations
+Utilisateurs et communauté
+Intelligence artificielle
+Développement et programmation
+Diagnostic et analytique
+Apparence et interface
+Médias et traitement des fichiers
+Autres modules applicatifs

@@ -49,10 +49,10 @@ with sync_playwright() as p:
         if width >= 800:
             assert page.locator('#inline').evaluate('(e)=>{const a=[...e.querySelectorAll("input,select,button")].map(x=>x.getBoundingClientRect());return a.every((r,i)=>a.slice(i+1).every(s=>r.bottom<=s.top+1||s.bottom<=r.top+1||Math.abs((r.top+r.bottom-s.top-s.bottom)/2)<=1))}'),(width,'aligned or wrapped controls')
             assert page.locator('#fields').evaluate('(e)=>e.getBoundingClientRect().height<=innerHeight*2'),(width,'settings height')
-        for purpose,fragment in module_html.items():
+        for group,fragment in module_html.items():
             page.set_content(html.replace(module_target,fragment))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,'module page width')
-            assert page.locator('.module-group').count()==int(purpose in ('output','input','standalone')),(width,purpose)
+            assert page.locator('.module-group').count()==int(group in ('indexing','materials','services','ai')),(width,group)
             assert page.locator('.module-list-filter').evaluate('(f)=>{const a=[...f.querySelectorAll("input[type=search],select,button")].map(e=>e.getBoundingClientRect());return a.every((r,i)=>a.slice(i+1).every(s=>r.bottom<=s.top+1||s.bottom<=r.top+1||Math.abs(r.bottom-s.bottom)<=1))}'),(width,'module filters aligned or wrapped')
             if width>=800: assert page.locator('.panel-main').evaluate('(e)=>e.getBoundingClientRect().height<=innerHeight*2'),(width,'module page height')
             n+=1

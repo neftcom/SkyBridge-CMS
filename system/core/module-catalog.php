@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/ai/policy-format.php';
 require_once __DIR__.'/module-api.php';
+require_once __DIR__.'/module-groups.php';
 require_once __DIR__.'/module-public-routes.php';
 require_once __DIR__.'/module-package-layout.php';
 // Deployed manifests are descriptive JSON, never executable installer code.
@@ -69,6 +70,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
         throw new InvalidArgumentException('Invalid package version.');
     if (array_key_exists('purpose',$m)&&!in_array($m['purpose'],CMS_MODULE_PURPOSES,true))
         throw new InvalidArgumentException('Unknown module purpose.');
+    if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
     $requires=$m['requires']??[];
     if (!is_array($requires)||!array_is_list($requires)) throw new InvalidArgumentException('Invalid dependencies.');
     foreach($requires as $dep) if (!cms_module_id_valid($dep)||$dep===$id) throw new InvalidArgumentException('Invalid dependency.');
@@ -380,8 +382,7 @@ function cms_module_extension_definition(array $m): array {
     foreach(['title','description'] as $field)
         if (!is_string($m[$field]??null)||trim($m[$field])===''||!preg_match('//u',$m[$field]))
             throw new InvalidArgumentException('Missing extension '.$field.'.');
-    $groups=['materials'=>'Материалы','services'=>'Каналы и сервисы','structure'=>'Устройство сайта'];
-    $group=$groups[$m['group']??(isset($m['purpose'])?'services':'')]??throw new InvalidArgumentException('Unknown module group.');
+    $group=cms_module_group_key($m['group']??null);
     $admin=$m['admin']??false;$block=$m['block']??false;
     $purpose=$m['purpose']??($block?'output':'standalone');
     if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block&&!isset($m['feed_formats'])&&!isset($m['delivery_provider'])&&!in_array($purpose,['library','component'],true))) throw new InvalidArgumentException('Missing module entrypoint.');

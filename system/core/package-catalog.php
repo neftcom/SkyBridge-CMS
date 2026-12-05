@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/package-values.php';
+require_once __DIR__.'/module-groups.php';
 // A common remote catalogue is discovery metadata, never installation authority.
 function cms_package_catalog_kind(string $kind): string {
     if (!in_array($kind,['modules','vendor'],true)) throw new InvalidArgumentException('Unknown package catalogue.');
@@ -11,7 +12,7 @@ function cms_package_catalog_parse(string $kind,string $raw): array {
     $data=json_decode($raw,false,32,JSON_THROW_ON_ERROR);
     if (!$data instanceof stdClass||($data->format??null)!==1||($data->kind??null)!==$kind||!is_array($data->packages??null))
         throw new InvalidArgumentException('Invalid package catalogue.');
-    $out=[];$files=[];$versions=[];
+    $out=[];$files=[];$versions=[];$groups=[];
     foreach($data->packages as $item) {
         if (!$item instanceof stdClass) throw new InvalidArgumentException('Invalid package offer.');
         $row=get_object_vars($item);
@@ -23,6 +24,11 @@ function cms_package_catalog_parse(string $kind,string $raw): array {
             throw new InvalidArgumentException('Invalid package identity or archive.');
         $fields=['id','title','description','purpose','version','core_api','file','bytes','sha256'];
         $labels=['title','description','purpose'];
+        if ($kind==='modules') {
+            $group=cms_module_group_key($row['group']??null);
+            if (isset($groups[$id])&&$groups[$id]!==$group) throw new InvalidArgumentException('Conflicting module categories.');
+            $groups[$id]=$group;$fields[]='group';
+        }
         if ($kind==='vendor') {array_push($fields,'upstream_version','license');array_push($labels,'upstream_version','license');}
         foreach($labels as $key) if (!cms_package_text($row[$key]??null)) throw new InvalidArgumentException('Invalid package metadata.');
         $file=strtolower($row['file']);$key=$id.'@'.$version;
@@ -30,6 +36,10 @@ function cms_package_catalog_parse(string $kind,string $raw): array {
         $files[$file]=true;$versions[$key]=true;
         // Arbitrary remote URLs, paths and executable declarations are not exported.
         $out[]=array_intersect_key($row,array_fill_keys($fields,true));
+    }
+    if ($kind==='modules') {
+        $order=array_flip(cms_module_group_ids());
+        usort($out,static fn($a,$b)=>($order[$a['group']]<=>$order[$b['group']])?:strcmp($a['id'],$b['id'])?:version_compare($b['version'],$a['version']));
     }
     return $out;
 }

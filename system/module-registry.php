@@ -7,14 +7,14 @@ require_once __DIR__.'/core/theme-contract.php';
 require_once __DIR__.'/runtime-check.php';
 // Deployment-owned registration. A directory or an uploaded file does not register code.
 $registry=[
-    'avatars'=>['purpose'=>'component','group'=>'Устройство сайта','hooks'=>['admin'],'optional'=>true,'writes'=>['index']],
-    'ai-chat'=>['purpose'=>'standalone','group'=>'Каналы и сервисы','hooks'=>[],'optional'=>true],
+    'avatars'=>['purpose'=>'component','hooks'=>['admin'],'optional'=>true,'writes'=>['index']],
+    'ai-chat'=>['purpose'=>'standalone','hooks'=>[],'optional'=>true],
     'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
-    'news-digest'=>['purpose'=>'input','group'=>'Материалы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
-    'contact-inbox'=>['purpose'=>'input','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
-    'telegram'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
-    'max'=>['purpose'=>'output','group'=>'Каналы и сервисы','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'indexnow'=>['purpose'=>'output','group'=>'Устройство сайта','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear','review_events'],'optional'=>true],
+    'news-digest'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
+    'contact-inbox'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
+    'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
+    'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'indexnow'=>['purpose'=>'output','hooks'=>['admin','integration_system'],'views'=>['history'],'writes'=>['add','clear','review_events'],'optional'=>true],
     'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -111,6 +111,7 @@ foreach ($registry as $id=>&$definition) {
         foreach ($definition['technical'] ?? [] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$key);
     }
     $package=$packages[$id]??null;
+    if (empty($definition['internal'])) $definition['group']=cms_module_group_key($package['group']??'other');
     $definition['function_actions']=$package['function_actions']??[];
     $definition['function_settings']=$package['function_settings']??[];
     $definition['schema_version']=$package['schema_version']??null;

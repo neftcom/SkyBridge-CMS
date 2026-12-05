@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "default": "indexing",
+  "groups": {
+    "indexing": "module_group_indexing",
+    "materials": "module_group_materials",
+    "services": "module_group_services",
+    "community": "module_group_community",
+    "ai": "module_group_ai",
+    "development": "module_group_development",
+    "analytics": "module_group_analytics",
+    "structure": "module_group_structure",
+    "media": "module_group_media",
+    "other": "module_group_other"
+  }
+}

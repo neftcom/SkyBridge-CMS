@@ -1477,3 +1477,13 @@ Contextual actions
 Inherit
 Show
 Hide
+Search optimization and indexing
+Content and publishing
+Communications and integrations
+Users and community
+Artificial intelligence
+Development and programming
+Diagnostics and analytics
+Appearance and interface
+Media and file processing
+Other application modules

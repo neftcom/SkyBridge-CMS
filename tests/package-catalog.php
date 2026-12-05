@@ -9,8 +9,9 @@ function package_catalog_reject(callable $run): void {
     throw new LogicException('Invalid catalogue accepted.');
 }
 function package_catalog_json(string $kind,array $rows): string {return json_encode(['format'=>1,'kind'=>$kind,'packages'=>$rows],JSON_THROW_ON_ERROR);}
-$m=['id'=>'rss','title'=>'RSS','description'=>'Feed','purpose'=>'distribution','version'=>'1.2.3','core_api'=>1,'file'=>'rss-1.2.3.zip','bytes'=>100,'sha256'=>str_repeat('a',64)];
+$m=['id'=>'rss','title'=>'RSS','description'=>'Feed','purpose'=>'distribution','group'=>'materials','version'=>'1.2.3','core_api'=>1,'file'=>'rss-1.2.3.zip','bytes'=>100,'sha256'=>str_repeat('a',64)];
 $v=array_replace($m,['id'=>'photoswipe','title'=>'PhotoSwipe','file'=>'photoswipe-1.2.3.zip','upstream_version'=>'5.4.4','license'=>'MIT']);
+unset($v['group']);
 package_catalog_check(cms_package_catalog_parse('modules',package_catalog_json('modules',[]))===[]);
 package_catalog_check(cms_package_catalog_parse('vendor',package_catalog_json('vendor',[$v]))===[$v]);
 package_catalog_check(cms_package_catalog_parse('modules',package_catalog_json('modules',[$m+['url'=>'https://example.test/','handler'=>'exec']]))===[$m]);
@@ -24,6 +25,8 @@ foreach(['modules','vendor'] as $kind) {
     foreach(['id'=>'../rss','file'=>'../rss.zip','version'=>'01.2.3','bytes'=>0,'sha256'=>'wrong','core_api'=>'1','title'=>"\n"] as $field=>$bad)
         package_catalog_reject(fn()=>cms_package_catalog_parse($kind,package_catalog_json($kind,[array_replace($row,[$field=>$bad])])));
 }
+$bad=$m;$bad['group']=['materials','services'];package_catalog_reject(fn()=>cms_package_catalog_parse('modules',package_catalog_json('modules',[$bad])));
+$bad=array_replace($m,['version'=>'1.2.4','file'=>'rss-1.2.4.zip','group'=>'services']);package_catalog_reject(fn()=>cms_package_catalog_parse('modules',package_catalog_json('modules',[$m,$bad])));
 foreach(['{}','{"format":1,"kind":"modules","packages":{}}','{"format":2,"kind":"modules","packages":[]}','{"format":1,"kind":"vendor","packages":[]}','invalid'] as $bad)
     package_catalog_reject(fn()=>cms_package_catalog_parse('modules',$bad));
 package_catalog_reject(fn()=>cms_package_catalog_parse('vendor',package_catalog_json('vendor',[$m])));

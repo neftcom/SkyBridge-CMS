@@ -1492,5 +1492,15 @@
   "ui_zone_actions": 1476,
   "ui_mode_inherit": 1477,
   "ui_mode_on": 1478,
-  "ui_mode_off": 1479
+  "ui_mode_off": 1479,
+  "module_group_indexing": 1480,
+  "module_group_materials": 1481,
+  "module_group_services": 1482,
+  "module_group_community": 1483,
+  "module_group_ai": 1484,
+  "module_group_development": 1485,
+  "module_group_analytics": 1486,
+  "module_group_structure": 1487,
+  "module_group_media": 1488,
+  "module_group_other": 1489
 }

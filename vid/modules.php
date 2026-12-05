@@ -108,7 +108,6 @@ if ($act==='index'&&$group!=='diagnostics') {
     $rows=$report['modules'];
     require_once DR.'/system/admin-module-connections.php';
     foreach(sps_module_connections($report) as $service) $connections[$service['module']][]=$service;
-    if(isset($rows['site-editor'])) $rows['site-editor']['internal']=false;
     $modulePage=sps_admin_module_list_page($rows,$group,$filter,$query,$page);
 }
 require DR.'/templates/admin/start.php';

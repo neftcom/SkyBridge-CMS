@@ -17,7 +17,9 @@ $catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'core.php';
 <th scope="col"><?=cms_h(cms_t('package_catalog_available'))?></th><th scope="col"><?=cms_h(cms_t('package_catalog_installed'))?></th>
 <th scope="col"><?=cms_h(cms_t('component_size'))?></th><th scope="col"><?=cms_h(cms_t('actions'))?></th>
 </tr></thead><tbody>
-<?php foreach($packageCatalog['rows'] as $offer): ?><tr>
+<?php $currentGroup=null;foreach($packageCatalog['rows'] as $offer): ?>
+<?php if($packageCatalog['kind']==='modules'&&$currentGroup!==$offer['group']): $currentGroup=$offer['group']; ?><tr><th colspan="6" scope="colgroup"><?=cms_h(cms_module_group_label($currentGroup))?></th></tr><?php endif; ?>
+<tr>
 <th scope="row"><?=cms_h($offer['title'])?><small class="admin-secondary"><?=cms_h($offer['id'])?></small></th>
 <td><?=cms_h($offer['purpose'])?><small class="admin-secondary"><?=cms_h($offer['description'])?></small></td>
 <td><?=cms_h($offer['version'])?><small class="admin-secondary">API <?=cms_h($offer['core_api'])?></small>

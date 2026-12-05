@@ -11,7 +11,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===[...array_keys(sps_admin_module_groups()),'diagnostics'] && $all['active']==='output','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===[...array_keys(sps_admin_module_groups()),'diagnostics'] && $all['active']==='indexing','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
 foreach (array_keys(sps_admin_module_groups()) as $group) {
     $_GET=['group'=>$group];

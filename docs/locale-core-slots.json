@@ -1478,7 +1478,17 @@
     "ui_zone_actions",
     "ui_mode_inherit",
     "ui_mode_on",
-    "ui_mode_off"
+    "ui_mode_off",
+    "module_group_indexing",
+    "module_group_materials",
+    "module_group_services",
+    "module_group_community",
+    "module_group_ai",
+    "module_group_development",
+    "module_group_analytics",
+    "module_group_structure",
+    "module_group_media",
+    "module_group_other"
   ],
   "aliases": {
     "content_files": "files",
