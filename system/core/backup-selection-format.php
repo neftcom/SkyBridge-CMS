@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/history-store.php';
+require_once __DIR__.'/backup-media-format.php';
 // A selection is data, never a table name or an executable export expression.
 function cms_backup_content_parts(): array {
     return ['all'=>127,'definition'=>0,'records'=>1,'comments'=>3,'history'=>5,
@@ -9,6 +10,7 @@ function cms_backup_scope_item($item): array {
     if (!is_string($item)) throw new InvalidArgumentException('Invalid backup selection.');
     $p=explode('/',$item);
     $key='[a-z][a-z0-9_-]{0,62}';
+    if (count($p)===2&&$p[0]==='media'&&in_array($p[1],['images','files','trash'],true)) return $p;
     if (count($p)===4&&$p[0]==='content'&&($p[1]==='*'||preg_match('~^'.$key.'$~D',$p[1]))&&
         ($p[2]==='*'||preg_match('~^'.$key.'$~D',$p[2]))&&array_key_exists($p[3],cms_backup_content_parts())) {
         if (($p[1]==='*'&&$p[2]==='*')||($p[2]!=='*'&&$p[3]==='access')||($p[2]!=='*'&&$p[1]!=='*'&&$p[3]==='definition'))
@@ -91,7 +93,7 @@ function cms_backup_selection_manifest(array $manifest): void {
         ($manifest['scope']??null)!==cms_backup_scope($manifest['scope']??null)||
         !is_int($manifest['schema']??null)||$manifest['schema']<1||
         !is_array($manifest['tables']??null)||!is_array($manifest['modules']??null)||
-        !isset($manifest['files']['selection/records.jsonl'])) throw new RuntimeException('Invalid selection manifest.');
+        array_keys($manifest['files']??[])!==['selection/records.jsonl']||!isset($manifest['files']['selection/records.jsonl'])) throw new RuntimeException('Invalid selection manifest.');
     foreach($manifest['tables'] as $table=>$spec) {
         cms_backup_sql_name($table);
         if (!is_string($table)||!is_array($spec)||!is_int($spec['count']??null)||$spec['count']<0||
@@ -129,17 +131,17 @@ function cms_backup_core_tables(): array {
         'core_history_snapshots','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages','core_content_documents',
         'core_page_blocks','core_site_hosts','core_site_sections','core_site_instances','core_placement_access','core_scoped_roles','core_scoped_role_assignments',
-        'core_media_claims','core_media_references','core_module_schema','core_module_migrations','core_module_objects'];
+        ...cms_backup_media_tables(),'core_media_claims','core_media_references','core_module_schema','core_module_migrations','core_module_objects'];
 }
 function cms_backup_stream_write($stream,array $record): void {
     $line=json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION)."\n";
     if (fwrite($stream,$line)!==strlen($line)) throw new RuntimeException('Could not write backup record.');
 }
-function cms_backup_stream_verify($stream,array $manifest): void {
+function cms_backup_stream_verify($stream,array $manifest): array {
     cms_backup_selection_manifest($manifest);
     require_once __DIR__.'/media-identity.php';
     $counts=array_fill_keys(array_keys($manifest['tables']),0);$external=0;$missing=0;$claims=[];$coverage=[];$refs=[];
-    foreach($manifest['files'] as $name=>$digest) if (str_starts_with($name,'data/media/')) $coverage[cms_media_url(substr($name,11))]=true;
+    $media=new CmsBackupMediaVerifier();
     while (($line=fgets($stream))!==false) {
         $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
         if (!is_array($r)) throw new RuntimeException('Invalid backup stream record.');
@@ -153,6 +155,7 @@ function cms_backup_stream_verify($stream,array $manifest): void {
                     base64_decode($value['base64'],true)===false||base64_encode(base64_decode($value['base64'],true))!==$value['base64']))
                 throw new RuntimeException('Invalid backup value.');
             cms_history_backup_validate_row($table,$row);
+            $media->row($table,$row);
             if ($table==='core_media_claims') {$path=cms_media_reference_key($row['path']??null);if(isset($claims[$path])) throw new RuntimeException('Duplicate media claim.');$claims[$path]=true;}
             if ($table==='core_media_references') $refs[cms_media_reference_key($row['path']??null)]=true;
             if (++$counts[$table]>$manifest['tables'][$table]['count']) throw new RuntimeException('Unexpected extra row.');
@@ -178,8 +181,10 @@ function cms_backup_stream_verify($stream,array $manifest): void {
     }
     if (!feof($stream)||$external!==$manifest['external_count']||$missing!==$manifest['missing_media_count'])
         throw new RuntimeException('Backup stream dependency counts differ.');
-    if (array_diff_key($claims,$coverage)||array_diff_key($coverage,$claims)||array_diff_key($refs,$claims))
+    $included=$media->finish($claims);
+    if (array_intersect_key($coverage,$included)||array_diff_key($claims,$coverage+$included)||array_diff_key($coverage,$claims)||array_diff_key($refs,$claims))
         throw new RuntimeException('Attachment ownership differs from archive contents.');
     foreach($counts as $table=>$count) if ($count!==$manifest['tables'][$table]['count'])
         throw new RuntimeException('Backup row count differs.');
+    return ['archive_attachments'=>count($included)];
 }

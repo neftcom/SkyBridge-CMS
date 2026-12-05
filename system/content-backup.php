@@ -66,7 +66,7 @@ function sps_backup_folders() {
     return ['data/config/site-files'];
 }
 function sps_backup_walk($relative) {
-    if (!is_string($relative)||!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
+    if (!is_string($relative)||($relative!=='data/config/site-files'&&!str_starts_with($relative,'data/config/site-files/'))) throw new RuntimeException('Неизвестная область резервирования.');
     $abs=sps_data_path(substr($relative,5));
     if (!file_exists($abs)) return;
     $root=sps_data_root();
@@ -248,7 +248,11 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
     if ($db->query("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__guest_sessions' AND type='table'")->fetchColumn()!==false&&
         $db->query('SELECT 1 FROM mod_ai_chat__guest_sessions LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Archive contains live guest credentials.');
-    if (sps_backup_selection($manifest['include']??[])===array_keys(sps_backup_categories())) {
+    $include=sps_backup_selection($manifest['include']??[]);
+    if ($include!==array_keys(sps_backup_categories())) {
+        require_once __DIR__.'/core/backup-media.php';
+        if (cms_backup_media_plan($db,$include)['drop']) throw new RuntimeException('Unexpected media outside archive categories.');
+    } else {
         require_once __DIR__.'/core/media-records.php';
         $inventory=cms_media_record_inventory($db);
         foreach($db->query('SELECT DISTINCT path FROM core_media_references') as $row) {
@@ -273,9 +277,7 @@ function sps_backup_publish_verified(string $tmp,string $dir,string $id,bool $re
 }
 function sps_backup_create($force=false,?array $include=null) {
     $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
-    // B02 integration checkpoint: never label a full database (including all
-    // media and private files) as a narrower category archive.
-    if ($include!==array_keys(sps_backup_categories())) throw new DomainException('B02: scoped category export is not integrated with the shared file store.');
+    if (!in_array('articles',$include,true)) return sps_backup_create_selected($force,array_map(static fn($v)=>'media/'.$v,$include));
     $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);
     if ($force) $day=sps_backup_manual_id($day);
     $final=$dir.'/'.$day.'.zip';
@@ -301,7 +303,17 @@ function sps_backup_create($force=false,?array $include=null) {
                 $snapshot=sps_private_area('core-backups').'/archive-'.bin2hex(random_bytes(16)).'.sqlite3';
                 cms_db_snapshot_file(cms_db_open_existing(),$snapshot);
                 $snapshotDb=cms_db_connect($snapshot);
+                if ($include!==array_keys(sps_backup_categories())) {
+                    require_once __DIR__.'/core/backup-media.php';
+                    cms_transaction($snapshotDb,static fn(PDO $db)=>cms_backup_media_filter_inside($db,$include));
+                    // Remove excluded BLOB bytes from free pages as well.
+                    $snapshotDb->exec('VACUUM');
+                    $snapshotDb->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+                }
                 $manifest['schema']=(int)$snapshotDb->query('PRAGMA user_version')->fetchColumn();
+                $snapshotDb=null;
+                $handle=fopen($snapshot,'r+b');if (!$handle) throw new RuntimeException('Cannot open filtered snapshot.');
+                try {if (!fsync($handle)) throw new RuntimeException('Cannot sync filtered snapshot.');}finally{fclose($handle);}
             }
             foreach (sps_backup_files($include,$snapshotDb) as $name) {
                 if (str_ends_with($name,'/')) {$ok=$zip->addEmptyDir(rtrim($name,'/'));$digest=null;}
@@ -375,11 +387,7 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         $db=cms_db_connect($snapshot);cms_db_require_version($db);
         $stream=fopen($rows,'xb');
         if (!$stream||!chmod($rows,0600)) throw new RuntimeException('Cannot open private selection stream.');
-        $manifest=['version'=>2,'kind'=>'selection','created'=>date(DATE_ATOM),'files'=>[]]+cms_backup_export_selection($db,$stream,$scope);
-        // The current selection stream has no shared file nodes/versions.
-        // Stop before publishing an incomplete recovery point.
-        if ($db->query('SELECT 1 FROM backup_media LIMIT 1')->fetchColumn()!==false)
-            throw new DomainException('B02: attachment selection export and restore are not integrated.');
+        $manifest=['version'=>2,'kind'=>'selection','created'=>date(DATE_ATOM),'files'=>[]]+cms_transaction($db,static fn(PDO $db)=>cms_backup_export_selection($db,$stream,$scope));
         $manifest['missing_media_count']=0;
         $zip=new ZipArchive();
         if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Cannot create selection archive.');

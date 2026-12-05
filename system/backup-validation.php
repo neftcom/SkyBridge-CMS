@@ -27,7 +27,7 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
             throw new RuntimeException('Unsafe or conflicting archive path.');
         $allowed=!$directory&&in_array('articles',$manifest['include']??[],true)&&in_array($path,['data/private/core/site.sqlite3','data/private/backup-policy.json'],true);
         if ($version===2) {
-            $allowed=!$directory&&($path==='selection/records.jsonl'||str_starts_with($path,'data/media/'));
+            $allowed=!$directory&&$path==='selection/records.jsonl';
         } else foreach ($roots as $root) if (($directory && $path===$root) || str_starts_with($path,$root.'/')) {$allowed=true;break;}
         if (!$allowed) throw new RuntimeException('Archive member outside permitted content roots.');
         $size=$members[$name];

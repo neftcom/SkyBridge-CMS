@@ -6,6 +6,7 @@ require dirname(__DIR__).'/system/content-backup.php';
 require_once dirname(__DIR__).'/system/core/backup-selection.php';
 require_once dirname(__DIR__).'/system/core/content.php';
 require_once dirname(__DIR__).'/system/core/backup-recovery.php';
+require __DIR__.'/media-record-fixture.php';
 $n=0;function ck($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 try {
     $db=cms_db();
@@ -30,9 +31,10 @@ try {
         });
     };
     $reply($a,1);
-    file_put_contents(DR.'/data/media/selected.pdf','selected bytes');file_put_contents(DR.'/data/media/unrelated.pdf','unrelated bytes');
-    cms_query($db,"INSERT INTO core_media_claims(path) VALUES('/files/selected.pdf'),('/files/unrelated.pdf')");
-    foreach([[$a,'/files/selected.pdf'],[$b,'/files/unrelated.pdf']] as [$id,$path])
+    $selected=fixture_media($db,'selected.pdf','selected bytes');$unrelated=fixture_media($db,'unrelated.pdf','unrelated bytes');
+    $selectedUrl=cms_media_url($selected['address']);$unrelatedUrl=cms_media_url($unrelated['address']);
+    cms_query($db,"INSERT INTO core_media_claims(path) VALUES(?),(?)",[$selectedUrl,$unrelatedUrl]);
+    foreach([[$a,$selectedUrl],[$b,$unrelatedUrl]] as [$id,$path])
         cms_query($db,"INSERT INTO core_media_references VALUES('@content','catalog',?,'fixture',?,0)",[$id,$path]);
     cms_module_prepare('news-digest');
     $prefix=cms_module_prefix('news-digest');
@@ -69,8 +71,8 @@ try {
     // A base from the same site before the selected change.
     $baseId=sps_backup_create(true);
     $d=cms_content_save($db,array_replace($post,['title'=>'New recovery entry','sets'=>[$child]]));
-    file_put_contents(DR.'/data/media/reply-selected.txt','reply attachment');
-    $replyRoot=$reply($d,2);$replyChild=$reply($d,3,2,['asset'=>'/files/reply-selected.txt','related'=>$b]);
+    $replyFile=fixture_media($db,'reply-selected.txt','reply attachment');$replyUrl=cms_media_url($replyFile['address']);
+    $replyRoot=$reply($d,2);$replyChild=$reply($d,3,2,['asset'=>$replyUrl,'related'=>$b]);
     // Force distinct archive and restore times and a gap in publication seq.
     // Deterministic: no dependence on the speed of the test host.
     cms_query($db,'UPDATE core_content_publications SET opened_at=1,seq=seq+100 WHERE entry_id=?',[$d]);
@@ -80,11 +82,11 @@ try {
     $m=sps_backup_verify_archive($file);
     ck($m['tables']['core_content_entries']['count']===5,'group and type intersection, overlapping scopes deduplicated');
     ck($m['tables']['core_content_values']['count']===4,'selected reply values including file');
-    ck($m['tables']['core_content_links']['count']===1&&isset($m['files']['data/media/reply-selected.txt']),'reply outgoing link and file included');
+    ck($m['tables']['core_content_links']['count']===1&&($m['tables']['core_workspace_versions']['count']??0)===2,'reply outgoing link and file included');
     ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_history_snapshots']['count']===5,'selected discussions and history share object storage');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
-    ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');
+    ck(array_keys($m['files'])===['selection/records.jsonl']&&($m['tables']['core_workspace_nodes']['count']??0)===2,'exact file selection without database');
     $stage=DR.'/verified';sps_backup_unpack($file,$stage);
     // A verified extracted stream is intentionally reused, including at EOF
     // and after partial reads. The result must not depend on cursor position.
@@ -99,13 +101,13 @@ try {
     } finally {fclose($stream);}
     $text=file_get_contents($stage.'/selection/records.jsonl');
     ck(str_contains($text,'Selected')&&!str_contains($text,'Not selected')&&!str_contains($text,'Other type')&&!str_contains($text,'fixture other.dat'),'staged selected data');
-    ck(is_file($stage.'/manifest.json')&&file_get_contents($stage.'/data/media/selected.pdf')==='selected bytes','staged manifest and payload');
+    ck(is_file($stage.'/manifest.json')&&str_contains($text,$selected['node_id'])&&str_contains($text,hash('sha256','selected bytes'))&&!str_contains($text,$unrelated['node_id']),'staged manifest and payload');
     $mixed=sps_backup_create_selected(true,['content/*/'.$parent.'/records']);
     $m2=sps_backup_verify_archive(DR.'/data/backups/'.$mixed.'.zip');
     ck($mixed!==$id&&$m2['tables']['core_content_entries']['count']===3&&!isset($m2['tables']['core_content_comments']),'mixed group with records only');
     ck($m2['tables']['core_content_values']['count']===0,'root-only export omits reply values');
-    ck($m2['tables']['core_content_links']['count']===0&&!isset($m2['files']['data/media/reply-selected.txt']),'root-only export omits reply links and media');
-    ck(!isset($m2['files']['data/media/selected.pdf'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
+    ck($m2['tables']['core_content_links']['count']===0&&empty($m2['tables']['core_workspace_versions']['count']),'root-only export omits reply links and media');
+    ck(empty($m2['tables']['core_workspace_versions']['count'])&&$m2['external_count']>0,'unrequested file is explicit dependency');
     ck(is_file($file),'another selection preserves prior copy');
     $basePath=DR.'/data/backups/'.$baseId.'.zip';$baseHash=hash_file('sha256',$basePath);
     $merge=cms_recovery_selection($baseId,$id);
@@ -116,8 +118,8 @@ try {
     ck(cms_content_object($restored,$replyRoot)['thread_id']===$d&&cms_content_object($restored,$replyChild)['parent_reply']===2,'restore root and nested reply in dependency order');
     ck(cms_query($restored,'SELECT count(*) FROM core_content_publications WHERE entry_id IN (?,?)',[$replyRoot,$replyChild])->fetchColumn()==0,'restored replies never create publication markers');
     ck(cms_content_values($restored,$type,$replyChild)['place']['value']==='Place 3','nested reply parameter restored');
-    ck(cms_content_values($restored,$type,$replyChild)['related']['value']===$b&&cms_content_values($restored,$type,$replyChild)['asset']['value']==='/files/reply-selected.txt','reply links and file value restored');
-    ck(file_get_contents(DR.'/data/temp/restore/merge-fixture/data/media/reply-selected.txt')==='reply attachment','reply file restored');
+    ck(cms_content_values($restored,$type,$replyChild)['related']['value']===$b&&cms_content_values($restored,$type,$replyChild)['asset']['value']===$replyUrl,'reply links and file value restored');
+    ck(fixture_media_read($restored,$replyFile['address'])==='reply attachment','reply file restored');
     ck((int)$restored->query('SELECT last_no FROM core_content_reply_counter')->fetchColumn()===3,'restore preserves reply counter');
     ck($receipt['status']==='STAGED_SELECTION'&&hash_file('sha256',$basePath)===$baseHash,'immutable source archive');
     ck(cms_query($restored,'SELECT * FROM core_content_publications WHERE entry_id=?',[$d])->fetch()===$sourceMarker,'archive publication sequence and historical time preserved');
@@ -144,7 +146,7 @@ try {
     ck(!$conflict['report']['ready_for_merge_review']&&in_array('row-conflict',array_column($conflict['report']['issues'],'kind'),true),'conflict report contains row identity');
     try {cms_recovery_selection($conflictBase,$id,'conflict-fixture',$conflict['id']);throw new LogicException('Conflict published');} catch(DomainException $expected) {}
     ck(!file_exists(DR.'/data/temp/restore/conflict-fixture'),'conflict leaves no published stage');
-    unlink(DR.'/data/media/selected.pdf');
+    cms_transaction($db,fn()=>cms_file_record_purge_inside($db,CMS_MEDIA_WORKSPACE,[$selected['node_id']]));
     $previous=hash_file('sha256',$file);
     try {sps_backup_create_selected(true,$scope);throw new LogicException('Incomplete replacement accepted');} catch(RuntimeException $e) {}
     ck(hash_file('sha256',$file)===$previous,'missing requested file preserves previous archive');

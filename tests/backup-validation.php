@@ -4,25 +4,25 @@ require dirname(__DIR__).'/system/backup-validation.php';
 $count=0;
 function backup_check($ok,$label) {global $count;if(!$ok)throw new LogicException($label);++$count;}
 function backup_reject(callable $run) {try{$run();}catch(RuntimeException $e){backup_check(true,'Rejected invalid backup');return;}throw new LogicException('Invalid backup accepted');}
-$roots=['data/media','data/config/site-files','data/private/media-trash'];
+$roots=['data/config/site-files'];
 $hash=hash('sha256','abc');
-$manifest=['version'=>1,'files'=>['data/media/'=>null,'data/media/report.pdf'=>$hash,'data/private/media-trash/item/payload'=>$hash]];
-$entries=[['name'=>'manifest.json','size'=>100],['name'=>'data/media/','size'=>0],['name'=>'data/media/report.pdf','size'=>3],['name'=>'data/private/media-trash/item/payload','size'=>3]];
+$manifest=['version'=>1,'files'=>['data/config/site-files/'=>null,'data/config/site-files/report.pdf'=>$hash,'data/config/site-files/second.txt'=>$hash]];
+$entries=[['name'=>'manifest.json','size'=>100],['name'=>'data/config/site-files/','size'=>0],['name'=>'data/config/site-files/report.pdf','size'=>3],['name'=>'data/config/site-files/second.txt','size'=>3]];
 backup_check(sps_backup_preflight($manifest,$entries,$roots,6)['bytes']===6,'Valid version 1');
 backup_reject(fn()=>sps_backup_preflight($manifest,$entries,$roots,5));
 backup_reject(fn()=>sps_backup_preflight($manifest,array_slice($entries,0,3),$roots,100));
 backup_reject(fn()=>sps_backup_preflight($manifest,array_merge($entries,[$entries[1]]),$roots,100));
-foreach (['data/media/../config/config.dat','data/media//x','/data/media/x','data/media/.hidden','data/media/a\\b','data/media/a:b','data/private/login/session','data/config/config.dat','data/media/'] as $path) {
+foreach (['data/config/site-files/../config/config.dat','data/config/site-files//x','/data/config/site-files/x','data/config/site-files/.hidden','data/config/site-files/a\\b','data/config/site-files/a:b','data/private/login/session','data/config/config.dat','data/config/site-files/'] as $path) {
     $m=['version'=>1,'files'=>[$path=>$hash]];
     backup_reject(fn()=>sps_backup_preflight($m,[['name'=>'manifest.json','size'=>100],['name'=>$path,'size'=>3]],$roots,100));
 }
 foreach (['encrypted','special'] as $flag) {
     $bad=$entries;$bad[2][$flag]=true;backup_reject(fn()=>sps_backup_preflight($manifest,$bad,$roots,100));
 }
-$m=$manifest;$m['files']['data/media/report.pdf']='bad';backup_reject(fn()=>sps_backup_preflight($m,$entries,$roots,100));
-$m=$manifest;$m['files']['data/media/']=false;backup_reject(fn()=>sps_backup_preflight($m,$entries,$roots,100));
-$m=$manifest;$m['files']['data/media/report.pdf/']=null;$bad=$entries;$bad[]=['name'=>'data/media/report.pdf/','size'=>0];backup_reject(fn()=>sps_backup_preflight($m,$bad,$roots,100));
-$m=$manifest;$m['files']['data/media/report.pdf/child']=$hash;$bad=$entries;$bad[]=['name'=>'data/media/report.pdf/child','size'=>3];backup_reject(fn()=>sps_backup_preflight($m,$bad,$roots,100));
+$m=$manifest;$m['files']['data/config/site-files/report.pdf']='bad';backup_reject(fn()=>sps_backup_preflight($m,$entries,$roots,100));
+$m=$manifest;$m['files']['data/config/site-files/']=false;backup_reject(fn()=>sps_backup_preflight($m,$entries,$roots,100));
+$m=$manifest;$m['files']['data/config/site-files/report.pdf/']=null;$bad=$entries;$bad[]=['name'=>'data/config/site-files/report.pdf/','size'=>0];backup_reject(fn()=>sps_backup_preflight($m,$bad,$roots,100));
+$m=$manifest;$m['files']['data/config/site-files/report.pdf/child']=$hash;$bad=$entries;$bad[]=['name'=>'data/config/site-files/report.pdf/child','size'=>3];backup_reject(fn()=>sps_backup_preflight($m,$bad,$roots,100));
 $m=['version'=>1,'files'=>['files/old.pdf'=>$hash]];backup_reject(fn()=>sps_backup_preflight($m,[['name'=>'manifest.json','size'=>10],['name'=>'files/old.pdf','size'=>3]],$roots,3));
 function copy_fixture($body,$size,$digest) {
     $in=fopen('php://temp','w+b');$out=fopen('php://temp','w+b');fwrite($in,$body);rewind($in);
@@ -88,15 +88,15 @@ try {
         file_put_contents($file,'fixture');
     }
     $files=iterator_to_array(sps_backup_files(),false);
-    $included=['data/media/report.pdf','data/media/picture.PNG','data/config/site-files/robots.txt','data/private/media-trash/item/payload'];
+    $included=['data/config/site-files/robots.txt'];
     foreach ($fixtures as $name)
         backup_check(in_array($name,$files,true)===in_array($name,$included,true),'Backup scope '.$name);
     backup_check(!sps_backup_enabled() && sps_backup_daily()===null && !is_dir(DR.'/data/backups'),'Automatic backup off by default');
     $only=static fn($keys)=>iterator_to_array(sps_backup_files($keys),false);
-    backup_check(in_array('data/media/picture.PNG',$only(['images']),true) && !in_array('data/media/report.pdf',$only(['images']),true),'Images only');
-    backup_check(in_array('data/media/report.pdf',$only(['files']),true) && !in_array('data/media/picture.PNG',$only(['files']),true),'Files only');
+    backup_check($only(['images'])===[],'Images only');
+    backup_check($only(['files'])===[],'Files only');
     backup_check(in_array('data/config/site-files/robots.txt',$only(['articles']),true) && !in_array('data/media/report.pdf',$only(['articles']),true),'Articles only');
-    backup_check(in_array('data/private/media-trash/item/payload',$only(['trash']),true) && !in_array('data/media/report.pdf',$only(['trash']),true),'Trash only');
+    backup_check($only(['trash'])===[],'Trash only');
     backup_check(!in_array('data/private/media-trash/item/payload',$only(['articles','images','files']),true),'Trash must be explicitly selected');
     foreach ([[],['unknown'],['files','files'],['files'=>true],['images',[]]] as $bad) {
         try {sps_backup_selection($bad);throw new LogicException('Accepted invalid backup scope');}
@@ -132,9 +132,9 @@ try {
     finally {fclose($exclusive);}
     $again=sps_storage_lock($path,true,false,true);
     backup_check(is_resource($again),'Lock released');fclose($again);
-    symlink(DR.'/data/private/test-secret.txt',DR.'/data/media/bad-link.txt');
+    symlink(DR.'/data/private/test-secret.txt',DR.'/data/config/site-files/bad-link.txt');
     backup_reject(fn()=>iterator_to_array(sps_backup_files(),false));
-    unlink(DR.'/data/media/bad-link.txt');
+    unlink(DR.'/data/config/site-files/bad-link.txt');
     $stage=DR.'/stage';mkdir($stage,0700);mkdir($stage.'/child',0700);
     file_put_contents($stage.'/child/file','fixture');
     symlink(DR.'/data/config',$stage.'/external');

@@ -188,6 +188,16 @@ function cms_file_record_trash_inside(PDO $db,string $workspace,string $node,int
     if (cms_query($db,'UPDATE core_workspace_nodes SET deleted_at=?,revision=revision+1,updated_at=? WHERE workspace_id=? AND node_id=? AND revision=? AND deleted_at IS '.($restore?'NOT NULL':'NULL'),
         [$restore?null:$now,$now,$workspace,$node,$revision])->rowCount()!==1) throw new DomainException('Workspace node changed.');
 }
+// Restore only a freshly inserted, uniquely staged folder. This is a
+// recovery operation on a private clone, not a normal rename or trash API.
+function cms_file_record_restore_folder_inside(PDO $db,array $row,string $stagingName): void {
+    cms_file_record_transaction($db);
+    if (($row['workspace_id']??null)!==CMS_MEDIA_WORKSPACE||($row['kind']??null)!=='folder'||!is_int($row['deleted_at']??null)||
+        !preg_match('/^restore-[a-f0-9]{32}$/D',$stagingName)||!cms_file_name_valid($row['name'])) throw new InvalidArgumentException('Invalid archived folder receipt.');
+    if (cms_query($db,'UPDATE core_workspace_nodes SET name=?,deleted_at=? WHERE workspace_id=? AND node_id=? AND kind=\'folder\' AND name=? AND deleted_at IS NULL AND revision=?',
+        [$row['name'],$row['deleted_at'],CMS_MEDIA_WORKSPACE,$row['node_id'],$stagingName,$row['revision']])->rowCount()!==1)
+        throw new RuntimeException('Archived folder staging changed.');
+}
 // Caller authorizes an exact descendants-first subtree. Validate the entire
 // selection and its immediate child closure before any write. Delete versions
 // set-wise; last-reference cleanup releases payloads. Delete leaf layers to preserve immediate RESTRICT

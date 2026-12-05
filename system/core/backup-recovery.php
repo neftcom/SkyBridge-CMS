@@ -32,7 +32,7 @@ function cms_recovery_full(string $archive,string $stage): array {
     if (($manifest['version']??null)!==1||sps_backup_selection($manifest['include']??[])!==array_keys(sps_backup_categories())||
         !isset($manifest['files']['data/private/core/site.sqlite3'])) throw new DomainException('A complete initialized database and file archive is required.');
     $data=$stage.'/data';
-    foreach(['config/site-files','media','private/core','private/media-trash','backups','temp','cache','logs','users','pages','navigation','history','modules'] as $dir)
+    foreach(['config/site-files','private/core','backups','temp','cache','logs','users','pages','navigation','history','modules'] as $dir)
         sps_private_mkdir($data.'/'.$dir);
     $source=dirname(__DIR__,2).'/data';
     foreach(['layout.json','.htaccess'] as $file) {
@@ -100,14 +100,6 @@ function cms_recovery_selection(string $baseId,string $selectionId,?string $name
         }
         if ($report['ready_for_merge_review']) {
             try {
-                // Add only files absent from the clone, using verified bytes.
-                foreach($manifest['files'] as $path=>$digest) if (str_starts_with($path,'data/media/')) {
-                    $target=sps_data_path(substr($path,5),$stage);
-                    if (is_file($target)) continue;
-                    sps_private_mkdir(dirname($target));
-                    if (!copy($selected.'/'.$path,$target)||!chmod($target,0600)||
-                        hash_file('sha256',$target)!==$digest) throw new RuntimeException('Cannot copy staged attachment.');
-                }
                 $report['inserted']=cms_transaction($db,static function(PDO $db) use($stream,$manifest,$stage) {
                     $count=cms_backup_restore_insert($db,$stream,$manifest);
                     $after=cms_backup_restore_preview($db,$stream,$manifest,$stage);

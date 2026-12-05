@@ -17,11 +17,11 @@ function publication_fixture(PDO $db): void {
     $data=['core_content_entries'=>[$entry($first,'published'),$entry($second,'published'),$entry($draft,'draft')],
         'core_content_publications'=>[$publication(77,$first,1),$publication(120,$second,2)]];
     $restore=static function(array $rows) use($db): int {
-        $stream=fopen('php://temp','w+b');$manifest=['tables'=>[]];
+        $stream=fopen('php://temp','w+b');$manifest=['version'=>2,'kind'=>'selection','scope'=>['content/fixture/*/all'],'schema'=>38,'tables'=>[],'modules'=>[],'files'=>['selection/records.jsonl'=>str_repeat('0',64)],'external_count'=>0,'missing_media_count'=>0];
         try {
             foreach($rows as $table=>$items) {
                 $schema=cms_query($db,"SELECT sql FROM sqlite_schema WHERE name=?",[$table])->fetchColumn();
-                $manifest['tables'][$table]=['schema_sha256'=>hash('sha256',$schema),'columns'=>array_keys($items[0]),'count'=>count($items),'owner'=>'@core'];
+                $manifest['tables'][$table]=['schema_sha256'=>hash('sha256',$schema),'columns'=>array_keys($items[0]),'count'=>count($items),'owner'=>'@content'];
                 foreach($items as $row) cms_backup_stream_write($stream,['kind'=>'row','table'=>$table,'row'=>$row]);
             }
             return cms_transaction($db,static fn(PDO $db)=>cms_backup_restore_insert($db,$stream,$manifest));

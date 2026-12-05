@@ -2,6 +2,7 @@
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/backup-selection-format.php';
 require_once __DIR__.'/media-identity.php';
+require_once __DIR__.'/backup-media.php';
 
 // Group declarations are descriptive and restricted to already verified owned
 // tables. The root is a TEXT primary key; each child must reference that key.
@@ -108,6 +109,8 @@ function cms_backup_scope_validate(array $scope,array $catalog): array {
         if ($p[0]==='content') {
             $type=$p[1]==='*'?['sets'=>$catalog['sets']]:($catalog['types'][$p[1]]??null);
             if (!$type||($p[2]!=='*'&&!isset($type['sets'][$p[2]]))) throw new DomainException('Selected structure or group no longer exists.');
+        } elseif ($p[0]==='media') {
+            continue;
         } elseif ($p[0]==='page') {
             if (!isset($catalog['pages'][$p[1]])) throw new DomainException('Selected page no longer exists.');
         } else {
@@ -136,9 +139,10 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         CREATE TEMP TABLE backup_delivery_modules(module_id TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_module_refs(module_id TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_group_sets(set_key TEXT PRIMARY KEY)');
-    $modules=[];
+    $modules=[];$mediaCategories=[];
     foreach($scope as $item) {
         $p=cms_backup_scope_item($item);
+        if ($p[0]==='media') {$mediaCategories[]=$p[1];continue;}
         if ($p[0]==='page') {
             [, $uid,$part]=$p;
             cms_query($db,'INSERT OR IGNORE INTO backup_pages VALUES(?)',[$uid]);
@@ -251,6 +255,8 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
             FROM core_media_references r JOIN backup_pages p ON p.uid=r.record_key AND p.uid=r.scope_key
             LEFT JOIN backup_page_media pm USING(uid) WHERE r.module_id='@page' GROUP BY r.path
             ON CONFLICT(path) DO UPDATE SET copy=max(copy,excluded.copy)");
+    cms_backup_page_history_media($db);
+    cms_backup_media_prepare($db,$mediaCategories);
     return ['scope'=>$scope,'modules'=>$modules];
 }
 function cms_backup_table_specs(): array {
@@ -285,6 +291,7 @@ function cms_backup_table_specs(): array {
         'core_scoped_roles'=>"(scope_kind='type' AND scope_key IN (SELECT type_key FROM backup_types)) OR (scope_kind='placement' AND scope_key IN (SELECT CAST(id AS TEXT) FROM backup_blocks))",
         // Local policy and its grants are one dependency of a selected block.
         'core_scoped_role_assignments'=>"(scope_kind='type' AND scope_key IN (SELECT type_key FROM backup_types WHERE mask&32)) OR (scope_kind='placement' AND scope_key IN (SELECT CAST(id AS TEXT) FROM backup_blocks))",
+        ...cms_backup_media_specs(),
         'core_media_claims'=>'path IN (SELECT path FROM backup_media)',
         'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE ($objects))) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
         'core_module_schema'=>$mod,'core_module_migrations'=>$mod,'core_module_objects'=>$mod
@@ -303,7 +310,12 @@ function cms_backup_emit_table(PDO $db,$out,string $table,string $where,array $a
     if (!$cols) throw new RuntimeException('No exportable table columns.');
     $values=implode(',',array_map(static fn($v)=>'t.'.$v,$quoted));
     $types=implode(',',array_map(static fn($v)=>'typeof(t.'.$v.')',$quoted));
-    $order=$table==='core_content_entries'?' ORDER BY t.thread_id IS NOT NULL,t.reply_no,t.entry_id':'';
+    $order=match($table) {
+        'core_content_entries'=>' ORDER BY t.thread_id IS NOT NULL,t.reply_no,t.entry_id',
+        'core_workspace_nodes'=>' ORDER BY (SELECT position FROM backup_media_nodes n WHERE n.node_id=t.node_id)',
+        'core_file_payload_chunks'=>' ORDER BY t.sha256,t.ordinal',
+        'core_workspace_versions'=>' ORDER BY t.node_id,t.version',default=>''
+    };
     $q=cms_query($db,'SELECT '.$values.','.$types.' FROM '.$name.' t WHERE '.$where.$order,$args);$count=0;$width=count($cols);
     while (($r=$q->fetch(PDO::FETCH_NUM))!==false) {
         $row=[];

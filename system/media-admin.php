@@ -21,7 +21,7 @@ function sps_admin_media_scan(string $directory): iterable {
     $directory=sps_media_resolve_path($directory,'dir');
     $relative=sps_media_relative($directory);
     $rows=cms_media_snapshot(null,static function(PDO $db)use($relative){$p=cms_media_record_parent($db,$relative);return cms_media_record_children($db,$p['node_id']);})??[];
-    foreach($rows as $row) yield array_replace($row,['node_id'=>$directory.'/'.$row['name'],'bytes'=>(int)($row['bytes']??0),'modified'=>(int)$row['updated_at'],'mode'=>$row['kind']==='folder'?0755:0600]);
+    foreach($rows as $row) yield array_replace($row,['file_id'=>$row['node_id'],'public_url'=>$row['kind']==='file'?cms_media_url(cms_media_record_address($row)):'','node_id'=>$directory.'/'.$row['name'],'bytes'=>(int)($row['bytes']??0),'modified'=>(int)$row['updated_at'],'mode'=>$row['kind']==='folder'?0755:0600]);
 }
 function sps_admin_media_snapshot(string $directory): array {
     return iterator_to_array(sps_admin_media_scan($directory),false);
@@ -35,7 +35,7 @@ function sps_admin_media_children(string $directory,string $query='',bool $folde
         if ($foldersOnly&&!$folder) continue;
         if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$name)!==1) continue;
         $items[]=['name'=>$name,'path'=>$entry['node_id'],'directory'=>$folder,'size'=>$entry['bytes'],
-            'modified'=>$entry['modified'],'mode'=>$entry['mode'],
+            'modified'=>$entry['modified'],'mode'=>$entry['mode'],'url'=>$entry['public_url'],'file_id'=>$entry['file_id'],
             'image'=>!$folder && preg_match('/\.(?:png|gif|webp|jpe?g|ico|svg)$/iD',$name)===1];
     }
     usort($items,static fn($a,$b)=>($b['directory']<=>$a['directory']) ?: strnatcasecmp($a['name'],$b['name']) ?: strcmp($a['name'],$b['name']));

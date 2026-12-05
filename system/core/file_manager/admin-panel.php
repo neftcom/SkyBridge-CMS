@@ -55,7 +55,7 @@ $folderUrl=sps_admin_media_href($dir);
 <table class="tables media-table"><thead><tr><th><input type="checkbox" data-media-select-all aria-label="<?=cms_h(cms_mt('file_manager','select_page'))?>"></th><th><?=cms_h(cms_t('name'))?></th><th><?=cms_h(cms_t('component_size'))?></th><th><?=cms_h(cms_mt('file_manager','modified_mode'))?></th><th><?=cms_h(cms_t('structure_actions'))?></th></tr></thead><tbody>
 <?php foreach ($list as $item):
     $path=$item['path'];$name=$item['name'];$isDir=$item['directory'];
-    $ref=sps_media_relative($path);$url=$isDir?'':sps_media_public_url($path);
+    $ref=sps_media_relative($path);$url=$item['url'];
     $preview='/vid/media-preview.php?path='.rawurlencode($url);$returnFields=cms_field_hidden(['return_q'=>$q,'return_page'=>$page]+array_combine(array_map(static fn($k)=>'return_'.$k,array_keys($options)),array_values($options)));
     ?>
 <tr><td><input type="checkbox" form="media-batch" name="obj[]" value="<?=$h($ref)?>" aria-label="<?=$h($name)?>"></td>

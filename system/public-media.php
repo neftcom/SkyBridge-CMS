@@ -7,9 +7,13 @@ function sps_public_media_file($url,$extensions,$checkType=false) {
     try {
         $relative=cms_file_url_relative($url,'/files/','media-public');
         // Picker remains a managed-library operation, not a public ACL.
-        $file=cms_media_existing($relative,null,'media-admin');
+        $file=cms_media_public_node($relative);
         $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
-        if ($file===null||!in_array($ext,$extensions,true)||($checkType&&!sps_media_type_matches($ext,$file))) return '';
+        if ($file===null||!in_array($ext,$extensions,true)) return '';
+        if ($checkType) {
+            $projection=cms_media_existing($relative,null,'media-admin');
+            if ($projection===null||!sps_media_type_matches($ext,$projection)) return '';
+        }
         return cms_file_url_path('/files/',$relative,'media-public');
     } catch(Throwable $e) {return '';}
 }

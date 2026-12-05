@@ -51,7 +51,7 @@ function cms_media_record_by_address(PDO $db,string $address): ?array {
     $id=cms_media_record_id_from_address($address);if ($id===null) return null;
     try {$trail=cms_media_record_lineage($db,$id);$row=end($trail);}
     catch(DomainException $e) {return null;}
-    return $row['kind']==='file'&&cms_media_record_address($row)===$address?$row:null;
+    return $row['kind']==='file'&&cms_media_record_address($row)===$address?$row+['controlled_root'=>cms_media_record_controlled_root($trail[0]['name'])]:null;
 }
 function cms_media_record_path(PDO $db,string $id,bool $deleted=false): string {
     return $id===''?'':implode('/',array_column(cms_media_record_lineage($db,$id,$deleted),'name'));

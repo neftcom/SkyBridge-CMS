@@ -25,6 +25,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
             if (!$row) return null;
             $marks=$adminPreview?[]:cms_media_marks($site,[$rel],$db,true);
             $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access_flags($rel,$marks);
+            if (!$adminPreview&&!empty($row['controlled_root'])&&!array_key_exists(cms_media_url($rel),$marks)) return null;
             if (!$access['allowed']) return null;
             $controlled=$access['controlled'];
             // Resolve any derivative under the same authorization snapshot;

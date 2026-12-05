@@ -34,7 +34,7 @@ $dirs=[];$files=[];
 foreach (sps_admin_media_children($dir) as $item) {
     if ($item['directory']) $dirs[]=$item['name'];
     elseif ($item['image'] || in_array($target,['browse','file'],true)) {
-        $url=sps_media_public_url($dir.'/'.$item['name']);
+        $url=$item['url'];
         $files[]=['name'=>$item['name'],'image'=>$item['image'],'url'=>$url,'preview'=>'/vid/media-preview.php?path='.rawurlencode($url),'size'=>convert_size($item['size'])];
     }
 }

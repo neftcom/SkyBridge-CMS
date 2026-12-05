@@ -12,27 +12,25 @@ try {
     file_put_contents($root.'/a&b.txt','public');file_put_contents($root.'/a:b.txt','admin');file_put_contents($root.'/service.lock','lock');
     ml_check(cms_media_location('folder/new.txt',$site)===$root.'/folder/new.txt','candidate path without creation');
     ml_check(!file_exists($root.'/folder/new.txt')&&cms_media_existing('folder/new.txt',$site)===null,'missing file no side effect');
-    ml_check(cms_media_existing('folder/Отчет 1.txt',$site)===$root.'/folder/Отчет 1.txt','Unicode resource');
-    ml_check(cms_media_existing('folder',$site)===null,'folder is not a file');
-    ml_check(cms_media_existing('folder',$site,'media-public','directory')===$root.'/folder','folder type');
-    ml_check(cms_media_existing('folder',$site,'media-admin','any')===$root.'/folder','any kind');
-    ml_check(cms_media_existing('folder/Отчет 1.txt',$site,'media-admin','directory')===null,'file is not directory');
-    ml_check(cms_media_existing('',$site,'media-admin','directory',true)===$root,'explicit root');
+    ml_check(cms_media_existing('folder/Отчет 1.txt',$site)===null,'retired disk path cannot resolve bytes');
+    ml_check(cms_media_existing('folder',$site)===null,'folder is not a byte address');
+    foreach(['directory','any','bogus'] as $kind) ml_reject(fn()=>cms_media_existing('folder',$site,'media-admin',$kind));
+    ml_reject(fn()=>cms_media_existing('',$site,'media-admin','directory',true));
     ml_reject(fn()=>cms_media_location('',$site));
     ml_check(cms_media_relative_path($root.'/folder/Отчет 1.txt',$site)==='folder/Отчет 1.txt','root-relative identity');
     ml_check(cms_media_relative_path($root,$site,true)==='','root identity');
     ml_reject(fn()=>cms_media_relative_path($site.'/data/private/secret',$site));
     ml_reject(fn()=>cms_media_existing('folder',$site,'media-admin','bogus'));
-    ml_check(cms_media_existing('a&b.txt',$site)===$root.'/a&b.txt','public name preserved');
+    ml_check(cms_media_existing('a&b.txt',$site)===null,'public name preserved');
     ml_reject(fn()=>cms_media_existing('a&b.txt',$site,'media-admin'));
-    ml_check(cms_media_existing('a:b.txt',$site,'media-admin')===$root.'/a:b.txt','administrative name preserved');
+    ml_check(cms_media_existing('a:b.txt',$site,'media-admin')===null,'administrative name preserved');
     ml_reject(fn()=>cms_media_existing('a:b.txt',$site));
     ml_reject(fn()=>cms_media_existing('service.lock',$site,'media-admin'));
     foreach(['../private/secret','folder/../secret','folder//file','/folder','folder/','folder/.hidden','a%20b.txt',"\xff"] as $ref) ml_reject(fn()=>cms_media_location($ref,$site));
     file_put_contents($site.'/data/private/secret','private');
     symlink($site.'/data/private/secret',$root.'/link.txt');symlink($site.'/data/private',$root.'/link-folder');
-    ml_reject(fn()=>cms_media_existing('link.txt',$site));
-    ml_reject(fn()=>cms_media_existing('link-folder/secret',$site));
+    ml_check(cms_media_existing('link.txt',$site)===null,'disk link ignored');
+    ml_check(cms_media_existing('link-folder/secret',$site)===null,'disk folder link ignored');
     ml_check(file_get_contents($site.'/data/private/secret')==='private','outside data untouched');
 } finally {
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($site,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $e)

@@ -14,7 +14,7 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php','chat-history-query.php','workspace-batch.php','media-batch.php','file-record-batch.php','project-role-batch.php','acl-relation-delta.php','core-batch-unification.php','history-unified-storage.php','translation-unified-storage.php','current-document-storage.php','file-payload-unification.php','scoped-role-unification.php','media-record-unification.php')
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php','chat-history-query.php','workspace-batch.php','media-batch.php','file-record-batch.php','project-role-batch.php','acl-relation-delta.php','core-batch-unification.php','history-unified-storage.php','translation-unified-storage.php','current-document-storage.php','file-payload-unification.php','scoped-role-unification.php','media-record-unification.php','backup-media-unification.php')
 if test in ('membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php'):
     db.executescript((ROOT/'tests'/Path(test).with_suffix('.sql')).read_text())
     if test=='file-records.php':
@@ -42,7 +42,19 @@ with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr
                 reply = {'rows':[]}
             else:
                 args = [base64.b64decode(v['blob'], validate=True) if isinstance(v,dict) and 'blob' in v else v for v in message['args']]
-                cursor = db.execute(message['sql'], args)
+                sql=message['sql']
+                # PDO::exec accepts compound statements. Execute each one
+                # without executescript's implicit commit, retaining rollback.
+                parts=[];pending=''
+                for ch in sql:
+                    pending+=ch
+                    if ch==';' and sqlite3.complete_statement(pending):
+                        parts.append(pending);pending=''
+                if pending.strip(): parts.append(pending)
+                if len(parts)>1:
+                    assert not args
+                    for stmt in parts: cursor=db.execute(stmt)
+                else: cursor=db.execute(sql,args)
                 reply = {'rows':[{k:({'blob':base64.b64encode(v).decode('ascii')} if isinstance(v,bytes) else v) for k,v in dict(row).items()} for row in cursor], 'changed':max(cursor.rowcount,0)}
         except sqlite3.Error as exc:
             reply = {'error':str(exc)}
