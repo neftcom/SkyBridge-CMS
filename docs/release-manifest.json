@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "4305591c3c46c8c937a98b40a87b95cb44da7301",
+  "base_code_commit": "363374648038ccfebe6cd042eac2e7a879efbfab",
   "files": [
     {
       "path": ".gitignore",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 104317,
-      "git_blob_sha1": "e59455c4ebf586e1f78b6efba37bed4d6340846e"
+      "bytes": 109009,
+      "git_blob_sha1": "378f647922eb8f34886c9402a2c534fe1a0edbc6"
     },
     {
       "path": "docs/development-history.md",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 132872,
-      "git_blob_sha1": "9156829c00d349930851de56030ab8111feb7f3f"
+      "bytes": 133881,
+      "git_blob_sha1": "000b5fc11e5aee5b02998e27dd6e4a46cd91c1cc"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 89875,
-      "git_blob_sha1": "3430b0c8fd1af44d46e57d945f22b97a137b232b"
+      "bytes": 91796,
+      "git_blob_sha1": "420233c6b2c0769f0f3d8fb82146fb1e44315105"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -2166,8 +2166,8 @@
     },
     {
       "path": "system/core/media-catalog.php",
-      "bytes": 3731,
-      "git_blob_sha1": "35af04a95ffc5f03a2b04517bfb2d74733f406e5"
+      "bytes": 4061,
+      "git_blob_sha1": "4bd2fe027e5dfde8d3deb26081aa72bf4e41ffe9"
     },
     {
       "path": "system/core/media-identity.php",
@@ -2176,8 +2176,8 @@
     },
     {
       "path": "system/core/media-references.php",
-      "bytes": 11903,
-      "git_blob_sha1": "532d51f197c6f64b1f73d488d999e4b4285724cf"
+      "bytes": 12145,
+      "git_blob_sha1": "b94a15d34acf0b2b6834a2ebfafa02a2ce8aeb91"
     },
     {
       "path": "system/core/membership.php",
@@ -2301,8 +2301,8 @@
     },
     {
       "path": "system/core/page-media.php",
-      "bytes": 1860,
-      "git_blob_sha1": "2791800cab97fde5769d42d054d66f97b3e78ea8"
+      "bytes": 2726,
+      "git_blob_sha1": "610cfe4562f4eef6d69c9581e22906a5b30f80e7"
     },
     {
       "path": "system/core/page-seed.json",
@@ -3986,8 +3986,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 26912,
-      "git_blob_sha1": "e38267b507046e89a093b02a621502c8ed31ff9f"
+      "bytes": 26994,
+      "git_blob_sha1": "d486695882db4ea58d2f8c3e88e29f05913c92ed"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4041,8 +4041,8 @@
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2928,
-      "git_blob_sha1": "fe8bb28e8a97efdaa656c5d2276204968b613591"
+      "bytes": 2946,
+      "git_blob_sha1": "da738aa09919fd870f7e9ae320a49835a9849954"
     },
     {
       "path": "tests/account-unification.php",
@@ -5043,6 +5043,11 @@
       "path": "tests/media-admin.php",
       "bytes": 6692,
       "git_blob_sha1": "57f8a0d828909be475be8f09da82a40e7189ebaf"
+    },
+    {
+      "path": "tests/media-batch.php",
+      "bytes": 15421,
+      "git_blob_sha1": "bbf612e6fce79db4b47cf4ec0258e46c8af1024a"
     },
     {
       "path": "tests/media-identity.php",
