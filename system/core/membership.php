@@ -2,14 +2,9 @@
 // Internal relational lifecycle. Domain services authorize the operation and
 // own the enclosing transaction, revision, audit and ownership policy.
 final class CmsMembershipStore {
-    private function __construct(private string $table,private string $scope,private bool $retained) {}
-    public static function coreProject(): self {return new self('core_group_memberships','group_id',false);}
-    public static function moduleRetained(string $table,string $scope): self {
-        if (!preg_match('/^mod_[a-z][a-z0-9_]*__[a-z][a-z0-9_]*$/D',$table)||
-            !preg_match('/^[a-z][a-z0-9_]*$/D',$scope)||in_array($scope,['account_id','state','role','invited_by','visible_after','read_through'],true))
-            throw new InvalidArgumentException('Invalid membership storage.');
-        return new self($table,$scope,true);
-    }
+    private function __construct(private string $kind,private bool $retained) {}
+    public static function coreProject(): self {return new self('project',false);}
+    public static function coreChat(): self {return new self('chat',true);}
     public function changeInside(PDO $db,string $group,int $account,string $action,?int $inviter=null,int $cursor=0,string $role='member',?int $now=null,?callable $afterChange=null): bool {
         if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
         if ($group===''||$account<1||$cursor<0||!in_array($role,['owner','member'],true)||($now!==null&&$now<0))
@@ -31,8 +26,8 @@ final class CmsMembershipStore {
             'forget'=>[['active','invited'],null,true],
             default=>throw new InvalidArgumentException('Unknown membership transition.')
         };
-        $table=$this->table;$scope=$this->scope;$key=[$group,$account];
-        $where=($retained?'':"kind='project' AND ")."$scope=? AND account_id=?";
+        $table='core_group_memberships';$key=[$this->kind,$group,$account];
+        $where='kind=? AND group_id=? AND account_id=?';
         $row=cms_query($db,'SELECT state'.($retained?',role':'')." FROM $table WHERE $where",$key)->fetch();
         $state=$row?$row['state']:null;
         if (!in_array($state,$from,true)||($retained&&$action==='remove'&&($row['role']??null)==='owner')) {
@@ -49,12 +44,12 @@ final class CmsMembershipStore {
                 if ($next!=='left') {$fields['visible_after']=$cursor;$fields['read_through']=$cursor;}
             } elseif ($next==='active') $fields['joined_at']=$now??time();
             if ($state===null) {
-                $fields=($retained?[]:['kind'=>'project'])+[$scope=>$group,'account_id'=>$account]+$fields;
+                $fields=['kind'=>$this->kind,'group_id'=>$group,'account_id'=>$account]+$fields;
                 $columns=implode(',',array_keys($fields));$params=implode(',',array_fill(0,count($fields),'?'));
                 $q=cms_query($db,"INSERT INTO $table($columns) VALUES($params)",array_values($fields));
             } else {
                 $set=implode(',',array_map(static fn(string $column)=>$column.'=?',array_keys($fields)));
-                if (!$retained) $set.=',revision=revision+1';
+                $set.=',revision=revision+1';
                 $q=cms_query($db,"UPDATE $table SET $set WHERE $where AND state=?",[...array_values($fields),...$key,$state]);
             }
         }
@@ -70,7 +65,7 @@ final class CmsMembershipStore {
     }
     public function activeOwner(PDO $db,string $group): ?int {
         $this->retainedIdentity($group);
-        $row=cms_query($db,"SELECT account_id FROM {$this->table} WHERE {$this->scope}=? AND state='active' AND role='owner'",[$group])->fetchColumn();
+        $row=cms_query($db,"SELECT account_id FROM core_group_memberships WHERE kind='chat' AND group_id=? AND state='active' AND role='owner'",[$group])->fetchColumn();
         return $row===false?null:(int)$row;
     }
     // Domain policy decides whether automatic succession or explicit claim
@@ -79,24 +74,35 @@ final class CmsMembershipStore {
         if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
         $this->retainedIdentity($group,$account);
         if ($retire!==null&&($account===null||$retire<1||$retire===$account)) throw new InvalidArgumentException('Invalid owner transition.');
-        $table=$this->table;$scope=$this->scope;
+        $table='core_group_memberships';$scope="kind='chat' AND group_id";
         if ($account!==null&&!cms_query($db,"SELECT 1 FROM $table WHERE $scope=? AND account_id=? AND state='active'",[$group,$account])->fetchColumn())
             throw new DomainException('Membership transition unavailable.');
-        if ($retire!==null&&cms_query($db,"UPDATE $table SET role='member' WHERE $scope=? AND account_id=? AND state='active' AND role='owner'",[$group,$retire])->rowCount()!==1)
+        if ($retire!==null&&cms_query($db,"UPDATE $table SET role='member',revision=revision+1 WHERE $scope=? AND account_id=? AND state='active' AND role='owner'",[$group,$retire])->rowCount()!==1)
             throw new DomainException('Membership changed.');
         $candidate=$account===null?"(SELECT account_id FROM $table WHERE $scope=? AND state='active' ORDER BY account_id LIMIT 1)":'?';
-        return cms_query($db,"UPDATE $table SET role='owner' WHERE $scope=? AND account_id=$candidate AND state='active'
+        return cms_query($db,"UPDATE $table SET role='owner',revision=revision+1 WHERE $scope=? AND account_id=$candidate AND state='active'
             AND NOT EXISTS(SELECT 1 FROM $table WHERE $scope=? AND state='active' AND role='owner')",[$group,$account??$group,$group])->rowCount()===1;
     }
     public function advanceReadInside(PDO $db,string $group,int $account,int $through): void {
         if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
         $this->retainedIdentity($group,$account);
-        if ($through<1||cms_query($db,"UPDATE {$this->table} SET read_through=max(read_through,?) WHERE {$this->scope}=? AND account_id=? AND state='active' AND visible_after<?",[$through,$group,$account,$through])->rowCount()!==1)
+        if ($through<1||cms_query($db,"UPDATE core_group_memberships SET read_through=max(read_through,?) WHERE kind='chat' AND group_id=? AND account_id=? AND state='active' AND visible_after<?",[$through,$group,$account,$through])->rowCount()!==1)
             throw new DomainException('Membership or cursor unavailable.');
     }
 }
 
 // Core group persistence. Domain callers own authorization, delegation and events.
+// A chat scope contains no title or timestamps duplicated from the conversation.
+function cms_group_chat_create_inside(PDO $db,string $id,?int $privateAccount): void {
+    if (!$db->inTransaction()) throw new LogicException('Chat group transaction required.');
+    if (!preg_match('/^[a-f0-9]{32}$/D',$id)||($privateAccount!==null&&$privateAccount<1)) throw new InvalidArgumentException('Invalid chat scope.');
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,chat_account_id) VALUES('chat',?,'',?)",[$id,$privateAccount]);
+}
+function cms_group_chat_remove_inside(PDO $db,string $id,int $privateAccount): void {
+    if (!$db->inTransaction()) throw new LogicException('Chat group transaction required.');
+    if (cms_query($db,"DELETE FROM core_group_records WHERE kind='chat' AND group_id=? AND chat_account_id=?",[$id,$privateAccount])->rowCount()!==1)
+        throw new DomainException('Private chat scope unavailable.');
+}
 function cms_group_record_create_inside(PDO $db,string $kind,string $id,string $title,int $quota=0,?int $owner=null,string $visibility='private',int $created=0): void {
     if (!$db->inTransaction()) throw new LogicException('Group transaction required.');
     if (!in_array($kind,['site','project'],true)) throw new InvalidArgumentException('Invalid group kind.');

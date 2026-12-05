@@ -5,12 +5,12 @@ require_once $root.'/system/core/db.php';
 require_once $root.'/system/core/membership.php';
 if (($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=cms_db_connect(':memory:');$db->exec(file_get_contents(__DIR__.'/membership-transitions.sql'));}
-$p=CmsMembershipStore::coreProject();$c=CmsMembershipStore::moduleRetained('mod_ai_chat__members','chat_id');$n=0;
+$p=CmsMembershipStore::coreProject();$c=CmsMembershipStore::coreChat();$n=0;
 function ck(bool $b,string $label): void {global $n;if (!$b) throw new LogicException($label);++$n;}
 function denied(callable $fn,string $label): void {try {$fn();}catch(DomainException|InvalidArgumentException|LogicException|PDOException $e){ck(true,$label);return;}throw new LogicException($label);}
 function row(PDO $db,string $table,string $group,int $actor): array|false {$col=$table==='core_project_members'?'group_id':'chat_id';return cms_query($db,"SELECT * FROM $table WHERE $col=? AND account_id=?",[$group,$actor])->fetch();}
 $tx=fn(callable $f)=>cms_transaction($db,$f);
-$pr=fn(string $g,int $a)=>row($db,'core_project_members',$g,$a);$cr=fn(string $g,int $a)=>row($db,'mod_ai_chat__members',$g,$a);
+$pr=fn(string $g,int $a)=>row($db,'core_project_members',$g,$a);$cr=fn(string $g,int $a)=>row($db,'core_chat_members',$g,$a);
 denied(fn()=>$p->changeInside($db,'a',1,'join'),'transaction required');
 $tx(function() use($db,$p,$c,$pr,$cr) {
     ck($p->changeInside($db,'a',1,'join',now:1),'project join');
@@ -55,8 +55,8 @@ $tx(function() use($db,$p,$c,$pr,$cr) {
     ck($c->changeInside($db,'b',2,'join',role:'owner'),'other chat');
     ck($cr('b',2)['role']==='owner'&&$cr('a',2)['state']==='left','chat isolation');
     denied(fn()=>$c->changeInside($db,'a',2,'forget'),'retained record protected');
-    denied(fn()=>CmsMembershipStore::moduleRetained('core_project_members','group_id'),'core table guard');
-    denied(fn()=>CmsMembershipStore::moduleRetained('mod_ai_chat__members','state'),'invalid scope');
+    ck($pr('a',1)['state']==='active','same physical ID still separated by kind');
+    ck($pr('b',2)===false,'chat owner does not grant project membership');
 });
 $tx(function() use($db,$p,$c,$cr) {
     ck($c->activeOwner($db,'a')===1,'existing active owner');

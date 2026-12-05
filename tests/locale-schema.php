@@ -28,7 +28,8 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     $db->exec('UPDATE core_content_reply_counter SET last_no=90');
     cms_query($db,"INSERT INTO core_content_delivery_receipts(service,channel,entry_id,source,locale,entry_revision,proof,status,attempt,updated_at) VALUES('telegram','channel',?,'source','en',1,?,'sent',?,1)",[$id,str_repeat('e',64),str_repeat('f',32)]);
     $p=cms_module_package('ai-chat');cms_module_prepare_one($db,$p,false);
-    cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,created_at) VALUES(?,'ai','Chat',1,1)",[$chat]);
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,chat_account_id) VALUES('chat',?,'',1)",[$chat]);
+    cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'ai','Chat',1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,created_at) VALUES(1,?,1,'user','First','en',1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,kind,body,locale,reply_to,created_at) VALUES(2,?,'assistant','Reply','de',1,1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,reply_id,created_at) VALUES(1,?,1,'complete','revision','stamp',2,1)",[$chat]);
@@ -40,10 +41,10 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
 cms_core_verify_schema($db,CMS_DB_SCHEMA);
 $before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
 $p=cms_module_package('ai-chat');
-ck(cms_module_schema_base($p)===4&&$p['schema_version']===4);
-ck(cms_module_pending_steps($p,4)===[]);
-ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[4]);
-foreach([1,2,3] as $v) {
+ck(cms_module_schema_base($p)===5&&$p['schema_version']===5);
+ck(cms_module_pending_steps($p,5)===[]);
+ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[5]);
+foreach([1,2,3,4] as $v) {
     try {cms_module_pending_steps($p,$v);throw new LogicException('Obsolete schema accepted.');}
     catch(DomainException) {ck(true);}
 }
@@ -76,4 +77,4 @@ $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1
 cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
 ck($number>90);
 cms_db_integrity($db,true);
-echo "PASS: $n direct schema-4 installation, existing data, regional codes and invalid-code scenarios.\n";
+echo "PASS: $n direct schema-5 installation, existing data, regional codes and invalid-code scenarios.\n";

@@ -33,6 +33,8 @@ function cms_backup_restore_bind(PDOStatement $stmt,int $position,$value): void 
 }
 function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): string {
     if (array_keys($row)!==$info['columns']) throw new RuntimeException('Unexpected backup columns.');
+    if (in_array($table,['core_group_records','core_group_memberships'],true)&&($row['kind']??null)!=='chat')
+        throw new DomainException('Only chat scopes can be restored by a module selection.');
     $cols=array_map('cms_backup_sql_name',$info['columns']);
     $where=implode(' AND ',array_map(static fn($v)=>cms_backup_sql_name($v).' IS ?',$info['primary']));
     $q=$db->prepare('SELECT '.implode(',',$cols).','.implode(',',array_map(static fn($v)=>'typeof('.$v.')',$cols)).
@@ -237,6 +239,8 @@ function cms_backup_restore_prepare_modules(PDO $db,array $manifest): array {
             $meta=$manifest['modules'][$id]??null;
             if ($meta&&$meta['version']!==null) {
                 $tables=array_keys(array_filter(cms_module_owned_objects($db,$id),static fn($r)=>$r['type']==='table'));
+                // The credential table is deliberately absent from the selectable inventory.
+                if ($id==='ai-chat') $tables=array_values(array_diff($tables,[cms_module_prefix($id).'guest_sessions']));
                 $source=$meta['tables']??null;
                 if (!is_array($source)||!array_is_list($source)) throw new DomainException('Invalid source module inventory: '.$id);
                 sort($tables,SORT_STRING);sort($source,SORT_STRING);

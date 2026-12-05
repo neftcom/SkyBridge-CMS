@@ -49,6 +49,10 @@ function cms_core_check_receipts(PDO $db,int $version): void {
         $step=$steps[(int)$row['version']]??null;
         if ($step===null||!hash_equals($step,$row['sha256'])) throw new RuntimeException('Core migration receipt mismatch.');
     }
+    // The development baseline is consolidated before the first release.
+    // Do not open an older experimental schema 60 as if it were current.
+    try {$db->query('SELECT chat_group_id,chat_private FROM core_group_records LIMIT 0');$db->query('SELECT role,visible_after,read_through FROM core_group_memberships LIMIT 0');}
+    catch(PDOException $e) {throw new RuntimeException('Incompatible pre-release group schema; preserve the database and use an explicit recovery plan.',0,$e);}
 }
 function cms_core_objects(PDO $db): array {
     $out=[];

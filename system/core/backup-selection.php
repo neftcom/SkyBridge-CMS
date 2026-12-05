@@ -413,6 +413,14 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
     foreach(cms_backup_table_specs() as $table=>$where)
         $queries[$table]=[$where,[],str_starts_with($table,'core_module_')?'@modules':'@content'];
     $modules=cms_backup_module_queries($db,$plan['modules'],$queries);
+    // Include only typed chat scopes of selected authenticated conversations.
+    // Site/project groups and unrelated chats never enter this archive.
+    if (isset($queries['mod_ai_chat__conversations'])) {
+        [$where,$args]=$queries['mod_ai_chat__conversations'];
+        $scope="kind='chat' AND group_id IN (SELECT chat_id FROM mod_ai_chat__conversations t WHERE domain='member' AND ($where))";
+        $queries['core_group_records']=[$scope,$args,'@chat'];
+        $queries['core_group_memberships']=[$scope,$args,'@chat'];
+    }
     foreach($queries as $table=>[$where,$args,$owner])
         $tables[$table]=cms_backup_emit_table($db,$out,$table,$where,$args,$owner);
     $external=cms_backup_external_keys($db,$out,$queries,$tables);

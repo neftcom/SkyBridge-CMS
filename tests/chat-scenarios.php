@@ -96,10 +96,17 @@ $backup=sps_backup_create_selected(true,['module/ai-chat/group/conversation/'.$h
 $archive=DR.'/data/backups/'.$backup.'.zip';$manifest=sps_backup_verify_archive($archive);
 ck($manifest['tables']['mod_ai_chat__conversations']['count']===1);
 ck($manifest['tables']['mod_ai_chat__messages']['count']===3);
+ck($manifest['tables']['core_group_records']['count']===1&&$manifest['tables']['core_group_memberships']['count']===2);
+ck(!isset($manifest['tables']['mod_ai_chat__members'])&&!isset($manifest['tables']['mod_ai_chat__guest_sessions']));
 ck(!isset($manifest['tables']['mod_ai_chat__blocks']));
 ck(cms_module_installed($db,'contact-inbox')===null&&!isset($manifest['tables'][cms_module_prefix('contact-inbox').'records']));
 $stage=DR.'/chat-stage';sps_backup_unpack($archive,$stage);
 $stream=file_get_contents($stage.'/selection/records.jsonl');
+foreach(explode("\n",trim($stream)) as $line) {
+    $record=json_decode($line,true,32,JSON_THROW_ON_ERROR);
+    if (($record['kind']??null)==='row'&&in_array($record['table'],['core_group_records','core_group_memberships'],true))
+        ck($record['row']['kind']==='chat'&&$record['row']['group_id']===$group);
+}
 $proofs=array_values(array_filter(array_map(static fn($line)=>json_decode($line,true,32,JSON_THROW_ON_ERROR),explode("\n",trim($stream))),
     static fn($r)=>$r['kind']==='external'&&$r['target']==='core_accounts'));
 ck(count($proofs)>0&&!array_filter($proofs,static fn($r)=>!isset($r['identity'])));

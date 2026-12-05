@@ -6,6 +6,7 @@ root=Path(__file__).resolve().parents[1]
 db=sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys=ON")
 db.executescript("CREATE TABLE core_accounts(id INTEGER PRIMARY KEY); CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY); INSERT INTO core_accounts VALUES(1),(2); INSERT INTO core_page_blocks VALUES(1),(2);")
+db.executescript((root/"system/core/access-schema.sql").read_text().split("CREATE TABLE core_project_permissions",1)[0])
 db.executescript((root/"modules/ai-chat/schema.sql").read_text())
 n=0
 def check(ok):
@@ -20,7 +21,8 @@ a,b,c,d="a"*32,"b"*32,"c"*32,"d"*32
 new="INSERT INTO mod_ai_chat__conversations(chat_id,domain,kind,block_id,block_revision,origin,mode,duty_id,title,created_at,expires_at) VALUES(?,'guest','guest',?,?,?,?,?,?,?,?)"
 db.execute(new,(a,1,1,"https://example.test","ai",None,"A",1,100))
 db.execute(new,(b,2,1,"https://example.test","duty",1,"B",1,100))
-db.execute("INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,created_at) VALUES(?,'ai','Member',1,1)",(d,))
+db.execute("INSERT INTO core_group_records(kind,group_id,title,chat_account_id) VALUES('chat',?,'',1)",(d,))
+db.execute("INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'ai','Member',1)",(d,))
 reject(new,(d,1,1,"https://example.test","ai",None,"Collision",1,100))
 reject(new,(c,1,1,"https://example.test","duty",None,"C",1,100))
 reject(new,(c,1,1,"https://example.test","ai",1,"C",1,100))
@@ -32,7 +34,7 @@ db.execute(session,("2"*64,b))
 reject(session,("1"*64,b))
 reject(session,("3"*64,a))
 reject(session,("4"*64,d))
-reject("INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,1,'owner','active')",(a,))
+reject("INSERT INTO core_group_memberships(kind,group_id,account_id,role,state) VALUES('chat',?,1,'owner','active')",(a,))
 msg="INSERT INTO mod_ai_chat__messages(chat_id,domain,kind,body,locale,request_key,reply_to,created_at) VALUES(?,'guest',?,'fixture','en',?,?,1)"
 x=db.execute(msg,(a,"guest","1"*32,None)).lastrowid
 job="INSERT INTO mod_ai_chat__jobs(message_id,chat_id,domain,message_kind,status,prompt_revision,permission_stamp,created_at) VALUES(?,?,'guest','guest','pending','p','s',1)"

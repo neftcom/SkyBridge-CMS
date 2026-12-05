@@ -99,10 +99,11 @@ $v=['unicode'=>'Тест','num'=>1];$policy=['section'=>false];bu_check(cms_func
 $a=bu_id(1001);$b=bu_id(1002);$g=bu_id(1003);$h=bu_id(1004);$page=bu_id(2000);
 cms_transaction($db,static function(PDO $db) use($a,$b,$g,$h,$page,$now,$origin): void {
     foreach([$a,$b] as $id) {
+        cms_query($db,"INSERT INTO core_group_records(kind,group_id,title) VALUES('chat',?,'')",[$id]);
         cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'mixed','Chat',1)",[$id]);
-        cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,1,'owner','active')",[$id]);
+        cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,role,state) VALUES('chat',?,1,'owner','active')",[$id]);
     }
-    cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,2,'member','active')",[$a]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,role,state) VALUES('chat',?,2,'member','active')",[$a]);
     cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$page]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',1)",[$page]);
     foreach([$g,$h] as $id) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,domain,kind,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,'guest','guest',1,1,?,'ai','Guest',1,?)",[$id,$origin,$now+500]);
@@ -118,7 +119,7 @@ $q2=$write(fn()=>cms_chat_message($db,$a,2,'other actor','en',$nonce,null,$job))
 bu_reject(fn()=>$write(fn()=>cms_chat_finish($db,$a,2,$q['id'],'wrong','en')));
 $write(fn()=>cms_chat_finish($db,$a,1,$q['id'],'answer','en'));bu_check(cms_chat_history($db,$a,1,1,20)['items'][0]['job_status']==='complete','member complete');
 bu_reject(fn()=>$write(fn()=>cms_chat_finish($db,$a,1,$q['id'],'duplicate','en')));
-$write(fn()=>cms_chat_read($db,$a,1,$q['id']));bu_check((int)cms_query($db,'SELECT read_through FROM mod_ai_chat__members WHERE chat_id=? AND account_id=1',[$a])->fetchColumn()===$q['id'],'member read marker');
+$write(fn()=>cms_chat_read($db,$a,1,$q['id']));bu_check((int)cms_query($db,'SELECT read_through FROM core_chat_members WHERE chat_id=? AND account_id=1',[$a])->fetchColumn()===$q['id'],'member read marker');
 bu_reject(fn()=>$write(fn()=>cms_chat_message($db,$b,1,'cross','en',bu_id(14),$q['id'])));
 cms_query($db,'UPDATE mod_ai_chat__jobs SET created_at=? WHERE message_id=?',[$now-500,$q2['id']]);
 $next=$write(fn()=>cms_chat_message($db,$a,2,'after expiry','en',bu_id(15),null,$job));bu_check($next['new']&&cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=?',[$q2['id']])->fetchColumn()==='error','member expiration');

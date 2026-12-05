@@ -187,7 +187,7 @@ function cms_module_prepare_one(PDO $db,array $p,bool $upgrade,?string $stage=nu
     foreach($owned as $name=>$object) if ($object['type']==='table') {
         if (!preg_match('/^[a-z][a-z0-9_]*$/D',$name)) throw new RuntimeException('Invalid owned table.');
         foreach($db->query('PRAGMA foreign_key_list('.$name.')') as $fk)
-            if (!isset($owned[$fk['table']])&&!in_array($fk['table'],['core_accounts','core_page_blocks','core_media_claims'],true)) throw new DomainException('Foreign key target is not an owned or public core table.');
+            if (!isset($owned[$fk['table']])&&!cms_module_core_fk_allowed($name,$fk['table'])) throw new DomainException('Foreign key target is not an owned or public core table.');
     }
     if ($db->query('PRAGMA foreign_key_check')->fetch()!==false) throw new RuntimeException('Module schema foreign-key check failed.');
     cms_module_check_receipts($db,$p,cms_module_installed($db,$id),stage:$stage);

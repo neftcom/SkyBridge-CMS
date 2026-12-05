@@ -1,45 +1,72 @@
--- Site and project group identities occupy disjoint namespaces in one catalog.
+-- Site, project and authenticated chat groups share a typed identity catalog.
 CREATE TABLE core_group_records (
- kind TEXT NOT NULL CHECK(kind IN ('site','project')),
+ kind TEXT NOT NULL CHECK(kind IN ('site','project','chat')),
  group_id TEXT NOT NULL,
  title TEXT NOT NULL,
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  quota_bytes INTEGER NOT NULL DEFAULT 0 CHECK(quota_bytes>=0),
  owner_account_id INTEGER REFERENCES core_accounts(id) ON DELETE RESTRICT,
+ chat_account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
  owner_member_state TEXT NOT NULL DEFAULT 'active' CHECK(owner_member_state='active'),
  state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived')),
  visibility TEXT NOT NULL DEFAULT 'private' CHECK(visibility IN ('private','public')),
  created_at INTEGER NOT NULL DEFAULT 0 CHECK(created_at>=0),
  site_group_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='site' THEN group_id END) STORED UNIQUE,
  project_group_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='project' THEN group_id END) STORED UNIQUE,
+ chat_group_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='chat' THEN group_id END) STORED UNIQUE,
+ chat_private INTEGER GENERATED ALWAYS AS (CASE WHEN kind='chat' THEN chat_account_id IS NOT NULL END) STORED,
  PRIMARY KEY(kind,group_id),
+ UNIQUE(chat_group_id,chat_private),
+ CHECK(kind='chat' OR chat_account_id IS NULL),
  CHECK((kind='site' AND owner_account_id IS NULL AND state='active' AND visibility='private' AND created_at=0)
  OR (kind='project' AND length(group_id)=32 AND group_id NOT GLOB '*[^0-9a-f]*' AND length(trim(title))>0
- AND quota_bytes=0 AND (state='archived' OR owner_account_id IS NOT NULL))),
+ AND quota_bytes=0 AND (state='archived' OR owner_account_id IS NOT NULL))
+ OR (kind='chat' AND length(group_id)=32 AND group_id NOT GLOB '*[^0-9a-f]*' AND title='' AND revision=1
+ AND quota_bytes=0 AND owner_account_id IS NULL AND state='active' AND visibility='private' AND created_at=0)),
  FOREIGN KEY(kind,group_id,owner_account_id,owner_member_state)
   REFERENCES core_group_memberships(kind,group_id,account_id,state) DEFERRABLE INITIALLY DEFERRED
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX core_project_groups_owner ON core_group_records(owner_account_id) WHERE kind='project';
-CREATE TRIGGER core_group_identity_immutable BEFORE UPDATE OF kind,group_id ON core_group_records
-WHEN OLD.kind<>NEW.kind OR OLD.group_id<>NEW.group_id
+CREATE INDEX core_chat_account_owner ON core_group_records(chat_account_id) WHERE kind='chat' AND chat_account_id IS NOT NULL;
+CREATE TRIGGER core_group_identity_immutable BEFORE UPDATE OF kind,group_id,chat_account_id ON core_group_records
+WHEN OLD.kind<>NEW.kind OR OLD.group_id<>NEW.group_id OR OLD.chat_account_id IS NOT NEW.chat_account_id
 BEGIN SELECT RAISE(ABORT,'Group identity is immutable'); END;
 CREATE TABLE core_group_memberships (
- kind TEXT NOT NULL CHECK(kind IN ('site','project')),
+ kind TEXT NOT NULL CHECK(kind IN ('site','project','chat')),
  group_id TEXT NOT NULL,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('invited','active')),
+ state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('invited','active','left')),
+ role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','member')),
+ visible_after INTEGER NOT NULL DEFAULT 0 CHECK(visible_after>=0),
+ read_through INTEGER NOT NULL DEFAULT 0 CHECK(read_through>=visible_after),
  invited_by INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
  joined_at INTEGER CHECK(joined_at>=0),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  project_group_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='project' THEN group_id END) STORED,
  CHECK((kind='site' AND state='active' AND invited_by IS NULL AND joined_at IS NULL AND revision=1)
- OR (kind='project' AND ((state='active')=(joined_at IS NOT NULL)))),
+ OR (kind='project' AND state IN ('invited','active') AND ((state='active')=(joined_at IS NOT NULL)))
+ OR (kind='chat' AND joined_at IS NULL AND (state='active' OR role='member'))),
+ CHECK(kind='chat' OR (role='member' AND visible_after=0 AND read_through=0)),
  PRIMARY KEY(kind,group_id,account_id),
  UNIQUE(kind,group_id,account_id,state),
  UNIQUE(project_group_id,account_id),
  FOREIGN KEY(kind,group_id) REFERENCES core_group_records(kind,group_id) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX core_group_memberships_account ON core_group_memberships(account_id,kind,group_id);
+CREATE UNIQUE INDEX core_chat_active_owner ON core_group_memberships(group_id) WHERE kind='chat' AND state='active' AND role='owner';
+-- Also check deferred inserts of members before the scope (e.g. recovery).
+CREATE TRIGGER core_private_chat_scope_insert BEFORE INSERT ON core_group_records
+WHEN NEW.kind='chat' AND NEW.chat_account_id IS NOT NULL AND EXISTS(SELECT 1 FROM core_group_memberships m WHERE m.kind='chat' AND m.group_id=NEW.group_id
+ AND (m.account_id<>NEW.chat_account_id OR m.role<>'owner' OR m.state<>'active'))
+BEGIN SELECT RAISE(ABORT,'Private chat membership is restricted to its owner'); END;
+CREATE TRIGGER core_private_chat_member_insert BEFORE INSERT ON core_group_memberships
+WHEN NEW.kind='chat' AND EXISTS(SELECT 1 FROM core_group_records g WHERE g.kind='chat' AND g.group_id=NEW.group_id AND g.chat_account_id IS NOT NULL
+ AND (NEW.account_id<>g.chat_account_id OR NEW.role<>'owner' OR NEW.state<>'active'))
+BEGIN SELECT RAISE(ABORT,'Private chat membership is restricted to its owner'); END;
+CREATE TRIGGER core_private_chat_member_update BEFORE UPDATE OF state,role ON core_group_memberships
+WHEN NEW.kind='chat' AND EXISTS(SELECT 1 FROM core_group_records g WHERE g.kind='chat' AND g.group_id=NEW.group_id AND g.chat_account_id IS NOT NULL
+ AND (NEW.account_id<>g.chat_account_id OR NEW.role<>'owner' OR NEW.state<>'active'))
+BEGIN SELECT RAISE(ABORT,'Private chat membership is restricted to its owner'); END;
 CREATE TRIGGER core_membership_identity_immutable BEFORE UPDATE OF kind,group_id,account_id ON core_group_memberships
 WHEN OLD.kind<>NEW.kind OR OLD.group_id<>NEW.group_id OR OLD.account_id<>NEW.account_id
 BEGIN SELECT RAISE(ABORT,'Membership identity is immutable'); END;
@@ -48,6 +75,8 @@ CREATE VIEW core_groups AS SELECT group_id,title,revision,quota_bytes FROM core_
 CREATE VIEW core_project_groups AS SELECT group_id,title,owner_account_id,owner_member_state,state,visibility,revision,created_at FROM core_group_records WHERE kind='project';
 CREATE VIEW core_account_groups AS SELECT account_id,group_id FROM core_group_memberships WHERE kind='site';
 CREATE VIEW core_project_members AS SELECT group_id,account_id,state,invited_by,joined_at,revision FROM core_group_memberships WHERE kind='project';
+CREATE VIEW core_chat_members AS SELECT m.group_id AS chat_id,m.account_id,m.invited_by,m.role,m.state,m.visible_after,m.read_through,m.revision,g.chat_account_id AS private_account
+ FROM core_group_memberships m JOIN core_group_records g ON g.kind=m.kind AND g.group_id=m.group_id WHERE m.kind='chat';
 CREATE TABLE core_project_permissions (
  permission TEXT PRIMARY KEY
 ) STRICT, WITHOUT ROWID;

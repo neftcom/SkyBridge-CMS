@@ -8,7 +8,9 @@ db.execute("CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NU
 # The consolidated guest schema references the placement table, including on account deletion.
 db.execute("CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY)")
 db.executemany("INSERT INTO core_accounts VALUES(?,?)",[(1,"alice"),(2,"bob"),(3,"carol")])
-db.executescript((Path(__file__).resolve().parents[1]/"modules/ai-chat/schema.sql").read_text())
+root=Path(__file__).resolve().parents[1]
+db.executescript((root/"system/core/access-schema.sql").read_text().split("CREATE TABLE core_project_permissions",1)[0])
+db.executescript((root/"modules/ai-chat/schema.sql").read_text())
 n=0
 def ck(ok):
     global n
@@ -22,15 +24,21 @@ def reject(sql,args=()):
     else:
         raise AssertionError("Invalid relation accepted: "+sql)
 a,b,c="a"*32,"b"*32,"c"*32
-new="INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,pair_key,created_at) VALUES(?,?,?,?,?,1)"
-db.execute(new,(a,"ai","Private",1,None))
-db.execute(new,(b,"direct","",None,"1:2"))
-db.execute(new,(c,"mixed","Group",None,None))
-reject(new,("d"*32,"direct","",None,"1:2"))
-reject(new,("d"*32,"ai","",None,None))
-reject(new,("d"*32,"group","",1,None))
-member="INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state,visible_after,read_through) VALUES(?,?,?,?,?,?)"
+scope="INSERT INTO core_group_records(kind,group_id,title,chat_account_id) VALUES('chat',?,'',?)"
+db.executemany(scope,[(a,1),(b,None),(c,None),("d"*32,None),("e"*32,2)])
+new="INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,pair_key,created_at) VALUES(?,?,?,?,1)"
+db.execute(new,(a,"ai","Private",None))
+db.execute(new,(b,"direct","","1:2"))
+db.execute(new,(c,"mixed","Group",None))
+reject(new,("d"*32,"direct","","1:2"))
+reject(new,("d"*32,"ai","",None))
+reject(new,("e"*32,"group","",None))
+reject(new,("f"*32,"group","",None))
+member="INSERT INTO core_group_memberships(kind,group_id,account_id,role,state,visible_after,read_through) VALUES('chat',?,?,?,?,?,?)"
 db.execute(member,(a,1,"owner","active",0,0))
+reject(member,(a,2,"member","active",0,0))
+reject("UPDATE core_group_memberships SET state='left',role='member' WHERE kind='chat' AND group_id=? AND account_id=1",(a,))
+reject("UPDATE core_group_records SET chat_account_id=2 WHERE kind='chat' AND group_id=?",(a,))
 db.execute(member,(b,1,"owner","active",0,0))
 db.execute(member,(b,2,"member","invited",0,0))
 db.execute(member,(c,1,"owner","active",0,0))
@@ -65,14 +73,17 @@ ck(db.execute("SELECT reply_id FROM mod_ai_chat__jobs").fetchone()==(answer,))
 db.execute("INSERT INTO mod_ai_chat__blocks VALUES(1,2,1)")
 reject("INSERT INTO mod_ai_chat__blocks VALUES(1,1,1)")
 # The actual history join must not expose a quote older than the member's cutoff.
-db.execute("UPDATE mod_ai_chat__members SET visible_after=?,read_through=? WHERE chat_id=? AND account_id=2",(second,second,c))
+db.execute("UPDATE core_group_memberships SET visible_after=?,read_through=? WHERE kind='chat' AND group_id=? AND account_id=2",(second,second,c))
 rows=db.execute("SELECT x.body,quote.body FROM mod_ai_chat__messages x LEFT JOIN mod_ai_chat__messages quote ON quote.chat_id=x.chat_id AND quote.id=x.reply_to AND quote.id>? WHERE x.chat_id=? AND x.id>? ORDER BY x.id",(second,c,second)).fetchall()
 ck(rows==[("reply",None)])
 # A single chat group is independently selectable via the declared root key.
-for table,count in [("conversations",1),("members",2),("messages",2),("jobs",0)]:
+ck(db.execute("SELECT count(*) FROM core_chat_members WHERE chat_id=?",(c,)).fetchone()==(2,))
+ck(not db.execute("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__members'").fetchall())
+for table,count in [("conversations",1),("messages",2),("jobs",0)]:
     ck(db.execute("SELECT count(*) FROM mod_ai_chat__"+table+" WHERE chat_id=?",(c,)).fetchone()==(count,))
 db.execute("DELETE FROM core_accounts WHERE id=1")
 ck(db.execute("SELECT 1 FROM mod_ai_chat__conversations WHERE chat_id=?",(a,)).fetchone() is None)
+ck(db.execute("SELECT 1 FROM core_group_records WHERE kind='chat' AND group_id=?",(a,)).fetchone() is None)
 ck(db.execute("SELECT sender_id FROM mod_ai_chat__messages WHERE id=?",(third,)).fetchone()==(None,))
 ck(db.execute("PRAGMA foreign_key_check").fetchall()==[])
 ck(db.execute("SELECT count(*) FROM mod_ai_chat__jobs").fetchone()==(0,))

@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__.'/schema-locale.php';
+// The sole typed membership dependency of the first-party chat schema.
+function cms_module_core_fk_allowed(string $table,string $target): bool {
+    return in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true)||($table==='mod_ai_chat__conversations'&&$target==='core_group_records');
+}
 // Parse deployed SQL into owned operations. Only explicit versioned upgrades
 // can transform existing data or remove obsolete columns/indexes.
 function cms_module_migration_plan(string $sql,string $prefix,bool $upgrade=false): array {
@@ -36,7 +40,7 @@ function cms_module_migration_plan(string $sql,string $prefix,bool $upgrade=fals
         if (preg_match('/\b(?:UPDATE|DELETE|DROP|FROM|JOIN|WITH)\b/i',$safe)) throw new InvalidArgumentException('Unsupported migration operation.');
         preg_match_all('/\bREFERENCES\s+'.$identifier.'\b/i',$mask,$refs);
         foreach($refs[1] as $target)
-            if (!str_starts_with($target,$prefix)&&!in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true))
+            if (!str_starts_with($target,$prefix)&&!cms_module_core_fk_allowed($name,$target))
                 throw new DomainException('Reference outside module/core public contract.');
         $out[]=['sql'=>$part,'op'=>$op,'name'=>$name,'table'=>$table];
     }

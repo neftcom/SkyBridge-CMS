@@ -19,8 +19,11 @@ foreach(range(1,3) as $id) {
     cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$id,'u'.$id,'u'.$id.'@example.test','fixture']);
     cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$id]);
 }
-foreach([$a,$b] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'mixed','Fixture',1)",[$chat]);
-cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state,visible_after,read_through) VALUES(?,1,'owner','active',0,0),(?,2,'member','active',1,1),(?,3,'owner','active',0,0)",[$a,$a,$b]);
+foreach([$a,$b] as $chat) {
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title) VALUES('chat',?,'')",[$chat]);
+    cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'mixed','Fixture',1)",[$chat]);
+}
+cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,role,state,visible_after,read_through) VALUES('chat',?,1,'owner','active',0,0),('chat',?,2,'member','active',1,1),('chat',?,3,'owner','active',0,0)",[$a,$a,$b]);
 foreach([[1,$a,1,'hidden',null],[2,$a,1,'visible',1],[3,$a,2,'recent',2],[4,$a,1,'latest',null],[5,$b,3,'other',null]] as [$id,$chat,$sender,$body,$quote])
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,reply_to,created_at) VALUES(?,?,?,'user',?,'en',?,?)",[$id,$chat,$sender,$body,$quote,$now]);
 foreach([[3,2,$now-400],[4,1,$now]] as [$id,$actor,$created]) cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,created_at) VALUES(?,?,?,'pending','p','s',?)",[$id,$a,$actor,$created]);
@@ -36,7 +39,7 @@ ch_check(cms_chat_history($db,$a,2,-1,PHP_INT_MAX)['number']===1);
 ch_reject(fn()=>cms_chat_history($db,$a,3,1,2));
 ch_reject(fn()=>cms_chat_history($db,$a,2,1,0));ch_check(!$db->inTransaction());
 cms_transaction($db,function(PDO $db) use($a) {
-    cms_query($db,"UPDATE mod_ai_chat__members SET state='left' WHERE chat_id=? AND account_id=2",[$a]);
+    cms_query($db,"UPDATE core_group_memberships SET state='left' WHERE kind='chat' AND group_id=? AND account_id=2",[$a]);
     ch_reject(fn()=>cms_chat_history($db,$a,2,1,2));ch_check($db->inTransaction());
 });
 ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=3')->fetchColumn()==='pending');

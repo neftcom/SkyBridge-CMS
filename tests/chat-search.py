@@ -11,8 +11,10 @@ db.execute('PRAGMA foreign_keys=ON')
 db.execute('CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NULL)')
 db.execute('CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY)')
 db.executemany('INSERT INTO core_accounts VALUES(?,?)',[(1,'alice'),(2,'bob')])
+db.executescript((root/'system/core/access-schema.sql').read_text().split('CREATE TABLE core_project_permissions',1)[0])
 db.executescript((root/'modules/ai-chat/schema.sql').read_text())
 a,b='a'*32,'b'*32
+db.executemany("INSERT INTO core_group_records(kind,group_id,title) VALUES('chat',?,'')",[(a,),(b,)])
 db.executemany("INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'group','fixture',0)",[(a,),(b,)])
 def msg(chat,body):
     return db.execute("INSERT INTO mod_ai_chat__messages(chat_id,sender_id,kind,body,locale,created_at) VALUES(?,1,'user',?,'en',0)",(chat,body)).lastrowid

@@ -57,8 +57,7 @@ for path in paths:
         assert rel == 'system/core/session-store.php', ('Parallel session revocation', rel, match.group())
     for match in chat_writes.finditer(raw):
         assert rel == 'modules/ai-chat/message-store.php', ('Parallel chat message/job writer', rel, match.group())
-    for match in chat_member_writes.finditer(raw):
-        assert rel == 'system/core/membership.php', ('Parallel retained membership writer', rel, match.group())
+    assert not chat_member_writes.search(raw), ('Retired module chat membership writer', rel)
     for match in group_writes.finditer(raw):
         assert rel == 'system/core/membership.php', ('Parallel group or membership writer', rel, match.group())
     for match in role_writes.finditer(raw):

@@ -5,7 +5,6 @@ CREATE TABLE mod_ai_chat__conversations (
  domain TEXT NOT NULL DEFAULT 'member' CHECK(domain IN ('member','guest')),
  kind TEXT NOT NULL CHECK(kind IN ('ai','direct','group','mixed','guest')),
  title TEXT NOT NULL,
- private_account INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
  pair_key TEXT UNIQUE,
  created_at INTEGER NOT NULL CHECK(created_at>=0),
  block_id INTEGER REFERENCES core_page_blocks(id) ON DELETE CASCADE,
@@ -15,30 +14,19 @@ CREATE TABLE mod_ai_chat__conversations (
  duty_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
  expires_at INTEGER CHECK(expires_at>created_at),
  read_through INTEGER NOT NULL DEFAULT 0 CHECK(read_through>=0),
+ member_group_id TEXT GENERATED ALWAYS AS (CASE WHEN domain='member' THEN chat_id END) STORED,
+ member_private INTEGER GENERATED ALWAYS AS (CASE WHEN domain='member' THEN kind='ai' END) STORED,
  UNIQUE(chat_id,domain),
- CHECK((domain='member' AND kind<>'guest' AND (kind='ai')=(private_account IS NOT NULL)
+ FOREIGN KEY(member_group_id,member_private) REFERENCES core_group_records(chat_group_id,chat_private) ON DELETE CASCADE,
+ CHECK((domain='member' AND kind<>'guest'
   AND (kind='direct')=(pair_key IS NOT NULL) AND block_id IS NULL AND block_revision IS NULL
   AND origin IS NULL AND mode IS NULL AND duty_id IS NULL AND expires_at IS NULL AND read_through=0)
- OR (domain='guest' AND kind='guest' AND private_account IS NULL AND pair_key IS NULL
+ OR (domain='guest' AND kind='guest' AND pair_key IS NULL
   AND block_id IS NOT NULL AND block_revision IS NOT NULL AND origin IS NOT NULL AND mode IS NOT NULL
   AND expires_at IS NOT NULL AND (mode='duty')=(duty_id IS NOT NULL)))
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX mod_ai_chat__guest_duty ON mod_ai_chat__conversations(duty_id,origin,expires_at) WHERE domain='guest';
 CREATE INDEX mod_ai_chat__guest_expiry ON mod_ai_chat__conversations(expires_at) WHERE domain='guest';
-CREATE TABLE mod_ai_chat__members (
- chat_id TEXT NOT NULL,
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- invited_by INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
- role TEXT NOT NULL CHECK(role IN ('owner','member')),
- state TEXT NOT NULL CHECK(state IN ('invited','active','left')),
- visible_after INTEGER NOT NULL DEFAULT 0 CHECK(visible_after>=0),
- read_through INTEGER NOT NULL DEFAULT 0 CHECK(read_through>=visible_after),
- domain TEXT NOT NULL DEFAULT 'member' CHECK(domain='member'),
- PRIMARY KEY(chat_id,account_id),
- FOREIGN KEY(chat_id,domain) REFERENCES mod_ai_chat__conversations(chat_id,domain) ON DELETE CASCADE
-) STRICT, WITHOUT ROWID;
-CREATE INDEX mod_ai_chat__member_inbox ON mod_ai_chat__members(account_id,state,chat_id);
-CREATE UNIQUE INDEX mod_ai_chat__active_owner ON mod_ai_chat__members(chat_id) WHERE role='owner' AND state='active';
 CREATE TABLE mod_ai_chat__guest_sessions (
  token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
  chat_id TEXT NOT NULL UNIQUE,
