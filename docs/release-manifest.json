@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "a7a91e016131dda984239c0d5f54dceb12933166",
+  "base_code_commit": "540ff8b54a8957de05af763c23a05ee3b98922f5",
   "files": [
     {
       "path": ".gitignore",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 128110,
-      "git_blob_sha1": "3b4843b1e73c713b1f03986abed9790fad519916"
+      "bytes": 134251,
+      "git_blob_sha1": "728b8411cea7e6ad5d39d3ed27c9c9c2a0c61e06"
     },
     {
       "path": "docs/development-history.md",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 137115,
-      "git_blob_sha1": "e81ff5d1df1b7a47a779e03b883af1a28458bfa7"
+      "bytes": 138557,
+      "git_blob_sha1": "a4e25f4e9c18a768b888b07e8e81e5a35cdddc5a"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 96252,
-      "git_blob_sha1": "8cccc4a29ea6e5299d158162c4ffb0a41acb5212"
+      "bytes": 97553,
+      "git_blob_sha1": "4d64d821b967c7e98ffb262639882d3ca6a332c0"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -1521,8 +1521,8 @@
     },
     {
       "path": "system/core/access-relations.php",
-      "bytes": 5799,
-      "git_blob_sha1": "5469b421461ed67b744bed33e756ff8b3c36fdf7"
+      "bytes": 11220,
+      "git_blob_sha1": "e1def6476f6e861acb2dd968d65c73fc57ac6c92"
     },
     {
       "path": "system/core/access-schema.sql",
@@ -2366,8 +2366,8 @@
     },
     {
       "path": "system/core/project-groups.php",
-      "bytes": 24210,
-      "git_blob_sha1": "5425da35d5241b1abb5f890e924341de79c52a84"
+      "bytes": 24140,
+      "git_blob_sha1": "b0a548509e83b740c4a8a36193038d72b59161db"
     },
     {
       "path": "system/core/project-groups.sql",
@@ -2646,8 +2646,8 @@
     },
     {
       "path": "system/core/workspace-policy.php",
-      "bytes": 9104,
-      "git_blob_sha1": "e4945d84a66d159241961736a3dd6701e18ce872"
+      "bytes": 8660,
+      "git_blob_sha1": "47398e1a2179086f5a32ccbfa5b8220fd1767f60"
     },
     {
       "path": "system/core/workspace-storage.php",
@@ -2661,8 +2661,8 @@
     },
     {
       "path": "system/core/workspaces.php",
-      "bytes": 27978,
-      "git_blob_sha1": "fbf64c05df7abb6ffabc6f772ff17fb176b0a84e"
+      "bytes": 27843,
+      "git_blob_sha1": "9a459b87ddf4d449087964031cfb51b5f398fe39"
     },
     {
       "path": "system/core/workspaces.sql",
@@ -3991,8 +3991,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 27258,
-      "git_blob_sha1": "3f4d6fc84cd1f062ee99a33ed8d2ee24a98cc1d2"
+      "bytes": 27347,
+      "git_blob_sha1": "e6766d073d238e35baa7d813edfdc5cc880cbd88"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4006,8 +4006,8 @@
     },
     {
       "path": "tests/access-contract.py",
-      "bytes": 4787,
-      "git_blob_sha1": "82e748f2c69ff530fc17c7c49a527f4c4b5bd9cb"
+      "bytes": 4948,
+      "git_blob_sha1": "f8d6b6bddc6d1bdf583bca9cd557efffd9e37dca"
     },
     {
       "path": "tests/access-policy.php",
@@ -4046,13 +4046,18 @@
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2995,
-      "git_blob_sha1": "6a02717e3553e6c955f5829be3fd17f1b3b20caa"
+      "bytes": 3020,
+      "git_blob_sha1": "50fd6909728a4d91298052436ab5ddc5a859ff85"
     },
     {
       "path": "tests/account-unification.php",
       "bytes": 7922,
       "git_blob_sha1": "0cec4cbee455aca9abe6f2e2c73eb1526d519922"
+    },
+    {
+      "path": "tests/acl-relation-delta.php",
+      "bytes": 16689,
+      "git_blob_sha1": "7e0a94c95613cdd57ef7e1e27c3e20b1745a290d"
     },
     {
       "path": "tests/admin-actions.php",
@@ -5346,8 +5351,8 @@
     },
     {
       "path": "tests/record-writer-contract.py",
-      "bytes": 4133,
-      "git_blob_sha1": "dd5f410b200e71d5ec79db30f9afa17cfa056cb0"
+      "bytes": 4187,
+      "git_blob_sha1": "e76a34cb0fa1fc1c915f88f0fc12745261b88423"
     },
     {
       "path": "tests/recovery-format.php",
