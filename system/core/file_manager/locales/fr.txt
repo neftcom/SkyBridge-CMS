@@ -279,3 +279,11 @@ Une archive complète et une archive sélective sont requises pour la fusion.
 Résultat et conflits
 Je confirme le plan vérifié et la provenance des archives.
 Créer l’arborescence restaurée
+Le plan de restauration a été vérifié. Les données du site actif restent inchangées.
+La restauration ne peut pas se poursuivre tant que les conflits signalés ne sont pas résolus.
+Les preuves d’identité des comptes ou des groupes sont absentes ou différentes. Vérifiez la source et les deux archives.
+Le formulaire de sauvegarde sélective est incomplet ou contient des données non valides.
+Rapport technique (JSON)
+Dépendances externes vérifiées
+Pièces jointes manquantes
+Enregistrements ajoutés à la copie préparée

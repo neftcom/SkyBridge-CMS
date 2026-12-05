@@ -829,7 +829,15 @@
       "backup_both_required",
       "backup_merge_result",
       "backup_confirm_plan",
-      "backup_create_restored"
+      "backup_create_restored",
+      "backup_plan_ready",
+      "backup_plan_blocked",
+      "backup_acl_dependency_conflict",
+      "backup_selection_input_invalid",
+      "backup_technical_report",
+      "backup_dependencies_present",
+      "backup_missing_attachments",
+      "backup_staged_inserted"
     ],
     "shared": {
       "technical.storage": -426,

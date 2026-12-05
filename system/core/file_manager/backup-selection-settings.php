@@ -42,7 +42,7 @@ $pick=static function(string $key,string $label) use($selected,&$shown): void {
 </fieldset>
 <fieldset><legend><?=cms_h(cms_mt('file_manager','backup_module_system'))?></legend>
 <?php foreach($catalog['modules'] as $id=>$m): ?>
-<details><summary><?=cms_h($id.($m['deployed']?'':' ('.cms_mt('file_manager','backup_stored_data').')').' · '.$m['storage'].' · schema '.($m['version']??'—'))?></summary>
+<details><summary><?=cms_h($id.($m['deployed']?'':' ('.cms_mt('file_manager','backup_stored_data').')').' · '.$m['storage'] .' · '.cms_t('module_db_schema').' '.($m['version']??'—'))?></summary>
 <p><?=cms_h(sprintf(cms_mt('file_manager','backup_module_services'),implode(', ',$m['uses'])?:'—',implode(', ',$m['requires'])?:'—'))?></p>
 <div><?php if(cms_backup_module_scope_error($m,['module',$id,'all'])===null) $pick('module/'.$id.'/all',cms_mt('file_manager','backup_whole_module'));
 else echo '<p class="comment">'.cms_h(cms_mt('file_manager','backup_module_uninitialized')).'</p>';

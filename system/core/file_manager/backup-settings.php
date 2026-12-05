@@ -1,7 +1,8 @@
 <?php
 if (($status ?? '')!=='admin') {http_response_code(403);exit;}
 require_once DR.'/system/core/backup-recovery.php';
-$notice='';$preview=null;$recovery=null;$updatePlan=null;$dates=[];$points=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
+require_once __DIR__.'/backup-report-view.php';
+$notice='';$userError=null;$preview=null;$recovery=null;$updatePlan=null;$dates=[];$points=[];$failed=false;$policy=['enabled'=>false,'include'=>array_keys(sps_backup_categories()),'keep_dates'=>7];
 try {
     $dir=sps_private_area('backups');
     $dates=sps_backup_list($dir);
@@ -26,20 +27,27 @@ try {
                 $recovery=cms_recovery_stage_full(sps_backup_id($_POST['base_archive']??null),cms_recovery_name($_POST['restore_name']??null));
                 $notice=cms_mt('file_manager','backup_stage_ready');
             } else {
-                if (($_POST['trusted_same_site']??null)!=='1') throw new DomainException(cms_mt('file_manager','backup_trust_required'));
+                if (($_POST['trusted_same_site']??null)!=='1') {
+                    $userError=cms_mt('file_manager','backup_trust_required');
+                    throw new InvalidArgumentException('Trusted archive confirmation required.');
+                }
                 $base=sps_backup_id($_POST['base_archive']??null);$selection=sps_backup_id($_POST['selection_archive']??null);
                 $recovery=$action==='merge-plan'?cms_recovery_selection($base,$selection):
                     cms_recovery_selection($base,$selection,cms_recovery_name($_POST['restore_name']??null),(string)($_POST['plan_id']??''));
                 $notice=$action==='merge-plan'?cms_mt('file_manager','backup_merge_checked'):cms_mt('file_manager','backup_selection_restored');
             }
         } elseif (in_array($action,['save-selection','create-selection'],true)) {
-            if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete backup selection form.');
-            $raw=$_POST['scope_json']??'';
-            if (!is_string($raw)) throw new InvalidArgumentException('Invalid scope data.');
-            $scope=cms_backup_scope($raw!==''?json_decode($raw,true,32,JSON_THROW_ON_ERROR):($_POST['scope']??null));
+            try {
+                if (($_POST['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete backup selection form.');
+                $raw=$_POST['scope_json']??'';
+                if (!is_string($raw)) throw new InvalidArgumentException('Invalid scope data.');
+                $scope=cms_backup_scope($raw!==''?json_decode($raw,true,32,JSON_THROW_ON_ERROR):($_POST['scope']??null));
+            } catch(InvalidArgumentException|RuntimeException|JsonException|TypeError $e) {
+                $userError=cms_mt('file_manager','backup_selection_input_invalid');throw $e;
+            }
             if ($action==='save-selection') {
                 $enabled=$_POST['enabled']??'0';
-                if (!in_array($enabled,['0','1'],true)) throw new InvalidArgumentException(cms_mt('file_manager','backup_mode_invalid'));
+                if (!in_array($enabled,['0','1'],true)) {$userError=cms_mt('file_manager','backup_mode_invalid');throw new InvalidArgumentException('Invalid backup mode.');}
                 sps_backup_policy_save($enabled==='1',$policy['include'],sps_backup_retention($_POST['keep_dates']??null),$scope);
                 $_SESSION['backup_notice']=cms_mt('file_manager','backup_policy_saved');
             } else {
@@ -53,7 +61,7 @@ try {
             $include=sps_backup_selection($_POST['include'] ?? null);
             if ($action==='save') {
                 $enabled=$_POST['enabled'] ?? '0';
-                if (!in_array($enabled,['0','1'],true)) throw new InvalidArgumentException(cms_mt('file_manager','backup_mode_invalid'));
+                if (!in_array($enabled,['0','1'],true)) {$userError=cms_mt('file_manager','backup_mode_invalid');throw new InvalidArgumentException('Invalid backup mode.');}
                 $keep=array_key_exists('keep_dates',$_POST)?sps_backup_retention($_POST['keep_dates']):$policy['keep_dates'];
                 sps_backup_policy_save($enabled==='1',$include,$keep);
                 $_SESSION['backup_notice']=cms_mt('file_manager','backup_settings_saved');
@@ -85,16 +93,21 @@ try {
         } else throw new RuntimeException(cms_t('request_rejected'));
     }
     if (isset($_SESSION['backup_notice'])) {$notice=(string)$_SESSION['backup_notice'];unset($_SESSION['backup_notice']);}
-} catch(Throwable $e) {http_response_code($e instanceof InvalidArgumentException?422:409);$failed=true;$notice=$e instanceof RuntimeException || $e instanceof InvalidArgumentException?$e->getMessage():cms_mt('file_manager','backup_failed');}
+} catch(Throwable $e) {
+    http_response_code($e instanceof InvalidArgumentException?422:409);$failed=true;
+    $notice=$userError??cms_mt('file_manager','backup_failed');
+    // Keep exception text out of the multilingual interface and do not echo
+    // storage paths or archive contents. Technical plans retain issue codes.
+    error_log('CMS: backup action failed: '.get_class($e));
+}
 ?>
 <div class="content"><?php if ($notice): ?><p role="<?=$failed?'alert':'status'?>"><?=htmlspecialchars($notice,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')?></p><?php endif; ?>
 <p><?=cms_h(!$dates?cms_mt('file_manager','backup_empty'):sprintf(cms_mt('file_manager','backup_latest'),date('d.m.Y H:i',filemtime($dir.'/'.$dates[0].'.zip'))))?></p>
 <?php $total=0;foreach ($dates as $day) {$size=@filesize($dir.'/'.$day.'.zip');if ($size!==false) $total+=$size;} ?>
 <p><?=cms_h(sprintf(cms_mt('file_manager','backup_archive_summary'),count($dates),convert_size($total)))?></p>
-<?php if ($preview!==null): ?><h2><?=cms_h(cms_mt('file_manager','backup_restore_plan'))?></h2><dl>
-<?php foreach(['absent'=>cms_mt('file_manager','backup_absent'),'identical'=>cms_mt('file_manager','backup_identical'),'conflict'=>cms_mt('file_manager','backup_conflicts'),'incompatible'=>cms_mt('file_manager','backup_incompatible'),'dependencies_missing'=>cms_mt('file_manager','backup_dependency_missing'),'attachment_conflicts'=>cms_mt('file_manager','backup_attachment_conflicts')] as $key=>$label): ?><dt><?=cms_h($label)?></dt><dd><?=cms_h($preview[$key])?></dd><?php endforeach; ?>
-</dl><p><?=cms_h(cms_mt('file_manager','backup_diagnostic_only'))?></p>
-<?php if(!empty($preview['issues'])): ?><details><summary><?=cms_h(cms_mt('file_manager','backup_issues'))?></summary><pre><?=cms_h(json_encode($preview['issues'],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?></pre></details><?php endif; endif; ?>
+<?php if ($preview!==null): ?><h2><?=cms_h(cms_mt('file_manager','backup_restore_plan'))?></h2>
+<?php cms_backup_report_view($preview); ?>
+<p><?=cms_h(cms_mt('file_manager','backup_diagnostic_only'))?></p><?php endif; ?>
 <?php require __DIR__.'/recovery-settings.php'; ?>
 <h2><?=cms_h(cms_mt('file_manager','backup_emergency'))?></h2>
 <p><?=cms_h(cms_mt('file_manager','backup_secret_warning'))?></p>
