@@ -72,14 +72,21 @@ function restore_batch_fixture(PDO $db): void {
         INSERT INTO fixture_acl(id,principal) VALUES(7,'1')");
     $info=['fixture_acl'=>['columns'=>['id','principal'],'primary'=>['id']]];
     $manifest=['tables'=>['fixture_acl'=>['count'=>1]]];
-    $proof=['source'=>'fixture_acl','target'=>'core_accounts','key'=>['id'=>1],
+    $proof=['kind'=>'external','source'=>'fixture_acl','target'=>'core_accounts','key'=>['id'=>1],
         'identity'=>cms_backup_identity_digest('core_accounts',['id'=>1,'login'=>'alice','email'=>'alice@example.test','created_at'=>10])];
+    $keys=array_fill(0,130,['id'=>1]);$keys[5]=['id'=>999];$keys[129]=['wrong'=>1];
+    $digests=cms_backup_external_identities($db,'core_accounts',$keys);
+    ck(count($digests)===130&&$digests[0]===$proof['identity']&&$digests[5]===null&&$digests[128]===$proof['identity']&&$digests[129]===null,'identity batches preserve missing and invalid keys');
+    $db->exec("CREATE TABLE core_group_records(kind TEXT,group_id TEXT,title TEXT,revision INTEGER,PRIMARY KEY(kind,group_id)) WITHOUT ROWID;
+        INSERT INTO core_group_records VALUES('site','same','Site',2),('project','same','Project',3)");
+    $groups=cms_backup_external_identities($db,'core_group_records',[['site_group_id'=>'same'],['project_group_id'=>'same'],['group_id'=>'same','kind'=>'site'],['kind'=>'chat','group_id'=>'same']]);
+    ck($groups[0]!==null&&$groups[1]!==null&&$groups[0]!==$groups[1]&&$groups[0]===$groups[2]&&$groups[3]===null,'group aliases preserve typed identity');
     foreach(['missing','changed','exact'] as $mode) {
         try {
             cms_transaction($db,static function(PDO $db) use($info,$manifest,$proof,$mode) {
                 $acl=new CmsBackupRestoreAcl($db,$info,$manifest);
                 $acl->rows('fixture_acl',$info['fixture_acl'],[['id'=>7,'principal'=>'1']]);
-                if ($mode!=='missing') $acl->proof($mode==='changed'?array_replace($proof,['identity'=>str_repeat('a',64)]):$proof);
+                if ($mode!=='missing') $acl->proofs([$mode==='changed'?array_replace($proof,['identity'=>str_repeat('a',64)]):$proof]);
                 $acl->verify();
             });
             ck($mode==='exact','valid generated ACL dependency');

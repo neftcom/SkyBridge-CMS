@@ -137,6 +137,10 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
             $table=$r['table'];$info=$infos[$table];
             $states=$info===null?array_fill(0,count($records),'incompatible'):
                 cms_backup_restore_states($db,$table,$info,array_column($records,'row'));
+        } elseif ($r['kind']==='external'&&cms_backup_identity_table($r['target'])) {
+            $digests=cms_backup_external_identities($db,$r['target'],array_column($records,'key'));
+            foreach($records as $slot=>$record)
+                $states[$slot]=$digests[$slot]!==null&&hash_equals($digests[$slot],$record['identity']);
         }
         foreach($records as $slot=>$r) {
         if ($r['kind']==='row') {
@@ -150,7 +154,7 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
                     'action'=>'review-identity-and-preserve-target'];
             }
         } elseif ($r['kind']==='external') {
-            $state=cms_backup_restore_dependency($db,$r,$site)?'dependencies_present':'dependencies_missing';
+            $state=($states[$slot]??cms_backup_restore_dependency($db,$r,$site))?'dependencies_present':'dependencies_missing';
             ++$report[$state];
             if ($state==='dependencies_missing') $report['issues'][]=['table'=>$r['source'],'target'=>$r['target'],'kind'=>'dependency',
                 'key_sha256'=>hash('sha256',json_encode($r['key'],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)),'action'=>cms_backup_identity_table($r['target'])?'review-account-or-group-identity':'restore-dependency-first'];
@@ -185,7 +189,7 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
     $lookups=[];$writers=[];
     foreach(cms_backup_restore_batches($stream) as $records) {
         $r=$records[0];
-        if ($r['kind']==='external') {$acl->proof($r);continue;}
+        if ($r['kind']==='external') {$acl->proofs($records);continue;}
         if ($r['kind']!=='row') continue;
         $table=$r['table'];$info=$infos[$table];$rows=array_column($records,'row');$seen=[];
         foreach($rows as $row) {

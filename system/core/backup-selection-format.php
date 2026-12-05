@@ -60,36 +60,56 @@ function cms_backup_identity_table(string $table): bool {
 }
 // Bind external ACL identities without exporting account secrets or profiles.
 // A changed identity needs review rather than silently reusing an integer ID.
-function cms_backup_identity_digest(string $table,array $row): string {
-    $keys=match($table) {
+function cms_backup_identity_columns(string $table): array {
+    return match($table) {
         'core_accounts'=>['id','login','email','created_at'],
         'core_group_records'=>['kind','group_id','title','revision'],
         default=>throw new InvalidArgumentException('Unsupported restore identity.')
     };
-    $values=[];foreach($keys as $key) {
+}
+function cms_backup_identity_digest(string $table,array $row): string {
+    $values=[];foreach(cms_backup_identity_columns($table) as $key) {
         if (!array_key_exists($key,$row)||!is_scalar($row[$key])) throw new InvalidArgumentException('Incomplete restore identity.');
         $values[]=(string)$row[$key];
     }
     return hash('sha256',json_encode([$table,$values],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
-function cms_backup_external_identity(PDO $db,string $table,array $key): ?string {
+// Normalize the generated site/project FK aliases to the same typed group
+// key. No chat identity can be referenced externally by a selection.
+function cms_backup_identity_key(string $table,array $key): ?array {
     if ($table==='core_group_records') {
         $columns=array_keys($key);
         $kind=match($columns) {['site_group_id']=>'site',['project_group_id']=>'project',default=>null};
         if ($kind!==null) $id=$key[$columns[0]];
         elseif (count($key)===2&&isset($key['kind'],$key['group_id'])) {$kind=$key['kind'];$id=$key['group_id'];}
         else return null;
-        if (!in_array($kind,['site','project'],true)||!is_string($id)||$id==='') return null;
-        $row=cms_query($db,'SELECT kind,group_id,title,revision FROM core_group_records WHERE kind=? AND group_id=?',[$kind,$id])->fetch();
-        return $row?cms_backup_identity_digest($table,$row):null;
+        return in_array($kind,['site','project'],true)&&is_string($id)&&$id!==''?[$kind,$id]:null;
     }
-    $spec=match($table) {
-        'core_accounts'=>['id','SELECT id,login,email,created_at FROM core_accounts WHERE id=?'],
-        default=>null
-    };
-    if ($spec===null||array_keys($key)!==[$spec[0]]) return null;
-    $row=cms_query($db,$spec[1],[$key[$spec[0]]])->fetch();
-    return $row?cms_backup_identity_digest($table,$row):null;
+    if ($table!=='core_accounts'||array_keys($key)!==['id']||(!is_int($key['id'])&&!is_string($key['id']))) return null;
+    return [$key['id']];
+}
+function cms_backup_external_identities(PDO $db,string $table,array $keys): array {
+    if (!cms_backup_identity_table($table)||!array_is_list($keys)) throw new InvalidArgumentException('Unsupported restore identity batch.');
+    $result=array_fill(0,count($keys),null);$wanted=[];
+    foreach($keys as $slot=>$key) {
+        $values=cms_backup_identity_key($table,$key);
+        if ($values!==null) $wanted[]=[$slot,...$values];
+    }
+    $primary=$table==='core_accounts'?['id']:['kind','group_id'];
+    $cols=array_map(static fn($v)=>'t.'.cms_backup_sql_name($v),cms_backup_identity_columns($table));
+    $join=implode(' AND ',array_map(static fn($v)=>'t.'.cms_backup_sql_name($v).' IS w.'.cms_backup_sql_name($v),$primary));
+    $tuple='('.implode(',',array_fill(0,count($primary)+1,'?')).')';
+    foreach(array_chunk($wanted,128) as $chunk) {
+        $sql='WITH wanted(slot,'.implode(',',array_map('cms_backup_sql_name',$primary)).') AS (VALUES '.implode(',',array_fill(0,count($chunk),$tuple)).')
+            SELECT w.slot AS restore_slot,'.implode(',',$cols).' FROM wanted w JOIN '.cms_backup_sql_name($table).' t ON '.$join;
+        $params=[];foreach($chunk as $item) foreach($item as $value) $params[]=$value;
+        foreach(cms_query($db,$sql,$params) as $row)
+            $result[(int)$row['restore_slot']]=cms_backup_identity_digest($table,$row);
+    }
+    return $result;
+}
+function cms_backup_external_identity(PDO $db,string $table,array $key): ?string {
+    return cms_backup_identity_table($table)?cms_backup_external_identities($db,$table,[$key])[0]:null;
 }
 function cms_backup_sql_name(string $name): string {
     if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D',$name)) throw new RuntimeException('Invalid registered table or column.');

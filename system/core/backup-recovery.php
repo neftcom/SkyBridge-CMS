@@ -108,7 +108,9 @@ function cms_recovery_selection(string $baseId,string $selectionId,?string $name
                 });
             } catch(Throwable $e) {
                 $report['ready_for_merge_review']=false;
-                $report['issues'][]=['kind'=>'constraint-or-write','action'=>'resolve-on-source-and-replan'];
+                $report['issues'][]=$e instanceof CmsBackupRestoreAclException?
+                    ['kind'=>'acl-identity-dependency','action'=>'review-account-or-group-identity']:
+                    ['kind'=>'constraint-or-write','action'=>'resolve-on-source-and-replan'];
                 error_log('CMS: staged selection validation failed: '.get_class($e));
             }
         }

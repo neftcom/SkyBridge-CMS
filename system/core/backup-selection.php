@@ -378,14 +378,25 @@ function cms_backup_external_keys(PDO $db,$out,array $queries,array $tables): in
                 $sql.=' AND NOT EXISTS(SELECT 1 FROM (SELECT * FROM '.$targetName.' t WHERE '.$parentWhere.') parent WHERE '.implode(' AND ',$join).')';
                 $params=[...$params,...$parentArgs];
             }
+            $identity=cms_backup_identity_table($target);$keys=[];
+            $emit=static function(array $keys) use($db,$out,$source,$target,$identity,&$count): void {
+                $proofs=$identity?cms_backup_external_identities($db,$target,$keys):[];
+                foreach($keys as $slot=>$key) {
+                    $external=['kind'=>'external','source'=>$source,'target'=>$target,'key'=>$key];
+                    if ($identity) $external['identity']=$proofs[$slot]??throw new RuntimeException('Missing external account or group identity.');
+                    cms_backup_stream_write($out,$external);++$count;
+                }
+            };
             foreach(cms_query($db,$sql,$params) as $key) {
                 foreach($key as &$value) if (is_string($value)&&!preg_match('//u',$value)) $value=['base64'=>base64_encode($value)];
                 unset($value);
-                $external=['kind'=>'external','source'=>$source,'target'=>$target,'key'=>$key];
-                if (cms_backup_identity_table($target))
-                    $external['identity']=cms_backup_external_identity($db,$target,$key)??throw new RuntimeException('Missing external account or group identity.');
-                cms_backup_stream_write($out,$external);++$count;
+                // Only identity keys need batching; generic external keys
+                // keep the existing streaming path (they may contain blobs).
+                if (!$identity) {$emit([$key]);continue;}
+                $keys[]=$key;
+                if (count($keys)===128) {$emit($keys);$keys=[];}
             }
+            if ($keys) $emit($keys);
         }
     }
     return $count;

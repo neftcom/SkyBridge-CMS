@@ -4,19 +4,24 @@ require_once __DIR__.'/backup-selection.php';
 // Bound staging memory by row count AND serialized bytes. A single legal
 // large record is still processed; this is not an archive size restriction.
 function cms_backup_restore_batches($stream): Generator {
-    $batch=[];$table=null;$bytes=0;
+    $batch=[];$group=null;$bytes=0;
     while (($line=fgets($stream))!==false) {
         $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
-        if ($r['kind']!=='row') {
+        $current=match($r['kind']) {
+            'row'=>'row:'.$r['table'],
+            'external'=>'external:'.$r['target'],
+            default=>null
+        };
+        if ($current===null) {
             if ($batch) yield $batch;
-            $batch=[];$table=null;$bytes=0;
+            $batch=[];$group=null;$bytes=0;
             yield [$r];continue;
         }
         $size=strlen($line);
-        if ($batch&&($table!==$r['table']||count($batch)>=64||$bytes+$size>2097152)) {
+        if ($batch&&($group!==$current||count($batch)>=64||$bytes+$size>2097152)) {
             yield $batch;$batch=[];$bytes=0;
         }
-        $table=$r['table'];$batch[]=$r;$bytes+=$size;
+        $group=$current;$batch[]=$r;$bytes+=$size;
     }
     if (!feof($stream)) throw new RuntimeException('Selection read failed.');
     if ($batch) yield $batch;
@@ -30,6 +35,7 @@ function cms_backup_restore_lookup(PDO $db,string $table,array $info): PDOStatem
 // Indexed primary-key lookups in bounded VALUES relations. Keep exact
 // storage types (not JSON coercion) for binary, integer and REAL values.
 function cms_backup_restore_states(PDO $db,string $table,array $info,array $rows): array {
+    if (!array_is_list($rows)) throw new LogicException('Restore rows must be a list.');
     $states=[];$width=count($info['primary']);
     if ($width<1||$width>800) throw new LogicException('Invalid restore primary key.');
     $cols=array_map(static fn($c)=>'t.'.cms_backup_sql_name($c),$info['columns']);
@@ -93,6 +99,7 @@ function cms_backup_restore_chunks(PDO $db,string $table,array $info,array $rows
 // Reconstruct the ACL dependency set from the actual installed foreign keys
 // and actual inserted/identical selected rows, including GENERATED columns.
 // No archive-supplied FK descriptors or omitted proof can authorize a row.
+final class CmsBackupRestoreAclException extends DomainException {}
 final class CmsBackupRestoreAcl {
     private array $tables=[],$queries=[],$keys=[];
     public function __construct(private PDO $db,array $infos,array $manifest) {
@@ -108,9 +115,11 @@ final class CmsBackupRestoreAcl {
             $name=cms_backup_sql_name($temp);
             $db->exec('CREATE TEMP TABLE '.$name.' AS SELECT '.implode(',',$cols).' FROM '.cms_backup_sql_name($table).' WHERE 0');
             $db->exec('CREATE UNIQUE INDEX temp.'.cms_backup_sql_name($temp.'_pk').' ON '.$name.'('.implode(',',$cols).')');
-            $where=implode(' AND ',array_map(static fn($c)=>'t.'.$c.' IS k.'.$c,$cols));
+            // Let the PK index drive the selected relation rather than a
+            // correlated probe over every destination row.
+            $where='('.implode(',',array_map(static fn($c)=>'t.'.$c,$cols)).') IN (SELECT '.implode(',',$cols).' FROM temp.'.$name.')';
             $this->keys[$table]=$name;
-            $this->queries[$table]=['EXISTS(SELECT 1 FROM temp.'.$name.' k WHERE '.$where.')',[]];
+            $this->queries[$table]=[$where,[]];
             $this->tables[$table]=['count'=>$manifest['tables'][$table]['count'],'foreign_keys'=>$fks];
         }
     }
@@ -122,13 +131,16 @@ final class CmsBackupRestoreAcl {
         }
         cms_backup_restore_write_values($this->db,'INSERT INTO temp.'.$this->keys[$table].' VALUES',$keys);
     }
-    private function put(string $relation,array $r): void {
-        $key=$r['key'];ksort($key,SORT_STRING);
-        cms_query($this->db,'INSERT OR IGNORE INTO '.$relation.' VALUES(?,?,?,?)',
-            [$r['source'],$r['target'],json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION),$r['identity']]);
+    private function put(string $relation,array $records): void {
+        $rows=[];foreach($records as $r) {
+            if (!cms_backup_identity_table($r['target'])) continue;
+            $key=$r['key'];ksort($key,SORT_STRING);
+            $rows[]=[$r['source'],$r['target'],json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION),$r['identity']];
+        }
+        cms_backup_restore_write_values($this->db,'INSERT OR IGNORE INTO '.$relation.' VALUES',$rows);
     }
-    public function proof(array $r): void {
-        if (cms_backup_identity_table($r['target'])) $this->put('temp.restore_acl_supplied',$r);
+    public function proofs(array $records): void {
+        $this->put('temp.restore_acl_supplied',$records);
     }
     public function verify(): void {
         // Use the very same dependency enumeration as the source export.
@@ -137,12 +149,11 @@ final class CmsBackupRestoreAcl {
         try {
             cms_backup_external_keys($this->db,$stream,$this->queries,$this->tables);
             if (!rewind($stream)) throw new RuntimeException('ACL verification stream unavailable.');
-            while (($line=fgets($stream))!==false) $this->put('temp.restore_acl_expected',json_decode($line,true,32,JSON_THROW_ON_ERROR));
-            if (!feof($stream)) throw new RuntimeException('ACL verification read failed.');
+            foreach(cms_backup_restore_batches($stream) as $records) $this->put('temp.restore_acl_expected',$records);
         } finally {fclose($stream);}
         foreach([['restore_acl_expected','restore_acl_supplied'],['restore_acl_supplied','restore_acl_expected']] as [$a,$b])
             if ($this->db->query('SELECT 1 FROM (SELECT * FROM temp.'.$a.' EXCEPT SELECT * FROM temp.'.$b.') LIMIT 1')->fetchColumn()!==false)
-                throw new DomainException('Restore ACL identity dependencies differ.');
+                throw new CmsBackupRestoreAclException('Restore ACL identity dependencies differ.');
         foreach($this->keys as $name) $this->db->exec('DROP TABLE temp.'.$name);
         $this->db->exec('DROP TABLE temp.restore_acl_expected; DROP TABLE temp.restore_acl_supplied');
     }
