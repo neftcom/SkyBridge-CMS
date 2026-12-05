@@ -98,4 +98,26 @@ ck($routes()===['status'=>503,'body'=>''],'unexpected direct output suppressed')
 file_put_contents($file,"<?php return ['/sitemap.xml'=>static fn()=>['status'=>302,'body'=>'']];");
 ck($routes()===['status'=>503,'body'=>''],'undeclared status rejected');
 unlink($file);ck($routes()===['status'=>503,'body'=>''],'missing provider fails closed');
+// Typed providers use the same guarded route and may return lazy chunks.
+mkdir($root.'/modules/feeds',0700);
+$packages['feeds']=['public_routes'=>['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json']];
+file_put_contents($root.'/modules/feeds/routes.php',<<<'PHP'
+<?php
+return [
+ '/feeds/block-{id}/rss.xml'=>static function($query,$params,$db){
+     return ['status'=>200,'body'=>(static function()use($params,$db){
+         if (!$db->queryOnly) throw new LogicException('Expected guarded lazy read.');
+         yield '<doc>';yield (string)$params['id'];yield '</doc>';
+     })()];
+ },
+ '/feeds/block-{id}/feed.json'=>static function(){return ['status'=>200,'body'=>(static function(){yield 'partial';throw new RuntimeException('broken');})()];}
+];
+PHP);
+$activeDb=new RouteDb();
+ck(cms_module_public_route_response('/feeds/block-9/rss.xml',[],'GET',$activeDb)===['status'=>200,'body'=>'<doc>9</doc>']&&!$activeDb->queryOnly,'typed lazy provider same snapshot');
+ck(cms_module_public_route_response('/feeds/block-9/rss.xml',[],'HEAD',$activeDb)===['status'=>200,'body'=>''],'typed HEAD');
+ck(cms_module_public_route_response('/feeds/block-9/feed.json',[],'GET',$activeDb)===['status'=>503,'body'=>'']&&!$activeDb->queryOnly,'failed generator never publishes partial output');
+Module::$enabled=false;
+ck(cms_module_public_route_response('/feeds/block-9/rss.xml',[],'GET',$activeDb)===['status'=>404,'body'=>''],'typed disabled provider');
+unset($activeDb);
 echo "PASS: $n document route, activation, method, XML and snapshot guard checks (fixture).\n";

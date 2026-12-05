@@ -16,7 +16,7 @@ ck(cms_module_owned_root('sitemap','templates/admin/modules/sitemap')&&!cms_modu
 $feeds=cms_module_package('feeds');
 ck(cms_module_package_roots($feeds)===['modules/feeds']);
 reject(fn()=>cms_module_template_files(array_replace($feeds,['template_files'=>null])));
-ck(cms_module_zip_members(['modules/feeds/module.json'=>1,'modules/feeds/rss.php'=>1,'modules/feeds/json.php'=>1],$feeds,['rss.php','json.php'])===['modules/feeds']);
+ck(cms_module_zip_members(['modules/feeds/module.json'=>1,'modules/feeds/rss.php'=>1,'modules/feeds/json.php'=>1,'modules/feeds/routes.php'=>1,'modules/feeds/document.php'=>1],$feeds,['rss.php','json.php','routes.php','document.php'])===['modules/feeds']);
 // Isolate the actual multi-root filesystem transaction from SQLite and ZIP I/O.
 $source=dirname(__DIR__);$root=sys_get_temp_dir().'/cms-root-package-'.bin2hex(random_bytes(12));
 mkdir($root.'/system/core',0700,true);mkdir($root.'/modules',0700);mkdir($root.'/templates/admin',0700,true);mkdir($root.'/packages',0700);

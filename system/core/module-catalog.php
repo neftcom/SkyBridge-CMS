@@ -366,7 +366,7 @@ function cms_module_required_members(array $m): array {
     if (($m['admin']??false)===true) $files[]='admin.php';
     if (($m['block']??false)===true) $files[]='block.php';
     if (isset($m['provides_operations'])) $files[]='api.php';
-    if (isset($m['public_routes'])&&!isset($m['feed_formats'])) $files[]='routes.php';
+    if (isset($m['public_routes'])) $files[]='routes.php';
     if (isset($m['delivery_provider'])) $files[]='delivery.php';
     return array_values(array_unique($files));
 }

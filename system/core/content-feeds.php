@@ -141,25 +141,3 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
     return ['title'=>$title,'description'=>$policy['feed_description']!==''?$policy['feed_description']:$title,'home'=>$origin.$path.'?lang='.$locale,
         'url'=>$origin.cms_content_feed_path($id,$format,$locale),'locale'=>$locale,'items'=>$stream?$items:iterator_to_array($items,false)];
 }
-function cms_content_feed_serve(array $route): void {
-    header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
-    $method=$_SERVER['REQUEST_METHOD']??'';
-    if (!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
-    $buffer=null;
-    try {
-        [$id,$format]=$route;
-        require_once dirname(__DIR__).'/storage/file-transport.php';
-        $buffer=cms_file_stream_temp();
-        $available=cms_transaction(cms_db(),static function(PDO $db) use($id,$format,$buffer): bool {
-            $model=cms_content_feed_model($db,$id,$format,cms_content_locale(),true);
-            if ($model===null) return false;
-            foreach(cms_content_feed_chunks($model,$format) as $chunk) cms_file_stream_write($buffer,$chunk);
-            return true;
-        });
-        if (!$available) {http_response_code(404);return;}
-        $stat=fstat($buffer);
-        if (!$stat) throw new RuntimeException('Feed staging failed.');
-        cms_file_http_deliver($buffer,$stat['size'],['Content-Type'=>($format==='rss'?'application/rss+xml':'application/feed+json').'; charset=UTF-8'],$method);
-    } catch(Throwable $e) {error_log('CMS: content feed unavailable');http_response_code(503);}
-    finally {if (is_resource($buffer)) fclose($buffer);}
-}

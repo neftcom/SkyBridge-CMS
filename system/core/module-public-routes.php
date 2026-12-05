@@ -40,11 +40,13 @@ function cms_module_public_route_require_unique(array $packages): void {
 // Evaluate only the fixed provider, after live activation in the shared
 // snapshot. The PDO guard prevents accidental writes; trusted PHP is not
 // a sandbox. The core owns status, content type, caching and HEAD semantics.
-function cms_module_public_route_response(string $path,array $query,string $method,?PDO $db=null): array {
+function cms_module_public_route_response(string $path,array $query,string $method,?PDO $db=null,$sink=null): array {
     require_once __DIR__.'/module-catalog.php';
     $empty=static fn(int $status): array=>['status'=>$status,'body'=>''];
-    if (!cms_module_public_route_path($path)) throw new InvalidArgumentException('Invalid document route.');
-    $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$path]??null;
+    $match=cms_module_public_route_match($path);
+    if ($match===null) throw new InvalidArgumentException('Invalid document route.');
+    [$template,$params]=$match;
+    $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$template]??null;
     if ($id===null||!class_exists('Module')||!Module::enabled($id)) return $empty(404);
     if (!in_array($method,['GET','HEAD'],true)) return $empty(405);
     $file=cms_package_directory($id).'/routes.php';
@@ -61,13 +63,25 @@ function cms_module_public_route_response(string $path,array $query,string $meth
         if (!is_array($routes)||array_diff_key($routes,$declared)||array_diff_key($declared,$routes))
             throw new RuntimeException('Incomplete module route provider.');
         foreach($routes as $handler) if (!$handler instanceof Closure) throw new RuntimeException('Invalid module route provider.');
-        $response=$routes[$path]($query);
+        $response=$routes[$template]($query,$params,$db);
         if (ob_get_level()!==$level+1||ob_get_contents()!==''||!is_array($response)||count($response)!==2||
-            !in_array($response['status']??null,[200,400,404],true)||!is_string($response['body']??null)||
+            !in_array($response['status']??null,[200,400,404],true)||
+            (!is_string($response['body']??null)&&!is_iterable($response['body']??null))||
             ($response['status']!==200&&$response['body']!=='')||($db&&!$db->inTransaction()))
             throw new RuntimeException('Invalid module route response.');
-        if ($method==='HEAD') $response['body']='';
-        return $response;
+        // Consume lazy providers before restoring query_only or committing.
+        // On error the caller discards the entire staged document.
+        $chunks=is_string($response['body'])?[$response['body']]:$response['body'];
+        $body='';
+        foreach($chunks as $chunk) {
+            if (!is_string($chunk)||ob_get_level()!==$level+1||ob_get_contents()!==''||($db&&!$db->inTransaction()))
+                throw new RuntimeException('Invalid module document chunk.');
+            if ($sink!==null) cms_file_stream_write($sink,$chunk);
+            elseif ($method==='GET') $body.=$chunk;
+        }
+        if (ob_get_level()!==$level+1||ob_get_contents()!==''||($db&&!$db->inTransaction()))
+            throw new RuntimeException('Invalid module document completion.');
+        return ['status'=>$response['status'],'body'=>$body];
     } catch(Throwable $e) {
         error_log('CMS: public module route unavailable: '.get_class($e));
         return $empty(503);
@@ -79,33 +93,35 @@ function cms_module_public_route_response(string $path,array $query,string $meth
 function cms_module_public_route_dispatch(string $path,array $query): bool {
     $match=cms_module_public_route_match($path);
     if ($match===null) return false;
-    [$template,$params]=$match;
-    if ($params) {
-        require_once __DIR__.'/module-catalog.php';
-        $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$template]??null;
-        $format=$template==='/feeds/block-{id}/rss.xml'?'rss':'json';
-        if ($id===null||!class_exists('Module')||!Module::enabled($id)||
-            !in_array($format,cms_module_package($id)['feed_formats']??[],true)) {
-            header('Cache-Control: no-store');http_response_code(404);return true;
-        }
-        require_once __DIR__.'/content-feeds.php';
-        cms_content_feed_serve([$params['id'],$format]);return true;
-    }
     require_once __DIR__.'/db.php';
-    $method=$_SERVER['REQUEST_METHOD']??'GET';
+    require_once dirname(__DIR__).'/storage/file-transport.php';
+    $method=$_SERVER['REQUEST_METHOD']??'GET';$buffer=null;
     try {
+        $buffer=cms_file_stream_temp();
         $db=cms_db_exists()?cms_db():null;
-        $read=static fn(?PDO $db)=>cms_module_public_route_response($path,$query,$method,$db);
+        $read=static fn(?PDO $db)=>cms_module_public_route_response($path,$query,$method,$db,$buffer);
         $response=$db&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
+        if ($response['status']===200) {
+            $stat=fstat($buffer);if (!$stat) throw new RuntimeException('Document staging failed.');
+            $mime=match(true) {
+                str_ends_with($path,'/rss.xml')=>'application/rss+xml',
+                str_ends_with($path,'/feed.json')=>'application/feed+json',
+                str_ends_with($path,'.xml')=>'application/xml',
+                default=>'application/json'
+            };
+            cms_file_http_deliver($buffer,(int)$stat['size'],[
+                'Content-Type'=>$mime.'; charset=UTF-8','X-Content-Type-Options'=>'nosniff',
+                'Cache-Control'=>$match[1]?'private, no-store':'no-cache'
+            ],$method);
+            return true;
+        }
     } catch(Throwable $e) {
         error_log('CMS: public module route failed: '.get_class($e));
         $response=['status'=>503,'body'=>''];
-    }
+    } finally {if (is_resource($buffer)) fclose($buffer);}
     http_response_code($response['status']);
-    header('Cache-Control: '.($response['status']===200?'no-cache':'no-store'));
+    header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
-    header('Content-Type: '.(str_ends_with($path,'.xml')?'application/xml':'application/json').'; charset=UTF-8');
     if ($response['status']===405) header('Allow: GET, HEAD');
-    if ($method==='GET') echo $response['body'];
     return true;
 }
