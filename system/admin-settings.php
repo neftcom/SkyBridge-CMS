@@ -1,13 +1,14 @@
 <?php
 require_once __DIR__.'/core/login-policy.php';
+require_once __DIR__.'/core/password-policy.php';
 // The revision covers only the editable form, not passwords or other services.
 function sps_admin_settings_fields(): array {
     return ['template','header','slogan','timeZone','slashRule','gzip','adminEmail','timeAuth','ticketSalt',
         'uriRule','protocol','httpsRule','wwwRule','errorReporting','idToLowerCase','spaceCharacter','indexPage',
-        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','userAvatarUpload'];
+        'publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','userAvatarUpload','userPasswordMin','userPasswordComplexity'];
 }
 function sps_admin_settings_scope(string $scope): array {
-    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt','userAvatarUpload'];
+    $access=['adminEmail','publicAccounts','registration','userNewPassword','adminLoginMode','adminLoginSlug','timeAuth','ticketSalt','userAvatarUpload','userPasswordMin','userPasswordComplexity'];
     return match($scope) {
         'access'=>$access,
         'index'=>array_values(array_diff(sps_admin_settings_fields(),$access,['template'])),
@@ -16,7 +17,7 @@ function sps_admin_settings_scope(string $scope): array {
 }
 // Accept only fields owned by this form, preserve other current settings.
 function sps_admin_settings_input(object $config,array $post,string $scope): array {
-    $owned=sps_admin_settings_scope($scope);$input=[];
+    $owned=sps_admin_settings_scope($scope);$input=[];$defaults=cms_password_policy($config)+['userAvatarUpload'=>0];
     foreach(sps_admin_settings_fields() as $key) {
         if (in_array($key,$owned,true)) {
             if (!array_key_exists($key,$post)) throw new InvalidArgumentException('Incomplete settings form.');
@@ -25,15 +26,15 @@ function sps_admin_settings_input(object $config,array $post,string $scope): arr
             $input[$key]=$post[$key];
         } else {
             if (array_key_exists($key,$post)) throw new InvalidArgumentException('Setting belongs to another section.');
-            $value=(string)($config->$key??($key==='userAvatarUpload'?0:''));
+            $value=(string)($config->$key??($defaults[$key]??''));
             $input[$key]=in_array($key,['header','slogan','ticketSalt'],true)?html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'):$value;
         }
     }
     return $input;
 }
 function sps_admin_settings_revision(object $config): string {
-    $values=[];
-    foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? ($key==='userAvatarUpload'?0:null);
+    $values=[];$defaults=cms_password_policy($config)+['userAvatarUpload'=>0];
+    foreach (sps_admin_settings_fields() as $key) $values[$key]=$config->$key ?? ($defaults[$key]??null);
     return hash('sha256',json_encode($values,JSON_THROW_ON_ERROR));
 }
 function sps_admin_settings_validate(array $post,array $timezones,callable $template,callable $page): array {
@@ -52,6 +53,7 @@ function sps_admin_settings_validate(array $post,array $timezones,callable $temp
         if (!in_array($values[$key],$allowed,true)) throw new InvalidArgumentException('Недопустимое значение настройки.');
         if ($key!=='protocol') $values[$key]=(int)$values[$key];
     }
+    $values=array_replace($values,cms_password_policy($values));
     if (!$template($values['template']))
         throw new InvalidArgumentException('Выберите установленный шаблон.');
     if (!in_array($values['adminLoginMode'],['auto','hidden'],true)) throw new InvalidArgumentException('Invalid login mode.');

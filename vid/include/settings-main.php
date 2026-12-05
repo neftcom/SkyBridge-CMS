@@ -27,6 +27,9 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 <label class="core-inline"><input type="hidden" name="userAvatarUpload" value="0"><input type="checkbox" name="userAvatarUpload" value="1" <?=in_array($Config->userAvatarUpload??0,[1,'1'],true)?'checked':''?>> <?=cms_h(cms_t('account_avatar_allow_upload'))?></label>
 <label><?=cms_h(cms_t('settings_registration'))?> <?=$select('registration',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->registration)?></label>
 <label><?=cms_h(cms_t('settings_password_reset'))?> <?=$select('userNewPassword',['0'=>cms_t('settings_disabled'),'1'=>cms_t('settings_allowed')],$Config->userNewPassword)?><small><?=cms_h(cms_t('settings_mail_help'))?></small></label>
+<?php $passwordPolicy=cms_password_policy($Config);$complexities=array_map('cms_t',cms_password_policy_modes()); ?>
+<label><?=cms_h(cms_t('password_policy_min'))?> <input type="number" name="userPasswordMin" min="12" max="4096" step="1" value="<?=$h($passwordPolicy['userPasswordMin'])?>" required></label>
+<label><?=cms_h(cms_t('password_policy_complexity'))?> <?=$select('userPasswordComplexity',$complexities,$passwordPolicy['userPasswordComplexity'])?><small><?=cms_h(cms_t('password_policy_help'))?></small></label>
 </fieldset><fieldset data-admin-pane="login" data-label="<?=$h(cms_t('admin_login_settings'))?>" class="settings-grid"><legend><?=cms_h(cms_t('admin_login_settings'))?></legend>
 <label><?=cms_h(cms_t('settings_admin_login'))?> <?=$select('adminLoginMode',['auto'=>cms_t('settings_login_shared'),'hidden'=>cms_t('settings_login_hidden')],$Config->adminLoginMode)?></label>
 <label><?=cms_h(cms_t('settings_private_address'))?> <input name="adminLoginSlug" id="admin-login-slug" value="<?=$h($Config->adminLoginSlug)?>" placeholder="login-…">

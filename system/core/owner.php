@@ -35,6 +35,7 @@ function cms_site_config_write_inside(PDO $db,array $next): void {
     }
     if ($recovery!==$owner['recovery_hash']) cms_query($db,'UPDATE core_site_owner SET recovery_hash=? WHERE singleton=1',[$recovery]);
     unset($next['adminEmail'],$next['adminPassword'],$next['adminRecoveryHash']);
+    $next=array_replace($next,cms_password_policy($next));
     if (!cms_login_public_accounts((object)$next)) cms_session_revoke($db,'all');
     foreach(['register','reset'] as $purpose)
         if (!cms_account_challenge_allowed($purpose,(object)$next))

@@ -1,4 +1,6 @@
 <?php
+require_once dirname(__DIR__,3).'/system/core/password-policy.php';
+$passwordPolicy=cms_password_policy($GLOBALS['Config']??null);
 $a=$vm['editing']??['login'=>'','email'=>'','email_checked'=>0,'blocked'=>false,'revision'=>0];
 $accountId=(int)($a['id']??0);
 $individual=!empty($a['individual']);
@@ -22,7 +24,7 @@ $accountUrl=$base.($accountId?'&account_open='.$accountId:'');
 <label><?=$h($tr('username'))?><input name="login" required value="<?=$h($a['login'])?>"></label>
 <label><?=$h($tr('email'))?><input type="email" name="email" required value="<?=$h($a['email'])?>"></label>
 <label><?=$h($tr('account_birthday'))?><input type="date" name="birthday" max="<?=gmdate('Y-m-d')?>" value="<?=$h($a['birthday']??'')?>"></label>
-<label><?=$h($tr('password'))?><input type="password" name="password" autocomplete="new-password" minlength="12" <?=$a['login']===''?'required':''?>></label>
+<label><?=$h($tr('password'))?><input type="password" name="password" autocomplete="new-password" minlength="<?=$passwordPolicy['userPasswordMin']?>" maxlength="4096" <?=$a['login']===''?'required':''?>><small><?=cms_h(cms_password_policy_hint($passwordPolicy))?></small></label>
 <label class="core-inline"><input type="checkbox" name="verified" <?=$a['email_checked']?'checked':''?>><?=$h($tr('verified_email'))?></label>
 <?php if($a['login']!==''): ?><label class="core-inline"><input type="checkbox" name="blocked" <?=$a['blocked']?'checked':''?>><?=$h($tr('blocked'))?></label><?php endif; ?>
 <button><?=$h($tr('save'))?></button></form>

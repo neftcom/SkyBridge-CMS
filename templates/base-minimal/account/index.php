@@ -1,4 +1,4 @@
-<?php require_once dirname(__DIR__).'/components/field-control.php'; ?>
+<?php require_once dirname(__DIR__).'/components/field-control.php';require_once dirname(__DIR__,3).'/system/core/password-policy.php';$passwordPolicy=cms_password_policy($Config); ?>
 <?php
 base_minimal_head($Config,$vm['title'],'',null,true);
 base_minimal_header($Config,$page);
@@ -81,9 +81,9 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=security'))?>">
 <?=cms_field_hidden(['act'=>'account_password','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <label><?=cms_h(cms_t('account_current_password'))?><input type="password" name="current_password" autocomplete="current-password" maxlength="4096" required></label>
-<label><?=cms_h(cms_t('account_new_password'))?><input type="password" name="new_password" autocomplete="new-password" minlength="12" maxlength="4096" required></label>
-<label><?=cms_h(cms_t('confirm_password'))?><input type="password" name="confirm_password" autocomplete="new-password" minlength="12" maxlength="4096" required></label>
-<p class="base-account-note"><?=cms_h(cms_t('account_password_rules'))?></p>
+<label><?=cms_h(cms_t('account_new_password'))?><input type="password" name="new_password" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
+<label><?=cms_h(cms_t('confirm_password'))?><input type="password" name="confirm_password" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
+<p class="base-account-note"><?=cms_h((!empty($vm['owner'])?cms_t('account_password_rules'):cms_password_policy_hint($passwordPolicy)))?></p>
 <button><?=cms_h(cms_t('save'))?></button></form>
 <?php if($vm['owner']): ?><p><a href="/vid/setting.php?act=factor"><?=cms_h(cms_t('admin_factor'))?></a> · <a href="/vid/newpassword.php"><?=cms_h(cms_t('account_reset'))?></a></p><?php endif; ?>
 </section></div>
@@ -125,8 +125,9 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <label><?=cms_h(cms_t('j0447'))?><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
 <label><?=cms_h(cms_t('j0042'))?><input name="code" autocomplete="one-time-code" spellcheck="false" maxlength="64" required></label>
 <?php if($purpose==='register'): ?><label><?=cms_h(cms_t('j0387'))?><input name="login" maxlength="35" autocomplete="username" required></label><?php endif; ?>
-<label><?=cms_h(cms_t('j0386'))?><input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="4096" required></label>
-<label><?=cms_h(cms_t('j0537'))?><input type="password" name="confirm" autocomplete="new-password" minlength="12" maxlength="4096" required></label>
+<label><?=cms_h(cms_t('j0386'))?><input type="password" name="password" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
+<label><?=cms_h(cms_t('j0537'))?><input type="password" name="confirm" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
+<p class="base-account-note"><?=cms_h(cms_password_policy_hint($passwordPolicy))?></p>
 <button><?=cms_h(cms_t($label))?></button></form></details>
 <?php endforeach; ?>
 <?php endif; ?>

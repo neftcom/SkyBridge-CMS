@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/account-challenges.php';
+require_once __DIR__.'/password-policy.php';
 function cms_account_login($login): string {
     if (!is_string($login) || strlen($login)>35 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$login))
         throw new InvalidArgumentException('Invalid login.');
@@ -32,6 +33,20 @@ function cms_account_password(string $password): string {
         throw new InvalidArgumentException('Password must contain 12–4096 bytes.');
     return 'sps-v2:'.password_hash(hash('sha256',$password),cms_account_password_algo());
 }
+// Validate against live site settings only at a new-password write.
+function cms_account_new_password(PDO $db,string $password,bool $owner=false): string {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
+    if (!$owner) {
+        require_once __DIR__.'/owner.php';
+        $policy=cms_password_policy(cms_site_settings_read($db));
+        try {cms_password_policy_validate($password,$policy);}
+        catch(InvalidArgumentException $e) {
+            require_once __DIR__.'/locale.php';
+            throw new InvalidArgumentException(cms_password_policy_hint($policy),0,$e);
+        }
+    }
+    return cms_account_password($password);
+}
 function cms_account_get($login): ?object {
     try {$login=cms_account_login($login);} catch (InvalidArgumentException $e) {return null;}
     if (!cms_db_exists()) return null;
@@ -55,8 +70,7 @@ function cms_account_profile(object $record): string {
 }
 function cms_account_create(string $login,string $email,string $password,bool $verified=false): int {
     $login=cms_account_login($login);$email=cms_account_email($email);
-    $hash=cms_account_password($password);
-    return cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_create_inside($db,$login,$email,$hash,$verified));
+    return cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_create_inside($db,$login,$email,cms_account_new_password($db,$password),$verified));
 }
 function cms_account_create_inside(PDO $db,string $login,string $email,string $hash,bool $verified): int {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
@@ -69,6 +83,10 @@ function cms_account_create_inside(PDO $db,string $login,string $email,string $h
     return $id;
 }
 function cms_account_save(string $old,object $record): bool {
+    return cms_transaction(cms_db(),static fn(PDO $db)=>cms_account_save_inside($db,$old,$record));
+}
+function cms_account_save_inside(PDO $db,string $old,object $record): bool {
+    if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
     if (!is_int($record->revision ?? null) || !is_int($record->id ?? null)) return false;
     $login=cms_account_login($record->login ?? null);$email=cms_account_email($record->email ?? null);
     if (strcasecmp($login,'owner')===0) return false;
@@ -76,19 +94,17 @@ function cms_account_save(string $old,object $record): bool {
     if (!is_string($hash) || !str_starts_with($hash,'sps-v2:') || password_get_info(substr($hash,7))['algo']===null)
         throw new InvalidArgumentException('Invalid account credential.');
     $checked=!empty($record->emailChecked)?1:0;$ban=max(0,(int)($record->timeBan ?? 0));
-    return cms_transaction(cms_db(),static function(PDO $db) use ($old,$record,$login,$email,$hash,$checked,$ban) {
-        if (cms_access_owner($db,$record->id)) return false;
-        $current=cms_query($db,'SELECT password_hash,email,email_checked,banned_until FROM core_accounts WHERE id=? AND login=? AND revision=?',[$record->id,$old,$record->revision])->fetch();
-        if (!$current) return false;
-        $changed=$current['password_hash']!==$hash || $current['email']!==$email || (int)$current['email_checked']!==$checked || (int)$current['banned_until']!==$ban;
-        $q=cms_query($db,'UPDATE core_accounts SET login=?,email=?,password_hash=?,email_checked=?,banned_until=?,profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
-            [$login,$email,$hash,$checked,$ban,cms_account_profile($record),$record->id,$record->revision]);
-        if ($q->rowCount()!==1) return false;
-        if ($changed) {
-            cms_account_revoke_security_inside($db,$record->id,[$current['email'],$email]);
-        }
-        return true;
-    });
+    if (cms_access_owner($db,$record->id)) return false;
+    $current=cms_query($db,'SELECT password_hash,email,email_checked,banned_until FROM core_accounts WHERE id=? AND login=? AND revision=?',[$record->id,$old,$record->revision])->fetch();
+    if (!$current) return false;
+    $changed=$current['password_hash']!==$hash || $current['email']!==$email || (int)$current['email_checked']!==$checked || (int)$current['banned_until']!==$ban;
+    $q=cms_query($db,'UPDATE core_accounts SET login=?,email=?,password_hash=?,email_checked=?,banned_until=?,profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
+        [$login,$email,$hash,$checked,$ban,cms_account_profile($record),$record->id,$record->revision]);
+    if ($q->rowCount()!==1) return false;
+    if ($changed) {
+        cms_account_revoke_security_inside($db,$record->id,[$current['email'],$email]);
+    }
+    return true;
 }
 function cms_account_authenticate(string $login,string $password): ?object {
     if ($password==='' || strlen($password)>4096 || str_contains($password,"\0")) return null;

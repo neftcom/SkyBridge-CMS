@@ -1447,3 +1447,10 @@ Conferma l’eliminazione definitiva di questo elemento, di tutti i discendenti 
 Copia
 I file e le cartelle correnti vengono copiati con nuovi identificatori, senza la cronologia o le autorizzazioni dell’originale. Si applica la politica della cartella di destinazione.
 Conferma la copia con modifica dei destinatari
+Lunghezza minima della password
+Complessità della password
+Solo lunghezza
+Lettere e cifre
+Maiuscole, minuscole, cifre e simboli
+Per le nuove password degli account ordinari. Le password esistenti e quella del proprietario restano invariate.
+Almeno %d caratteri (massimo 4096 byte). Modalità: %s.

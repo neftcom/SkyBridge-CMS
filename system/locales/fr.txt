@@ -1447,3 +1447,10 @@ Confirmer la suppression définitive de cet élément, de ses descendants et ver
 Copier
 Les fichiers et dossiers actuels sont copiés avec de nouveaux identifiants, sans l’historique ni les droits de l’original. La politique du dossier de destination s’applique.
 Confirmer la copie avec un changement de public
+Longueur minimale du mot de passe
+Complexité du mot de passe
+Longueur seule
+Lettres et chiffres
+Majuscules, minuscules, chiffres et symboles
+Pour les nouveaux mots de passe des comptes ordinaires. Les mots de passe existants et celui du propriétaire restent inchangés.
+Au moins %d caractères (4096 octets maximum). Mode : %s.

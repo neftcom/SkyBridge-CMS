@@ -1447,3 +1447,10 @@ Endgültiges Löschen dieses Elements, aller Unterelemente und Versionen bestät
 Kopieren
 Aktuelle Dateien und Ordner erhalten neue Identitäten. Verlauf und Zugriffszuweisungen des Originals werden nicht übernommen. Es gilt die Richtlinie des Zielordners.
 Kopieren mit geändertem Empfängerkreis bestätigen
+Minimale Passwortlänge
+Passwortkomplexität
+Nur Länge
+Buchstaben und Ziffern
+Groß- und Kleinbuchstaben, Ziffern und Sonderzeichen
+Gilt für neue Passwörter normaler Konten. Bestehende Passwörter und das Eigentümerpasswort bleiben unverändert.
+Mindestens %d Zeichen (höchstens 4096 Bytes). Modus: %s.

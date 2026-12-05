@@ -47,7 +47,7 @@ function cms_account_challenge_finish(PDO $db,string $purpose,$email,string $ori
             if (!cms_owner_row($db)||!cms_account_challenge_allowed($purpose,(object)cms_site_config($db))) return false;
             $row=cms_account_challenge_lookup_inside($db,$purpose,$email,$origin,$token,$now);
             if (!$row) return false;
-            $hash=cms_account_password($password);
+            $hash=cms_account_new_password($db,$password);
             if ($purpose==='register') {
                 cms_account_create_inside($db,$login,$email,$hash,true);
             } else {
@@ -135,8 +135,8 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         cms_account_password_current($row,$post['current_password']??null);
         if (!is_string($password)||$password!==($post['confirm_password']??null))
             throw new DomainException(cms_t('setup_password_match'));
-        try {$next=cms_account_password($password);}
-        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_password_rules'));}
+        try {$next=cms_account_new_password($db,$password,$owner);}
+        catch(InvalidArgumentException $e) {throw new DomainException($owner?cms_t('account_password_rules'):$e->getMessage(),0,$e);}
         if (cms_query($db,'UPDATE core_accounts SET password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
             [$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
         cms_account_revoke_security_inside($db,$id,[$row['email']]);

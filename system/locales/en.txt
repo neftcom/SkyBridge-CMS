@@ -1447,3 +1447,10 @@ Confirm permanent removal of this item, all descendants and versions
 Copy
 Copy the current files and folders with new identities, without the original history or access grants. The destination policy applies.
 Confirm copying to a different audience
+Minimum password length
+Password complexity
+Length only
+Letters and digits
+Uppercase and lowercase letters, digits and symbols
+Applies to new ordinary-account passwords. Existing passwords and the owner password are unchanged.
+At least %d characters (at most 4096 bytes). Mode: %s.

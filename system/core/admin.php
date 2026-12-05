@@ -34,22 +34,24 @@ function cms_admin_account_save(array $post): int {
     try {$birthday=cms_account_birthday($post['birthday']??'');}
     catch(InvalidArgumentException $e) {throw new InvalidArgumentException(cms_t('account_birthday_invalid'));}
     if ($old==='') {
-        $hash=cms_account_password($password);
-        return cms_transaction(cms_db(),static function(PDO $db) use($login,$email,$hash,$post,$birthday) {
+        return cms_transaction(cms_db(),static function(PDO $db) use($login,$email,$password,$post,$birthday) {
+            $hash=cms_account_new_password($db,$password);
             $id=cms_account_create_inside($db,$login,$email,$hash,isset($post['verified']));
             if ($birthday!=='') cms_query($db,"UPDATE core_accounts SET profile_json=json_set(profile_json,'$.birthday',?) WHERE id=?",[$birthday,$id]);
             return $id;
         });
     }
-    $account=cms_account_get($old);
-    if (!$account || $account->revision!==cms_input_integer($post['revision']??0,1)) throw new DomainException('Account changed.');
-    if (isset($post['birthday'])) $account->birthday=$birthday;
-    $account->login=$login;$account->email=$email;
-    if($password!=='')$account->password=cms_account_password($password);
-    $account->emailChecked=isset($post['verified'])?1:0;
-    $account->timeBan=isset($post['blocked'])?253402300799:0;
-    if (!cms_account_save($old,$account)) throw new DomainException('Account changed.');
-    return $account->id;
+    return cms_transaction(cms_db(),static function(PDO $db) use($old,$post,$birthday,$login,$email,$password): int {
+        $account=cms_account_get($old);
+        if (!$account || $account->revision!==cms_input_integer($post['revision']??0,1)) throw new DomainException('Account changed.');
+        if (isset($post['birthday'])) $account->birthday=$birthday;
+        $account->login=$login;$account->email=$email;
+        if ($password!=='') $account->password=cms_account_new_password($db,$password);
+        $account->emailChecked=isset($post['verified'])?1:0;
+        $account->timeBan=isset($post['blocked'])?253402300799:0;
+        if (!cms_account_save_inside($db,$old,$account)) throw new DomainException('Account changed.');
+        return $account->id;
+    });
 }
 function cms_admin_account_delete(array $post): void {
     $login=cms_account_login($post['old_login']??null);$revision=cms_input_integer($post['revision']??0,1);

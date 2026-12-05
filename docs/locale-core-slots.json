@@ -1448,7 +1448,14 @@
     "workspace_purge_confirm",
     "workspace_copy",
     "workspace_copy_help",
-    "workspace_copy_confirm"
+    "workspace_copy_confirm",
+    "password_policy_min",
+    "password_policy_complexity",
+    "password_policy_length",
+    "password_policy_alnum",
+    "password_policy_mixed",
+    "password_policy_help",
+    "password_policy_hint"
   ],
   "aliases": {
     "content_files": "files",

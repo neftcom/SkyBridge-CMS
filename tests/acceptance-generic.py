@@ -99,6 +99,7 @@ gate.run("functional", "native material writer SQL budget", [sys.executable, "-B
 check([php, "-d", "error_reporting=-1", str(root / "tests/content-projection.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-utilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "login-policy.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "password-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "form-values.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "unified-forms.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "typical-settings.php")])

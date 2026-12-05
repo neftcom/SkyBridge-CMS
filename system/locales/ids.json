@@ -1462,5 +1462,12 @@
   "workspace_purge_confirm": 1446,
   "workspace_copy": 1447,
   "workspace_copy_help": 1448,
-  "workspace_copy_confirm": 1449
+  "workspace_copy_confirm": 1449,
+  "password_policy_min": 1450,
+  "password_policy_complexity": 1451,
+  "password_policy_length": 1452,
+  "password_policy_alnum": 1453,
+  "password_policy_mixed": 1454,
+  "password_policy_help": 1455,
+  "password_policy_hint": 1456
 }
