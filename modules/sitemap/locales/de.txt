@@ -82,3 +82,14 @@ Verarbeitet
 Verarbeitungsfehler
 Ausstehend
 Unbekannt
+Öffentliche Seiten-URL
+URL prüfen
+Adresse aus der aktuellen Sitemap eingeben. Google meldet die Indexversion; Yandex die im Webmaster ausgewählten Seiten; Bing liefert Crawling-Daten, keinen Indexierungsnachweis. Ergebnis im Verlauf.
+URL-Indexstatus
+Letzter Crawl laut Suchmaschine
+Ursachencode
+Indexiert
+Ausgeschlossen
+Indexierungsfehler
+Indexierung unbestätigt
+Wartenden Vorgang abbrechen

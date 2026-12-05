@@ -1234,7 +1234,18 @@
       "processing.success",
       "processing.error",
       "processing.pending",
-      "processing.unknown"
+      "processing.unknown",
+      "inspection_url",
+      "technical.inspect",
+      "inspection_help",
+      "metric.index_status",
+      "metric.crawl_at",
+      "metric.reason",
+      "index_status.indexed",
+      "index_status.excluded",
+      "index_status.error",
+      "index_status.unknown",
+      "cancel_attempt"
     ],
     "shared": {
       "title": -334,

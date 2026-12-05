@@ -40,8 +40,16 @@ try {
                 $providers=$_POST['providers']??null;$operation=$_POST['operation']??null;$key=$_POST['request_key']??null;
                 if (!is_array($providers)||!is_string($operation)||!is_string($key)) throw new InvalidArgumentException('Invalid operation.');
                 $db=cms_module_db('sitemap');
-                $n=cms_transaction($db,static fn(PDO $db)=>mod_sitemap__enqueue($db,$origin,$providers,$operation,$key));
+                $target=$_POST['target_url']??'';
+                if (!is_string($target)) throw new InvalidArgumentException('Invalid target.');
+                $n=cms_transaction($db,static fn(PDO $db)=>mod_sitemap__enqueue($db,$origin,$providers,$operation,$key,$target));
                 $notice=sprintf($t('queued_notice'),$n);
+            } elseif ($act==='cancel') {
+                $id=$_POST['attempt_id']??null;
+                if (!is_string($id)) throw new InvalidArgumentException('Invalid attempt.');
+                $db=cms_module_db('sitemap');
+                cms_transaction($db,static fn(PDO $db)=>mod_sitemap__cancel($db,$origin,$id));
+                $notice=$t('state.cancelled');
             } elseif ($act==='run') {
                 // A manual poll uses exactly the same worker lock, reservation
                 // and receipts as the hosting scheduler, not a second sender.
@@ -53,7 +61,7 @@ try {
     $read=static function(PDO $db)use($origin,$view): array {
         $summary=$view==='index'?mod_sitemap__map($db,$origin):null;
         $connections=str_starts_with($origin,'https://')?mod_sitemap__connections_view($db,$origin):[];
-        $history=$view==='history'?mod_sitemap__history($db,$origin,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1):null;
+        $history=in_array($view,['history','monitor'],true)?mod_sitemap__history($db,$origin,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1):null;
         return [$summary,$connections,$history];
     };
     [$summary,$connections,$history]=cms_transaction($db,$read);
@@ -98,6 +106,9 @@ $fields=['discovered','warnings','errors','site_indexed','site_excluded','childr
 <td><?=$h($stateText($c['submit']??null))?></td><td><?=$h($stateText($c['monitor']??null))?></td><td><?=$h($c['pending']??0)?></td></tr>
 <?php endforeach; ?></tbody></table>
 <p><?=$h($t('indexing_help'))?></p>
+<?php if(class_exists('Module')&&Module::enabled('indexnow')): ?>
+<p><a href="<?=$h(sps_admin_module_url('indexnow'))?>">IndexNow · <?=$h($t('technical.submit'))?></a> · <a href="<?=$h(sps_admin_module_url('indexnow','history'))?>"><?=$h($t('technical.history'))?></a></p>
+<?php endif; ?>
 <?php endif; ?>
 <?php if(in_array($view,['submit','monitor'],true)): ?>
 <form method="post" class="settings-fields" action="<?=$h($actionUrl('enqueue'))?>">
@@ -116,6 +127,17 @@ $fields=['discovered','warnings','errors','site_indexed','site_excluded','childr
 <p><?=$h($t('scheduler_help'))?></p>
 <?php endif; ?>
 <?php if($view==='monitor'): ?>
+<form method="post" class="settings-fields" action="<?=$h($actionUrl('enqueue'))?>">
+<?=sps_admin_csrf_input()?>
+<input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="return_view" value="monitor">
+<input type="hidden" name="operation" value="inspect"><input type="hidden" name="request_key" value="<?=bin2hex(random_bytes(16))?>">
+<label><?=$h($t('inspection_url'))?><input type="url" name="target_url" maxlength="2048" placeholder="<?=$h($origin.'/')?>" required></label>
+<fieldset><legend><?=$h($t('provider'))?></legend>
+<?php foreach($names as $p=>$name): ?><label class="core-inline"><input type="checkbox" name="providers[]" value="<?=$h($p)?>" <?=isset($ready[$p])?'checked':'disabled'?>> <?=$h($name)?></label><?php endforeach; ?>
+</fieldset>
+<button <?=(!$secure||!$ready)?'disabled':''?>><?=$h($t('technical.inspect'))?></button>
+</form>
+<p><?=$h($t('inspection_help'))?></p>
 <?php foreach($connections as $provider=>$c):if(!$c['monitor'])continue; $r=$c['monitor']; ?>
 <h3><?=$h($names[$provider])?></h3>
 <p><?=$h($t('observed_at'))?>: <?=$h(isset($c['observed_at'])?gmdate('c',(int)$c['observed_at']):'—')?> · HTTP <?=$h($r['http']?:'—')?></p>
@@ -124,11 +146,22 @@ $fields=['discovered','warnings','errors','site_indexed','site_excluded','childr
 <?php endforeach; ?></tbody></table>
 <?php endforeach; ?>
 <?php endif; ?>
-<?php if($view==='history'&&$history!==null): ?>
+<?php if(in_array($view,['history','monitor'],true)&&$history!==null): ?>
+<h3><?=$h($t('technical.history'))?></h3>
 <table><thead><tr><th><?=$h($t('observed_at'))?></th><th><?=$h($t('provider'))?></th><th><?=$h($t('operation'))?></th><th><?=$h($t('result'))?></th><th>HTTP</th></tr></thead><tbody>
 <?php foreach($history['items'] as $r): ?><tr>
 <td><?=$h(gmdate('c',(int)$r['created_at']))?></td><td><?=$h($names[$r['provider']])?></td><td><?=$h($t('technical.'.$r['action']))?> · <?=$h($t('source.'.$r['source']))?></td>
-<td><?=$h($r['result']?$stateText($r['result']):$t('state.'.$r['state']))?></td><td><?=$h($r['result']['http']??'—')?></td>
+<td><?=$h($r['result']?$stateText($r['result']):$t('state.'.$r['state']))?>
+<?php if($r['target_url']!==''): ?><div class="core-break"><?=$h($r['target_url'])?></div>
+<?php if($r['result']!==null): $obs=$r['result']; ?>
+<div><?=$h($t('metric.index_status'))?>: <?=$h($obs['index_status']===null?'—':$t('index_status.'.$obs['index_status']))?></div>
+<div><?=$h($t('metric.crawl_at'))?>: <?=$h($obs['crawl_at']??'—')?> · HTTP <?=$h($obs['page_http']??'—')?></div>
+<?php if($obs['reason']!==null): ?><div><?=$h($t('metric.reason'))?>: <code><?=$h($obs['reason'])?></code></div><?php endif; ?>
+<?php endif; endif; ?>
+<?php if($r['state']==='queued'&&$secure): ?><form method="post" action="<?=$h($actionUrl('cancel'))?>">
+<?=sps_admin_csrf_input()?><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="return_view" value="<?=$h($view)?>">
+<input type="hidden" name="attempt_id" value="<?=$h($r['attempt_id'])?>"><button><?=$h($t('cancel_attempt'))?></button></form><?php endif; ?>
+</td><td><?=$h($r['result']['http']??'—')?></td>
 </tr><?php endforeach; ?>
 </tbody></table>
 <p><?=$h($history['number'])?> / <?=$h($history['pages'])?> · <?=$h($history['total'])?></p>

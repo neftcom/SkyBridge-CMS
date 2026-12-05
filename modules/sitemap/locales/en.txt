@@ -82,3 +82,14 @@ Processed
 Processing error
 Pending
 Unknown
+Public page URL
+Inspect URL
+Enter an address from the current sitemap. Google reports the indexed version; Yandex reports pages selected in Webmaster; Bing provides crawl details, not proof of indexing. See history for results.
+URL index status
+Last crawl per engine
+Reason code
+Indexed
+Excluded
+Indexing error
+Indexing unconfirmed
+Cancel queued operation

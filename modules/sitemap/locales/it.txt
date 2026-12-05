@@ -82,3 +82,14 @@ Elaborato
 Errore di elaborazione
 In attesa
 Sconosciuto
+URL pubblica della pagina
+Ispeziona URL
+Inserire un indirizzo della sitemap corrente. Google indica la versione nell’indice; Yandex le pagine selezionate in Webmaster; Bing fornisce dati di scansione, non prova di indicizzazione. Risultato nella cronologia.
+Stato indicizzazione URL
+Ultima scansione secondo il motore
+Codice motivo
+Indicizzata
+Esclusa
+Errore di indicizzazione
+Indicizzazione non confermata
+Annulla operazione in coda

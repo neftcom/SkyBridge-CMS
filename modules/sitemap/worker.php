@@ -92,8 +92,14 @@ function mod_sitemap__work(PDO $db,?callable $request=null): ?string {
             return ['secret'=>$secret,'unchanged'=>$unchanged];
         });
     };
-    $transport=static fn(array $input)=>$input['unchanged']?mod_sitemap__result('unchanged'):
-        mod_sitemap__execute($c['provider'],$c['origin'],$c['property'],$input['secret'],$a['action'],$request,$a['target_url']);
+    $transport=static function(array $input)use($db,$a,$c,$request): array {
+        if ($input['unchanged']) return mod_sitemap__result('unchanged');
+        if ($a['action']==='inspect') {
+            try {cms_transaction($db,static fn(PDO $db)=>mod_sitemap__public_target($db,$c['origin'],$a['target_url']));}
+            catch(InvalidArgumentException|DomainException $e) {return mod_sitemap__result('cancelled');}
+        }
+        return mod_sitemap__execute($c['provider'],$c['origin'],$c['property'],$input['secret'],$a['action'],$request,$a['target_url']);
+    };
     $finish=static function(array $result)use($db,$scope,$id,$c,$a): void {
         $now=time();mod_sitemap__complete_inside($db,$id,$result,$now);
         if (in_array($result['state'],['quota','authorization','rejected'],true)) {

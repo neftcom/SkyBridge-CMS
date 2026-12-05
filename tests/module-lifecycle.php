@@ -133,6 +133,9 @@ $readMap=static fn(string $method='GET',array $query=[])=>cms_transaction($db,st
 $xml=$readMap();life_check($xml['status']===200&&str_contains($xml['body'],'<urlset'),'active optional XML route');
 life_check($readMap('HEAD')===['status'=>200,'body'=>'']&&$readMap('POST')===['status'=>405,'body'=>''],'HTTP methods are kernel-owned');
 $xmlApi=cms_core_api_call('module.sitemap.xml',[],CmsCoreApiContext::session($db),1);
+life_reject(fn()=>cms_core_api_call('module.sitemap.observations',['origin'=>'https://example.test','number'=>1,'size'=>30],CmsCoreApiContext::anonymous(),1));
+life_reject(fn()=>cms_core_api_call('module.sitemap.summary',['origin'=>'https://example.test'],CmsCoreApiContext::session($db),1));
+life_reject(fn()=>cms_core_api_call('module.sitemap.summary',['origin'=>'https://example.test'],CmsCoreApiContext::owner($db),1));
 life_check($xmlApi===$xml,'same XML adapter for registered API and public route');
 $address=static fn()=>cms_core_api_call('public_addresses.page',['number'=>1,'size'=>20],CmsCoreApiContext::session($db),1);
 $catalogBefore=$address();

@@ -149,7 +149,27 @@ function mod_sitemap__history(PDO $db,string $origin,int $page=1,int $size=30): 
     require_once dirname(__DIR__,2).'/system/core/query-page.php';
     if (!cms_module_installed($db,'sitemap')) return ['items'=>[],'total'=>0,'number'=>1,'pages'=>1];
     $from=' FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope WHERE c.origin=?';
-    $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin'.$from.' ORDER BY a.created_at DESC,a.attempt_id DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
+    $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin,c.revision AS current_revision'.$from.' ORDER BY a.created_at DESC,a.attempt_id DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
     foreach($out['items'] as &$row) {$row['result']=mod_sitemap__decode_result($row['result_json']);unset($row['result_json']);}unset($row);
     return $out;
+}
+
+// Private read-only projection of existing observations. No fresh transport,
+// credentials, configuration payloads or diagnostic report generation.
+function mod_sitemap__observations(PDO $db,string $origin,int $number,int $size): array {
+    if (!$db->inTransaction()) throw new LogicException('Observation snapshot required.');
+    mod_sitemap__registered($db,$origin);
+    if ($number<1||$size<1||$size>200) throw new InvalidArgumentException('Invalid observation page.');
+    $history=mod_sitemap__history($db,$origin,$number,$size);
+    $items=[];
+    foreach($history['items'] as $r) {
+        $facts=$r['result']??mod_sitemap__result('unknown');
+        $items[]=['attempt_id'=>$r['attempt_id'],'provider'=>$r['provider'],'action'=>$r['action'],
+            'source'=>$r['source'],'target_url'=>$r['target_url'],'execution_state'=>$r['state'],
+            'created_at'=>(int)$r['created_at'],'completed_at'=>$r['completed_at']===null?null:(int)$r['completed_at'],
+            'current_connection'=>(int)$r['connection_revision']===(int)$r['current_revision'],
+            'fingerprint'=>$r['fingerprint'],'observation'=>$facts['state']==='unknown'&&$r['result']===null?null:$facts['state']]
+            +array_diff_key($facts,['state'=>true]);
+    }
+    return ['origin'=>$origin,'items'=>$items,'number'=>$history['number'],'pages'=>$history['pages'],'total'=>$history['total']];
 }

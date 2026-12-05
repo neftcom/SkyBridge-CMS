@@ -82,3 +82,14 @@ Traité
 Erreur de traitement
 En attente
 Inconnu
+URL publique de la page
+Inspecter l’URL
+Saisissez une adresse du plan actuel. Google indique la version indexée ; Yandex les pages choisies dans Webmaster ; Bing fournit des données d’exploration, pas une preuve d’indexation. Résultat dans l’historique.
+État d’indexation de l’URL
+Dernière exploration selon le moteur
+Code de motif
+Indexée
+Exclue
+Erreur d’indexation
+Indexation non confirmée
+Annuler l’opération en attente
