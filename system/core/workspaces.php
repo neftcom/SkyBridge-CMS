@@ -386,9 +386,9 @@ function cms_workspace_account_delete_inside(PDO $db,int $account,bool $confirme
     if (!$rows&&!$owned) return;
     $admin=cms_owner_id($db);
     if ($admin===null||$admin===$account) throw new DomainException('Account removal requires site ownership.');
+    $revoked=$rows?cms_access_workspace_account_revoke_inside($db,$account):[];
     foreach($rows as $row) {
-        $scopes=cms_query($db,'SELECT scope_id FROM core_workspace_grants WHERE workspace_id=? AND account_id=? ORDER BY scope_id',[$row['workspace_id'],$account])->fetchAll(PDO::FETCH_COLUMN);
-        cms_query($db,'DELETE FROM core_workspace_grants WHERE workspace_id=? AND account_id=?',[$row['workspace_id'],$account]);
+        $scopes=$revoked[$row['workspace_id']]??throw new LogicException('Account grant snapshot changed.');
         cms_workspace_finish($db,$row+['actor'=>$admin],'account.removed',['account_id'=>$account,'scopes'=>$scopes]);
     }
     if ($owned) {

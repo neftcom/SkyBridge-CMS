@@ -62,18 +62,92 @@ function cms_access_relation_values(PDO $db,string $kind,array $keys): array {
     cms_access_relation_definition($kind,$keys);$id=array_pop($keys);
     return cms_access_relation_map($db,$kind,$keys,[$id])[$id];
 }
+// The two ACL storage shapes (named assignments and resource masks) use
+// one reconciliation rule. Identity is stable; unchanged rows are untouched.
+function cms_access_relation_delta(array $before,array $after): array {
+    $changed=[];
+    foreach($after as $id=>$v) if (!array_key_exists($id,$before)||$before[$id]!==$v) $changed[$id]=$v;
+    return [array_diff_key($before,$after),$changed];
+}
+// All changes share the fixed typed prefix, and are validated before writing.
+// A list of [identity, values] pairs preserves string/int identity types.
+function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $prefix,array $replacements): void {
+    if (!$db->inTransaction()) throw new LogicException('Access relation transaction required.');
+    [$table,$columns,$types,$value,$single]=cms_access_relation_spec($kind);
+    $key=end($columns);$type=array_pop($types);cms_access_relation_keys($prefix,$types);
+    if (!array_is_list($replacements)) throw new InvalidArgumentException('Invalid access relation replacements.');
+    $ids=[];$seen=[];
+    foreach($replacements as $row) {
+        if (!is_array($row)||!array_is_list($row)||count($row)!==2||!is_array($row[1]))
+            throw new InvalidArgumentException('Invalid access relation replacement.');
+        [$id,$values]=$row;cms_access_relation_keys([$id],[$type]);
+        if (isset($seen[$id])) throw new InvalidArgumentException('Duplicate access relation identity.');
+        $seen[$id]=true;$ids[]=$id;
+        if (!array_is_list($values)||($single&&count($values)>1)) throw new InvalidArgumentException('Invalid access relation cardinality.');
+        foreach($values as $v) if (!is_string($v)||$v==='') throw new InvalidArgumentException('Invalid access relation value.');
+        if (count(array_unique($values,SORT_STRING))!==count($values)) throw new InvalidArgumentException('Duplicate access relation value.');
+    }
+    if (!$ids) return;
+    $old=cms_access_relation_map($db,$kind,$prefix,$ids);$remove=[];$insert=[];
+    foreach($replacements as [$id,$values]) {
+        [$gone,$added]=cms_access_relation_delta(array_combine($old[$id],$old[$id]),array_combine($values,$values));
+        foreach($gone as $v) $remove[]=[$id,$v];
+        foreach($added as $v) $insert[]=[...$prefix,$id,$v];
+    }
+    $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',array_slice($columns,0,-1)));
+    foreach(array_chunk($remove,intdiv(800-count($prefix),2)) as $batch) {
+        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        cms_query($db,"DELETE FROM $table WHERE ".($where?$where.' AND ':'')."($key,$value) IN (VALUES $tuples)",[...$prefix,...array_merge(...$batch)]);
+    }
+    $fields=implode(',',[...$columns,$value]);
+    cms_insert_batches($db,"INSERT INTO $table($fields) VALUES",$insert);
+}
 function cms_access_relation_replace_inside(PDO $db,string $kind,array $keys,array $values): void {
     if (!$db->inTransaction()) throw new LogicException('Access relation transaction required.');
-    [$table,$columns,$where,$value,$single]=cms_access_relation_definition($kind,$keys);
-    if (!array_is_list($values)||($single&&count($values)>1))
-        throw new InvalidArgumentException('Invalid access relation cardinality.');
-    foreach($values as $v) if (!is_string($v)||$v==='') throw new InvalidArgumentException('Invalid access relation value.');
-    if (count(array_unique($values,SORT_STRING))!==count($values))
-        throw new InvalidArgumentException('Duplicate access relation value.');
-    cms_query($db,"DELETE FROM $table WHERE $where",$keys);
-    $fields=implode(',',[...$columns,$value]);
-    cms_insert_batches($db,"INSERT INTO $table($fields) VALUES",
-        array_map(static fn(string $v)=>[...$keys,$v],$values));
+    cms_access_relation_definition($kind,$keys);$id=array_pop($keys);
+    cms_access_relation_replace_many_inside($db,$kind,$keys,[[$id,$values]]);
+}
+// Resource grants carry a mask rather than a named role. The identity
+// contract and the delegation ceiling still belong to their domain service.
+function cms_access_workspace_grant_row(array $g): array {
+    return ['principal'=>$g['principal'],'account_id'=>(int)($g['account_id']??0),
+        'site_group_id'=>$g['site_group_id']??'','project_group_id'=>$g['project_group_id']??'','role_id'=>$g['role_id']??'','mask'=>(int)$g['mask']];
+}
+function cms_access_workspace_grants_replace_inside(PDO $db,string $workspace,string $scope,array $grants): void {
+    if (!$db->inTransaction()) throw new LogicException('Access relation transaction required.');
+    if (!array_is_list($grants)) throw new InvalidArgumentException('Invalid resource grants.');
+    $after=[];$new=[];
+    foreach($grants as $g) {
+        if (!is_array($g)||!is_int($g['mask']??null)||$g['mask']<1||$g['mask']>127)
+            throw new InvalidArgumentException('Invalid resource grant mask.');
+        $identity=cms_access_principal_identity($g);$key=json_encode($identity,JSON_THROW_ON_ERROR);
+        if (isset($after[$key])) throw new InvalidArgumentException('Duplicate resource grant.');
+        [$kind,$account,$site,$project,$role]=$identity;$after[$key]=$g['mask'];
+        $new[$key]=[$workspace,$scope,$kind,$account===0?null:$account,$site===''?null:$site,$project===''?null:$project,$role===''?null:$role,$g['mask']];
+    }
+    $before=[];$ids=[];
+    foreach(cms_query($db,'SELECT grant_id,principal,account_id,site_group_id,project_group_id,role_id,mask FROM core_workspace_grants WHERE workspace_id=? AND scope_id=?',[$workspace,$scope]) as $g) {
+        $key=cms_access_principal_key(cms_access_workspace_grant_row($g));
+        $before[$key]=(int)$g['mask'];$ids[$key]=(int)$g['grant_id'];
+    }
+    [$gone,$changed]=cms_access_relation_delta($before,$after);$remove=array_values(array_intersect_key($ids,$gone));
+    foreach(array_chunk($remove,400) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        cms_query($db,"DELETE FROM core_workspace_grants WHERE workspace_id=? AND scope_id=? AND grant_id IN ($in)",[$workspace,$scope,...$batch]);
+    }
+    cms_insert_batches($db,'INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,account_id,site_group_id,project_group_id,role_id,mask) VALUES',
+        array_values(array_intersect_key($new,$changed)),' ON CONFLICT DO UPDATE SET mask=excluded.mask');
+}
+// The account lifecycle has already checked site ownership and confirmation.
+// Return the exact affected resource scopes for its per-workspace audit.
+function cms_access_workspace_account_revoke_inside(PDO $db,int $account): array {
+    if (!$db->inTransaction()) throw new LogicException('Access relation transaction required.');
+    if ($account<1) throw new InvalidArgumentException('Invalid account identity.');
+    $out=[];
+    foreach(cms_query($db,'SELECT workspace_id,scope_id FROM core_workspace_grants WHERE account_id=? ORDER BY workspace_id,scope_id',[$account]) as $row)
+        $out[$row['workspace_id']][]=$row['scope_id'];
+    if ($out) cms_query($db,'DELETE FROM core_workspace_grants WHERE account_id=?',[$account]);
+    return $out;
 }
 // One site role projection for effective permission checks and individual-mode
 // snapshots. The role graph is not itself proof of a live eligible actor.

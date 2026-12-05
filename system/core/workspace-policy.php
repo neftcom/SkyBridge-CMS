@@ -91,8 +91,7 @@ function cms_workspace_policy_catalog(PDO $db,string $workspace,?string $scope=n
     if (!$out) return $out;
     foreach(cms_query($db,'SELECT scope_id,principal,account_id,site_group_id,project_group_id,role_id,mask
         FROM core_workspace_grants WHERE '.$where.' ORDER BY scope_id,principal,account_id,site_group_id,project_group_id,role_id',$args) as $g)
-        $out[$g['scope_id']]['grants'][]=['principal'=>$g['principal'],'account_id'=>(int)($g['account_id']??0),
-            'site_group_id'=>$g['site_group_id']??'','project_group_id'=>$g['project_group_id']??'','role_id'=>$g['role_id']??'','mask'=>(int)$g['mask']];
+        $out[$g['scope_id']]['grants'][]=cms_access_workspace_grant_row($g);
     return $out;
 }
 function cms_workspace_policy_data(PDO $db,string $workspace,string $scope): array {
@@ -131,10 +130,8 @@ function cms_workspace_policy_validate(PDO $db,array $policy): array {
 function cms_workspace_policy_store_inside(PDO $db,string $workspace,string $scope,array $policy): void {
     if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
     cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id,public_mask,registered_mask) VALUES(?,?,?,?)
-        ON CONFLICT(workspace_id,scope_id) DO UPDATE SET public_mask=excluded.public_mask,registered_mask=excluded.registered_mask',
+        ON CONFLICT(workspace_id,scope_id) DO UPDATE SET public_mask=excluded.public_mask,registered_mask=excluded.registered_mask
+        WHERE core_workspace_policies.public_mask<>excluded.public_mask OR core_workspace_policies.registered_mask<>excluded.registered_mask',
         [$workspace,$scope,$policy['public_mask'],$policy['registered_mask']]);
-    cms_query($db,'DELETE FROM core_workspace_grants WHERE workspace_id=? AND scope_id=?',[$workspace,$scope]);
-    $rows=[];
-    foreach($policy['grants'] as $g) $rows[]=[$workspace,$scope,$g['principal'],$g['account_id']?:null,$g['site_group_id']?:null,$g['project_group_id']?:null,$g['role_id']?:null,$g['mask']];
-    cms_insert_batches($db,'INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,account_id,site_group_id,project_group_id,role_id,mask) VALUES',$rows);
+    cms_access_workspace_grants_replace_inside($db,$workspace,$scope,$policy['grants']);
 }

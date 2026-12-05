@@ -198,8 +198,7 @@ function cms_project_owner_reply_inside(PDO $db,int $actor,string $group,int $re
         // The new owner derives authority from ownership, not named roles.
         // Remove prior role assignments so they cannot silently persist after
         // a later ownership transfer. Former owner becomes an ordinary member.
-        cms_access_relation_replace_inside($db,'project.member.roles',[$group,$actor],[]);
-        cms_access_relation_replace_inside($db,'project.member.roles',[$group,(int)$offer['source_account_id']],[]);
+        cms_access_relation_replace_many_inside($db,'project.member.roles',[$group],[[$actor,[]],[(int)$offer['source_account_id'],[]]]);
         cms_query($db,'UPDATE core_project_groups SET owner_account_id=? WHERE group_id=?',[$actor,$group]);
     }
     return cms_project_finish($db,$group,$actor,$revision,$accept?'owner.accept':'owner.decline',['previous_owner'=>(int)$offer['source_account_id']]);
