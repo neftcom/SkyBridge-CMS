@@ -101,7 +101,7 @@ function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $ac
 // changes. Fingerprint the entire ordered public URL/lastmod projection.
 function mod_sitemap__map(PDO $db,string $origin): array {
     return cms_with_public_host($db,$origin,static function(PDO $db): array {
-        return cms_sitemap_report(cms_public_address_rows(),cms_current_origin().cms_local_path('/sitemap.xml'));
+        return cms_sitemap_summary(cms_public_address_rows(),cms_current_origin().cms_local_path('/sitemap.xml'));
     });
 }
 function mod_sitemap__connections_view(PDO $db,string $origin): array {

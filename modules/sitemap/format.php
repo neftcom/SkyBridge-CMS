@@ -41,9 +41,11 @@ function cms_sitemap_document(iterable $rows,string $indexUrl,?int $part=null,in
 function cms_sitemap_render(iterable $rows,string $indexUrl,?int $part=null,int $size=4000): ?string {
     return cms_sitemap_document($rows,$indexUrl,$part,$size)['body'];
 }
-// The admin review observes the exact same document as the public adapter.
+// Operational summary of the exact document used by the public adapter.
+// It supplies XML validation and fingerprint to the overview and scheduler;
+// diagnostic report composition/export belongs to site-diagnostics.
 // It does not claim that a search engine has fetched or indexed its URLs.
-function cms_sitemap_report(iterable $rows,string $indexUrl,int $size=4000): array {
+function cms_sitemap_summary(iterable $rows,string $indexUrl,int $size=4000): array {
     $document=cms_sitemap_document($rows,$indexUrl,null,$size);
     $body=$document['body'];unset($document['body']);
     $xml='unavailable';

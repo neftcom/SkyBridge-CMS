@@ -6,13 +6,13 @@ function sitemap_check(bool $ok): void {global $count;if (!$ok) throw new LogicE
 $origin='https://example.test';$index=$origin.'/sitemap.xml?lang=fr';
 $rows=[];
 for($i=1;$i<=5;++$i) $rows[]=['url'=>$origin.'/p'.$i.'?a=1&b=2','modified'=>1700000000];
-$report=cms_sitemap_report($rows,$index,2);
-sitemap_check($report['total']===5&&$report['parts']===3&&$report['included']===0&&$report['kind']==='sitemapindex');
-sitemap_check($report['xml']===(class_exists('DOMDocument')?'ok':'unavailable'));
+$summary=cms_sitemap_summary($rows,$index,2);
+sitemap_check($summary['total']===5&&$summary['parts']===3&&$summary['included']===0&&$summary['kind']==='sitemapindex');
+sitemap_check($summary['xml']===(class_exists('DOMDocument')?'ok':'unavailable'));
 $doc=cms_sitemap_document($rows,$index,2,2);
 sitemap_check($doc['total']===null&&$doc['included']===2&&$doc['kind']==='urlset');
 $xml=cms_sitemap_render($rows,$index,null,2);
-sitemap_check($report['bytes']===strlen($xml));
+sitemap_check($summary['bytes']===strlen($xml));
 sitemap_check(str_contains($xml,'<sitemapindex ')&&substr_count($xml,'<sitemap>')===3);
 sitemap_check(str_contains($xml,'?lang=fr&amp;part=3'));
 foreach([1=>2,2=>2,3=>1] as $part=>$n) {

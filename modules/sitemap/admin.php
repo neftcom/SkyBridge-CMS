@@ -12,7 +12,7 @@ $views=['index','submit','monitor','history','settings'];
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 $view=$method==='POST'?($_POST['return_view']??'index'):($act??'index');
 if (!is_string($view)||!in_array($view,$views,true)) $view='index';
-$db=cms_db();$notice='';$error=false;$report=null;$connections=[];$history=null;
+$db=cms_db();$notice='';$error=false;$summary=null;$connections=[];$history=null;
 $origins=cms_transaction($db,static fn(PDO $db)=>cms_active_site_hosts($db));
 $origin=$method==='POST'?($_POST['origin']??null):($_GET['origin']??($_SESSION['sitemap_admin_origin']??cms_current_origin()));
 if (!is_string($origin)||!isset($origins[$origin])) {
@@ -51,12 +51,12 @@ try {
         } finally {fclose($gate);}
     }
     $read=static function(PDO $db)use($origin,$view): array {
-        $report=$view==='index'?mod_sitemap__map($db,$origin):null;
+        $summary=$view==='index'?mod_sitemap__map($db,$origin):null;
         $connections=str_starts_with($origin,'https://')?mod_sitemap__connections_view($db,$origin):[];
         $history=$view==='history'?mod_sitemap__history($db,$origin,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1):null;
-        return [$report,$connections,$history];
+        return [$summary,$connections,$history];
     };
-    [$report,$connections,$history]=cms_transaction($db,$read);
+    [$summary,$connections,$history]=cms_transaction($db,$read);
 } catch(Throwable $e) {
     $error=true;$notice=$t('operation_unavailable');http_response_code($e instanceof InvalidArgumentException?422:409);
     error_log('CMS: sitemap administration unavailable: '.get_class($e));
@@ -77,15 +77,15 @@ $fields=['discovered','warnings','errors','site_indexed','site_excluded','childr
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
 <?php if($view==='index'): ?>
 <?php cms_admin_copy_address($origin.'/sitemap.xml'); ?>
-<?php if($report!==null): ?>
+<?php if($summary!==null): ?>
 <div class="core-grid">
-<p><strong><?=$h($report['total'])?></strong> · <?=$h($t('url_count'))?></p>
-<p><strong><?=$h($report['children'])?></strong> · <?=$h($t('child_count'))?></p>
-<p><strong><?=$h($report['parts'])?></strong> · <?=$h($t('part_count'))?></p>
-<p><strong><?=$h($report['bytes'])?></strong> · <?=$h($t('document_bytes'))?></p>
+<p><strong><?=$h($summary['total'])?></strong> · <?=$h($t('url_count'))?></p>
+<p><strong><?=$h($summary['children'])?></strong> · <?=$h($t('child_count'))?></p>
+<p><strong><?=$h($summary['parts'])?></strong> · <?=$h($t('part_count'))?></p>
+<p><strong><?=$h($summary['bytes'])?></strong> · <?=$h($t('document_bytes'))?></p>
 </div>
-<p><?=$h($t('xml_result'))?>: <?=$h($report['xml']==='ok'?cms_t('yes'):($report['xml']==='error'?cms_t('no'):$t('check_unavailable')))?></p>
-<p><?=$h($t('fingerprint'))?> <code><?=$h($report['fingerprint'])?></code></p>
+<p><?=$h($t('xml_result'))?>: <?=$h($summary['xml']==='ok'?cms_t('yes'):($summary['xml']==='error'?cms_t('no'):$t('check_unavailable')))?></p>
+<p><?=$h($t('fingerprint'))?> <code><?=$h($summary['fingerprint'])?></code></p>
 <?php endif; ?>
 <p><?=$h($t('check_help'))?></p>
 <p><a href="<?=$h($origin.'/robots.txt')?>">robots.txt</a> · <a href="core.php?view=public_addresses"><?=cms_h(cms_t('public_addresses'))?></a> · <a href="core.php?view=blocks"><?=cms_h(cms_t('blocks'))?></a></p>
