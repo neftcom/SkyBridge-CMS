@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[1]
 transport = 'system/network/transport.php'
 adapters = {
     'system/ai/client.php', 'system/bot-network.php',
-    'modules/news-digest/feeds.php', 'modules/indexnow/client.php',
+    'modules/news-digest/feeds.php', 'modules/indexnow/client.php', 'modules/sitemap/providers.php',
     'system/admin-release.php', 'system/core/diagnostics/advisories.php',
 }
 found = set()

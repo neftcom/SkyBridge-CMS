@@ -10,7 +10,7 @@ function cms_module_api_type_spec($type): void {
         if (array_keys($type)===['$list']) {cms_module_api_type_spec($type['$list']);return;}
         cms_module_api_fields($type);return;
     }
-    if (!in_array($type,['string','integer','positive','flag','boolean'],true)) throw new InvalidArgumentException('Invalid module operation type.');
+    if (!in_array($type,['string','integer','positive','flag','boolean','nullable_string','nullable_integer','nullable_boolean'],true)) throw new InvalidArgumentException('Invalid module operation type.');
 }
 function cms_module_api_fields($fields): array {
     if (!is_array($fields)) throw new InvalidArgumentException('Invalid operation fields.');
@@ -27,7 +27,7 @@ function cms_module_api_exports(array $package,$exports): array {
         if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($spec)||
             array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result'])||
             !is_int($spec['version']??null)||$spec['version']<1||($spec['effect']??null)!=='read'||
-            !in_array($spec['access']??null,['public','account'],true)||!is_string($spec['description']??null)||trim($spec['description'])==='')
+            !in_array($spec['access']??null,['public','account','owner'],true)||!is_string($spec['description']??null)||trim($spec['description'])==='')
             throw new InvalidArgumentException('Invalid module operation declaration.');
         if (isset(cms_core_builtin_api_definitions()['module.'.$package['id'].'.'.$name]))
             throw new InvalidArgumentException('Reserved core operation identity.');
@@ -38,6 +38,9 @@ function cms_module_api_exports(array $package,$exports): array {
             throw new InvalidArgumentException('Invalid required or result fields.');
         if ($spec['access']==='public') {
             if (array_key_exists('permission',$spec)) throw new InvalidArgumentException('Public operation cannot request account permission.');
+        } elseif ($spec['access']==='owner') {
+            if (array_key_exists('permission',$spec)||!in_array('security',$package['uses'],true))
+                throw new InvalidArgumentException('Owner operation requires the security service and no account permission.');
         } elseif (!is_string($spec['permission']??null)||!in_array($spec['permission'],$package['permissions'],true))
             throw new InvalidArgumentException('Account operation requires its declared module permission.');
     }
@@ -91,7 +94,16 @@ function cms_module_api_provider(string $id): array {
     foreach($provider as $handler) if (!$handler instanceof Closure) throw new RuntimeException('Invalid module operation handler.');
     return $loaded[$id]=$provider;
 }
-function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $actor): array {
+// The ordinary account cookie and a caller-supplied account ID cannot
+// authorize an owner-only export. The existing administration session is
+// the only browser authority; there is no public endpoint for this context.
+function cms_module_owner_session(PDO $db): bool {
+    if (!defined('DR')||!defined('HTTPS')||($GLOBALS['status']??null)!=='admin'||
+        !is_object($GLOBALS['Config']??null)||$db!==cms_db()) return false;
+    require_once dirname(__DIR__).'/admin-session.php';
+    return sps_is_admin($GLOBALS['Config']);
+}
+function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $actor,bool $ownerContext=false): array {
     require_once __DIR__.'/module-lifecycle.php';
     require_once __DIR__.'/module-store.php';
     if ($db===null||!$db->inTransaction()) throw new DomainException('Module operation requires a live read snapshot.');
@@ -107,6 +119,9 @@ function cms_module_api_batch(array $definition,array $inputs,?PDO $db,?int $act
     if ($spec['access']==='account') {
         require_once __DIR__.'/access.php';
         if ($actor===null||!cms_access_allowed($db,$actor,'module.'.$id.'.'.$spec['permission'])) throw new DomainException('Module operation access denied.');
+    } elseif ($spec['access']==='owner') {
+        if (!$ownerContext||!cms_module_owner_session($db)) throw new DomainException('Owner operation access denied.');
+        $actor=null; // no account capability or owner ID passed to provider
     } else $actor=null;
     // Defensive write guard for the shared PDO connection; not a sandbox
     // against deployment-trusted code opening other resources.

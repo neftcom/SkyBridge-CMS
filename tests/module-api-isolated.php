@@ -96,6 +96,16 @@ $bad=$spec;$bad['handler']='system';rejected(fn()=>cms_module_api_exports($p,['i
 $bad=$spec;$bad['result']=['data'=>'array'];rejected(fn()=>cms_module_api_exports($p,['image'=>$bad]));
 $bad=$spec;$bad['result']=['rows'=>['$list'=>['title'=>'string']]];ck(cms_module_api_exports($p,['image'=>$bad])!==[],'typed nested list');
 $bad=$private;unset($bad['permission']);rejected(fn()=>cms_module_api_exports($p,['image'=>$bad]));
+$owner=$spec;$owner['access']='owner';$owner['result']=['count'=>'nullable_integer'];
+rejected(fn()=>cms_module_api_exports($p,['owner_view'=>$owner]));
+$ownerPackage=$p;$ownerPackage['uses'][]='security';
+ck(cms_module_api_exports($ownerPackage,['owner_view'=>$owner])===['owner_view'=>$owner],'typed owner observation declaration');
+$ownerPackage['provides_operations']['owner_view']=$owner;
+$packages['avatars']=$ownerPackage;
+$ownerDef=cms_module_api_definitions($packages)['module.avatars.owner_view'];
+rejected(fn()=>cms_module_api_batch($ownerDef,[[]],$db,7));
+rejected(fn()=>cms_module_api_batch($ownerDef,[[]],$db,7,true)); // no verified admin session
+$packages['avatars']=$p;
 $other=['id'=>'reader','uses'=>['modules'],'requires'=>['avatars'],'api_operations'=>['module.avatars.image'=>1]];
 cms_module_api_validate_links($other,$packages);ck(true,'versioned dependency');
 $bad=$other;$bad['requires']=[];rejected(fn()=>cms_module_api_validate_links($bad,$packages));

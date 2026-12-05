@@ -3,7 +3,7 @@
 // are named top-level result fields of another request in the same job.
 function cms_read_job_compile(array $requests,array $defs,callable $type): array {
     if (!$requests) throw new InvalidArgumentException('Empty read job.');
-    $rank=['public'=>0,'viewer'=>1,'account'=>2];$edges=[];$degree=[];$layers=[];
+    $rank=['public'=>0,'viewer'=>1,'account'=>2,'owner'=>3];$edges=[];$degree=[];$layers=[];
     foreach($requests as $key=>$node) {
         if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key)||!is_array($node)||
             array_diff(array_keys($node),['operation','input','bindings'])||!is_string($node['operation']??null)||

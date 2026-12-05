@@ -7,13 +7,17 @@ require_once dirname(__DIR__).'/public-search.php';
 // A server adapter chooses anonymous or current browser session. Neither the
 // operation arguments nor a model can construct a principal by account ID.
 final class CmsCoreApiContext {
-    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null,private bool $background=false) {}
+    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null,private bool $background=false,private bool $owner=false) {}
     public static function anonymous(?string $origin=null): self {return new self(null,$origin);}
     public static function session(PDO $db,?string $origin=null): self {return new self($db,$origin);}
     // Only the server page renderer constructs this context. It is not a
     // module or external API grant: browser models can contain CSRF tokens.
     public static function pageRender(?PDO $db,object $page,?object $config=null): self {return new self($db,null,$page,$config);}
     public static function background(PDO $db): self {return new self($db,null,null,null,true);}
+    // This context is constructed only by the owner administration adapter;
+    // authorization is repeated on each owner-only read, never by a request ID.
+    public static function owner(PDO $db): self {return new self($db,null,null,null,false,true);}
+    public function isOwner(): bool {return $this->owner;}
     public function isBackground(): bool {return $this->background;}
     public function renderConfig(): ?object {return $this->config;}
     public function renderPage(): ?object {return $this->page;}
@@ -37,7 +41,9 @@ function cms_core_api_type(mixed $value,string|array $type): bool {
         return true;
     }
     return match($type) {'string'=>is_string($value),'integer'=>is_int($value),'array'=>is_array($value),
-        'positive'=>is_int($value)&&$value>0,'boolean'=>is_bool($value),'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),default=>false};
+        'positive'=>is_int($value)&&$value>0,'boolean'=>is_bool($value),'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),
+        'nullable_string'=>$value===null||is_string($value),'nullable_integer'=>$value===null||is_int($value),
+        'nullable_boolean'=>$value===null||is_bool($value),default=>false};
 }
 function cms_core_api_input(string $operation,array $input): array {
     $contract=cms_core_api_definitions()[$operation]??null;
@@ -110,13 +116,15 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
     }
     $read=static function() use($compiled,$defs,$db,$sessionDb,$context,$needsActor): array {
         $actor=null;
-        if ($sessionDb!==null&&$needsActor) {
+        if ($sessionDb!==null&&$needsActor&&!$context->isOwner()) {
             require_once __DIR__.'/content-access.php';
             $actor=cms_account_session_actor($sessionDb);
         }
         return cms_read_jobs_execute($compiled,static function(string $operation,array $inputs) use($defs,$db,$context,$actor): array {
             $def=$defs[$operation];$public=$def['access']==='public';
             if ($def['access']==='account'&&$actor===null) throw new DomainException('API access denied.');
+            if ($def['access']==='owner'&&(!$context->isOwner()||$db===null||$db!==$context->database()))
+                throw new DomainException('Owner API context denied.');
             if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
             return cms_core_api_dispatch($def,$inputs,$context,$public&&!isset($def['module_owner'])?null:$db,$public?null:$actor);
         },'cms_core_api_input');
@@ -129,7 +137,7 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
         throw new DomainException('Invalid background operation context.');
     if (isset($definition['module_owner'])) {
         require_once __DIR__.'/module-api.php';
-        $results=cms_module_api_batch($definition,$inputs,$db,$actor);
+        $results=cms_module_api_batch($definition,$inputs,$db,$actor,$context->isOwner()&&$context->database()===$db);
     } elseif (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
     else {
         $results=[];$shared=[];
