@@ -35,4 +35,4 @@ ZIP-мастер проверяет ZipArchive до распаковки и за
 
 ## Приёмка
 
-Целевой PHP CLI 8.4.28/PDO_SQLITE и SQLite3 3.54.1 подтверждены на trunk-twin 02.12.2026. Повторное испытание использует уже установленную среду после проверки её фактического бинарника; не смешивать её с локальным адаптером. Требования и фактический статус испытаний — [acceptance-stand.md](acceptance-stand.md) и [development-plan.md](development-plan.md). Историческая реализация и проверки: [cf23d07](https://github.com/neftcom/SkyBridge-CMS/commit/cf23d07bb95e3b724f54e36b1ca54d3d28ad035f).
+Для приёмки нужны PHP CLI 8.4.28+ ветки 8.4, PDO_SQLITE и SQLite3 3.54.1+. На стенде допускается повторно использовать установленную среду после проверки её фактического бинарника и библиотек; не смешивать нативный прогон с испытательным адаптером. Требования к стенду и статус приёмки — [acceptance-stand.md](acceptance-stand.md) и [development-plan.md](development-plan.md).

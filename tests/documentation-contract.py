@@ -52,21 +52,36 @@ assert 'AI Chat' in plan and 'ai-core-api.md' in plan
 assert all('базы 40' not in desc and 'База 40' not in desc for _,key,desc,_ in rows if key in {'CORE-DB-05','CORE-DB-07'})
 assert f'ядро SQLite {schema} (база миграций {base})' in plan
 assert 'development-history.md' in plan and '## История выполненных пакетов' not in plan
-assert '## История выполненных пакетов' in read('docs/development-history.md')
+history = read('docs/development-history.md')
+channel = json.loads(read('downloads/channel.json'))
+assert f'## {channel["version"]} · {channel["build"]}' in history and channel['changes'] in history
+assert 'core_scoped_roles' in read('docs/database-design-audit.md')
+assert f'схема ядра **{schema}**' in read('docs/database-design-audit.md')
+assert f'Действующая схема — {schema}' in read('docs/database-scaling.md')
+assert len(re.findall(r'^\| D\d\d /', read('docs/unification-audit-20261204.md'), re.M)) == 16
+for filename in ('database-scaling.md', 'unification-audit-20261204.md', 'development-history.md'):
+    assert not re.search(r'\b\d+\s+PASS\b|\bPASS\s+\d+', read('docs/' + filename)), filename
 assert 'INSTALL_LIMIT' not in read('system/cli/package-site.py')
 assert 'runtime-dependencies.md' in readme and 'acceptance-stand.md' in readme
 for path in docs.glob('*.md'):
     document = path.read_text(encoding='utf-8')
     assert not re.search(r'(?i)по (?:явному )?решению владельца|решение владельца от|2 097 152 байта|2 МиБ|2 MiB', document), path.name
 
-# Only current documents; historical links and version descriptions are evidence.
-for name in ('README.md','settings.md','module-structure.md','theme-structure.md','development-plan.md'):
-    for link in re.findall(r'\]\(([^)]+)\)', (docs/name).read_text(encoding='utf-8')):
-        if link.startswith(('https://','http://','mailto:','#')):
+# Current prose must not accumulate old numeric test reports. All local document
+# links, including anchors, remain navigable when a historical section is retired.
+for document_path in sorted(docs.glob('*.md')):
+    document = document_path.read_text(encoding='utf-8')
+    assert not re.search(r'\b\d+\s+PASS\b|\bPASS\s+\d+', document), document_path.name
+    for link in re.findall(r'\]\(([^)]+)\)', document):
+        if link.startswith(('https://', 'http://', 'mailto:')):
             continue
-        target = link.split('#',1)[0]
-        if target:
-            assert (docs/target).is_file() or (docs/target).is_dir(), (name,target)
+        target, _, fragment = link.partition('#')
+        target_path = (document_path.parent / target) if target else document_path
+        assert target_path.exists(), (document_path.name, link)
+        if fragment and target_path.is_file() and target_path.suffix == '.md':
+            headings = re.findall(r'^#{1,6}\s+(.+)$', target_path.read_text(encoding='utf-8'), re.M)
+            slugs = {re.sub(r'[^\w\- ]', '', heading.lower()).replace(' ', '-') for heading in headings}
+            assert fragment in slugs, (document_path.name, link)
 theme = read('docs/theme-structure.md')
 current_docs = [readme, settings, modules, theme, plan]
 assert not any('templates/components/' in document for document in current_docs), 'retired global component path in current docs'
