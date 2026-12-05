@@ -19,8 +19,8 @@ Neuer Chat
 Benutzername
 Chat auswählen oder erstellen.
 Einladung
-Annehmen
-Ablehnen
+
+
 Teilnehmer
 Einladen
 Mitglied entfernen

@@ -1350,7 +1350,7 @@ Private
 Public
 Accept
 Decline
-Create group
+
 Example: website development
 Visibility concerns group metadata only. Resource access and disclosure of membership have separate policies.
 Restore group
@@ -1409,16 +1409,16 @@ File navigation
 Root folder
 Parent folder
 Current files
-Trash
+
 This folder is empty.
 Folder
-File
+
 Restore
 View text
-Download
+
 Edit text
 Rename or move
-Access
+
 New folder
 New text file
 Text content
@@ -1460,8 +1460,8 @@ Settings scope
 Entire site
 Context
 Output zone
-Order
-Site
+
+
 Own profile
 Page
 Material
@@ -1487,3 +1487,8 @@ Diagnostics and analytics
 Appearance and interface
 Media and file processing
 Other application modules
+Standard page (default)
+Result
+Previous
+Next
+Theme registration errors

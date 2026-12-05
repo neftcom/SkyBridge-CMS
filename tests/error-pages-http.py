@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     protected=['system/core/presentation-functions.json','docs/release-manifest.json',
                'tests/core-security.php','vid/include/settings-main.php','modules/ai-chat/module.json',
                'modules/ai-chat/locales/en.txt','modules/ai-chat/locales/en.txt.gz','modules/ai-chat/locales/ids.json.gz','modules/ai-chat/block.php',
-               'templates/base-minimal/locales/ids.json','templates/base-minimal/blocks/core-content.php',
+               'templates/themes.json','templates/base-minimal/locales/ids.json','templates/base-minimal/blocks/core-content.php',
                'templates/base-minimal/components/field-control.php','data/private/core/site.sqlite3']
     for name in protected:
         f=site/name;f.parent.mkdir(parents=True,exist_ok=True)

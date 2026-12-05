@@ -3,13 +3,10 @@ if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));
 class Module {
     public static function registry(): array {return require DR.'/system/module-registry.php';}
-    public static function isTemlate($id): bool {return in_array('template',self::registry()[$id]['hooks'] ?? [],true);}
+
 }
-class Page {
-    public string $id='index';
-    public static function exists($id): bool {return false;}
-    public function menuModel($config): array {return [['href'=>'/about','label'=>'О сайте','current'=>false]];}
-}
+
+require_once DR.'/system/classes/Page.dat';
 require DR.'/templates/base-minimal/common/chrome.php';
 require DR.'/modules/contact-inbox/public.php';
 $n=0;
@@ -42,11 +39,11 @@ base_check(array_keys(sps_contact_channels(['mail'=>['enabled'=>true,'to'=>'mail
 base_check(sps_contact_default_email((object)['template'=>'unavailable','emailAddress'=>'mail@example.test'])==='','no implicit recipient even with invalid theme');
 ob_start();
 base_minimal_head($Config,'Заголовок','Описание','https://example.test/');
-base_minimal_header($Config,new Page());
+base_minimal_header($Config,new Page('index',$Config));
 base_minimal_footer($Config);
 $html=ob_get_clean();
 base_check(str_contains($html,'Тестовый &amp; сайт'),'configured text brand');
-base_check(str_contains($html,'/templates/base-minimal/style.css') && str_contains($html,'href="/about"'),'neutral styles and menu');
+base_check(str_contains($html,'/templates/base-minimal/style.css') && str_contains($html,'base-nav')&&str_contains($html,'Главная'),'neutral styles and menu');
 base_check(!str_contains($html,'<img'),'no preset brand image');
 preg_match_all('~(?:href|src)="([^"]+)"~i',$html,$links);
 foreach($links[1] as $link) {

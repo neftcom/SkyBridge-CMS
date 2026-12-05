@@ -3,6 +3,7 @@ if (!defined('DR')) {http_response_code(404);exit;}
 require_once DR.'/system/site-templates.php';
 require_once DR.'/system/site-origin.php';
 require_once DR.'/system/core/locale.php';
+require_once DR.'/system/core/plain-text.php';
 require_once DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/login-policy.php';
@@ -10,11 +11,8 @@ require_once DR.'/system/core/account-appearance.php';
 require_once __DIR__.'/surfaces.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
 function base_minimal_h($v): string {return cms_h($v);}
-function base_minimal_plain($v): string {
-    return trim(html_entity_decode(strip_tags((string)$v),ENT_QUOTES|ENT_HTML5,'UTF-8'));
-}
 function base_minimal_name(object $config): string {
-    return base_minimal_plain($config->header ?? '') ?: cms_t('site');
+    return cms_html_plain_text((string)($config->header ?? '')) ?: cms_t('site');
 }
 function base_minimal_head(object $config,string $title,string $description='',?string $canonical=null,bool $noindex=false): void {
     $h='cms_h';$name=base_minimal_name($config);$appearance=cms_account_appearance_current();

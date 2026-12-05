@@ -72,7 +72,7 @@ function cms_diag_issue_signature(array $facts): string {
 function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'): array {
     if (!in_array($language,['ru','en','de','fr','it','be'],true)) $language='ru';
     $out=[];
-    $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors','db_bytes','db_reusable_bytes'];
+    $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors','theme_manifest_errors','db_bytes','db_reusable_bytes'];
     $versions=['php_version','sqlite_version'];
     $boolean=['db_quick_check','db_full_check','db_foreign_keys','db_schema','db_private_mode','data_guard_present','php_display_errors','backup_integrity'];
     foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','source_integrity','previous_snapshot'] as $id) {

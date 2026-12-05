@@ -19,8 +19,8 @@ New chat
 User login
 Select or create a chat.
 Invitation
-Accept
-Decline
+
+
 Participants
 Invite
 Remove member

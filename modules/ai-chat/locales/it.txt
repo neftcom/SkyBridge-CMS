@@ -19,8 +19,8 @@ Nuova chat
 Nome utente
 Seleziona o crea una chat.
 Invito
-Accetta
-Rifiuta
+
+
 Partecipanti
 Invita
 Rimuovi membro

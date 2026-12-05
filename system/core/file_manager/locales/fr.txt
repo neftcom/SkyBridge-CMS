@@ -24,7 +24,7 @@ Envoi reprenable par fichier :
 Envoi standard :
 Par requête :
 Rechercher dans ce dossier
-Dossier
+
 Copier le lien
 Insérer
 Aucun fichier ou dossier correspondant.

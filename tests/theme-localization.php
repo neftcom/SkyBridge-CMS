@@ -33,6 +33,7 @@ cms_theme_locale_validate_bundle($sources,$index);ck(true,'shipped bundle');
 foreach(CMS_LOCALE_IDS as $lang) {
     ck(cms_tt('base-minimal','skip_to_content',$lang)===cms_locale_rows($dir,$lang)[0],'theme-local label');
     ck(cms_tt('base-minimal','menu',$lang)===cms_t('menu',$lang),'explicit core reference');
+    foreach(['title','description'] as $label) ck(cms_tt('base-minimal',$label,$lang)===cms_locale_rows($dir,$lang)[$index['ids'][$label]-1],'theme owns '.$label.'/'.$lang);
 }
 foreach(cms_theme_editor_files() as $file=>$spec) foreach(CMS_LOCALE_IDS as $lang) {
     $caption=cms_mt('site-editor',$spec[0],'',$lang);
@@ -40,7 +41,7 @@ foreach(cms_theme_editor_files() as $file=>$spec) foreach(CMS_LOCALE_IDS as $lan
 }
 ck(cms_tt('base-minimal','skip_to_content','de-de')===cms_tt('base-minimal','skip_to_content','de'),'regional fallback');
 foreach(['../system','base-minimal/../admin','admin','missing'] as $theme) ck(cms_theme_locale_dir($theme)===null,'unsafe or absent theme');
-$next=$sources;$next['locales/ids.json']=json_encode($index['ids']+['custom.caption'=>2]);
+$next=$sources;$next['locales/ids.json']=json_encode($index['ids']+['custom.caption'=>$index['count']+1]);
 foreach(CMS_LOCALE_IDS as $lang) $next['locales/'.$lang.'.txt'].="New label\n";
 cms_theme_locale_validate_bundle($next,$index);ck(true,'append complete set');
 reject(fn()=>cms_theme_locale_validate_bundle(array_replace($next,['locales/en.txt'=>$sources['locales/en.txt']]),$index));

@@ -9,7 +9,7 @@ retired = {"experts", "documents", "advantages", "gratitude", "snippets", "newst
 manifest = json.loads((root / "docs/release-manifest.json").read_text())
 paths = {entry["path"] for entry in manifest["files"]}
 # This gate checks the clean distribution, not independently installed extensions.
-shipped_modules = {"ai-chat", "avatars", "base-minimal", "contact-inbox", "feeds", "max", "sitemap", "news-digest", "site-diagnostics", "telegram"}
+shipped_modules = {"ai-chat", "avatars", "contact-inbox", "feeds", "max", "sitemap", "news-digest", "site-diagnostics", "telegram"}
 shipped_theme_roots = {"admin", "base-minimal"}
 assert {p.name for p in (root / "modules").iterdir() if p.is_dir()} == shipped_modules
 assert {p.name for p in (root / "data/modules").iterdir() if p.is_dir()} <= shipped_modules
@@ -125,7 +125,7 @@ for path in sorted(paths):
 print("PASS: physical legacy retirement and executable reference audit.")
 
 # Contact is a constructor placement and a delivery service, not a theme.
-for obsolete in ('modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php'):
+for obsolete in ('modules/base-minimal', 'modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php'):
     assert not (root / obsolete).exists(), obsolete
 
 # No parallel material storage or module-local classification implementation.

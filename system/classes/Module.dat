@@ -3,7 +3,7 @@ require_once dirname(__DIR__).'/core/module-catalog.php';
 
 class Module {
     private static ?array $catalog=null;
-    private const EVENTS=['admin','template','integration_page','integration_pages','integration_blok',
+    private const EVENTS=['admin','integration_page','integration_pages','integration_blok',
         'integration_system','integration_end','integration_admin'];
 
     public static function registry(): array {
@@ -215,10 +215,9 @@ class Module {
         if (!self::exists($id)) return false;
         $d=self::definition($id);
         return ['name'=>$d['title'],'indexname'=>$d['title'],'description'=>$d['description']??'','version'=>'']
-            +($d['menus']??[])+['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
+            +['gorizont_menu'=>1,'left_menu'=>1,'right_menu'=>1,'delete'=>0,'storage'=>''];
     }
     public static function config($id) {return self::info($id);}
-    public static function isTemlate($id): bool {return self::has($id,'template');}
     public static function isAdminPage($id): bool {return self::has($id,'admin');}
     public static function isIntegrationPage($id): bool {return self::has($id,'integration_page');}
     public static function isIntegrationBlok($id): bool {return self::has($id,'integration_blok');}

@@ -29,7 +29,7 @@ foreach([false,true] as $raw) {
         loc_check([$id,$definition,$package,$registry,$key,$label,$cmsRegistryRaw]===$expected,'registry include scope isolation');
         return $result;
     })($raw);
-    loc_check(isset($scoped['ai-chat'],$scoped['base-minimal']),'registry return contract');
+    loc_check(isset($scoped['ai-chat'],$scoped['content-blocks'])&&!isset($scoped['base-minimal']),'registry return contract');
 }
 loc_check(cms_language_tag('de-DE')==='de'&&cms_language_tag('xx-XX')===null,'language tag');
 loc_check(cms_language_resolve('fr','en','it','ru')==='fr','explicit wins');

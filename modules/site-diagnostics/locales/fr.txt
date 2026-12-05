@@ -7,8 +7,8 @@ Vérifié
 Erreur
 Non vérifié / indisponible
 Contrôle
-État
-Résultat
+
+
 Historique des contrôles
-Précédent
-Suivant
+
+

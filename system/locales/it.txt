@@ -1350,7 +1350,7 @@ Privato
 Pubblico
 Accetta
 Rifiuta
-Crea gruppo
+
 Esempio: sviluppo del sito
 La visibilità riguarda solo i dati del gruppo. Risorse e divulgazione delle appartenenze seguono regole separate.
 Ripristina gruppo
@@ -1409,16 +1409,16 @@ Navigazione file
 Cartella radice
 Cartella superiore
 File correnti
-Cestino
+
 Nessun elemento accessibile nella cartella.
 Cartella
-File
+
 Ripristina
 Visualizza testo
-Scarica
+
 Modifica testo
 Rinomina o sposta
-Accesso
+
 Nuova cartella
 Nuovo file di testo
 Contenuto testuale
@@ -1460,8 +1460,8 @@ Ambito impostazioni
 Intero sito
 Contesto
 Area di visualizzazione
-Ordine
-Sito
+
+
 Profilo personale
 Pagina
 Contenuto
@@ -1487,3 +1487,8 @@ Diagnostica e analisi
 Aspetto e interfaccia
 Media ed elaborazione dei file
 Altri moduli applicativi
+Pagina standard (predefinita)
+Risultato
+Precedente
+Successivo
+Errori di registrazione dei temi

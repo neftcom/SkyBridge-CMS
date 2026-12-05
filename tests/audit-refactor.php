@@ -31,7 +31,7 @@ try {
     $packages=cms_module_discovery()['packages'];
     foreach(array_keys(cms_languages()) as $lang) {
         $_GET['lang']=$lang;$registry=require $source.'/system/module-registry.php';
-        ck(!array_diff($added,$registry['base-minimal']['theme']['required_files']),'new partials required '.$lang);
+        ck(!array_diff($added,cms_theme_required_files()),'new partials required '.$lang);
         foreach($registry as $id=>$definition) {
             $package=$packages[$id]??null;
             ck(($definition['schema_version']??null)===($package['schema_version']??null)&&($definition['capabilities']??[])===($package['capabilities']??[])&&($definition['uses']??[])===($package['uses']??[]),'package metadata '.$id.'/'.$lang);

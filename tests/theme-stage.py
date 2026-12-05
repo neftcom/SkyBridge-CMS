@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as d:
     locale_files=['ids.json',*[lang+'.txt' for lang in ('ru','en','de','fr','it','be')]]
     bundle={'schema':'sps.theme.review','files':{}}
     for name in locale_files:
-        active=(locale_dir/name).read_bytes();after=active if name!='en.txt' else b'Skip to main content\n'
+        active=(locale_dir/name).read_bytes();after=active if name!='en.txt' else active.replace(b'Skip to content\n',b'Skip to main content\n',1)
         bundle['files']['locales/'+name]={'base':hashlib.sha256(active).hexdigest(),'next':hashlib.sha256(after).hexdigest(),'source':after.decode()}
     loc=temp/'locale.json';loc.write_text(json.dumps(bundle))
     component='components/field-control.php';component_path='templates/base-minimal/'+component
@@ -39,8 +39,9 @@ with tempfile.TemporaryDirectory() as d:
     run(loc,'--stage',temp/'incorrect','--confirm',confirm,ok=False)
     combined_dest=temp/'combined';run(loc,comp,'--stage',combined_dest,'--confirm',combined_confirm)
     assert (combined_dest/'candidate'/relative).read_text()==review['files'][file]['source']
-    assert (combined_dest/'candidate/templates/base-minimal/locales/en.txt').read_bytes()==b'Skip to main content\n'
-    assert (locale_dir/'en.txt').read_bytes()!=b'Skip to main content\n'
+    expected_en=(locale_dir/'en.txt').read_bytes().replace(b'Skip to content\n',b'Skip to main content\n',1)
+    assert (combined_dest/'candidate/templates/base-minimal/locales/en.txt').read_bytes()==expected_en
+    assert (locale_dir/'en.txt').read_bytes()!=expected_en
     assert (combined_dest/'candidate'/component_path).read_bytes()==component_after and (root/component_path).read_bytes()==component_before
     def rollback(*args,ok=True):
         global n

@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as work:
                     'https://example.test'], input='development-fixture-password-123\n', text=True, check=True)
     theme = site / 'templates/second'
     shutil.copytree(site / 'templates/base-minimal', theme)
-    (site / 'templates/themes.json').write_text('{"second":"Alternative","earlier":"Earlier theme","missing":"Incomplete"}')
+    (site / 'templates/themes.json').write_text('{"base-minimal":"Minimal theme","second":"Alternative","earlier":"Earlier theme","missing":"Incomplete"}')
     (theme / 'blocks/navigation.php').write_text('<?php echo "second-nav ".$form;')
     (theme / 'blocks/text.php').write_text('<?php echo "second-text ".$form;')
     earlier=site/'templates/earlier'
@@ -50,9 +50,9 @@ require $argv[1];
 require_once DR.'/system/core/blocks.php';
 class Module {
     static function registry(): array {
-        return ['base-minimal'=>['theme'=>['minimal'=>true,'directory'=>'templates/base-minimal']]];
+        return [];
     }
-    static function isTemlate($id): bool {return true;}
+
     static function enabled($id): bool {return false;}
 }
 require_once DR.'/system/classes/Page.dat';
@@ -74,7 +74,7 @@ foreach([[21,$home->uid,'Home'],[22,$fixture['forum'][0],'Forum'],[23,$fixture['
     cms_query($db,"INSERT INTO core_navigation_links(id,group_id,page_uid,label,position) VALUES(?,'gorizont',?,?,?)",[$id,$uid,$label,$id]);
 cms_query($db,"INSERT INTO core_navigation_links(id,group_id,url,label,position) VALUES(802,'gorizont','/restricted','Restricted raw link',802)");
 $forum=Page::find('forum',$config);
-ck(array_keys(sps_external_themes())===['second','earlier'],'only complete declared theme');
+ck(array_keys(sps_site_template_catalog())===['base-minimal','second','earlier'],'only complete declared theme');
 $options=['view'=>'list','parents'=>[22=>21,23=>22,24=>800],'sections'=>[$forum->uid=>'nav_dropdown'],
     'widgets'=>['header-search'=>'field']];
 cms_nav_save_options(cms_db(),'gorizont',$options);

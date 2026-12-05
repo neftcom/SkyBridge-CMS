@@ -22,13 +22,8 @@ function cms_theme_file(string $root,string $relative): ?string {
     return realpath($path)===$path&&is_file($path)&&is_readable($path)?$path:null;
 }
 function cms_active_theme_root(): string {
-    $base=dirname(__DIR__,2).'/templates/base-minimal';
-    $stored=$GLOBALS['Config']->template??null;
-    if (!is_string($stored)||!defined('DR')||!method_exists('Module','isTemlate')) return $base;
-    static $roots=[];
-    if (isset($roots[$stored])) return $roots[$stored];
     require_once dirname(__DIR__).'/site-templates.php';
-    return $roots[$stored]=sps_site_template_root($stored);
+    return sps_site_template_root($GLOBALS['Config']->template??'base-minimal');
 }
 
 function cms_theme_manifest(?string $root=null): array {
@@ -120,10 +115,8 @@ function cms_theme_locale_validate_bundle(array $sources,array $original,?string
 }
 // All editor paths are deployment-owned. Shared components never become public dispatch views.
 function cms_theme_editor_root(string $theme): ?string {
-    if ($theme==='base-minimal') return dirname(__DIR__,2).'/templates/base-minimal';
     require_once dirname(__DIR__).'/site-templates.php';
-    $registered=sps_external_themes()[$theme]??null;
-    return $registered?(defined('DR')?DR:dirname(__DIR__,2)).'/'.$registered['directory']:null;
+    return sps_site_template_valid($theme)?sps_site_template_root($theme):null;
 }
 function cms_theme_editor_files(string $theme='base-minimal'): array {
     $root=cms_theme_editor_root($theme);
@@ -255,8 +248,26 @@ function cms_theme_render_block(string $root,array $block,?string $override=null
         require_once __DIR__.'/theme-fields.php';require $file;
     }
 }
-// Missing mandatory partials make the template unavailable before dispatch.
+// A single membership contract serves theme discovery and distribution checks.
+function cms_theme_members(string $root): array {
+    $base=dirname(__DIR__,2).'/templates/base-minimal';
+    $manifest=cms_theme_manifest($root);
+    $required=array_keys($manifest['files']);
+    if ($root!==$base) {
+        // Preserve the common view contract, but an alternate theme may choose
+        // to omit optional navigation widgets or supply different variants.
+        $optional=['blocks/breadcrumbs.php','blocks/header-search.php','blocks/section-directory.php','blocks/page-tabs.php'];
+        $baseFiles=array_filter(array_keys(cms_theme_contract()),static fn($name)=>!str_starts_with($name,'blocks/variants/'));
+        $mandatory=array_diff($baseFiles,$optional);
+        if (array_diff($mandatory,$required)) throw new RuntimeException('Incomplete theme files.');
+    }
+    return array_values(array_unique(['template.json',...$required,
+        ...array_map(static fn($file)=>'components/'.$file,array_keys(cms_theme_components())),
+        ...cms_theme_locale_files(false,$root),'components/icons/site.svg','components/icons/play.svg','components/icons/channels.svg']));
+}
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';
-    return [...array_map(static fn($file)=>$prefix.$file,['template.json',...array_keys(cms_theme_contract()),...cms_theme_locale_files()]),...array_map(static fn($file)=>$prefix.'components/'.$file,array_keys(cms_theme_components())), $prefix.'components/icons/site.svg',$prefix.'components/icons/play.svg',$prefix.'components/icons/channels.svg','system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json','system/publication-url.php'];
+    return ['templates/themes.json',...array_map(static fn($file)=>$prefix.$file,cms_theme_members(dirname(__DIR__,2).'/templates/base-minimal')),
+        'system/site-templates.php','system/core/page-dispatch.php','system/core/page-view.php','system/core/plain-text.php',
+        'system/core/theme-contract.php','system/core/theme-fields.php','system/core/presentation-functions.php','system/core/presentation-functions.json','system/publication-url.php','system/site-origin.php'];
 }

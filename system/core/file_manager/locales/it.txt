@@ -24,7 +24,7 @@ Caricamento riprendibile per file:
 Caricamento standard:
 Per richiesta:
 Cerca in questa cartella
-Cartella
+
 Copia link
 Inserisci
 Nessun file o cartella corrispondente.

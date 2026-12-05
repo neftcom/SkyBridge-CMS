@@ -156,6 +156,11 @@ function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false,bool
         $count=count(cms_module_discovery()['errors']);
         $facts['module_manifest_errors']=cms_diag_fact($count?'error':'ok',$count);
     } catch(Throwable $e) {$facts['module_manifest_errors']=$unknown;}
+    try {
+        require_once dirname(__DIR__,2).'/site-templates.php';
+        $count=count(sps_site_template_discovery()['errors']);
+        $facts['theme_manifest_errors']=cms_diag_fact($count?'error':'ok',$count);
+    } catch(Throwable $e) {$facts['theme_manifest_errors']=$unknown;}
     // No false "secure" state for checks not yet configured or implemented.
     $facts['advisory_feed']=$facts['http_probe']=$unknown;
     $facts['source_integrity']=$verifySource?cms_diag_source_fact():$unknown;

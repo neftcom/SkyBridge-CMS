@@ -1350,7 +1350,7 @@ Privat
 Öffentlich
 Annehmen
 Ablehnen
-Gruppe erstellen
+
 Beispiel: Website-Entwicklung
 Die Sichtbarkeit betrifft nur Gruppenmetadaten. Ressourcenzugriff und Offenlegung der Mitgliedschaft sind getrennt geregelt.
 Gruppe wiederherstellen
@@ -1409,16 +1409,16 @@ Dateinavigation
 Stammordner
 Übergeordneter Ordner
 Aktuelle Dateien
-Papierkorb
+
 Keine zugänglichen Elemente im Ordner.
 Ordner
-Datei
+
 Wiederherstellen
 Text ansehen
-Herunterladen
+
 Text bearbeiten
 Umbenennen oder verschieben
-Zugriff
+
 Neuer Ordner
 Neue Textdatei
 Textinhalt
@@ -1460,8 +1460,8 @@ Einstellungsbereich
 Gesamte Website
 Kontext
 Ausgabebereich
-Reihenfolge
-Website
+
+
 Eigenes Profil
 Seite
 Inhalt
@@ -1487,3 +1487,8 @@ Diagnose und Analytik
 Gestaltung und Benutzeroberfläche
 Medien und Dateiverarbeitung
 Andere Anwendungsmodule
+Standardseite (Vorgabe)
+Ergebnis
+Zurück
+Weiter
+Fehler bei der Registrierung von Themes

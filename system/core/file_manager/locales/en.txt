@@ -24,7 +24,7 @@ Resumable upload per file:
 Standard upload:
 Per request:
 Search this folder
-Folder
+
 Copy link
 Insert
 No matching files or folders here.

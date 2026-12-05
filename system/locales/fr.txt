@@ -1350,7 +1350,7 @@ Privé
 Public
 Accepter
 Refuser
-Créer un groupe
+
 Exemple : développement du site
 La visibilité concerne uniquement les informations du groupe. Les ressources et la divulgation des membres suivent des règles distinctes.
 Restaurer le groupe
@@ -1409,16 +1409,16 @@ Navigation dans les fichiers
 Dossier racine
 Dossier parent
 Fichiers actuels
-Corbeille
+
 Aucun élément accessible dans ce dossier.
 Dossier
-Fichier
+
 Restaurer
 Voir le texte
-Télécharger
+
 Modifier le texte
 Renommer ou déplacer
-Accès
+
 Nouveau dossier
 Nouveau fichier texte
 Contenu du texte
@@ -1460,8 +1460,8 @@ Périmètre des réglages
 Tout le site
 Contexte
 Zone d’affichage
-Ordre
-Site
+
+
 Profil personnel
 Page
 Contenu
@@ -1487,3 +1487,8 @@ Diagnostic et analytique
 Apparence et interface
 Médias et traitement des fichiers
 Autres modules applicatifs
+Page standard (par défaut)
+Résultat
+Précédent
+Suivant
+Erreurs d’enregistrement des thèmes

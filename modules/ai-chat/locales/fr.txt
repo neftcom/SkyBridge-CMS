@@ -19,8 +19,8 @@ Nouvelle discussion
 Identifiant utilisateur
 Choisir ou créer une discussion.
 Invitation
-Accepter
-Refuser
+
+
 Participants
 Inviter
 Exclure

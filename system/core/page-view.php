@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/page-tabs.php';
+require_once __DIR__.'/plain-text.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/blocks.php';
 require_once __DIR__.'/content-pages.php';
@@ -55,8 +56,8 @@ $active=sps_site_selected_tab($tabs);
 if (isset($_GET['tab']) && !$page->clear && $MODULE_URI==='/' && !$active) {
     return null;
 }
-$title=base_minimal_plain($page->title ?: $page->name);
-$heading=base_minimal_plain($page->name);
+$title=cms_html_plain_text((string)($page->title ?: $page->name));
+$heading=cms_html_plain_text((string)($page->name));
 $url=cms_current_origin().($MODULE_URI==='/'?sps_site_page_path($id):'/'.rawurlencode($id).$MODULE_URI);
 $params=[];
 if ($active && $active['id']!==$tabs[0]['id']) {$params['tab']=$active['id'];$title=$active['title'].' · '.$title;}
@@ -68,7 +69,7 @@ if ($personalRequest) header('Cache-Control: private, no-store');
 $private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
 
     $translation=!$page->clear && !$tabs?cms_translation($page->uid,cms_content_locale()):null;
-    $description=base_minimal_plain($page->description);
+    $description=cms_html_plain_text((string)($page->description));
     $bodyHtml='';
     if (!$page->clear && !$tabs) {
         if ($translation!==null) {

@@ -7,11 +7,11 @@ Struttura XML verificata
 Verifica non disponibile
 Apri sitemap
 La verifica genera la sitemap corrente di questo dominio dal catalogo condiviso degli indirizzi pubblici. Non verifica le risposte HTTP né l’indicizzazione.
-Panoramica
+
 Invio
 Monitoraggio
-Cronologia
-Impostazioni
+
+
 Dominio
 Dominio non disponibile
 Connessione salvata
@@ -22,10 +22,10 @@ Operazione non disponibile. Verificare le impostazioni e aggiornare il modulo.
 Impronta della sitemap completa
 Il link alla sitemap attiva viene aggiunto a robots.txt. Le direttive manuali sono conservate.
 Motore di ricerca
-Connessione
+
 Operazioni in attesa
 Non configurato
-Disattivato
+
 Configurato
 Nessun dato
 L’accettazione non equivale all’indicizzazione. Gli URL rilevati riguardano la sitemap; pagine indicizzate ed escluse riguardano l’intero sito. Un trattino indica una misura assente.
@@ -35,9 +35,9 @@ Elabora la prossima operazione
 Il pianificatore CMS elabora la coda. La modalità automatica richiede scheduler.php run sull’host. In alternativa usare l’elaborazione manuale.
 Ora di osservazione
 Operazione
-Risultato
-Precedente
-Successivo
+
+
+
 Verificare la proprietà del sito. Google: ID client OAuth, secret e refresh token con scope webmasters. Yandex: token OAuth. Bing: chiave API. Sostituire tutti i valori; quelli salvati non sono mostrati. 0 disattiva la pianificazione.
 È richiesto un dominio HTTPS registrato.
 Apri console
@@ -46,7 +46,7 @@ OAuth Client ID
 OAuth Client Secret
 OAuth Refresh Token
 OAuth Access Token
-Chiave API
+
 Lasciare vuoto per mantenere
 Inserire credenziali
 Attiva connessione
@@ -54,7 +54,7 @@ Intervallo di monitoraggio, minuti (0 = off)
 Verifica modifiche e invia, minuti (0 = off)
 Rimuovi credenziali e disattiva
 Manuale
-Automatico
+
 In coda
 In corso
 Sitemap accettata

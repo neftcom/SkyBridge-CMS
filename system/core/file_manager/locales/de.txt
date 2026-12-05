@@ -24,7 +24,7 @@ Fortsetzbarer Upload pro Datei:
 Standardupload:
 Pro Anfrage:
 In diesem Ordner suchen
-Ordner
+
 Link kopieren
 Einfügen
 Keine passenden Dateien oder Ordner vorhanden.

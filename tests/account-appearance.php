@@ -6,17 +6,14 @@ require_once DR.'/system/core/account-appearance.php';
 if (($argv[1]??'')==='--render') {
     class Module {
         public static function registry(): array {return require DR.'/system/module-registry.php';}
-        public static function isTemlate($id): bool {return in_array('template',self::registry()[$id]['hooks']??[],true);}
+
     }
-    class Page {
-        public string $id='index';
-        public static function exists($id): bool {return false;}
-        public function menuModel($config): array {return [['href'=>'/forum','label'=>'Forum','current'=>false],['href'=>'/gallery','label'=>'Gallery','current'=>false]];}
-    }
+
+    require_once DR.'/system/classes/Page.dat';
     require DR.'/templates/base-minimal/common/chrome.php';
     require_once DR.'/system/core/account-lifecycle.php';
     require_once DR.'/system/user-session.php';
-    $Config=(object)['template'=>'base-minimal','header'=>'SkyBridge CMS'];$page=new Page();$status='gost';
+    $Config=(object)['template'=>'base-minimal','header'=>'SkyBridge CMS'];$page=new Page('index',$Config);$status='gost';
     $User=(object)['authorized'=>true,'id'=>7,'data'=>cms_account_appearance(['ui_theme'=>$argv[2]??'light','ui_density'=>$argv[3]??'50','ui_scale'=>$argv[4]??'100'])];
     $_COOKIE['__Host-cms_user']=str_repeat('b',64);$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true];
     $vm=['title'=>'Account','notice'=>'','error'=>false,'authorized'=>true,'owner'=>false,'tab'=>'preferences','csrf'=>str_repeat('a',64),'creations'=>[],

@@ -25,7 +25,7 @@ function sps_module_registry_errors(array $registry): array {
             if (!in_array('admin',$def['hooks'] ?? [],true) || ($view!=='index' && !in_array($view,$def['views'] ?? [],true)))
                 $errors[]=$id.': вкладка без зарегистрированного обработчика '.$view;
         }
-        foreach (array_merge($def['health_files'] ?? [],$def['theme']['required_files'] ?? []) as $path)
+        foreach (($def['health_files'] ?? []) as $path)
             if (!is_string($path) || !preg_match('~^(?:modules|system|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)
                 || preg_match('~(?:^|/)\.{1,2}(?:/|$)|//~',$path)) $errors[]=$id.': неверный путь контрольного файла';
     }
@@ -35,7 +35,7 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     $installed=$exists($id);$want=null;$stateError=false;
     try {$want=$requested($id);} catch (Throwable $e) {$stateError=true;}
     $missing=$installed?$handlers($id):[];
-    foreach (array_unique(array_merge($def['health_files'] ?? [],$def['theme']['required_files'] ?? [])) as $path)
+    foreach (array_unique(($def['health_files'] ?? [])) as $path)
         if (!$file($path)) $missing[]=$path;
     $missing=array_values(array_unique($missing));
     $extensions=[];

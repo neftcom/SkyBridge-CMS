@@ -22,8 +22,8 @@
       "peer",
       "choose",
       "invited",
-      "accept",
-      "decline",
+      "reserved_0022",
+      "reserved_0023",
       "participants",
       "invite",
       "remove",
@@ -62,7 +62,9 @@
       "ai_read_materials"
     ],
     "shared": {
-      "title": -391
+      "title": -391,
+      "accept": -1351,
+      "decline": -1352
     }
   },
   "modules/avatars": {
@@ -103,13 +105,6 @@
       "female": -1240,
       "technical.index": -408
     }
-  },
-  "modules/base-minimal": {
-    "slots": [
-      "title",
-      "description"
-    ],
-    "shared": {}
   },
   "modules/contact-inbox": {
     "slots": [
@@ -542,7 +537,7 @@
       "normal_limit",
       "request_limit",
       "find_folder",
-      "folder",
+      "reserved_0027",
       "copy_link",
       "insert_file",
       "empty_folder",
@@ -812,7 +807,8 @@
       "technical.text-files": -428,
       "technical.backups": -429,
       "images": -1175,
-      "backup_placements": -1159
+      "backup_placements": -1159,
+      "folder": -1414
     }
   },
   "system/core/site-editor": {
@@ -1118,11 +1114,11 @@
       "check_unavailable",
       "open_document",
       "check_help",
-      "technical.index",
+      "reserved_0010",
       "technical.submit",
       "technical.monitor",
-      "technical.history",
-      "technical.settings",
+      "reserved_0013",
+      "reserved_0014",
       "origin",
       "origin_unavailable",
       "saved_connection",
@@ -1133,10 +1129,10 @@
       "fingerprint",
       "robots_help",
       "provider",
-      "connection",
+      "reserved_0025",
       "pending_jobs",
       "not_configured",
-      "disabled",
+      "reserved_0028",
       "configured",
       "no_observation",
       "indexing_help",
@@ -1146,9 +1142,9 @@
       "scheduler_help",
       "observed_at",
       "operation",
-      "result",
-      "previous",
-      "next",
+      "reserved_0038",
+      "reserved_0039",
+      "reserved_0040",
       "credential_help",
       "https_required",
       "open_provider",
@@ -1157,7 +1153,7 @@
       "credential.client_secret",
       "credential.refresh_token",
       "credential.access_token",
-      "credential.api_key",
+      "reserved_0049",
       "keep_credential",
       "enter_credential",
       "enable_connection",
@@ -1165,7 +1161,7 @@
       "submit_minutes",
       "remove_credential",
       "source.manual",
-      "source.automatic",
+      "reserved_0057",
       "state.queued",
       "state.running",
       "state.accepted",
@@ -1222,7 +1218,17 @@
     "shared": {
       "heading": -454,
       "links": -382,
-      "pages": -404
+      "pages": -404,
+      "technical.index": -400,
+      "technical.history": -431,
+      "technical.settings": -408,
+      "connection": -1094,
+      "disabled": -694,
+      "result": -1491,
+      "previous": -1492,
+      "next": -1493,
+      "credential.api_key": -1056,
+      "source.automatic": -243
     }
   },
   "modules/site-diagnostics": {
@@ -1236,12 +1242,17 @@
       "error",
       "unavailable",
       "check",
-      "state",
-      "value",
+      "reserved_0010",
+      "reserved_0011",
       "history",
-      "previous",
-      "next"
+      "reserved_0013",
+      "reserved_0014"
     ],
-    "shared": {}
+    "shared": {
+      "value": -1491,
+      "previous": -1492,
+      "next": -1493,
+      "state": -423
+    }
   }
 }

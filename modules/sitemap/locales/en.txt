@@ -7,11 +7,11 @@ XML structure verified
 Check unavailable
 Open sitemap
 The check generates this host's current sitemap from the shared public address catalog. It does not check HTTP responses or confirm search-engine indexing.
-Overview
+
 Submission
 Monitoring
-History
-Settings
+
+
 Domain
 Domain unavailable
 Connection saved
@@ -22,10 +22,10 @@ Operation unavailable. Check settings and refresh the form.
 Full sitemap fingerprint
 The active sitemap link is added when serving robots.txt. Manual directives are preserved.
 Search engine
-Connection
+
 Pending operations
 Not configured
-Disabled
+
 Configured
 No observation
 Acceptance is not indexing. Discovered URLs refer to the sitemap; indexed and excluded counts refer to the entire site. A dash means not measured.
@@ -35,9 +35,9 @@ Process next operation
 The CMS scheduler processes the queue. Automatic processing requires scheduler.php run on the host. Use manual processing if no scheduler is running.
 Observation time
 Operation
-Result
-Previous
-Next
+
+
+
 Verify site ownership in the search engine console. Google: OAuth client ID, secret and refresh token with webmasters scope. Yandex: OAuth token. Bing: API key. Replace the full set; saved values are never displayed. 0 disables the corresponding schedule.
 A registered HTTPS domain is required.
 Open console
@@ -46,7 +46,7 @@ OAuth Client ID
 OAuth Client Secret
 OAuth Refresh Token
 OAuth Access Token
-API key
+
 Leave blank to keep
 Enter credentials
 Enable connection
@@ -54,7 +54,7 @@ Monitoring interval, minutes (0 = off)
 Check for map changes and submit, minutes (0 = off)
 Remove credentials and disable
 Manual
-Automatic
+
 Queued
 Running
 Sitemap accepted

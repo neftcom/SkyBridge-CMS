@@ -148,7 +148,6 @@ require DR.'/templates/admin/start.php';
 <?php if($row['missing']): ?><details open><summary><?=cms_h(cms_t('module_incomplete'))?>: <?=count($row['missing'])?></summary><ul><?php foreach($row['missing'] as $path): ?><li><code><?=cms_h($path)?></code></li><?php endforeach; ?></ul></details><?php endif; ?>
 <?php if($row['extensions']): ?><p role="alert"><?=cms_h(cms_t('module_degraded'))?>: <?=cms_h(implode(', ',$row['extensions']))?></p><?php endif; ?>
 <p class="comment"><?=cms_h(cms_t('module_diagnostics_local'))?></p></details>
-<?php if($theme=$def['theme']??null): ?><p>Шаблон: <code><?=cms_h($theme['directory'])?></code></p><p>Макеты: обычная страница<?=empty($theme['layouts'])?'':', '.cms_h(implode(', ',$theme['layouts']))?>.</p><?php endif; ?>
 <?php if(!empty($def['relations'])): ?><details class="module-nav-details"><summary><?=cms_h(cms_t('module_relations'))?></summary><table class="tables"><thead><tr><th><?=cms_h(cms_t('name'))?></th><th><?=cms_h(cms_t('description'))?></th><th><?=cms_h(cms_t('status'))?></th></tr></thead><tbody>
 <?php foreach($def['relations'] as $peer=>$purpose): if(!isset($report['modules'][$peer])) continue;$related=$report['modules'][$peer];$href=!empty($registry[$peer]['core'])?'core.php?view=services':'modules.php?act=info&module='.rawurlencode($peer); ?>
 <tr><td><a href="<?=cms_h($href)?>"><?=cms_h($related['title'])?></a></td><td><?=cms_h($purpose)?></td><td><?=cms_h($labels[$related['state']])?></td></tr>

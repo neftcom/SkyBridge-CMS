@@ -33,7 +33,7 @@ $labels=[
     'data_guard_present'=>'Наличие файла защиты data/.htaccess (не HTTP-проверка)',
     'php_display_errors'=>'Вывод ошибок PHP в веб-ответ','php_error_sample'=>'Категории в последних 64 КиБ доступного журнала PHP (не счетчик за период)',
     'backup_age_hours'=>'Возраст последнего архива по времени файла, часы (не проверка содержимого)',
-    'module_manifest_errors'=>'Ошибки обнаружения манифестов','advisory_feed'=>'Сверка с актуальными бюллетенями CVE',
+    'module_manifest_errors'=>'Ошибки обнаружения манифестов','theme_manifest_errors'=>cms_t('theme_manifest_errors'),'advisory_feed'=>'Сверка с актуальными бюллетенями CVE',
     'http_probe'=>'Внешние проверки HTTP и защиты каталогов','backup_integrity'=>'Проверка содержимого архивов',
     'source_integrity'=>'Сверка файлов с доверенной контрольной описью','previous_snapshot'=>'Чтение предыдущего снимка'
 ];

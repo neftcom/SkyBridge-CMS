@@ -7,11 +7,11 @@ XML-Struktur geprüft
 Prüfung nicht verfügbar
 Sitemap öffnen
 Die Prüfung erzeugt die aktuelle Sitemap dieses Hosts aus dem gemeinsamen öffentlichen Adresskatalog. Sie prüft keine HTTP-Antworten und bestätigt keine Indexierung.
-Übersicht
+
 Übermittlung
 Überwachung
-Verlauf
-Einstellungen
+
+
 Domain
 Domain nicht verfügbar
 Verbindung gespeichert
@@ -22,10 +22,10 @@ Vorgang nicht verfügbar. Einstellungen prüfen und Formular neu laden.
 Fingerabdruck der gesamten Sitemap
 Der aktive Sitemap-Link wird bei robots.txt ergänzt. Manuelle Anweisungen bleiben erhalten.
 Suchmaschine
-Verbindung
+
 Ausstehende Vorgänge
 Nicht eingerichtet
-Deaktiviert
+
 Eingerichtet
 Keine Daten
 Annahme bedeutet keine Indexierung. Gefundene URLs betreffen die Sitemap, indexierte und ausgeschlossene Seiten die gesamte Website. Ein Strich bedeutet keine Messung.
@@ -35,9 +35,9 @@ Nächsten Vorgang verarbeiten
 Der CMS-Planer verarbeitet die Warteschlange. Automatik erfordert scheduler.php run auf dem Host. Andernfalls manuell verarbeiten.
 Beobachtungszeit
 Vorgang
-Ergebnis
-Zurück
-Weiter
+
+
+
 Bestätigen Sie den Website-Besitz. Google: OAuth-Client-ID, Secret und Refresh-Token mit webmasters-Scope. Yandex: OAuth-Token. Bing: API-Key. Ersetzen Sie alle Werte; gespeicherte Werte werden nie angezeigt. 0 deaktiviert den Zeitplan.
 Eine registrierte HTTPS-Domain ist erforderlich.
 Konsole öffnen
@@ -46,7 +46,7 @@ OAuth Client ID
 OAuth Client Secret
 OAuth Refresh Token
 OAuth Access Token
-API-Schlüssel
+
 Leer lassen zum Beibehalten
 Zugangsdaten eingeben
 Verbindung aktivieren
@@ -54,7 +54,7 @@ Verbindung aktivieren
 Sitemap-Änderungen prüfen und senden, Minuten (0 = aus)
 Zugangsdaten entfernen und deaktivieren
 Manuell
-Automatisch
+
 In Warteschlange
 In Bearbeitung
 Sitemap angenommen

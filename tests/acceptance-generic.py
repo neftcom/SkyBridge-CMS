@@ -111,6 +111,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "locale-packed.php"
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-localization.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "theme-draft-tools.php")])
 check([sys.executable, "-B", str(root / "tests/theme-stage.py")])
+check([sys.executable, "-B", str(root / "tests/theme-without-modules.py")])
 check([sys.executable, "-B", str(root / "tests/content-locations.py")])
 check([sys.executable, "-B", str(root / "tests/content-source-union.py")])
 gate.run("functional", "native shared source selection budget", [sys.executable, "-B", str(root / "tests/content-source-union.py"), "--native"])

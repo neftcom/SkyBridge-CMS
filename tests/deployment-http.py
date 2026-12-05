@@ -62,7 +62,7 @@ for method in ("GET", "HEAD"):
                  "/tests/core-security.php", "/modules/ai-chat/module.json", "/modules/ai-chat/guest.php",
                  "/modules/ai-chat/locales/ru.txt", "/modules/ai-chat/locales/ru.txt.gz", "/modules/ai-chat/locales/ids.json.gz",
                  "/system/locales/ru.txt.gz", "/system/locales/ids.json.gz",
-                 "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt",
+                 "/templates/themes.json", "/templates/base-minimal/locales/ids.json", "/templates/base-minimal/locales/ru.txt",
                  "/system/core/presentation-functions.json", "/system/core/site-editor/theme-draft-tools.php",
                  "/templates/base-minimal/components/field-control.php", "/vid/include/settings-main.php",
                  "/docs/tools/production-size.php", "/vendor/jodit/package.json", "/vendor/suneditor/LICENSE",

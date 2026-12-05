@@ -14,7 +14,6 @@ $registry=[
     'contact-inbox'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
     'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
     'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
-    'base-minimal'=>['group'=>'Устройство сайта','hooks'=>['template'],'internal'=>true],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'diagnostics'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -27,18 +26,6 @@ foreach(cms_presentation_catalog()['module_blocks'] as $id=>[$view]) {
     $registry[$id]['block']=['provider'=>cms_package_relative($id).'/block.php','view'=>$view];
 }
 
-// Only the neutral theme is distributed by this branch.
-$registry['base-minimal']['theme']=[
-    'label'=>'Базовый — минимализм',
-    'directory'=>'templates/base-minimal',
-    'minimal'=>true,
-    'layouts'=>[],
-    'required_files'=>[
-        ...cms_theme_required_files(),
-        'system/site-origin.php'
-    ]
-];
-$registry['base-minimal']['menus']=['left_menu'=>'0','right_menu'=>'0'];
 // Administrative ownership is independent of the module's physical directory.
 $workspaces=[
     'news-digest'=>['publications','imports','Импорт материалов'],
