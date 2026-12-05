@@ -69,14 +69,18 @@ function sps_pdf_search_prepare(string $site,string $relative,string $binary): s
     $source=sps_derived_cache_source($site,$relative,'pdf');
     if (!$source) return 'unsupported';
     sps_derived_cache_dir($site,'pdf',true);$cache=sps_derived_cache_file($site,'pdf',$source);
-    if (is_link($cache)) throw new RuntimeException('Недопустимый кеш PDF.');
-    if (sps_pdf_search_cached_text($site,$source)!==null) return 'ready';
-    $projection=sps_derived_cache_source($site,$relative,'pdf',true);
-    if ($projection===null||$projection['key']!==$source['key']) return 'changed';
-    if ((new finfo(FILEINFO_MIME_TYPE))->file($projection['path'])!=='application/pdf') return 'unsupported';
-    $text=sps_pdf_search_extract($projection['path'],$binary);
-    if ($text===null) return 'failed';
-    if (!sps_derived_cache_current($site,$relative,'pdf',$source)) return 'changed';
-    sps_storage_atomic($cache,$text);
-    return $text===''?'no-text':'created';
+    $lock=sps_derived_cache_lock($site,'pdf');
+    if ($lock===null) return 'busy';
+    try {
+        if (is_link($cache)) throw new RuntimeException('Недопустимый кеш PDF.');
+        if (sps_pdf_search_cached_text($site,$source)!==null) return 'ready';
+        $projection=sps_derived_cache_source($site,$relative,'pdf',true);
+        if ($projection===null||$projection['key']!==$source['key']) return 'changed';
+        if ((new finfo(FILEINFO_MIME_TYPE))->file($projection['path'])!=='application/pdf') return 'unsupported';
+        $text=sps_pdf_search_extract($projection['path'],$binary);
+        if ($text===null) return 'failed';
+        if (!sps_derived_cache_current($site,$relative,'pdf',$source)) return 'changed';
+        sps_storage_atomic($cache,$text);
+        return $text===''?'no-text':'created';
+    } finally {fclose($lock);}
 }

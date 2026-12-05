@@ -66,10 +66,7 @@ function sps_image_memory_budget(): int {
 }
 function sps_image_cache_used(string $dir): int {
     $sum=0;
-    foreach (new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $entry) {
-        if ($entry->isFile() && !$entry->isLink() && preg_match('/^[a-f0-9]{64}-(?:thumb|card|large)\.webp$/D',$entry->getFilename()))
-            $sum+=$entry->getSize();
-    }
+    foreach(sps_derived_cache_entries($dir,'image') as $path=>$key) $sum+=(int)filesize($path);
     return $sum;
 }
 // Only authenticated uploads or the CLI call this function. Public reads never
@@ -89,11 +86,10 @@ function sps_image_prepare(string $site,string $relative): array {
     foreach(sps_image_presets() as $name=>$edge)
         if (max($info[0],$info[1])>$edge && !sps_image_variant_cached_path($site,$source,$name)) $pending[$name]=$edge;
     if (!$pending) return ['state'=>'ready','created'=>0];
-    $dir=sps_derived_cache_dir($site,'image',true);$lockPath=$dir.'/build.lock';
-    if (is_link($lockPath) || !($lock=fopen($lockPath,'c'))) throw new RuntimeException('Image cache lock unavailable');
+    $dir=sps_derived_cache_dir($site,'image',true);$lock=sps_derived_cache_lock($site,'image');
+    if ($lock===null) return ['state'=>'busy','created'=>0];
     $created=0;$image=null;
     try {
-        if (!flock($lock,LOCK_EX|LOCK_NB)) return ['state'=>'busy','created'=>0];
         $used=sps_image_cache_used($dir);$quota=256*1024*1024;
         if ($used>=$quota) return ['state'=>'quota','created'=>0];
         $decoder=match($info['mime']) {'image/jpeg'=>'imagecreatefromjpeg','image/png'=>'imagecreatefrompng','image/webp'=>'imagecreatefromwebp'};

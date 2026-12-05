@@ -133,7 +133,7 @@ function cms_media_record_open(PDO $db,string $address): array {
     if (!$row) throw new DomainException('Media file unavailable.');
     return cms_file_record_open($db,$row+['version'=>(int)$row['head_version']])+['node_id'=>$row['node_id'],'revision'=>(int)$row['revision'],'modified'=>(int)$row['updated_at']];
 }
-function cms_media_record_inventory(PDO $db): array {
+function cms_media_record_inventory(PDO $db,bool $includeVersion=false): array {
     // Include the complete structural forest once, then skip deleted branches
     // without accidentally treating a child of a trashed folder as live.
     $rows=cms_query($db,'SELECT n.*,v.bytes,v.mime,v.sha256 FROM core_workspace_nodes n LEFT JOIN core_workspace_versions v
@@ -141,7 +141,11 @@ function cms_media_record_inventory(PDO $db): array {
     $tree=cms_file_tree_from_rows($rows,null,false,true);$hidden=[];$out=[];
     foreach($tree as $row) {
         if ($row['deleted_at']!==null||isset($hidden[$row['parent_id']??''])) {$hidden[$row['node_id']]=true;continue;}
-        if ($row['kind']==='file') $out[cms_media_record_address($row)]=['bytes'=>(int)$row['bytes'],'sha256'=>$row['sha256'],'path'=>$row['tree_path'],'node_id'=>$row['node_id']];
+        if ($row['kind']==='file') {
+            $item=['bytes'=>(int)$row['bytes'],'sha256'=>$row['sha256'],'path'=>$row['tree_path'],'node_id'=>$row['node_id']];
+            if ($includeVersion) $item['head_version']=(int)$row['head_version'];
+            $out[cms_media_record_address($row)]=$item;
+        }
     }
     ksort($out,SORT_STRING);return $out;
 }
