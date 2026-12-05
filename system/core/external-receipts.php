@@ -29,6 +29,17 @@ function cms_external_attempt_phase(PDO $db,string $adapter,string $scope,int|st
     $phase=cms_query($db,"SELECT kind FROM core_operation_events WHERE subject=? AND kind GLOB 'external.*' ORDER BY event_id DESC LIMIT 1",[$subject])->fetchColumn();
     return $phase===false?null:substr($phase,9);
 }
+// Expire only a reservation that provably never reached dispatch. The
+// caller updates the associated domain row in the same writer transaction.
+function cms_external_expire_unclaimed_inside(PDO $db,string $adapter,string $scope,int|string $item,?int $actor,int $now,int $cutoff): bool {
+    return cms_core_external_reservation_transition_inside($db,cms_external_receipt_subject($adapter,$scope,$item),$actor,$now,'expired',$cutoff);
+}
+function cms_external_open_attempts(PDO $db,int $cutoff): array {
+    return cms_query($db,"SELECT subject,actor_id,kind,occurred_at FROM core_operation_events e
+        WHERE e.kind IN ('external.started','external.claimed') AND e.occurred_at<=?
+        AND NOT EXISTS(SELECT 1 FROM core_operation_events n WHERE n.subject=e.subject AND n.kind GLOB 'external.*' AND n.event_id>e.event_id)
+        ORDER BY occurred_at,event_id",[$cutoff])->fetchAll();
+}
 // Execute only a freshly reserved, exclusively claimed attempt. The caller
 // supplies domain authorization, input and transport; the common worker owns
 // the claim and transactional completion. A lost/ambiguous attempt is never
@@ -40,13 +51,18 @@ function cms_external_run_reserved(PDO $db,string $adapter,string $scope,int|str
     $subject=cms_external_receipt_subject($adapter,$scope,$item);
     if (!cms_transaction($db,static fn(PDO $db)=>cms_core_external_claim_inside($db,$subject,$actor,time())))
         throw new DomainException('External attempt unavailable or already claimed.');
+    $live=static function() use($db,$adapter,$scope,$item,$guard): void {
+        if (cms_external_attempt_phase($db,$adapter,$scope,$item)!=='claimed')
+            throw new DomainException('External claim is no longer live.');
+        $guard();
+    };
     try {
-        $guard();$input=$prepare();$guard();
+        $live();$input=$prepare();$live();
         if ($db->inTransaction()) throw new LogicException('External preparation left an active transaction.');
         $result=$transport($input);
         if ($db->inTransaction()) throw new LogicException('External transport left an active transaction.');
-        return cms_transaction($db,static function(PDO $db) use($guard,$finish,$result) {
-            $guard();return $finish($result);
+        return cms_transaction($db,static function(PDO $db) use($live,$finish,$result) {
+            $live();return $finish($result);
         });
     } catch(Throwable $e) {
         if ($fail!==null&&!$db->inTransaction()) $fail();

@@ -4,6 +4,7 @@
 // reviewed delivery contract, not retries of ambiguous external effects.
 require_once __DIR__.'/api.php';
 require_once __DIR__.'/operation-events.php';
+require_once __DIR__.'/scheduler-system.php';
 
 function cms_scheduler_key(string $value): string {
     if (!preg_match('/^[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid scheduler identity.');
@@ -104,13 +105,16 @@ function cms_scheduler_lock_claim(PDO $db,string $job,string $token,int $now): ?
     if (cms_query($db,"UPDATE core_scheduled_operations SET updated_at=max(updated_at,?) WHERE job_id=? AND state='leased' AND paused=0 AND lease_token=? AND lease_until>? AND available_at<=?",[$now,$job,$token,$now,$now])->rowCount()!==1) return null;
     return cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch()?:null;
 }
-function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $result=null): void {
+function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $result=null,bool $yield=false): void {
     cms_scheduler_transaction($db);
     if (!in_array($state,['completed','denied','queued'],true)) throw new LogicException('Invalid scheduler outcome.');
-    $retry=$state==='queued';$recur=$state==='completed'&&(int)$row['repeat_seconds']>0;
+    if ($yield&&($state!=='queued'||!cms_scheduler_system_identity($row))) throw new LogicException('Only a system poller may yield.');
+    $retry=$state==='queued'&&!$yield;$recur=$state==='completed'&&(int)$row['repeat_seconds']>0;
     $failure=$retry?'retry':($state==='denied'?'denied':null);
     $occurrence=$row['occurrence_at'];$available=(int)$row['available_at'];$attempts=(int)$row['attempts'];
-    if ($recur) {
+    if ($yield) {
+        $available=max($now,(int)($occurrence??$row['execute_at']));$attempts=0;
+    } elseif ($recur) {
         $occurrence=cms_scheduler_next_occurrence((int)$occurrence,(int)$row['repeat_seconds'],$now);
         $available=$occurrence;$attempts=0;
     } elseif ($retry) {
@@ -123,11 +127,13 @@ function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $
         last_result_json=coalesce(?,last_result_json),revision=revision+1,updated_at=max(updated_at,?)
         WHERE job_id=? AND state='leased' AND lease_token=? AND revision=?",[$recur?'queued':$state,$available,$occurrence,$attempts,$failure,$json,$now,$row['job_id'],$row['lease_token'],(int)$row['revision']])->rowCount()!==1)
         throw new DomainException('Scheduled operation lease lost.');
-    cms_core_event_append($db,'scheduler.'.($recur?'recurred':($retry?'retry':$state)),$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision']+1,$now);
+    cms_core_event_append($db,'scheduler.'.($yield?'yielded':($recur?'recurred':($retry?'retry':$state))),$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision']+1,$now);
 }
 // Both the domain write and completion receipt commit together. On any
 // failure the entire operation transaction rolls back before retry/denial.
 function cms_scheduler_run_claim(PDO $db,string $job,string $token): string {
+    $op=cms_query($db,'SELECT operation FROM core_scheduled_operations WHERE job_id=? AND lease_token=?',[$job,$token])->fetchColumn();
+    if (is_string($op)&&str_starts_with($op,'system.')) return cms_scheduler_system_run_claim($db,$job,$token);
     try {
         return cms_transaction($db,static function(PDO $db) use($job,$token): string {
             $now=time();$row=cms_scheduler_lock_claim($db,$job,$token,$now);

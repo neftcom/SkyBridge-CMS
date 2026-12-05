@@ -117,6 +117,7 @@ function sps_contact_read($file,$defaultEmail,?string &$revision=null) {
             || !is_string($target['to'] ?? null) || !is_int($target['next'] ?? null)
             || $target['next']<0 || $target['next']>$total
             || !in_array($target['state'] ?? null,['ready','sending','failed','sent'],true)
+            || ($target['state']==='sending'&&!isset($target['attempt']))
             || (array_key_exists('attempt',$target) && (!is_string($target['attempt']) || !preg_match('/^[a-f0-9]{32}$/D',$target['attempt'])))
             || ($target['state']==='sent')!==($target['next']===$total))
             throw new RuntimeException(cms_mt('contact-inbox','state_damaged'));
@@ -138,16 +139,14 @@ function sps_contact_send($key,$to,$text,$reply) {
 // A contact part uses the same durable attempt protocol as a publication.
 // Destination, body, reply address and remote receipt remain in the private
 // domain record, never in the common journal. The lock is held by the caller.
-function cms_contact_write_attempt(string $file,array $record,string $id,?string $attempt,string $phase): void {
+function cms_contact_write_attempt(string $file,array $record,string $id,string $attempt,string $phase): void {
     $a=cms_store_address($file);
     if ($a===null||$a['space']!=='module:contact-inbox'||$a['key']!==$id.'.dat')
         throw new LogicException('Invalid contact receipt namespace.');
     $db=cms_db();
     $write=static function(PDO $db) use($file,$record,$id,$attempt,$phase): void {
         sps_storage_json_write($file,$record);
-        // Existing unconfirmed records without an attempt can be resolved
-        // without manufacturing a historical reservation.
-        if ($attempt!==null) cms_external_receipt_inside($db,'contact-inbox.delivery',$id,$attempt,null,$phase,time());
+        cms_external_receipt_inside($db,'contact-inbox.delivery',$id,$attempt,null,$phase,time());
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
@@ -183,7 +182,7 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
             if ($action==='found') ++$r['next'];
             $total=$channel==='mail' ? 1 : count($chunks[0]);
             $r['state']=$r['next']>=$total ? 'sent' : 'ready';
-            $attempt=$r['attempt']??null;unset($r);
+            $attempt=$r['attempt'];unset($r);
             cms_contact_write_attempt($file,$record,$id,$attempt,$action==='found'?'completed':'failed');
         } elseif ($action!=='retry') throw new RuntimeException(cms_t('request_rejected'));
         foreach ($record['targets'] as $key=>&$target) {
@@ -223,4 +222,32 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
         if (!cms_record_unlink($file)) throw new RuntimeException(cms_mt('contact-inbox','delete_delivered_failed'));
         return true;
     } finally { flock($lock,LOCK_UN); fclose($lock); }
+}
+
+// No transport from recovery. Only never-dispatched parts become ready.
+// The same dispatch lock excludes a live multipart worker.
+function sps_contact_recover_unclaimed(int $now,int $cutoff): int {
+    $dir=sps_contact_dir();$count=0;$db=cms_db();
+    foreach(cms_store_glob($dir.'/*.dat')?:[] as $file) {
+        $name=basename($file);
+        if (!preg_match('/^([a-f0-9]{32})\.dat$/D',$name,$m)) continue;
+        $id=$m[1];$lock=sps_storage_lock($dir.'/dispatch-'.substr($id,0,1).'.lock',true,false,true,true);
+        if ($lock===null) continue;
+        try {
+            if (!cms_record_exists($file)) continue;
+            $count+=cms_transaction($db,static function(PDO $db) use($file,$id,$now,$cutoff): int {
+                $record=sps_contact_read($file,'');$n=0;
+                foreach($record['targets'] as &$target) {
+                    if ($target['state']!=='sending') continue;
+                    if (cms_external_expire_unclaimed_inside($db,'contact-inbox.delivery',$id,$target['attempt'],null,$now,$cutoff)) {
+                        $target['state']='ready';unset($target['attempt']);++$n;
+                    }
+                }
+                unset($target);
+                if ($n) sps_storage_json_write($file,$record);
+                return $n;
+            });
+        } finally {fclose($lock);}
+    }
+    return $count;
 }

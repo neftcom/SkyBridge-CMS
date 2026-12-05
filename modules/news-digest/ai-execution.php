@@ -121,3 +121,21 @@ function sps_digest_ai_next(string $stage,?callable $transport=null,?string $tar
             });
         });
 }
+
+// A crash before claim leaves no network ambiguity; clear that exact
+// reservation only after the common journal CAS. Claimed pointers remain.
+function sps_digest_recover_unclaimed(int $now,int $cutoff): int {
+    return sps_digest_change(static function(array &$state,PDO $db) use($now,$cutoff): int {
+        $n=0;
+        foreach($state['items'] as $id=>&$item) {
+            foreach(['selection','draft'] as $stage) {
+                $p=sps_digest_ai_pointer($item,$stage);
+                if ($p!==null&&cms_external_expire_unclaimed_inside($db,'news-digest.'.$stage,$id,$p['attempt'],null,$now,$cutoff)) {
+                    unset($item['ai_attempts'][$stage]);++$n;
+                }
+            }
+            if (isset($item['ai_attempts'])&&!$item['ai_attempts']) unset($item['ai_attempts']);
+        }
+        unset($item);return $n;
+    });
+}

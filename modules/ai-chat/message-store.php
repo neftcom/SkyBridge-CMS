@@ -126,3 +126,14 @@ function cms_chat_store_read_inside(PDO $db,bool $guest,string $chat,int $actor,
     if ($guest) cms_query($db,"UPDATE mod_ai_chat__conversations SET read_through=max(read_through,?) WHERE chat_id=? AND domain='guest'",[$through,$chat]);
     else cms_chat_membership_store()->advanceReadInside($db,$chat,$actor,$through);
 }
+
+// The scheduled recovery service also runs without an interactive visitor.
+function cms_chat_store_recover_inside(PDO $db,int $now): int {
+    cms_chat_write_required($db);
+    $q=cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE status='pending' AND created_at<?
+        RETURNING domain,chat_id,message_id,actor_id",[$now,$now-180]);
+    $rows=$q->fetchAll();$q->closeCursor();
+    foreach($rows as $row) cms_chat_store_receipt($db,$row['domain']==='guest',$row['chat_id'],(int)$row['actor_id'],(int)$row['message_id'],'expired',$now);
+    cms_chat_store_prune_guests_inside($db,$now);
+    return count($rows);
+}

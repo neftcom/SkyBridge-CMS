@@ -53,17 +53,27 @@ function sps_assistant_require_pending(PDO $db,string $id,string $attempt): void
     if (!$row||($row['attempt']??null)!==$attempt||$row['status']!=='pending')
         throw new DomainException('Assistant attempt changed.');
 }
+function sps_assistant_prune_inside(PDO $db,array &$state,int $now): int {
+    if (!$db->inTransaction()) throw new LogicException('Assistant recovery transaction required.');
+    $n=0;
+    foreach($state['receipts'] as $id=>$row) if ($row['at']<$now-7*86400) {
+        if ($row['status']==='pending')
+            cms_external_receipt_inside($db,'telegram.assistant',$id,$row['attempt'],null,'expired',$now);
+        unset($state['receipts'][$id]);++$n;
+    }
+    foreach($state['chats'] as $id=>$row) if ($row['last']<$now-30*86400) {unset($state['chats'][$id]);++$n;}
+    return $n;
+}
+function sps_assistant_recover(int $now): int {
+    if (cms_store_read(sps_assistant_state_address(),cms_db())===null) return 0;
+    return sps_assistant_state_change(static fn(array &$state,PDO $db)=>sps_assistant_prune_inside($db,$state,$now));
+}
 function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
     $now ??=time();$day=gmdate('Y-m-d',$now);$bot=explode(':',$cfg['token'],2)[0];
     $receipt=hash('sha256',$bot.':'.$message['update']);
     $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
     return sps_assistant_state_change(static function(array &$state, PDO $db) use($message,$cfg,$now,$day,$receipt,$chat) {
-        foreach ($state['receipts'] as $id=>$row) if (($row['at'] ?? 0)<$now-7*86400) {
-            if (($row['status']??null)==='pending'&&isset($row['attempt']))
-                cms_external_receipt_inside($db,'telegram.assistant',$id,$row['attempt'],null,'expired',$now);
-            unset($state['receipts'][$id]);
-        }
-        foreach ($state['chats'] as $id=>$row) if (($row['last'] ?? 0)<$now-30*86400) unset($state['chats'][$id]);
+        sps_assistant_prune_inside($db,$state,$now);
         if (isset($state['receipts'][$receipt])) return ['mode'=>'ignore'];
         if ($state['day']!==$day) {$state['day']=$day;$state['ai']=0;}
         $minute=intdiv($now,60);

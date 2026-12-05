@@ -140,3 +140,19 @@ function cms_delivery_pending(PDO $db,string $service): array {
     return cms_query($db,"SELECT entry_id,channel,attempt,source,updated_at FROM core_content_delivery_receipts WHERE service=? AND status='pending'
         ORDER BY updated_at,entry_id",[$service])->fetchAll();
 }
+
+// Never-claimed publication reservations are safe to release as rejected.
+// Claimed/uncertain deliveries remain pending for explicit reconciliation.
+function cms_delivery_recover_unclaimed_inside(PDO $db,int $now,int $cutoff): int {
+    if (!$db->inTransaction()) throw new LogicException('Delivery recovery transaction required.');
+    $rows=cms_query($db,"SELECT service,channel,entry_id,attempt FROM core_content_delivery_receipts WHERE status='pending' AND updated_at<=?",[$cutoff])->fetchAll();
+    $count=0;
+    foreach($rows as $row) {
+        if (!cms_external_expire_unclaimed_inside($db,'content.delivery',$row['entry_id'],$row['attempt'],null,$now,$cutoff)) continue;
+        if (cms_query($db,"UPDATE core_content_delivery_receipts SET status='rejected',updated_at=? WHERE service=? AND channel=? AND entry_id=? AND attempt=? AND status='pending'",
+            [$now,$row['service'],$row['channel'],$row['entry_id'],$row['attempt']])->rowCount()!==1)
+            throw new DomainException('Delivery changed during recovery.');
+        ++$count;
+    }
+    return $count;
+}

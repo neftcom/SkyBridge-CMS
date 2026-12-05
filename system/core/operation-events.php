@@ -117,7 +117,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         'content.archived','content.published','document.material.finalized'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
         'document.page.finalized','document.page.removed'=>cms_core_event_detail_id($subject),
         'document.translation.finalized','document.translation.removed'=>cms_core_event_detail_id($subject,64),
-        'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
+        'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred','scheduler.yielded','scheduler.configured'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>$fields!==null&&$actor!==null&&preg_match('/^[a-f0-9]{32}$/D',$subject)===1
     };
     if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)||!cms_core_event_detail_valid($kind,$detail,$fields))
@@ -133,17 +133,24 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
 // Atomic single-dispatch claim for a previously committed external reservation.
 // Revisions 1/2 remain reservation/terminal receipts; the claim is a private
 // execution marker at revision 1. No input, response or token is persisted.
-function cms_core_external_claim_inside(PDO $db,string $subject,?int $actor,int $now): bool {
-    if (!$db->inTransaction()||!cms_core_event_detail_id($subject,64)||$now<0||($actor!==null&&$actor<1))
-        throw new LogicException('Invalid external claim.');
+function cms_core_external_reservation_transition_inside(PDO $db,string $subject,?int $actor,int $now,string $phase,?int $cutoff=null): bool {
+    if (!$db->inTransaction()||!cms_core_event_detail_id($subject,64)||$now<0||($actor!==null&&$actor<1)||
+        !in_array($phase,['claimed','expired'],true)||($phase==='expired'&&($cutoff===null||$cutoff>$now)))
+        throw new LogicException('Invalid external reservation transition.');
+    // Both dispatch and safe recovery compete for the same unclaimed row.
+    // Once claimed, an external request is never recovered as never-sent.
     $q=cms_query($db,"INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at)
-        SELECT 'external.claimed',s.actor_id,s.subject,1,? FROM core_operation_events s
+        SELECT ?,s.actor_id,s.subject,?,? FROM core_operation_events s
         WHERE s.subject=? AND s.kind='external.started' AND s.revision=1 AND s.actor_id IS ?
+        AND (? IS NULL OR s.occurred_at<=?)
         AND NOT EXISTS(SELECT 1 FROM core_operation_events x WHERE x.subject=s.subject
             AND x.kind GLOB 'external.*' AND x.kind<>'external.started')
         AND (SELECT count(*) FROM core_operation_events d WHERE d.subject=s.subject AND d.kind='external.started')=1",
-        [$now,$subject,$actor]);
+        ['external.'.$phase,$phase==='claimed'?1:2,$now,$subject,$actor,$cutoff,$cutoff]);
     return $q->rowCount()===1;
+}
+function cms_core_external_claim_inside(PDO $db,string $subject,?int $actor,int $now): bool {
+    return cms_core_external_reservation_transition_inside($db,$subject,$actor,$now,'claimed');
 }
 function cms_core_resource_revision_inside(PDO $db,string $domain,string $subject,int $actor,int $revision,string $action,array $detail=[],?callable $afterCas=null): array {
     if (!$db->inTransaction()) throw new LogicException('Resource transaction required.');

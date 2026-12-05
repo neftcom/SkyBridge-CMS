@@ -4,35 +4,42 @@ define('DR',dirname(__DIR__,2));
 require_once DR.'/system/core/db.php';
 require_once DR.'/system/core/scheduler.php';
 require_once DR.'/system/classes/Module.dat';
-require_once DR.'/system/core/delivery-scheduler.php';
 require_once DR.'/system/site-maintenance.php';
 require_once DR.'/system/content-backup.php';
 try {
-    if ($argc<2||$argc>3||$argv[1]!=='run') throw new InvalidArgumentException('Usage: php system/cli/scheduler.php run [seconds]');
-    $seconds=filter_var($argv[2]??30,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-    if ($seconds===false) throw new InvalidArgumentException('Invalid run budget.');
+    $action=$argv[1]??'';$integer=static function($v,int $min): int {
+        $n=filter_var($v,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
+        if ($n===false) throw new InvalidArgumentException('Invalid numeric argument.');
+        return $n;
+    };
+    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'pending'=>$argc===2||$argc===3,default=>false})
+        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | pending [age]');
     sps_maintenance_gate();sps_storage_assert_layout();
     if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
     $schema=sps_storage_lock(dirname(cms_db_path()).'/schema.lock',false,false,true);
     try {
         $backup=sps_backup_lock(false);
         try {
-            $db=cms_db();$start=hrtime(true);
-            $counts=['completed'=>0,'denied'=>0,'retry'=>0,'stale'=>0];
-            // One clock and worker loop for both transaction-safe operations
-            // and external effects. A time budget is not a storage limit.
-            $deadline=$start/1e9+$seconds;$ids=cms_delivery_worker_providers();$delivery=[];
-            foreach($ids as $id) $delivery[$id]=['sent'=>0,'failed'=>false];
-            do {
-                if (hrtime(true)/1e9>=$deadline) break;
-                $claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
-                if ($claim!==null) ++$counts[cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])];
-                cms_delivery_worker_round($ids,$delivery,$deadline);
-            } while ($claim!==null||$ids);
-            $counts['delivery']=$delivery;
-            echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
-            foreach($delivery as $status) if ($status['failed']) $failed=true;
+            $db=cms_db();$now=time();
+            if ($action==='system-list') $result=cms_scheduler_system_list($db);
+            elseif ($action==='pending') $result=cms_external_open_attempts($db,$now-$integer($argv[2]??180,0));
+            elseif ($action==='system-set') $result=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_system_set_inside($db,$argv[2],$integer($argv[3],1),$integer($argv[4],0),$now));
+            elseif ($action==='system-pause') $result=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_system_pause_inside($db,$argv[2],$integer($argv[3],1),$now));
+            else {
+                $deadline=hrtime(true)/1e9+$integer($argv[2]??30,1);
+                cms_transaction($db,static fn(PDO $db)=>cms_scheduler_system_defaults_inside($db,$now));
+                $result=['completed'=>0,'denied'=>0,'retry'=>0,'stale'=>0,'yielded'=>0];
+                // Account commands and system pollers now use one durable
+                // queue. Yield lets other due tasks run before the next item.
+                while (hrtime(true)/1e9<$deadline) {
+                    $claim=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_claim($db,time(),60));
+                    if ($claim===null) break;
+                    ++$result[cms_scheduler_run_claim($db,$claim['job_id'],$claim['lease_token'])];
+                }
+                $failed=$result['retry']>0||$result['denied']>0;
+            }
+            echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE).PHP_EOL;
         } finally {fclose($backup);}
     } finally {fclose($schema);}
-} catch(Throwable $e) {fwrite(STDERR,"Scheduler run not completed.\n");exit(1);}
+} catch(Throwable $e) {fwrite(STDERR,"Scheduler operation not completed. ".$e->getMessage().PHP_EOL);exit(1);}
 exit(!empty($failed)?1:0);
