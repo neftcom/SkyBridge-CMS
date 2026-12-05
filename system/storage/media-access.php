@@ -5,6 +5,7 @@ require_once dirname(__DIR__).'/publication-links.php';
 require_once dirname(__DIR__).'/site-origin.php';
 require_once dirname(__DIR__).'/editor-revision.php';
 require_once dirname(__DIR__).'/core/media-identity.php';
+require_once dirname(__DIR__).'/core/media-records.php';
 
 // No CMS bootstrap is required for a public attachment authorization decision.
 function sps_media_ref_path($url,?string $site=null): string {
@@ -68,26 +69,42 @@ REGEX;
     }
     return array_keys($out);
 }
-// A claimed identity never falls back to general library visibility.
-function sps_media_access_flags(string $target,array $marks): array {
+// The same decision serves downloads, document search and CLI generation.
+ // A missing file, deleted ancestor or wrong extension is never public.
+ // A controlled root stays private even if its durable claim is missing.
+function sps_media_access_flags(string $target,array $marks,?array $record): array {
+    if ($record===null) return ['allowed'=>false,'controlled'=>true];
     $url=cms_media_url($target);
-    require_once dirname(__DIR__).'/core/media-records.php';
-    $controlled=array_key_exists($url,$marks)||cms_media_record_controlled_root($target);
+    $controlled=array_key_exists($url,$marks)||!empty($record['controlled_root']);
     return ['allowed'=>$marks[$url]??!$controlled,'controlled'=>$controlled];
 }
-function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
+// Only allowed current descriptors leave this resolver. Resolve the file
+// version, ancestry and live reference policy in the SAME database snapshot.
+function sps_media_access_records(string $site,array $relatives,bool $authenticated=false,?PDO $db=null): array {
     require_once dirname(__DIR__).'/core/media-references.php';
-    $requested=[];$canonical=[];
+    $requested=[];
     foreach($relatives as $relative) {
         if (!is_string($relative)||!cms_media_relative_valid($relative)) throw new InvalidArgumentException('Invalid file path.');
-        $target=$relative;
-        $requested[$relative]=$target;$canonical[$target]=true;
+        $requested[$relative]=true;
     }
     if (!$requested) return [];
-    $marks=cms_media_marks($site,array_keys($canonical),null,$authenticated);$out=[];
-    foreach($requested as $relative=>$target) {
-        $out[$relative]=sps_media_access_flags($target,$marks);
+    $db??=cms_media_read_existing($site);
+    if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,
+        static fn(PDO $db)=>sps_media_access_records($site,array_keys($requested),$authenticated,$db));
+    $rows=$db===null?[]:cms_media_records_by_addresses($db,array_keys($requested));
+    $marks=$db===null?[]:cms_media_marks($site,array_keys($rows),$db,$authenticated);
+    $out=[];
+    foreach($requested as $relative=>$_) {
+        $row=$rows[$relative]??null;
+        $flags=sps_media_access_flags($relative,$marks,$row);
+        $out[$relative]=$flags+['record'=>$flags['allowed']?$row:null];
     }
+    return $out;
+}
+function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
+    $out=sps_media_access_records($site,$relatives,$authenticated);
+    foreach($out as &$flags) unset($flags['record']);
+    unset($flags);
     return $out;
 }
 function sps_media_access(string $site,string $relative,bool $authenticated=false): array {

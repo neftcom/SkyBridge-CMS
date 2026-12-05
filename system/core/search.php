@@ -12,12 +12,13 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
     if ($relative==='') return;
     try {
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
-        if (($node=cms_media_public_node($relative))===null) return;
+        if (cms_media_record_id_from_address($relative)===null) return;
         $url=cms_media_url($relative);
     } catch(Throwable $error) {return;}
     if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
-    $filename=$node['name']??basename($relative);
-    $docs[$relative]=['kind'=>'document','url'=>$url,'title'=>$title!==''?$title:$filename,
+    // Do not query or open the file during candidate collection. Resolve
+    // existence, display name, current version and ACL once per distinct ID.
+    $docs[$relative]=['kind'=>'document','url'=>$url,'title'=>$title,
         'summary'=>$description,'text'=>'','explicit'=>$explicit,'relative'=>$relative];
 }
 function sps_search_html_documents(array &$docs,string $html,string $title): void {
@@ -28,10 +29,28 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
     }
 }
 
-// An HTTP search gets its actor from the verified host-bound session only.
-// Do not use query parameters or the separate administrative session.
-function cms_search_request_actor(): ?int {
-    return cms_db_exists()?cms_account_session_actor(cms_db()):null;
+// The only actor that can unlock a document is the verified host-bound
+// browser account in the same snapshot used for media delivery.
+function cms_search_document_items(string $site,array $docs,?int $actor=null): iterable {
+    if (!$docs) return;
+    $access=cms_media_snapshot($site,static function(PDO $db) use($site,$docs,$actor): array {
+        $authenticated=$actor!==null&&cms_account_session_actor($db)===$actor;
+        return sps_media_access_records($site,array_keys($docs),$authenticated,$db);
+    })??[];
+    foreach($docs as $relative=>$doc) {
+        $row=$access[$relative]['record']??null;
+        if ($row===null) continue;
+        if ($doc['title']==='') $doc['title']=$row['name'];
+        // Use the descriptor of the AUTHORIZED version. Do not query the
+        // latest version again after ACL evaluation, or materialize bytes.
+        $doc['text']='';
+        try {
+            $source=sps_derived_cache_descriptor($row,$relative,'pdf');
+            if ($source!==null) $doc['text']=sps_pdf_search_cached_text($site,$source)??'';
+        } catch(Throwable $e) {error_log('CMS: PDF derivative unavailable');}
+        $doc['pdf_text']=$doc['text']!=='';
+        yield $doc;
+    }
 }
 function cms_search_page_rows(?int $actor=null,?string $locale=null,?PDO $db=null): iterable {
     $db??=cms_page_db();
@@ -112,17 +131,7 @@ function cms_search_items(string $kind='all',?int $actor=null): iterable {
         sps_search_add_document($docs,$file['url'],is_string($label)?$label:'',$title,true);
     }:null;
     yield from cms_search_block_items($kind,false,[],$sink,null,$actor);
-    if (!$docs) return;
-    // Use the very same delivery check as /files, including origin and
-    // session expiry. A supplied internal actor alone cannot unlock files.
-    $authenticated=$actor!==null&&cms_search_request_actor()===$actor;
-    $access=sps_media_access_many(DR,array_keys($docs),$authenticated);
-    foreach($docs as $relative=>$doc) {
-        if (empty($access[$relative]['allowed'])) continue;
-        $doc['text']=strtolower(pathinfo($relative,PATHINFO_EXTENSION))==='pdf'?sps_pdf_search_read(DR,$relative):'';
-        $doc['pdf_text']=$doc['text']!=='';
-        yield $doc;
-    }
+    yield from cms_search_document_items(DR,$docs,$actor);
 }
 // Query and pagination are shared by HTML, modules and the public API. The
 // actor is passed by a verified server controller, never by request data.

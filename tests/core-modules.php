@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-modules-'.bin2hex(random_bytes(12)));
-mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);
 register_shutdown_function(static function() {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
@@ -29,24 +29,27 @@ $account=cms_account_create('alice','alice@example.test','fixture-password-one',
 $other=cms_account_create('bob','bob@example.test','fixture-password-two',true);
 $album=cms_content_set_save($db,['set_key'=>'gallery-fixture','title'=>'Gallery','revision'=>0,'kind'=>'catalog']);
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
-file_put_contents(DR.'/data/media/fixture.png',$png);
-$photo=cms_content_save($db,['type_key'=>'gallery','type_revision'=>cms_content_type($db,'gallery')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'Gallery','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>'/files/fixture.png'],'sets'=>[$album]]);
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'unplaced album file private');
+require_once __DIR__.'/media-record-fixture.php';
+$photoFile=fixture_media($db,'gallery/fixture.png',$png)['address'];$photoUrl=cms_media_url($photoFile);
+$photo=cms_content_save($db,['type_key'=>'gallery','type_revision'=>cms_content_type($db,'gallery')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'Gallery','body'=>'','locale'=>'en','state'=>'published','values'=>['image'=>$photoUrl],'sets'=>[$album]]);
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>false],'unplaced album file private');
 $gallery=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','block_id'=>0,'revision'=>0,'position'=>1,'enabled'=>1,'config'=>['type'=>'gallery','set'=>$album,'view'=>'gallery','order'=>'position','size'=>20]]);
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'placed album file public');
-mod_check(count(cms_media_usage_sources(DR,['fixture.png'])['fixture.png'])===1,'file use registered');
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>true],'placed album file public');
+mod_check(count(cms_media_usage_sources(DR,[$photoFile])[$photoFile])===1,'file use registered');
 cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$gallery]);
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'disabled gallery file private');
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>false],'disabled gallery file private');
 cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$gallery]);
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'enabled gallery placement public');
-cms_transaction($db,static function(PDO $db) {
-    cms_media_owner_replace_inside($db,'@content','scope-a','shared-id',['photo'=>['path'=>'/files/scope-a.png','public'=>false]]);
-    cms_media_owner_replace_inside($db,'@content','scope-b','shared-id',['photo'=>['path'=>'/files/scope-b.png','public'=>false]]);
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>true],'enabled gallery placement public');
+$scopeA=fixture_media($db,'gallery/scope-a.png',$png)['address'];$scopeB=fixture_media($db,'gallery/scope-b.png',$png)['address'];
+$scopeAUrl=cms_media_url($scopeA);$scopeBUrl=cms_media_url($scopeB);
+cms_transaction($db,static function(PDO $db) use($scopeAUrl,$scopeBUrl) {
+    cms_media_owner_replace_inside($db,'@content','scope-a','shared-id',['photo'=>['path'=>$scopeAUrl,'public'=>false]]);
+    cms_media_owner_replace_inside($db,'@content','scope-b','shared-id',['photo'=>['path'=>$scopeBUrl,'public'=>false]]);
     cms_media_owner_replace_inside($db,'@content','scope-a','shared-id',[]);
 });
-mod_check(count(cms_media_usage_sources(DR,['scope-b.png'])['scope-b.png'])===1,'same record key in different scopes independent');
-mod_check(cms_media_marks(DR,['scope-a.png','scope-b.png'])===['/files/scope-a.png'=>false,'/files/scope-b.png'=>false]||
-    cms_media_marks(DR,['scope-b.png','scope-a.png'])===['/files/scope-b.png'=>false,'/files/scope-a.png'=>false],'unlinked claims remain controlled');
+mod_check(count(cms_media_usage_sources(DR,[$scopeB])[$scopeB])===1,'same record key in different scopes independent');
+mod_check(cms_media_marks(DR,[$scopeA,$scopeB])===[$scopeAUrl=>false,$scopeBUrl=>false]||
+    cms_media_marks(DR,[$scopeB,$scopeA])===[$scopeBUrl=>false,$scopeAUrl=>false],'unlinked claims remain controlled');
 require_once $source.'/system/core/search-blocks.php';
 $found=iterator_to_array(cms_search_block_items('core-content'),false);
 mod_check(count($found)===1&&str_contains($found[0]['url'],'pi_'.$gallery.'='),'gallery search links to an item');
@@ -60,7 +63,7 @@ $revision=cms_search_policy_revision($registry,cms_search_policy($registry));
 cms_search_policy_save(['disabled'=>['@content']],$revision);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'admin exclusion removes search provider');
 mod_check(count(iterator_to_array(cms_search_block_items('core-content',true),false))===1,'sitemap unaffected by search settings');
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'search exclusion does not revoke file access');
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>true],'search exclusion does not revoke file access');
 try {cms_search_policy_save([],$revision);throw new LogicException('Stale settings accepted');}
 catch(DomainException $e){}
 cms_search_policy_save([],cms_search_policy_revision($registry,cms_search_policy($registry)));
@@ -78,18 +81,21 @@ cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_translation_delete($uid,'en',1);
 require_once $source.'/system/core/page-media.php';
 $original=cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$uid])->fetchColumn();
-$record=array_replace(sps_article_empty('<p><a href="/files/page-source.pdf">Source</a></p>'),
+require_once __DIR__.'/pdf-fixture.php';
+$pdf=cms_test_pdf_fixture();
+$pageSource=fixture_media($db,'editor/page/source.pdf',$pdf)['address'];$pageActive=fixture_media($db,'editor/page/active.pdf',$pdf)['address'];
+$record=array_replace(sps_article_empty('<p><a href="'.cms_media_url($pageSource).'">Source</a></p>'),
     ['page_view'=>'tabs','page_tabs'=>[
-        ['uid'=>str_repeat('c',32),'id'=>'tab-one','title'=>'Tab','html'=>'<a href="/files/page-active.pdf">Active</a>','blocks'=>[],'appearance'=>'standard']
+        ['uid'=>str_repeat('c',32),'id'=>'tab-one','title'=>'Tab','html'=>'<a href="'.cms_media_url($pageActive).'">Active</a>','blocks'=>[],'appearance'=>'standard']
     ]]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),sps_article_bytes($record));
-mod_check(sps_media_access(DR,'page-source.pdf')===['allowed'=>false,'controlled'=>true],'inactive page source claimed but private');
-mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>true,'controlled'=>true],'active authored tab public');
+mod_check(sps_media_access(DR,$pageSource)===['allowed'=>false,'controlled'=>true],'inactive page source claimed but private');
+mod_check(sps_media_access(DR,$pageActive)===['allowed'=>true,'controlled'=>true],'active authored tab public');
 cms_query($db,'UPDATE core_pages SET published=0 WHERE uid=?',[$uid]);
-mod_check(!sps_media_access(DR,'page-active.pdf')['allowed'],'unpublished page revokes attachment');
+mod_check(!sps_media_access(DR,$pageActive)['allowed'],'unpublished page revokes attachment');
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
-mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
+mod_check(sps_media_access(DR,$pageActive)===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
 $restored=sps_article_decode(cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$uid])->fetchColumn());
 mod_check($restored['source_html']===sps_article_decode($original)['source_html']&&$restored['history_id']===$uid,'body-only writer keeps original text and new page lineage');
 $historyKeys=cms_query($db,"SELECT version,snapshot FROM core_history_snapshots WHERE kind='page' AND subject=? ORDER BY version",[$uid])->fetchAll();
@@ -101,27 +107,35 @@ mod_check($last['article']['page_tabs'][0]['uid']===str_repeat('c',32)&&$last['a
 require_once __DIR__.'/pdf-fixture.php';
 $pdf=cms_test_pdf_fixture();
 mod_check((new finfo(FILEINFO_MIME_TYPE))->buffer($pdf)==='application/pdf','valid PDF fixture MIME');
-file_put_contents(DR.'/data/media/doc-main.pdf',$pdf);
-file_put_contents(DR.'/data/media/doc-body.pdf',$pdf);
+$docMain=fixture_media($db,'documents/main.pdf',$pdf)['address'];$docBody=fixture_media($db,'documents/body.pdf',$pdf)['address'];
 $custom=cms_content_type_save($db,['type_key'=>'documents','title'=>'Fixture documents','revision'=>0,'enabled'=>1]);
 cms_content_field_save($db,['type_key'=>$custom,'type_revision'=>cms_content_type($db,$custom)['revision'],'field_key'=>'attachment','title'=>'Attachment','field_type'=>'file','public'=>1]);
 $docPost=['type_key'=>'documents','type_revision'=>cms_content_type($db,'documents')['revision'],'entry_id'=>'','revision'=>0,'title'=>'Fixture document',
-    'body'=>'<p><a href="/files/doc-body.pdf">Body</a></p>','summary'=>'','locale'=>'en','state'=>'draft','values'=>['attachment'=>'/files/doc-main.pdf'],'sets'=>[]];
+    'body'=>'<p><a href="'.cms_media_url($docBody).'">Body</a></p>','summary'=>'','locale'=>'en','state'=>'draft','values'=>['attachment'=>cms_media_url($docMain)],'sets'=>[]];
 $docId=cms_content_save($db,$docPost);
 $doc=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>['type'=>'documents','view'=>'table','show_fields'=>1,'size'=>20]]);
-mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed']&&!sps_media_access(DR,'doc-main.pdf')['allowed'],'draft document hides references');
+mod_check(!sps_media_access(DR,$docBody)['allowed']&&!sps_media_access(DR,$docMain)['allowed'],'draft document hides references');
 $docPost=array_replace($docPost,['entry_id'=>$docId,'revision'=>1,'state'=>'published']);
 cms_content_save($db,$docPost);
-mod_check(sps_media_access(DR,'doc-body.pdf')['allowed']&&sps_media_access(DR,'doc-main.pdf')['allowed'],'published constructor record allows both links');
+mod_check(sps_media_access(DR,$docBody)['allowed']&&sps_media_access(DR,$docMain)['allowed'],'published constructor record allows both links');
+$docs=[];
+sps_search_add_document($docs,cms_media_url($docMain),'','first',false);
+sps_search_add_document($docs,cms_media_url($docMain),'Explicit label','second',true);
+sps_search_add_document($docs,cms_media_url($docMain),'Other label','third',true);
+sps_search_add_document($docs,cms_media_url($docBody),'','body',false);
+$missing=str_repeat('f',32).'.pdf';sps_search_add_document($docs,cms_media_url($missing),'Missing','',true);
+$visible=iterator_to_array(cms_search_document_items(DR,$docs),false);
+mod_check(count($visible)===2&&$visible[0]['title']==='Explicit label'&&$visible[1]['title']==='body.pdf','deferred resolution, explicit title priority, missing file omitted');
 cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$doc]);
-mod_check(!sps_media_access(DR,'doc-body.pdf')['allowed'],'disabled placement revokes document file');
+mod_check(!sps_media_access(DR,$docBody)['allowed'],'disabled placement revokes document file');
+mod_check(iterator_to_array(cms_search_document_items(DR,$docs),false)===[],'same revocation in document search');
 cms_query($db,'UPDATE core_page_blocks SET enabled=1 WHERE id=?',[$doc]);
 $docPost=array_replace($docPost,['revision'=>2,'state'=>'archived']);
 try {cms_transaction($db,static function(PDO $db) use($docPost) {cms_content_save($db,$docPost);throw new RuntimeException('fixture rollback');});}
 catch(RuntimeException $e) {if ($e->getMessage()!=='fixture rollback') throw $e;}
-mod_check(sps_media_access(DR,'doc-main.pdf')['allowed'],'rollback preserves original ACL');
+mod_check(sps_media_access(DR,$docMain)['allowed'],'rollback preserves original ACL');
 cms_content_save($db,$docPost);
-mod_check(!sps_media_access(DR,'doc-main.pdf')['allowed']&&!sps_media_access(DR,'doc-body.pdf')['allowed'],'archived constructor record revokes references');
+mod_check(!sps_media_access(DR,$docMain)['allowed']&&!sps_media_access(DR,$docBody)['allowed'],'archived constructor record revokes references');
 cms_block_delete($uid,$doc,1);
 require_once $source.'/system/core/public-addresses.php';
 require_once $source.'/system/core/api.php';
@@ -158,7 +172,7 @@ $_GET=[];cms_block_delete($uid,$mapTwo,1);
 cms_block_delete($uid,$mapBlock,(int)$stored['revision']+1);
 cms_block_delete($uid,$gallery,1);
 mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'removed gallery placement excluded');
-mod_check(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'removed placement revokes public file');
+mod_check(cms_media_marks(DR,[$photoFile])===[$photoUrl=>false],'removed placement revokes public file');
 $board=cms_content_set_save($db,['set_key'=>'board','title'=>'Board','revision'=>0,'kind'=>'catalog']);
 $otherBoard=cms_content_set_save($db,['set_key'=>'other-board','title'=>'Other','revision'=>0,'kind'=>'catalog']);
 $selection=['type'=>'forum','set'=>$board];

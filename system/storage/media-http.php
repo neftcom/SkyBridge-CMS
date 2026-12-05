@@ -21,13 +21,13 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     try {
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
         $file=cms_media_snapshot($site,static function(PDO $db) use($site,$rel,$adminPreview,$preset) {
-            $row=cms_media_record_by_address($db,$rel);
+            if ($adminPreview) {
+                $row=cms_media_record_by_address($db,$rel);$controlled=true;
+            } else {
+                $access=sps_media_access_records($site,[$rel],true,$db)[$rel];
+                $row=$access['record'];$controlled=$access['controlled'];
+            }
             if (!$row) return null;
-            $marks=$adminPreview?[]:cms_media_marks($site,[$rel],$db,true);
-            $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access_flags($rel,$marks);
-            if (!$adminPreview&&!empty($row['controlled_root'])&&!array_key_exists(cms_media_url($rel),$marks)) return null;
-            if (!$access['allowed']) return null;
-            $controlled=$access['controlled'];
             // Resolve any derivative under the same authorization snapshot;
             // a cache hit is not itself proof of public access.
             if ($preset!==null) {

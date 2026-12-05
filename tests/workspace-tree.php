@@ -22,6 +22,11 @@ $purge=cms_file_tree_from_rows(cms_workspace_tree_rows($db,'one','root'),'root',
 $idx=array_flip(wt_ids($purge));wt_check(count($purge)===6&&end($purge)['node_id']==='root','purge includes exact subtree and trash');
 foreach($purge as $row) if ($row['parent_id']!==null) wt_check($idx[$row['node_id']]<$idx[$row['parent_id']],'purge descendant order');
 wt_check(wt_ids(cms_workspace_tree_lineage($db,'one','file'))===['root','sub','file'],'ancestor projection');
+$many=iterator_to_array(cms_workspace_tree_lineages($db,'one',['file','other-file','hidden','secret','trash','file']));
+wt_check(count($many)===2&&wt_ids($many['file'])===['root','sub','file']&&wt_ids($many['other-file'])===['other','other-file'],'batch ancestry, duplicate identity and namespace isolation');
+$many=iterator_to_array(cms_workspace_tree_lineages($db,'one',['trash','hidden','file'],true));
+wt_check(count($many)===2&&wt_ids($many['trash'])===['root','trash']&&!isset($many['hidden']),'batch deleted leaf does not admit deleted ancestors');
+wt_reject(fn()=>iterator_to_array(cms_workspace_tree_lineages($db,'broken',['cycle-a','missing'])));
 wt_check(array_column(cms_workspace_tree_lineage($db,'two','secret'),'name')===['Private','private sub','secret.txt'],'namespace-specific ancestor names');
 wt_check(wt_ids(cms_workspace_tree_lineage($db,'one','trash',true))===['root','trash'],'trash leaf explicitly admitted');
 wt_reject(fn()=>cms_workspace_tree_lineage($db,'one','trash'));

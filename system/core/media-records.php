@@ -47,11 +47,26 @@ function cms_media_record_by_path(PDO $db,string $path): ?array {
 function cms_media_record_lineage(PDO $db,string $id,bool $deleted=false): array {
     return cms_workspace_tree_lineage($db,CMS_MEDIA_WORKSPACE,cms_file_id128($id),$deleted,true);
 }
+// Only stable current media addresses enter the structural batch. A private
+// workspace, folder, wrong extension or deleted ancestor cannot resolve.
+function cms_media_records_by_addresses(PDO $db,array $addresses): array {
+    $wanted=[];
+    foreach($addresses as $address) {
+        if (!is_string($address)) throw new InvalidArgumentException('Invalid media address.');
+        $id=cms_media_record_id_from_address($address);
+        if ($id!==null) $wanted[$id][$address]=true;
+    }
+    $out=[];
+    foreach(cms_workspace_tree_lineages($db,CMS_MEDIA_WORKSPACE,array_keys($wanted),false,true) as $id=>$trail) {
+        $row=end($trail);
+        if ($row['kind']!=='file'||$row['sha256']===null||$row['bytes']===null||$row['mime']===null) continue;
+        $address=cms_media_record_address($row);
+        if (isset($wanted[$id][$address])) $out[$address]=$row+['controlled_root'=>cms_media_record_controlled_root($trail[0]['name'])];
+    }
+    return $out;
+}
 function cms_media_record_by_address(PDO $db,string $address): ?array {
-    $id=cms_media_record_id_from_address($address);if ($id===null) return null;
-    try {$trail=cms_media_record_lineage($db,$id);$row=end($trail);}
-    catch(DomainException $e) {return null;}
-    return $row['kind']==='file'&&cms_media_record_address($row)===$address?$row+['controlled_root'=>cms_media_record_controlled_root($trail[0]['name'])]:null;
+    return cms_media_records_by_addresses($db,[$address])[$address]??null;
 }
 function cms_media_record_path(PDO $db,string $id,bool $deleted=false): string {
     return $id===''?'':implode('/',array_column(cms_media_record_lineage($db,$id,$deleted),'name'));

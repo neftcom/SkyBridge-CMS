@@ -2,6 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 require_once dirname(__DIR__).'/system/core/media-records.php';
 require_once dirname(__DIR__).'/system/core/workspace-storage.php';
+require_once dirname(__DIR__).'/system/storage/media-access.php';
 if (($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$db->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF');foreach(cms_core_base_sql() as $sql)$db->exec($sql);}
 $n=0;
@@ -32,6 +33,13 @@ $m=cms_transaction($db,function(PDO $db) use($private,$source): array {
     mru_check(cms_media_record_by_address($db,$personal.'.txt')===null,'private id cannot resolve as media');
     mru_check(cms_media_record_by_address($db,$doc['node_id'].'.pdf')===null,'wrong extension');
     mru_check(cms_media_record_by_address($db,'library/nested/readme.txt')===null,'no disk path fallback');
+    $batch=cms_media_records_by_addresses($db,[$doc['address'],$secret['address'],$personal.'.txt',$doc['node_id'].'.pdf',$doc['address']]);
+    mru_check(count($batch)===2&&$batch[$doc['address']]['controlled_root']===false&&$batch[$secret['address']]['controlled_root']===true,'batch current descriptors and controlled roots');
+    mru_check(sps_media_access_flags($secret['address'],[],$batch[$secret['address']])===['allowed'=>false,'controlled'=>true],'missing controlled claim fails closed');
+    mru_check(sps_media_access_flags($doc['address'],[],$batch[$doc['address']])===['allowed'=>true,'controlled'=>false],'unclaimed live library file');
+    mru_check(sps_media_access_flags($doc['address'],[cms_media_url($doc['address'])=>false],$batch[$doc['address']])===['allowed'=>false,'controlled'=>true],'private durable claim');
+    mru_check(sps_media_access_flags($secret['address'],[cms_media_url($secret['address'])=>true],$batch[$secret['address']])===['allowed'=>true,'controlled'=>true],'eligible controlled reference');
+    mru_check(sps_media_access_flags($personal.'.txt',[cms_media_url($personal.'.txt')=>true],null)===['allowed'=>false,'controlled'=>true],'reference cannot grant missing or private workspace bytes');
     mru_reject(fn()=>cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id) VALUES(?,?)',[CMS_MEDIA_WORKSPACE,$dir]));
     mru_reject(fn()=>cms_query($db,"UPDATE core_workspaces SET state='archived' WHERE workspace_id=?",[CMS_MEDIA_WORKSPACE]));
     mru_reject(fn()=>cms_file_record_version_target($db,$private,$personal,2,1,'application/pdf'));
@@ -56,6 +64,8 @@ $m=cms_transaction($db,function(PDO $db) use($private,$source): array {
     mru_reject(fn()=>cms_media_record_save_inside($db,$doc['node_id'],3,1,mru_source('old'),1000));
     cms_media_record_trash_inside($db,$nested,1,false);
     mru_check(cms_media_record_by_address($db,$doc['address'])===null,'deleted ancestor hides file');
+    $batch=cms_media_records_by_addresses($db,[$doc['address'],$secret['address']]);
+    mru_check(count($batch)===1&&isset($batch[$secret['address']]),'batch excludes descendants of trash');
     mru_check(cms_media_record_by_path($db,'renamed/nested/again.txt')===null,'deleted subtree hidden by path');
     cms_media_record_trash_inside($db,$nested,2,true);
     mru_check(cms_media_record_by_address($db,$doc['address'])['head_version']===2,'restore keeps versions and link');
