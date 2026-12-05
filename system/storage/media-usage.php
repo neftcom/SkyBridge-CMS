@@ -68,7 +68,8 @@ function sps_usage_references(string $site,array $relatives,bool $checkMissing=f
     try {
         $db=cms_media_read_existing($site);
         if (!$db) return sps_usage_references_snapshot($site,$relatives,$checkMissing,null);
-        return cms_transaction($db,static fn(PDO $db)=>sps_usage_references_snapshot($site,$relatives,$checkMissing,$db));
+        $read=static fn(PDO $db)=>sps_usage_references_snapshot($site,$relatives,$checkMissing,$db);
+        return $db->inTransaction()?$read($db):cms_transaction($db,$read);
     } catch(Throwable $error) {
         return ['references'=>array_fill_keys(array_unique($relatives),[]),'errors'=>['Проверка источников не завершена: '.$error->getMessage()],'missing'=>[]];
     }

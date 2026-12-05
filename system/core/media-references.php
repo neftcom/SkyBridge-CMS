@@ -5,17 +5,7 @@ require_once __DIR__.'/media-identity.php';
 
 // File identity and visibility belong to the core. Modules submit references,
 // never paths on disk or a decision to bypass the core media endpoint.
-function cms_media_read_existing(string $site): ?PDO {
-    $path=sps_data_path('private/core/site.sqlite3',$site);
-    if (!file_exists($path)) return null;
-    if (!is_file($path) || realpath($path)!==$path || (fileperms($path)&0077)!==0)
-        throw new RuntimeException('Invalid media reference database.');
-    $db=cms_db_connect($path);cms_db_require_version($db);
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA)
-        throw new RuntimeException('Invalid media reference schema.');
-    $db->exec('PRAGMA query_only=ON');
-    return $db;
-}
+function cms_media_read_existing(string $site): ?PDO {return cms_db_read_existing($site);}
 // Public modules can declare scoped ownership, but cannot register a page
 // owner. Validate the entire replacement before changing anything.
 function cms_media_ref_replace(PDO $db,string $module,string $scope,string $record,array $references): void {

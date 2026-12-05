@@ -98,16 +98,7 @@ function cms_store_db(string $site,bool $write=false): ?PDO {
     $local=defined('DR')?DR:dirname(__DIR__,2);
     if ($site===$local) return $write||cms_db_exists()?cms_db():null;
     if ($write) throw new RuntimeException('Cannot write another site.');
-    static $cache=[];
-    if (isset($cache[$site])) return $cache[$site];
-    $path=sps_data_path('private/core/site.sqlite3',$site);
-    if (!is_file($path)) return null;
-    if (realpath($path)!==$path||(fileperms($path)&0077)!==0) throw new RuntimeException('Invalid record database.');
-    $db=cms_db_connect($path);cms_db_require_version($db);
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA)
-        throw new RuntimeException('Unknown record schema.');
-    $db->exec('PRAGMA query_only=ON');
-    return $cache[$site]=$db;
+    return cms_db_read_existing($site);
 }
 function cms_store_assert_clean(array $a): void {
     // Refuse an accidental deployment over a legacy record. No imported data.

@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/backup-selection-format.php';
 require_once __DIR__.'/media-identity.php';
 require_once __DIR__.'/backup-media.php';
+require_once __DIR__.'/backup-scope-batch.php';
 
 // Group declarations are descriptive and restricted to already verified owned
 // tables. The root is a TEXT primary key; each child must reference that key.
@@ -139,18 +140,14 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         CREATE TEMP TABLE backup_media_modules(module_id TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_import_modules(module_id TEXT PRIMARY KEY);
         CREATE TEMP TABLE backup_delivery_modules(module_id TEXT PRIMARY KEY);
-        CREATE TEMP TABLE backup_module_refs(module_id TEXT PRIMARY KEY);
-        CREATE TEMP TABLE backup_group_sets(set_key TEXT PRIMARY KEY)');
-    $modules=[];$mediaCategories=[];
+        CREATE TEMP TABLE backup_module_refs(module_id TEXT PRIMARY KEY)');
+    $modules=[];$mediaCategories=[];$pages=[];$choices=[];
     foreach($scope as $item) {
         $p=cms_backup_scope_item($item);
         if ($p[0]==='media') {$mediaCategories[]=$p[1];continue;}
         if ($p[0]==='page') {
             [, $uid,$part]=$p;
-            cms_query($db,'INSERT OR IGNORE INTO backup_pages VALUES(?)',[$uid]);
-            if (in_array($part,['all','placements'],true)) cms_query($db,'INSERT OR IGNORE INTO backup_blocks SELECT id FROM core_page_blocks WHERE page_uid=?',[$uid]);
-            if (in_array($part,['all','media'],true)) cms_query($db,'INSERT OR IGNORE INTO backup_page_media VALUES(?)',[$uid]);
-            if (in_array($part,['all','history'],true)) cms_query($db,'INSERT OR IGNORE INTO backup_page_history VALUES(?)',[$uid]);
+            $pages[$uid]=($pages[$uid]??0)|match($part) {'all'=>7,'placements'=>1,'media'=>2,'history'=>4,'definition'=>0};
             continue;
         }
         if ($p[0]==='module') {
@@ -169,26 +166,9 @@ function cms_backup_prepare_scope(PDO $db,array $scope): array {
         [, $type,$set,$part]=$p;$mask=cms_backup_content_parts()[$part];
         // Access assignments are type-wide, not a side effect of selecting a catalog.
         if ($set!=='*') $mask&=~32;
-        if ($type!=='*') cms_query($db,'INSERT INTO backup_types VALUES(?,?) ON CONFLICT(type_key) DO UPDATE SET mask=mask|excluded.mask',[$type,$mask]);
-        $db->exec('DELETE FROM backup_group_sets');
-        if ($set!=='*') {
-            cms_query($db,'INSERT INTO backup_group_sets WITH RECURSIVE tree(key) AS (
-                SELECT set_key FROM core_content_sets WHERE set_key=?
-                UNION SELECT s.set_key FROM core_content_sets s JOIN tree t ON s.parent_key=t.key
-            ) SELECT key FROM tree',[$set]);
-            $db->exec('INSERT OR IGNORE INTO backup_sets SELECT set_key FROM backup_group_sets');
-        }
-        if ($mask&1) {
-            $filter=$set==='*'?'':' AND EXISTS(SELECT 1 FROM core_content_members m JOIN backup_group_sets g USING(set_key) WHERE m.entry_id=e.entry_id)';
-            cms_query($db,'INSERT INTO backup_entries SELECT e.entry_id,? FROM core_content_entries e WHERE e.thread_id IS NULL AND (?=\'*\' OR e.type_key=?)'.$filter.
-                ' ON CONFLICT(entry_id) DO UPDATE SET mask=mask|excluded.mask',[$mask,$type,$type]);
-        }
-        if ($mask&16) {
-            $filter=$set==='*'?'':" AND json_extract(b.config_json,'$.set') IN (SELECT set_key FROM backup_group_sets)";
-            cms_query($db,"INSERT OR IGNORE INTO backup_blocks SELECT b.id FROM core_page_blocks b
-                WHERE b.module_id='@content' AND (?='*' OR json_extract(b.config_json,'$.type')=?)".$filter,[$type,$type]);
-        }
+        $choices[$type][$set]=($choices[$type][$set]??0)|$mask;
     }
+    cms_backup_seed_choices($db,$pages,$choices);
     foreach($modules as $id=>&$m) {
         $inv=$catalog['modules'][$id];
         cms_query($db,'INSERT OR IGNORE INTO backup_module_refs VALUES(?)',[$id]);
@@ -342,9 +322,10 @@ function cms_backup_module_queries(PDO $db,array $modules,array &$queries): arra
             'selected_groups'=>array_map('array_keys',$m['groups']),
             'selected_tables'=>array_keys($m['tables']),'placements'=>$m['placements'],'media'=>$m['media'],
             'imports'=>$m['imports'],'delivery'=>$m['delivery']];
-        foreach(array_keys($m['records']) as $key) cms_query($db,'INSERT INTO backup_record_keys VALUES(?,?)',[$id,$key]);
-        foreach($m['groups'] as $group=>$values) foreach(array_keys($values) as $value)
-            cms_query($db,'INSERT INTO backup_module_groups VALUES(?,?,?)',[$id,$group,$value]);
+        $rows=[];foreach(array_keys($m['records']) as $key) $rows[]=[$id,$key];
+        cms_insert_batches($db,'INSERT INTO backup_record_keys VALUES',$rows);
+        $rows=[];foreach($m['groups'] as $group=>$values) foreach(array_keys($values) as $value) $rows[]=[$id,$group,$value];
+        cms_insert_batches($db,'INSERT INTO backup_module_groups VALUES',$rows);
         foreach($inv['tables'] as $table) {
             $whole=isset($m['tables'][$table]);$parts=[];$args=[];
             if (!$whole&&$m['records']) {
@@ -448,6 +429,8 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
         cms_backup_stream_write($out,['kind'=>'external','source'=>$source,'target'=>$target,'key'=>$row]);++$external;
     }
     require_once __DIR__.'/content-feed-format.php';
+    $db->exec('CREATE TEMP TABLE backup_block_refs(block_id INTEGER NOT NULL,field TEXT NOT NULL,target TEXT NOT NULL,PRIMARY KEY(block_id,field,target)) WITHOUT ROWID');
+    $references=[];
     foreach($db->query("SELECT b.id,b.module_id,b.config_json FROM core_page_blocks b JOIN backup_blocks s USING(id)") as $row) {
         if ($row['module_id']!=='@content') {
             if (!isset($modules[$row['module_id']])) {
@@ -465,15 +448,16 @@ function cms_backup_export_selection(PDO $db,$out,array $scope): array {
                     'target'=>'module','key'=>['module_id'=>'contact-inbox','record_key'=>'settings.dat','block_id'=>(int)$row['id']]]);++$external;
             }
         }
-        foreach(['entry','pin'] as $key) if (!empty($c[$key])&&
-            cms_query($db,'SELECT 1 FROM backup_entries WHERE entry_id=?',[$c[$key]])->fetchColumn()===false) {
-            cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks','target'=>'core_content_entries','key'=>['entry_id'=>$c[$key],'block_id'=>(int)$row['id'],'field'=>$key]]);++$external;
+        foreach(['entry','pin'] as $key) if (!empty($c[$key])) {
+            if (!is_string($c[$key])) throw new RuntimeException('Invalid placement entry identity.');
+            $references[]=[(int)$row['id'],$key,$c[$key]];
         }
-        foreach(cms_content_feed_source_ids($c['feed_sources']??'') as $id)
-            if (cms_query($db,'SELECT 1 FROM backup_blocks WHERE id=?',[$id])->fetchColumn()===false) {
-                cms_backup_stream_write($out,['kind'=>'external','source'=>'core_page_blocks','target'=>'core_page_blocks','key'=>['id'=>$id,'block_id'=>(int)$row['id']]]);++$external;
-            }
+        foreach(cms_content_feed_source_ids($c['feed_sources']??'') as $id) $references[]=[(int)$row['id'],'feed',(string)$id];
+        if (count($references)>=200) {cms_backup_block_reference_batch($db,$references);$references=[];}
     }
+    cms_backup_block_reference_batch($db,$references);
+    $external+=cms_backup_emit_block_references($db,$out);
+    $db->exec('DROP TABLE backup_block_refs');
     return ['scope'=>$plan['scope'],'schema'=>(int)$db->query('PRAGMA user_version')->fetchColumn(),
         'tables'=>$tables,'modules'=>$modules,'external_count'=>$external];
 }

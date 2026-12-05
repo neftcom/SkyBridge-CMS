@@ -23,13 +23,16 @@ function cms_db_exists(): bool {
     if (is_link($path)||(is_file($path)&&realpath($path)!==$path)) throw new RuntimeException('Invalid database location.');
     return is_file($path);
 }
-function cms_db_connect(string $file): PDO {
-    $db=new PDO('sqlite:'.$file,null,null,[
+function cms_db_connect(string $file,bool $readOnly=false): PDO {
+    $options=[
         PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
         PDO::ATTR_STRINGIFY_FETCHES=>false
-    ]);
+    ];
+    if ($readOnly) $options[PDO::SQLITE_ATTR_OPEN_FLAGS]=PDO::SQLITE_OPEN_READONLY;
+    $db=new PDO('sqlite:'.$file,null,null,$options);
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000');
+    if ($readOnly) $db->exec('PRAGMA query_only=ON');
     if ((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1) throw new RuntimeException('SQLite foreign keys unavailable.');
     return $db;
 }
@@ -61,6 +64,29 @@ function cms_db_open_existing(): PDO {
     if ((fileperms($path)&0077)!==0) throw new RuntimeException('Invalid database permissions.');
     $db=cms_db_connect($path);cms_db_require_version($db);
     return $db;
+}
+// Shared read-only opening for record inventory, page and media readers on
+// sealed/foreign site roots. Never initialize or change the source database.
+// A replaced path must not silently reuse the earlier inode's connection.
+function cms_db_read_existing(string $site): ?PDO {
+    static $cache=[];
+    $path=sps_data_path('private/core/site.sqlite3',$site);
+    clearstatcache(true,$path);
+    if (is_link($path)) throw new RuntimeException('Invalid read-only database location.');
+    if (!file_exists($path)) {unset($cache[$path]);return null;}
+    if (!is_file($path)||realpath($path)!==$path||(fileperms($path)&0077)!==0)
+        throw new RuntimeException('Invalid read-only database location or permissions.');
+    $stat=stat($path);if (!$stat) throw new RuntimeException('Cannot identify database.');
+    $identity=[$stat['dev'],$stat['ino']];
+    if (isset($cache[$path])&&$cache[$path]['identity']===$identity) return $cache[$path]['db'];
+    $db=cms_db_connect($path,true);cms_db_require_version($db);
+    clearstatcache(true,$path);$after=stat($path);
+    if (!$after||[$after['dev'],$after['ino']]!==$identity||is_link($path)||realpath($path)!==$path||(fileperms($path)&0077)!==0)
+        throw new RuntimeException('Read-only database changed during opening.');
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA)
+        throw new RuntimeException('Unknown read-only database schema.');
+    cms_core_check_receipts($db,CMS_DB_SCHEMA);
+    $cache[$path]=['identity'=>$identity,'db'=>$db];return $db;
 }
 function cms_db(): PDO {
     static $db=null;
