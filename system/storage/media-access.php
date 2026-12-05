@@ -105,6 +105,15 @@ function sps_media_access_records(string $site,array $relatives,bool $authentica
     }
     return $out;
 }
+// Reference consumers retain their stricter policy: a file may be
+// downloadable from the general library but cannot be republished by an
+// author without a current public reference.
+function sps_media_reference_marks(string $site,array $relatives,?PDO $db=null,bool $authenticated=false): array {
+    $out=[];
+    foreach(sps_media_access_records($site,$relatives,$authenticated,$db,true) as $relative=>$access)
+        $out[cms_media_url((string)$relative)]=$access['allowed'];
+    return $out;
+}
 function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
     $out=sps_media_access_records($site,$relatives,$authenticated);
     foreach($out as &$flags) unset($flags['record']);

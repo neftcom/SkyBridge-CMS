@@ -320,10 +320,10 @@ function cms_content_author_validate_values(PDO $db,array $fields,$input,bool $p
     if (!$db->inTransaction()) throw new LogicException('Author validation requires the write transaction.');
     $values=cms_content_validate_values($db,$fields,$input,$published);
     require_once __DIR__.'/content-query.php';
-    require_once __DIR__.'/media-references.php';
+    require_once dirname(__DIR__).'/storage/media-access.php';
     cms_content_author_check_targets($fields,$values,
         static fn($ids)=>cms_content_public_locations($db,$ids),
-        static fn($paths)=>cms_media_marks(DR,array_map(static fn($p)=>rawurldecode(substr($p,7)),$paths),$db,false));
+        static fn($paths)=>sps_media_reference_marks(DR,array_map(static fn($p)=>rawurldecode(substr($p,7)),$paths),$db));
     return $values;
 }
 function cms_content_scoped_fields(array $fields): array {

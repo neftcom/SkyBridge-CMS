@@ -72,7 +72,10 @@ function cms_content_author_picker_candidates(PDO $db,array $field,string $local
         return;
     }
     if (!cms_content_media_type($kind)) throw new InvalidArgumentException('Invalid picker field.');
-    // Batch the existing media visibility calculation. A claim is not a grant.
+    if (!$db->inTransaction()) throw new LogicException('Author media picker requires a snapshot.');
+    $extensions=cms_file_reference_extensions($kind);
+    // Batch current address/ACL resolution. Search the real display name,
+    // not the opaque public ID, before spending time on content inspection.
     do {
         $paths=cms_query($db,'SELECT DISTINCT path FROM core_media_references WHERE public=1 AND path>? ORDER BY path LIMIT 64',[$after])->fetchAll(PDO::FETCH_COLUMN);
         if (!$paths) break;
@@ -80,12 +83,16 @@ function cms_content_author_picker_candidates(PDO $db,array $field,string $local
         $valid=[];
         foreach($paths as $path) try {
             $relative=rawurldecode(substr($path,7));
-            if (cms_media_reference_key($path)===$path&&cms_content_author_picker_match(['value'=>$path,'label'=>$relative],$needle)) $valid[$path]=$relative;
+            if (cms_media_reference_key($path)===$path&&in_array(strtolower(pathinfo($relative,PATHINFO_EXTENSION)),$extensions,true)) $valid[$path]=$relative;
         } catch(InvalidArgumentException $e) {continue;}
-        $marks=cms_media_marks(DR,array_values($valid),$db,false);
-        foreach($valid as $path=>$relative) if (($marks[$path]??false)===true) {
-            try {$value=cms_file_reference($path,$kind);} catch(InvalidArgumentException $e) {continue;}
-            if ($value===$path) yield ['value'=>$value,'label'=>$relative];
+        $access=sps_media_access_records(DR,array_values($valid),false,$db,true);
+        foreach($valid as $path=>$relative) {
+            $row=$access[$relative]['record']??null;if ($row===null) continue;
+            $candidate=['value'=>$path,'label'=>$row['name']];
+            if (!cms_content_author_picker_match($candidate,$needle)) continue;
+            try {$value=sps_public_media_record_file($db,DR,$relative,$row,$extensions,true);}
+            catch(InvalidArgumentException|RuntimeException $e) {continue;}
+            if ($value===$path) yield $candidate;
         }
     } while(count($paths)===64);
 }

@@ -10,15 +10,18 @@ function sps_resume_block_size() {
     $php=sps_media_ini_bytes('upload_max_filesize');
     return max(0,min(CMS_FILE_BLOCK_BYTES,$batch?max(0,$batch-8192):PHP_INT_MAX,$php?:PHP_INT_MAX));
 }
+function sps_resume_stream_digest($input,int $blockSize): string {
+    if ($blockSize<1) throw new InvalidArgumentException(cms_mt('file_manager','bad_chunk'));
+    $hash=hash_init('sha256');
+    foreach(cms_file_stream_blocks($input,$blockSize) as $block) hash_update($hash,hash('sha256',$block,true));
+    return hash_final($hash);
+}
 function sps_resume_digest($path,$blockSize) {
     if (!is_int($blockSize) || $blockSize<1) throw new InvalidArgumentException(cms_mt('file_manager','bad_chunk'));
     $input=cms_file_open_regular($path);
     if ($input===null) throw new RuntimeException(cms_mt('file_manager','open_upload_failed'));
-    $hash=hash_init('sha256');
-    try {
-        foreach(cms_file_stream_blocks($input,$blockSize) as $block) hash_update($hash,hash('sha256',$block,true));
-    } finally {fclose($input);}
-    return hash_final($hash);
+    try {return sps_resume_stream_digest($input,$blockSize);}
+    finally {fclose($input);}
 }
 function sps_resume_receive($form,$upload) {
     if (!cms_file_policy()['uploads_enabled']) throw new CmsUploadForbidden(cms_t('upload_disabled'));
@@ -54,14 +57,20 @@ function sps_resume_receive($form,$upload) {
         $policy=sps_storage_json_read(sps_data_path('config/file-policy.json'),[]);
         $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
         if (!is_int($quota) || $quota<$limit) throw new RuntimeException(cms_mt('file_manager','check_quota'));
-        $existing=cms_media_admin_node($target);
+        // Compare the exact existing version in one read snapshot, not an
+        // independently resolved address or a named temporary original.
+        $existing=cms_media_snapshot(null,static function(PDO $db) use($target,$size,$signature,$block): ?bool {
+            $row=cms_media_record_by_path($db,cms_media_relative_path($target));
+            if ($row===null) return null;
+            if ($row['kind']!=='file'||(int)$row['bytes']!==$size) return false;
+            $file=cms_file_record_open($db,$row+['version'=>(int)$row['head_version']]);
+            try {return hash_equals($signature,sps_resume_stream_digest($file['stream'],$block));}
+            finally {fclose($file['stream']);}
+        });
         if ($existing!==null) {
-            if ($existing['kind']==='file'&&(int)$existing['bytes']===$size) {
-                $path=cms_media_existing(cms_media_record_address($existing));
-                if ($path!==null&&hash_equals($signature,sps_resume_digest($path,$block))) {
-                    if (is_file($part)&&!@unlink($part)) error_log('SPS: completed upload cleanup deferred');
-                    return ['offset'=>$size,'done'=>true];
-                }
+            if ($existing) {
+                if (is_file($part)&&!@unlink($part)) error_log('SPS: completed upload cleanup deferred');
+                return ['offset'=>$size,'done'=>true];
             }
             throw new DomainException(cms_mt('file_manager','file_exists'));
         }

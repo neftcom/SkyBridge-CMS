@@ -3,28 +3,50 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/branding-format.php';
 require_once __DIR__.'/media-references.php';
 require_once __DIR__.'/content-feeds.php';
-require_once dirname(__DIR__).'/public-media.php';
+require_once __DIR__.'/file-references.php';
 
 function cms_branding_model(PDO $db): array {
     $row=$db->query('SELECT logo_path,icon_path,rss_block_id,json_block_id,revision FROM core_site_branding WHERE singleton=1')->fetch();
     if (!$row) throw new RuntimeException('Site identity unavailable.');
     return $row;
 }
-function cms_branding_resolve(string $path,string $kind): string {
-    if ($path==='') return '';
-    $path=cms_branding_path($path,$kind);
-    $relative=cms_file_url_relative($path,'/files/','media-public');
-    $file=cms_media_existing($relative);
-    $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
-    if ($file===null||!sps_media_type_matches($ext,$file)||!@getimagesize($file))
-        throw new InvalidArgumentException('Select an existing supported image in the site library.');
-    return $path;
+// Inspect both images in one snapshot, sharing the descriptor and full
+// decoder check when the same image is used twice. Save validates before
+// publication; the public view also demands an explicit live reference.
+function cms_branding_resolve_many(PDO $db,array $value,bool $public=false): array {
+    if (!$db->inTransaction()) throw new LogicException('Branding snapshot required.');
+    $site=defined('DR')?DR:dirname(__DIR__,2);
+    $out=['logo_path'=>'','icon_path'=>''];$wanted=[];
+    foreach(['logo','icon'] as $kind) {
+        $key=$kind.'_path';
+        try {
+            $path=cms_branding_path($value[$key],$kind);
+            if ($path!=='') $wanted[$key]=cms_file_url_relative($path,'/files/','media-public');
+        } catch(InvalidArgumentException $e) {if (!$public) throw $e;}
+    }
+    if (!$wanted) return $out;
+    if ($public) {
+        $rows=[];foreach(sps_media_access_records($site,array_values($wanted),false,$db,true) as $relative=>$access)
+            if ($access['record']!==null) $rows[$relative]=$access['record'];
+    } else $rows=cms_media_records_by_addresses($db,array_values($wanted));
+    $checked=[];
+    foreach($wanted as $key=>$relative) {
+        try {
+            if (!isset($checked[$relative])) {
+                $row=$rows[$relative]??null;
+                $checked[$relative]=$row!==null?sps_public_media_record_file($db,$site,$relative,$row,cms_file_reference_extensions('image'),true):'';
+            }
+            if ($checked[$relative]==='') throw new InvalidArgumentException('Select an existing supported image in the site library.');
+            $out[$key]=$checked[$relative];
+        } catch(InvalidArgumentException|RuntimeException $e) {if (!$public) throw $e;}
+    }
+    return $out;
 }
 function cms_branding_save(PDO $db,array $post): void {
     $value=cms_branding_input($post);
-    $logo=cms_branding_resolve($value['logo_path'],'logo');
-    $icon=cms_branding_resolve($value['icon_path'],'icon');
-    cms_transaction($db,static function(PDO $db) use($value,$logo,$icon) {
+    cms_transaction($db,static function(PDO $db) use($value) {
+        $images=cms_branding_resolve_many($db,$value);
+        $logo=$images['logo_path'];$icon=$images['icon_path'];
         foreach(['rss','json'] as $format) {
             $id=$value[$format.'_block_id'];
             if ($id===null) continue;
@@ -43,18 +65,19 @@ function cms_branding_public(): array {
     $out=['logo_path'=>'','icon_path'=>'','feeds'=>[]];
     try {
         if (!cms_db_exists()) return $out;
-        $db=cms_db();$row=cms_branding_model($db);
-        foreach(['rss','json'] as $format) if ($row[$format.'_block_id']!==null) {
-            try {
-                $links=cms_content_feed_links($db,(int)$row[$format.'_block_id'],cms_content_locale());
-                if (isset($links[$format])) $out['feeds'][$format]=$links[$format];
-            } catch(Throwable $e) {error_log('CMS: footer feed unavailable');}
-        }
-        foreach(['logo','icon'] as $kind) {
-            $key=$kind.'_path';
-            try {$out[$key]=cms_branding_resolve($row[$key],$kind);}
-            catch(InvalidArgumentException|RuntimeException $e) {}
-        }
+        $db=cms_db();
+        $read=static function(PDO $db) use($out): array {
+            $row=cms_branding_model($db);$policy=cms_function_policy($db,true);$links=[];
+            foreach(['rss','json'] as $format) if ($row[$format.'_block_id']!==null) {
+                try {
+                    $id=(int)$row[$format.'_block_id'];
+                    if (!array_key_exists($id,$links)) $links[$id]=cms_content_feed_links($db,$id,cms_content_locale(),$policy);
+                    if (isset($links[$id][$format])) $out['feeds'][$format]=$links[$id][$format];
+                } catch(Throwable $e) {error_log('CMS: footer feed unavailable');}
+            }
+            return array_replace($out,cms_branding_resolve_many($db,$row,true));
+        };
+        $out=$db->inTransaction()?$read($db):cms_transaction($db,$read);
     } catch(Throwable $e) {error_log('CMS: site identity unavailable');}
     return $out;
 }

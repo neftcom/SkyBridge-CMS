@@ -2,19 +2,26 @@
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/media-upload.php';
 
+// Validate an already resolved current descriptor. This is format policy,
+// not a public permission; callers of the author picker must enforce ACL.
+function sps_public_media_record_file(PDO $db,string $site,string $relative,array $file,array $extensions,bool $checkType=false): string {
+    if (!$db->inTransaction()) throw new LogicException('Media format check requires a snapshot.');
+    $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
+    if (cms_media_record_address($file)!==$relative||!in_array($ext,$extensions,true)||
+        ($file['mime']??null)!==(cms_media_record_extensions()[$ext]??null)) return '';
+    if ($checkType&&!cms_media_with_projection($db,$file,$site,static fn(string $path)=>sps_media_type_matches($ext,$path))) return '';
+    return cms_media_url($relative);
+}
 // Resolve a picker URL to an existing file in the public media directory.
 function sps_public_media_file($url,$extensions,$checkType=false) {
     try {
         $relative=cms_file_url_relative($url,'/files/','media-public');
         // Picker remains a managed-library operation, not a public ACL.
         // Check the exact same version that was resolved, once.
-        $site=defined('DR')?DR:__DIR__.'/..';$site=realpath($site)?:throw new RuntimeException('Site unavailable.');
+        $site=defined('DR')?DR:dirname(__DIR__);
         return cms_media_snapshot($site,static function(PDO $db) use($site,$relative,$extensions,$checkType): string {
             $file=cms_media_record_by_address($db,$relative);
-            $ext=strtolower(pathinfo($relative,PATHINFO_EXTENSION));
-            if ($file===null||!in_array($ext,$extensions,true)) return '';
-            if ($checkType&&!cms_media_with_projection($db,$file,$site,static fn(string $path)=>sps_media_type_matches($ext,$path))) return '';
-            return cms_media_url($relative);
+            return $file===null?'':sps_public_media_record_file($db,$site,$relative,$file,$extensions,$checkType);
         })??'';
     } catch(Throwable $e) {return '';}
 }

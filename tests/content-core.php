@@ -2,7 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-content-'.bin2hex(random_bytes(12)));
-mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);mkdir(DR.'/data/media',0700,true);
+mkdir(DR.'/data/pages',0700,true);mkdir(DR.'/data/config',0700,true);
 register_shutdown_function(static function() {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach($it as $e) {$e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());}
@@ -49,10 +49,11 @@ content_reject(fn()=>cms_content_set_delete($db,['set_key'=>'root','revision'=>1
 content_reject(fn()=>cms_content_set_delete($db,['set_key'=>$temporary,'revision'=>1]));
 cms_content_set_delete($db,['set_key'=>$temporary,'revision'=>1,'confirm_remove'=>'1']);
 content_check(!isset(cms_content_sets($db)[$temporary]),'empty unused grouping removed safely');
+require_once __DIR__.'/media-record-fixture.php';
+$fixtureFile=fixture_media($db,'fixture.txt','fixture')['address'];$fixtureUrl=cms_media_url($fixtureFile);
 $post=['type_key'=>$key,'type_revision'=>cms_content_type($db,$key)['revision'],'entry_id'=>'','revision'=>0,
-    'title'=>'First','summary'=>'Summary','body'=>'<p>Text <a href="/files/fixture.txt">Attachment</a></p>','locale'=>'en','state'=>'published','publish_at'=>0,
+    'title'=>'First','summary'=>'Summary','body'=>'<p>Text <a href="'.$fixtureUrl.'">Attachment</a></p>','locale'=>'en','state'=>'published','publish_at'=>0,
     'values'=>['cost'=>'9007199254740993.00','phase'=>'one','secret'=>'private data'],'sets'=>['child','other']];
-file_put_contents(DR.'/data/media/fixture.txt','fixture');
 $id=cms_content_save($db,$post);
 // The real PDO target gate must confirm equivalence for mixed authorized selections.
 $batchEntries=[cms_content_entry($db,$id),cms_content_entry($db,$sharedEntry)];
@@ -96,11 +97,11 @@ content_check(cms_content_page($db,['type'=>$key,'filter_text'=>"cost>9007199254
 content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'cost>9007199254740993'],1,20)['total']===0,'no float rounding');
 content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'phase>one'],1,20)['total']===0,'invalid operator fails closed');
 content_check(cms_content_page($db,['type'=>$key,'filter_text'=>'secret~private'],1,20)['total']===0,'private substring fails closed');
-content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'unplaced content file private');
+content_check(cms_media_marks(DR,[$fixtureFile])===[$fixtureUrl=>false],'unplaced content file private');
 $uid=sps_page_read_metadata('index')['uid'];
 $b1=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>1,'enabled'=>1,'config'=>$content+['view'=>'list']]);
 $b2=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>2,'enabled'=>1,'config'=>$content+['view'=>'table']]);
-content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>true],'placed content file public');
+content_check(cms_media_marks(DR,[$fixtureFile])===[$fixtureUrl=>true],'placed content file public');
 $page=(object)['id'=>'index','uid'=>$uid];$_GET=[];
 $models=cms_block_models($page);
 content_check(count($models)===2&&$models[0]['data']['items'][0]['id']===$id&&$models[1]['data']['items'][0]['id']===$id,'one object two views');
@@ -193,7 +194,7 @@ $bad=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revis
 content_check($bad['comparison']===null,'unavailable revision does not fall back silently');
 content_check($diff['history_total']===2&&$diff['history_pages']===1,'bounded history page preserves total');
 content_check((int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",[$id])->fetchColumn()===2,'revision history');
-content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
+content_check(cms_media_marks(DR,[$fixtureFile])===[$fixtureUrl=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 require_once $source.'/system/core/content-presets.php';
 content_check(cms_content_presets()===['news'=>'feed','forum'=>'forum','gallery'=>'gallery','blog'=>'blog']&&count(cms_content_view_labels())===11,'four directions preserve every general collection view');
@@ -228,11 +229,11 @@ cms_content_save($db,$publish);
 content_check(cms_content_public_entry($db,$cfg,$topic['entry_id'])!==null,'approved topic public');
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$cfg,$topic['entry_id'],$actor,null,'Closed')));
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
-file_put_contents(DR.'/data/media/gallery-fixture.png',$png);
-$photo=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
-content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>true],'gallery field visible');
+$galleryFile=fixture_media($db,'gallery-fixture.png',$png)['address'];$galleryUrl=cms_media_url($galleryFile);
+$photo=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>$galleryUrl],'sets'=>[$gallery['set']]]);
+content_check(cms_media_marks(DR,[$galleryFile])===[$galleryUrl=>true],'gallery field visible');
 cms_content_field_save($db,['type_key'=>$gallery['type'],'field_key'=>'image','type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'title'=>'Image','field_type'=>'image','required'=>1]);
-content_check(cms_media_marks(DR,['gallery-fixture.png'])===['/files/gallery-fixture.png'=>false],'field privacy revokes gallery access without rewriting object');
+content_check(cms_media_marks(DR,[$galleryFile])===[$galleryUrl=>false],'field privacy revokes gallery access without rewriting object');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'preset and media foreign keys');
 // References use the ordinary field editor and a live public target.
 cms_content_field_save($db,['type_key'=>'forum','field_key'=>'related','type_revision'=>cms_content_type($db,'forum')['revision'],
@@ -247,7 +248,7 @@ $invalid=array_replace($publish,['revision'=>3,'values'=>['related'=>$topic['ent
 content_reject(fn()=>cms_content_save($db,$invalid));
 $entry=cms_content_entry($db,$photo);
 cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>$photo,'revision'=>$entry['revision'],
-    'title'=>$entry['title'],'body'=>'','summary'=>'','locale'=>'en','state'=>'archived','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+    'title'=>$entry['title'],'body'=>'','summary'=>'','locale'=>'en','state'=>'archived','publish_at'=>0,'values'=>['image'=>$galleryUrl],'sets'=>[$gallery['set']]]);
 content_check(cms_content_public_location($db,$photo)===null,'archive revokes related public link');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'reference integrity');
 // Native gallery replaces the separate package, not just its default state.
@@ -255,7 +256,7 @@ content_check(!isset(cms_module_discovery()['packages']['gallery']),'no independ
 content_check(!isset(cms_block_types()['gallery']),'no duplicate gallery provider');
 $entries=cms_content_page($db,['type'=>$gallery['type'],'set'=>$gallery['set'],'order'=>'position'],1,20,false);
 content_check($entries['total']===1&&$entries['items'][0]['entry_id']===$photo,'shared gallery data retained');
-$otherPhoto=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Other photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>'/files/gallery-fixture.png'],'sets'=>[$gallery['set']]]);
+$otherPhoto=cms_content_save($db,['type_key'=>$gallery['type'],'type_revision'=>cms_content_type($db,$gallery['type'])['revision'],'entry_id'=>'','revision'=>0,'title'=>'Other photo','body'=>'','summary'=>'','locale'=>'en','state'=>'published','publish_at'=>0,'values'=>['image'=>$galleryUrl],'sets'=>[$gallery['set']]]);
 cms_content_field_save($db,['type_key'=>'forum','field_key'=>'many','type_revision'=>cms_content_type($db,'forum')['revision'],
     'title'=>'Many','field_type'=>'references','public'=>1,'target_type'=>$gallery['type']]);
 $publish['type_revision']=cms_content_type($db,'forum')['revision'];$publish['revision']=3;$publish['values']=['related'=>$photo,'many'=>$otherPhoto."\n".$photo];
@@ -276,17 +277,17 @@ foreach([['department','text',1],['secret','text',0],['attachment','file',1]] as
     if ($field==='department') $def['searchable']=1;
     cms_content_field_save($db,$def);
 }
-file_put_contents(DR.'/data/media/typed-fixture.txt','typed page fixture');
+$typedFile=fixture_media($db,'typed-fixture.txt','typed page fixture')['address'];$typedUrl=cms_media_url($typedFile);
 $profile=cms_content_save($db,['type_key'=>$profileType,'type_revision'=>cms_content_type($db,$profileType)['revision'],
     'entry_id'=>'','revision'=>0,'title'=>'Specialist','body'=>'<p>Biography</p>','summary'=>'Summary','locale'=>'en','state'=>'published',
-    'values'=>['department'=>'Engineering','secret'=>'Internal','attachment'=>'/files/typed-fixture.txt'],'sets'=>[]]);
+    'values'=>['department'=>'Engineering','secret'=>'Internal','attachment'=>$typedUrl],'sets'=>[]]);
 $route=['slug'=>'specialist','presentation'=>'card','access'=>1,'published'=>1,'sitemap'=>1,'menu'=>1,'revision'=>0];
 $pageUid=cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
 content_check(cms_content_page_id($db,$pageUid)===$profile&&cms_content_page_binding($db,$profile)['slug']==='specialist','canonical page binding');
 content_check(cms_query($db,'SELECT title FROM core_pages WHERE uid=?',[$pageUid])->fetchColumn()===''&&cms_page_get('specialist')['title']==='Specialist','title projected not stored twice');
 content_check(cms_content_page_location($db,$profile)['block']===null,'direct placement available without catalog');
 content_check(cms_content_has_public_placement($db,$profile),'direct page contributes to media visibility');
-content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===true,'typed page file claim public');
+content_check(cms_media_marks(DR,[$typedFile])[$typedUrl]===true,'typed page file claim public');
 content_check(!isset(cms_content_display_fields($db,cms_content_entry($db,$profile),'en')['secret']),'private field omitted');
 cms_content_translation_save($db,['entry_id'=>$profile,'revision'=>1,'type_revision'=>cms_content_type($db,$profileType)['revision'],
     'translation_locale'=>'de','title'=>'Fachkraft','summary'=>'','body'=>'<p>Biografie</p>','values'=>['department'=>'Technik','secret'=>'Intern'],'complete'=>'1']);
@@ -294,7 +295,7 @@ content_check(cms_content_page_entry($db,$pageUid,'de')['title']==='Fachkraft','
 $route['revision']=1;$route['access']=2;
 cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
 content_check(cms_content_public_entry($db,['type'=>$profileType],$profile)===null&&!cms_content_has_public_placement($db,$profile),'restricted page cannot leak through a catalog');
-content_check(cms_media_marks(DR,['typed-fixture.txt'])['/files/typed-fixture.txt']===false,'restricted page revokes public attachment access');
+content_check(cms_media_marks(DR,[$typedFile])[$typedUrl]===false,'restricted page revokes public attachment access');
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route)));
 $route['revision']=2;$route['access']=1;$route['slug']='specialist-renamed';
 cms_transaction($db,static fn(PDO $db)=>cms_content_page_save_inside($db,$profile,$route));
@@ -378,44 +379,45 @@ $reuseType=cms_content_type_save($db,['type_key'=>'reuse-fixture','title'=>'Reus
 foreach(['asset'=>'file','related'=>'reference'] as $field=>$kind) cms_content_field_save($db,['type_key'=>$reuseType,'type_revision'=>cms_content_type($db,$reuseType)['revision'],'field_key'=>$field,'title'=>$field,'field_type'=>$kind,'public'=>1,'author_input'=>1,'reply_input'=>1]);
 $reuseConfig=['type'=>$reuseType,'view'=>'list','accept_entries'=>1];
 $reuseBlock=cms_block_save(['page_uid'=>$uid,'module_id'=>'@content','position'=>99,'enabled'=>1,'config'=>$reuseConfig]);
-foreach(['author-shared.txt','reply-shared.txt','not-published.txt'] as $file) file_put_contents(DR.'/data/media/'.$file,'text fixture');
+$reuseFiles=[];foreach(['author-shared','reply-shared','not-published'] as $name) $reuseFiles[$name]=fixture_media($db,$name.'.txt','text fixture')['address'];
+$reuseUrls=array_map('cms_media_url',$reuseFiles);
 $reuseDef=cms_content_type($db,$reuseType);
-$sharedRoot=cms_content_create($db,$reuseDef,['title'=>'Author source','locale'=>'en','state'=>'published','values'=>['asset'=>'/files/author-shared.txt']]);
-$sharedReply=cms_content_create($db,$reuseDef,['title'=>'Reply source','locale'=>'en','state'=>'published','values'=>['asset'=>'/files/reply-shared.txt']]);
-$privateTarget=cms_content_create($db,$reuseDef,['title'=>'Private source','locale'=>'en','state'=>'draft','values'=>['asset'=>'/files/not-published.txt']]);
+$sharedRoot=cms_content_create($db,$reuseDef,['title'=>'Author source','locale'=>'en','state'=>'published','values'=>['asset'=>$reuseUrls['author-shared']]]);
+$sharedReply=cms_content_create($db,$reuseDef,['title'=>'Reply source','locale'=>'en','state'=>'published','values'=>['asset'=>$reuseUrls['reply-shared']]]);
+$privateTarget=cms_content_create($db,$reuseDef,['title'=>'Private source','locale'=>'en','state'=>'draft','values'=>['asset'=>$reuseUrls['not-published']]]);
 require_once $source.'/system/core/content-author-picker.php';
 $lookupPost=['act'=>'content_submit','field'=>'related','type_revision'=>$reuseDef['revision']];
-cms_transaction($db,static function(PDO $db) use($reuseConfig,$actor,$lookupPost,$sharedRoot,$sharedReply,$privateTarget) {
+cms_transaction($db,static function(PDO $db) use($reuseConfig,$actor,$lookupPost,$sharedRoot,$sharedReply,$privateTarget,$reuseUrls) {
     $field=cms_content_author_picker_field($db,$reuseConfig,$actor,$lookupPost);
     $items=array_column(iterator_to_array(cms_content_author_picker_candidates($db,$field,'en','')),'value');
     content_check(in_array($sharedRoot,$items,true)&&in_array($sharedReply,$items,true)&&!in_array($privateTarget,$items,true),'picker excludes nonpublic material');
     $field=cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['field'=>'asset']));
     $items=array_column(iterator_to_array(cms_content_author_picker_candidates($db,$field,'en','','author-shared')),'value');
-    content_check($items===['/files/author-shared.txt'],'picker reuses public file gate and searches names');
+    content_check($items===[$reuseUrls['author-shared']],'picker reuses public file gate and searches names');
     content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['field'=>'missing'])));
     content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig,$actor,array_replace($lookupPost,['type_revision'=>1])));
     content_reject(fn()=>cms_content_author_picker_field($db,$reuseConfig+['display_submission'=>'0'],$actor,$lookupPost));
 });
-$reusePost=['title'=>'Reuse thread','body'=>'Text','summary'=>'','ui_language'=>'en','complete'=>'1','type_revision'=>$reuseDef['revision'],'values'=>['asset'=>'/files/author-shared.txt','related'=>$sharedRoot]];
-foreach([['asset'=>'/files/not-published.txt','related'=>$sharedRoot],['asset'=>'/files/author-shared.txt','related'=>$privateTarget],['asset'=>'/files/missing.txt','related'=>$sharedRoot]] as $bad)
+$reusePost=['title'=>'Reuse thread','body'=>'Text','summary'=>'','ui_language'=>'en','complete'=>'1','type_revision'=>$reuseDef['revision'],'values'=>['asset'=>$reuseUrls['author-shared'],'related'=>$sharedRoot]];
+foreach([['asset'=>$reuseUrls['not-published'],'related'=>$sharedRoot],['asset'=>$reuseUrls['author-shared'],'related'=>$privateTarget],['asset'=>'/files/missing.txt','related'=>$sharedRoot]] as $bad)
     content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$reuseConfig,$actor,array_replace($reusePost,['values'=>$bad]))));
 $reuse=cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$reuseConfig,$actor,$reusePost))['id'];
 cms_content_moderate($db,'entry',['entry_id'=>$reuse,'revision'=>1,'state'=>'published']);
 content_check(cms_content_values($db,$reuseType,$reuse)['related']['value']===$sharedRoot,'author creates normal relation');
 $reuseParent=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$reuseConfig,$reuse,$actor,null,'Parent','en',['asset'=>'','related'=>''],(int)$reuseDef['revision']));
 cms_content_moderate($db,'comment',['entry_id'=>$reuse,'comment_id'=>$reuseParent,'revision'=>1,'state'=>'published']);
-$reuseReply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$reuseConfig,$reuse,$actor,$reuseParent,'Attachment','en',['asset'=>'/files/reply-shared.txt','related'=>$sharedReply],(int)$reuseDef['revision']));
+$reuseReply=cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$reuseConfig,$reuse,$actor,$reuseParent,'Attachment','en',['asset'=>$reuseUrls['reply-shared'],'related'=>$sharedReply],(int)$reuseDef['revision']));
 $reuseObject=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE reply_no=?',[$reuseReply])->fetchColumn();
 content_check(cms_content_values($db,$reuseType,$reuseObject)['related']['value']===$sharedReply,'reply owns ordinary outgoing relation');
 content_check(cms_content_incoming_model($db,$sharedReply,1)['items'][0]['entry_id']===$reuse,'reverse link opens owning thread');
-content_check(cms_query($db,"SELECT 1 FROM core_media_references WHERE module_id='@content' AND record_key=? AND path='/files/reply-shared.txt'",[$reuseObject])->fetchColumn()!==false,'reply claims media in same transaction');
+content_check(cms_query($db,"SELECT 1 FROM core_media_references WHERE module_id='@content' AND record_key=? AND path=?",[$reuseObject,$reuseUrls['reply-shared']])->fetchColumn()!==false,'reply claims media in same transaction');
 cms_content_moderate($db,'entry',['entry_id'=>$sharedReply,'revision'=>1,'state'=>'hidden']);
-content_check(cms_media_marks(DR,['reply-shared.txt'])===['/files/reply-shared.txt'=>false],'pending reply cannot make file public');
+content_check(cms_media_marks(DR,[$reuseFiles['reply-shared']])===[$reuseUrls['reply-shared']=>false],'pending reply cannot make file public');
 cms_content_moderate($db,'comment',['entry_id'=>$reuse,'comment_id'=>$reuseReply,'revision'=>1,'state'=>'published']);
-content_check(cms_media_marks(DR,['reply-shared.txt'])===['/files/reply-shared.txt'=>true],'visible reply publishes authorized file');
+content_check(cms_media_marks(DR,[$reuseFiles['reply-shared']])===[$reuseUrls['reply-shared']=>true],'visible reply publishes authorized file');
 content_check(!isset(cms_content_display_fields($db,cms_content_object($db,$reuseObject),'en')['related']),'archived relation target hidden');
 cms_content_moderate($db,'comment',['entry_id'=>$reuse,'comment_id'=>$reuseParent,'revision'=>2,'state'=>'hidden']);
-content_check(cms_media_marks(DR,['reply-shared.txt'])===['/files/reply-shared.txt'=>false],'hidden ancestor revokes attachment');
+content_check(cms_media_marks(DR,[$reuseFiles['reply-shared']])===[$reuseUrls['reply-shared']=>false],'hidden ancestor revokes attachment');
 // Complete input restoration updates only the two mode columns and the type revision.
 $profileKey=cms_content_type_save($db,['type_key'=>'profile-fixture','title'=>'Profile fixture','revision'=>0,'enabled'=>1]);
 foreach(['visible'=>1,'private'=>0] as $field=>$public) {
