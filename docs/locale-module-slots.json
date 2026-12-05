@@ -434,7 +434,9 @@
       "prepare_ai_draft",
       "manual_only",
       "draft_pending",
-      "empty_queue"
+      "empty_queue",
+      "ai_retry_notice",
+      "ai_retry"
     ],
     "shared": {
       "technical.cfg": -408,
@@ -1124,7 +1126,10 @@
     }
   },
   "modules/feeds": {
-    "slots": ["title", "description"],
+    "slots": [
+      "title",
+      "description"
+    ],
     "shared": {}
   },
   "modules/sitemap": {

@@ -195,3 +195,5 @@ KI-Entwurf vorbereiten
 Link zur manuellen Sichtung. Keine gültige Berechtigung zur Textverarbeitung.
 Wartet auf Entwurfserstellung.
 Diese Liste enthält noch keine Inhalte.
+Ich bestätige die Wiederholung: Die vorherige Anfrage wurde möglicherweise ausgeführt oder berechnet. Ihr Ergebnis wird nicht mehr angenommen.
+Erneute Verarbeitung erlauben

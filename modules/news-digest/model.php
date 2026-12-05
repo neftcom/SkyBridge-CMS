@@ -16,14 +16,14 @@ function sps_digest_defaults() {
         'telegram_editors'=>[],'telegram_ai_permissions'=>[],'disabled_sources'=>[]];
 }
 function sps_digest_dir() {return sps_module_data('news-digest');}
-function sps_digest_read(?string &$raw=null) {
-    $file=sps_digest_dir().'/catalog.dat';$raw=null;
-    if (is_link($file) || (cms_record_exists($file) && !cms_record_is_file($file)))
-        throw new RuntimeException('Недоступен каталог подбора.');
-    if (cms_record_is_file($file)) {
-        $bytes=@cms_record_contents($file);
-        if ($bytes===false) throw new RuntimeException('Недоступен каталог подбора.');
-        $raw=$bytes;
+function sps_digest_address(): array {
+    $a=cms_store_address(sps_digest_dir().'/catalog.dat');
+    if (!$a||$a['space']!=='module:news-digest'||$a['key']!=='catalog.dat')
+        throw new LogicException('Invalid digest record namespace.');
+    return $a;
+}
+function sps_digest_decode(?string $raw): array {
+    if ($raw!==null) {
         $state=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
         if (!is_array($state) || !is_array($state['sources'] ?? null)
             || !is_array($state['topics'] ?? null) || !is_array($state['items'] ?? null))
@@ -36,23 +36,26 @@ function sps_digest_read(?string &$raw=null) {
     sps_digest_telegram_purge($state);
     return $state;
 }
+function sps_digest_read(?string &$raw=null): array {
+    $a=sps_digest_address();cms_store_assert_clean($a);
+    if (!cms_db_exists()) {$raw=null;return sps_digest_decode(null);}
+    $db=cms_db();
+    $read=static fn(PDO $db)=>cms_store_read($a,$db);
+    $raw=$db->inTransaction()?$read($db):cms_transaction($db,$read);
+    return sps_digest_decode($raw);
+}
 function sps_digest_prepare() {
     $dir=sps_digest_dir();
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Не удалось создать каталог подбора.');
     return $dir;
 }
-function sps_digest_change($change) {
-    $dir=sps_digest_prepare();
-    $lock=sps_storage_lock($dir.'/write.lock',true);
-    try {
-        $data=sps_digest_read($raw);$result=$change($data);
+function sps_digest_change(callable $change): mixed {
+    return cms_store_mutate_module(cms_db(),sps_digest_address(),static function(?string $raw, PDO $db) use($change): array {
+        $data=sps_digest_decode($raw);$result=$change($data,$db);
         $bytes=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
         if (strlen($bytes)>64*1024*1024) throw new RuntimeException('Хранилище новостей заполнено.');
-        // Persist migrations and permission expiry, but do not replace an
-        // unchanged catalog on duplicate import or ignored webhook traffic.
-        if ($bytes!==$raw) sps_storage_atomic($dir.'/catalog.dat',$bytes);
-        return $result;
-    } finally {flock($lock,LOCK_UN);fclose($lock);}
+        return [$bytes,$result];
+    });
 }
 function sps_digest_text($value,$length) {
     if (!is_string($value)) return '';

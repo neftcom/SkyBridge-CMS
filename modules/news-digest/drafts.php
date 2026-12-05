@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/ai.php';
+require_once __DIR__.'/ai-execution.php';
 
 function sps_digest_evidence(array $item): string {
     return hash('sha256',json_encode([$item['url'],$item['title'],$item['excerpt'],$item['source_text'] ?? '',$item['date'] ?? '',$item['review'] ?? null,$item['permission_revision'] ?? ''],JSON_THROW_ON_ERROR));
@@ -28,12 +29,12 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     $draft['prompt_revision']=$prompt['revision'];
     return $draft;
 }
-function sps_digest_draft_current(array $item,?array $state=null,?string $scoreProfile=null): bool {
+function sps_digest_draft_current(array $item,?array $state=null,?string $scoreProfile=null,?string $draftRevision=null): bool {
     $state ??= sps_digest_read();
     if (sps_digest_filter_reason($item,$state)!=='' || !sps_digest_ai_allowed($item,$state) || empty($item['draft'])
         || !is_string($item['draft']['evidence'] ?? null)
         || !hash_equals($item['draft']['evidence'],sps_digest_evidence($item))
-        || ($item['draft']['prompt_revision'] ?? '')!==sps_ai_prompt('digest-draft')['revision']) return false;
+        || ($item['draft']['prompt_revision'] ?? '')!==($draftRevision??sps_ai_prompt('digest-draft')['revision'])) return false;
     if (sps_digest_manual($item)) return true;
     if (!sps_digest_review_supported($item)) return false;
     $scoreProfile ??= sps_digest_profile($state['topics'],sps_ai_prompt('digest'),$state);
@@ -52,36 +53,7 @@ function sps_digest_source_ready(array $item,array $state): bool {
     return is_string($item['title']??null)&&trim($item['title'])!=='';
 }
 function sps_digest_draft_next($transport=null,?string $target=null): ?string {
-    $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
-    try {
-        $s=sps_digest_read();$already=sps_digest_receipts();
-        $scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
-        $blocked=sps_digest_blocked($s,$already);
-        $prompt=sps_ai_prompt('digest-draft');
-        foreach ($s['items'] as $id=>$item) {
-            if ($target!==null && $target!==$id) continue;
-            if (isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] ||
-                (!sps_digest_manual($item) && (!sps_digest_review_supported($item) || ($item['review']['profile'] ?? '')!==$scoreProfile)) ||
-                sps_digest_draft_current($item,$s,$scoreProfile)) continue;
-            $sourceRevision=sps_digest_source_revision($item);
-            $aiStamp=$transport===null?cms_ai_permission_stamp('news-digest','draft'):null;
-            $draft=sps_digest_draft_ai($item,$transport,$prompt);
-            sps_digest_change(static function(&$now) use($id,$draft,$scoreProfile,$sourceRevision,$aiStamp) {
-                if ($aiStamp!==null) cms_ai_assert_stamp('news-digest','draft',$aiStamp);
-                $item=$now['items'][$id] ?? null;
-                if (!$item || $item['dismissed'] || isset(sps_digest_receipts()[$id]))
-                    throw new RuntimeException('Состояние материала изменилось. Черновик не сохранен.');
-                if (sps_digest_filter_reason($item,$now)!=='' || isset(sps_digest_blocked($now,sps_digest_receipts())[$id]) || !sps_digest_ai_allowed($item,$now) || $draft['evidence']!==sps_digest_evidence($item)
-                    || sps_digest_source_revision($item)!==$sourceRevision ||
-                    (!sps_digest_manual($item) && sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$scoreProfile) ||
-                    sps_ai_prompt('digest-draft')['revision']!==$draft['prompt_revision'])
-                    throw new RuntimeException('Источник, темы или промт изменились. Повторите обработку.');
-                $now['items'][$id]['draft']=$draft;
-            });
-            return $item['title'];
-        }
-        return null;
-    }finally{fclose($lock);}
+    return sps_digest_ai_next('draft',$transport,$target);
 }
 function sps_digest_ready_candidate($id,$state=null): array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) throw new RuntimeException('Неизвестный материал.');

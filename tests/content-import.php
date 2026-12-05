@@ -46,6 +46,13 @@ import_check(cms_content_import_lookup($db,'fixture',$bad)===null,'rollback rese
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$badPost+['state'=>'published']));
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,array_replace($badPost,['type_revision'=>999])));
 import_check(cms_content_import_lookup($db,'fixture',$bad)===null,'rollback obsolete definition');
+// A caller-owned transaction binds an import to a source snapshot.
+$outer=hash('sha256','outer transaction');
+$outerPost=array_replace($post,['aliases'=>[cms_content_import_alias_hash('outer transaction')]]);
+$db->beginTransaction();
+$outerResult=cms_content_import_draft($db,'fixture',$outer,$evidence,$outerPost);
+$db->rollBack();
+import_check(cms_content_import_lookup($db,'fixture',$outer)===null&&cms_content_entry($db,$outerResult['entry_id'])===null,'outer rollback removes document and receipt');
 import_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===1,'one record');
 import_check((int)$db->query("SELECT count(*) FROM core_history_snapshots WHERE kind='material'")->fetchColumn()===1,'one history revision');
 cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=?',[$r['entry_id']]);

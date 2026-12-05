@@ -8,7 +8,7 @@ function cms_external_receipt_subject(string $adapter,string $scope,int|string $
     $valid=match($adapter) {
         'ai-chat.member','ai-chat.guest'=>cms_core_event_detail_id($scope)&&is_int($item)&&$item>0,
         'contact-inbox.delivery'=>cms_core_event_detail_id($scope)&&cms_core_event_detail_id($item),
-        'telegram.assistant'=>cms_core_event_detail_id($scope,64)&&cms_core_event_detail_id($item),
+        'telegram.assistant','news-digest.selection','news-digest.draft'=>cms_core_event_detail_id($scope,64)&&cms_core_event_detail_id($item),
         'content.delivery'=>preg_match('/^c-[a-f0-9]{32}$/D',$scope)===1&&cms_core_event_detail_id($item),
         default=>false
     };
@@ -23,6 +23,12 @@ function cms_external_receipt_inside(PDO $db,string $adapter,string $scope,int|s
     cms_core_event_append($db,'external.'.$phase,$actor,cms_external_receipt_subject($adapter,$scope,$item),$revision,$now);
 }
 
+// The journal, not the domain pointer, owns the durable execution phase.
+function cms_external_attempt_phase(PDO $db,string $adapter,string $scope,int|string $item): ?string {
+    $subject=cms_external_receipt_subject($adapter,$scope,$item);
+    $phase=cms_query($db,"SELECT kind FROM core_operation_events WHERE subject=? AND kind GLOB 'external.*' ORDER BY event_id DESC LIMIT 1",[$subject])->fetchColumn();
+    return $phase===false?null:substr($phase,9);
+}
 // Execute only a freshly reserved, exclusively claimed attempt. The caller
 // supplies domain authorization, input and transport; the common worker owns
 // the claim and transactional completion. A lost/ambiguous attempt is never

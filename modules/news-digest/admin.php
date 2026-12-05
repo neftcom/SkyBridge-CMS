@@ -58,6 +58,12 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
                 $message=sprintf(cms_mt('news-digest','source_saved_draft'),$e->getMessage());
             }
         }
+        elseif($act==='index' && $action==='ai-retry') {
+            if (($_POST['retry_confirmed']??null)!=='1'||!is_string($_POST['id']??null)||
+                !is_string($_POST['stage']??null)||!is_string($_POST['attempt']??null))
+                throw new InvalidArgumentException(cms_t('request_rejected'));
+            sps_digest_ai_retry($_POST['id'],$_POST['stage'],$_POST['attempt']);
+        }
         elseif($act==='index' && in_array($action,['dismiss','return'],true))sps_digest_moderate($_POST['id']??null,$action);
         else throw new RuntimeException(cms_t('request_rejected'));
         if ($message==='' && $botResult===null) {header('Location: '.($settingsView?sps_admin_module_url('news-digest',$settingsTab):sps_admin_digest_url($filter)),true,303);exit;}
@@ -132,6 +138,14 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <?php if($i['dismissed']): ?><button name="action" value="return"><?=cms_h(cms_mt('news-digest','return_review'))?></button><?php else: ?><button name="action" value="dismiss"><?=cms_h(cms_mt('news-digest','dismiss'))?></button><?php endif; ?>
 <?php endif; ?>
 </form>
+<?php if(!$transfer&&!$i['dismissed']&&$filter==='pending'): foreach(['selection','draft'] as $stage):
+    $attempt=sps_digest_ai_pointer($i,$stage);if($attempt===null)continue; ?>
+<form method="post"><?=$csrf?><input type="hidden" name="id" value="<?=$h($id)?>">
+<input type="hidden" name="stage" value="<?=$h($stage)?>"><input type="hidden" name="attempt" value="<?=$h($attempt['attempt'])?>">
+<p><?=cms_h(cms_mt('news-digest',$stage==='selection'?'ai_review':'ai_draft'))?></p>
+<label><input type="checkbox" name="retry_confirmed" value="1" required> <?=cms_h(cms_mt('news-digest','ai_retry_notice'))?></label>
+<button name="action" value="ai-retry"><?=cms_h(cms_mt('news-digest','ai_retry'))?></button></form>
+<?php endforeach;endif; ?>
 <?php if($transfer): ?>
 <?php if($transfer['entry_id']!==null): ?><p><a href="<?=$h('core.php?'.http_build_query(['view'=>'content_records','ctype'=>$transfer['type_key'],'entry_id'=>$transfer['entry_id']],'','&',PHP_QUERY_RFC3986))?>"><?=cms_h(cms_mt('news-digest','open_builder'))?></a> · <?=$h(cms_t('content_'.$transfer['state']))?></p>
 <?php if(!hash_equals($transfer['evidence_sha256'],sps_digest_candidate_revision($i,'ai'))&&!hash_equals($transfer['evidence_sha256'],sps_digest_candidate_revision($i,'source'))): ?><p><?=cms_h(cms_mt('news-digest','changed_after_import'))?></p><?php endif; ?>

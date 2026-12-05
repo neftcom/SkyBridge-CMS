@@ -102,39 +102,21 @@ function sps_digest_settings($post) {
 function sps_digest_refresh($source,$fetch='sps_digest_fetch_document') {
     return sps_digest_scan_source($source,null,$fetch)['added'];
 }
-function sps_digest_score_next($transport=null,?string $target=null) {
-    $lock=sps_storage_lock(sps_digest_prepare().'/score.lock',true,false,true);
-    try {
-        $s=sps_digest_read();$already=sps_digest_receipts();$prompt=sps_ai_prompt('digest');$profile=sps_digest_profile($s['topics'],$prompt,$s);
-        $blocked=sps_digest_blocked($s,$already);
-        if (!$s['topics']) return null;
-        foreach ($s['items'] as $id=>$item) {
-            if ($target!==null && $target!==$id) continue;
-            if(isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='' || sps_digest_manual($item) || !sps_digest_ai_allowed($item,$s) || isset($already[$id]) || $item['dismissed'] || ($item['review']['profile'] ?? '')===$profile)continue;
-            $evidence=sps_digest_evidence($item);$sourceRevision=sps_digest_source_revision($item);
-            $aiStamp=$transport===null?cms_ai_permission_stamp('news-digest','selection'):null;
-            $review=sps_digest_ai($s['topics'],$item,$transport,$prompt,$s);
-            sps_digest_change(static function(&$now) use($id,$review,$profile,$evidence,$sourceRevision,$aiStamp) {
-                if ($aiStamp!==null) cms_ai_assert_stamp('news-digest','selection',$aiStamp);
-                if(sps_digest_profile($now['topics'],sps_ai_prompt('digest'),$now)!==$profile)throw new RuntimeException('Темы или промт изменились. Повторите оценку.');
-                if (!isset($now['items'][$id]) || $now['items'][$id]['dismissed'] || isset(sps_digest_receipts()[$id]))
-                    throw new RuntimeException('Состояние материала изменилось во время оценки. Результат не сохранен.');
-                if (sps_digest_filter_reason($now['items'][$id],$now)!=='' || isset(sps_digest_blocked($now,sps_digest_receipts())[$id]) || !sps_digest_ai_allowed($now['items'][$id],$now) || sps_digest_evidence($now['items'][$id])!==$evidence
-                    || sps_digest_source_revision($now['items'][$id])!==$sourceRevision) throw new RuntimeException('Источник изменился. Повторите оценку.');
-                if(isset($now['items'][$id])) {$now['items'][$id]['review']=$review;unset($now['items'][$id]['draft']);}
-            });
-            return $item['title'];
-        }
-        return null;
-    } finally {flock($lock,LOCK_UN);fclose($lock);}
+function sps_digest_score_next($transport=null,?string $target=null): ?string {
+    return sps_digest_ai_next('selection',$transport,$target);
 }
 function sps_digest_moderate($id,$action): void {
     if (!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)||!in_array($action,['dismiss','return'],true))
         throw new InvalidArgumentException('Недопустимое действие.');
     sps_digest_change(static function(&$s) use($id,$action) {
         if (!isset($s['items'][$id])||isset(sps_digest_receipts()[$id])) throw new DomainException('Материал недоступен. Управляйте импортом в конструкторе.');
-        $s['items'][$id]['dismissed']=$action==='dismiss';
-        $s['items'][$id]['edited']=time();
+        $dismissed=$action==='dismiss';
+        if ((bool)$s['items'][$id]['dismissed']!==$dismissed) {
+            $s['items'][$id]['dismissed']=$dismissed;
+            // A leave/return within the same second must revoke an old run.
+            $s['items'][$id]['ai_generation']=bin2hex(random_bytes(16));
+            $s['items'][$id]['edited']=time();
+        }
     });
 }
 

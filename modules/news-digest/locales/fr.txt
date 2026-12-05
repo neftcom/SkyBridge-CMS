@@ -195,3 +195,5 @@ Préparer un brouillon IA
 Lien pour consultation manuelle. Aucune autorisation valide de traitement du texte.
 En attente de préparation du brouillon.
 Cette liste ne contient encore aucun contenu.
+Je confirme la relance : la demande précédente a pu être exécutée ou facturée. Son résultat ne sera plus accepté.
+Autoriser une nouvelle tentative

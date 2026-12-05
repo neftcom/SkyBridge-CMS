@@ -22,9 +22,10 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string
     $key=cms_content_key($typeKey);$schema=cms_content_revision($typeRevision,1);
     if (!in_array($mode,['ai','source'],true)||($mode==='source'&&$confirmed!==true)) throw new InvalidArgumentException('Confirm the right to import source metadata.');
     if (!is_array($sets)||!array_is_list($sets)) throw new InvalidArgumentException('Invalid grouping.');
-    $lock=sps_storage_lock(sps_digest_prepare().'/write.lock',true);
-    try {
-        $db=cms_db();
+    $db=cms_db();
+    return cms_transaction($db,static function(PDO $db) use($id,$revision,$key,$schema,$mode,$mapping,$sets,$sourceLocale): array {
+        // Source validation and canonical import share a writer snapshot.
+        cms_store_reserve_inside($db);
         $existing=cms_content_import_lookup($db,'news-digest',$id);
         if ($existing) {
             if ($existing['entry_id']===null) throw new DomainException('Черновик удален; квитанция импорта сохранена.');
@@ -52,5 +53,5 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string
             'values'=>sps_digest_transfer_values($item,$mapping),'sets'=>$sets,
             'aliases'=>array_map('cms_content_import_alias_hash',sps_digest_strong_keys($item))
         ],cms_owner_id($db));
-    } finally {fclose($lock);}
+    });
 }

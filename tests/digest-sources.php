@@ -164,4 +164,17 @@ $cancel=sps_digest_import_result([array_replace($event,['url'=>'https://www.neli
 check($cancel['updated']===1 && $cancel['inactive']===1 && $cancel['ids']===[] && !sps_digest_source_ready(sps_digest_read()['items'][$eventId],sps_digest_read()),'cancellation updates same event and hides candidate');
 $reschedule=sps_digest_import_result([array_replace($event,['event_status'=>'scheduled','event_date'=>'2099-12-02'])]);
 check($reschedule['ids']===[$eventId] && sps_digest_read()['items'][$eventId]['event_date']==='2099-12-02'&&sps_digest_source_ready(sps_digest_read()['items'][$eventId],sps_digest_read()),'rescheduling restores candidate');
-echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation and draft gate.\n";
+// A claimed but unconfirmed model attempt is not automatically repeated.
+$attemptCalls=0;
+$unknown=static function() use(&$attemptCalls) {check(!cms_db()->inTransaction(),'digest transport outside transaction');++$attemptCalls;throw new RuntimeException('Unknown provider result');};
+try {sps_digest_score_next($unknown,$docId);throw new LogicException('Unknown digest result accepted');}
+catch(RuntimeException $e) {}
+$pointer=sps_digest_read()['items'][$docId]['ai_attempts']['selection'];
+check(cms_external_attempt_phase(cms_db(),'news-digest.selection',$docId,$pointer['attempt'])==='claimed','unknown remains claimed');
+check(sps_digest_score_next($unknown,$docId)===null&&$attemptCalls===1,'same input never replayed');
+sps_digest_ai_retry($docId,'selection',$pointer['attempt']);
+check(cms_external_attempt_phase(cms_db(),'news-digest.selection',$docId,$pointer['attempt'])==='abandoned','explicit retry abandons old attempt');
+try {sps_digest_ai_retry($docId,'selection',$pointer['attempt']);throw new LogicException('Stale retry accepted');}catch(DomainException $e) {}
+check(sps_digest_score_next($mock,$docId)==='Corrected publication','new attempt can complete');
+check(!isset(sps_digest_read()['items'][$docId]['ai_attempts']['selection']),'successful result removes pointer');
+echo "OK: JSON, deduplication, authorized forwarded references, scoped permissions, shared AI pipeline, revocation, explicit retry and draft gate.\n";

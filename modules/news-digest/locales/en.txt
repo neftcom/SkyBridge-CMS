@@ -195,3 +195,5 @@ Prepare AI draft
 Link for manual review. There is no valid permission to process text.
 Awaiting draft preparation.
 There are no items in this list yet.
+I confirm a retry: the previous request may have run or incurred a charge. Its result will no longer be accepted.
+Allow retry

@@ -52,8 +52,9 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
     $aliases=array_values(array_unique(array_map('cms_content_import_hash',$aliases)));
     $title=cms_plain_text($input['title']??null,4096);$summary=cms_plain_text($input['summary']??'',16384,true);
     $body=cms_content_import_body($input['paragraphs']??[]);$locale=cms_language($input['locale']??null);
-    if ($db->inTransaction()) throw new LogicException('Import requires its own transaction boundary.');
-    return cms_transaction($db,static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author,$aliases) {
+    // A trusted importer may join an existing writer transaction to bind
+    // source authorization and the new canonical document to one snapshot.
+    $write=static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author,$aliases): array {
         $claimed=cms_query($db,'INSERT INTO core_content_import_receipts(source_key,source_identity,evidence_sha256,source_url,created_at)
             VALUES(?,?,?,?,?) ON CONFLICT(source_key,source_identity) DO NOTHING',[$source,$identity,$evidence,$url,time()])->rowCount()===1;
         if (!$claimed) {
@@ -74,5 +75,6 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
         if (cms_query($db,'UPDATE core_content_import_receipts SET entry_id=? WHERE source_key=? AND source_identity=? AND entry_id IS NULL',
             [$id,$source,$identity])->rowCount()!==1) throw new LogicException('Import receipt not finalized.');
         return ['entry_id'=>$id,'type_key'=>$key,'created'=>true,'source_changed'=>false];
-    });
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
 }
