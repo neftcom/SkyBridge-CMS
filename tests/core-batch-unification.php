@@ -50,6 +50,11 @@ foreach([1,2,3,7,11,13,26,401,999] as $actor) {
     $db->reads=0;$actual=cms_access_allowed_many($db,$actor,$keys);
     bu_check($actual===$expected&&$db->reads===1,'permission projection');
 }
+foreach([1,2,7,11,13,401,999] as $actor) {
+    $db->reads=0;$valid=cms_access_public_actor($db,$actor);$allowed=cms_access_allowed($db,$actor,'files.private');$before=$db->reads;
+    $db->reads=0;$actual=cms_access_actor_permission($db,$actor,'files.private');
+    bu_check($actual===['valid'=>$valid,'allowed'=>$allowed]&&$before===2&&$db->reads===1,'one eligibility and capability snapshot');
+}
 $db->reads=0;bu_check(cms_access_allowed_many($db,1,['unknown'])===['unknown'=>false]&&$db->reads===0,'unknown permission');
 bu_reject(fn()=>cms_access_allowed_many($db,1,[1]));
 $measure=[];$requested=['module.ai-chat.interact','module.ai-chat.support'];
@@ -136,5 +141,18 @@ $guest3=$write(fn()=>cms_chat_guest_message($db,$thread,'guest',array_replace($p
 bu_check($guest3['new']&&cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=?',[$guest2['id']])->fetchColumn()==='error','guest expiration');
 cms_chat_store_fail($db,true,$h,0,$guest3['id']);bu_check(cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=?',[$guest3['id']])->fetchColumn()==='pending','failure scoped to thread');
 cms_chat_store_fail($db,true,$g,0,$guest3['id']);bu_check(cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=?',[$guest3['id']])->fetchColumn()==='error','guest failure');
+// Exercise module policy through the shared retained membership writer.
+$group=$write(fn()=>cms_chat_open($db,1,'mixed','Membership fixture'));
+$write(fn()=>cms_chat_invite($db,$group,1,'u2'));
+$write(fn()=>cms_chat_membership($db,$group,2,'accept'));
+$write(fn()=>cms_chat_membership($db,$group,2,'claim'));
+bu_check(cms_chat_membership_store()->activeOwner($db,$group)===1,'eligible chat owner protected');
+cms_query($db,'UPDATE core_accounts SET banned_until=? WHERE id=1',[$now+500]);
+$write(fn()=>cms_chat_membership($db,$group,2,'claim'));
+bu_check(cms_chat_membership_store()->activeOwner($db,$group)===2,'ineligible chat owner retired');
+cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=1');
+$write(fn()=>cms_chat_membership($db,$group,2,'leave'));
+bu_check(cms_chat_membership_store()->activeOwner($db,$group)===1,'chat succession preserves scope');
+bu_check(cms_chat_member($db,$group,2)===null&&cms_chat_membership_store()->activeOwner($db,$a)===1,'left member and unrelated chat');
 bu_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo 'PASS: '.$n.' common ACL/session/chat/validator checks; duty permission catalog '.implode(', ',$measure).".\n";

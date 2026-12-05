@@ -61,6 +61,36 @@ final class CmsMembershipStore {
         if ($q->rowCount()!==1) throw new DomainException('Membership changed.');
         return true;
     }
+    private function retainedIdentity(string $group,?int $account=null): void {
+        if (!$this->retained||$group===''||($account!==null&&$account<1))
+            throw new InvalidArgumentException('Invalid retained membership identity.');
+    }
+    public function activeOwner(PDO $db,string $group): ?int {
+        $this->retainedIdentity($group);
+        $row=cms_query($db,"SELECT account_id FROM {$this->table} WHERE {$this->scope}=? AND state='active' AND role='owner'",[$group])->fetchColumn();
+        return $row===false?null:(int)$row;
+    }
+    // Domain policy decides whether automatic succession or explicit claim
+    // is allowed. Only active membership in this scope can be promoted.
+    public function promoteOwnerInside(PDO $db,string $group,?int $account=null,?int $retire=null): bool {
+        if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
+        $this->retainedIdentity($group,$account);
+        if ($retire!==null&&($account===null||$retire<1||$retire===$account)) throw new InvalidArgumentException('Invalid owner transition.');
+        $table=$this->table;$scope=$this->scope;
+        if ($account!==null&&!cms_query($db,"SELECT 1 FROM $table WHERE $scope=? AND account_id=? AND state='active'",[$group,$account])->fetchColumn())
+            throw new DomainException('Membership transition unavailable.');
+        if ($retire!==null&&cms_query($db,"UPDATE $table SET role='member' WHERE $scope=? AND account_id=? AND state='active' AND role='owner'",[$group,$retire])->rowCount()!==1)
+            throw new DomainException('Membership changed.');
+        $candidate=$account===null?"(SELECT account_id FROM $table WHERE $scope=? AND state='active' ORDER BY account_id LIMIT 1)":'?';
+        return cms_query($db,"UPDATE $table SET role='owner' WHERE $scope=? AND account_id=$candidate AND state='active'
+            AND NOT EXISTS(SELECT 1 FROM $table WHERE $scope=? AND state='active' AND role='owner')",[$group,$account??$group,$group])->rowCount()===1;
+    }
+    public function advanceReadInside(PDO $db,string $group,int $account,int $through): void {
+        if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
+        $this->retainedIdentity($group,$account);
+        if ($through<1||cms_query($db,"UPDATE {$this->table} SET read_through=max(read_through,?) WHERE {$this->scope}=? AND account_id=? AND state='active' AND visible_after<?",[$through,$group,$account,$through])->rowCount()!==1)
+            throw new DomainException('Membership or cursor unavailable.');
+    }
 }
 
 // Core group persistence. Domain callers own authorization, delegation and events.

@@ -1,5 +1,5 @@
 <?php
-// Core-owned project domain service. Schema 48; trusted caller supplies the session actor.
+// Core-owned project domain service; trusted caller supplies the session actor.
 // Only trusted core adapters may supply the actor resolved from a live session.
 // No module, HTTP route or AI may invoke these functions by a supplied actor ID.
 require_once __DIR__.'/access.php';
@@ -58,9 +58,9 @@ function cms_project_finish(PDO $db,string $group,int $actor,int $revision,strin
 }
 function cms_project_create_inside(PDO $db,int $actor,string $title,string $visibility='private'): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
-    cms_project_actor($db,$actor);
-    if (!cms_access_allowed($db,$actor,'project.create'))
-        throw new DomainException('Project creation denied.');
+    $status=cms_access_actor_permission($db,$actor,'project.create');
+    if (!$status['valid']) throw new DomainException('Project account unavailable.');
+    if (!$status['allowed']) throw new DomainException('Project creation denied.');
     $title=cms_access_title($title);
     if (!in_array($visibility,['private','public'],true)) throw new InvalidArgumentException('Invalid project visibility.');
     $id=bin2hex(random_bytes(16));$now=time();

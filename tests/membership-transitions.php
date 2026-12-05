@@ -58,9 +58,26 @@ $tx(function() use($db,$p,$c,$pr,$cr) {
     denied(fn()=>CmsMembershipStore::moduleRetained('core_project_members','group_id'),'core table guard');
     denied(fn()=>CmsMembershipStore::moduleRetained('mod_ai_chat__members','state'),'invalid scope');
 });
+$tx(function() use($db,$p,$c,$cr) {
+    ck($c->activeOwner($db,'a')===1,'existing active owner');
+    ck($c->changeInside($db,'a',2,'rejoin',cursor:30),'active candidate');
+    ck(!$c->promoteOwnerInside($db,'a',2),'cannot replace active owner');
+    ck($c->activeOwner($db,'a')===1,'existing owner preserved');
+    $c->advanceReadInside($db,'a',2,45);$c->advanceReadInside($db,'a',2,41);
+    ck($cr('a',2)['read_through']===45,'monotonic cursor');
+    denied(fn()=>$c->advanceReadInside($db,'a',2,30),'pre-membership cursor denied');
+    denied(fn()=>$c->advanceReadInside($db,'b',1,45),'other scope denied');
+    denied(fn()=>$p->promoteOwnerInside($db,'a',1),'project owner cannot use chat policy');
+    ck($c->promoteOwnerInside($db,'a',2,1),'explicit authorized replacement');
+    ck($c->activeOwner($db,'a')===2&&$cr('a',1)['role']==='member','one owner');
+    ck($c->changeInside($db,'a',2,'leave'),'owner leaves');
+    ck($c->promoteOwnerInside($db,'a'),'automatic succession');
+    ck($c->activeOwner($db,'a')===1&&$c->activeOwner($db,'b')===2,'successor scoped');
+    denied(fn()=>$c->advanceReadInside($db,'a',2,46),'left cursor denied');
+});
 denied(fn()=>$tx(function()use($p,$db){$p->changeInside($db,'a',3,'invite',1);throw new DomainException('rollback');}),'rollback');
 ck($pr('a',3)===false,'project rollback');
 denied(fn()=>$tx(function()use($c,$db){$c->changeInside($db,'a',2,'rejoin',cursor:31);throw new DomainException('rollback');}),'chat rollback');
-ck($cr('a',2)['state']==='left'&&$cr('a',2)['visible_after']===25,'chat rollback state and cursor');
+ck($cr('a',2)['state']==='left'&&$cr('a',2)['visible_after']===30,'chat rollback state and cursor');
 ck($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: $n membership transition and isolation checks.\n";

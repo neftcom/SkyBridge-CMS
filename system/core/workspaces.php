@@ -45,8 +45,9 @@ function cms_workspace_listing_flags(array $items,bool $write,bool $trash,bool $
 }
 function cms_workspace_root(PDO $db,int $actor,bool $trash): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_root($db,$actor,$trash));
-    cms_project_actor($db,$actor);
-    $canCreate=cms_access_allowed($db,$actor,'files.private');$items=[];$contexts=[];$own=null;
+    $status=cms_access_actor_permission($db,$actor,'files.private');
+    if (!$status['valid']) throw new DomainException('Project account unavailable.');
+    $canCreate=$status['allowed'];$items=[];$contexts=[];$own=null;
     // Candidate namespaces only; the same scoped mask reader decides every node.
     $sql="SELECT w.workspace_id,w.owner_account_id,w.revision FROM core_workspaces w WHERE w.state='active' AND (
         w.owner_account_id=? OR EXISTS(SELECT 1 FROM core_workspace_policies p WHERE p.workspace_id=w.workspace_id AND ((p.public_mask|p.registered_mask)&1)<>0)
@@ -158,8 +159,9 @@ function cms_workspace_text_stream(string $text) {
 function cms_workspace_create_context_inside(PDO $db,int $actor,string $workspace,int $revision,string $parent): array {
     if ($workspace!=='') return cms_workspace_guard($db,$actor,$workspace,$revision);
     if (!$db->inTransaction()||$parent!==''||$revision!==1) throw new DomainException('File root changed.');
-    cms_project_actor($db,$actor);
-    if (!cms_access_allowed($db,$actor,'files.private')) throw new DomainException('File creation denied.');
+    $status=cms_access_actor_permission($db,$actor,'files.private');
+    if (!$status['valid']) throw new DomainException('Project account unavailable.');
+    if (!$status['allowed']) throw new DomainException('File creation denied.');
     if (cms_query($db,'SELECT 1 FROM core_workspaces WHERE owner_account_id=?',[$actor])->fetchColumn()!==false)
         throw new DomainException('File root changed.');
     $id=bin2hex(random_bytes(16));

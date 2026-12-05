@@ -83,24 +83,20 @@ function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): vo
         if (!$inviter||!cms_chat_member($db,$chat,$inviter)||cms_chat_blocked($db,$actor,$inviter))
             throw new DomainException('Invitation unavailable.');
         $tail=cms_chat_tail($db,$chat);
-        $owner=cms_query($db,"SELECT 1 FROM mod_ai_chat__members WHERE chat_id=? AND role='owner' AND state='active'",[$chat])->fetchColumn();
-        cms_chat_membership_store()->changeInside($db,$chat,$actor,'accept',cursor:$tail,role:$owner===false?'owner':'member');
+        $owner=cms_chat_membership_store()->activeOwner($db,$chat);
+        cms_chat_membership_store()->changeInside($db,$chat,$actor,'accept',cursor:$tail,role:$owner===null?'owner':'member');
         return;
     }
     if (($action==='decline'&&$m['state']==='invited')||($action==='leave'&&$m['state']==='active'&&$m['kind']!=='ai')) {
         cms_chat_membership_store()->changeInside($db,$chat,$actor,$action);
         if ($m['role']==='owner'&&in_array($m['kind'],['group','mixed'],true)) {
-            $next=cms_query($db,"SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND state='active' ORDER BY account_id LIMIT 1",[$chat])->fetchColumn();
-            if ($next!==false) cms_query($db,"UPDATE mod_ai_chat__members SET role='owner' WHERE chat_id=? AND account_id=?",[$chat,$next]);
+            cms_chat_membership_store()->promoteOwnerInside($db,$chat);
         }
         return;
     }
     if ($action==='claim'&&$m['state']==='active'&&in_array($m['kind'],['group','mixed'],true)) {
-        $owner=cms_query($db,"SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND role='owner' AND state='active'",[$chat])->fetchColumn();
-        if ($owner!==false&&!cms_chat_eligible($db,(int)$owner))
-            cms_query($db,"UPDATE mod_ai_chat__members SET role='member' WHERE chat_id=? AND account_id=?",[$chat,(int)$owner]);
-        cms_query($db,"UPDATE mod_ai_chat__members SET role='owner' WHERE chat_id=? AND account_id=?
-            AND NOT EXISTS(SELECT 1 FROM mod_ai_chat__members WHERE chat_id=? AND state='active' AND role='owner')",[$chat,$actor,$chat]);
+        $store=cms_chat_membership_store();$owner=$store->activeOwner($db,$chat);
+        $store->promoteOwnerInside($db,$chat,$actor,$owner!==null&&!cms_chat_eligible($db,$owner)?$owner:null);
         return;
     }
     throw new DomainException('Membership action unavailable.');

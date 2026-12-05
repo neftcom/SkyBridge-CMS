@@ -25,6 +25,7 @@ translation_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+I
 translation_internal = re.compile(r'\bcms_translation_record_\w+\s*\(')
 session_deletes = re.compile(r'\bDELETE\s+FROM\s+core_user_sessions\b', re.I)
 chat_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+mod_ai_chat__(?:messages|guest_messages|jobs)\b', re.I)
+chat_member_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+mod_ai_chat__members\b', re.I)
 acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables | {'core_workspace_grants','core_scoped_role_assignments','core_named_role_permissions','core_named_role_assignments'})) + r')\b', re.I)
 internal = re.compile(r'\b(?:cms_revision_record_\w+|cms_placement_(?:store|delete|prepare_removal)_inside)\s*\(')
 paths = list(root.glob('*.php'))
@@ -56,6 +57,8 @@ for path in paths:
         assert rel == 'system/core/session-store.php', ('Parallel session revocation', rel, match.group())
     for match in chat_writes.finditer(raw):
         assert rel == 'modules/ai-chat/message-store.php', ('Parallel chat message/job writer', rel, match.group())
+    for match in chat_member_writes.finditer(raw):
+        assert rel == 'system/core/membership.php', ('Parallel retained membership writer', rel, match.group())
     for match in group_writes.finditer(raw):
         assert rel == 'system/core/membership.php', ('Parallel group or membership writer', rel, match.group())
     for match in role_writes.finditer(raw):

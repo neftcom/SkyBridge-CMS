@@ -30,9 +30,8 @@ function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
     if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
     $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_file_id128($workspace)])->fetch();
     if (!$row) throw new DomainException('File resource unavailable.');
-    $valid=$actor!==null&&cms_access_public_actor($db,$actor);
-    $private=$valid&&cms_access_allowed($db,$actor,'files.private');
-    return cms_workspace_context_row($row,$actor,$valid,$private);
+    $status=$actor===null?['valid'=>false,'allowed'=>false]:cms_access_actor_permission($db,$actor,'files.private');
+    return cms_workspace_context_row($row,$actor,$status['valid'],$status['allowed']);
 }
 // All contexts belong to one actor in the same live transaction. A candidate
 // namespace is never an authorization; apply exactly the scalar policy.

@@ -56,10 +56,18 @@ function cms_access_permission_predicate(): string {
 function cms_access_allowed_predicate(): string {
     return cms_access_public_actor_predicate('x.now').' AND '.cms_access_permission_predicate();
 }
-function cms_access_allowed_sql(): string {
+function cms_access_allowed_sql(bool $includeDenied=false): string {
+    $projection=$includeDenied?'CASE WHEN '.cms_access_permission_predicate().' THEN 1 ELSE 0 END AS allowed':'1';
+    $predicate=$includeDenied?cms_access_public_actor_predicate('x.now'):cms_access_allowed_predicate();
     return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
-        SELECT 1 FROM core_accounts a JOIN params x ON x.actor=a.id
-        WHERE ".cms_access_allowed_predicate();
+        SELECT $projection FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".$predicate;
+}
+// Eligibility and a site capability in the same live read. Invalid accounts
+// differ from eligible accounts with no permission (e.g. public file access).
+function cms_access_actor_permission(PDO $db,int $id,string $permission): array {
+    if (!isset(cms_permission_catalog()[$permission])) return ['valid'=>cms_access_public_actor($db,$id),'allowed'=>false];
+    $row=cms_query($db,cms_access_allowed_sql(true),[$id,time(),$permission])->fetch();
+    return ['valid'=>$row!==false,'allowed'=>$row!==false&&(int)$row['allowed']===1];
 }
 // All named permissions in one live snapshot. No cache survives a write;
 // unknown catalog entries cannot become effective even if present in SQL.

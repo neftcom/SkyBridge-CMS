@@ -78,5 +78,5 @@ function cms_chat_store_read_inside(PDO $db,bool $guest,string $chat,int $actor,
     cms_chat_write_required($db);
     if (!cms_chat_store_contains($db,$guest,$chat,$through,$after)) throw new DomainException('Message unavailable.');
     if ($guest) cms_query($db,'UPDATE mod_ai_chat__guest_threads SET read_through=max(read_through,?) WHERE chat_id=?',[$through,$chat]);
-    else cms_query($db,'UPDATE mod_ai_chat__members SET read_through=max(read_through,?) WHERE chat_id=? AND account_id=?',[$through,$chat,$actor]);
+    else cms_chat_membership_store()->advanceReadInside($db,$chat,$actor,$through);
 }
