@@ -49,6 +49,10 @@ if (!sps_runtime_feature_missing('transport')) {
     na_reject(fn()=>sps_release_fetch('channel.json',4,static fn()=>throw new LogicException('Unexpected write')));
     echo "SKIP: successful IndexNow/release adapters require loaded cURL feature.\n";
 }
+// Anonymous HEAD measurements use the same pinned transport, without a body.
+na_queue(['headers'=>["HTTP/2 200\r\n","Content-Length: 8192\r\n","Set-Cookie: fixture-secret\r\n"]]);
+$r=cms_net_attempt('https://public.example/image.png','HEAD',['Accept: */*'],null,['trust'=>'public-dns','ips'=>['8.8.8.8'],'connect_ms'=>5,'timeout_ms'=>5,'limit'=>8,'capture'=>['content-length']]);
+$o=na_options();na_check($o[CURLOPT_NOBODY]===true&&$o[CURLOPT_CUSTOMREQUEST]==='HEAD'&&!isset($o[CURLOPT_POSTFIELDS])&&$r['headers']===['content-length'=>'8192']&&$r['body']==='','HEAD verified, private headers omitted');
 // Transport failures must release the handle, including writer exceptions.
 na_queue(['setup'=>false]);na_reject(fn()=>cms_net_attempt('https://fixed.example/','GET',[],null,['connect_ms'=>5,'timeout_ms'=>5,'limit'=>8]));
 na_check(na_last()->closed,'failed setup releases handle');

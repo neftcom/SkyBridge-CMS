@@ -21,7 +21,7 @@ for p, (owner, body) in files.items():
         for fn in re.findall(r'\bfunction\s+&?\s*([a-zA-Z_]\w*)\s*\(', body, re.I):
             functions.setdefault(fn.lower(), set()).add(owner)
 
-internal = re.compile(r'\b(?:cms_core_api_dispatch|cms_module_api_batch|cms_module_api_provider|cms_module_optional_read|cms_intake_provider|cms_intake_private_targets|cms_intake_routes|cms_intake_enqueue_inside|cms_intake_dispatch)\s*\(', re.I)
+internal = re.compile(r'\b(?:cms_core_api_dispatch|cms_module_api_batch|cms_module_api_provider|cms_module_optional_read|cms_intake_provider|cms_intake_private_targets|cms_intake_routes|cms_intake_enqueue_inside|cms_intake_dispatch|cms_module_admin_download|cms_diag_crawl_step)\s*\(', re.I)
 call = re.compile(r'(?<![\w>:$])([a-zA-Z_]\w*)\s*\(')
 module_argument = re.compile(r"\b(?:Module\s*::\s*\w+|cms_mt|sps_module_data|cms_module_package|cms_module_prefix|cms_package_directory|cms_module_requested_state|cms_ai_model|cms_ai_web)\s*\(\s*(['\"])([a-z][a-z0-9._-]*)\1", re.I)
 
@@ -70,10 +70,10 @@ for bad in ("require dirname(__DIR__).'/contact-inbox/delivery.php';",
             "cms_mt('contact-inbox','title');", "Module::enabled('contact-inbox');",
             "cms_core_api_call('module.contact-inbox.read',[]);",
             "SELECT * FROM mod_contact_inbox__records", "sps_contact_process($id,'');",
-            "cms_module_api_provider($id);", "cms_intake_private_targets('telegram');",
+            "cms_module_api_provider($id);", "cms_module_admin_download($id,[]);", "cms_diag_crawl_step($p,false);", "cms_intake_private_targets('telegram');",
             "'/modules/contact-inbox/admin.php'", "'module:contact-inbox'"):
     assert violations(peer, bad), bad
 for good in ("cms_intake_submit($id,$body);", "cms_mt('telegram','title');",
              "cms_messaging_send('max',$to,$text);", "cms_core_api_call('search.evidence',[]);"):
     assert not violations(peer, good), good
-print(f'PASS: {len(packages)} independent manifests, {len(files)} module-owned source files and 14 mutation checks.')
+print(f'PASS: {len(packages)} independent manifests, {len(files)} module-owned source files and 16 mutation checks.')

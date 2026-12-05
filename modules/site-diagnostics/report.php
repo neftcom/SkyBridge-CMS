@@ -1,0 +1,73 @@
+<?php
+// This module composes reports from the kernel's existing evidence, never
+// collects network data while exporting or copies another provider's journal.
+require_once dirname(__DIR__,2).'/system/core/diagnostics/monitor.php';
+require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
+require_once dirname(__DIR__,2).'/system/core/query-page.php';
+function mod_site_diagnostics_history(string $origin): array {
+    $ids=[];foreach(cms_diag_history_ids() as $id) {
+        try {$r=cms_diag_snapshot($id);$crawl=$r['facts']['site_crawl']['value']??null;
+            if ($crawl===null||($crawl['origin']??null)===$origin) $ids[]=$id;
+        } catch(Throwable) {} // corrupted snapshot is not silently healthy
+    }
+    return $ids;
+}
+function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $number=1,int $size=25): array {
+    $r=cms_diag_snapshot($id);$crawl=$r['facts']['site_crawl']['value']??null;
+    if ($crawl!==null&&($crawl['origin']??null)!==$origin) throw new DomainException('Snapshot origin mismatch.');
+    $kernel=null;
+    if ($crawl===null) $kernel=cms_diag_export_model($id,$r);
+    else foreach(cms_diag_history_ids('monitor') as $other) if (strcmp($other,$id)<=0) {
+        try {$kernel=cms_diag_export_model($other,cms_diag_snapshot($other));break;}catch(Throwable){}
+    }
+    try {$sources=cms_diag_module_observations($db,$origin,$number,$size);}
+    catch(Throwable) {$sources=['origin'=>$origin,'read_at'=>time(),'requested_page'=>$number,'page_size'=>$size,'sources'=>[],'state'=>'unavailable'];}
+    return ['schema'=>'cms.site-diagnostics.report','version'=>1,'generated_at'=>time(),'origin'=>$origin,
+        'snapshot'=>cms_diag_export_model($id,$r),'kernel_snapshot'=>$crawl===null?null:$kernel,'current_source_page'=>$sources];
+}
+function mod_site_diagnostics_csv_cell($v): string {
+    $s=$v===null?'':(is_bool($v)?($v?'true':'false'):(is_scalar($v)?(string)$v:json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)));
+    // Prevent spreadsheet formula interpretation, including after whitespace.
+    return preg_match('/^(?:[\t\r\n]|[\p{Z}\s]*[=+@-])/u',$s)?"'".$s:$s;
+}
+function mod_site_diagnostics_csv(array $report): string {
+    $fp=fopen('php://temp/maxmemory:1048576','w+b');if (!$fp) throw new RuntimeException('Cannot stage report.');
+    $write=static function(array $row) use($fp): void {
+        if (fputcsv($fp,array_map('mod_site_diagnostics_csv_cell',$row),',','"','',"\r\n")===false) throw new RuntimeException('Cannot write report.');
+    };
+    try {
+        $write(['section','origin','observed_at_utc','subject','check','state','value']);
+        $origin=$report['origin'];$snapshot=$report['snapshot'];$at=gmdate('c',$snapshot['checked_at']);
+        $write(['report',$origin,gmdate('c',$report['generated_at']),$snapshot['snapshot'],'schema','',$report['schema'].'/'.$report['version']]);
+        foreach([$snapshot,$report['kernel_snapshot']] as $s) if ($s!==null) foreach($s['facts'] as $key=>$fact) {
+            if ($key==='site_crawl') continue;
+            $write(['kernel',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],$key,$fact['status'],$fact['value']]);
+        }
+        $crawl=$snapshot['facts']['site_crawl']['value']??null;
+        if ($crawl!==null) {
+            $write(['crawl',$origin,$at,$crawl['run_id'],'coverage',$crawl['outcome'],$crawl['coverage']]);
+            foreach(['pages','links'] as $group) foreach($crawl[$group] as $row) {
+                $when=gmdate('c',$row['checked_at']);$detail=array_diff_key($row,array_fill_keys(['url','checked_at','status','html','document'],true));
+                $write([$group,$origin,$when,$row['url'],'http',$row['status'],$detail]);
+                foreach(['html','document'] as $k) if (is_array($row[$k])) foreach($row[$k] as $name=>$value) $write([$group,$origin,$when,$row['url'],$k.'.'.$name,'',$value]);
+            }
+            foreach($crawl['duplicates'] as $kind=>$groups) foreach($groups as $urls) $write(['duplicates',$origin,$at,$kind,'duplicate','warning',$urls]);
+            foreach(['broken_links','unverified_links'] as $kind) foreach($crawl[$kind] as $row) $write([$kind,$origin,$at,$row['source'],$row['target'],$kind==='broken_links'?'error':'unavailable',array_diff_key($row,['source'=>true,'target'=>true])]);
+            $write(['browser',$origin,$at,'','browser_measurement',$crawl['browser']['status'],$crawl['browser']['reason']]);
+        }
+        $sources=$report['current_source_page'];$read=gmdate('c',$sources['read_at']);
+        if (!$sources['sources']) $write(['sources',$origin,$read,'','registered_sources',$sources['state']??'unavailable',null]);
+        foreach($sources['sources'] as $source) {
+            $subject=$source['source'].'.'.$source['name'];$data=$source['data'];
+            if (!$source['paged']||!is_array($data)) {$write(['sources',$origin,$read,$subject,'summary',$source['state'],$data]);continue;}
+            $write(['sources',$origin,$read,$subject,'coverage',$source['state'],array_diff_key($data,['items'=>true])]);
+            foreach($data['items'] as $row) $write(['sources',$origin,is_int($row['completed_at']??null)?gmdate('c',$row['completed_at']):'', $subject,'observation',$row['execution_state']??'',$row]);
+        }
+        rewind($fp);$out=stream_get_contents($fp);if (!is_string($out)) throw new RuntimeException('Cannot read staged report.');return $out;
+    } finally {fclose($fp);}
+}
+function mod_site_diagnostics_download(array $report,string $format): array {
+    if (!in_array($format,['json','csv'],true)) throw new InvalidArgumentException('Invalid diagnostic report format.');
+    return ['filename'=>'site-diagnostics-'.$report['snapshot']['snapshot'].'.'.$format,'content_type'=>$format==='json'?'application/json':'text/csv',
+        'body'=>$format==='json'?json_encode($report,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT)."\n":mod_site_diagnostics_csv($report)];
+}

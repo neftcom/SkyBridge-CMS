@@ -7,7 +7,7 @@ transport = 'system/network/transport.php'
 adapters = {
     'system/ai/client.php', 'system/bot-network.php',
     'modules/news-digest/feeds.php', 'modules/sitemap/providers.php',
-    'system/admin-release.php', 'system/core/diagnostics/advisories.php',
+    'system/admin-release.php', 'system/core/diagnostics/advisories.php', 'system/core/diagnostics/http.php',
 }
 found = set()
 count = 0

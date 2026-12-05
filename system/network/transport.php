@@ -56,7 +56,7 @@ function cms_net_plan(string $url,string $method,array $headers,?string $body,ar
         !is_bool($p['decode'])||($p['agent']!==null&&(!is_string($p['agent'])||preg_match('/[\x00-\x1f\x7f]/',$p['agent'])))||
         !is_array($p['capture'])||!array_is_list($p['capture'])) throw new InvalidArgumentException('Invalid transport policy.');
     $parts=cms_net_url_parts($url,$trust==='operator');
-    if (!in_array($method,['GET','POST','PUT','PATCH','DELETE'],true)||($method==='GET'&&$body!==null)||!array_is_list($headers)) throw new InvalidArgumentException('Invalid network request.');
+    if (!in_array($method,['GET','HEAD','POST','PUT','PATCH','DELETE'],true)||(in_array($method,['GET','HEAD'],true)&&$body!==null)||!array_is_list($headers)) throw new InvalidArgumentException('Invalid network request.');
     foreach($headers as $header) if (!is_string($header)||!preg_match('/^[A-Za-z0-9!#$%&\x27*+.^_`|~-]+:[\x20-\x7e\x80-\xff]*$/D',$header)||preg_match('/^(?:host|content-length|transfer-encoding|connection|proxy-authorization):/i',$header))
         throw new InvalidArgumentException('Invalid network header.');
     foreach($p['capture'] as $name) if (!is_string($name)||!preg_match('/^[a-z0-9-]+$/D',$name)||in_array($name,['authorization','proxy-authorization','cookie','set-cookie'],true)) throw new InvalidArgumentException('Invalid response header selection.');
@@ -110,6 +110,7 @@ function cms_net_attempt(string $url,string $method,array $headers,?string $body
             CURLOPT_HEADERFUNCTION=>static fn($ch,string $line)=>$response->header($line)];
         if (defined('CURLOPT_PROTOCOLS_STR')) $options[constant('CURLOPT_PROTOCOLS_STR')]=$plan['protocol'];
         else $options[CURLOPT_PROTOCOLS]=$plan['protocol']==='https'?CURLPROTO_HTTPS:CURLPROTO_HTTP;
+        if ($method==='HEAD') $options[CURLOPT_NOBODY]=true;
         if ($plan['direct']) $options[CURLOPT_PROXY]='';
         if ($plan['resolve']) $options[CURLOPT_RESOLVE]=$plan['resolve'];
         if ($plan['agent']!==null) $options[CURLOPT_USERAGENT]=$plan['agent'];

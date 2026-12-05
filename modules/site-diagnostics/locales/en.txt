@@ -12,3 +12,31 @@ Check
 Check history
 
 
+Site crawl
+The origin is unavailable for this check.
+Diagnostic operation not completed. Refresh and check its state.
+Crawl scope (path)
+Check external HTTPS links
+External requests are off by default. When enabled, anonymous HEAD requests check public HTTPS URLs without query parameters; private destinations and cross-origin redirects are not checked.
+Repeat after, minutes (0 = manual only)
+Crawl paused
+Crawl in progress
+Start crawl
+Run next step
+Pause crawl
+Resume crawl
+Cancel and save partial result
+Background execution uses the shared hosting scheduler. Without it, run steps manually.
+The crawl starts from the kernel public catalogue, not private data. It checks discovered documents and eligible links; catalogue changes end a stale crawl with a partial report.
+Stored observations from registered sources only. Read time is not indexing time. Submission acceptance does not prove URL indexing.
+The report combines a saved snapshot, the applicable kernel snapshot if available, and the selected page of current stored observations. Dates and coverage are separate. Export does not run network checks.
+Omitted URLs and links
+Links returning 404/410
+Unverified links
+Matching title, description or text fingerprints
+HTTP and HTML measurements are browser-free. They do not prove CSP/Trusted Types enforcement, Core Web Vitals or WebMCP.
+The full list is available in the report.
+Crawl finished (see measurement coverage)
+Crawl cancelled; partial measurements
+Public catalogue changed; partial report
+Origin became unavailable; partial report

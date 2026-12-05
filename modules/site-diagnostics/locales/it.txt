@@ -12,3 +12,31 @@ Controllo
 Cronologia dei controlli
 
 
+Scansione del sito
+L’origine non è disponibile per questo controllo.
+Operazione diagnostica non completata. Aggiornare e verificare lo stato.
+Ambito della scansione (percorso)
+Controllare i link HTTPS esterni
+Le richieste esterne sono disattivate per impostazione predefinita. Se attive, HEAD anonimi controllano URL HTTPS pubblici senza query; destinazioni private e reindirizzamenti tra origini sono esclusi.
+Ripeti dopo, minuti (0 = solo manuale)
+Scansione in pausa
+Scansione in corso
+Avvia scansione
+Esegui il passaggio successivo
+Sospendi scansione
+Riprendi scansione
+Annulla e salva il risultato parziale
+L’esecuzione in background usa il pianificatore comune dell’hosting. In sua assenza, eseguire i passaggi manualmente.
+La scansione parte dal catalogo pubblico del nucleo, non da dati privati. Controlla documenti e link ammessi; una modifica del catalogo termina la scansione obsoleta con un rapporto parziale.
+Solo osservazioni salvate delle fonti registrate. L’ora di lettura non è quella di indicizzazione. L’accettazione dell’invio non prova l’indicizzazione dell’URL.
+Il rapporto unisce un’istantanea salvata, quella del nucleo pertinente se disponibile e la pagina selezionata delle osservazioni salvate attuali. Date e copertura sono distinte. L’esportazione non avvia controlli di rete.
+URL e link omessi
+Link con risposta 404/410
+Link non verificati
+Impronte coincidenti di titoli, descrizioni o testi
+Le misure HTTP e HTML avvengono senza browser. Non provano l’applicazione di CSP/Trusted Types, Core Web Vitals o WebMCP.
+L’elenco completo è disponibile nel rapporto.
+Scansione terminata (vedere la copertura delle misure)
+Scansione annullata; misure parziali
+Catalogo pubblico modificato; rapporto parziale
+Origine non più disponibile; rapporto parziale

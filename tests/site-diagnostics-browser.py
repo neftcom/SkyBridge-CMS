@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Render the real diagnostic panel with deterministic measurements; no live site."""
+from pathlib import Path
+import json, subprocess
+from browser_runtime import launch_chromium
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+fixtures=json.loads(subprocess.check_output(['php','-d','display_errors=stderr',str(root/'tests/site-diagnostics-panel-fixture.php')],text=True))
+css=(root/'templates/admin/assets/style.min.css').read_text()+(root/'templates/admin/assets/panel.css').read_text()
+count=0
+with sync_playwright() as pw:
+    browser=launch_chromium(pw)
+    for width,height in [(800,480),(1024,600),(1280,800),(360,800)]:
+        page=browser.new_page(viewport={'width':width,'height':height})
+        page.route('**/*',lambda route:route.abort())
+        for name,fragment in fixtures.items():
+            page.set_content('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><body class="sps-panel"><div class="panel-frame"><nav class="panel-nav"><a>Modules</a></nav><main class="panel-main">'+fragment+'</main></div></body>')
+            assert page.locator('select[name=origin]').input_value()=='https://example.test'
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,width,'overflow')
+            assert page.evaluate('window.injected!==true'),(name,'provider text interpreted as script')
+            view=name.split('/')[1]
+            if view in ('crawl','index'):
+                forms=page.locator('form[method=post]')
+                assert forms.count()>=3
+                for form in forms.all():
+                    data=form.evaluate('(f)=>Object.fromEntries(new FormData(f))')
+                    assert data['csrf']=='fixture' and data['origin']=='https://example.test' and data['revision']=='a'*32 and data['return_view']==view
+                assert page.locator('progress').get_attribute('value')=='1'
+            if view in ('index','history'):
+                assert page.locator('a[href*="download=csv"]').count()==1
+                assert page.locator('a[href*="download=json"]').count()==1
+                assert page.locator('a[href*="&p=2"]').count()==1
+                assert page.locator('select[name=result]').count()==1
+                page.locator('details').first.locator('summary').click()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,width,'expanded overflow')
+            if view=='sources':
+                assert page.locator('a[href*="source_page=2"]').count()==1
+                assert page.locator('script').count()==0
+            if view=='settings':
+                assert page.locator('input[name=scope]').input_value()=='/news'
+                assert not page.locator('input[name=external]').is_checked()
+                assert page.locator('input[name=interval]').input_value()=='60'
+                assert page.locator('form[method=post] button').is_disabled()
+            count+=1
+        page.close()
+    browser.close()
+print(f'PASS: {count} Site Diagnostics panel views (six locales, four Chromium viewports; fixture data, no live site).')

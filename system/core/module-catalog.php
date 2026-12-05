@@ -73,7 +73,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
     if (array_key_exists('requires',$m)&&$m['requires']!==[]) throw new InvalidArgumentException('Modules may depend only on core services.');
     $m['requires']=[];
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if (array_key_exists('package_files',$m)) {
         if (!is_array($m['package_files'])||!array_is_list($m['package_files'])) throw new InvalidArgumentException('Invalid package file list.');
@@ -142,6 +142,11 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (in_array('delivery',$m['capabilities']['backup']['shared']??[],true)&&!isset($m['delivery_provider']))
         throw new InvalidArgumentException('Delivery receipt backup requires a registered provider.');
     if (array_key_exists('provides_operations',$m)) $m['provides_operations']=cms_module_api_exports($m,$m['provides_operations']);
+    if (array_key_exists('diagnostic_exports',$m)) {
+        require_once __DIR__.'/diagnostics/module-sources.php';
+        $m['diagnostic_exports']=cms_diag_exports_validate($m,$m['diagnostic_exports']);
+    }
+    if (array_key_exists('admin_download',$m)) {require_once __DIR__.'/module-admin-download.php';cms_module_admin_download_validate($m);}
     if (array_key_exists('profile_sections',$m)) {
         require_once __DIR__.'/profile-sections.php';
         $m['profile_sections']=cms_profile_module_sections_validate($m,$m['profile_sections']);
@@ -367,6 +372,7 @@ function cms_module_required_members(array $m): array {
     if (isset($m['public_routes'])) $files[]='routes.php';
     if (isset($m['delivery_provider'])) $files[]='delivery.php';
     if (isset($m['intake_provider'])) $files[]='intake.php';
+    if (isset($m['admin_download'])) $files[]='download.php';
     return array_values(array_unique($files));
 }
 function cms_module_extension_definition(array $m): array {

@@ -1,0 +1,28 @@
+<?php
+if (PHP_SAPI!=='cli') exit;
+define('DR',dirname(__DIR__));
+require_once DR.'/system/core/locale.php';
+require_once DR.'/system/core/query-page.php';
+require_once DR.'/system/core/diagnostics/format.php';
+$status='admin';$h='cms_h';$origin='https://example.test';$origins=[$origin=>[], 'https://other.example.test'=>[]];
+$ids=['20261206000000-0000000000000000','20261205000000-0000000000000000'];$id=$ids[0];$sourcePage=1;$secure=true;$notice='';$failure=false;
+$profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];
+$rows=[];for($i=0;$i<30;++$i) $rows[]=['url'=>$origin.'/news/'.str_repeat('long-url-',15).$i,'kind'=>'page','status'=>$i===0?'error':'ok','http'=>$i===0?404:200,'elapsed_ms'=>12,'reason'=>'response','checked_at'=>1760000000,'html'=>null,'document'=>null,'headers'=>['csp_present'=>true]];
+$crawl=['scope'=>'/news','outcome'=>'complete','counts'=>['ok'=>29,'warning'=>0,'error'=>1,'unavailable'=>0],'coverage'=>['pages_attempted'=>30,'pages_planned'=>30,'links_attempted'=>0,'links_planned'=>0,'omitted'=>1],'pages'=>$rows,'links'=>[],'broken_links'=>[['source'=>$origin,'target'=>$rows[0]['url'],'http'=>404]],'unverified_links'=>[],'duplicates'=>['title'=>[],'description'=>[],'body'=>[]]];
+$report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_crawl'=>cms_diag_fact('error',$crawl)],'ai_status'=>'disabled','ai_summary'=>null];
+$sources=['read_at'=>1760000000,'sources'=>[['source'=>'fixture-provider','name'=>'observations','version'=>1,'state'=>'ok','paged'=>true,'data'=>['number'=>1,'pages'=>2,'total'=>2,'items'=>[['provider'=>'fixture','action'=>'monitor','execution_state'=>'observed','completed_at'=>1760000000,'title'=>'<script>window.injected=true</script>']]]],['source'=>'disabled-provider','name'=>'summary','version'=>1,'state'=>'disabled','paged'=>false,'data'=>null]]];
+$scalar=static fn($v)=>$v===null?'—':(is_scalar($v)?(string)$v:json_encode($v,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));$labels=[];
+$actionUrl=static fn(string $name)=>'module.php?module=site-diagnostics&act='.rawurlencode($name);
+function sps_admin_csrf_input(): string {return '<input type="hidden" name="csrf" value="fixture">';}
+$fixtures=[];
+foreach(['ru','en','de','fr','it','be'] as $lang) {
+    $_GET=['lang'=>$lang];$t=static fn(string $key): string=>cms_mt('site-diagnostics',$key,$key,$lang);$stateLabels=[];foreach(['ok','warning','error','unavailable','disabled'] as $state)$stateLabels[$state]=$t($state);
+    foreach(['index','crawl','sources','history','settings'] as $view) {
+        $base=$actionUrl($view).'&origin='.rawurlencode($origin);
+        $controls=static function(string $action,string $label) use($h,$actionUrl,$origin,$profile,$secure,$view): void {
+            echo '<form method="post" action="'.$h($actionUrl($action)).'">'.sps_admin_csrf_input().'<input type="hidden" name="origin" value="'.$h($origin).'"><input type="hidden" name="revision" value="'.$h($profile['revision']).'"><input type="hidden" name="return_view" value="'.$h($view).'"><button>'.$h($label).'</button></form>';
+        };
+        ob_start();require DR.'/modules/site-diagnostics/panel.php';$fixtures[$lang.'/'.$view]=ob_get_clean();
+    }
+}
+echo json_encode($fixtures,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

@@ -11,6 +11,7 @@ function cms_scheduler_system_id(string $operation): string {
 function cms_scheduler_system_definition(string $operation): array {
     $module=match($operation) {
         'system.recover'=>null,
+        'system.diagnostics.crawl'=>'site-diagnostics',
         'system.digest.scan','system.digest.selection','system.digest.draft'=>'news-digest',
         default=>str_starts_with($operation,'system.delivery.')?substr($operation,16):false
     };
@@ -69,6 +70,7 @@ function cms_scheduler_system_pause_inside(PDO $db,string $operation,int $revisi
 function cms_scheduler_system_defaults_inside(PDO $db,int $now): void {
     cms_scheduler_system_ensure_inside($db,'system.recover',60,$now);
     foreach(cms_delivery_worker_providers() as $id) cms_scheduler_system_ensure_inside($db,'system.delivery.'.$id,60,$now);
+    if (class_exists('Module')&&Module::enabled('site-diagnostics')) cms_scheduler_system_ensure_inside($db,'system.diagnostics.crawl',60,$now);
     // Digest uses paid/external services: configure its recurrence explicitly.
 }
 function cms_scheduler_system_list(PDO $db): array {
@@ -110,6 +112,7 @@ function cms_scheduler_system_poll(PDO $db,string $operation): array {
     if ($db->inTransaction()) throw new LogicException('System transport requires idle database.');
     $def=cms_scheduler_system_definition($operation);$module=$def['module'];
     if ($module!==null&&(!class_exists('Module')||!Module::enabled($module))) return ['more'=>false,'result'=>['outcome'=>'disabled']];
+    if ($operation==='system.diagnostics.crawl') {require_once __DIR__.'/diagnostics/crawl.php';return cms_diag_crawl_poll($db);}
     if ($operation==='system.recover') return ['more'=>false,'result'=>cms_scheduler_system_recover($db,time())];
     if (str_starts_with($operation,'system.delivery.')) {
         $status=cms_delivery_worker_next($module);

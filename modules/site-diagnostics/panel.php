@@ -1,0 +1,93 @@
+<?php
+// Presentation only; the owner controller supplies authorized measurements.
+if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
+?>
+<section class="content">
+<p><?=$h($t('description'))?></p>
+<form method="get" action="module.php" class="settings-fields">
+<input type="hidden" name="module" value="site-diagnostics"><input type="hidden" name="act" value="<?=$h($view)?>">
+<label><?=$h(cms_t('origin'))?> <select name="origin"><?php foreach($origins as $url=>$host): ?><option value="<?=$h($url)?>" <?=$url===$origin?'selected':''?>><?=$h($url)?></option><?php endforeach; ?></select></label>
+<button><?=cms_h(cms_t('material_filter_apply'))?></button></form>
+<?php if($notice!==''): ?><p role="<?=$failure?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
+<?php if(in_array($view,['index','crawl'],true)&&$profile!==null): ?>
+<h3><?=$h($t('technical.crawl'))?></h3>
+<p><?=$h($t('scope'))?>: <code><?=$h($profile['scope'])?></code> · <?=$h($t('external'))?>: <?=$h(cms_t($profile['external']?'yes':'no'))?></p>
+<?php $run=$profile['run'];if($run!==null): ?>
+<p><strong><?=$h($t($run['paused']?'paused':'running'))?></strong> · <?=$h(gmdate('c',$run['started']))?></p>
+<p><?=$h($t('documents'))?>: <?=$h($run['page_done'])?> / <?=$h($run['page_total'])?> · <?=$h($t('links'))?>: <?=$h($run['link_done'])?> / <?=$h($run['link_total'])?></p>
+<progress max="<?=max(1,$run['page_total']+$run['link_total'])?>" value="<?=$run['page_done']+$run['link_done']?>"></progress>
+<div class="page-editor-toolbar"><?php if($run['paused']) $controls('resume',$t('resume'));else {$controls('step',$t('step'));$controls('pause',$t('pause'));}$controls('cancel',$t('cancel')); ?></div>
+<?php else: ?>
+<div class="page-editor-toolbar"><?php $controls('start',$t('start')); ?></div>
+<?php endif; ?>
+<p><?=$h($t('scheduler_help'))?> <code>php system/cli/scheduler.php run 30</code></p>
+<p><?=$h($t('coverage_help'))?></p>
+<?php endif; ?>
+<?php if($view==='settings'&&$profile!==null): ?>
+<h3><?=$h($t('technical.settings'))?></h3>
+<form method="post" action="<?=$h($actionUrl('save_profile'))?>" class="settings-fields">
+<?=sps_admin_csrf_input()?><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="revision" value="<?=$h($profile['revision'])?>"><input type="hidden" name="return_view" value="settings">
+<label><?=$h($t('scope'))?> <input name="scope" value="<?=$h($profile['scope'])?>" placeholder="/news" required></label>
+<label><?=$h($t('interval'))?> <input name="interval" type="number" min="0" value="<?=$h($profile['interval'])?>" required></label>
+<label><input name="external" type="checkbox" value="1" <?=$profile['external']?'checked':''?>> <?=$h($t('external'))?></label>
+<p><?=$h($t('external_help'))?></p><button <?=$secure&&$profile['run']===null?'':'disabled'?>><?=cms_h(cms_t('save'))?></button></form>
+<p><a href="core.php?view=diagnostics"><?=$h($t('kernel_monitor'))?></a></p>
+<p><?=cms_h(cms_mt('diagnostics','source_checks_help'))?> <code>php system/cli/diagnostics.php source-checks</code></p>
+<?php endif; ?>
+<?php if($view==='sources'): ?>
+<h3><?=$h($t('technical.sources'))?></h3><p><?=$h($t('sources_help'))?></p>
+<?php if($id!==null&&$report!==null): ?><p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage)?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p><?php endif; ?>
+<?php if(!$sources||!$sources['sources']): ?><p><?=$h($stateLabels['unavailable'])?></p><?php else: $maxPages=1; ?>
+<p><?=$h(gmdate('c',$sources['read_at']))?></p>
+<?php foreach($sources['sources'] as $source): $data=$source['data']; ?>
+<fieldset><legend><?=$h($source['source'].' · '.$source['name'])?> v<?=$h($source['version'])?></legend><p><?=$h($stateLabels[$source['state']]??$source['state'])?></p>
+<?php if($data!==null&&$source['paged']): $maxPages=max($maxPages,$data['pages']); ?>
+<p><?=$h($data['number'])?> / <?=$h($data['pages'])?> · <?=$h(cms_t('all'))?>: <?=$h($data['total'])?></p>
+<?php foreach($data['items'] as $row): ?>
+<details><summary><?=$h(($row['provider']??'').' '.$scalar($row['action']??null).' · '.$scalar($row['observation']??$row['execution_state']??null).' · '.(is_int($row['completed_at']??null)?gmdate('c',$row['completed_at']):'—'))?></summary>
+<div class="table-scroll"><table class="tables"><tbody><?php foreach($row as $k=>$v): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?></tbody></table></div></details>
+<?php endforeach; ?>
+<?php elseif($data!==null): ?><div class="table-scroll"><table class="tables"><tbody><?php foreach($data as $k=>$v): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+</fieldset><?php endforeach; ?>
+<?php if($sourcePage>1): ?><a href="<?=$h($base.'&source_page='.($sourcePage-1))?>"><?=$h($t('previous'))?></a> <?php endif; ?>
+<?php if($sourcePage<$maxPages): ?><a href="<?=$h($base.'&source_page='.($sourcePage+1))?>"><?=$h($t('next'))?></a><?php endif; ?>
+<?php endif; endif; ?>
+<?php if(in_array($view,['index','history'],true)): ?>
+<?php if($view==='index'): ?><h3><?=$h($t('kernel_monitor'))?></h3><div class="page-editor-toolbar"><?php $controls('run_kernel',cms_t('settings_check')); ?></div><?php endif; ?>
+<?php if($report!==null): ?>
+<h3><?=$h(gmdate('c',$report['checked_at']))?> · <?=$h($report['scope'])?></h3>
+<p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage)?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p>
+<p><?=$h($t('report_help'))?></p>
+<?php if($crawl!==null): ?>
+<p><?=$h($t('scope'))?>: <code><?=$h($crawl['scope'])?></code> · <?=$h($t('outcome.'.$crawl['outcome']))?></p>
+<div class="core-grid"><?php foreach($crawl['counts'] as $state=>$count): ?><p><strong><?=$h($count)?></strong> · <?=$h($stateLabels[$state])?></p><?php endforeach; ?></div>
+<p><?=$h($t('documents'))?>: <?=$h($crawl['coverage']['pages_attempted'])?> / <?=$h($crawl['coverage']['pages_planned'])?> · <?=$h($t('links'))?>: <?=$h($crawl['coverage']['links_attempted'])?> / <?=$h($crawl['coverage']['links_planned'])?> · <?=$h($t('omitted'))?>: <?=$h($crawl['coverage']['omitted'])?> · <?=$h($t('broken'))?>: <?=$h(count($crawl['broken_links']))?></p>
+<p><?=$h($t('browser_help'))?></p>
+<?php $filter=$_GET['result']??'all';if(!in_array($filter,['all','ok','warning','error','unavailable'],true))$filter='all';$rows=[...$crawl['pages'],...$crawl['links']];
+if($filter!=='all')$rows=array_values(array_filter($rows,static fn($r)=>$r['status']===$filter));
+$pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1),25); ?>
+<form method="get" action="module.php" class="settings-fields"><input type="hidden" name="module" value="site-diagnostics"><input type="hidden" name="act" value="<?=$h($view)?>"><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="snapshot" value="<?=$h($id)?>">
+<label><?=$h($t('state'))?> <select name="result"><option value="all"><?=cms_h(cms_t('all'))?></option><?php foreach(array_diff_key($stateLabels,['disabled'=>true]) as $k=>$label): ?><option value="<?=$h($k)?>" <?=$filter===$k?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('material_filter_apply'))?></button></form>
+<div class="table-scroll"><table class="tables"><thead><tr><th>URL</th><th><?=$h($t('state'))?></th><th>HTTP</th><th>ms</th></tr></thead><tbody>
+<?php foreach($pg['items'] as $row): ?><tr><td><details><summary><?=$h($row['url'])?></summary><div class="table-scroll"><table class="tables"><tbody>
+<?php foreach(array_diff_key($row,['url'=>true,'status'=>true,'html'=>true,'document'=>true,'http'=>true,'elapsed_ms'=>true]) as $k=>$v): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?>
+<?php foreach(['html','document'] as $k): if(!is_array($row[$k]))continue;foreach($row[$k] as $name=>$value): ?><tr><th><?=$h($k.'.'.$name)?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach;endforeach; ?>
+</tbody></table></div></details></td><td><?=$h($stateLabels[$row['status']])?></td><td><?=$h($scalar($row['http']))?></td><td><?=$h($row['elapsed_ms'])?></td></tr><?php endforeach; ?>
+</tbody></table></div>
+<?php foreach([-1=>$t('previous'),1=>$t('next')] as $delta=>$label):$next=$pg['number']+$delta;if($next>=1&&$next<=$pg['pages']): ?><a href="<?=$h($base.'&snapshot='.$id.'&result='.$filter.'&p='.$next)?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
+<?php foreach(['broken_links','unverified_links','duplicates'] as $kind): $list=$crawl[$kind];if($kind==='duplicates')$list=array_filter($list);if(!$list)continue; ?>
+<details><summary><?=$h($t($kind==='duplicates'?'duplicates':($kind==='broken_links'?'broken':'unverified_links')))?> · <?=count($list)?></summary>
+<?php foreach(array_slice($list,0,50) as $item): ?><p><?=$h($scalar($item))?></p><?php endforeach; ?>
+<?php if(count($list)>50): ?><p><?=$h($t('full_export'))?></p><?php endif; ?></details>
+<?php endforeach; ?>
+<?php else: ?>
+<div class="table-scroll"><table class="tables"><thead><tr><th><?=$h($t('check'))?></th><th><?=$h($t('state'))?></th><th><?=$h($t('value'))?></th></tr></thead><tbody>
+<?php foreach($report['facts'] as $key=>$fact): ?><tr><td><?=$h($labels[$key]??$key)?></td><td><?=$h($stateLabels[$fact['status']])?></td><td><?=$h($scalar($fact['value']))?></td></tr><?php endforeach; ?>
+</tbody></table></div><p><?=$h($report['ai_status'])?></p><?php if(is_string($report['ai_summary'])): ?><p><?=$h($report['ai_summary'])?></p><?php endif; ?>
+<?php endif; endif; ?>
+<?php if($view==='history'): $history=cms_array_page($ids,max(1,filter_var($_GET['history_page']??1,FILTER_VALIDATE_INT)?:1),20); ?>
+<h3><?=$h($t('history'))?> (<?=$h(count($ids))?>)</h3>
+<?php foreach($history['items'] as $item): ?><p><a href="<?=$h($base.'&snapshot='.$item.'&history_page='.$history['number'])?>" <?=$id===$item?'aria-current="page"':''?>><?=$h($item)?></a></p><?php endforeach; ?>
+<?php foreach([-1=>$t('previous'),1=>$t('next')] as $delta=>$label):$next=$history['number']+$delta;if($next>=1&&$next<=$history['pages']): ?><a href="<?=$h($base.'&history_page='.$next)?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
+<?php endif; endif; ?>
+</section>

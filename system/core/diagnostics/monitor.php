@@ -58,8 +58,28 @@ function cms_diag_history_iter(): iterable {
         }
     }
 }
-function cms_diag_history_ids(): array {
-    $ids=iterator_to_array(cms_diag_history_iter(),false);rsort($ids,SORT_STRING);return $ids;
+function cms_diag_history_ids(?string $kind=null): array {
+    $ids=iterator_to_array(cms_diag_history_iter(),false);rsort($ids,SORT_STRING);
+    if ($kind===null) return $ids;
+    if (!in_array($kind,['monitor','crawl'],true)) throw new InvalidArgumentException('Invalid diagnostic history kind.');
+    return array_values(array_filter($ids,static function(string $id) use($kind): bool {
+        try {return (isset(cms_diag_snapshot($id)['facts']['site_crawl'])?'crawl':'monitor')===$kind;}
+        catch(Throwable) {return $kind==='monitor';}
+    }));
+}
+function cms_diag_latest_monitor_id(): ?string {
+    foreach(cms_diag_history_ids() as $id) {
+        try {if (!isset(cms_diag_snapshot($id)['facts']['site_crawl'])) return $id;}
+        catch(Throwable) {return $id;}
+    }
+    return null;
+}
+// Caller holds the common monitor lock. All measurement kinds share one
+// immutable snapshot store and one sequence; never overwrite a snapshot.
+function cms_diag_publish_snapshot(string $id,array $snapshot): void {
+    if (!preg_match('/^[0-9]{14}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
+    $path=cms_diag_path('snapshot-'.$id.'.json');if (file_exists($path)||is_link($path)) throw new RuntimeException('Diagnostic snapshot already exists.');
+    sps_storage_json_write($path,$snapshot);
 }
 function cms_diag_latest_id(): ?string {
     $latest=null;foreach(cms_diag_history_iter() as $id) if ($latest===null||strcmp($id,$latest)>0) $latest=$id;
@@ -172,8 +192,8 @@ function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceCh
     if (!$manual&&!cms_diag_settings()['enabled']) return null;
     $lock=cms_diag_lock();
     try {
-        $cfg=cms_diag_settings();$latest=cms_diag_latest_id();$last=null;$previousBad=false;
-        if ($latest!==null) try {$last=cms_diag_snapshot($latest);}catch(Throwable $e) {$previousBad=true;}
+        $cfg=cms_diag_settings();$latest=cms_diag_latest_id();$lastId=cms_diag_latest_monitor_id();$last=null;$previousBad=false;
+        if ($lastId!==null) try {$last=cms_diag_snapshot($lastId);}catch(Throwable $e) {$previousBad=true;}
         $now=time();
         if (!$manual&&!cms_diag_due($cfg,$last['checked_at']??null,$now)) return null;
         $optimization=$last['facts']['db_optimization']??cms_diag_fact('unavailable');
@@ -211,7 +231,7 @@ function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceCh
             }
         }
         $id=cms_diag_next_id($now,$latest);
-        sps_storage_json_write(cms_diag_path('snapshot-'.$id.'.json'),$r);
+        cms_diag_publish_snapshot($id,$r);
         return $r;
     } finally {fclose($lock);}
 }

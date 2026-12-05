@@ -18,7 +18,7 @@ try {
 }
 $cfg=null;$ids=[];$report=null;$page=1;$pages=1;
 try {
-    $cfg=cms_diag_settings();$ids=cms_diag_history_ids();
+    $cfg=cms_diag_settings();$ids=cms_diag_history_ids('monitor');
     $pages=max(1,(int)ceil(count($ids)/20));
     $page=min($pages,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));
     $id=$_GET['snapshot']??($ids[0]??null);

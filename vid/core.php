@@ -68,7 +68,9 @@ if ($view==='diagnostics'&&array_key_exists('diagnostic_export',$_GET)) {
     try {
         $id=$_GET['diagnostic_export'];
         if (!is_string($id)) throw new InvalidArgumentException('Invalid snapshot.');
-        $json=json_encode(cms_diag_export_model($id,cms_diag_snapshot($id)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
+        $snapshot=cms_diag_snapshot($id);
+        if (isset($snapshot['facts']['site_crawl'])) throw new DomainException('Extended report belongs to its module.');
+        $json=json_encode(cms_diag_export_model($id,$snapshot),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
         header('Content-Type: application/json; charset=utf-8');
         header('Content-Disposition: attachment; filename="diagnostics-'.$id.'.json"');
         echo $json;

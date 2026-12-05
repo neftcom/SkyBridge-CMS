@@ -12,3 +12,31 @@ Prüfung
 Prüfverlauf
 
 
+Website-Crawl
+Die Origin ist für diese Prüfung nicht verfügbar.
+Diagnosevorgang nicht abgeschlossen. Aktualisieren und Status prüfen.
+Crawl-Bereich (Pfad)
+Externe HTTPS-Links prüfen
+Externe Anfragen sind standardmäßig aus. Aktiviert werden öffentliche HTTPS-URLs ohne Query-Parameter anonym per HEAD geprüft; private Ziele und originübergreifende Weiterleitungen werden nicht geprüft.
+Wiederholen nach Minuten (0 = nur manuell)
+Crawl pausiert
+Crawl läuft
+Crawl starten
+Nächsten Schritt ausführen
+Crawl pausieren
+Crawl fortsetzen
+Abbrechen und Teilergebnis speichern
+Die Hintergrundausführung nutzt den gemeinsamen Hosting-Zeitplaner. Ohne ihn sind manuelle Schritte möglich.
+Der Crawl startet beim öffentlichen Kernkatalog, nicht bei privaten Daten. Gefundene Dokumente und zulässige Links werden geprüft; Katalogänderungen beenden den alten Crawl mit einem Teilbericht.
+Nur gespeicherte Beobachtungen registrierter Quellen. Lesezeit ist keine Indexierungszeit. Die Annahme einer Übermittlung belegt keine URL-Indexierung.
+Der Bericht verbindet einen gespeicherten Snapshot, den passenden Kern-Snapshot (falls vorhanden) und die gewählte Seite aktueller gespeicherter Beobachtungen. Zeiten und Abdeckung sind getrennt. Export löst keine Netzprüfungen aus.
+Ausgelassene URLs und Links
+Links mit Antwort 404/410
+Ungeprüfte Links
+Übereinstimmende Titel-, Beschreibungs- oder Textfingerabdrücke
+HTTP- und HTML-Messungen erfolgen ohne Browser. Sie belegen weder CSP-/Trusted-Types-Durchsetzung noch Core Web Vitals oder WebMCP.
+Die vollständige Liste steht im Bericht.
+Crawl abgeschlossen (Messabdeckung beachten)
+Crawl abgebrochen; Teilmessungen
+Öffentlicher Katalog geändert; Teilbericht
+Origin wurde unverfügbar; Teilbericht

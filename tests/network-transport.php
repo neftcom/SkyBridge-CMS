@@ -12,6 +12,8 @@ foreach(['follow'=>true,'proxy'=>'http://local','curl_options'=>[],'verify'=>fal
 foreach([['timeout_ms'=>0],['connect_ms'=>-1],['limit'=>null],['limit'=>-1],['limit'=>'8'],['family'=>'any'],['trust'=>'arbitrary'],['capture'=>['set-cookie']],['ips'=>['8.8.8.8']],['decode'=>1]] as $bad) nt_reject(fn()=>cms_net_plan($url,'GET',[],null,array_replace($policy,$bad)));
 foreach(["Authorization: x\r\nHost: evil",'Host: other.example','Transfer-Encoding: chunked','Proxy-Authorization: secret','Content-Length: 1','Connection: upgrade','Malformed'] as $h) nt_reject(fn()=>cms_net_plan($url,'POST',[$h],'{}',$policy));
 nt_reject(fn()=>cms_net_plan($url,'GET',[],'body',$policy));
+nt_check(cms_net_plan($url,'HEAD',[],null,$policy)['protocol']==='https','HEAD uses same transport policy');
+nt_reject(fn()=>cms_net_plan($url,'HEAD',[],'body',$policy));
 nt_reject(fn()=>cms_net_plan($url,'TRACE',[],null,$policy));
 foreach(['127.0.0.1','10.0.0.1','169.254.169.254','100.64.0.1','192.0.2.1','224.0.0.1','::1','::ffff:8.8.8.8','64:ff9b::a9fe:a9fe','fc00::1','fe80::1','ff02::1'] as $ip) {
     nt_check(!cms_net_public_ip($ip),'nonpublic IP');

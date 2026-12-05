@@ -12,3 +12,31 @@ Contrôle
 Historique des contrôles
 
 
+Exploration du site
+L’origine est indisponible pour ce contrôle.
+Opération de diagnostic non terminée. Actualisez et vérifiez son état.
+Périmètre d’exploration (chemin)
+Contrôler les liens HTTPS externes
+Les requêtes externes sont désactivées par défaut. Une activation vérifie anonymement par HEAD les URL HTTPS publiques sans paramètres ; les destinations privées et redirections inter-origines ne sont pas contrôlées.
+Répéter après, en minutes (0 = manuel uniquement)
+Exploration en pause
+Exploration en cours
+Démarrer l’exploration
+Exécuter l’étape suivante
+Suspendre l’exploration
+Reprendre l’exploration
+Annuler et enregistrer le résultat partiel
+L’exécution en arrière-plan utilise le planificateur commun de l’hébergement. Sans lui, lancez les étapes manuellement.
+L’exploration part du catalogue public du noyau, jamais des données privées. Les documents et liens admissibles sont contrôlés ; un changement du catalogue termine l’exploration obsolète par un rapport partiel.
+Uniquement les observations enregistrées des sources déclarées. L’heure de lecture n’est pas celle de l’indexation. L’acceptation d’un envoi ne prouve pas l’indexation d’une URL.
+Le rapport réunit un instantané enregistré, l’instantané du noyau correspondant si disponible, et la page choisie des observations enregistrées actuelles. Dates et couverture sont distinctes. L’export ne déclenche aucun contrôle réseau.
+URL et liens omis
+Liens répondant 404/410
+Liens non vérifiés
+Empreintes identiques de titres, descriptions ou textes
+Les mesures HTTP et HTML sont sans navigateur. Elles ne prouvent ni l’application de CSP/Trusted Types, ni Core Web Vitals ou WebMCP.
+La liste complète figure dans le rapport.
+Exploration terminée (voir la couverture des mesures)
+Exploration annulée ; mesures partielles
+Catalogue public modifié ; rapport partiel
+Origine devenue indisponible ; rapport partiel
