@@ -93,7 +93,7 @@ foreach([1,20,100,401] as $count) {
     $db->resetCounts();$old=mb_previous_pages($db,$files);$before=$db->reads;
     $db->resetCounts();$new=cms_media_marks(DR,$files,$db);$after=$db->reads;
     mb_check($old===$new&&count(array_filter($new))===$count,'authored page projection');
-    mb_check($before===2*$count+2*(int)ceil($count/400)+1&&$after===3*(int)ceil($count/400)+1,'authored page read budget');
+    mb_check($before===2*$count+2*(int)ceil($count/400)+1&&$after===2*(int)ceil($count/400)+1,'authored page read budget');
     $measure[]="$count:$before->$after";
 }
 $uid=sprintf('%032x',1);

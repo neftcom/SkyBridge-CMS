@@ -103,7 +103,8 @@ if(in_array($act,['index','editor'],true)) {
     try {
         $treeQuery=array_replace($_GET,['act'=>$act]);
         if($act==='editor'&&$file!==null)$treeQuery['file']=sps_media_relative($file);
-        $folderTree=sps_admin_media_tree($dir,$treeQuery);
+        if ($act==='index') $mediaFolderSnapshot=sps_admin_media_snapshot($dir);
+        $folderTree=sps_admin_media_tree($dir,$treeQuery,$mediaFolderSnapshot??null);
     } catch(Throwable $e) {error_log('CMS folder tree: '.get_class($e));}
 }
 require DR.'/templates/admin/start.php';

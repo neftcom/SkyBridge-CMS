@@ -98,7 +98,8 @@ function cms_media_module_state(PDO $db): array {
 // Only requested identities are joined against live page placements. A claim
 // alone is not public; each owner is checked in the same read snapshot.
 function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authenticated=false): array {
-    $db??=cms_media_read_existing($site);if (!$db||!$relatives) return [];
+    if (!$relatives) return [];
+    $db??=cms_media_read_existing($site);if (!$db) return [];
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db,$authenticated));
     $urls=array_values(array_unique(array_map('cms_media_url',$relatives)));$marks=[];
     $registry=cms_module_raw_registry();$state=cms_media_module_state($db);
@@ -107,14 +108,18 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
     $pageAccess=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $media=cms_module_capability_registry('media');
     foreach(array_chunk($urls,400) as $chunk) {
-        $bind=implode(',',array_fill(0,count($chunk),'?'));
-        foreach(cms_query($db,'SELECT path FROM core_media_claims WHERE path IN ('.$bind.')',$chunk) as $row)
-            $marks[$row['path']]=false;
+        $bind=implode(',',array_fill(0,count($chunk),'(?)'));
+        // Claims and eligible references share one request-sized SQL query.
+        // The claim-only branch is essential: claimed but unpublished files
+        // must never fall back to the uncontrolled public library policy.
         // Module catalog and scoped placements use one live placement gate.
         // Branding and core materials are not installed-module owners.
-        $sql="SELECT DISTINCT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
+        $sql="WITH wanted(path) AS (VALUES ".$bind.")
+              SELECT NULL AS module_id,NULL AS scope_key,NULL AS record_key,path FROM core_media_claims WHERE path IN (SELECT path FROM wanted)
+              UNION ALL
+              SELECT DISTINCT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
-              WHERE r.public=1 AND r.path IN (".$bind.") AND (
+              WHERE r.public=1 AND r.path IN (SELECT path FROM wanted) AND (
                 (r.module_id='@page' AND p.access IN ($pageAccess) AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
                 OR (r.module_id='@branding' AND r.scope_key='catalog' AND r.record_key='site' AND EXISTS (
                     SELECT 1 FROM core_site_branding WHERE singleton=1 AND (logo_path=r.path OR icon_path=r.path)))
@@ -128,6 +133,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
         $pageCandidates=[];$moduleCandidates=[];$contentPaths=[];
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];$scope=$row['scope_key'];
+            if ($id===null) {$marks[$path]??=false;continue;}
             if ($marks[$path]??false) continue;
             if ($id==='@page') {$pageCandidates[$scope][$path]=true;continue;}
             if ($id==='@branding') {$marks[$path]=true;continue;}
@@ -172,7 +178,8 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
     return $marks;
 }
 function cms_media_usage_sources(string $site,array $relatives): array {
-    $db=cms_media_read_existing($site);if (!$db||!$relatives) return [];
+    if (!$relatives) return [];
+    $db=cms_media_read_existing($site);if (!$db) return [];
     $out=[];$map=[];
     foreach($relatives as $relative) $map[cms_media_url($relative)]=$relative;
     foreach(array_chunk(array_keys($map),400) as $chunk) {

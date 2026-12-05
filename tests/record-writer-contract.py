@@ -7,7 +7,7 @@ creators = {'core_pages': 'system/core/page-write.php',
             'core_page_blocks': 'system/core/placement-write.php',
             'core_content_entries': 'system/core/content.php'}
 writes = re.compile(r'\b(INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_pages|core_page_blocks|core_content_entries)\b', re.I)
-file_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_workspace_(?:nodes|versions|chunks))\b', re.I)
+file_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_workspace_(?:nodes|versions)|core_file_payloads|core_file_payload_chunks)\b', re.I)
 file_internal = re.compile(r'\bcms_file_record_\w+\s*\(')
 file_tables = set()
 media_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_media_(?:claims|references))\b', re.I)
@@ -43,6 +43,7 @@ for path in paths:
     for match in media_writes.finditer(raw):
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
+    assert 'core_workspace_chunks' not in raw, ('Retired per-version bytes', rel)
     assert 'core_page_translations' not in raw, ('Retired translation table', rel)
     for match in document_writes.finditer(raw):
         assert rel == 'system/core/revision-records.php', ('Parallel current document writer', rel, match.group())
@@ -62,7 +63,7 @@ for path in paths:
         assert not media_internal.search(raw), ('Internal media reference writer bypass', rel)
     assert 'cms_structure_check_block_dependencies' not in raw, rel
 assert seen == set(creators)
-assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_workspace_chunks'}
+assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_file_payloads','core_file_payload_chunks'}
 assert media_tables == {'core_media_claims','core_media_references'}
 acl_spec = (root/'system/core/access-relations.php').read_text(encoding='utf-8')
 assert set(re.findall(r"=>\['(core_[a-z_]+)'", acl_spec)) == acl_tables, 'ACL relation allowlist changed' 

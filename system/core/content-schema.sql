@@ -308,11 +308,11 @@ WHEN NEW.thread_id IS NOT NULL
 BEGIN UPDATE core_content_reply_counter SET last_no=max(last_no,NEW.reply_no) WHERE singleton=1; END;
 
 CREATE TRIGGER core_content_reply_no_member BEFORE INSERT ON core_content_members
-WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL)
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
 BEGIN SELECT RAISE(ABORT,'Reply cannot be an independent collection item'); END;
 
 CREATE TRIGGER core_content_reply_no_member_update BEFORE UPDATE OF entry_id ON core_content_members
-WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL)
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
 BEGIN SELECT RAISE(ABORT,'Reply cannot be an independent collection item'); END;
 
 CREATE TRIGGER core_content_reply_no_link BEFORE INSERT ON core_content_links

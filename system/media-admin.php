@@ -15,11 +15,20 @@ function sps_admin_media_name($value,bool $directory): string {
         throw new InvalidArgumentException(cms_mt('file_manager','check_name'));
     return $value;
 }
-function sps_admin_media_children(string $directory,string $query='',bool $foldersOnly=false): array {
+// One request-local snapshot for the tree and the list. Never use as a
+// mutation or authorization receipt; writers always revalidate live paths.
+function sps_admin_media_scan(string $directory): iterable {
+    $directory=sps_media_resolve_path($directory,'dir');
+    yield from cms_file_disk_children($directory,false,static fn(string $name)=>cms_file_name_valid($name,'media-admin')&&$name!=='Thumbs.db');
+}
+function sps_admin_media_snapshot(string $directory): array {
+    return iterator_to_array(sps_admin_media_scan($directory),false);
+}
+function sps_admin_media_children(string $directory,string $query='',bool $foldersOnly=false,?array $snapshot=null): array {
     $directory=sps_media_resolve_path($directory,'dir');
     if (!preg_match('//u',$query)) throw new InvalidArgumentException(cms_mt('file_manager','check_search'));
     $query=trim($query);$items=[];
-    foreach(cms_file_disk_children($directory,false,static fn(string $name)=>cms_file_name_valid($name,'media-admin')&&$name!=='Thumbs.db') as $entry) {
+    foreach($snapshot??sps_admin_media_scan($directory) as $entry) {
         $name=$entry['name'];$folder=$entry['kind']==='folder';
         if ($foldersOnly&&!$folder) continue;
         if ($query!=='' && preg_match('~'.preg_quote($query,'~').'~iu',$name)!==1) continue;
@@ -31,7 +40,7 @@ function sps_admin_media_children(string $directory,string $query='',bool $folde
     return $items;
 }
 // Only the active branch is expanded: no recursive scan, and no new path policy.
-function sps_admin_media_tree(string $dir,array $query=[]): array {
+function sps_admin_media_tree(string $dir,array $query=[],?array $snapshot=null): array {
     $dir=sps_media_resolve_path($dir,'dir');$root=sps_media_root();
     $options=sps_media_view_options($query);
     // Folder navigation preserves display preferences, but a search is local to its folder.
@@ -42,7 +51,7 @@ function sps_admin_media_tree(string $dir,array $query=[]): array {
         $path=$entry['node_id'];
         $trail[]=['title'=>$path===$root?cms_t('files'):$entry['name'],'href'=>sps_admin_media_href($path,$options),'current'=>$path===$dir];
     }
-    $folders=sps_admin_media_children($dir,'',true);
+    $folders=sps_admin_media_children($dir,'',true,$snapshot);
     $size=8;$pages=max(1,(int)ceil(count($folders)/$size));
     $page=min($pages,filter_var($query['tree_p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1);
     $children=[];

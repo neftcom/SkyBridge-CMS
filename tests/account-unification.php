@@ -54,6 +54,7 @@ cms_transaction($db,static function(PDO $db) use($g,$w,$folder,$personal) {
     $owned=str_repeat('8',32);
     cms_query($db,'INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,2,1)',[$owned]);
     cms_query($db,"INSERT INTO core_workspace_nodes(workspace_id,node_id,name,kind,head_version,created_at,updated_at) VALUES(?,?,'file.txt','file',1,1,1)",[$owned,$personal]);
+    cms_query($db,'INSERT OR IGNORE INTO core_file_payloads(sha256,bytes) VALUES(?,0)',[hash('sha256','')]);
     cms_query($db,"INSERT INTO core_workspace_versions VALUES(?,?,1,'text/plain',0,?,2,1)",[$owned,$personal,hash('sha256','')]);
     cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id) VALUES(?,?)',[$owned,$personal]);
 });

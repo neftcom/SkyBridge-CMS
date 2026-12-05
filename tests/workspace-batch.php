@@ -61,6 +61,7 @@ function wb_add_space(PDO $db,int $owner): void {
             cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id,public_mask,registered_mask) VALUES(?,?,?,?)',[$w,$id,$id===$folder?1:0,$id===$trash?33:0]);
         }
         cms_query($db,"INSERT INTO core_workspace_nodes(workspace_id,node_id,name,kind,head_version,created_at,updated_at) VALUES(?,?,'file','file',1,1,1)",[$w,$file]);
+        cms_query($db,'INSERT OR IGNORE INTO core_file_payloads(sha256,bytes) VALUES(?,0)',[hash('sha256','')]);
         cms_query($db,"INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,1,'text/plain',0,?,?,1)",[$w,$file,hash('sha256',''),$owner]);
         cms_query($db,'INSERT INTO core_workspace_policies(workspace_id,scope_id) VALUES(?,?)',[$w,$file]);
         cms_query($db,"INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,account_id,mask) VALUES(?,?,'account',1,9)",[$w,$file]);

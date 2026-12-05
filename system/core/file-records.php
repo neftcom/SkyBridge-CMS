@@ -32,14 +32,17 @@ function cms_file_record_write_inside(PDO $db,string $workspace,string $node,int
         catch(LengthException $e) {throw new DomainException('Workspace storage policy exceeded.',0,$e);}
         $bytes=$receipt['bytes'];$digest=$receipt['sha256'];
         if (!rewind($stage)) throw new RuntimeException('Could not rewind file.');
+        // The entire input has already been measured and charged to the
+        // logical quota. Knowledge of a hash alone never grants a file.
+        if (cms_query($db,'INSERT INTO core_file_payloads(sha256,bytes) VALUES(?,?) ON CONFLICT(sha256) DO NOTHING',[$digest,$bytes])->rowCount()===1) {
+            $q=$db->prepare('INSERT INTO core_file_payload_chunks(sha256,ordinal,data) VALUES(?,?,?)');
+            $q->bindValue(1,$digest,PDO::PARAM_STR);$ordinal=0;
+            foreach(cms_file_stream_blocks($stage) as $part) {
+                $q->bindValue(2,$ordinal++,PDO::PARAM_INT);$q->bindValue(3,$part,PDO::PARAM_LOB);$q->execute();
+            }
+        } else cms_file_record_payloads_verify($db,[$digest=>$bytes]);
         cms_query($db,'INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,?,?,?,?,?,?)',
             [$workspace,$node,$version,$mime,$bytes,$digest,$actor,time()]);
-        $q=$db->prepare('INSERT INTO core_workspace_chunks(workspace_id,node_id,version,ordinal,data) VALUES(?,?,?,?,?)');
-        $q->bindValue(1,$workspace,PDO::PARAM_STR);$q->bindValue(2,$node,PDO::PARAM_STR);$q->bindValue(3,$version,PDO::PARAM_INT);
-        $ordinal=0;
-        foreach(cms_file_stream_blocks($stage) as $part) {
-            $q->bindValue(4,$ordinal++,PDO::PARAM_INT);$q->bindValue(5,$part,PDO::PARAM_LOB);$q->execute();
-        }
         return ['version'=>$version,'bytes'=>$bytes,'sha256'=>$digest,'mime'=>$mime];
     } finally {fclose($stage);}
 }
@@ -50,38 +53,54 @@ function cms_file_record_current(PDO $db,string $workspace,string $node): array 
     if (!$row) throw new DomainException('File version unavailable.');
     return $row;
 }
-// One ordered verifier for delivery, current-version copy and complete backup
-// scans. Each input must be ordered by (workspace_id,node_id,version,ordinal).
-// LEFT JOIN retains empty versions; no file is published by this reader.
-function cms_file_record_verified_rows(iterable $rows,$sink=null): iterable {
-    $current=null;$meta=null;$sequence=null;
-    foreach($rows as $row) {
-        $key=[$row['workspace_id'],$row['node_id'],(int)$row['version']];
-        if ($key!==$current) {
-            if ($sequence!==null) {$sequence->finish();yield $meta;}
-            $current=$key;$meta=['workspace_id'=>$key[0],'node_id'=>$key[1],'version'=>$key[2],
-                'bytes'=>(int)$row['bytes'],'sha256'=>$row['sha256']];
-            $sequence=new CmsFileSequence($meta['bytes'],$meta['sha256']);
-        }
-        if ($row['ordinal']!==null) $sequence->add((int)$row['ordinal'],$row['data'],$sink);
-    }
-    if ($sequence!==null) {$sequence->finish();yield $meta;}
-}
-function cms_file_record_version_scan_sql(bool $currentOnly=false): string {
-    return 'SELECT v.workspace_id,v.node_id,v.version,v.bytes,v.sha256,c.ordinal,c.data
-        FROM core_workspace_versions v'.($currentOnly?' CROSS JOIN core_workspace_nodes n ON n.workspace_id=v.workspace_id AND n.node_id=v.node_id AND n.head_version=v.version':'').'
-        LEFT JOIN core_workspace_chunks c USING(workspace_id,node_id,version)';
-}
+// A caller-supplied receipt must identify an actual version, even when
+// another file shares the same payload. This is not a hash-based public API.
 function cms_file_record_verify(PDO $db,array $row,$sink=null): void {
-    $q=cms_query($db,cms_file_record_version_scan_sql().' WHERE v.workspace_id=? AND v.node_id=? AND v.version=? ORDER BY c.ordinal',
-        [$row['workspace_id'],$row['node_id'],(int)$row['version']]);
+    // Start from the authorized version's primary key rather than scanning
+    // unrelated payloads. Both receipt fields are checked before streaming.
+    $sql=cms_file_record_payload_scan_sql().' WHERE p.sha256=? AND p.bytes=? AND EXISTS(SELECT 1 FROM core_workspace_versions v WHERE v.workspace_id=? AND v.node_id=? AND v.version=? AND v.sha256=p.sha256 AND v.bytes=p.bytes) ORDER BY c.ordinal';
     $found=false;
-    foreach(cms_file_record_verified_rows($q,$sink) as $meta) {
-        if ($found||$meta['bytes']!==(int)$row['bytes']||!hash_equals($row['sha256'],$meta['sha256']))
-            throw new RuntimeException('Stored file receipt mismatch.');
+    foreach(cms_file_record_payload_rows(cms_query($db,$sql,[$row['sha256'],(int)$row['bytes'],$row['workspace_id'],$row['node_id'],(int)$row['version']]),$sink) as $hash=>$bytes) {
+        if ($found||$bytes!==(int)$row['bytes']||!hash_equals($row['sha256'],$hash)) throw new RuntimeException('Stored file receipt mismatch.');
         $found=true;
     }
     if (!$found) throw new RuntimeException('Stored file version missing.');
+}
+// Shared payload scan: verify each physical byte object once, including empty
+// payloads. The caller must already be authorized for the logical versions.
+function cms_file_record_payload_scan_sql(): string {
+    return 'SELECT p.sha256,p.bytes,c.ordinal,c.data FROM core_file_payloads p LEFT JOIN core_file_payload_chunks c USING(sha256)';
+}
+function cms_file_record_payload_rows(iterable $rows,$sink=null): iterable {
+    $hash=null;$bytes=0;$sequence=null;
+    foreach($rows as $row) {
+        if ($row['sha256']!==$hash) {
+            if ($sequence!==null) {$sequence->finish();yield $hash=>$bytes;}
+            $hash=$row['sha256'];$bytes=(int)$row['bytes'];$sequence=new CmsFileSequence($bytes,$hash);
+        }
+        if ($row['ordinal']!==null) $sequence->add((int)$row['ordinal'],$row['data'],$sink);
+    }
+    if ($sequence!==null) {$sequence->finish();yield $hash=>$bytes;}
+}
+function cms_file_record_payloads_verify(PDO $db,array $wanted): void {
+    cms_file_record_transaction($db);
+    foreach(array_chunk($wanted,400,true) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));$found=[];
+        $sql=cms_file_record_payload_scan_sql()." WHERE p.sha256 IN ($in) ORDER BY p.sha256,c.ordinal";
+        foreach(cms_file_record_payload_rows(cms_query($db,$sql,array_keys($batch))) as $hash=>$bytes) {
+            if (!isset($batch[$hash])||$batch[$hash]!==$bytes||isset($found[$hash])) throw new RuntimeException('Stored file receipt mismatch.');
+            $found[$hash]=true;
+        }
+        if (count($found)!==count($batch)) throw new RuntimeException('Stored file payload missing.');
+    }
+}
+function cms_file_record_verify_all_payloads(PDO $db): void {
+    if ($db->query('SELECT 1 FROM core_file_payloads p WHERE NOT EXISTS(SELECT 1 FROM core_workspace_versions v WHERE v.sha256=p.sha256) LIMIT 1')->fetchColumn()!==false)
+        throw new RuntimeException('Unreferenced file payload.');
+    // Do not assume foreign_key_check has already run at this call site.
+    if ($db->query('SELECT 1 FROM core_workspace_versions v LEFT JOIN core_file_payloads p ON p.sha256=v.sha256 AND p.bytes=v.bytes WHERE p.sha256 IS NULL LIMIT 1')->fetchColumn()!==false)
+        throw new RuntimeException('Stored file payload missing.');
+    foreach(cms_file_record_payload_rows($db->query(cms_file_record_payload_scan_sql().' ORDER BY p.sha256,c.ordinal')) as $verified) {}
 }
 // Mapping is source node => fresh destination node, supplied only by the
 // authorized tree writer. Read/validate ALL budgets, targets and byte receipts
@@ -97,7 +116,7 @@ function cms_file_record_copy_many_inside(PDO $db,string $from,string $to,array 
         $targets[$dest]=true;
     }
     if (!$mapping) return [];
-    $batches=[];$receipts=[];$versions=[];
+    $batches=[];$receipts=[];$payloads=[];
     // Two identities per row; the bound is a SQL batch size, not a file cap.
     foreach(array_chunk($mapping,300,true) as $batch) {
         $bind=implode(',',array_fill(0,count($batch),'(?,?)'));$pairs=[];
@@ -114,31 +133,22 @@ function cms_file_record_copy_many_inside(PDO $db,string $from,string $to,array 
             if (isset($found[$source])||$batch[$source]!==$row['dst']) throw new RuntimeException('Invalid copy projection.');
             if ($bytes<0||$bytes>$remaining||$bytes>$perFile) throw new DomainException('Workspace storage policy exceeded.');
             if (!in_array($row['mime'],['text/plain','application/octet-stream'],true)) throw new InvalidArgumentException('Invalid file version.');
-            $found[$source]=true;$remaining-=$bytes;$versions[$source]=(int)$row['version'];
+            $found[$source]=true;$remaining-=$bytes;
+            if (isset($payloads[$row['sha256']])&&$payloads[$row['sha256']]!==$bytes) throw new RuntimeException('Stored file receipt mismatch.');
+            $payloads[$row['sha256']]=$bytes;
             $receipts[$source]=['version'=>1,'bytes'=>$bytes,'sha256'=>$row['sha256'],'mime'=>$row['mime']];
         }
         if (count($found)!==count($batch)) throw new DomainException('File version changed or unavailable.');
         $batches[]=[$batch,$wanted,$pairs,$join];
     }
-    foreach($batches as [$batch]) {
-        $in=implode(',',array_fill(0,count($batch),'?'));$found=[];
-        $sql=cms_file_record_version_scan_sql(true)." WHERE v.workspace_id=? AND v.node_id IN ($in) ORDER BY v.workspace_id,v.node_id,v.version,c.ordinal";
-        foreach(cms_file_record_verified_rows(cms_query($db,$sql,[$from,...array_keys($batch)])) as $meta) {
-            $source=$meta['node_id'];$receipt=$receipts[$source]??null;
-            if ($receipt===null||isset($found[$source])||$versions[$source]!==$meta['version']||$receipt['bytes']!==$meta['bytes']||!hash_equals($receipt['sha256'],$meta['sha256']))
-                throw new RuntimeException('Stored file receipt mismatch.');
-            $found[$source]=true;
-        }
-        if (count($found)!==count($batch)) throw new RuntimeException('Stored file version missing.');
-    }
+    cms_file_record_payloads_verify($db,$payloads);
     $now=time();
     foreach($batches as [$batch,$wanted,$pairs,$join]) {
         $sql='INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) '.$wanted.
             'SELECT ?,w.dst,1,v.mime,v.bytes,v.sha256,?,?'.$join;
         if (cms_query($db,$sql,[...$pairs,$to,$actor,$now,$from])->rowCount()!==count($batch)) throw new DomainException('File version changed.');
-        $sql='INSERT INTO core_workspace_chunks(workspace_id,node_id,version,ordinal,data) '.$wanted.
-            'SELECT ?,w.dst,1,c.ordinal,c.data'.$join.' JOIN core_workspace_chunks c ON c.workspace_id=v.workspace_id AND c.node_id=v.node_id AND c.version=v.version';
-        cms_query($db,$sql,[...$pairs,$to,$from]);
+        // The new authorized version references the same sealed payload.
+        // No INSERT/SELECT of byte blocks, and no new physical copy.
     }
     // Caller observes the original logical copy order, not the database plan.
     $out=[];foreach($mapping as $source=>$_) $out[$source]=$receipts[$source];return $out;
@@ -164,7 +174,7 @@ function cms_file_record_trash_inside(PDO $db,string $workspace,string $node,int
 }
 // Caller authorizes an exact descendants-first subtree. Validate the entire
 // selection and its immediate child closure before any write. Delete versions
-// and bytes set-wise, then delete leaf layers to preserve immediate RESTRICT
+// set-wise; last-reference cleanup releases payloads. Delete leaf layers to preserve immediate RESTRICT
 // parent FKs; no disabled constraints or dependence on SQL row order.
 function cms_file_record_purge_inside(PDO $db,string $workspace,array $tree): void {
     cms_file_record_transaction($db);cms_file_id128($workspace);
@@ -201,7 +211,6 @@ function cms_file_record_purge_inside(PDO $db,string $workspace,array $tree): vo
     foreach(array_chunk($tree,400) as $batch) {
         $in=implode(',',array_fill(0,count($batch),'?'));$args=[$workspace,...$batch];
         cms_query($db,"DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id IN ($in)",$args);
-        cms_query($db,"DELETE FROM core_workspace_chunks WHERE workspace_id=? AND node_id IN ($in)",$args);
         cms_query($db,"DELETE FROM core_workspace_versions WHERE workspace_id=? AND node_id IN ($in)",$args);
     }
     ksort($layers,SORT_NUMERIC);

@@ -26,7 +26,7 @@ $folderUrl=sps_admin_media_href($dir);
 <script src="/templates/admin/assets/core/site-editor/editor-guard.js?v=3" defer></script>
 <?php else:
     $q=$_GET['q'] ?? '';if (!is_string($q)||!preg_match('//u',$q)) $q='';
-    try {$items=sps_admin_media_children($dir,$q);}
+    try {$items=sps_admin_media_children($dir,$q,false,$mediaFolderSnapshot??null);}
     catch(Throwable $error) {http_response_code(409);echo '<p role="alert">'.$h($error->getMessage()).'</p>';$items=[];}
     $options=sps_media_view_options($_GET);$available=sps_media_view_summary($items);
     $items=sps_media_view_apply($items,$options);$summary=sps_media_view_summary($items);

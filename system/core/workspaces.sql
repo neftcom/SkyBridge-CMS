@@ -25,6 +25,20 @@ CREATE TABLE core_workspace_nodes (
 ) STRICT, WITHOUT ROWID;
 CREATE UNIQUE INDEX core_workspace_live_name ON core_workspace_nodes(workspace_id,coalesce(parent_id,''),name) WHERE deleted_at IS NULL;
 CREATE INDEX core_workspace_parent ON core_workspace_nodes(workspace_id,parent_id,deleted_at,name);
+-- A payload is a site-private immutable byte object, not a file identity or ACL.
+-- Versions retain their logical receipts (and logical quota charge). Identical
+-- content, including empty files, has one physical representation.
+CREATE TABLE core_file_payloads (
+ sha256 TEXT PRIMARY KEY CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+ bytes INTEGER NOT NULL CHECK(bytes>=0),
+ UNIQUE(sha256,bytes)
+) STRICT, WITHOUT ROWID;
+CREATE TABLE core_file_payload_chunks (
+ sha256 TEXT NOT NULL REFERENCES core_file_payloads(sha256) ON DELETE CASCADE,
+ ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ data BLOB NOT NULL CHECK(length(data)>0 AND length(data)<=262144),
+ PRIMARY KEY(sha256,ordinal)
+) STRICT, WITHOUT ROWID;
 CREATE TABLE core_workspace_versions (
  workspace_id TEXT NOT NULL,
  node_id TEXT NOT NULL,
@@ -35,17 +49,10 @@ CREATE TABLE core_workspace_versions (
  actor_id INTEGER NOT NULL CHECK(actor_id>0),
  created_at INTEGER NOT NULL CHECK(created_at>=0),
  PRIMARY KEY(workspace_id,node_id,version),
- FOREIGN KEY(workspace_id,node_id) REFERENCES core_workspace_nodes(workspace_id,node_id) ON DELETE RESTRICT
+ FOREIGN KEY(workspace_id,node_id) REFERENCES core_workspace_nodes(workspace_id,node_id) ON DELETE RESTRICT,
+ FOREIGN KEY(sha256,bytes) REFERENCES core_file_payloads(sha256,bytes) ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
-CREATE TABLE core_workspace_chunks (
- workspace_id TEXT NOT NULL,
- node_id TEXT NOT NULL,
- version INTEGER NOT NULL,
- ordinal INTEGER NOT NULL CHECK(ordinal>=0),
- data BLOB NOT NULL CHECK(length(data)>0 AND length(data)<=262144),
- PRIMARY KEY(workspace_id,node_id,version,ordinal),
- FOREIGN KEY(workspace_id,node_id,version) REFERENCES core_workspace_versions(workspace_id,node_id,version) ON DELETE RESTRICT
-) STRICT, WITHOUT ROWID;
+CREATE INDEX core_workspace_version_payload ON core_workspace_versions(sha256,bytes);
 -- One policy per first-level directory or root file; descendants inherit it.
 -- Bits: read=1, download=2, create=4, edit=8, rename/move=16,
 -- delete/restore=32, manage resource grants=64. Public is read/download only.
@@ -111,5 +118,17 @@ WHEN NOT EXISTS(SELECT 1 FROM core_workspace_nodes WHERE workspace_id=NEW.worksp
 BEGIN SELECT RAISE(ABORT,'Version requires a file'); END;
 CREATE TRIGGER core_workspace_version_immutable BEFORE UPDATE ON core_workspace_versions
 BEGIN SELECT RAISE(ABORT,'File version is immutable'); END;
-CREATE TRIGGER core_workspace_chunk_immutable BEFORE UPDATE ON core_workspace_chunks
+CREATE TRIGGER core_file_payload_immutable BEFORE UPDATE ON core_file_payloads
+BEGIN SELECT RAISE(ABORT,'File payload is immutable'); END;
+CREATE TRIGGER core_file_payload_chunk_immutable BEFORE UPDATE ON core_file_payload_chunks
 BEGIN SELECT RAISE(ABORT,'File bytes are immutable'); END;
+CREATE TRIGGER core_file_payload_chunk_sealed_insert BEFORE INSERT ON core_file_payload_chunks
+WHEN EXISTS(SELECT 1 FROM core_workspace_versions WHERE sha256=NEW.sha256)
+BEGIN SELECT RAISE(ABORT,'File payload is sealed'); END;
+CREATE TRIGGER core_file_payload_chunk_sealed_delete BEFORE DELETE ON core_file_payload_chunks
+WHEN EXISTS(SELECT 1 FROM core_workspace_versions WHERE sha256=OLD.sha256)
+BEGIN SELECT RAISE(ABORT,'File payload is sealed'); END;
+-- Purge only the last logical reference. Cascades remove its byte blocks.
+CREATE TRIGGER core_workspace_payload_release AFTER DELETE ON core_workspace_versions
+WHEN NOT EXISTS(SELECT 1 FROM core_workspace_versions WHERE sha256=OLD.sha256)
+BEGIN DELETE FROM core_file_payloads WHERE sha256=OLD.sha256; END;

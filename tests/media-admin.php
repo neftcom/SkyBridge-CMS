@@ -46,6 +46,13 @@ try {
     $items=sps_admin_media_children($dir);
     media_check(count($items)===3&&$items[0]['directory'],'only regular visible objects, directories first');
     media_check(array_column(sps_admin_media_children($dir,'оТчЕТ'),'name')===['Отчет 1.txt'],'case-insensitive Unicode search');
+    $projection=sps_admin_media_snapshot($dir);
+    media_check(sps_admin_media_children($dir,'',false,$projection)===$items,'single snapshot equals fresh list');
+    media_check(sps_admin_media_tree($dir,[],$projection)===sps_admin_media_tree($dir),'single snapshot equals fresh tree');
+    media_check(array_column(sps_admin_media_children($dir,'оТчЕТ',false,$projection),'name')===['Отчет 1.txt'],'shared snapshot preserves filter');
+    file_put_contents($dir.'/later.txt','later');
+    media_check(count(sps_admin_media_children($dir,'',false,$projection))===3,'request-local snapshot stable');
+    media_check(count(sps_admin_media_children($dir))===4,'new request reads fresh disk');unlink($dir.'/later.txt');
     $snap=sps_admin_media_text($file);
     media_check($snap['body']==="\r\nПервый\r\n"&&strlen($snap['revision'])===64,'complete snapshot');
     media_check(!sps_admin_media_save_text($file,$snap['revision'],"\nПервый\n",1000)&&file_get_contents($file)===$snap['body'],'unchanged CRLF bytes');

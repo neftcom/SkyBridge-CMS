@@ -46,9 +46,11 @@ def policy(space,scope):
     db.execute('INSERT INTO core_workspace_policies(workspace_id,scope_id) VALUES(?,?)',(space,scope))
 
 def version(space,node,number,body):
-    db.execute('INSERT INTO core_workspace_versions VALUES(?,?,?,?,?,?,1,1)',(space,node,number,'application/octet-stream',len(body),hashlib.sha256(body).hexdigest()))
-    for ordinal,start in enumerate(range(0,len(body),262144)):
-        db.execute('INSERT INTO core_workspace_chunks VALUES(?,?,?,?,?)',(space,node,number,ordinal,body[start:start+262144]))
+    digest=hashlib.sha256(body).hexdigest()
+    if db.execute('INSERT INTO core_file_payloads VALUES(?,?) ON CONFLICT(sha256) DO NOTHING',(digest,len(body))).rowcount:
+        for ordinal,start in enumerate(range(0,len(body),262144)):
+            db.execute('INSERT INTO core_file_payload_chunks VALUES(?,?,?)',(digest,ordinal,body[start:start+262144]))
+    db.execute('INSERT INTO core_workspace_versions VALUES(?,?,?,?,?,?,1,1)',(space,node,number,'application/octet-stream',len(body),digest))
 
 for group in (a,b):
     db.execute('INSERT INTO core_project_groups VALUES(?)',(group,))
@@ -82,11 +84,11 @@ db.execute('BEGIN')
 db.execute("INSERT INTO core_workspace_nodes(workspace_id,node_id,parent_id,name,kind,head_version,created_at,updated_at) VALUES(?,?,?,'main.php','file',1,1,1)",(w,n,g))
 version(w,n,1,body)
 db.execute('COMMIT')
-ck(db.execute('SELECT count(*) FROM core_workspace_chunks').fetchone()[0]>1,'chunked binary data')
+ck(db.execute('SELECT count(*) FROM core_file_payload_chunks').fetchone()[0]>1,'chunked binary data')
 reject(lambda:folder(w,m,n,'child'),'file cannot be a parent')
 reject(lambda:version(w,g,1,b'bad'),'folder cannot have file version')
 reject(lambda:db.execute('UPDATE core_workspace_versions SET bytes=0 WHERE workspace_id=? AND node_id=?',(w,n)),'immutable version')
-reject(lambda:db.execute('UPDATE core_workspace_chunks SET data=? WHERE workspace_id=? AND node_id=?',(b'x',w,n)),'immutable bytes')
+reject(lambda:db.execute('UPDATE core_file_payload_chunks SET data=? WHERE sha256=?',(b'x',hashlib.sha256(body).hexdigest())),'immutable bytes')
 reject(lambda:db.execute('UPDATE core_workspace_nodes SET head_version=99 WHERE workspace_id=? AND node_id=?',(w,n)),'missing head rejected at commit')
 db.execute('BEGIN');version(w,n,2,b'new');db.execute('UPDATE core_workspace_nodes SET head_version=2,revision=2 WHERE workspace_id=? AND node_id=?',(w,n));db.execute('COMMIT')
 ck(db.execute('SELECT version FROM core_workspace_versions WHERE workspace_id=? AND node_id=? ORDER BY version',(w,n)).fetchall()==[(1,),(2,)],'versions retained')
@@ -109,7 +111,7 @@ ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys')
 ck(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'database integrity')
 backup=sqlite3.connect(':memory:');db.backup(backup)
 for v,expected in ((1,body),(2,b'new')):
-    parts=backup.execute('SELECT data FROM core_workspace_chunks WHERE workspace_id=? AND node_id=? AND version=? ORDER BY ordinal',(w,n,v)).fetchall()
+    parts=backup.execute('SELECT c.data FROM core_workspace_versions v JOIN core_file_payload_chunks c USING(sha256) WHERE v.workspace_id=? AND v.node_id=? AND v.version=? ORDER BY c.ordinal',(w,n,v)).fetchall()
     restored=b''.join(r[0] for r in parts)
     record=backup.execute('SELECT bytes,sha256 FROM core_workspace_versions WHERE workspace_id=? AND node_id=? AND version=?',(w,n,v)).fetchone()
     ck(restored==expected and record==(len(restored),hashlib.sha256(restored).hexdigest()),'verified version in backup')

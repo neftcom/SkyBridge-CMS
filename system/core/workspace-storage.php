@@ -31,8 +31,7 @@ function cms_workspace_write_version_inside(PDO $db,string $workspace,string $no
 function cms_workspace_verify_storage(PDO $db): void {
     if ($db->query('SELECT 1 FROM core_workspace_nodes n LEFT JOIN core_workspace_policies p ON p.workspace_id=n.workspace_id AND p.scope_id=n.node_id WHERE n.parent_id IS NULL AND p.scope_id IS NULL LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Workspace root policy missing.');
-    // One ordered scan verifies all file versions, including archived and
-    // deleted objects. No file data is emitted or copied to public storage.
-    $sql=cms_file_record_version_scan_sql().' ORDER BY v.workspace_id,v.node_id,v.version,c.ordinal';
-    foreach(cms_file_record_verified_rows($db->query($sql)) as $verified) {}
+    // Validate all logical receipts, then read each physical byte object once,
+    // including payloads retained only by archived or deleted versions.
+    cms_file_record_verify_all_payloads($db);
 }

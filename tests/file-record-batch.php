@@ -31,20 +31,18 @@ function fb_write(PDO $db,string $w,string $id,int $version,string $bytes): arra
     $s=cms_file_stream_temp();try {cms_file_stream_write($s,$bytes);rewind($s);return cms_file_record_write_inside($db,$w,$id,$version,1,$s,'application/octet-stream',strlen($bytes));}
     finally {fclose($s);}
 }
-// Test-only original scalar copy: same five SQL operations per file as the
-// previous production writer. Shared single-version verification is one read.
+// Test-only original scalar copy: four SQL operations per file on the
+// normalized schema. The old schema also copied byte blocks. Shared single-version verification is one read.
 function fb_old_copy(PDO $db,string $from,string $source,string $to,string $dest,int $actor,int $limit): array {
     $row=cms_file_record_current($db,$from,$source);$bytes=(int)$row['bytes'];
     if ($limit<0||$bytes>$limit) throw new DomainException('Budget');
     cms_file_record_version_target($db,$to,$dest,1,$actor,$row['mime']);cms_file_record_verify($db,$row);
     cms_query($db,'INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,1,?,?,?,?,?)',[$to,$dest,$row['mime'],$bytes,$row['sha256'],$actor,time()]);
-    cms_query($db,'INSERT INTO core_workspace_chunks(workspace_id,node_id,version,ordinal,data) SELECT ?,?,1,ordinal,data FROM core_workspace_chunks WHERE workspace_id=? AND node_id=? AND version=?',[$to,$dest,$from,$source,(int)$row['version']]);
     return ['version'=>1,'bytes'=>$bytes,'sha256'=>$row['sha256'],'mime'=>$row['mime']];
 }
 function fb_old_purge(PDO $db,string $w,array $tree): void {
     foreach($tree as $id) {
         cms_query($db,'DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',[$w,$id]);
-        cms_query($db,'DELETE FROM core_workspace_chunks WHERE workspace_id=? AND node_id=?',[$w,$id]);
         cms_query($db,'DELETE FROM core_workspace_versions WHERE workspace_id=? AND node_id=?',[$w,$id]);
         if (cms_query($db,'DELETE FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?',[$w,$id])->rowCount()!==1) throw new LogicException('Missing deletion target');
     }
@@ -71,10 +69,10 @@ cms_transaction($db,function(PDO $db) use($a,$b,&$measures,&$purges): void {
         }
         $db->resetCounts();$oldReceipts=[];
         foreach($old as $id=>$dest) $oldReceipts[$id]=fb_old_copy($db,$a,$id,$b,$dest,2,$size);
-        $before=$db->reads+$db->writes;fb_check($db->reads===3*$count&&$db->writes===2*$count,'old copy SQL count');
+        $before=$db->reads+$db->writes;fb_check($db->reads===3*$count&&$db->writes===$count,'old copy SQL count');
         $db->resetCounts();$newReceipts=cms_file_record_copy_many_inside($db,$a,$b,$new,2,$size,$size);
         $after=$db->reads+$db->writes;fb_check($newReceipts===$oldReceipts&&$newReceipts===array_intersect_key($expected,$new),'exact copy receipts and order');
-        fb_check($db->reads===2*(int)ceil($count/300)&&$db->writes===2*(int)ceil($count/300),'batch copy SQL count');
+        fb_check($db->reads===(int)ceil($count/300)+(int)ceil($count/400)&&$db->writes===(int)ceil($count/300),'batch copy SQL count');
         $measures[]="$count:$before->$after";
         foreach($new as $id=>$dest) {
             $row=cms_file_record_current($db,$b,$dest);$receipt=$expected[$id];
@@ -85,9 +83,9 @@ cms_transaction($db,function(PDO $db) use($a,$b,&$measures,&$purges): void {
         $oldTree=[...array_values($old),$oldRoot];$newTree=[...array_values($new),$newRoot];
         cms_file_record_trash_inside($db,$b,$oldRoot,1,false);cms_file_record_trash_inside($db,$b,$newRoot,1,false);
         $db->resetCounts();fb_old_purge($db,$b,$oldTree);$before=$db->writes+$db->reads;
-        fb_check($before===4*($count+1),'old purge SQL count');
+        fb_check($before===3*($count+1),'old purge SQL count');
         $db->resetCounts();cms_file_record_purge_inside($db,$b,$newTree);$after=$db->reads+$db->writes;
-        fb_check($db->reads===(int)ceil(($count+1)/300)&&$db->writes===3*(int)ceil(($count+1)/400)+(int)ceil($count/400)+1,'batch purge SQL count');
+        fb_check($db->reads===(int)ceil(($count+1)/300)&&$db->writes===2*(int)ceil(($count+1)/400)+(int)ceil($count/400)+1,'batch purge SQL count');
         $purges[]=($count+1).":$before->$after";
         fb_check(cms_query($db,'SELECT 1 FROM core_workspace_nodes WHERE workspace_id=? AND (node_id=? OR parent_id=?)',[$b,$newRoot,$newRoot])->fetchColumn()===false,'purged tree');
     }
@@ -105,6 +103,7 @@ cms_transaction($db,function(PDO $db) use($a,$b,&$measures,&$purges): void {
     // Corrupt a source by adding a false receipt in the last batch. Neither
     // earlier batch nor this one may write a version before verification.
     $bad=cms_file_record_insert_inside($db,$a,$src,'corrupt','file');
+    cms_query($db,'INSERT INTO core_file_payloads(sha256,bytes) VALUES(?,0)',[str_repeat('0',64)]);
     cms_query($db,"INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,1,'text/plain',0,?,1,1)",[$a,$bad,str_repeat('0',64)]);
     $badTarget=cms_file_record_insert_inside($db,$b,$dest,'bad','file');$badMap=$map+[$bad=>$badTarget];
     $db->resetCounts();fb_reject(fn()=>cms_file_record_copy_many_inside($db,$a,$b,$badMap,2,$total,PHP_INT_MAX));fb_check($db->writes===0,'corrupt late receipt blocks all version writes');
