@@ -25,6 +25,7 @@ function cms_core_event_detail_fields(string $kind): ?array {
         'project.member.roles'=>['account_id','before','after'],
         'project.member.remove','project.member.leave','project.owner.offer'=>['account_id'],
         'project.owner.accept','project.owner.decline'=>['previous_owner'],
+        'project.owner.recovered','file.owner.recovered'=>['account_id'],
         'project.account.removed'=>['account_id','source'],
         'project.member.decline','project.owner.cancel','project.archive','project.restore','project.archive.detach','file.workspace.create'=>[],
         'file.node.create'=>['node_id','parent_id','kind','version','bytes','sha256','mime'],

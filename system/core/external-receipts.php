@@ -8,6 +8,7 @@ function cms_external_receipt_subject(string $adapter,string $scope,int|string $
     $valid=match($adapter) {
         'ai-chat.member','ai-chat.guest'=>cms_core_event_detail_id($scope)&&is_int($item)&&$item>0,
         'contact-inbox.delivery'=>cms_core_event_detail_id($scope)&&cms_core_event_detail_id($item),
+        'telegram.assistant'=>cms_core_event_detail_id($scope,64)&&cms_core_event_detail_id($item),
         'content.delivery'=>preg_match('/^c-[a-f0-9]{32}$/D',$scope)===1&&cms_core_event_detail_id($item),
         default=>false
     };

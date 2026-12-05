@@ -186,4 +186,18 @@ cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='sit
 cms_workspace_verify_storage($db);
 if (!$bridge) cms_db_integrity($db,true);else ws_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_operation_events WHERE domain=\'file\' AND subject=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');
+// Owner recovery preserves the logical namespace and all historical versions.
+$archive=$copyTo;$retainedBytes=cms_file_account_usage($db,5);
+ws_tx($db,fn()=>cms_workspace_account_delete_inside($db,5,true));
+$archiveRev=ws_rev($db,$archive);
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,1,$archive,$archiveRev,5)));
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev-1,5)));
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,1)));
+cms_query($db,"UPDATE core_group_records SET quota_bytes=0 WHERE kind='site' AND group_id='members'");
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,5)));
+cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='site' AND group_id='members'");
+ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,5));
+ws_check(cms_file_account_usage($db,5)===$retainedBytes,'all retained versions count toward restored quota');
+ws_check(cms_workspace_root($db,5,false)['workspace_id']===$archive&&ws_rev($db,$archive)===$archiveRev+1,'archive recovered with same identity');
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,5)));
 echo "PASS: $n workspace ACL, content, quota, move, trash and group lifecycle checks".($bridge?" (SQLite bridge).":".")."\n";

@@ -97,8 +97,15 @@ $reply=sps_assistant_answer(['query'=>'email test@example.test'],['mode'=>'quest
 check_bot(str_contains($reply,'/contact'),'contact information not passed to model');
 $contact=static fn($m,$o,$receipt)=>$m['query']==='Текст обращения'?'Принято':'Ошибка';
 check_bot(sps_assistant_answer(['query'=>'Текст обращения'],['mode'=>'contact','receipt'=>'fixture'],$cfg,null,null,$contact)==='Принято','explicit contact handoff');
-sps_assistant_finish($c['receipt'],'sent');
-$state=sps_storage_json_read(DR.'/data/private/telegram-assistant/state.json');
+$subject=cms_external_receipt_subject('telegram.assistant',$c['receipt'],$c['attempt']);
+$events=static fn()=>cms_query(cms_db(),'SELECT kind FROM core_operation_events WHERE subject=? ORDER BY event_id',[$subject])->fetchAll(PDO::FETCH_COLUMN);
+check_bot($events()===['external.started'],'reservation recorded');
+sps_assistant_finish($c['receipt'],str_repeat('0',32),'sent');
+check_bot($events()===['external.started'],'wrong attempt cannot complete');
+sps_assistant_finish($c['receipt'],$c['attempt'],'sent');
+sps_assistant_finish($c['receipt'],$c['attempt'],'failed');
+check_bot($events()===['external.started','external.completed'],'terminal receipt immutable');
+$state=sps_storage_json_read(sps_module_data('telegram').'/assistant-state.json');
 check_bot(!str_contains(json_encode($state,JSON_UNESCAPED_UNICODE),'геомеханика'),'questions not persisted');
 sps_assistant_connection('disconnect',[],$api);
 check_bot(!sps_bot_assistant_config()['accept']&&!sps_bot_assistant_authorized($cfg['secret']),'disconnect revokes local secret');

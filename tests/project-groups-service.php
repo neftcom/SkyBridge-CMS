@@ -108,4 +108,16 @@ pg_tx($db,fn()=>cms_project_leave_inside($db,5,$c,6));
 pg_check(cms_project_my_groups($db,5)===[],'non-owner may leave archived group');
 pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$c])->fetchColumn()==='archived','archive retained');
 if (!$bridge) cms_db_integrity($db,true);else pg_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
+// Independent ownerless archive recovery fixture.
+$recovery=pg_tx($db,fn()=>cms_project_create_inside($db,1,'Recovery fixture'))['group_id'];
+pg_tx($db,fn()=>cms_project_invite_inside($db,1,$recovery,1,2,[]));
+pg_tx($db,fn()=>cms_project_reply_inside($db,2,$recovery,2,true));
+pg_tx($db,fn()=>cms_project_archive_inside($db,1,$recovery,3));
+pg_tx($db,fn()=>cms_project_archive_detach_inside($db,1,$recovery,4));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_recover_owner_inside($db,2,$recovery,5,2)));
+pg_reject(fn()=>pg_tx($db,fn()=>cms_project_recover_owner_inside($db,6,$recovery,5,3)));
+pg_tx($db,fn()=>cms_project_recover_owner_inside($db,6,$recovery,5,2));
+pg_check(cms_query($db,'SELECT owner_account_id FROM core_project_groups WHERE group_id=?',[$recovery])->fetchColumn()===2,'recovered project owner');
+pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$recovery])->fetchColumn()==='archived','recovery does not publish');
+pg_tx($db,fn()=>cms_project_restore_inside($db,2,$recovery,6));
 echo "PASS: $n project service authorization, lifecycle and audit checks.\n";

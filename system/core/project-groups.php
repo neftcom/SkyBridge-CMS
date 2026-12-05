@@ -308,6 +308,21 @@ function cms_project_restore_inside(PDO $db,int $actor,string $group,int $revisi
     cms_group_record_update_inside($db,'project',$group,['state'=>'active'],$revision,state:'archived',owner:$actor);
     return cms_project_finish($db,$group,$actor,$revision,'restore');
 }
+// Only the trusted site administrator may reattach an ownerless archive.
+function cms_project_recover_owner_inside(PDO $db,int $admin,string $group,int $revision,int $target): array {
+    if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
+    if ($revision<1||$revision===PHP_INT_MAX||!cms_core_event_detail_id($group)||!cms_access_owner($db,$admin))
+        throw new DomainException('Archive recovery unavailable.');
+    cms_project_actor($db,$target);
+    // Acquire the writer lock and require the precise archived identity.
+    if (cms_query($db,"UPDATE core_group_records SET owner_account_id=? WHERE kind='project' AND group_id=? AND state='archived'
+        AND owner_account_id IS NULL AND revision=? AND EXISTS(SELECT 1 FROM core_group_memberships m
+            WHERE m.kind='project' AND m.group_id=core_group_records.group_id AND m.account_id=? AND m.state='active')",
+        [$target,$group,$revision,$target])->rowCount()!==1) throw new DomainException('Ownerless archive or active recipient unavailable.');
+    // Recover ownership without publishing the project. Its new owner uses
+    // the existing explicit restore operation at the new revision.
+    return cms_project_finish($db,$group,$admin,$revision,'owner.recovered',['account_id'=>$target]);
+}
 function cms_project_archive_detach_inside(PDO $db,int $actor,string $group,int $revision): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
     cms_project_actor($db,$actor);
