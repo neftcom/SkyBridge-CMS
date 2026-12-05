@@ -279,7 +279,7 @@ Per l’unione servono un archivio completo e uno selettivo.
 Risultato e conflitti
 Confermo il piano verificato e la provenienza degli archivi.
 Crea albero ripristinato
-Il piano di ripristino è stato verificato. I dati del sito attivo restano invariati.
+Le verifiche preliminari sono riuscite. I dati del sito attivo restano invariati.
 Il ripristino non può proseguire finché non vengono risolti i conflitti indicati.
 Le prove di identità degli account o dei gruppi mancano o non coincidono. Verificare l’origine ed entrambi gli archivi.
 Il modulo di backup selettivo è incompleto o contiene dati non validi.

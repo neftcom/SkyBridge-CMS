@@ -73,9 +73,17 @@ function sps_image_cache_used(string $dir): int {
 // decode images. A busy cache or unsupported/oversized source is a safe fallback.
 function sps_image_prepare(string $site,string $relative): array {
     if (!function_exists('imagewebp') || !function_exists('imagecreatetruecolor')) return ['state'=>'no-gd','created'=>0];
+    $descriptor=sps_derived_cache_source($site,$relative,'image');
+    if (!$descriptor) return ['state'=>'unsupported','created'=>0];
+    $complete=true;
+    foreach(sps_image_presets() as $name=>$edge)
+        if (!sps_image_variant_cached_path($site,$descriptor,$name)) {$complete=false;break;}
+    if ($complete&&sps_derived_cache_current($site,$relative,'image',$descriptor)) return ['state'=>'ready','created'=>0];
     $source=sps_derived_cache_source($site,$relative,'image',true);
     if (!$source) return ['state'=>'unsupported','created'=>0];
-    $path=$source['path'];$info=@getimagesize($path);
+    $path=$source['path'];
+    try {
+    $info=@getimagesize($path);
     if (!$info || !in_array($info['mime'] ?? '',['image/jpeg','image/png','image/webp'],true)
         || $info[0]<1 || $info[1]<1 || max($info[0],$info[1])>8192 || $info[0]*$info[1]>16000000
         || (new finfo(FILEINFO_MIME_TYPE))->file($path)!==$info['mime']
@@ -117,4 +125,5 @@ function sps_image_prepare(string $site,string $relative): array {
         }
         return ['state'=>'ready','created'=>$created];
     } finally {if ($image) imagedestroy($image);fclose($lock);}
+    } finally {CmsMediaProjections::release($path);}
 }

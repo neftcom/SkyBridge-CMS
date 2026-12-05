@@ -31,6 +31,31 @@ function cms_media_admin_node(string $path): ?array {
 function cms_media_public_node(string $address,?string $site=null): ?array {
     return cms_media_snapshot($site,static fn(PDO $db)=>cms_media_record_by_address($db,$address));
 }
+// A single request registry also permits long-running workers to release
+// a verified projection immediately. Only paths created by this request
+// can be released; never unlink an unrelated path or a symlink.
+final class CmsMediaProjections {
+    private static array $paths=[];
+    private static bool $registered=false;
+    public static function retain(string $path): void {
+        if (!self::$registered) {
+            register_shutdown_function(static function() {
+                foreach(array_keys(self::$paths) as $path) {
+                    try {self::release($path);} catch(Throwable $e) {error_log('CMS: media projection cleanup failed');}
+                }
+            });
+            self::$registered=true;
+        }
+        self::$paths[$path]=true;
+    }
+    public static function release(string $path): void {
+        if (!isset(self::$paths[$path])) return;
+        clearstatcache(true,$path);
+        if (is_link($path)||(file_exists($path)&&(!is_file($path)||realpath($path)!==$path||!@unlink($path))))
+            throw new RuntimeException('Cannot release media projection.');
+        unset(self::$paths[$path]);
+    }
+}
 // Consumers that require an OS pathname (GD, fileinfo, PDF parser, ZIP export)
 // receive a private, request-lifetime projection of an exact verified version.
 // This is not a second media repository and never becomes a write target.
@@ -44,7 +69,7 @@ function cms_media_materialize(PDO $db,array $row,string $site): string {
     try {cms_file_record_verify($db,$row+['version'=>(int)$row['head_version']],$out);if (!fflush($out)) throw new RuntimeException('Cannot flush media projection.');}
     catch(Throwable $e) {fclose($out);@unlink($path);throw $e;}
     fclose($out);
-    register_shutdown_function(static function()use($path){if (is_file($path)&&!is_link($path)) @unlink($path);});
+    CmsMediaProjections::retain($path);
     return $path;
 }
 function cms_media_existing(string $relative,?string $site=null,string $profile='media-public',string $kind='file',bool $allowRoot=false): ?string {

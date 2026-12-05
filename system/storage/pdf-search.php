@@ -71,6 +71,7 @@ function sps_pdf_search_prepare(string $site,string $relative,string $binary): s
     sps_derived_cache_dir($site,'pdf',true);$cache=sps_derived_cache_file($site,'pdf',$source);
     $lock=sps_derived_cache_lock($site,'pdf');
     if ($lock===null) return 'busy';
+    $projection=null;
     try {
         if (is_link($cache)) throw new RuntimeException('Недопустимый кеш PDF.');
         if (sps_pdf_search_cached_text($site,$source)!==null) return 'ready';
@@ -82,5 +83,8 @@ function sps_pdf_search_prepare(string $site,string $relative,string $binary): s
         if (!sps_derived_cache_current($site,$relative,'pdf',$source)) return 'changed';
         sps_storage_atomic($cache,$text);
         return $text===''?'no-text':'created';
-    } finally {fclose($lock);}
+    } finally {
+        try {if (isset($projection['path'])) CmsMediaProjections::release($projection['path']);}
+        finally {fclose($lock);}
+    }
 }

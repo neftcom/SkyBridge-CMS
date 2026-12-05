@@ -320,6 +320,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-zip-upgrade
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "package-archive.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "vendor-zip.php")])
 check([sys.executable, "-B", str(root / "tests" / "backup-scope-batch.py")])
+check([sys.executable, "-B", str(root / "tests" / "backup-restore-batch.py")])
 for test in ("backup-selection-format.php", "recovery-format.php", "backup-validation.php", "backup-archive.php", "backup-publication-restore.php", "backup-selection.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-policy.php")])

@@ -54,11 +54,24 @@ dc_check(!file_exists($pp)&&file_get_contents($currentPath)==='current'&&is_link
 dc_check(sps_derived_cache_clean($site,'pdf')['removed']===0,'repeat cleanup is idempotent');
 dc_check(sps_derived_cache_clean($site,'pdf',true)['removed']===1&&!file_exists($currentPath)&&is_link($alias),'explicit clear retains unrelated files');
 unlink($alias);
+$projectionDir=$site.'/data/temp/media-projection';
+$before=glob($projectionDir.'/*')?:[];
+dc_check(sps_pdf_search_prepare($site,$pa,'/does-not-exist')==='unsupported','invalid PDF still releases projection');
+dc_check((glob($projectionDir.'/*')?:[])===$before,'PDF generator releases projection on early return');
+if (function_exists('imagewebp')&&function_exists('imagecreatetruecolor')) {
+    dc_check(sps_image_prepare($site,$ia)['state']==='unsupported','invalid image releases projection');
+    dc_check((glob($projectionDir.'/*')?:[])===$before,'image generator releases projection on early return');
+}
+$unused=$projectionDir.'/not-ours.tmp';file_put_contents($unused,'untouched');
+CmsMediaProjections::release($unused);dc_check(file_get_contents($unused)==='untouched','release does not unlink unrelated file');unlink($unused);
 file_put_contents($ip,'image derivative');
 dc_check(sps_derived_cache_clean($site,'image')['kept']===1,'image cache preserves live key');
 fixture_media_replace($db,$ia,'replacement image');
 dc_check(sps_derived_cache_clean($site,'image')['removed']===1&&!file_exists($ip),'image cache drops obsolete key');
 symlink($projected['path'],$ip);dc_check(!sps_derived_cache_regular($ip),'symlink result rejected');unlink($ip);
+CmsMediaProjections::release($projected['path']);
+dc_check(!file_exists($projected['path']),'explicit release of owned projection');
+CmsMediaProjections::release($projected['path']);
 rename($site.'/data/cache/image-variants',$site.'/data/cache/old');symlink($site.'/data/temp',$site.'/data/cache/image-variants');
 dc_reject(fn()=>sps_derived_cache_dir($site,'image',true));
 $empty=fixture_media($db,'empty.pdf','');dc_check(sps_derived_cache_source($site,$empty['address'],'pdf')===null,'empty source rejected');

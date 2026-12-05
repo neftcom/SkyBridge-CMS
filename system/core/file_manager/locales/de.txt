@@ -279,7 +279,7 @@ Für die Zusammenführung werden ein Vollarchiv und ein selektives Archiv benöt
 Ergebnis und Konflikte
 Ich bestätige den geprüften Plan und die Herkunft der Archive.
 Wiederhergestellten Baum erstellen
-Der Wiederherstellungsplan wurde geprüft. Die Daten der aktiven Website sind unverändert.
+Die Vorprüfungen waren erfolgreich. Die Daten der aktiven Website sind unverändert.
 Die Wiederherstellung ist erst nach Behebung der aufgeführten Konflikte möglich.
 Identitätsnachweise für Konten oder Gruppen fehlen oder stimmen nicht überein. Prüfen Sie die Quelle und beide Archive.
 Das Formular für die selektive Sicherung ist unvollständig oder enthält ungültige Daten.

@@ -124,6 +124,17 @@ ck($digest!==cms_backup_identity_digest('core_accounts',array_replace($identity,
 $identityRow=['kind'=>'external','source'=>'mod_ai_chat__turns','target'=>'core_accounts','key'=>['id'=>1],'identity'=>$digest];
 $extra=$manifest;$extra['external_count']++;
 verify_fixture($extra,[...$rows,$identityRow]);ck(true);
+// The batch stream works without a database driver and preserves all rows,
+ // dependency order and oversized records (single-record processing).
+$batchStream=fopen('php://temp/maxmemory:1048576','w+b');$batchRows=[];
+for($i=0;$i<130;++$i) $batchRows[]=['kind'=>'row','table'=>'fixture','row'=>['id'=>$i]];
+for($i=0;$i<65;++$i) $batchRows[]=['kind'=>'external','target'=>'core_accounts','key'=>['id'=>$i]];
+$batchRows[]=['kind'=>'missing_media','path'=>'/files/missing.pdf'];
+$batchRows[]=['kind'=>'row','table'=>'fixture','row'=>['data'=>str_repeat('a',2200000)]];
+$batchRows[]=['kind'=>'row','table'=>'fixture','row'=>['id'=>131]];
+foreach($batchRows as $r) cms_backup_stream_write($batchStream,$r);
+rewind($batchStream);$batches=iterator_to_array(cms_backup_restore_batches($batchStream),false);fclose($batchStream);
+ck(array_map('count',$batches)===[64,64,2,64,1,1,1,1]&&array_merge(...$batches)===$batchRows);
 $identityRow['identity']='invalid';
 rejected(fn()=>verify_fixture($extra,[...$rows,$identityRow]));
 unset($identityRow['identity']);
