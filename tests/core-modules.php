@@ -211,7 +211,7 @@ try {cms_transaction($db,static fn(PDO $db)=>cms_content_comment_inside($db,$sel
 catch(DomainException $e){}
 $chat=cms_block_save(['page_uid'=>$uid,'module_id'=>'ai-chat','position'=>2,'enabled'=>1,'config'=>[]]);
 cms_chat_db();$prompt=sps_ai_prompt('chat','en');
-cms_query($db,"INSERT OR IGNORE INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
+cms_query($db,"INSERT OR IGNORE INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','module.ai-chat.interact')");
 $ids=[];
 foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) {
     $ids[$owner]=cms_transaction($db,static function(PDO $db) use($owner,$body,$prompt) {

@@ -31,7 +31,7 @@ cms_transaction($db,static function(PDO $db) use($now): void {
     }
     cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,401)');
     cms_access_relation_replace_inside($db,'site.role.permissions',['member'],['page.restricted','files.private','module.ai-chat.interact']);
-    cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('duty','Duty')");
+    cms_query($db,"INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('site','','duty','Duty')");
     cms_access_relation_replace_inside($db,'site.role.permissions',['duty'],['module.ai-chat.support']);
     cms_query($db,"INSERT INTO core_group_records(kind,group_id,title) VALUES('site','duty','Duty')");
     cms_access_relation_replace_inside($db,'site.group.roles',['duty'],['duty']);

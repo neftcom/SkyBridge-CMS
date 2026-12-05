@@ -18,14 +18,14 @@ media_tables = set()
 acl_tables = {'core_role_permissions','core_group_roles','core_account_groups','core_account_roles',
               'core_account_individual_permissions','core_project_role_permissions','core_project_member_roles',
               'core_content_account_roles','core_content_group_roles','core_placement_account_roles','core_placement_group_roles'}
-role_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_(?:roles|project_roles|content_roles|placement_roles|scoped_roles)\b', re.I)
+role_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_(?:roles|project_roles|content_roles|placement_roles|scoped_roles|named_roles)\b', re.I)
 group_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_(?:group_records|group_memberships|groups|account_groups|project_groups|project_members)\b', re.I)
 document_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_documents\b', re.I)
 translation_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_translations\b', re.I)
 translation_internal = re.compile(r'\bcms_translation_record_\w+\s*\(')
 session_deletes = re.compile(r'\bDELETE\s+FROM\s+core_user_sessions\b', re.I)
 chat_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+mod_ai_chat__(?:messages|guest_messages|jobs)\b', re.I)
-acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables | {'core_workspace_grants','core_scoped_role_assignments'})) + r')\b', re.I)
+acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables | {'core_workspace_grants','core_scoped_role_assignments','core_named_role_permissions','core_named_role_assignments'})) + r')\b', re.I)
 internal = re.compile(r'\b(?:cms_revision_record_\w+|cms_placement_(?:store|delete|prepare_removal)_inside)\s*\(')
 paths = list(root.glob('*.php'))
 for folder in ('system','modules','vid','templates','install'):
@@ -79,7 +79,7 @@ assert seen == set(creators)
 assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_file_payloads','core_file_payload_chunks'}
 assert media_tables == {'core_media_claims','core_media_references'}
 acl_spec = (root/'system/core/access-relations.php').read_text(encoding='utf-8')
-assert set(re.findall(r"=>\['(core_[a-z_]+)'", acl_spec)) == acl_tables, 'ACL relation allowlist changed' 
+assert set(re.findall(r"=>\['(core_[a-z_]+)'", acl_spec.split("function cms_access_relation_keys",1)[0].split("function cms_access_named_relation",1)[0])) == acl_tables, 'ACL relation allowlist changed' 
 for name in ('revision-records.php','placement-write.php','page-write.php','translation-records.php'):
     assert (root/'system/core'/name).is_file()
 print(f'PASS: {len(seen)} creation boundaries, one closed revision executor, one file record writer for {len(file_tables)} tables, one media reference writer for {len(media_tables)} tables, closed ACL writer for {len(acl_tables)} named relations and resource grants, no direct runtime row updates or deletions ({len(paths)} files scanned).')

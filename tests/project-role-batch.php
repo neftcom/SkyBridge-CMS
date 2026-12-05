@@ -50,15 +50,15 @@ cms_transaction($db,static function(PDO $db) use($group,$other): void {
         CmsMembershipStore::coreProject()->changeInside($db,$g,1,'join',now:1);
         CmsMembershipStore::coreProject()->changeInside($db,$g,2,'join',now:1);
     }
-    foreach(['manager','shared','reader','empty','strong','1','01'] as $role) cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$group,$role,$role]);
+    foreach(['manager','shared','reader','empty','strong','1','01'] as $role) cms_query($db,'INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'project\',?,?,?)',[$group,$role,$role]);
     foreach(['manager'=>['project.roles.manage','project.members.manage','project.members.invite','project.files.read'],'shared'=>[],'reader'=>['project.files.read'],'strong'=>['project.files.edit'],'1'=>['project.content.read'],'01'=>['project.content.create']] as $role=>$permissions)
         cms_access_relation_replace_inside($db,'project.role.permissions',[$group,(string)$role],$permissions);
     cms_access_relation_replace_inside($db,'project.member.roles',[$group,2],['manager']);
-    cms_query($db,"INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,'shared','Other scope')",[$other]);
+    cms_query($db,"INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('project',?,'shared','Other scope')",[$other]);
     cms_access_relation_replace_inside($db,'project.role.permissions',[$other,'shared'],['project.content.delete']);
     for($i=1;$i<=401;++$i) {
         $role=pr_role('r',$i);
-        cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$group,$role,$role]);
+        cms_query($db,'INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'project\',?,?,?)',[$group,$role,$role]);
         cms_access_relation_replace_inside($db,'project.role.permissions',[$group,$role],$i%3?['project.files.read']:[]);
     }
 });

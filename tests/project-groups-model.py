@@ -17,9 +17,9 @@ db.executescript((ROOT/'system/core/access-schema.sql').read_text())
 db.executescript('''
 INSERT INTO core_site_owner(singleton,account_id) VALUES(1,6);
 INSERT INTO core_group_records(kind,group_id,title,quota_bytes) VALUES('site','members','Members',1000);
-INSERT INTO core_roles(role_id,title) VALUES('member','Member');
-INSERT INTO core_group_roles VALUES('members','member');
-INSERT INTO core_role_permissions VALUES('member','page.restricted');
+INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('site','','member','Member');
+INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','group','members','member');
+INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','page.restricted');
 INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'members'),('site',2,'members');
 ''')
 db.executescript((ROOT/'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n',1)[1])
@@ -49,8 +49,8 @@ def group(g, owner):
     db.execute("INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,?,'active',1)", (g, owner))
 
 def role(g, role_id, permissions):
-    db.execute('INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)', (g, role_id, role_id))
-    db.executemany('INSERT INTO core_project_role_permissions VALUES(?,?,?)', [(g,role_id,p) for p in permissions])
+    db.execute('INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'project\',?,?,?)', (g, role_id, role_id))
+    db.executemany('INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES(\'project\',?,?,?)', [(g,role_id,p) for p in permissions])
 
 def grants(g, actor, now=100):
     return {r[0] for r in db.execute('SELECT permission FROM core_project_grant_candidates WHERE group_id=? AND account_id=? AND banned_until<=?', (g,actor,now))}
@@ -65,16 +65,16 @@ rejected(lambda: db.execute('DELETE FROM core_group_memberships WHERE kind=\'pro
 rejected(lambda: db.execute("UPDATE core_group_memberships SET state='invited',joined_at=NULL WHERE kind='project' AND group_id=? AND account_id=1",(a,)), 'owner must remain active')
 role(a,'developer',['project.files.read','project.files.edit']);role(b,'developer',['project.files.read']);role(b,'reviewer',['project.content.read'])
 db.execute("INSERT INTO core_group_memberships(kind,group_id,account_id,state,invited_by) VALUES('project',?,2,'invited',1)",(a,))
-db.execute('INSERT INTO core_project_member_roles VALUES(?,2,?)',(a,'developer'))
+db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'project\',?,\'account\',2,?)',(a,'developer'))
 check(grants(a,2)==set(), 'invited account has no effective project rights')
 rejected(lambda: db.execute("INSERT INTO core_group_memberships(kind,group_id,account_id,state) VALUES('project',?,4,'active')",(a,)), 'active requires acceptance timestamp')
-rejected(lambda: db.execute('INSERT INTO core_project_member_roles VALUES(?,2,?)',(a,'reviewer')), 'role from a different group rejected')
-rejected(lambda: db.execute('INSERT INTO core_project_member_roles VALUES(?,2,?)',(b,'developer')), 'membership from a different group rejected')
+rejected(lambda: db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'project\',?,\'account\',2,?)',(a,'reviewer')), 'role from a different group rejected')
+rejected(lambda: db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'project\',?,\'account\',2,?)',(b,'developer')), 'membership from a different group rejected')
 for forbidden in ('files.upload','page.restricted','module.github.admin','project.create'):
-    rejected(lambda p=forbidden: db.execute('INSERT INTO core_project_role_permissions VALUES(?,?,?)',(a,'developer',p)), 'site privilege not a project grant')
+    rejected(lambda p=forbidden: db.execute('INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES(\'project\',?,?,?)',(a,'developer',p)), 'site privilege not a project grant')
 rejected(lambda: db.execute('INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES(\'site\',2,?)',(a,)), 'project group is not a global group')
-rejected(lambda: db.execute('INSERT INTO core_group_roles VALUES(?,?)',(a,'member')), 'project group cannot receive site role')
-rejected(lambda: db.execute('INSERT INTO core_project_member_roles VALUES(?,2,?)',(a,'member')), 'site role is not a project role')
+rejected(lambda: db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'site\',\'\',\'group\',?,?)',(a,'member')), 'project group cannot receive site role')
+rejected(lambda: db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'project\',?,\'account\',2,?)',(a,'member')), 'site role is not a project role')
 db.execute("UPDATE core_group_memberships SET state='active',joined_at=2,revision=revision+1 WHERE kind='project' AND group_id=? AND account_id=2",(a,))
 check(grants(a,2)=={'project.files.read','project.files.edit'} and not grants(b,2), 'accepted role is local')
 db.execute("UPDATE core_group_records SET visibility='public' WHERE kind='project' AND group_id=?",(a,))
@@ -86,9 +86,9 @@ db.execute('UPDATE core_accounts SET banned_until=0,email_checked=0 WHERE id=2')
 check(grants(a,2)==set(), 'unverified account denied')
 db.execute('UPDATE core_accounts SET email_checked=1 WHERE id=2')
 db.execute("INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,6,'active',1)",(a,))
-db.execute('INSERT INTO core_project_member_roles VALUES(?,6,?)',(a,'developer'))
+db.execute('INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES(\'project\',?,\'account\',6,?)',(a,'developer'))
 check(grants(a,6)==set(), 'protected site owner excluded from public actor grants')
-db.execute("DELETE FROM core_project_role_permissions WHERE group_id=? AND role_id='developer' AND permission='project.files.edit'",(a,))
+db.execute("DELETE FROM core_named_role_permissions WHERE scope_kind='project' AND scope_key=? AND role_id='developer' AND permission='project.files.edit'",(a,))
 check(grants(a,2)=={'project.files.read'}, 'role revocation effective immediately')
 # Transfer first; deletion of a former owner's membership cannot remove the group.
 db.execute('BEGIN')

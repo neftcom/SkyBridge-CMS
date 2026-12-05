@@ -55,5 +55,31 @@ gu_check(cms_query($db,'SELECT title FROM core_project_groups WHERE group_id=?',
 gu_check(cms_backup_external_identity($db,'core_group_records',$siteKey)===null&&cms_backup_external_identity($db,'core_group_records',$projectKey)===$project,'typed backup identity after deletion');
 gu_check(cms_query($db,'SELECT count(*) FROM core_group_roles WHERE group_id=?',[$id])->fetchColumn()===0,'site role cascade');
 gu_check(cms_project_grants($db,$id,3)===['project.files.read'],'project role unaffected');
+// Named roles may reuse the same name in three contexts without cross-grants.
+$other=str_repeat('b',32);
+gu_tx($db,static function(PDO $db) use($id,$other) {
+    cms_group_record_create_inside($db,'project',$other,'Second project',owner:1,created:1);
+    CmsMembershipStore::coreProject()->changeInside($db,$other,1,'join',now:1);
+    CmsMembershipStore::coreProject()->changeInside($db,$other,3,'join',now:2);
+    cms_access_named_role_save_inside($db,null,'reader','Site reader',0,['files.upload']);
+    cms_access_named_role_save_inside($db,$other,'reader','Other reader',0,['project.files.edit']);
+    cms_access_relation_replace_inside($db,'site.account.roles',[3],['reader']);
+    cms_access_relation_replace_inside($db,'project.member.roles',[$other,3],['reader']);
+});
+foreach(['core_named_roles','core_named_role_permissions','core_named_role_assignments'] as $table)
+    gu_check(cms_query($db,'SELECT type FROM sqlite_schema WHERE name=?',[$table])->fetchColumn()==='table','named role physical source');
+foreach(['core_roles','core_project_roles','core_role_permissions','core_project_role_permissions','core_account_roles','core_group_roles','core_project_member_roles'] as $view) {
+    gu_check(cms_query($db,'SELECT type FROM sqlite_schema WHERE name=?',[$view])->fetchColumn()==='view','named role read projection');
+    gu_reject(fn()=>cms_query($db,"DELETE FROM $view"));
+}
+gu_check(cms_access_role_grants($db,3)===['files.upload'],'site role scope');
+gu_check(cms_project_grants($db,$id,3)===['project.files.read']&&cms_project_grants($db,$other,3)===['project.files.edit'],'project role isolation');
+gu_check(cms_access_roles_with_permissions($db,$id,['reader'])[0]['permissions']===['project.files.read']&&cms_access_roles_with_permissions($db,null,['reader'])[0]['permissions']===['files.upload'],'typed role reader');
+gu_reject(fn()=>gu_tx($db,fn()=>cms_access_named_role_save_inside($db,$id,'reader','Invalid capability',1,['files.upload'])));
+gu_reject(fn()=>cms_query($db,"UPDATE core_named_roles SET role_id='new' WHERE scope_kind='project' AND scope_key=? AND role_id='reader'",[$id]));
+gu_reject(fn()=>cms_query($db,"INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('project',?,'account','2','reader')",[$other]));
+gu_reject(fn()=>cms_query($db,"INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('project',?,'group',?,'reader')",[$other,$id]));
+gu_tx($db,fn()=>cms_access_named_role_delete_inside($db,null,'reader',1));
+gu_check(cms_access_role_grants($db,3)===[]&&cms_project_grants($db,$id,3)===['project.files.read']&&cms_project_grants($db,$other,3)===['project.files.edit'],'role deletion scoped');
 gu_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'no dangling foreign keys');
-echo "PASS: $n group catalog, membership, scope isolation, identity, CAS and cascade checks.\n";
+echo "PASS: $n group and role catalogs, membership, scope isolation, identity, CAS and cascade checks.\n";

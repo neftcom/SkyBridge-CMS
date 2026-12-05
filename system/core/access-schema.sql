@@ -1,13 +1,3 @@
-CREATE TABLE core_roles (
- role_id TEXT PRIMARY KEY,
- title TEXT NOT NULL,
- revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
-) STRICT;
-CREATE TABLE core_role_permissions (
- role_id TEXT NOT NULL REFERENCES core_roles(role_id) ON DELETE CASCADE,
- permission TEXT NOT NULL,
- PRIMARY KEY(role_id,permission)
-) STRICT, WITHOUT ROWID;
 -- Site and project group identities occupy disjoint namespaces in one catalog.
 CREATE TABLE core_group_records (
  kind TEXT NOT NULL CHECK(kind IN ('site','project')),
@@ -58,16 +48,65 @@ CREATE VIEW core_groups AS SELECT group_id,title,revision,quota_bytes FROM core_
 CREATE VIEW core_project_groups AS SELECT group_id,title,owner_account_id,owner_member_state,state,visibility,revision,created_at FROM core_group_records WHERE kind='project';
 CREATE VIEW core_account_groups AS SELECT account_id,group_id FROM core_group_memberships WHERE kind='site';
 CREATE VIEW core_project_members AS SELECT group_id,account_id,state,invited_by,joined_at,revision FROM core_group_memberships WHERE kind='project';
-CREATE TABLE core_group_roles (
- group_id TEXT NOT NULL REFERENCES core_group_records(site_group_id) ON DELETE CASCADE,
- role_id TEXT NOT NULL REFERENCES core_roles(role_id) ON DELETE CASCADE,
- PRIMARY KEY(group_id,role_id)
+CREATE TABLE core_project_permissions (
+ permission TEXT PRIMARY KEY
 ) STRICT, WITHOUT ROWID;
-CREATE TABLE core_account_roles (
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- role_id TEXT NOT NULL REFERENCES core_roles(role_id) ON DELETE CASCADE,
- PRIMARY KEY(account_id,role_id)
+INSERT INTO core_project_permissions(permission) VALUES
+ ('project.members.invite'),('project.members.manage'),('project.roles.manage'),
+ ('project.files.read'),('project.files.download'),('project.files.create'),
+ ('project.files.edit'),('project.files.rename'),('project.files.delete'),('project.files.share'),
+ ('project.content.read'),('project.content.create'),('project.content.edit'),
+ ('project.content.publish'),('project.content.delete');
+-- Named capabilities share a catalog; resource bitmasks remain typed policies.
+CREATE TABLE core_named_roles (
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('site','project')),
+ scope_key TEXT NOT NULL,
+ role_id TEXT NOT NULL,
+ title TEXT NOT NULL,
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
+ project_group_id TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='project' THEN scope_key END) STORED REFERENCES core_group_records(project_group_id) ON DELETE CASCADE,
+ CHECK((scope_kind='site' AND scope_key='') OR (scope_kind='project' AND scope_key<>'' AND length(role_id)>0 AND role_id NOT GLOB '*[^a-z0-9_-]*' AND length(trim(title))>0)),
+ PRIMARY KEY(scope_kind,scope_key,role_id),
+ UNIQUE(project_group_id,role_id)
 ) STRICT, WITHOUT ROWID;
+CREATE TRIGGER core_named_role_identity_immutable BEFORE UPDATE OF scope_kind,scope_key,role_id ON core_named_roles
+WHEN OLD.scope_kind<>NEW.scope_kind OR OLD.scope_key<>NEW.scope_key OR OLD.role_id<>NEW.role_id
+BEGIN SELECT RAISE(ABORT,'Role identity is immutable'); END;
+CREATE TABLE core_named_role_permissions (
+ scope_kind TEXT NOT NULL,
+ scope_key TEXT NOT NULL,
+ role_id TEXT NOT NULL,
+ permission TEXT NOT NULL,
+ project_permission TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='project' THEN permission END) STORED REFERENCES core_project_permissions(permission) ON DELETE RESTRICT,
+ PRIMARY KEY(scope_kind,scope_key,role_id,permission),
+ FOREIGN KEY(scope_kind,scope_key,role_id) REFERENCES core_named_roles(scope_kind,scope_key,role_id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+CREATE TABLE core_named_role_assignments (
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('site','project')),
+ scope_key TEXT NOT NULL,
+ principal_kind TEXT NOT NULL CHECK(principal_kind IN ('account','group')),
+ principal_key TEXT NOT NULL,
+ role_id TEXT NOT NULL,
+ account_id INTEGER GENERATED ALWAYS AS (CASE WHEN principal_kind='account' THEN CAST(principal_key AS INTEGER) END) STORED REFERENCES core_accounts(id) ON DELETE CASCADE,
+ site_group_id TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='site' AND principal_kind='group' THEN principal_key END) STORED REFERENCES core_group_records(site_group_id) ON DELETE CASCADE,
+ project_group_id TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='project' THEN scope_key END) STORED,
+ CHECK((scope_kind='site' AND scope_key='') OR (scope_kind='project' AND scope_key<>'' AND principal_kind='account')),
+ CHECK(principal_kind<>'account' OR (account_id>0 AND CAST(account_id AS TEXT)=principal_key)),
+ PRIMARY KEY(scope_kind,scope_key,principal_kind,principal_key,role_id),
+ FOREIGN KEY(scope_kind,scope_key,role_id) REFERENCES core_named_roles(scope_kind,scope_key,role_id) ON DELETE CASCADE,
+ FOREIGN KEY(project_group_id,account_id) REFERENCES core_group_memberships(project_group_id,account_id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_named_assignment_account ON core_named_role_assignments(account_id,scope_kind,scope_key);
+CREATE INDEX core_named_assignment_project_member ON core_named_role_assignments(project_group_id,account_id) WHERE project_group_id IS NOT NULL;
+CREATE INDEX core_named_assignment_role ON core_named_role_assignments(scope_kind,scope_key,role_id);
+CREATE INDEX core_named_assignment_site_group ON core_named_role_assignments(site_group_id) WHERE site_group_id IS NOT NULL;
+CREATE VIEW core_roles AS SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind='site' AND scope_key='';
+CREATE VIEW core_project_roles AS SELECT scope_key AS group_id,role_id,title,revision FROM core_named_roles WHERE scope_kind='project';
+CREATE VIEW core_role_permissions AS SELECT role_id,permission FROM core_named_role_permissions WHERE scope_kind='site' AND scope_key='';
+CREATE VIEW core_project_role_permissions AS SELECT scope_key AS group_id,role_id,permission FROM core_named_role_permissions WHERE scope_kind='project';
+CREATE VIEW core_account_roles AS SELECT account_id,role_id FROM core_named_role_assignments WHERE scope_kind='site' AND scope_key='' AND principal_kind='account';
+CREATE VIEW core_group_roles AS SELECT site_group_id AS group_id,role_id FROM core_named_role_assignments WHERE scope_kind='site' AND scope_key='' AND principal_kind='group';
+CREATE VIEW core_project_member_roles AS SELECT scope_key AS group_id,account_id,role_id FROM core_named_role_assignments WHERE scope_kind='project' AND principal_kind='account';
 CREATE TABLE core_site_owner (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
  account_id INTEGER NOT NULL UNIQUE REFERENCES core_accounts(id) ON DELETE RESTRICT,

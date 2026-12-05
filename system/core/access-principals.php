@@ -1,14 +1,12 @@
 <?php
 // Internal core projections. A membership or an existing identity is not a
 // permission: callers must check actor eligibility and the resource policy.
-function cms_access_memberships_sql(string $kind,string $actor): string {
+function cms_access_memberships_sql(string $kind,string $actor,bool $title=false): string {
     if (!in_array($actor,['?','a.id','(SELECT id FROM eligible)'],true)) throw new LogicException('Invalid membership actor expression.');
-    return match($kind) {
-        'site'=>"SELECT group_id,account_id FROM core_account_groups WHERE account_id=$actor",
-        'project'=>"SELECT m.group_id,m.account_id FROM core_project_members m JOIN core_project_groups g USING(group_id)
-            WHERE m.account_id=$actor AND m.state='active' AND g.state='active'",
-        default=>throw new LogicException('Invalid membership scope.')
-    };
+    if (!in_array($kind,['site','project'],true)) throw new LogicException('Invalid membership scope.');
+    return "SELECT m.group_id,m.account_id".($title?",g.title":"")." FROM core_group_memberships m JOIN core_group_records g
+        ON g.kind=m.kind AND g.group_id=m.group_id
+        WHERE m.kind='$kind' AND m.account_id=$actor AND m.state='active' AND g.state='active'";
 }
 // Grant row alias a is fixed. Three bound actor parameters; no caller SQL.
 // A project role matches only an active member with that actual assignment.
@@ -49,13 +47,13 @@ function cms_access_principal_labels(PDO $db,array $grants): array {
             $values=implode(',',array_fill(0,count($batch),'(?,?,?,?,?,?)'));
             $sql="WITH wanted(seq,principal,account_id,site_group_id,project_group_id,role_id) AS (VALUES $values)
                 SELECT w.seq,CASE w.principal
-                    WHEN 'account' THEN a.login WHEN 'site_group' THEN s.title
-                    WHEN 'project_group' THEN p.title WHEN 'project_role' THEN p.title||' / '||r.title END AS label
+                    WHEN 'account' THEN a.login WHEN 'site_group' THEN g.title
+                    WHEN 'project_group' THEN g.title WHEN 'project_role' THEN g.title||' / '||r.title END AS label
                 FROM wanted w LEFT JOIN core_accounts a ON w.principal='account' AND a.id=w.account_id
                     AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)
-                LEFT JOIN core_groups s ON w.principal='site_group' AND s.group_id=w.site_group_id
-                LEFT JOIN core_project_groups p ON w.principal IN ('project_group','project_role') AND p.group_id=w.project_group_id
-                LEFT JOIN core_project_roles r ON w.principal='project_role' AND r.group_id=p.group_id AND r.role_id=w.role_id";
+                LEFT JOIN core_group_records g ON g.kind=CASE w.principal WHEN 'site_group' THEN 'site' WHEN 'project_group' THEN 'project' WHEN 'project_role' THEN 'project' END
+                    AND g.group_id=CASE w.principal WHEN 'site_group' THEN w.site_group_id ELSE w.project_group_id END
+                LEFT JOIN core_named_roles r ON w.principal='project_role' AND r.scope_kind='project' AND r.scope_key=g.group_id AND r.role_id=w.role_id";
             foreach(cms_query($db,$sql,array_merge(...$batch)) as $row)
                 $out[(int)$row['seq']]=$row['label']===null?null:(string)$row['label'];
         }
@@ -71,13 +69,10 @@ function cms_access_principal_label(PDO $db,array $grant): ?string {
 function cms_access_group_catalog(PDO $db,string $kind,?int $actor=null): array {
     if ($kind==='site'&&$actor===null) return $db->query('SELECT * FROM core_groups ORDER BY group_id')->fetchAll();
     if ($actor===null) throw new LogicException('Actor-local group catalog required.');
-    $table=match($kind) {'site'=>'core_groups','project'=>'core_project_groups',default=>throw new LogicException('Invalid group scope.')};
-    return cms_query($db,"SELECT g.group_id,g.title FROM $table g JOIN (".cms_access_memberships_sql($kind,'?').") m USING(group_id)
-        ORDER BY g.title,g.group_id",[$actor])->fetchAll();
+    return cms_query($db,"SELECT group_id,title FROM (".cms_access_memberships_sql($kind,'?',true).") ORDER BY title,group_id",[$actor])->fetchAll();
 }
 function cms_access_role_catalog(PDO $db,?string $project=null): array {
-    if ($project===null) return $db->query('SELECT * FROM core_roles ORDER BY role_id')->fetchAll();
-    return cms_query($db,'SELECT role_id,title,revision FROM core_project_roles WHERE group_id=? ORDER BY title,role_id',[$project])->fetchAll();
+    return cms_query($db,'SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind=? AND scope_key=? ORDER BY '.($project===null?'role_id':'title,role_id'),[$project===null?'site':'project',$project??''])->fetchAll();
 }
 // Shared role metadata/permission reader. Empty roles remain present and
 // permissions are local to the selected scope, not effective actor grants.
@@ -91,12 +86,8 @@ function cms_access_roles_with_permissions(PDO $db,?string $project=null,?array 
     $read=static function(PDO $db) use($project,$selected,$batches): array {
         $out=[];
         foreach($batches as $batch) {
-            $where=[];$args=[];
-            if ($project===null) $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_roles r LEFT JOIN core_role_permissions p USING(role_id)';
-            else {
-                $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_project_roles r LEFT JOIN core_project_role_permissions p USING(group_id,role_id)';
-                $where[]='r.group_id=?';$args[]=$project;
-            }
+            $where=['r.scope_kind=?','r.scope_key=?'];$args=[$project===null?'site':'project',$project??''];
+            $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_named_roles r LEFT JOIN core_named_role_permissions p USING(scope_kind,scope_key,role_id)';
             if ($batch!==null) {$where[]='r.role_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';array_push($args,...$batch);}
             $sql.=($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY '.($project===null?'r.role_id':'r.title,r.role_id').',p.permission';
             foreach(cms_query($db,$sql,$args) as $row) {
@@ -124,8 +115,8 @@ function cms_access_project_role_impact(PDO $db,string $group,string $role): arr
     return $out;
 }
 function cms_access_project_role_catalog(PDO $db,int $actor): array {
-    return cms_query($db,"SELECT r.group_id,r.role_id,g.title||' / '||r.title AS title FROM core_project_roles r JOIN core_project_groups g USING(group_id)
-        JOIN (".cms_access_memberships_sql('project','?').") m USING(group_id) ORDER BY g.title,r.title,r.role_id",[$actor])->fetchAll();
+    return cms_query($db,"SELECT m.group_id,r.role_id,m.title||' / '||r.title AS title FROM (".cms_access_memberships_sql('project','?',true).") m
+        JOIN core_named_roles r ON r.scope_kind='project' AND r.scope_key=m.group_id ORDER BY m.title,r.title,r.role_id",[$actor])->fetchAll();
 }
 // All effective local capability ceilings for one actor, or one group only.
 // The projection is live and operation-local, never reused across writes.

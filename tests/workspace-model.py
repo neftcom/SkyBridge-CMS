@@ -12,7 +12,7 @@ db.executescript('''
 PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;
 CREATE TABLE core_accounts(id INTEGER PRIMARY KEY) STRICT;
 CREATE TABLE core_group_records(site_group_id TEXT UNIQUE,project_group_id TEXT UNIQUE) STRICT;
-CREATE TABLE core_project_roles(group_id TEXT NOT NULL REFERENCES core_group_records(project_group_id),role_id TEXT NOT NULL,PRIMARY KEY(group_id,role_id)) STRICT;
+CREATE TABLE core_named_roles(project_group_id TEXT NOT NULL,role_id TEXT NOT NULL,PRIMARY KEY(project_group_id,role_id));
 INSERT INTO core_accounts VALUES(1),(2),(3);
 INSERT INTO core_group_records(site_group_id) VALUES('members');
 ''')
@@ -53,7 +53,7 @@ def version(space,node,number,body):
 
 for group in (a,b):
     db.execute('INSERT INTO core_group_records(project_group_id) VALUES(?)',(group,))
-    db.execute('INSERT INTO core_project_roles VALUES(?,?)',(group,'reader'))
+    db.execute('INSERT INTO core_named_roles VALUES(?,?)',(group,'reader'))
 for space,owner in ((w,1),(x,3)):
     db.execute('INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,?,1)',(space,owner))
 folder(w,f,None,'src');policy(w,f)
@@ -102,7 +102,7 @@ db.execute('BEGIN');db.execute('UPDATE core_workspace_nodes SET parent_id=NULL W
 reject(lambda:db.execute('UPDATE core_workspace_nodes SET parent_id=? WHERE workspace_id=? AND node_id=?',(f,w,g)),'cannot retain ACL below root')
 db.execute('BEGIN');db.execute('DELETE FROM core_workspace_policies WHERE workspace_id=? AND scope_id=?',(w,g));db.execute('UPDATE core_workspace_nodes SET parent_id=? WHERE workspace_id=? AND node_id=?',(f,w,g));db.execute('COMMIT')
 ck(db.execute('SELECT parent_id FROM core_workspace_nodes WHERE workspace_id=? AND node_id=?',(w,g)).fetchone()==(f,),'atomic scope demotion')
-db.execute('DELETE FROM core_project_roles WHERE group_id=? AND role_id=\'reader\'',(b,))
+db.execute('DELETE FROM core_named_roles WHERE project_group_id=? AND role_id=\'reader\'',(b,))
 ck(db.execute('SELECT count(*) FROM core_workspace_grants WHERE principal=\'project_role\'').fetchone()==(0,),'role deletion revokes grant')
 db.execute('DELETE FROM core_accounts WHERE id=2')
 ck(db.execute('SELECT count(*) FROM core_workspace_grants WHERE principal=\'account\'').fetchone()==(0,),'account deletion revokes grant')

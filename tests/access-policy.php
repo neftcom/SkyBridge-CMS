@@ -30,11 +30,11 @@ access_reject(fn()=>cms_access_role_save(['role_id'=>'forged','title'=>'Forged',
 access_reject(fn()=>cms_access_group_save(['group_id'=>'forged','title'=>'Forged','roles'=>['member']]));
 access_reject(fn()=>cms_module_ddl('CREATE TRIGGER mod_ai_chat__grant AFTER INSERT ON mod_ai_chat__turns BEGIN INSERT INTO core_account_roles VALUES(1,\'member\'); END;','mod_ai_chat__'));
 // Trusted core fixtures perform the same relational writes as the admin API.
-cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('editor','Editor')");
-cms_query($db,"INSERT INTO core_role_permissions(role_id,permission) VALUES('editor','files.upload')");
-cms_query($db,"INSERT INTO core_account_roles(account_id,role_id) VALUES(?,'editor')",[$id]);
+cms_query($db,"INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('site','','editor','Editor')");
+cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','editor','files.upload')");
+cms_query($db,"INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','account',?,'editor')",[$id]);
 access_check(cms_access_allowed($db,$id,'files.upload')&&!cms_access_allowed($db,$other,'files.upload'),'explicit per-account core grant');
-cms_query($db,"DELETE FROM core_account_roles WHERE account_id=? AND role_id='editor'",[$id]);
+cms_query($db,"DELETE FROM core_named_role_assignments WHERE scope_kind='site' AND scope_key='' AND principal_kind='account' AND account_id=? AND role_id='editor'",[$id]);
 access_check(!cms_access_allowed($db,$id,'files.upload'),'revocation applies immediately');
 cms_transaction($db,static function(PDO $db) use($id,$other) {
     cms_access_relation_replace_inside($db,'site.account.roles',[$id],['editor']);

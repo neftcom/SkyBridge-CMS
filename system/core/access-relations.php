@@ -113,6 +113,9 @@ function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $pre
         require_once __DIR__.'/membership.php';
         cms_site_membership_delta_inside($db,$remove,$insert);return;
     }
+    if (in_array($kind,['site.role.permissions','project.role.permissions','site.group.roles','site.account.roles','project.member.roles'],true)) {
+        cms_access_named_relation_delta_inside($db,$kind,$prefix,$remove,$insert);return;
+    }
     // Type and placement assignments now share one physical table. The
     // typed read projections cannot be mutated; use the canonical key.
     if ($single) {
@@ -207,25 +210,50 @@ function cms_access_scoped_role_save_inside(PDO $db,string $kind,string|int $sco
     cms_query($db,'INSERT INTO core_scoped_roles(scope_kind,scope_key,role_key,title,permissions) VALUES(?,?,?,?,?)
         ON CONFLICT(scope_kind,scope_key,role_key) DO UPDATE SET title=excluded.title,permissions=excluded.permissions',[$kind,(string)$scope,$role,$title,$mask]);
 }
-// Site and project roles use the same named-permission persistence and CAS.
+// Named permissions and assignments are two relation shapes, each with a
+// single physical table. The read projections preserve domain semantics.
+function cms_access_named_relation_delta_inside(PDO $db,string $kind,array $prefix,array $remove,array $insert): void {
+    if (!$db->inTransaction()) throw new LogicException('Access relation transaction required.');
+    [$table,$columns,$fixed]=match($kind) {
+        'site.role.permissions'=>['core_named_role_permissions',['role_id','permission'],['site','']],
+        'project.role.permissions'=>['core_named_role_permissions',['role_id','permission'],['project',$prefix[0]]],
+        'site.group.roles'=>['core_named_role_assignments',['principal_key','role_id'],['site','','group']],
+        'site.account.roles'=>['core_named_role_assignments',['principal_key','role_id'],['site','','account']],
+        'project.member.roles'=>['core_named_role_assignments',['principal_key','role_id'],['project',$prefix[0],'account']],
+        default=>throw new LogicException('Unknown named relation.')
+    };
+    $fixedColumns=count($fixed)===2?['scope_kind','scope_key']:['scope_kind','scope_key','principal_kind'];
+    $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',$fixedColumns));
+    $fields=implode(',',$columns);$allFields=implode(',',[...$fixedColumns,...$columns]);
+    // Bind the constant scope once per statement, not once per row. Keep
+    // the same bounded batch budget as the two-column domain relation.
+    $limit=intdiv(800-count($fixed),2);
+    $pairs=static fn(array $row): array=>array_map('strval',array_slice($row,-2));
+    foreach(array_chunk(array_map($pairs,$remove),$limit) as $batch) {
+        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        cms_query($db,"DELETE FROM $table WHERE $where AND ($fields) IN (VALUES $tuples)",[...$fixed,...array_merge(...$batch)]);
+    }
+    $constants=implode(',',array_fill(0,count($fixed),'?'));
+    foreach(array_chunk(array_map($pairs,$insert),$limit) as $batch) {
+        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        cms_query($db,"INSERT INTO $table($allFields) SELECT $constants,column1,column2 FROM (VALUES $tuples)",[...$fixed,...array_merge(...$batch)]);
+    }
+}
+// Site and project roles use one physical named-permission catalog and CAS.
 // This internal descriptor cannot be supplied by a request or a module.
 function cms_access_named_role_storage(?string $project,string $role): array {
     $keys=$project===null?[$role]:[$project,$role];
-    [$table,$columns,$relation]=$project===null?['core_roles',['role_id'],'site.role.permissions']:
-        ['core_project_roles',['group_id','role_id'],'project.role.permissions'];
     cms_access_relation_keys($keys,array_fill(0,count($keys),'string'));
-    return [$table,$columns,$keys,$relation];
+    return [$project===null?'site':'project',$project??'',$keys,$project===null?'site.role.permissions':'project.role.permissions'];
 }
 function cms_access_named_role_save_inside(PDO $db,?string $project,string $role,string $title,int $revision,array $permissions): void {
     if (!$db->inTransaction()) throw new LogicException('Role transaction required.');
     if ($revision<0||$revision===PHP_INT_MAX) throw new InvalidArgumentException('Invalid role revision.');
-    [$table,$columns,$keys,$relation]=cms_access_named_role_storage($project,$role);
+    [$kind,$scope,$keys,$relation]=cms_access_named_role_storage($project,$role);
     if ($revision===0) {
-        $fields=implode(',', [...$columns,'title']);$params=implode(',',array_fill(0,count($keys)+1,'?'));
-        cms_query($db,"INSERT INTO $table($fields) VALUES($params)",[...$keys,$title]);
+        cms_query($db,'INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(?,?,?,?)',[$kind,$scope,$role,$title]);
     } else {
-        $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',$columns));
-        if (cms_query($db,"UPDATE $table SET title=?,revision=revision+1 WHERE $where AND revision=?",[$title,...$keys,$revision])->rowCount()!==1)
+        if (cms_query($db,'UPDATE core_named_roles SET title=?,revision=revision+1 WHERE scope_kind=? AND scope_key=? AND role_id=? AND revision=?',[$title,$kind,$scope,$role,$revision])->rowCount()!==1)
             throw new DomainException('Role changed.');
     }
     cms_access_relation_replace_inside($db,$relation,$keys,$permissions);
@@ -233,8 +261,7 @@ function cms_access_named_role_save_inside(PDO $db,?string $project,string $role
 function cms_access_named_role_delete_inside(PDO $db,?string $project,string $role,int $revision): void {
     if (!$db->inTransaction()) throw new LogicException('Role transaction required.');
     if ($revision<1) throw new DomainException('Role changed.');
-    [$table,$columns,$keys]=cms_access_named_role_storage($project,$role);
-    $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',$columns));
-    if (cms_query($db,"DELETE FROM $table WHERE $where AND revision=?",[...$keys,$revision])->rowCount()!==1)
+    [$kind,$scope]=cms_access_named_role_storage($project,$role);
+    if (cms_query($db,'DELETE FROM core_named_roles WHERE scope_kind=? AND scope_key=? AND role_id=? AND revision=?',[$kind,$scope,$role,$revision])->rowCount()!==1)
         throw new DomainException('Role changed.');
 }

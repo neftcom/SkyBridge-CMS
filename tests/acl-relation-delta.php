@@ -27,10 +27,9 @@ function ad_measure(PDO $db,callable $fn): array {
     return [$reads,$writes,$changes];
 }
 function ad_old_replace(PDO $db,string $kind,array $keys,array $values): void {
-    [$table,$columns,$where,$value]=cms_access_relation_definition($kind,$keys);
-    cms_query($db,"DELETE FROM $table WHERE $where",$keys);
-    $fields=implode(',',[...$columns,$value]);
-    cms_insert_batches($db,"INSERT INTO $table($fields) VALUES",array_map(static fn($v)=>[...$keys,$v],$values));
+    if ($kind!=='site.account.roles') throw new LogicException('Benchmark relation mismatch.');
+    cms_query($db,"DELETE FROM core_named_role_assignments WHERE scope_kind='site' AND scope_key='' AND principal_kind='account' AND principal_key=?",[(string)$keys[0]]);
+    cms_insert_batches($db,'INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES',array_map(static fn($v)=>['site','','account',(string)$keys[0],$v],$values));
 }
 function ad_grant(string $principal,int $account,string $site,string $project,string $role,int $mask): array {
     return ['principal'=>$principal,'account_id'=>$account,'site_group_id'=>$site,'project_group_id'=>$project,'role_id'=>$role,'mask'=>$mask];
@@ -47,13 +46,13 @@ cms_transaction($db,static function(PDO $db): void {
     $accounts=[];foreach(range(1,405) as $i) $accounts[]=[$i,'user'.$i,'user'.$i.'@example.test','fixture',1,1];
     cms_insert_batches($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES',$accounts);
     cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,405)');
-    foreach(['r-a','r-b','1','01'] as $id) cms_query($db,'INSERT INTO core_roles(role_id,title) VALUES(?,?)',[$id,$id]);
+    foreach(['r-a','r-b','1','01'] as $id) cms_query($db,'INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'site\',\'\',?,?)',[$id,$id]);
     foreach(['g-a','g-b'] as $id) cms_query($db,'INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',[$id,$id]);
     foreach([1,2] as $i) cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$i]);
     foreach([9001,9002] as $i) {
         $g=ad_id($i);cms_query($db,'INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES(\'project\',?,?,1,1)',[$g,$g]);
         foreach([1,2,3] as $a) cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,?,'active',1)",[$g,$a]);
-        foreach(['r-a','r-b'] as $id) cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$g,$id,$id]);
+        foreach(['r-a','r-b'] as $id) cms_query($db,'INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'project\',?,?,?)',[$g,$id,$id]);
     }
     foreach(['type-a','type-b'] as $type) cms_query($db,'INSERT INTO core_content_types(type_key,title) VALUES(?,?)',[$type,$type]);
     $uid=ad_id(8000);cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$uid]);

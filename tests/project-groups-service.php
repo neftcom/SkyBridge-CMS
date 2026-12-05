@@ -9,7 +9,7 @@ cms_access_initialize($db);
 foreach(range(1,6) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',
     [$i,'fixture'.$i,'fixture'.$i.'@example.invalid','fixture']);
 cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,6)');
-cms_query($db,"INSERT INTO core_role_permissions VALUES('member','project.create')");
+cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','project.create')");
 foreach([1,2,3,4,5] as $i) cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$i]);
 $n=0;
 function pg_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}

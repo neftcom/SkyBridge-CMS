@@ -14,7 +14,7 @@ $n=0;function ch_check(bool $ok): void {global $n;if (!$ok) throw new LogicExcep
 function ch_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException $e){ch_check(true);return;}throw new LogicException('Unexpected history access or page.');}
 $now=time();$a=str_repeat('a',32);$b=str_repeat('b',32);$g=str_repeat('c',32);$h=str_repeat('d',32);$p=str_repeat('e',32);
 cms_access_initialize($db);
-cms_query($db,"INSERT INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
+cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','module.ai-chat.interact')");
 foreach(range(1,3) as $id) {
     cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$id,'u'.$id,'u'.$id.'@example.test','fixture']);
     cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$id]);

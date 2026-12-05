@@ -19,7 +19,7 @@ $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Chat 
 function reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException $e){ck(true);return;}throw new LogicException('Unauthorized action accepted.');}
 $db=cms_db();cms_module_prepare('ai-chat');
 sps_storage_json_write(DR.'/data/config/module-state.dat',['ai-chat'=>true]);
-cms_query($db,"INSERT OR IGNORE INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
+cms_query($db,"INSERT OR IGNORE INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','module.ai-chat.interact')");
 $alice=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $bob=cms_account_create('bob','bob@example.test','fixture-password-two',true);
 $carol=cms_account_create('carol','carol@example.test','fixture-password-three',true);

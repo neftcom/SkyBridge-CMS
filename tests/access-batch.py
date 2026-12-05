@@ -180,11 +180,11 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
     db.execute('INSERT INTO core_site_owner(singleton,account_id) VALUES(1,4)')
     for group in ('staff','reviewers','blocked-users'):
         db.execute('INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',(group,group))
-    db.execute("INSERT INTO core_roles(role_id,title) VALUES('visitor','Visitor')")
-    db.execute("INSERT INTO core_role_permissions VALUES('visitor','page.restricted'),('visitor','files.private')")
-    db.execute("INSERT INTO core_group_roles VALUES('staff','visitor')")
+    db.execute("INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('site','','visitor','Visitor')")
+    db.execute("INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','visitor','page.restricted'),('site','','visitor','files.private')")
+    db.execute("INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','group','staff','visitor')")
     db.execute("INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'staff'),('site',1,'reviewers'),('site',2,'blocked-users'),('site',4,'staff')")
-    db.execute("INSERT INTO core_account_roles VALUES(2,'visitor')")
+    db.execute("INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','account',2,'visitor')")
     checks=0
     cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '']
     with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
@@ -242,9 +242,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,1,1,?,1,'{}')",(uid,key,key,key,2 if i%2==0 else 1,i))
                     block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps(dict(type=key,set=setkey)))).lastrowid
                     db.execute('INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,?,?,?,?)',(uid,block,'forum',key,setkey,'/'+key))
-                    db.execute('INSERT INTO core_roles(role_id,title) VALUES(?,?)',(f'role-{i:03}',key))
+                    db.execute('INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES(\'site\',\'\',?,?)',(f'role-{i:03}',key))
                     db.execute('INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',(f'group-{i:03}',key))
-                    if i%2: db.execute('INSERT INTO core_role_permissions VALUES(?,?)',(f'role-{i:03}','files.upload'))
+                    if i%2: db.execute('INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES(\'site\',\'\',?,?)',(f'role-{i:03}','files.upload'))
                 previous=count
                 for mode in ('all','types','dashboard','model'):
                     result,old,new=pair(mode)

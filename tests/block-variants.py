@@ -85,7 +85,7 @@ ck(str_contains(cms_nav_block($forum,$config,'gorizont','breadcrumbs'),'<ol>'),'
 $model=cms_nav_model($forum,$config,'gorizont');
 ck($model['levels']===[[21,24],[22],[23]]&&$model['branch']===[[21,22],[23]],'visible path, siblings, immediate children and promoted orphan');
 $actor=cms_account_create('nav-reader','reader@example.test','fixture-password-nav',true);
-cms_query($db,"INSERT OR IGNORE INTO core_role_permissions VALUES('member','page.restricted')");
+cms_query($db,"INSERT OR IGNORE INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','page.restricted')");
 $token=str_repeat('a',64);
 cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$token),$actor,'https://example.test',time()+300]);
 $_COOKIE['__Host-cms_user']=$token;$GLOBALS['User']=(object)['authorized'=>true,'id'=>$actor];

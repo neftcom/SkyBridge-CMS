@@ -81,7 +81,7 @@ CREATE TABLE core_workspace_grants (
     OR (principal='project_group' AND account_id IS NULL AND site_group_id IS NULL AND project_group_id IS NOT NULL AND role_id IS NULL)
     OR (principal='project_role' AND account_id IS NULL AND site_group_id IS NULL AND project_group_id IS NOT NULL AND role_id IS NOT NULL)),
  FOREIGN KEY(workspace_id,scope_id) REFERENCES core_workspace_policies(workspace_id,scope_id) ON DELETE CASCADE,
- FOREIGN KEY(project_group_id,role_id) REFERENCES core_project_roles(group_id,role_id) ON DELETE CASCADE
+ FOREIGN KEY(project_group_id,role_id) REFERENCES core_named_roles(project_group_id,role_id) ON DELETE CASCADE
 ) STRICT;
 CREATE UNIQUE INDEX core_workspace_grant_identity ON core_workspace_grants(workspace_id,scope_id,principal,coalesce(account_id,0),coalesce(site_group_id,''),coalesce(project_group_id,''),coalesce(role_id,''));
 CREATE INDEX core_workspace_grant_account ON core_workspace_grants(account_id,workspace_id,scope_id);

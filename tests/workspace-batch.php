@@ -44,7 +44,7 @@ function wb_old_root(PDO $db,int $actor,bool $trash): array {
     });
 }
 cms_access_initialize($db);
-cms_query($db,"INSERT INTO core_role_permissions VALUES('member','files.upload')");
+cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','files.upload')");
 cms_query($db,"UPDATE core_group_records SET quota_bytes=100 WHERE kind='site' AND group_id='members'");
 cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('core','file-policy.json','json',?,1)",['{"uploads_enabled":true,"max_file_bytes":1024}']);
 foreach(range(1,404) as $i) {
@@ -91,9 +91,9 @@ $group=wb_id(9000);
 cms_transaction($db,static function(PDO $db) use($group): void {
     cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES('project',?,'Fixture',3,1)",[$group]);
     cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,3,'active',1),('project',?,2,'active',1)",[$group,$group]);
-    cms_query($db,"INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,'reader','Reader')",[$group]);
-    cms_query($db,"INSERT INTO core_project_role_permissions VALUES(?,'reader','project.files.read')",[$group]);
-    cms_query($db,"INSERT INTO core_project_member_roles VALUES(?,2,'reader')",[$group]);
+    cms_query($db,"INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('project',?,'reader','Reader')",[$group]);
+    cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('project',?,'reader','project.files.read')",[$group]);
+    cms_query($db,"INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('project',?,'account',2,'reader')",[$group]);
     cms_query($db,"INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,project_group_id,mask) VALUES(?,?,'project_group',?,9)",[wb_id(3),wb_id(3003),$group]);
     cms_query($db,"INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,project_group_id,role_id,mask) VALUES(?,?,'project_role',?,'reader',9)",[wb_id(401),wb_id(3401),$group]);
 });
@@ -122,7 +122,7 @@ $stream=cms_workspace_text_stream(str_repeat('x',60));
 try {cms_transaction($db,fn(PDO $db)=>cms_workspace_save_inside($db,1,wb_id(2),1,wb_id(2002),1,$stream,'text/plain'));}
 finally {fclose($stream);}
 cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,quota_bytes) VALUES('site','tiny','Tiny',20)");
-cms_query($db,"INSERT INTO core_group_roles VALUES('tiny','member')");
+cms_query($db,"INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','group','tiny','member')");
 cms_query($db,"DELETE FROM core_group_memberships WHERE kind='site' AND account_id=2");
 cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',2,'tiny')");
 wb_check(cms_file_account_usages($db,[1,2])===[1=>0,2=>60],'per-owner usage');
