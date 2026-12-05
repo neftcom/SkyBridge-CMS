@@ -53,5 +53,33 @@ ch_check(cms_chat_guest_history($db,$h,1,2)['items'][0]['job_status']==='pending
 ch_check(cms_chat_guest_history($db,str_repeat('f',32),100,1)===['items'=>[],'pages'=>1,'number'=>1]);
 ch_reject(fn()=>cms_chat_guest_history($db,$g,1,0));ch_check(!$db->inTransaction());
 ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=3')->fetchColumn()==='pending');
+// Live resource grants, including individual override and revocation.
+ch_check(cms_chat_member($db,$a,1)!==null);
+cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[1]);
+ch_check(cms_chat_member($db,$a,1)===null);
+cms_query($db,'DELETE FROM core_account_individual WHERE account_id=?',[1]);
+ch_check(cms_chat_member($db,$a,1)!==null);
+// Both adapters expire exactly once, with a private receipt in the same transaction.
+$public=cms_core_event_generation($db,'public.catalog.changed');
+$memberSubject=cms_external_receipt_subject('ai-chat.member',$a,3);
+$guestSubject=cms_external_receipt_subject('ai-chat.guest',$g,3);
+ch_check($memberSubject!==$guestSubject);
+cms_transaction($db,static function(PDO $db) use($a,$g,$now) {
+    cms_chat_store_expire_inside($db,false,$a,2,$now);
+    cms_chat_store_expire_inside($db,true,$g,0,$now);
+});
+cms_chat_store_fail($db,false,$a,2,3);
+cms_chat_store_fail($db,true,$g,0,3);
+foreach([$memberSubject,$guestSubject] as $subject) {
+    $events=cms_query($db,'SELECT kind,revision,detail_json FROM core_operation_events WHERE subject=?',[$subject])->fetchAll();
+    ch_check(count($events)===1&&$events[0]['kind']==='external.expired'&&(int)$events[0]['revision']===2&&$events[0]['detail_json']==='{}');
+}
+ch_check(cms_core_event_generation($db,'public.catalog.changed')===$public);
+// Rollback must undo the terminal state and its receipt.
+$db->beginTransaction();
+cms_chat_store_fail($db,false,$a,1,4);
+$db->rollBack();
+ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=4')->fetchColumn()==='pending');
+ch_check(cms_query($db,'SELECT count(*) FROM core_operation_events WHERE subject=?',[cms_external_receipt_subject('ai-chat.member',$a,4)])->fetchColumn()==0);
 ch_check($db->query('PRAGMA foreign_key_check')->fetch()===false);
 echo "PASS: $n common chat history, snapshot, scope and status checks.\n";

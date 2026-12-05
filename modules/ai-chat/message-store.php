@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/external-receipts.php';
 // Internal persistence. Callers must establish the live member or guest/duty
 // scope, sender, mode, permissions and transaction before using this store.
 function cms_chat_write_required(PDO $db): void {
@@ -17,16 +18,26 @@ function cms_chat_store_table(bool $guest): string {return $guest?'mod_ai_chat__
 function cms_chat_store_contains(PDO $db,bool $guest,string $chat,int $message,int $after=0): bool {
     return cms_query($db,'SELECT 1 FROM '.cms_chat_store_table($guest).' WHERE chat_id=? AND id=? AND id>?',[$chat,$message,$after])->fetchColumn()!==false;
 }
-// AI jobs have different receipt fields in the two schemas; their pending ->
-// error transition shares one scope-checked implementation.
-function cms_chat_store_expire_inside(PDO $db,bool $guest,string $chat,int $actor,int $now): void {
+// The existing module rows are adapters for the common private receipt
+// protocol. Both expiry and explicit failure share the same scoped CAS.
+function cms_chat_store_receipt(PDO $db,bool $guest,string $chat,int $actor,int $message,string $phase,int $now): void {
+    cms_external_receipt_inside($db,$guest?'ai-chat.guest':'ai-chat.member',$chat,$message,$guest?null:$actor,$phase,$now);
+}
+function cms_chat_store_error_inside(PDO $db,bool $guest,string $chat,int $actor,int $now,?int $message=null): void {
     cms_chat_write_required($db);
-    if ($guest) cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' AND created_at<?",[$chat,$now-180]);
-    else cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND actor_id=? AND status='pending' AND created_at<?",[$now,$chat,$actor,$now-180]);
+    $where=$message===null?'created_at<?':($guest?'id=?':'message_id=?');
+    $target=$message??($now-180);
+    $q=$guest?cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' AND $where RETURNING id",[$chat,$target]):
+        cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND actor_id=? AND status='pending' AND $where RETURNING message_id",[$now,$chat,$actor,$target]);
+    $ids=$q->fetchAll(PDO::FETCH_COLUMN);$q->closeCursor();
+    foreach($ids as $id) cms_chat_store_receipt($db,$guest,$chat,$actor,(int)$id,$message===null?'expired':'failed',$now);
+}
+function cms_chat_store_expire_inside(PDO $db,bool $guest,string $chat,int $actor,int $now): void {
+    cms_chat_store_error_inside($db,$guest,$chat,$actor,$now);
 }
 function cms_chat_store_fail(PDO $db,bool $guest,string $chat,int $actor,int $message): void {
-    if ($guest) cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND id=? AND status='pending'",[$chat,$message]);
-    else cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE message_id=? AND chat_id=? AND actor_id=? AND status='pending'",[time(),$message,$chat,$actor]);
+    $write=static fn(PDO $db)=>cms_chat_store_error_inside($db,$guest,$chat,$actor,time(),$message);
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|string $sender,string $mode,int $after,
     string $body,string $locale,string $nonce,?int $reply,?array $job): array {
@@ -56,6 +67,7 @@ function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|strin
     else cms_query($db,"INSERT INTO $table(chat_id,sender_id,kind,body,locale,reply_to,request_key,created_at) VALUES(?,?,'user',?,?,?,?,?)",[$chat,$sender,$body,$locale,$reply,$nonce,$now]);
     $id=(int)$db->lastInsertId();
     if (!$guest&&$job!==null) cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,created_at) VALUES(?,?,?,'pending',?,?,?)",[$id,$chat,$sender,$job['prompt_revision'],$job['stamp'],$now]);
+    if ($job!==null) cms_chat_store_receipt($db,$guest,$chat,$guest?0:$sender,$id,'started',$now);
     $out=['id'=>$id,'new'=>true,'status'=>$status];
     return $guest?$out+['body'=>$body,'locale'=>$locale]:$out;
 }
@@ -73,6 +85,7 @@ function cms_chat_store_finish_inside(PDO $db,bool $guest,string $chat,int $acto
         if (cms_query($db,"UPDATE mod_ai_chat__jobs SET status='complete',reply_id=?,finished_at=? WHERE message_id=? AND chat_id=? AND actor_id=? AND status='pending'",[$id,$now,$message,$chat,$actor])->rowCount()!==1)
             throw new DomainException('AI request changed.');
     }
+    cms_chat_store_receipt($db,$guest,$chat,$actor,$message,'completed',$now);
 }
 function cms_chat_store_read_inside(PDO $db,bool $guest,string $chat,int $actor,int $through,int $after=0): void {
     cms_chat_write_required($db);

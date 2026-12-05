@@ -22,11 +22,11 @@ function cms_chat_blocked(PDO $db,int $a,int $b): bool {
     return cms_query($db,'SELECT 1 FROM mod_ai_chat__blocks WHERE (account_id=? AND blocked_id=?) OR (account_id=? AND blocked_id=?)',[$a,$b,$b,$a])->fetchColumn()!==false;
 }
 function cms_chat_member(PDO $db,string $chat,int $actor,bool $active=true): ?array {
-    if (!cms_chat_eligible($db,$actor)) return null;
     cms_chat_id($chat);
-    $row=cms_query($db,"SELECT c.*,m.role,m.state,m.visible_after,m.read_through,m.invited_by
-        FROM mod_ai_chat__conversations c JOIN mod_ai_chat__members m USING(chat_id)
-        WHERE c.chat_id=? AND m.account_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)",[$chat,$actor])->fetch();
+    [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact',$actor);
+    $row=cms_query($db,"$scope SELECT c.*,m.role,m.state,m.visible_after,m.read_through,m.invited_by
+        FROM eligible e JOIN mod_ai_chat__members m ON m.account_id=e.account_id JOIN mod_ai_chat__conversations c USING(chat_id)
+        WHERE c.chat_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)",[...$args,$chat])->fetch();
     return !$row||($active&&$row['state']!=='active')?null:$row;
 }
 function cms_chat_require_member(PDO $db,string $chat,int $actor,bool $active=true): array {
@@ -149,8 +149,11 @@ function cms_chat_history(PDO $db,string $chat,int $actor,int $page,int $size): 
 function cms_chat_can_send(PDO $db,array $m,int $actor): bool {
     if ($m['state']!=='active') return false;
     if ($m['kind']!=='direct') return true;
-    $other=cms_query($db,"SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND account_id<>? AND state='active'",[$m['chat_id'],$actor])->fetchColumn();
-    return $other!==false&&cms_chat_eligible($db,(int)$other)&&!cms_chat_blocked($db,$actor,(int)$other);
+    [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact');
+    return cms_query($db,"$scope SELECT 1 FROM eligible e WHERE e.account_id=(
+        SELECT account_id FROM mod_ai_chat__members WHERE chat_id=? AND account_id<>? AND state='active' LIMIT 1)
+        AND NOT EXISTS(SELECT 1 FROM mod_ai_chat__blocks b WHERE (b.account_id=? AND b.blocked_id=e.account_id)
+            OR (b.blocked_id=? AND b.account_id=e.account_id))",[...$args,$m['chat_id'],$actor,$actor,$actor])->fetchColumn()!==false;
 }
 function cms_chat_message(PDO $db,string $chat,int $actor,string $body,string $locale,string $nonce,?int $reply,?array $job=null): array {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
