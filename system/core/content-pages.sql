@@ -17,8 +17,8 @@ CREATE TRIGGER core_content_page_detach BEFORE DELETE ON core_content_pages
 WHEN EXISTS(SELECT 1 FROM core_content_entries e WHERE e.entry_id=OLD.entry_id AND e.state='published')
 BEGIN SELECT RAISE(ABORT,'Archive the object before removing its page'); END;
 
-CREATE TRIGGER core_content_page_translation BEFORE INSERT ON core_page_translations
-WHEN EXISTS(SELECT 1 FROM core_content_pages WHERE page_uid=NEW.page_uid)
+CREATE TRIGGER core_content_page_translation BEFORE INSERT ON core_content_translations
+WHEN NEW.page_uid IS NOT NULL AND EXISTS(SELECT 1 FROM core_content_pages WHERE page_uid=NEW.page_uid)
 BEGIN SELECT RAISE(ABORT,'Use content translations'); END;
 
 CREATE TRIGGER core_content_page_attach BEFORE INSERT ON core_content_pages
@@ -29,7 +29,7 @@ WHEN NOT EXISTS(
  AND json_array_length(p.body_json,'$.layout')=0 AND json_array_length(p.body_json,'$.page_blocks')=0
  AND json_extract(p.body_json,'$.summary')=''
  AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.page_uid=p.uid)
- AND NOT EXISTS(SELECT 1 FROM core_page_translations tr WHERE tr.page_uid=p.uid)
+ AND NOT EXISTS(SELECT 1 FROM core_content_translations tr WHERE tr.subject=p.uid)
 )
 BEGIN SELECT RAISE(ABORT,'Typed pages cannot own a second content record'); END;
 

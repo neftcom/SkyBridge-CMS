@@ -76,7 +76,7 @@ for i in range(1,101):
         (oid(i),key,f'Title {i%7}',f'Body {i}',f'Summary {i}',state,when,10+i%13,20+i%17))
     db.execute('INSERT INTO core_content_members VALUES(?,?)',('one' if i%2 else 'two',oid(i)))
     if i%3==0: db.execute('INSERT OR IGNORE INTO core_content_members VALUES(?,?)',('two',oid(i)))
-    if i%4==0: db.execute('INSERT INTO core_content_translations(entry_id,locale,title,summary,body) VALUES(?,\'de\',?,?,?)',(oid(i),f'Titel {i%9}',f'Zusammenfassung {i}',f'Text {i}'))
+    if i%4==0: db.execute('INSERT INTO core_content_translations(subject,locale,title,summary,body) VALUES(?,\'de\',?,?,?)',(oid(i),f'Titel {i%9}',f'Zusammenfassung {i}',f'Text {i}'))
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'")
 db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','fixture',1,1)")
 db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')")

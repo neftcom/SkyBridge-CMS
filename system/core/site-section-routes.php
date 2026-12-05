@@ -125,9 +125,9 @@ function cms_site_section_resolve(PDO $db,string $path,?string $host=null): ?arr
 // Home shows the public placements of this host, with labels in the requested language.
 function cms_site_home_sections(PDO $db,string $homeUid): array {
     $rows=cms_query($db,"SELECT s.route_path,coalesce(nullif(l.title,''),p.name) AS label,
-        coalesce(l.description,p.description) AS description
+        coalesce(l.summary,p.description) AS description
         FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-        LEFT JOIN core_page_translations l ON l.page_uid=p.uid AND l.locale=?
+        LEFT JOIN core_content_translations l ON l.subject=p.uid AND l.locale=?
         WHERE p.published=1 AND p.access=1 AND ".cms_site_section_has_instance_sql(true)."
         AND coalesce(s.host_origin,'')=? AND s.page_uid<>? ORDER BY p.position,p.uid",
         [cms_content_locale(),cms_site_section_host_key(),$homeUid]);

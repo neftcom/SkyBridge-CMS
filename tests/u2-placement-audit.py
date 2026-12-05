@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert baseline['status'] == 'BASELINE_OK'
     assert baseline['placements'] == {'primary':1, 'secondary':1, 'other_content_blocks':2}
     assert baseline['page_sources'] == {'total':2,'material_bound':0,'managed':1,'ordinary_unbound':1,'module_pages':0,'ambiguous':0}
-    assert baseline['receipts']['page_context']['core_page_translations']['rows'] == 0
+    assert baseline['receipts']['page_context']['core_content_translations']['rows'] == 0
     assert baseline['receipts']['acl']['core_content_account_roles']['rows'] == 1
     assert baseline['receipts']['material']['core_content_members']['rows'] == 1
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before

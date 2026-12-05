@@ -17,12 +17,12 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'home','Home','Home',1,1,1,0,1,'{}')",[$uid]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',0)",[$uid]);
     cms_query($db,"INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,'en',?)",[$origin,$uid]);
-    cms_query($db,"INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,'de','Seite')",[$uid]);
+    cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Seite')",[$uid]);
     $db->exec("INSERT INTO core_content_types(type_key,title) VALUES('fixture','Fixture')");
     $db->exec("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('fixture','caption','Caption','text')");
     cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Original','Body','en','published',0,1,1)",[$id]);
     cms_query($db,"INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'caption','Original')",[$id]);
-    cms_query($db,"INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",[$id]);
+    cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",[$id]);
     cms_query($db,"INSERT INTO core_content_value_translations VALUES('fixture',?,'caption','de','Bildtext')",[$id]);
     $db->exec('UPDATE core_content_reply_counter SET last_no=90');
     cms_query($db,"INSERT INTO core_content_delivery_receipts(service,channel,entry_id,source,locale,entry_revision,proof,status,attempt,updated_at) VALUES('telegram','channel',?,'source','en',1,?,'sent',?,1)",[$id,str_repeat('e',64),str_repeat('f',32)]);
@@ -62,12 +62,12 @@ ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$
 ck((int)$db->query("SELECT last_no FROM core_content_reply_counter WHERE singleton=1")->fetchColumn()===90);
 foreach(['pt-br','zh-hant-tw','fil'] as $lang) {
     cms_query($db,'UPDATE core_site_hosts SET locale=?',[$lang]);
-    cms_query($db,'UPDATE core_page_translations SET locale=?',[$lang]);
+    cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$uid,$lang,'Translation']);
     cms_query($db,"UPDATE core_content_entries SET locale=?",[$lang]);
     cms_query($db,'UPDATE core_content_delivery_receipts SET locale=?',[$lang]);
     cms_query($db,'UPDATE mod_ai_chat__messages SET locale=?',[$lang]);
     cms_query($db,'UPDATE mod_ai_chat__guest_messages SET locale=?',[$lang]);
-    cms_query($db,'INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,?,?)',[$id,'es-'.$lang,'Translation']);
+    cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$id,'es-'.$lang,'Translation']);
     ck($db->query('SELECT locale FROM core_site_hosts')->fetchColumn()===$lang);
 }
 foreach(['','EN','en_US','../en','en-','en-a','en--us','en-123456789',"en\0bad",'e1','abcd'] as $bad) {

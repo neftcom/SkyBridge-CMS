@@ -20,7 +20,7 @@ CREATE TABLE core_pages (
  body_json TEXT NOT NULL CHECK(json_valid(body_json)), revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT;
 CREATE TABLE core_site_sections (page_uid TEXT PRIMARY KEY, host_origin TEXT, route_path TEXT NOT NULL) STRICT;
-CREATE TABLE core_page_translations (page_uid TEXT, locale TEXT, title TEXT, PRIMARY KEY(page_uid,locale)) STRICT;
+CREATE TABLE core_content_translations (page_uid TEXT, locale TEXT, title TEXT, PRIMARY KEY(page_uid,locale)) STRICT;
 CREATE TABLE core_navigation_links (id INTEGER PRIMARY KEY, page_uid TEXT, label TEXT) STRICT;
 ''')
 n = 0
@@ -60,12 +60,12 @@ check(not collision(b,'news'),'own route not a conflict')
 check(not collision(d,'alias'),'different origin not a conflict')
 check(collision(d,'section-internal'),'internal slug uniqueness')
 check(create(d,'alias','').rowcount==1,'ordinary route on primary')
-db.execute("INSERT INTO core_page_translations VALUES(?,'de','Titel')",(a,))
+db.execute("INSERT INTO core_content_translations VALUES(?,'de','Titel')",(a,))
 db.execute("INSERT INTO core_navigation_links VALUES(1,?,'Title')",(a,))
 check(plan('write',a,1,{'slug':'renamed','published':0,'modified':1}).rowcount==1,'revision-checked route update')
 row=db.execute('SELECT uid,slug,name,title,keywords,description,body_json,position,revision,published FROM core_pages WHERE uid=?',(a,)).fetchone()
 check(row==(a,'renamed','Title','Title','words','description',body,0,2,0),'route-only write preserves content/SEO/identity/order')
-check(db.execute('SELECT title FROM core_page_translations WHERE page_uid=?',(a,)).fetchone()==('Titel',),'translation survives route change')
+check(db.execute('SELECT title FROM core_content_translations WHERE page_uid=?',(a,)).fetchone()==('Titel',),'translation survives route change')
 check(db.execute('SELECT page_uid FROM core_navigation_links WHERE id=1').fetchone()==(a,),'navigation survives route change')
 check(plan('write',a,1,{'name':'stale'}).rowcount==0,'stale CAS refuses write')
 check(plan('write',a,2,{'body_json':'{"source_html":"new"}','modified':2}).rowcount==1,'body update through same plan')

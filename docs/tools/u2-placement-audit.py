@@ -15,7 +15,7 @@ SCHEMA = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(ROOT/'system/core/db.php')
 MATERIAL = ('core_content_types', 'core_content_fields', 'core_content_parameters',
             'core_content_entries', 'core_content_values', 'core_content_value_translations',
             'core_content_links', 'core_content_choice_options', 'core_content_choice_values',
-            'core_content_sets', 'core_content_members', 'core_content_history',
+            'core_content_sets', 'core_content_members', 'core_history_snapshots', 'core_content_translations',
             'core_content_reply_counter', 'core_content_pages')
 PLACEMENT = ('core_site_sections', 'core_page_blocks', 'core_pages', 'core_site_hosts')
 ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles',
@@ -31,7 +31,7 @@ def relation(schema=SCHEMA):
         str(ROOT / 'system/core/site-section-routes.php')], text=True)
 
 
-def receipt(db, table):
+def receipt(db, table, where="1"):
     # Table names come only from the fixed lists above. Sort by primary key
     # (including compound keys), not rowid or locale-dependent display names.
     columns = db.execute(f'PRAGMA table_info({table})').fetchall()
@@ -41,7 +41,7 @@ def receipt(db, table):
     order = ','.join('"' + name.replace('"', '""') + '" COLLATE BINARY' for _, name in pk)
     digest = hashlib.sha256()
     count = 0
-    for row in db.execute(f'SELECT * FROM {table} ORDER BY {order}'):
+    for row in db.execute(f'SELECT * FROM {table} WHERE {where} ORDER BY {order}'):
         digest.update((json.dumps(row, ensure_ascii=True, separators=(',', ':')) + '\n').encode())
         count += 1
     return {'rows': count, 'sha256': digest.hexdigest()}
@@ -96,8 +96,10 @@ def audit(db, instance_sql):
             'status': 'BLOCKED' if any(blockers.values()) else 'BASELINE_OK',
             'blockers': blockers, 'page_sources': pages, 'placements': {'primary': primary, 'secondary': secondary,
             'other_content_blocks': total-primary-secondary},
-            'receipts': {group: {name: receipt(db, name) for name in tables}
-                         for group, tables in [('material', MATERIAL), ('placement', PLACEMENT), ('page_context', ('core_page_translations', 'core_navigation_groups', 'core_navigation_links')), ('acl', ACL)]+([('placement_acl', local_acl)] if local_acl else [])}}
+            'receipts': {group: {name: receipt(db, name, ("kind='material'" if name == 'core_history_snapshots' else
+                                                    ('entry_id IS NOT NULL' if group == 'material' else 'page_uid IS NOT NULL')
+                                                    if name == 'core_content_translations' else '1')) for name in tables}
+                         for group, tables in [('material', MATERIAL), ('placement', PLACEMENT), ('page_context', ('core_content_translations', 'core_navigation_groups', 'core_navigation_links')), ('acl', ACL)]+([('placement_acl', local_acl)] if local_acl else [])}}
 
 
 def read_copy(path):

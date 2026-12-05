@@ -193,7 +193,7 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             check(result['result']==dict(title='',summary='',body='',values={'archived':'Archived translation'}),'archived translation prevents removing language')
             result,_=call('translation',**dict(tr,clear=True))
             check(result.get('result') is True,'explicit cleanup')
-            db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",(root,))
+            db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",(root,))
             db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'f000','de','Übersetzung')",(root,))
             db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'f002','de','Entfernen')",(root,))
             before=state()

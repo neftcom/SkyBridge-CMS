@@ -18,6 +18,8 @@ media_tables = set()
 acl_tables = {'core_role_permissions','core_group_roles','core_account_groups','core_account_roles',
               'core_account_individual_permissions','core_project_role_permissions','core_project_member_roles',
               'core_content_account_roles','core_content_group_roles','core_placement_account_roles','core_placement_group_roles'}
+translation_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_translations\b', re.I)
+translation_internal = re.compile(r'\bcms_translation_record_\w+\s*\(')
 session_deletes = re.compile(r'\bDELETE\s+FROM\s+core_user_sessions\b', re.I)
 chat_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+mod_ai_chat__(?:messages|guest_messages|jobs)\b', re.I)
 acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables | {'core_workspace_grants'})) + r')\b', re.I)
@@ -40,6 +42,9 @@ for path in paths:
     for match in media_writes.finditer(raw):
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
+    assert 'core_page_translations' not in raw, ('Retired translation table', rel)
+    for match in translation_writes.finditer(raw):
+        assert rel == 'system/core/translation-records.php', ('Parallel translation writer', rel, match.group())
     for match in session_deletes.finditer(raw):
         assert rel == 'system/core/session-store.php', ('Parallel session revocation', rel, match.group())
     for match in chat_writes.finditer(raw):
@@ -47,6 +52,7 @@ for path in paths:
     for match in acl_writes.finditer(raw):
         assert rel == 'system/core/access-relations.php', ('Parallel ACL relation writer', rel, match.group())
     if rel.startswith('modules/'):
+        assert not translation_internal.search(raw), ('Internal translation store bypass', rel)
         assert not internal.search(raw), ('Internal writer bypass', rel)
         assert not file_internal.search(raw), ('Internal file store bypass', rel)
         assert not media_internal.search(raw), ('Internal media reference writer bypass', rel)
@@ -56,6 +62,6 @@ assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_wo
 assert media_tables == {'core_media_claims','core_media_references'}
 acl_spec = (root/'system/core/access-relations.php').read_text(encoding='utf-8')
 assert set(re.findall(r"=>\['(core_[a-z_]+)'", acl_spec)) == acl_tables, 'ACL relation allowlist changed' 
-for name in ('revision-records.php','placement-write.php','page-write.php'):
+for name in ('revision-records.php','placement-write.php','page-write.php','translation-records.php'):
     assert (root/'system/core'/name).is_file()
 print(f'PASS: {len(seen)} creation boundaries, one closed revision executor, one file record writer for {len(file_tables)} tables, one media reference writer for {len(media_tables)} tables, closed ACL writer for {len(acl_tables)} named relations and resource grants, no direct runtime row updates or deletions ({len(paths)} files scanned).')

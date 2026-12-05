@@ -81,7 +81,7 @@ secret=entry(501,'private');closed=entry(502,'closed');pending=entry(503,state='
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'")
 # Direct typed page must beat even the first eligible collection.
 uid=page(1,'direct',10);db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,direct))
-db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Translated direct')",(direct,))
+db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Translated direct')",(direct,))
 # A foreign placement sorts first globally. The local path must win only
 # when requested. An ordinary page is available on either origin.
 for key in ('fixture','closed'):
@@ -100,7 +100,7 @@ form=page(7,'form',3);block(form,{'type':'fixture','set':'fixture','view':'form'
 private=page(8,'private',6);pb=block(private,{'type':'private','set':'','view':'list'})
 closedpage=page(9,'closed',7);block(closedpage,{'type':'closed','set':'','view':'list'})
 no_comment_page=page(10,'no-comments',8);block(no_comment_page,{'type':'no-comments','set':'','view':'list'})
-db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Translated')",(items[0],))
+db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Translated')",(items[0],))
 # Cross-widget plan: different sizes, display flags, ordered overlapping
 # sources, and unauthorized/malformed/disabled placements. Check the real
 # models and SQL count, not just the callback planner.
@@ -354,7 +354,7 @@ for i,id in enumerate(ids):
     blocks.append(db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled,scope_key) VALUES(?,'@content',0,?,1,?)",(uid,json.dumps(config),scope)).lastrowid)
     db.execute("INSERT INTO core_content_members VALUES('fixture',?)",(id,))
     db.execute('UPDATE core_content_entries SET body=? WHERE entry_id=?',(f'<a href="/files/body-{i}.txt">File</a>',id))
-    db.execute("INSERT INTO core_content_translations(entry_id,locale,title,body) VALUES(?,'de','Translated',?)",(id,f'<a href="/files/de-{i}.txt">File</a>'))
+    db.execute("INSERT INTO core_content_translations(subject,locale,title,body) VALUES(?,'de','Translated',?)",(id,f'<a href="/files/de-{i}.txt">File</a>'))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('fixture','label','Label','text',1,1)")
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','file','File','file',1)")
 for i,id in enumerate(ids):

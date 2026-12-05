@@ -3,6 +3,7 @@ require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/revision-records.php';
 require_once __DIR__.'/history-store.php';
+require_once __DIR__.'/translation-records.php';
 // Pure projection helper: absent translations fall back field by field.
 function cms_content_localize_row(array $row): array {
     $lang=$row['translation_locale']??null;
@@ -33,7 +34,7 @@ function cms_content_translation_context(PDO $db,string $id,?string $locale=null
         $parts[]='SELECT 0 AS kind,set_key AS code,NULL AS field_key,NULL AS title,NULL AS summary,NULL AS body,NULL AS value FROM core_content_members WHERE entry_id=?';
         $args[]=$id;
     }
-    $parts[]='SELECT 1 AS kind,locale AS code,NULL AS field_key,title,summary,body,NULL AS value FROM core_content_translations WHERE entry_id=?'.$filter;
+    $parts[]='SELECT 1 AS kind,locale AS code,NULL AS field_key,title,summary,body,NULL AS value FROM core_content_translations WHERE subject=?'.$filter;
     $parts[]='SELECT 2 AS kind,locale AS code,field_key,NULL AS title,NULL AS summary,NULL AS body,value FROM core_content_value_translations WHERE entry_id=?'.$filter;
     array_push($args,...$bind,...$bind);
     $sets=$translations=[];
@@ -91,20 +92,18 @@ function cms_content_finalize(PDO $db,string $id): void {
 function cms_content_write_translation(PDO $db,string $key,string $id,string $locale,array $system,array $fields,array $values,bool $clear=false): void {
     if (!$db->inTransaction()) throw new LogicException('Translation transaction required.');
     if ($clear) {
-        cms_query($db,'DELETE FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,$locale]);return;
+        cms_translation_record_write_inside($db,'material',$id,$locale,null);return;
     }
     $stored=cms_content_translation_context($db,$id,$locale)['translations'][$locale]??null;
     $before=$stored['values']??[];
     $remove=array_intersect_key(array_diff_key($before,$values),$fields);
     $remaining=array_replace(array_diff_key($before,$remove),$values);
     if (!$remaining&&$system['title']===''&&$system['summary']===''&&$system['body']==='') {
-        if ($stored!==null) cms_query($db,'DELETE FROM core_content_translations WHERE entry_id=? AND locale=?',[$id,$locale]);
+        if ($stored!==null) cms_translation_record_write_inside($db,'material',$id,$locale,null);
         return;
     }
     if ($stored===null||array_intersect_key($stored,$system)!==$system)
-        cms_query($db,'INSERT INTO core_content_translations(entry_id,locale,title,summary,body) VALUES(?,?,?,?,?)
-            ON CONFLICT(entry_id,locale) DO UPDATE SET title=excluded.title,summary=excluded.summary,body=excluded.body',
-            [$id,$locale,$system['title'],$system['summary'],$system['body']]);
+        cms_translation_record_write_inside($db,'material',$id,$locale,$system);
     foreach(array_chunk(array_keys($remove),797) as $batch)
         cms_query($db,'DELETE FROM core_content_value_translations WHERE type_key=? AND entry_id=? AND locale=? AND field_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$key,$id,$locale,...$batch]);
     $rows=[];

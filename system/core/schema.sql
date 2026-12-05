@@ -149,16 +149,6 @@ CREATE TABLE core_database_updates (
  completed_at INTEGER NOT NULL CHECK(completed_at>0)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE "core_page_translations" (
- page_uid TEXT NOT NULL REFERENCES core_pages(uid) ON DELETE CASCADE,
- locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),
- title TEXT NOT NULL,
- description TEXT NOT NULL DEFAULT '',
- body TEXT NOT NULL DEFAULT '',
- revision INTEGER NOT NULL DEFAULT 1,
- PRIMARY KEY(page_uid,locale)
-) STRICT;
-
 CREATE TABLE "core_site_hosts" (
  origin TEXT PRIMARY KEY,
  locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),

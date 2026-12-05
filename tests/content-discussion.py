@@ -33,7 +33,7 @@ for key,kind,state,group,at in [('a','forum','published',True,0),('b','forum','p
     db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',(id_,kind,key,'Body','en',state,at,1,1))
     if group:
         db.execute("INSERT INTO core_content_members(set_key,entry_id) VALUES('board',?)",(id_,))
-db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",(ids['a'],))
+db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",(ids['a'],))
 
 def comment(key,state,parent=None,locale='en'):
     number=db.execute('SELECT last_no+1 FROM core_content_reply_counter').fetchone()[0]

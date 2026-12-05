@@ -42,15 +42,15 @@ cms_query($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,
 core_reject($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES(?,?,?,?,?,?)',['@content','1','1','picture','fixture.png',0],'duplicate within a scope');
 try {
     cms_transaction($db,static function(PDO $db) use($uid): void {
-        cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',[$uid,'en','Example']);
+        cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$uid,'en','Example']);
         throw new RuntimeException('rollback fixture');
     });
     throw new LogicException('Transaction did not throw');
 } catch (RuntimeException $e) {if ($e->getMessage()!=='rollback fixture') throw $e;}
-core_check((int)$db->query('SELECT count(*) FROM core_page_translations')->fetchColumn()===0,'rollback');
+core_check((int)$db->query('SELECT count(*) FROM core_content_translations WHERE page_uid IS NOT NULL')->fetchColumn()===0,'rollback');
 // Pages own their placements and navigation links, not module catalogs.
 cms_query($db,'INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES(?,?,?,?)',['gorizont',$otherUid,'Second',1]);
-cms_query($db,'INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,?,?)',[$otherUid,'en','Second']);
+cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$otherUid,'en','Second']);
 cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',['https://second.example.test','en',$otherUid]);
 cms_query($db,'UPDATE core_pages SET slug=? WHERE uid=?',['renamed',$otherUid]);
 core_check(cms_query($db,'SELECT p.slug FROM core_navigation_links n JOIN core_pages p ON p.uid=n.page_uid WHERE n.page_uid=?',[$otherUid])->fetchColumn()==='renamed','navigation follows renamed page');
@@ -58,7 +58,7 @@ core_check((int)cms_query($db,'SELECT count(*) FROM core_page_blocks WHERE page_
 core_reject($db,'DELETE FROM core_pages WHERE uid=?',[$otherUid],'subdomain homepage protected');
 cms_query($db,'DELETE FROM core_site_hosts WHERE home_uid=?',[$otherUid]);
 cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$otherUid]);
-foreach(['core_page_blocks','core_page_translations','core_navigation_links'] as $table)
+foreach(['core_page_blocks','core_content_translations','core_navigation_links'] as $table)
     core_check((int)cms_query($db,'SELECT count(*) FROM '.$table.' WHERE page_uid=?',[$otherUid])->fetchColumn()===0,'dependent rows removed: '.$table);
 core_check((int)$db->query("SELECT count(*) FROM core_content_entries WHERE type_key IN ('one','two')")->fetchColumn()===2,'shared objects remain');
 core_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign key check');

@@ -49,7 +49,7 @@ if __name__ == '__main__':
     db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,author_id) VALUES(?,'forum','Thread','Text','en','published',1,1,1,1)",(root,))
     db.execute("INSERT INTO core_content_members VALUES('board',?)",(root,))
     db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('forum',?,'location','Amsterdam')",(root,))
-    db.execute("INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Titel')",(root,))
+    db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",(root,))
     db.execute("INSERT INTO core_content_value_translations VALUES('forum',?,'location','de','Amsterdam DE')",(root,))
     db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'thread','Thread','Thread',1,1,1,0,1,'{}')",(page,))
     db.execute("INSERT INTO core_page_blocks(id,page_uid,module_id,position,config_json,enabled) VALUES(1,?,'@content',0,'{\"type\":\"forum\",\"set\":\"board\"}',1)",(page,))

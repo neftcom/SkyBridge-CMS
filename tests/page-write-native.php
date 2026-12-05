@@ -30,8 +30,8 @@ cms_transaction($db,static function(PDO $db) use($a,$b,$c,$fields,$body,$blank,$
     cms_query($db,"INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,'fixture','fixture','fixture','/news')",[$b,$block]);
     cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Material','Text','en','published',0,1,1)",[$entry]);
     cms_query($db,"INSERT INTO core_content_pages(page_uid,entry_id,presentation) VALUES(?,?,'standard')",[$c,$entry]);
-    cms_query($db,"INSERT INTO core_content_translations(entry_id,locale,title) VALUES(?,'de','Material DE')",[$entry]);
-    cms_query($db,"INSERT INTO core_page_translations(page_uid,locale,title) VALUES(?,'de','Titel')",[$a]);
+    cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Material DE')",[$entry]);
+    cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",[$a]);
     $db->exec("INSERT INTO core_navigation_groups(group_id,kind,side,position) VALUES('gorizont','links','top',0)");
     cms_query($db,"INSERT INTO core_navigation_links(group_id,page_uid,label,position) VALUES('gorizont',?,'Title',0)",[$a]);
 });
@@ -42,7 +42,7 @@ ck($read($a)===$before&&cms_query($db,'SELECT 1 FROM core_pages WHERE uid=?',[$d
 cms_transaction($db,fn(PDO $db)=>cms_page_store_inside($db,$a,1,['slug'=>'renamed','published'=>0,'modified'=>5]));
 $after=$read($a);
 ck($after===array_replace($before,['slug'=>'renamed','published'=>0,'modified'=>5,'revision'=>2]));
-ck(cms_query($db,"SELECT title FROM core_page_translations WHERE page_uid=? AND locale='de'",[$a])->fetchColumn()==='Titel');
+ck(cms_query($db,"SELECT title FROM core_content_translations WHERE page_uid=? AND locale='de'",[$a])->fetchColumn()==='Titel');
 ck(cms_query($db,'SELECT page_uid FROM core_navigation_links WHERE label=?',['Title'])->fetchColumn()===$a);
 rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_store_inside($db,$a,1,['title'=>'Stale'])));
 ck($read($a)===$after);
@@ -66,7 +66,7 @@ rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$c,2)
 $group=(int)cms_query($db,"SELECT revision FROM core_navigation_groups WHERE group_id='gorizont'")->fetchColumn();
 cms_transaction($db,fn(PDO $db)=>cms_page_remove_inside($db,$a,2));
 ck(cms_query($db,'SELECT 1 FROM core_pages WHERE uid=?',[$a])->fetchColumn()===false);
-ck(cms_query($db,'SELECT 1 FROM core_page_translations WHERE page_uid=?',[$a])->fetchColumn()===false);
+ck(cms_query($db,'SELECT 1 FROM core_content_translations WHERE page_uid=?',[$a])->fetchColumn()===false);
 ck(cms_query($db,'SELECT 1 FROM core_navigation_links WHERE page_uid=?',[$a])->fetchColumn()===false);
 ck((int)cms_query($db,"SELECT revision FROM core_navigation_groups WHERE group_id='gorizont'")->fetchColumn()===$group+1);
 ck(cms_query($db,'SELECT entry_id FROM core_content_pages WHERE page_uid=?',[$c])->fetchColumn()===$entry);

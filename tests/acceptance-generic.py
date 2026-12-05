@@ -259,6 +259,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "page-document.php"
 check([sys.executable, "-B", str(root / "tests/page-history-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "history-store.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "history-unified-storage.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "translation-unified-storage.php")])
 check([sys.executable, "-B", str(root / "tests" / "history-store-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "editor-drafts.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-draft-contract.php")])

@@ -37,8 +37,8 @@ function cms_search_page_rows(?int $actor=null,?string $locale=null): iterable {
     $db=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
-    $columns=$locale===null?'':',l.locale AS search_locale,l.title AS search_title,l.description AS search_description,l.body AS search_body';
-    $join=$locale===null?'':' LEFT JOIN core_page_translations l ON l.page_uid=p.uid AND l.locale=?';
+    $columns=$locale===null?'':',l.locale AS search_locale,l.title AS search_title,l.summary AS search_description,l.body AS search_body';
+    $join=$locale===null?'':' LEFT JOIN core_content_translations l ON l.subject=p.uid AND l.locale=?';
     $args=$locale===null?[]:[cms_language($locale)];
     $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE.$columns." FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
         WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,p.uid";

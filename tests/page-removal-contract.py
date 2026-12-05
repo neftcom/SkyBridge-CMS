@@ -52,7 +52,7 @@ foreach([$b,$c,$d] as $uid) rejected(fn()=>$remove($uid,2));
 ck($group()===1&&$count('core_navigation_links',$a)===1&&$count('fixture_media',$a)===1,'rejections leave dependent data untouched');
 $remove($a,2);
 ck((int)cms_query($db,'SELECT count(*) FROM core_pages WHERE uid=?',[$a])->fetchColumn()===0,'page removed');
-foreach(['core_page_translations','core_navigation_links','fixture_media'] as $table) ck($count($table,$a)===0,'dependent row removed');
+foreach(['core_content_translations','core_navigation_links','fixture_media'] as $table) ck($count($table,$a)===0,'dependent row removed');
 ck($group()===2,'navigation group advances once');
 ck((int)cms_query($db,'SELECT count(*) FROM core_content_pages WHERE page_uid=?',[$b])->fetchColumn()===1,'bound material retained');
 $GLOBALS['fail']=true;
@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as work:
     CREATE TABLE core_content_pages (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
     CREATE TABLE core_site_sections (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
     CREATE TABLE core_site_hosts (home_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
-    CREATE TABLE core_page_translations (page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE);
+    CREATE TABLE core_content_translations (page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE);
     CREATE TABLE core_navigation_groups (group_id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
     CREATE TABLE core_navigation_links (page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE, group_id TEXT REFERENCES core_navigation_groups(group_id));
     CREATE TABLE fixture_media (page_uid TEXT PRIMARY KEY);
@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory() as work:
     db.execute('INSERT INTO core_site_sections VALUES(?)',(c,))
     db.execute('INSERT INTO core_site_hosts VALUES(?)',(d,))
     for uid in (a,e):
-        db.execute('INSERT INTO core_page_translations VALUES(?)',(uid,))
+        db.execute('INSERT INTO core_content_translations VALUES(?)',(uid,))
         db.execute("INSERT INTO core_navigation_links VALUES(?,'nav')",(uid,))
         db.execute('INSERT INTO fixture_media VALUES(?)',(uid,))
     proc = subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)

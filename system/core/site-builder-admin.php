@@ -364,7 +364,7 @@ function cms_structure_delete(PDO $db,array $post): string {
         // Never silently delete independently authored pages, translations or other blocks.
         if (json_decode($page['body_json'],true,32,JSON_THROW_ON_ERROR)!=$seed||$page['description']!==''||$page['keywords']!==''||
             cms_query($db,'SELECT 1 FROM core_page_blocks WHERE page_uid=? AND id<>?',[$uid,(int)$old['block_id']])->fetchColumn()!==false||
-            cms_query($db,'SELECT 1 FROM core_page_translations WHERE page_uid=?',[$uid])->fetchColumn()!==false||
+            cms_query($db,'SELECT 1 FROM core_content_translations WHERE subject=?',[$uid])->fetchColumn()!==false||
             cms_query($db,'SELECT 1 FROM core_site_hosts WHERE home_uid=? AND origin<>?',[$uid,$old['host_origin']??''])->fetchColumn()!==false)
             throw new DomainException('The landing page has independent content or dependencies. Resolve them first.');
         // Delete the instance and its own address. The common type, catalog and
