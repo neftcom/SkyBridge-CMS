@@ -1,1 +1,9 @@
 Übersicht veröffentlichter Seiten.
+Adressen in der Sitemap
+Untergeordnete Adressen
+Sitemap-Dokumente
+Haupt-XML, Bytes
+XML-Struktur geprüft
+Prüfung nicht verfügbar
+Sitemap öffnen
+Die Prüfung erzeugt die aktuelle Sitemap dieses Hosts aus dem gemeinsamen öffentlichen Adresskatalog. Sie prüft keine HTTP-Antworten und bestätigt keine Indexierung.

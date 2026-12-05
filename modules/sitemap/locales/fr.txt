@@ -1,1 +1,9 @@
 Plan des pages publiées.
+URL du plan du site
+URL secondaires
+Documents du plan du site
+Taille du XML principal, octets
+Structure XML vérifiée
+Vérification indisponible
+Ouvrir le plan du site
+La vérification génère le plan actuel de ce domaine à partir du catalogue partagé d’adresses publiques. Elle ne vérifie pas les réponses HTTP ni l’indexation.

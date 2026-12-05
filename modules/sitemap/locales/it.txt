@@ -1,1 +1,9 @@
 Mappa delle pagine pubblicate.
+URL nella sitemap
+URL secondari
+Documenti sitemap
+Dimensione XML principale, byte
+Struttura XML verificata
+Verifica non disponibile
+Apri sitemap
+La verifica genera la sitemap corrente di questo dominio dal catalogo condiviso degli indirizzi pubblici. Non verifica le risposte HTTP né l’indicizzazione.

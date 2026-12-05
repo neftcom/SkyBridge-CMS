@@ -1151,7 +1151,15 @@
   },
   "modules/sitemap": {
     "slots": [
-      "description"
+      "description",
+      "url_count",
+      "child_count",
+      "part_count",
+      "document_bytes",
+      "xml_result",
+      "check_unavailable",
+      "open_document",
+      "check_help"
     ],
     "shared": {
       "title": -334,

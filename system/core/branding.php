@@ -47,11 +47,13 @@ function cms_branding_save(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use($value) {
         $images=cms_branding_resolve_many($db,$value);
         $logo=$images['logo_path'];$icon=$images['icon_path'];
+        $policy=cms_function_policy($db,true);
+        $feeds=cms_content_feed_blocks($db,array_values(array_filter([$value['rss_block_id'],$value['json_block_id']],static fn($id)=>$id!==null)),$policy);
         foreach(['rss','json'] as $format) {
             $id=$value[$format.'_block_id'];
             if ($id===null) continue;
-            $feed=cms_content_feed_block($db,$id);
-            if (!$feed||!in_array($format,cms_content_feed_formats($feed['config']),true))
+            $feed=$feeds[$id]??null;
+            if (!$feed||!in_array($format,$feed['formats'],true))
                 throw new DomainException('Select a currently public feed with the required format.');
         }
         if (cms_query($db,'UPDATE core_site_branding SET logo_path=?,icon_path=?,rss_block_id=?,json_block_id=?,revision=revision+1 WHERE singleton=1 AND revision=?',
@@ -97,13 +99,12 @@ function cms_site_footer_links(array $feeds): array {
 }
 
 function cms_branding_feed_options(PDO $db): array {
-    $out=['rss'=>[],'json'=>[]];
-    foreach($db->query("SELECT b.id,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 ORDER BY p.position,b.position,b.id") as $row) {
-        $id=(int)$row['id'];$feed=cms_content_feed_block($db,$id);
-        if (!$feed) continue;
-        foreach(cms_content_feed_formats($feed['config']) as $format)
-            $out[$format][$id]='/'.$row['slug'].' · #'.$id.' '.($feed['config']['title']??'');
-    }
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_branding_feed_options($db));
+    $out=['rss'=>[],'json'=>[]];$policy=cms_function_policy($db,true);
+    $ids=array_map('intval',$db->query("SELECT b.id FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        WHERE b.module_id='@content' AND b.enabled=1 AND p.access=1 AND p.published=1 ORDER BY p.position,b.position,b.id")->fetchAll(PDO::FETCH_COLUMN));
+    foreach(cms_content_feed_blocks($db,$ids,$policy) as $id=>$feed)
+        foreach($feed['formats'] as $format)
+            $out[$format][$id]='/'.$feed['slug'].' · #'.$id.' '.($feed['config']['title']??'');
     return $out;
 }

@@ -7,19 +7,24 @@ require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/site-section-routes.php';
 require_once dirname(__DIR__).'/storage/media-probe.php';
 
-function cms_content_feed_placement(PDO $db,int $id): ?array {
-    return cms_content_public_placement($db,$id,true);
+function cms_content_feed_blocks(PDO $db,array $ids,?array $functionPolicy=null): array {
+    $functionPolicy??=cms_function_policy($db,$db->inTransaction());$out=[];
+    $providers=cms_content_feed_providers(['rss','json']);
+    foreach(cms_content_public_placements($db,$ids,true) as $id=>$row) {
+        try {
+            $formats=cms_content_feed_formats($row['config'],$functionPolicy,$providers);
+            if ($formats) $out[$id]=$row+['formats'=>$formats];
+        } catch(InvalidArgumentException $e) {}
+    }
+    return $out;
 }
 function cms_content_feed_block(PDO $db,int $id,?array $functionPolicy=null): ?array {
-    $row=cms_content_feed_placement($db,$id);
-    $functionPolicy??=cms_function_policy($db,$db->inTransaction());
-    try {return $row&&cms_content_feed_formats($row['config'],$functionPolicy)?$row:null;}
-    catch(InvalidArgumentException $e) {return null;}
+    return cms_content_feed_blocks($db,[$id],$functionPolicy)[$id]??null;
 }
 function cms_content_feed_links(PDO $db,int $id,string $locale,?array $functionPolicy=null): array {
     $functionPolicy??=cms_function_policy($db,$db->inTransaction());
     $row=cms_content_feed_block($db,$id,$functionPolicy);$links=[];
-    if ($row) foreach(cms_content_feed_formats($row['config'],$functionPolicy) as $format)
+    if ($row) foreach($row['formats'] as $format)
         $links[$format]=cms_content_feed_path($id,$format,$locale);
     return $links;
 }
@@ -125,7 +130,7 @@ function cms_content_feed_model(PDO $db,int $id,string $format,string $locale,bo
     }
     $functionPolicy=cms_function_policy($db,$db->inTransaction());
     $row=cms_content_feed_block($db,$id,$functionPolicy);
-    if (!$row||!in_array($format,cms_content_feed_formats($row['config'],$functionPolicy),true)) return null;
+    if (!$row||!in_array($format,$row['formats'],true)) return null;
     $c=$row['config'];$policy=cms_content_feed_config($c);$locale=cms_language($locale);
     $title=$policy['feed_title']!==''?$policy['feed_title']:($c['title']??'');
     if ($title==='') {

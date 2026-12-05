@@ -1,1 +1,9 @@
 Map of published pages.
+Sitemap URLs
+Child URLs
+Sitemap documents
+Main XML size, bytes
+XML structure verified
+Check unavailable
+Open sitemap
+The check generates this host's current sitemap from the shared public address catalog. It does not check HTTP responses or confirm search-engine indexing.

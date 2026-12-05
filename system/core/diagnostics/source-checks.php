@@ -7,7 +7,12 @@ require_once __DIR__.'/integrity.php';
 // raw child output, private data or inherited application credentials.
 function cms_diag_parser_binary(string $kind): ?string {
     if (PHP_SAPI!=='cli') return null;
+    // CLI deployments may install Node outside the distribution paths.
+    // Only the operator's absolute PATH directories are considered; no
+    // request input or shell resolution is involved.
     $paths=$kind==='php'?[PHP_BINARY]:['/usr/bin/node','/usr/local/bin/node','/usr/bin/nodejs','/bin/node'];
+    if ($kind==='js') foreach(explode(PATH_SEPARATOR,(string)getenv('PATH')) as $dir)
+        if (str_starts_with($dir,'/')) $paths[]=rtrim($dir,'/').'/node';
     foreach($paths as $p) {
         $path=realpath($p);
         if ($path!==false&&is_file($path)&&is_executable($path)) return $path;
