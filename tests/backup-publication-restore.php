@@ -51,4 +51,40 @@ function publication_fixture(PDO $db): void {
 }
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
 publication_fixture($db);
-echo "PASS: $n publication restoration and rollback checks.\n";
+function restore_batch_fixture(PDO $db): void {
+    $db->exec('CREATE TABLE fixture_batch(a TEXT NOT NULL,b INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(a,b)) STRICT, WITHOUT ROWID');
+    $info=['columns'=>['a','b','data'],'primary'=>['a','b']];$rows=[];
+    for($i=0;$i<130;++$i) $rows[]=['a'=>'same','b'=>$i,'data'=>['base64'=>base64_encode("binary\0".$i)]];
+    cms_transaction($db,static function(PDO $db) use($rows,$info) {
+        cms_backup_restore_write_values($db,'INSERT INTO fixture_batch(a,b,data) VALUES',$rows);
+        ck(cms_backup_restore_states($db,'fixture_batch',$info,$rows)===array_fill(0,130,'identical'),'batch composite key and binary match');
+        $changed=$rows;$changed[9]['data']=['base64'=>''];$changed[100]['b']=999;
+        $states=cms_backup_restore_states($db,'fixture_batch',$info,$changed);
+        ck($states[9]==='conflict'&&$states[100]==='absent'&&$states[129]==='identical','batch conflict and absent distinguished');
+    });
+    $stream=fopen('php://temp','w+b');
+    foreach($rows as $row) cms_backup_stream_write($stream,['kind'=>'row','table'=>'fixture_batch','row'=>$row]);
+    rewind($stream);$sizes=[];foreach(cms_backup_restore_batches($stream) as $batch) $sizes[]=count($batch);
+    fclose($stream);ck($sizes===[64,64,2],'stream batches preserve order and row bound');
+    $db->exec("CREATE TABLE core_accounts(id INTEGER PRIMARY KEY,login TEXT,email TEXT,created_at INTEGER);
+        CREATE TABLE fixture_acl(id INTEGER PRIMARY KEY,principal TEXT,account_id INTEGER GENERATED ALWAYS AS (CAST(principal AS INTEGER)) STORED REFERENCES core_accounts(id));
+        INSERT INTO core_accounts VALUES(1,'alice','alice@example.test',10);
+        INSERT INTO fixture_acl(id,principal) VALUES(7,'1')");
+    $info=['fixture_acl'=>['columns'=>['id','principal'],'primary'=>['id']]];
+    $manifest=['tables'=>['fixture_acl'=>['count'=>1]]];
+    $proof=['source'=>'fixture_acl','target'=>'core_accounts','key'=>['id'=>1],
+        'identity'=>cms_backup_identity_digest('core_accounts',['id'=>1,'login'=>'alice','email'=>'alice@example.test','created_at'=>10])];
+    foreach(['missing','changed','exact'] as $mode) {
+        try {
+            cms_transaction($db,static function(PDO $db) use($info,$manifest,$proof,$mode) {
+                $acl=new CmsBackupRestoreAcl($db,$info,$manifest);
+                $acl->rows('fixture_acl',$info['fixture_acl'],[['id'=>7,'principal'=>'1']]);
+                if ($mode!=='missing') $acl->proof($mode==='changed'?array_replace($proof,['identity'=>str_repeat('a',64)]):$proof);
+                $acl->verify();
+            });
+            ck($mode==='exact','valid generated ACL dependency');
+        } catch(DomainException $e) {ck($mode!=='exact','omitted or changed ACL proof rejected');}
+    }
+}
+restore_batch_fixture($db);
+echo "PASS: $n publication restoration, batch and ACL dependency checks.\n";

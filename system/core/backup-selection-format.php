@@ -185,8 +185,9 @@ function cms_backup_stream_verify($stream,array $manifest): array {
         } elseif (($r['kind']??null)==='external') {
             if (!is_string($r['source']??null)||!is_string($r['target']??null)||!is_array($r['key']??null))
                 throw new RuntimeException('Invalid external dependency.');
-            if (array_key_exists('identity',$r)&&(!cms_backup_identity_table($r['target'])||
-                !is_string($r['identity'])||!preg_match('/^[a-f0-9]{64}$/D',$r['identity'])))
+            if (cms_backup_identity_table($r['target'])?
+                (!isset($manifest['tables'][$r['source']])||!is_string($r['identity']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['identity'])):
+                array_key_exists('identity',$r))
                 throw new RuntimeException('Invalid external identity proof.');
             if ($r['target']==='media') {
                 $path=cms_media_reference_key($r['key']['path']??null);

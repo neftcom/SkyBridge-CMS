@@ -126,6 +126,8 @@ $extra=$manifest;$extra['external_count']++;
 verify_fixture($extra,[...$rows,$identityRow]);ck(true);
 $identityRow['identity']='invalid';
 rejected(fn()=>verify_fixture($extra,[...$rows,$identityRow]));
+unset($identityRow['identity']);
+rejected(fn()=>verify_fixture($extra,[...$rows,$identityRow]));
 $hash=cms_backup_scope_hash($scope);
 $ids=['2026-11-28-p'.$hash,'2026-11-27-p'.$hash,'2026-11-26-p'.$hash,'2026-11-26','2026-11-26-p'.str_repeat('c',64)];
 ck(sps_backup_retention_candidates($ids,$ids[0],2)===[$ids[2]]);

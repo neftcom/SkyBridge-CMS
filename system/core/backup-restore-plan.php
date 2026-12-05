@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/backup-selection-format.php';
 require_once __DIR__.'/db.php';
+require_once __DIR__.'/backup-restore-batch.php';
 
 // Preview only. No SQL from the archive is evaluated, no row is modified,
 // no credential is copied from the target into the report.
@@ -31,19 +32,20 @@ function cms_backup_restore_bind(PDOStatement $stmt,int $position,$value): void 
     elseif (is_string($value)||is_float($value)) $stmt->bindValue($position,(string)$value,PDO::PARAM_STR);
     else throw new RuntimeException('Unsupported backup value.');
 }
-function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): string {
+function cms_backup_restore_validate_row(string $table,array $info,array $row): void {
     if (array_keys($row)!==$info['columns']) throw new RuntimeException('Unexpected backup columns.');
     if (in_array($table,['core_group_records','core_group_memberships'],true)&&($row['kind']??null)!=='chat')
         throw new DomainException('Only chat scopes can be restored by a module selection.');
-    $cols=array_map('cms_backup_sql_name',$info['columns']);
-    $where=implode(' AND ',array_map(static fn($v)=>cms_backup_sql_name($v).' IS ?',$info['primary']));
-    $q=$db->prepare('SELECT '.implode(',',$cols).','.implode(',',array_map(static fn($v)=>'typeof('.$v.')',$cols)).
-        ' FROM '.cms_backup_sql_name($table).' WHERE '.$where);
-    foreach($info['primary'] as $i=>$key) {
-        if ($row[$key]===null) throw new RuntimeException('Missing primary key.');
-        cms_backup_restore_bind($q,$i+1,$row[$key]);
-    }
-    $q->execute();$actual=$q->fetch(PDO::FETCH_NUM);
+    foreach($info['primary'] as $key) if ($row[$key]===null) throw new RuntimeException('Missing primary key.');
+}
+function cms_backup_restore_row(PDO $db,string $table,array $info,array $row,?PDOStatement $lookup=null): string {
+    cms_backup_restore_validate_row($table,$info,$row);
+    $q=$lookup??cms_backup_restore_lookup($db,$table,$info);
+    foreach($info['primary'] as $i=>$key) cms_backup_restore_bind($q,$i+1,$row[$key]);
+    $q->execute();$actual=$q->fetch(PDO::FETCH_NUM);$q->closeCursor();
+    return cms_backup_restore_compare($db,$table,$info,$row,$actual);
+}
+function cms_backup_restore_compare(PDO $db,string $table,array $info,array $row,array|false $actual): string {
     if ($actual===false) {
         // An older translation cannot resurrect a deleted or superseded
         // destination revision. The history high-water mark is backup data.
@@ -63,7 +65,7 @@ function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): s
             'SELECT 1 FROM core_content_entries WHERE reply_no=?',[$row['reply_no']])->fetchColumn()!==false) return 'conflict';
         return 'absent';
     }
-    $n=count($cols);
+    $n=count($info['columns']);
     foreach($info['columns'] as $i=>$key) {
         // Receipt timestamps describe preparation of the destination schema.
         // Ownership, versions and migration hashes must still match exactly.
@@ -129,11 +131,16 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
         }
         $report['tables'][$table]=['absent'=>0,'identical'=>0,'conflict'=>0,'incompatible'=>0];
     }
-    while (($line=fgets($stream))!==false) {
-        $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
+    foreach(cms_backup_restore_batches($stream) as $records) {
+        $r=$records[0];$states=[];
         if ($r['kind']==='row') {
             $table=$r['table'];$info=$infos[$table];
-            $state=$info===null?'incompatible':cms_backup_restore_row($db,$table,$info,$r['row']);
+            $states=$info===null?array_fill(0,count($records),'incompatible'):
+                cms_backup_restore_states($db,$table,$info,array_column($records,'row'));
+        }
+        foreach($records as $slot=>$r) {
+        if ($r['kind']==='row') {
+            $table=$r['table'];$info=$infos[$table];$state=$states[$slot];
             ++$report[$state];++$report['tables'][$table][$state];
             if ($state==='conflict'||($state==='absent'&&str_starts_with($table,'core_module_'))||
                 ($state==='absent'&&$table==='mod_ai_chat__guest_sessions')) {
@@ -149,6 +156,7 @@ function cms_backup_restore_preview(PDO $db,$stream,array $manifest,string $site
                 'key_sha256'=>hash('sha256',json_encode($r['key'],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)),'action'=>cms_backup_identity_table($r['target'])?'review-account-or-group-identity':'restore-dependency-first'];
         } elseif ($r['kind']==='missing_media') {
             $report['issues'][]=['kind'=>'missing-media','path'=>$r['path'],'action'=>'recover-original-file'];
+        }
         }
     }
     $report['ready_for_merge_review']=$report['schema_matches']&&!$report['conflict']&&!$report['incompatible_tables']&&!$report['incompatible']&&
@@ -173,17 +181,35 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
         $infos[$table]=cms_backup_restore_table($db,$table,$spec)??throw new DomainException('Incompatible restore table: '.$table);
         if ($table==='mod_ai_chat__guest_sessions'&&$spec['count']!==0) throw new DomainException('Guest credentials cannot be imported.');
     }
-    while (($line=fgets($stream))!==false) {
-        $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
+    $acl=new CmsBackupRestoreAcl($db,$infos,$manifest);
+    $lookups=[];$writers=[];
+    foreach(cms_backup_restore_batches($stream) as $records) {
+        $r=$records[0];
+        if ($r['kind']==='external') {$acl->proof($r);continue;}
         if ($r['kind']!=='row') continue;
-        $table=$r['table'];$row=$r['row'];$info=$infos[$table];
+        $table=$r['table'];$info=$infos[$table];$rows=array_column($records,'row');$seen=[];
+        foreach($rows as $row) {
+            cms_backup_restore_validate_row($table,$info,$row);
+            $key=array_intersect_key($row,array_fill_keys($info['primary'],true));
+            $seen[]=[$table,hash('sha256',json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION))];
+        }
+        cms_insert_batches($db,'INSERT INTO restore_seen VALUES',$seen);
+        $acl->rows($table,$info,$rows);
+        // Chunk rows have no writer-side triggers or ordering dependencies.
+        // Keep the existing sequential policy for all other tables.
+        if ($table==='core_file_payload_chunks') {
+            $inserted+=cms_backup_restore_chunks($db,$table,$info,$rows);
+            continue;
+        }
+        $lookup=$lookups[$table]??=cms_backup_restore_lookup($db,$table,$info);
+        $cols=array_map('cms_backup_sql_name',$info['columns']);
+        $q=$writers[$table]??=$db->prepare('INSERT INTO '.cms_backup_sql_name($table).'('.implode(',',$cols).') VALUES('.implode(',',array_fill(0,count($cols),'?')).')');
+        foreach($rows as $row) {
         if ($table==='core_history_snapshots'&&$row['kind']==='translation') {
             $snapshot=cms_history_decode('translation',$row['subject'],$row['version'],$row['snapshot']);
             $translationScopes[$row['subject']]=[$snapshot['uid'],$snapshot['locale']];
         }
-        $key=array_intersect_key($row,array_fill_keys($info['primary'],true));
-        cms_query($db,'INSERT INTO restore_seen VALUES(?,?)',[$table,hash('sha256',json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION))]);
-        $state=cms_backup_restore_row($db,$table,$info,$row);
+        $state=cms_backup_restore_row($db,$table,$info,$row,$lookup);
         if ($state==='identical') continue;
         if ($state!=='absent'||str_starts_with($table,'core_module_')||$table==='mod_ai_chat__guest_sessions')
             throw new DomainException('Restore identity conflict: '.$table);
@@ -195,10 +221,8 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
             $writeRow['deleted_at']=null;$writeRow['name']='restore-'.bin2hex(random_bytes(16));
             $archivedFolders[]=[$row,$writeRow['name']];
         }
-        $cols=array_map('cms_backup_sql_name',$info['columns']);
-        $q=$db->prepare('INSERT INTO '.cms_backup_sql_name($table).'('.implode(',',$cols).') VALUES('.implode(',',array_fill(0,count($cols),'?')).')');
         foreach(array_values($writeRow) as $i=>$value) cms_backup_restore_bind($q,$i+1,$value);
-        $q->execute();
+        $q->execute();$q->closeCursor();
         if ($table==='core_content_entries'&&($row['thread_id']??null)===null&&$row['state']==='published') {
             // The insert trigger created a transient marker. The archive owns
             // the actual seq and opened_at, not the restoration clock.
@@ -209,10 +233,12 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
         } elseif ($table==='core_content_publications') {
             cms_query($db,'DELETE FROM restore_publications WHERE entry_id=?',[$row['entry_id']]);
         }
-        if (cms_backup_restore_row($db,$table,$info,$writeRow)!=='identical') throw new RuntimeException('Restored row differs: '.$table);
+        if (cms_backup_restore_row($db,$table,$info,$writeRow,$lookup)!=='identical') throw new RuntimeException('Restored row differs: '.$table);
         ++$inserted;
+        }
     }
-    if (!feof($stream)) throw new RuntimeException('Selection read failed.');
+    unset($lookups,$writers,$lookup,$q);
+    $acl->verify();
     // Verify only affected translation lineages after all rows are staged.
     foreach($translationScopes as $subject=>[$uid,$locale]) {
         if (cms_query($db,'SELECT document_subject FROM core_pages WHERE uid=?',[$uid])->fetchColumn()!==$uid)
