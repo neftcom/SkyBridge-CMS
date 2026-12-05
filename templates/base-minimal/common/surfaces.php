@@ -3,7 +3,7 @@
 // arbitrary renderer names, raw HTML, inline events or executable actions.
 function base_minimal_surface_label(array $item): void {
     if ($item['href']!==''): ?><a href="<?=cms_h($item['href'])?>" rel="noreferrer"><?=cms_h($item['label'])?></a><?php
-    else echo cms_h($item['label']);
+    else: echo cms_h($item['label']);
     endif;
 }
 function base_minimal_surface_items(array $items): void {

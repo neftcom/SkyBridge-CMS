@@ -67,4 +67,19 @@ $bad=$input;$bad['module.fixture.links|header']['position']='-1';us_reject(fn()=
 $gone=cms_ui_surface_policy_change([], $changed,'site',[]);
 us_check($gone===$changed,'detached package settings retained');
 us_check(cms_ui_surface_policy_token($catalog,$policy,'site')!==cms_ui_surface_policy_token($catalog,$changed,'site'),'CAS observes other scope edits');
-echo "PASS: $n shared UI surface declaration, inheritance, plan and safe model checks.\n";
+// The actual shared renderer must escape even otherwise valid text values.
+require dirname(__DIR__).'/templates/base-minimal/common/surfaces.php';
+function cms_h(string $s): string {return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function cms_t(string $s): string {return $s;}
+ob_start();base_minimal_surface_layout_start([]);base_minimal_surface_layout_end([]);base_minimal_object_surfaces([],'empty');$html=ob_get_clean();
+us_check($html==='','empty shell and object have no wrappers');
+ob_start();base_minimal_surface_layout_start(['sidebar-left'=>$out['site']['header'],'sidebar-right'=>$out['site']['footer']]);
+echo '<main>Object</main>';base_minimal_surface_layout_end(['sidebar-left'=>$out['site']['header'],'sidebar-right'=>$out['site']['footer']]);$html=ob_get_clean();
+us_check(str_contains($html,'has-left has-right')&&substr_count($html,'<aside ')==2,'two independent sidebar zones');
+us_check(str_contains($html,'&lt;script&gt;')&&str_contains($html,'&lt;b&gt;')&&!str_contains($html,'<script>')&&!str_contains($html,'<b>'),'renderer escapes label and value');
+ob_start();base_minimal_object_surfaces($out['project'],'project-one');base_minimal_object_surfaces($out['project'],'project-two');$html=ob_get_clean();
+us_check(substr_count($html,'role="tablist"')===2&&substr_count($html,'role="tab"')===2,'tab controls for both objects');
+preg_match_all('/aria-controls="([^"]+)"/',$html,$matches);
+us_check(count(array_unique($matches[1]))===2&&str_contains($html,'id="'.$matches[1][0].'"')&&str_contains($html,'id="'.$matches[1][1].'"'),'unique panel identities match controls');
+us_check(!preg_match('/\\son[a-z]+\\s*=/i',$html)&&!str_contains($html,'<script>'),'no inline event or executable script');
+echo "PASS: $n shared UI surface declaration, inheritance, plan and safe model/render checks.\n";
