@@ -88,36 +88,34 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
         });
         if (!$r['new']||!$ask) return ['result'=>match($r['status']){'complete'=>'saved','pending'=>'busy',default=>'error'},'params'=>$params];
         try {
-            $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$r['id'],(int)$c['context_turns']):[];
+            $members=$r['members'];$message=(int)$r['id'];
+            // Both private and mixed calls reauthorize the current session,
+            // participant set, prompt and exact reserved request before I/O
+            // and before the transactional result. The private tool loop
+            // invokes the same guard before each subsequent external call.
+            $guard=static function() use($db,$current,$chat,$actor,$members,$job,$locale,$prompt,$task,$message): void {
+                $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
+                require_once dirname(__DIR__,2).'/system/core/content-access.php';
+                if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
+                cms_chat_store_require_pending($db,false,$chat,$actor,$message);
+                if (!hash_equals($members,cms_chat_member_stamp($db,$chat))||
+                    !hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision']))
+                    throw new DomainException('Conversation context changed.');
+            };
+            $guard();
+            $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$message,(int)$c['context_turns']):[];
             $messages=cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);unset($history);
-            $members=$r['members'];
-            $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
-            if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
-            // The private conversation is the first consumer of the common
-            // tool protocol. Mixed chats retain explicit-message-only scope.
+            $guard();
             if ($task==='private-chat') {
                 require_once dirname(__DIR__,2).'/system/ai/core-api.php';
-                $guard=static function() use($db,$current,$chat,$actor,$members,$job,$locale,$prompt): void {
-                    $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat','private-chat',$job['stamp']);
-                    require_once dirname(__DIR__,2).'/system/core/content-access.php';
-                    if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
-                    if (!hash_equals($members,cms_chat_member_stamp($db,$chat))||
-                        !hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision']))
-                        throw new DomainException('Conversation context changed.');
-                };
                 $stamp=$job['stamp'];$origin=cms_current_origin();
                 $raw=cms_ai_core_dialogue($messages,$contracts,
                     static fn(array $input)=>cms_ai_model('ai-chat','private-chat',$input,$stamp),
                     static fn(array $requests)=>cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated),$guard);
             } else $raw=cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']);
             $answer=cms_chat_reply($raw);
-            cms_transaction($db,static function() use($db,$current,$task,$job,$chat,$actor,$r,$answer,$locale,$prompt,$members) {
-                $current();cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
-                require_once dirname(__DIR__,2).'/system/core/content-access.php';
-                if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
-                if (!hash_equals($members,cms_chat_member_stamp($db,$chat))) throw new DomainException('Chat membership changed.');
-                if (!hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision'])) throw new DomainException('Prompt changed.');
-                cms_chat_finish($db,$chat,$actor,$r['id'],$answer,$locale);
+            cms_transaction($db,static function() use($db,$guard,$chat,$actor,$message,$answer,$locale) {
+                $guard();cms_chat_finish($db,$chat,$actor,$message,$answer,$locale);
             });
             return ['result'=>'saved','params'=>$params];
         } catch(Throwable $e) {

@@ -39,6 +39,22 @@ function cms_chat_store_fail(PDO $db,bool $guest,string $chat,int $actor,int $me
     $write=static fn(PDO $db)=>cms_chat_store_error_inside($db,$guest,$chat,$actor,time(),$message);
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
+// A membership transition or deletion revokes local completion rights, not
+// an external request that may already have reached its provider. Never retry
+// the cancelled item automatically. Update only live pending rows.
+function cms_chat_store_cancel_pending_inside(PDO $db,bool $guest,string $chat): void {
+    cms_chat_write_required($db);cms_chat_id($chat);$now=time();
+    $q=$guest?cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' RETURNING id AS message_id,0 AS actor_id",[$chat]):
+        cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND status='pending' RETURNING message_id,actor_id",[$now,$chat]);
+    $rows=$q->fetchAll();$q->closeCursor();
+    foreach($rows as $row) cms_chat_store_receipt($db,$guest,$chat,(int)$row['actor_id'],(int)$row['message_id'],'cancelled',$now);
+}
+function cms_chat_store_require_pending(PDO $db,bool $guest,string $chat,int $actor,int $message): void {
+    cms_chat_id($chat);
+    $pending=$guest?cms_query($db,"SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id=? AND kind='guest' AND status='pending'",[$chat,$message])->fetchColumn():
+        cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE chat_id=? AND message_id=? AND actor_id=? AND status='pending'",[$chat,$message,$actor])->fetchColumn();
+    if ($pending===false) throw new DomainException('AI request no longer pending.');
+}
 function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|string $sender,string $mode,int $after,
     string $body,string $locale,string $nonce,?int $reply,?array $job): array {
     cms_chat_write_required($db);cms_chat_id($chat);

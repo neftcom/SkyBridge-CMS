@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once dirname(__DIR__,2).'/system/core/module-store.php';
+require_once dirname(__DIR__,2).'/system/core/external-receipts.php';
 require_once dirname(__DIR__,2).'/system/messaging/service.php';
 require_once __DIR__.'/public.php';
 require_once dirname(__DIR__,2).'/system/private-storage.php';
@@ -134,9 +135,31 @@ function sps_contact_send($key,$to,$text,$reply) {
     return sps_bot_lock(static fn(array $state)=>cms_messaging_send_private($key,$to,$text,sps_bot_token($key,$state))['ok']);
 }
 
+// A contact part uses the same durable attempt protocol as a publication.
+// Destination, body, reply address and remote receipt remain in the private
+// domain record, never in the common journal. The lock is held by the caller.
+function cms_contact_write_attempt(string $file,array $record,string $id,?string $attempt,string $phase): void {
+    $a=cms_store_address($file);
+    if ($a===null||$a['space']!=='module:contact-inbox'||$a['key']!==$id.'.dat')
+        throw new LogicException('Invalid contact receipt namespace.');
+    cms_transaction(cms_db(),static function(PDO $db) use($file,$record,$id,$attempt,$phase): void {
+        sps_storage_json_write($file,$record);
+        // Existing unconfirmed records without an attempt can be resolved
+        // without manufacturing a historical reservation.
+        if ($attempt!==null) cms_external_receipt_inside($db,'contact-inbox.delivery',$id,$attempt,null,$phase,time());
+    });
+}
+function cms_contact_abandon(string $file,string $id,array $record): void {
+    cms_transaction(cms_db(),static function(PDO $db) use($file,$id,$record): void {
+        foreach($record['targets'] as $target) if ($target['state']==='sending'&&isset($target['attempt']))
+            cms_external_receipt_inside($db,'contact-inbox.delivery',$id,$target['attempt'],null,'abandoned',time());
+        if (!cms_record_unlink($file)) throw new RuntimeException(cms_mt('contact-inbox','delete_failed'));
+    });
+}
 // Keep the destination and confirmed part number with the original request.
 function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send='sps_contact_send',$expectedRevision=null) {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException(cms_mt('contact-inbox','inquiry_invalid'));
+    if (cms_db()->inTransaction()) throw new LogicException('Contact transport requires an idle database.');
     $dir=sps_contact_dir(); $file="$dir/$id.dat";
     $lock=sps_storage_lock($dir.'/dispatch-'.substr($id,0,1).'.lock',true);
     try {
@@ -147,7 +170,7 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
         if (($action!=='retry' || $expectedRevision!==null)
             && (!is_string($expectedRevision) || !hash_equals($revision,$expectedRevision)))
             throw new DomainException(cms_mt('contact-inbox','state_conflict'));
-        if ($action==='handled') { if (!cms_record_unlink($file)) throw new RuntimeException(cms_mt('contact-inbox','delete_failed')); return true; }
+        if ($action==='handled') {cms_contact_abandon($file,$id,$record);return true;}
         preg_match_all('/.{1,1800}/us',$record['body'],$chunks);
         if (!$chunks[0]) throw new RuntimeException(cms_mt('contact-inbox','body_read_failed'));
         if (in_array($action,['found','missing'],true)) {
@@ -158,8 +181,8 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
             if ($action==='found') ++$r['next'];
             $total=$channel==='mail' ? 1 : count($chunks[0]);
             $r['state']=$r['next']>=$total ? 'sent' : 'ready';
-            unset($r);
-            sps_storage_json_write($file,$record);
+            $attempt=$r['attempt']??null;unset($r);
+            cms_contact_write_attempt($file,$record,$id,$attempt,$action==='found'?'completed':'failed');
         } elseif ($action!=='retry') throw new RuntimeException(cms_t('request_rejected'));
         foreach ($record['targets'] as $key=>&$target) {
             if (in_array($target['state'],['sending','sent'],true)) continue;
@@ -170,13 +193,13 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
                 // A second attempt can have the same part number and state as
                 // the first one. Give every attempt a fresh revision identity.
                 $target['attempt']=bin2hex(random_bytes(16));
-                sps_storage_json_write($file,$record);
+                cms_contact_write_attempt($file,$record,$id,$target['attempt'],'started');
                 try { $ok=$send($key,$target['to'],$parts[$target['next']],$record['reply']); }
                 catch (InvalidArgumentException $e) { $ok=false; }
                 catch (Throwable $e) { break; } // Unknown delivery requires operator confirmation.
                 if ($ok) ++$target['next'];
                 $target['state']=$ok ? ($target['next']===count($parts) ? 'sent' : 'ready') : 'failed';
-                sps_storage_json_write($file,$record);
+                cms_contact_write_attempt($file,$record,$id,$target['attempt'],$ok?'completed':'failed');
                 if (!$ok) break;
             }
         }

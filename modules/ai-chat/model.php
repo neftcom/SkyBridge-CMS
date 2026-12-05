@@ -6,6 +6,14 @@ require_once __DIR__.'/history.php';
 require_once __DIR__.'/message-store.php';
 require_once dirname(__DIR__,2).'/system/core/membership.php';
 function cms_chat_membership_store(): CmsMembershipStore {return CmsMembershipStore::moduleRetained('mod_ai_chat__members','chat_id');}
+// Every actual change to the active participant set revokes pending AI work
+// atomically, including a leave/rejoin that might recreate the same stamp.
+function cms_chat_change_member_inside(PDO $db,string $chat,int $account,string $action,?int $inviter=null,int $cursor=0,string $role='member'): bool {
+    return cms_chat_membership_store()->changeInside($db,$chat,$account,$action,$inviter,$cursor,$role,
+        afterChange:static function(PDO $db,string $group,int $id,?string $from,?string $to): void {
+            if ($from==='active'||$to==='active') cms_chat_store_cancel_pending_inside($db,false,$group);
+        });
+}
 function cms_chat_db(): PDO {return cms_module_db('ai-chat');}
 function cms_chat_eligible(PDO $db,int $actor): bool {return cms_access_allowed($db,$actor,'module.ai-chat.interact');}
 function cms_chat_require_actor(PDO $db,int $actor): void {
@@ -48,7 +56,7 @@ function cms_chat_open(PDO $db,int $actor,string $kind,$title,$peer=''): string 
             if ($mine==='invited') return $existing;
             if ($mine!=='active') {
                 $tail=cms_chat_tail($db,$existing);
-                cms_chat_membership_store()->changeInside($db,$existing,$actor,'rejoin',cursor:$tail);
+                cms_chat_change_member_inside($db,$existing,$actor,'rejoin',cursor:$tail);
             }
             cms_chat_require_member($db,$existing,$actor);
             $tail=cms_chat_tail($db,$existing);
@@ -84,19 +92,26 @@ function cms_chat_membership(PDO $db,string $chat,int $actor,string $action): vo
             throw new DomainException('Invitation unavailable.');
         $tail=cms_chat_tail($db,$chat);
         $owner=cms_chat_membership_store()->activeOwner($db,$chat);
-        cms_chat_membership_store()->changeInside($db,$chat,$actor,'accept',cursor:$tail,role:$owner===null?'owner':'member');
+        cms_chat_change_member_inside($db,$chat,$actor,'accept',cursor:$tail,role:$owner===null?'owner':'member');
         return;
     }
     if (($action==='decline'&&$m['state']==='invited')||($action==='leave'&&$m['state']==='active'&&$m['kind']!=='ai')) {
-        cms_chat_membership_store()->changeInside($db,$chat,$actor,$action);
+        cms_chat_change_member_inside($db,$chat,$actor,$action);
         if ($m['role']==='owner'&&in_array($m['kind'],['group','mixed'],true)) {
-            cms_chat_membership_store()->promoteOwnerInside($db,$chat);
+            // An active row is not enough: a revoked or banned account
+            // cannot inherit the owner role.
+            [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact');
+            $candidate=cms_query($db,"$scope SELECT m.account_id FROM mod_ai_chat__members m
+                JOIN eligible e ON e.account_id=m.account_id WHERE m.chat_id=? AND m.state='active'
+                ORDER BY m.account_id LIMIT 1",[...$args,$chat])->fetchColumn();
+            if ($candidate!==false) cms_chat_membership_store()->promoteOwnerInside($db,$chat,(int)$candidate);
         }
         return;
     }
     if ($action==='claim'&&$m['state']==='active'&&in_array($m['kind'],['group','mixed'],true)) {
         $store=cms_chat_membership_store();$owner=$store->activeOwner($db,$chat);
-        $store->promoteOwnerInside($db,$chat,$actor,$owner!==null&&!cms_chat_eligible($db,$owner)?$owner:null);
+        if ($store->promoteOwnerInside($db,$chat,$actor,$owner!==null&&!cms_chat_eligible($db,$owner)?$owner:null))
+            cms_chat_store_cancel_pending_inside($db,false,$chat);
         return;
     }
     throw new DomainException('Membership action unavailable.');
@@ -105,7 +120,7 @@ function cms_chat_remove_member(PDO $db,string $chat,int $actor,$login): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if (!in_array($m['kind'],['group','mixed'],true)||$m['role']!=='owner') throw new DomainException('Action unavailable.');
     $peer=cms_chat_peer($db,$login,$actor,false);
-    cms_chat_membership_store()->changeInside($db,$chat,$peer,'remove');
+    cms_chat_change_member_inside($db,$chat,$peer,'remove');
 }
 function cms_chat_set_block(PDO $db,int $actor,$login,bool $blocked): void {
     cms_chat_write_required($db);cms_chat_require_actor($db,$actor);
@@ -114,22 +129,33 @@ function cms_chat_set_block(PDO $db,int $actor,$login,bool $blocked): void {
     else cms_query($db,'DELETE FROM mod_ai_chat__blocks WHERE account_id=? AND blocked_id=?',[$actor,$peer]);
 }
 function cms_chat_inbox(PDO $db,int $actor,string $mode): array {
-    cms_chat_require_actor($db,$actor);
-    $rows=cms_query($db,"SELECT c.chat_id,c.kind,c.title,m.state,
+    // One authorized snapshot and one indexed message traversal per active
+    // conversation. The eligible sentinel distinguishes empty inbox from denial.
+    [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact',$actor);
+    $rows=cms_query($db,"$scope, inbox AS (
+        SELECT c.chat_id,c.kind,c.title,m.state,c.created_at AS sort_created,
         (SELECT a.login FROM mod_ai_chat__members p JOIN core_accounts a ON a.id=p.account_id
           WHERE p.chat_id=c.chat_id AND p.account_id<>m.account_id ORDER BY p.account_id LIMIT 1) AS peer,
-        CASE WHEN m.state='active' THEN (SELECT count(*) FROM mod_ai_chat__messages x
-          WHERE x.chat_id=c.chat_id AND x.id>m.read_through AND (x.sender_id IS NULL OR x.sender_id<>m.account_id)) ELSE 0 END AS unread,
-        CASE WHEN m.state='active' THEN (SELECT coalesce(max(id),0) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after) ELSE 0 END AS latest,
-        CASE WHEN m.state='active' THEN coalesce((SELECT max(created_at) FROM mod_ai_chat__messages WHERE chat_id=c.chat_id AND id>m.visible_after),c.created_at) ELSE c.created_at END AS activity
-        FROM mod_ai_chat__members m JOIN mod_ai_chat__conversations c USING(chat_id)
-        WHERE m.account_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id) ORDER BY latest DESC,c.created_at DESC,c.chat_id",[$actor])->fetchAll();
-    return array_values(array_filter($rows,static fn($r)=>cms_chat_mode_allowed($mode,$r['kind'])));
+        count(CASE WHEN x.id>m.read_through AND (x.sender_id IS NULL OR x.sender_id<>m.account_id) THEN 1 END) AS unread,
+        coalesce(max(x.id),0) AS latest,coalesce(max(x.created_at),c.created_at) AS activity
+        FROM eligible e JOIN mod_ai_chat__members m ON m.account_id=e.account_id
+        JOIN mod_ai_chat__conversations c USING(chat_id)
+        LEFT JOIN mod_ai_chat__messages x ON m.state='active' AND x.chat_id=c.chat_id AND x.id>m.visible_after
+        WHERE m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)
+        GROUP BY c.chat_id,m.account_id)
+        SELECT i.chat_id,i.kind,i.title,i.state,i.peer,i.unread,i.latest,i.activity
+        FROM eligible e LEFT JOIN inbox i ON 1 ORDER BY i.latest DESC,i.sort_created DESC,i.chat_id",$args)->fetchAll();
+    if (!$rows) throw new DomainException('Conversation unavailable.');
+    return array_values(array_filter($rows,static fn($r)=>$r['chat_id']!==null&&cms_chat_mode_allowed($mode,$r['kind'])));
 }
 function cms_chat_people(PDO $db,string $chat,int $actor): array {
-    cms_chat_require_member($db,$chat,$actor);
-    return cms_query($db,"SELECT a.login,m.role,m.state FROM mod_ai_chat__members m JOIN core_accounts a ON a.id=m.account_id
-        WHERE chat_id=? AND state IN ('active','invited') ORDER BY m.role,a.login",[$chat])->fetchAll();
+    // Authorization and the participant projection must observe one snapshot.
+    $read=static function(PDO $db) use($chat,$actor): array {
+        cms_chat_require_member($db,$chat,$actor);
+        return cms_query($db,"SELECT a.login,m.role,m.state FROM mod_ai_chat__members m JOIN core_accounts a ON a.id=m.account_id
+            WHERE chat_id=? AND state IN ('active','invited') ORDER BY m.role,a.login",[$chat])->fetchAll();
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
 function cms_chat_history(PDO $db,string $chat,int $actor,int $page,int $size): array {
     $read=static function(PDO $db) use($chat,$actor,$page,$size): array {
@@ -167,6 +193,7 @@ function cms_chat_read(PDO $db,string $chat,int $actor,int $through): void {
 function cms_chat_clear(PDO $db,string $chat,int $actor): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if ($m['kind']!=='ai'||(int)$m['private_account']!==$actor) throw new DomainException('Only a private AI chat can be deleted.');
+    cms_chat_store_cancel_pending_inside($db,false,$chat);
     cms_query($db,'DELETE FROM mod_ai_chat__conversations WHERE chat_id=? AND private_account=?',[$chat,$actor]);
 }
 function cms_chat_ai_history(PDO $db,string $chat,int $actor,int $before,int $turns): iterable {
@@ -184,7 +211,10 @@ function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $an
 
 function cms_chat_member_stamp(PDO $db,string $chat): string {
     $ctx=hash_init('sha256');
-    foreach(cms_query($db,"SELECT account_id,role,visible_after FROM mod_ai_chat__members WHERE chat_id=? AND state='active' ORDER BY account_id",[$chat]) as $row)
+    [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact');
+    foreach(cms_query($db,"$scope SELECT m.account_id,m.role,m.visible_after,e.account_id IS NOT NULL AS eligible
+        FROM mod_ai_chat__members m LEFT JOIN eligible e ON e.account_id=m.account_id
+        WHERE m.chat_id=? AND m.state='active' ORDER BY m.account_id",[...$args,$chat]) as $row)
         hash_update($ctx,json_encode($row,JSON_THROW_ON_ERROR)."\n");
     return hash_final($ctx);
 }

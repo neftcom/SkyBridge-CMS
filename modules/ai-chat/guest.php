@@ -163,7 +163,10 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
             if (($post['confirm']??null)!=='1') throw new InvalidArgumentException('Confirm deletion.');
             cms_transaction($db,static function() use($db,$current,$token) {
                 $r=cms_chat_guest_thread($db,$current(),$token);
-                if ($r) cms_query($db,'DELETE FROM mod_ai_chat__guest_threads WHERE chat_id=?',[$r['chat_id']]);
+                if ($r) {
+                    cms_chat_store_cancel_pending_inside($db,true,$r['chat_id']);
+                    cms_query($db,'DELETE FROM mod_ai_chat__guest_threads WHERE chat_id=?',[$r['chat_id']]);
+                }
             });
             header('Location: '.cms_block_return($ctx,'saved'),true,303);exit;
         }
@@ -198,6 +201,12 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
                     FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id<? AND status='complete' ORDER BY id DESC LIMIT ?",
                     [$chat,$message,(int)$c['context_turns']*2]);
                 $messages=cms_chat_ai_input('ai',$history,$r['body'],$job['prompt'],65536);$history=null;
+                $live=cms_chat_guest_thread($db,$current(),$token);
+                if (!$live||$live['chat_id']!==$chat) throw new DomainException('Guest conversation changed.');
+                cms_ai_assert_stamp('ai-chat','guest-chat',$job['stamp']);
+                cms_chat_store_require_pending($db,true,$chat,0,$message);
+                if (!hash_equals($job['prompt']['revision'],sps_ai_prompt('chat',$r['locale'])['revision']))
+                    throw new DomainException('Prompt changed.');
                 $answer=cms_chat_reply(cms_ai_model('ai-chat','guest-chat',$messages,$job['stamp']));
                 cms_transaction($db,static function() use($db,$current,$token,$chat,$message,$answer,$r,$job) {
                     $live=cms_chat_guest_thread($db,$current(),$token);

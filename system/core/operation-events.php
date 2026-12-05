@@ -110,7 +110,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
     $fields=cms_core_event_detail_fields($kind);
     $valid=match($kind) {
         'ai.api.read.completed','ai.api.read.failed'=>preg_match('~^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+/[a-f0-9]{32}$~D',$subject)===1,
-        'external.started','external.completed','external.failed','external.expired'=>cms_core_event_detail_id($subject,64),
+        'external.started','external.completed','external.failed','external.expired','external.cancelled','external.abandoned'=>cms_core_event_detail_id($subject,64),
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed','placements.sources.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,

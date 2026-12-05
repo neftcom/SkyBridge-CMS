@@ -6,6 +6,7 @@ require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/content-layout.php';
 
 require_once __DIR__.'/content-delivery-format.php';
+require_once __DIR__.'/external-receipts.php';
 
 function cms_delivery_origin(): string {
     $value=sps_site_origin_configured();
@@ -121,13 +122,19 @@ function cms_delivery_claim(PDO $db,string $service,string $channel,array $sourc
         WHERE service=? AND channel=? AND entry_id=? AND (attempt=? OR status='rejected')",
         [$current['source'],$locale,(int)$item['revision'],$item['proof'],$attempt,time(),$service,$channel,$id,$attempt])->rowCount();
     if ($changed!==1) throw new DomainException('Delivery changed.');
+    cms_external_receipt_inside($db,'content.delivery',$id,$attempt,null,'started',time());
     return $item+['attempt'=>$attempt];
 }
 function cms_delivery_finish(PDO $db,string $service,string $channel,string $id,string $attempt,string $status,?string $message=null): void {
     if (!in_array($status,['sent','rejected'],true)) throw new InvalidArgumentException('Invalid receipt state.');
-    if (cms_query($db,"UPDATE core_content_delivery_receipts SET status=?,message_id=?,updated_at=?
-        WHERE service=? AND channel=? AND entry_id=? AND attempt=? AND status='pending'",
-        [$status,$message,time(),$service,$channel,cms_content_id($id),$attempt])->rowCount()!==1) throw new DomainException('Delivery changed.');
+    $write=static function(PDO $db) use($service,$channel,$id,$attempt,$status,$message): void {
+        $now=time();
+        if (cms_query($db,"UPDATE core_content_delivery_receipts SET status=?,message_id=?,updated_at=?
+            WHERE service=? AND channel=? AND entry_id=? AND attempt=? AND status='pending'",
+            [$status,$message,$now,$service,$channel,cms_content_id($id),$attempt])->rowCount()!==1) throw new DomainException('Delivery changed.');
+        cms_external_receipt_inside($db,'content.delivery',$id,$attempt,null,$status==='sent'?'completed':'failed',$now);
+    };
+    if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function cms_delivery_pending(PDO $db,string $service): array {
     return cms_query($db,"SELECT entry_id,channel,attempt,source,updated_at FROM core_content_delivery_receipts WHERE service=? AND status='pending'

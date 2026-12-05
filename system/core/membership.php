@@ -10,7 +10,7 @@ final class CmsMembershipStore {
             throw new InvalidArgumentException('Invalid membership storage.');
         return new self($table,$scope,true);
     }
-    public function changeInside(PDO $db,string $group,int $account,string $action,?int $inviter=null,int $cursor=0,string $role='member',?int $now=null): bool {
+    public function changeInside(PDO $db,string $group,int $account,string $action,?int $inviter=null,int $cursor=0,string $role='member',?int $now=null,?callable $afterChange=null): bool {
         if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
         if ($group===''||$account<1||$cursor<0||!in_array($role,['owner','member'],true)||($now!==null&&$now<0))
             throw new InvalidArgumentException('Invalid membership identity or metadata.');
@@ -59,6 +59,9 @@ final class CmsMembershipStore {
             }
         }
         if ($q->rowCount()!==1) throw new DomainException('Membership changed.');
+        // The trusted domain hook observes a real state transition, inside the
+        // same transaction. It can revoke dependent work without a second read.
+        if ($afterChange!==null&&$state!==$next) $afterChange($db,$group,$account,$state,$next);
         return true;
     }
     private function retainedIdentity(string $group,?int $account=null): void {
