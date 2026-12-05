@@ -16,9 +16,8 @@ function cms_workspace_row_sql(): string {
 // names nor a supplied URL can select the storage path or the ACL.
 function cms_workspace_path(PDO $db,array $ctx,string $node,bool $allowDeleted=false): array {
     $id=$ctx['workspace_id'];cms_file_id128($node);
-    $row=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.node_id=?',[$id,$node])->fetch();
-    if (!$row||(!$allowDeleted&&$row['deleted_at']!==null)) throw new DomainException('Workspace resource unavailable.');
-    $trail=cms_workspace_tree_lineage($db,$id,$node,$allowDeleted);
+    $trail=cms_workspace_tree_lineage($db,$id,$node,$allowDeleted,true);
+    $row=$trail[array_key_last($trail)];
     $scope=$trail[0]['node_id'];
     $row['scope_id']=$scope;
     $row['mask']=cms_workspace_mask($db,$ctx,$scope);
@@ -196,7 +195,7 @@ function cms_workspace_insert_node_inside(PDO $db,int $actor,string $workspace,i
     $ctx=cms_workspace_create_context_inside($db,$actor,$workspace,$revision,$parent);
     $workspace=$ctx['workspace_id'];cms_workspace_parent_for_create($db,$ctx,$parent);
     $name=cms_workspace_name($name);
-    if (!in_array($kind,['folder','file'],true)||($kind==='folder'&&$source!==null)||($kind==='file'&&!is_resource($source)))
+    if (!in_array($kind,['folder','file'],true)||($kind==='folder'&&$source!==null)||($kind==='file'&&!is_resource($source)&&!($source instanceof CmsFilePreparedSource)))
         throw new InvalidArgumentException('Invalid workspace node kind.');
     $node=cms_file_record_insert_inside($db,$workspace,$parent,$name,$kind);
     if ($parent==='') {
@@ -207,10 +206,11 @@ function cms_workspace_insert_node_inside(PDO $db,int $actor,string $workspace,i
     if ($kind==='file') $detail+=cms_workspace_write_version_inside($db,$workspace,$node,1,$actor,(int)$ctx['owner_account_id'],$source,$mime);
     return cms_workspace_finish($db,$ctx,'node.create',$detail)+['node_id'=>$node,'node_revision'=>1];
 }
-function cms_workspace_save_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,$source,string $mime): array {
+function cms_workspace_save_inside(PDO $db,int $actor,string $workspace,int $revision,string $node,int $nodeRevision,$source,string $mime,?string $expectedParent=null): array {
     $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);
     $row=cms_workspace_path($db,$ctx,$node);
-    if ($row['kind']!=='file'||(int)$row['revision']!==$nodeRevision) throw new DomainException('Workspace file unavailable or changed.');
+    if ($row['kind']!=='file'||(int)$row['revision']!==$nodeRevision||($expectedParent!==null&&($row['parent_id']??'')!==$expectedParent))
+        throw new DomainException('Workspace file unavailable or changed.');
     cms_workspace_require($row['mask'],CMS_WS_EDIT);
     $v=cms_workspace_write_version_inside($db,$workspace,$node,(int)$row['head_version']+1,$actor,(int)$ctx['owner_account_id'],$source,$mime);
     cms_file_record_advance_inside($db,$workspace,$node,$nodeRevision,$v['version']);

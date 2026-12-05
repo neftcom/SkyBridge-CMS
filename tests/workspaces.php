@@ -88,7 +88,12 @@ ws_tx($db,fn()=>cms_workspace_policy_write_inside($db,1,$w,ws_rev($db,$w),$f,$po
 $download=cms_workspace_open_current($db,null,$w,$file,CMS_WS_DOWNLOAD);
 try {ws_check(stream_get_contents($download['stream'])===$body&&$download['sha256']===hash('sha256',$body),'separate download permission');}
 finally {fclose($download['stream']);}
-ws_save($db,1,$w,$file,'new');
+$stream=cms_workspace_text_stream('new');
+try {$prepared=CmsFilePreparedSource::prepare($stream,1048576,true);} finally {fclose($stream);}
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_save_inside($db,1,$w,ws_rev($db,$w),$file,ws_node_rev($db,$w,$file),$prepared,'text/plain','')));
+ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_save_inside($db,2,$w,ws_rev($db,$w),$file,ws_node_rev($db,$w,$file),$prepared,'text/plain',$f)));
+ws_check(cms_workspace_text($db,1,$w,$file)['text']===$body,'staged bytes do not bypass parent or live ACL');
+ws_tx($db,fn()=>cms_workspace_save_inside($db,1,$w,ws_rev($db,$w),$file,ws_node_rev($db,$w,$file),$prepared,'text/plain',$f));
 ws_check(cms_workspace_text($db,null,$w,$file)['text']==='new','only current revision exposed');
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_workspace_versions WHERE workspace_id=? AND node_id=?',[$w,$file])->fetchColumn()===2,'immutable history retained');
 ws_check(cms_file_account_usage($db,1)===strlen($body)+3,'all versions count toward owner quota');

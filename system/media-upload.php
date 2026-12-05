@@ -3,7 +3,7 @@ require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/core/file-policy.php';
 require_once __DIR__.'/storage/image-variants.php';
-require_once __DIR__.'/storage/file-stream.php';
+require_once __DIR__.'/storage/file-transport.php';
 function sps_media_ini_bytes($name) {
     $raw = trim((string)ini_get($name));
     if (!preg_match('/^(\d+)\s*([KMG]?)$/iD', $raw, $m)) return 0;
@@ -70,6 +70,9 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload,?string $expectedDigest=
     try {
         if (dirname($stage)!==$dest) return false;
         if ($httpUpload) {
+            [$limit]=sps_media_limits();
+            $input=cms_file_http_upload_open($tmp,$limit?:null);
+            fclose($input);
             if (!move_uploaded_file($tmp,$stage)) return false;
             $stat=cms_file_regular_stat($stage);
             if ($stat===null||$stat['size']>$policy['max_file_bytes']) return false;
@@ -81,21 +84,19 @@ function sps_media_publish($dest,$name,$tmp,$httpUpload,?string $expectedDigest=
             finally {fclose($out);}
             if ($expectedDigest!==null&&!hash_equals($expectedDigest,$receipt['sha256'])) return false;
         }
+        // Content validation belongs to the final staged bytes, not a
+        // caller-controlled MIME or a previously inspected path.
+        if (!sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$stage)) return false;
         if (!chmod($stage,0644)) return false;
         cms_file_disk_link($stage,$dest.'/'.$name);
         // Release the staging hardlink before calculating the final ctime.
-    } catch(RuntimeException|LengthException $e) {return false;}
+    } catch(RuntimeException|InvalidArgumentException|LengthException $e) {return false;}
     finally {if (is_file($stage)) unlink($stage);}
     sps_image_prepare_uploaded($dest,$name);
     return true;
 }
 function sps_store_upload($directory,$name,$tmp,?string $expectedDigest=null) {
-    if (!cms_file_policy()['uploads_enabled']) return false;
-    $dest=$directory;
-    [$limit]=sps_media_limits();
-    if (!sps_media_upload_directory($dest) || !sps_media_upload_name($name) || !is_string($tmp) || !is_uploaded_file($tmp)
-        || ($limit && filesize($tmp)>$limit) || !sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$tmp)) return false;
-    return sps_media_publish($dest,$name,$tmp,true,$expectedDigest);
+    return sps_media_publish($directory,$name,$tmp,true,$expectedDigest);
 }
 
 // Normalize PHP's single-file and multiple-file upload shapes. Do not accept

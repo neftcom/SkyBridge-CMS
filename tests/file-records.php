@@ -51,6 +51,19 @@ $ids=cms_transaction($db,function(PDO $db)use($a,$b,$body) {
     return [$folder,$file,$copy];
 });
 [$folder,$file,$copy]=$ids;
+// Prepare bytes before the SQL transaction; the staged receipt must not be
+// affected by replacing or closing the original stream. Recheck live quota.
+$stream=fr_stream("prepared \xe2\x82\xac");$prepared=CmsFilePreparedSource::prepare($stream,100,true);
+rewind($stream);cms_file_stream_write($stream,'different');fclose($stream);
+fr_check(!$db->inTransaction(),'prepared outside transaction');
+cms_transaction($db,function(PDO $db) use($a,$folder,$prepared): void {
+    $node=cms_file_record_insert_inside($db,$a,$folder,'staged.txt','file');
+    fr_reject(fn()=>cms_file_record_write_inside($db,$a,$node,1,1,$prepared,'text/plain',1));
+    $v=cms_file_record_write_inside($db,$a,$node,1,1,$prepared,'text/plain',100);
+    fr_check($v['sha256']===hash('sha256',"prepared \xe2\x82\xac"),'immutable stage receipt');
+    $out=cms_file_stream_temp();try {cms_file_record_verify($db,cms_file_record_current($db,$a,$node),$out);rewind($out);fr_check(stream_get_contents($out)==="prepared \xe2\x82\xac",'immutable staged bytes');}finally{fclose($out);}
+    cms_file_record_trash_inside($db,$a,$node,1,false);cms_file_record_purge_inside($db,$a,[$node]);
+});
 fr_reject(fn()=>cms_transaction($db,function(PDO $db)use($a,$folder) {$n=cms_file_record_insert_inside($db,$a,$folder,'failed.bin','file');fr_write($db,$a,$n,1,'x',0);}));
 fr_check(cms_query($db,'SELECT 1 FROM core_workspace_nodes WHERE workspace_id=? AND name=?',[$a,'failed.bin'])->fetchColumn()===false,'failed creation rollback');
 cms_transaction($db,function(PDO $db)use($a,$folder,$file,$b,$copy) {

@@ -79,19 +79,17 @@ function sps_resume_receive($form,$upload) {
             if ($start!==$offset) return ['offset'=>$offset,'done'=>false];
             if ((!is_file($part) && $parts>=128) || $bytes+min($block,$size-$offset)>$quota)
                 throw new RuntimeException(cms_mt('file_manager','quota_exhausted'));
-            $tmp=$upload['tmp_name'] ?? '';
-            if (($upload['error'] ?? null)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)
-                || filesize($tmp)!==min($block,$size-$offset)) throw new InvalidArgumentException(cms_mt('file_manager','chunk_incomplete'));
-            if (($free=disk_free_space($dir))!==false && $free<filesize($tmp)+min($size,16777216))
-                throw new RuntimeException(cms_mt('file_manager','disk_full'));
-            $data=file_get_contents($tmp);$out=fopen($part,'c+b');
-            if (!$out) throw new RuntimeException(cms_mt('file_manager','chunk_save_failed'));
+            $expected=min($block,$size-$offset);
+            try {$in=cms_file_http_upload_source($upload,$expected,$expected,false);}
+            catch(InvalidArgumentException|LengthException $e) {throw new InvalidArgumentException(cms_mt('file_manager','chunk_incomplete'),0,$e);}
             try {
-                if ($data===false || fseek($out,$offset)!==0 || fwrite($out,$data)!==strlen($data) || !fflush($out)) {
-                    ftruncate($out,$offset);throw new RuntimeException(cms_mt('file_manager','upload_space'));
-                }
-                $offset+=strlen($data);
-            } finally {fclose($out);}
+                if (($free=disk_free_space($dir))!==false && $free<$expected+min($size,16777216))
+                    throw new RuntimeException(cms_mt('file_manager','disk_full'));
+                $out=fopen($part,'c+b');
+                if (!$out) throw new RuntimeException(cms_mt('file_manager','chunk_save_failed'));
+                try {$offset=cms_file_stream_append_exact($out,$in,$offset,$expected);}
+                finally {fclose($out);}
+            } finally {fclose($in);}
         }
         if ($offset<$size) return ['offset'=>$offset,'done'=>false];
         if ($offset!==$size || !hash_equals($signature,sps_resume_digest($part,$block))

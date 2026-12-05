@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/api-form.php';
 require_once __DIR__.'/workspaces.php';
+require_once dirname(__DIR__).'/storage/file-transport.php';
 
 // Transport parsers accept only logical identities and expected revisions.
 function cms_workspace_http_upload_input(array $post): array {
@@ -36,37 +37,32 @@ function cms_workspace_http_delivery_input(array $query): array {
 }
 function cms_workspace_http_upload(array $post,array $file,CmsCoreApiContext $context): array {
     $input=cms_workspace_http_upload_input($post);
-    $error=$file['error']??null;
-    if (in_array($error,[UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE],true)) throw new LengthException('Upload exceeds transport policy.');
-    if ($error!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name'])||
-        !is_string($file['name']??null)) throw new InvalidArgumentException('Invalid uploaded file.');
-    $source=cms_file_open_regular($file['tmp_name']);
-    if ($source===null) throw new RuntimeException('Uploaded file unavailable.');
-    try {
-        return cms_core_api_browser_write($context,static function(PDO $db,int $actor) use($input,$source,$file,$context): array {
-            cms_workspace_api_guard($context,$db,$actor,true);
-            $ctx=$input['mode']==='create'?cms_workspace_create_context_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['parent_id']):cms_workspace_guard($db,$actor,$input['workspace_id'],$input['revision']);
-            $input['workspace_id']=$ctx['workspace_id'];
-            if ($input['mode']==='create') cms_workspace_parent_for_create($db,$ctx,$input['parent_id']);
-            else {
-                $row=cms_workspace_path($db,$ctx,$input['node_id']);
-                if ($row['kind']!=='file'||(int)$row['revision']!==$input['node_revision']||($row['parent_id']??'')!==$input['parent_id'])
-                    throw new DomainException('Workspace file unavailable or changed.');
-                cms_workspace_require($row['mask'],CMS_WS_EDIT);
-            }
-            $stat=fstat($source);$budget=cms_workspace_storage_budget($db,$actor,(int)$ctx['owner_account_id']);
-            if ($stat===false||$stat['size']<0) throw new RuntimeException('Upload size unavailable.');
-            if ($stat['size']>$budget) throw new LengthException('Upload exceeds storage policy.');
-            if ($input['mime']==='text/plain') cms_file_utf8_stream($source);
-            if ($input['mode']==='create') {
-                $name=$input['name']!==''?$input['name']:cms_workspace_name($file['name']);
-                $result=cms_workspace_insert_node_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['parent_id'],$name,'file',$source,$input['mime']);
-            } else {
-                $result=cms_workspace_save_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['node_id'],$input['node_revision'],$source,$input['mime']);
-            }
-            return $result+['parent_id'=>$input['parent_id']];
-        });
-    } finally {fclose($source);}
+    // Authenticate before expensive staging; the final transaction rechecks
+    // session, policy, destination, quota and revision. No DB writer is held
+    // while copying, hashing or validating the uploaded temporary file.
+    $db=cms_core_api_browser_write_database($context);
+    [$actor,$limit]=cms_transaction($db,static function(PDO $db) use($context): array {
+        $actor=cms_core_api_browser_actor($db);
+        cms_workspace_api_guard($context,$db,$actor,true);
+        $policy=cms_file_policy(sps_storage_json_read(sps_data_path('config/file-policy.json'),[],$db));
+        if (!$policy['uploads_enabled']||in_array(false,cms_access_allowed_many($db,$actor,['files.private','files.upload']),true))
+            throw new DomainException('Workspace content write denied.');
+        return [$actor,$policy['max_file_bytes']];
+    });
+    $source=cms_file_http_upload_source($file,$limit);
+    try {$prepared=CmsFilePreparedSource::prepare($source,$limit,$input['mime']==='text/plain');}
+    finally {fclose($source);}
+    return cms_core_api_browser_write($context,static function(PDO $db,int $liveActor) use($input,$prepared,$file,$context,$actor): array {
+        cms_workspace_api_guard($context,$db,$liveActor,true);
+        if ($liveActor!==$actor) throw new DomainException('Upload actor changed.');
+        if ($input['mode']==='create') {
+            $name=$input['name']!==''?$input['name']:cms_workspace_name($file['name']);
+            $result=cms_workspace_insert_node_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['parent_id'],$name,'file',$prepared,$input['mime']);
+        } else {
+            $result=cms_workspace_save_inside($db,$actor,$input['workspace_id'],$input['revision'],$input['node_id'],$input['node_revision'],$prepared,$input['mime'],$input['parent_id']);
+        }
+        return $result+['parent_id'=>$input['parent_id']];
+    });
 }
 function cms_workspace_http_open(PDO $db,array $input): array {
     return cms_transaction($db,static function(PDO $db) use($input): array {
@@ -85,7 +81,7 @@ function cms_workspace_http_open(PDO $db,array $input): array {
 function cms_workspace_http_headers(array $file,string $mode): array {
     if (!in_array($mode,['view','download'],true)) throw new InvalidArgumentException('Invalid delivery mode.');
     return ['Content-Type'=>$mode==='view'?'text/plain; charset=UTF-8':'application/octet-stream',
-        'Content-Disposition'=>($mode==='view'?'inline':'attachment')."; filename*=UTF-8''".rawurlencode(cms_workspace_name($file['name'])),
+        'Content-Disposition'=>cms_file_http_disposition($mode==='view'?'inline':'attachment',cms_workspace_name($file['name'])),
         'Content-Length'=>(string)$file['bytes'],'Cache-Control'=>'private, no-store',
         'X-Content-Type-Options'=>'nosniff','Content-Security-Policy'=>"default-src 'none'; sandbox",
         'Referrer-Policy'=>'no-referrer'];
@@ -101,8 +97,7 @@ function cms_workspace_http_deliver(array $query): never {
         $file=cms_workspace_http_open(cms_db(),$input);
         try {
             while(ob_get_level()>0) ob_end_clean();
-            foreach(cms_workspace_http_headers($file,$input['mode']) as $key=>$value) header($key.': '.$value);
-            if ($method==='GET') cms_file_stream_send($file['stream'],$file['bytes']);
+            cms_file_http_deliver($file['stream'],$file['bytes'],cms_workspace_http_headers($file,$input['mode']),$method);
         } finally {fclose($file['stream']);}
     } catch(Throwable $e) {
         header('Cache-Control: private, no-store');

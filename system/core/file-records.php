@@ -26,25 +26,24 @@ function cms_file_record_version_target(PDO $db,string $workspace,string $node,i
 }
 function cms_file_record_write_inside(PDO $db,string $workspace,string $node,int $version,int $actor,$source,string $mime,int $limit): array {
     cms_file_record_version_target($db,$workspace,$node,$version,$actor,$mime);
-    $stage=cms_file_stream_temp();
     try {
-        try {$receipt=cms_file_stream_measure($source,$stage,$limit);}
-        catch(LengthException $e) {throw new DomainException('Workspace storage policy exceeded.',0,$e);}
-        $bytes=$receipt['bytes'];$digest=$receipt['sha256'];
-        if (!rewind($stage)) throw new RuntimeException('Could not rewind file.');
-        // The entire input has already been measured and charged to the
-        // logical quota. Knowledge of a hash alone never grants a file.
-        if (cms_query($db,'INSERT INTO core_file_payloads(sha256,bytes) VALUES(?,?) ON CONFLICT(sha256) DO NOTHING',[$digest,$bytes])->rowCount()===1) {
-            $q=$db->prepare('INSERT INTO core_file_payload_chunks(sha256,ordinal,data) VALUES(?,?,?)');
-            $q->bindValue(1,$digest,PDO::PARAM_STR);$ordinal=0;
-            foreach(cms_file_stream_blocks($stage) as $part) {
-                $q->bindValue(2,$ordinal++,PDO::PARAM_INT);$q->bindValue(3,$part,PDO::PARAM_LOB);$q->execute();
-            }
-        } else cms_file_record_payloads_verify($db,[$digest=>$bytes]);
-        cms_query($db,'INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,?,?,?,?,?,?)',
-            [$workspace,$node,$version,$mime,$bytes,$digest,$actor,time()]);
-        return ['version'=>$version,'bytes'=>$bytes,'sha256'=>$digest,'mime'=>$mime];
-    } finally {fclose($stage);}
+        $prepared=$source instanceof CmsFilePreparedSource?$source:CmsFilePreparedSource::prepare($source,$limit,$mime==='text/plain');
+        $prepared->requireBudget($limit);
+    } catch(LengthException $e) {throw new DomainException('Workspace storage policy exceeded.',0,$e);}
+    if ($mime==='text/plain'&&!$prepared->textValidated) throw new InvalidArgumentException('Text source was not validated.');
+    $bytes=$prepared->bytes;$digest=$prepared->sha256;
+    // A logical version always retains its quota charge. Knowledge of a
+    // hash alone never grants access; only an authorized writer can bind it.
+    if (cms_query($db,'INSERT INTO core_file_payloads(sha256,bytes) VALUES(?,?) ON CONFLICT(sha256) DO NOTHING',[$digest,$bytes])->rowCount()===1) {
+        $q=$db->prepare('INSERT INTO core_file_payload_chunks(sha256,ordinal,data) VALUES(?,?,?)');
+        $q->bindValue(1,$digest,PDO::PARAM_STR);$ordinal=0;
+        foreach($prepared->blocks() as $part) {
+            $q->bindValue(2,$ordinal++,PDO::PARAM_INT);$q->bindValue(3,$part,PDO::PARAM_LOB);$q->execute();
+        }
+    } else cms_file_record_payloads_verify($db,[$digest=>$bytes]);
+    cms_query($db,'INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,?,?,?,?,?,?)',
+        [$workspace,$node,$version,$mime,$bytes,$digest,$actor,time()]);
+    return ['version'=>$version,'bytes'=>$bytes,'sha256'=>$digest,'mime'=>$mime];
 }
 function cms_file_record_current(PDO $db,string $workspace,string $node): array {
     cms_file_record_transaction($db);cms_file_id128($workspace);cms_file_id128($node);

@@ -104,6 +104,19 @@ wb_check(count($granted)===2&&array_column($granted,'mask')===[1,1],'ceiling nar
 wb_check(count(array_filter($db->statements,static fn($q)=>str_contains($q,'FROM core_project_grant_candidates')))===1,'one project ceiling read');
 cms_query($db,"UPDATE core_project_groups SET state='archived' WHERE group_id=?",[$group]);
 wb_check(!array_filter(cms_workspace_root($db,2,false)['items'],static fn($item)=>in_array($item['node_id'],[wb_id(3003),wb_id(3401)],true)),'archived group grants disappear');
+// Metadata and lineage have one SQL projection. Compare the complete old
+// authorized row against the current path reader, not just statement counts.
+$pathMetric=cms_transaction($db,static function(PDO $db): array {
+    $w=wb_id(1);$ctx=cms_workspace_context($db,$w,1);$node=wb_id(2001);
+    $db->resetReads();
+    $old=cms_query($db,cms_workspace_row_sql().' WHERE n.workspace_id=? AND n.node_id=?',[$w,$node])->fetch();
+    $trail=cms_workspace_tree_lineage($db,$w,$node);$old['scope_id']=$trail[0]['node_id'];$old['mask']=cms_workspace_mask($db,$ctx,$old['scope_id']);
+    $before=$db->reads;$db->resetReads();$new=cms_workspace_path($db,$ctx,$node);$after=$db->reads;
+    wb_check($old===$new&&$before===$after+1,'current version and ancestry in one projection');
+    wb_reject(fn()=>cms_workspace_path($db,$ctx,wb_id(4001)));
+    wb_check(cms_workspace_path($db,$ctx,wb_id(4001),true)['deleted_at']===1,'trash leaf admitted explicitly');
+    return [$before,$after];
+});
 // A delegated write uses the destination owner's quota, never the actor's.
 $stream=cms_workspace_text_stream(str_repeat('x',60));
 try {cms_transaction($db,fn(PDO $db)=>cms_workspace_save_inside($db,1,wb_id(2),1,wb_id(2002),1,$stream,'text/plain'));}
@@ -147,4 +160,4 @@ cms_query($db,"UPDATE core_groups SET quota_bytes=0 WHERE group_id='members'");
 wb_check(wb_old_root($db,1,false)===cms_workspace_root($db,1,false),'zero quota');
 wb_check(!cms_workspace_root($db,1,false)['can_write_content'],'quota denies writes');
 wb_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
-echo 'PASS: '.$n.' workspace batch checks; root prepared reads '.implode(', ',$measure).".\n";
+echo 'PASS: '.$n.' workspace batch checks; root prepared reads '.implode(', ',$measure).'; path reads '.implode('->',$pathMetric).".\n";

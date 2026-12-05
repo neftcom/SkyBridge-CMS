@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/storage/paths.php';
+require_once __DIR__.'/storage/file-transport.php';
 require_once __DIR__.'/site-profile.php';
 
 // Exact static aliases, separate from the CMS and its sessions.
@@ -31,13 +32,10 @@ function sps_public_legacy_route(string $root,string $path): bool {
         http_response_code(404);return true;
     } else return false;
     if (!$allowed) {header('Allow: GET, HEAD');http_response_code(405);return true;}
-    if (!is_file($file) || is_link($file) || realpath($file)!==$file) {http_response_code(404);return true;}
     $types=['html'=>'text/html; charset=utf-8','svg'=>'image/svg+xml',
         'css'=>'text/css; charset=utf-8','js'=>'application/javascript; charset=utf-8'];
     $type=$types[strtolower(pathinfo($file,PATHINFO_EXTENSION))] ?? 'application/octet-stream';
-    header('Content-Type: '.$type);header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: public, max-age=3600');
-    header('Content-Length: '.filesize($file));
-    if ($method==='GET') readfile($file);
+    if (!cms_file_http_serve_regular($file,['Content-Type'=>$type,'X-Content-Type-Options'=>'nosniff',
+        'Cache-Control'=>'public, max-age=3600'],$method)) http_response_code(404);
     return true;
 }

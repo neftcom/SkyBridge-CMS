@@ -160,19 +160,24 @@ function cms_core_api_require_context(CmsCoreApiContext $context,?PDO $db,?int $
 }
 // The existing browser write boundary is also used by the trusted multipart
 // adapter. Callables are core code, never manifest or request values.
-function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute): array {
+function cms_core_api_browser_write_database(CmsCoreApiContext $context): PDO {
     $db=$context->database();
     if ($context->isBackground()||$db===null||$db->inTransaction()) throw new DomainException('Write context denied.');
     $origin=$GLOBALS['cms_host']['origin']??'';
     if (!is_string($origin)||$context->origin()!==$origin||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
         throw new DomainException('Request denied.');
+    return $db;
+}
+function cms_core_api_browser_actor(PDO $db): int {
+    require_once __DIR__.'/content-access.php';
+    return cms_account_session_actor($db)??throw new DomainException('API access denied.');
+}
+function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute): array {
+    $db=cms_core_api_browser_write_database($context);
     require_once dirname(__DIR__).'/content-backup.php';
     $lock=sps_backup_lock(false);
     try {return cms_transaction($db,static function(PDO $db) use($execute): array {
-        require_once __DIR__.'/content-access.php';
-        $actor=cms_account_session_actor($db);
-        if ($actor===null) throw new DomainException('API access denied.');
-        return $execute($db,$actor);
+        return $execute($db,cms_core_api_browser_actor($db));
     });} finally {fclose($lock);}
 }
 function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {

@@ -3,6 +3,7 @@ require_once __DIR__.'/paths.php';
 require_once __DIR__.'/media-access.php';
 require_once __DIR__.'/image-variants.php';
 require_once __DIR__.'/media-location.php';
+require_once __DIR__.'/file-transport.php';
 require_once dirname(__DIR__).'/page-routes.php';
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
@@ -56,31 +57,12 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         // Atomic replacement can preserve size and mtime. Distinguish file
         // identity and ctime without reading the entire file or exposing inode data.
         $tag='W/"'.hash('sha256',implode(':',[...cms_file_stat_identity($stat),$variantKey])).'"';
-        header('Content-Type: '.$types[$ext]);header('X-Content-Type-Options: nosniff');
-        if ($adminPreview) header('Cross-Origin-Resource-Policy: same-origin');
-        header('Accept-Ranges: bytes');header('Cache-Control: '.($access['controlled']?'private, no-store':'public, no-cache'));
-        header('ETag: '.$tag);header('Last-Modified: '.gmdate('D, d M Y H:i:s',$mtime).' GMT');
-        if (in_array($ext,['zip','txt'],true)) header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode(basename($rel)));
-        // GET and HEAD use weak ETag comparison. A generic legacy file may
-        // become controlled after an edit; revalidate access before every 304.
-        if (isset($_SERVER['HTTP_IF_NONE_MATCH'])) {
-            $tags=array_map(static fn($value)=>preg_replace('~^W/~','',trim($value)),explode(',',$_SERVER['HTTP_IF_NONE_MATCH']));
-            if (in_array('*',$tags,true) || in_array(substr($tag,2),$tags,true)) {http_response_code(304);return;}
-        }
-        $start=0;$end=$size-1;
-        $range=$_SERVER['HTTP_RANGE'] ?? '';
-        if ($range!=='' && !isset($_SERVER['HTTP_IF_RANGE'])) {
-            if ($size===0 || !preg_match('/^bytes=(\d*)-(\d*)$/D',$range,$m) || ($m[1]==='' && $m[2]==='')) {
-                header('Content-Range: bytes */'.$size);http_response_code(416);return;
-            }
-            if ($m[1]==='') $start=max(0,$size-(int)$m[2]);
-            else {$start=(int)$m[1];if ($m[2]!=='') $end=min($end,(int)$m[2]);}
-            if ($start>$end || $start>=$size) {header('Content-Range: bytes */'.$size);http_response_code(416);return;}
-            http_response_code(206);header("Content-Range: bytes $start-$end/$size");
-        }
-        $left=max(0,$end-$start+1);header('Content-Length: '.$left);
-        if ($method==='HEAD' || !$left) return;
-        if (fseek($in,$start)!==0) return;
-        cms_file_stream_send($in,$left);
+        $headers=['Content-Type'=>$types[$ext],'X-Content-Type-Options'=>'nosniff',
+            'Cache-Control'=>$access['controlled']?'private, no-store':'public, no-cache',
+            'ETag'=>$tag,'Last-Modified'=>gmdate('D, d M Y H:i:s',$mtime).' GMT'];
+        if ($adminPreview) $headers['Cross-Origin-Resource-Policy']='same-origin';
+        if (in_array($ext,['zip','txt'],true)) $headers['Content-Disposition']=cms_file_http_disposition('attachment',basename($rel));
+        // Authorization was checked before considering a conditional response.
+        cms_file_http_deliver($in,$size,$headers,$method,$_SERVER,true,$tag);
     }finally{fclose($in);}
 }

@@ -25,10 +25,12 @@ try {
             if ($action==='checkpoint-download') {
                 $path=cms_db_checkpoint_directory($id).'/site.sqlite3';
                 while(ob_get_level()) if (!ob_end_clean()) throw new RuntimeException('Cannot start protected download.');
-                header('Content-Type: application/vnd.sqlite3');
-                header('Content-Disposition: attachment; filename="'.$id.'.sqlite3"');
-                header('Content-Length: '.filesize($path));header('Cache-Control: no-store');
-                header('X-Content-Type-Options: nosniff');readfile($path);exit;
+                require_once DR.'/system/storage/file-transport.php';
+                // The authorized POST requests a download body, not a HEAD.
+                if (!cms_file_http_serve_regular($path,['Content-Type'=>'application/vnd.sqlite3',
+                    'Content-Disposition'=>cms_file_http_disposition('attachment',$id.'.sqlite3'),
+                    'Cache-Control'=>'no-store','X-Content-Type-Options'=>'nosniff'],'GET')) http_response_code(404);
+                exit;
             }
             if ($action==='checkpoint-stage') {
                 $name=cms_recovery_name($_POST['restore_name']??null);

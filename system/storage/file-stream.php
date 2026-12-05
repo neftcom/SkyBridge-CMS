@@ -97,19 +97,45 @@ function cms_file_open_regular(string $path) {
     }
     return $stream;
 }
+// A previously pinned regular source can be reused by an upload adapter.
+function cms_file_measure_open_regular(string $path,$in,?int $limit=null,$sink=null): array {
+    $before=fstat($in);$live=cms_file_regular_stat($path);
+    if (!$before||$live===null||cms_file_stat_identity($before)!==cms_file_stat_identity($live))
+        throw new RuntimeException('File metadata unavailable.');
+    if ($limit!==null&&$before['size']>$limit) throw new LengthException('File budget exceeded.');
+    if (!rewind($in)) throw new RuntimeException('File stream cannot rewind.');
+    $result=cms_file_stream_measure($in,$sink,$limit);
+    $after=fstat($in);$live=cms_file_regular_stat($path);
+    if (!$after||$live===null||cms_file_stat_identity($before)!==cms_file_stat_identity($after)||
+        cms_file_stat_identity($after)!==cms_file_stat_identity($live)||$result['bytes']!==$before['size'])
+        throw new RuntimeException('File source changed.');
+    return $result;
+}
 function cms_file_measure_regular(string $path,?int $limit=null,$sink=null): array {
     $in=cms_file_open_regular($path);
     if ($in===null) throw new RuntimeException('File source unavailable.');
+    try {return cms_file_measure_open_regular($path,$in,$limit,$sink);}
+    finally {fclose($in);}
+}
+// Caller owns the private append lock. An incomplete, overlong or failed
+// block must not leave new bytes behind or overwrite the accepted prefix.
+function cms_file_stream_append_exact($out,$in,int $offset,int $expected): int {
+    if (!is_resource($out)||!is_resource($in)||$offset<0||$expected<0||$expected>PHP_INT_MAX-$offset)
+        throw new InvalidArgumentException('Invalid append request.');
+    $stat=fstat($out);
+    if (!$stat||$stat['size']!==$offset||fseek($out,$offset)!==0) throw new RuntimeException('Append target changed.');
+    $bytes=0;
     try {
-        $before=fstat($in);
-        if (!$before) throw new RuntimeException('File metadata unavailable.');
-        if ($limit!==null&&$before['size']>$limit) throw new LengthException('File budget exceeded.');
-        $result=cms_file_stream_measure($in,$sink,$limit);
-        $after=fstat($in);
-        if (!$after||cms_file_stat_identity($before)!==cms_file_stat_identity($after)||$result['bytes']!==$before['size'])
-            throw new RuntimeException('File source changed.');
-        return $result;
-    } finally {fclose($in);}
+        foreach(cms_file_stream_blocks($in) as $block) {
+            if (strlen($block)>$expected-$bytes) throw new LengthException('Unexpected append length.');
+            cms_file_stream_write($out,$block);$bytes+=strlen($block);
+        }
+        if ($bytes!==$expected||!fflush($out)) throw new RuntimeException('Incomplete file append.');
+        return $offset+$bytes;
+    } catch(Throwable $e) {
+        if (!ftruncate($out,$offset)||!fflush($out)) throw new RuntimeException('File append rollback failed.',0,$e);
+        throw $e;
+    }
 }
 function cms_file_utf8_valid(string $text,bool $rejectNul=false): bool {
     return preg_match('//u',$text)===1&&(!$rejectNul||!str_contains($text,"\0"));
@@ -146,4 +172,31 @@ function cms_file_stream_send($stream,int $bytes): bool {
         echo $part;$bytes-=strlen($part);
     }
     return $bytes===0;
+}
+
+// An immutable, privately owned staging receipt. HTTP input can be copied,
+// hashed and text-validated before taking the database writer transaction.
+// Only the internal writer can consume the blocks; the stage is never an ACL.
+final class CmsFilePreparedSource {
+    private function __construct(private $stream,public readonly int $bytes,public readonly string $sha256,public readonly bool $textValidated) {}
+    private function __clone() {}
+    public function __serialize(): array {throw new LogicException('Prepared file is not serializable.');}
+    public function __unserialize(array $data): void {throw new LogicException('Prepared file is not serializable.');}
+    public static function prepare($source,?int $limit=null,bool $text=false): self {
+        $stage=cms_file_stream_temp();
+        try {
+            $receipt=cms_file_stream_measure($source,$stage,$limit);
+            if ($text) cms_file_utf8_stream($stage);
+            elseif (!rewind($stage)) throw new RuntimeException('File stream cannot rewind.');
+            return new self($stage,$receipt['bytes'],$receipt['sha256'],$text);
+        } catch(Throwable $e) {fclose($stage);throw $e;}
+    }
+    public function requireBudget(int $limit): void {
+        if ($limit<0||$this->bytes>$limit) throw new LengthException('File budget exceeded.');
+    }
+    public function blocks(): iterable {
+        if (!rewind($this->stream)) throw new RuntimeException('File stream cannot rewind.');
+        yield from cms_file_stream_blocks($this->stream);
+    }
+    public function __destruct() {if (isset($this->stream)&&is_resource($this->stream)) fclose($this->stream);}
 }

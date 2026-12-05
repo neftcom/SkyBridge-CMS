@@ -26,7 +26,11 @@ function cms_workspace_storage_budget(PDO $db,int $actor,int $owner): int {
     return min($limits['remaining'],$limits['per_file']);
 }
 function cms_workspace_write_version_inside(PDO $db,string $workspace,string $node,int $version,int $actor,int $owner,$source,string $mime): array {
-    return cms_file_record_write_inside($db,$workspace,$node,$version,$actor,$source,$mime,cms_workspace_storage_budget($db,$actor,$owner));
+    $budget=cms_workspace_storage_budget($db,$actor,$owner);
+    // A multipart adapter has already staged the bytes. Preserve HTTP 413
+    // for a changed quota and recheck the actual size under the write lock.
+    if ($source instanceof CmsFilePreparedSource) $source->requireBudget($budget);
+    return cms_file_record_write_inside($db,$workspace,$node,$version,$actor,$source,$mime,$budget);
 }
 function cms_workspace_verify_storage(PDO $db): void {
     if ($db->query('SELECT 1 FROM core_workspace_nodes n LEFT JOIN core_workspace_policies p ON p.workspace_id=n.workspace_id AND p.scope_id=n.node_id WHERE n.parent_id IS NULL AND p.scope_id IS NULL LIMIT 1')->fetchColumn()!==false)

@@ -69,11 +69,11 @@ function cms_admin_snapshots(): array {
 function cms_admin_snapshot_download($name): never {
     if (!is_string($name)||!preg_match('/^core-\d{8}-\d{6}-[a-f0-9]{12}\.sqlite3$/D',$name)) {http_response_code(404);exit;}
     $path=sps_data_path('private/core-backups/'.$name);
-    if(!is_file($path)||realpath($path)!==$path){http_response_code(404);exit;}
-    header('Content-Type: application/vnd.sqlite3');
-    header('Content-Disposition: attachment; filename="'.$name.'"');
-    header('Content-Length: '.filesize($path));header('Cache-Control: no-store');
-    readfile($path);exit;
+    require_once dirname(__DIR__).'/storage/file-transport.php';
+    if (!cms_file_http_serve_regular($path,['Content-Type'=>'application/vnd.sqlite3',
+        'Content-Disposition'=>cms_file_http_disposition('attachment',$name),'Cache-Control'=>'no-store',
+        'X-Content-Type-Options'=>'nosniff'],'GET')) http_response_code(404);
+    exit;
 }
 
 function cms_admin_content_block_fields(array $fields,array $config,array $policy): array {

@@ -148,24 +148,18 @@ function cms_content_feed_serve(array $route): void {
     $buffer=null;
     try {
         [$id,$format]=$route;
-        $buffer=fopen('php://temp/maxmemory:1048576','w+b');
-        if (!$buffer) throw new RuntimeException('Feed staging unavailable.');
+        require_once dirname(__DIR__).'/storage/file-transport.php';
+        $buffer=cms_file_stream_temp();
         $available=cms_transaction(cms_db(),static function(PDO $db) use($id,$format,$buffer): bool {
             $model=cms_content_feed_model($db,$id,$format,cms_content_locale(),true);
             if ($model===null) return false;
-            foreach(cms_content_feed_chunks($model,$format) as $chunk) {
-                for($offset=0,$length=strlen($chunk);$offset<$length;) {
-                    $written=fwrite($buffer,substr($chunk,$offset));
-                    if (!$written) throw new RuntimeException('Feed staging failed.');
-                    $offset+=$written;
-                }
-            }
+            foreach(cms_content_feed_chunks($model,$format) as $chunk) cms_file_stream_write($buffer,$chunk);
             return true;
         });
         if (!$available) {http_response_code(404);return;}
-        if (!rewind($buffer)) throw new RuntimeException('Feed staging failed.');
-        header('Content-Type: '.($format==='rss'?'application/rss+xml':'application/feed+json').'; charset=UTF-8');
-        if ($method==='GET') fpassthru($buffer);
+        $stat=fstat($buffer);
+        if (!$stat) throw new RuntimeException('Feed staging failed.');
+        cms_file_http_deliver($buffer,$stat['size'],['Content-Type'=>($format==='rss'?'application/rss+xml':'application/feed+json').'; charset=UTF-8'],$method);
     } catch(Throwable $e) {error_log('CMS: content feed unavailable');http_response_code(503);}
     finally {if (is_resource($buffer)) fclose($buffer);}
 }

@@ -7,18 +7,17 @@ require_once dirname(__DIR__).'/media-resume.php';
 // The only HTTP upload controller delegates here. Request scope selects a
 // registered storage contract, not an arbitrary filesystem path.
 function cms_file_upload_validate(array $file,string $kind): array {
-    if (!in_array($kind,['image','file'],true) || ($file['error'] ?? null)!==UPLOAD_ERR_OK ||
-        !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name']) ||
-        !is_string($file['name'] ?? null) || !preg_match('//u',$file['name']))
-        throw new InvalidArgumentException(cms_mt('file_manager','bad_file'));
-    $tmp=$file['tmp_name'];$bytes=filesize($tmp);[$limit]=sps_media_limits();
-    if ($bytes===false || ($limit && $bytes>$limit)) throw new LengthException(cms_mt('file_manager','upload_file_limit'));
-    $type=sps_editor_media_type($tmp,$kind);
-    if (!$type) throw new InvalidArgumentException(cms_mt('file_manager','unsupported_file'));
-    $receipt=cms_file_measure_regular($tmp,$limit?:null);
-    if ($receipt['bytes']!==$bytes) throw new RuntimeException(cms_mt('file_manager','read_failed'));
-    $digest=$receipt['sha256'];
-    return ['tmp'=>$tmp,'bytes'=>$bytes,'name'=>basename(str_replace('\\','/',$file['name'])),'digest'=>$digest]+$type;
+    if (!in_array($kind,['image','file'],true)) throw new InvalidArgumentException(cms_mt('file_manager','bad_file'));
+    [$limit]=sps_media_limits();
+    try {$in=cms_file_http_upload_source($file,$limit?:null);}
+    catch(LengthException $e) {throw new LengthException(cms_mt('file_manager','upload_file_limit'),0,$e);}
+    catch(InvalidArgumentException $e) {throw new InvalidArgumentException(cms_mt('file_manager','bad_file'),0,$e);}
+    try {
+        $tmp=$file['tmp_name'];$type=sps_editor_media_type($tmp,$kind);
+        if (!$type) throw new InvalidArgumentException(cms_mt('file_manager','unsupported_file'));
+        $receipt=cms_file_measure_open_regular($tmp,$in,$limit?:null);
+        return ['tmp'=>$tmp,'bytes'=>$receipt['bytes'],'name'=>basename(str_replace('\\','/',$file['name'])),'digest'=>$receipt['sha256']]+$type;
+    } finally {fclose($in);}
 }
 function cms_file_store_context(string $actor,array $post,array $file): array {
     cms_file_require_upload($actor);

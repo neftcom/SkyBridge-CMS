@@ -67,6 +67,10 @@ for path in paths:
         assert not internal.search(raw), ('Internal writer bypass', rel)
         assert not file_internal.search(raw), ('Internal file store bypass', rel)
         assert not media_internal.search(raw), ('Internal media reference writer bypass', rel)
+    if re.search(r'\bcms_file_stream_send\s*\(',raw):
+        assert rel in {'system/storage/file-stream.php','system/storage/file-transport.php'}, ('Parallel HTTP byte delivery', rel)
+    if rel in {'system/core/files.php','system/core/workspace-http.php','system/media-upload.php','system/media-resume.php'}:
+        assert 'is_uploaded_file(' not in raw, ('Parallel upload validation', rel)
     assert 'cms_structure_check_block_dependencies' not in raw, rel
 assert seen == set(creators)
 assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_file_payloads','core_file_payload_chunks'}
