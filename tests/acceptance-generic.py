@@ -223,6 +223,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "storage-root-bound
 check(["python3", str(root / "tests" / "ai-policy-source.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-profiles.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-identity.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-batch.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "localized-text.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "material-value.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-conditions.php")])

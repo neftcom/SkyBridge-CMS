@@ -66,11 +66,8 @@ function cms_media_module_state(PDO $db): array {
         throw new RuntimeException('Invalid module state.');
     return $state;
 }
-function cms_media_module_ready(PDO $db,string $module,array $registry,array $state): bool {
-    return cms_module_installed($db,$module)!==null&&cms_module_runtime_enabled($module,$registry,$state,$db);
-}
-// Only the requested identities are joined against live page placements.
-// Core pages use the same claims table but never enter the module registry.
+// Only requested identities are joined against live page placements. A claim
+// alone is not public; each owner is checked in the same read snapshot.
 function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authenticated=false): array {
     $db??=cms_media_read_existing($site);if (!$db||!$relatives) return [];
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_media_marks($site,$relatives,$db,$authenticated));
@@ -84,54 +81,55 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
         $bind=implode(',',array_fill(0,count($chunk),'?'));
         foreach(cms_query($db,'SELECT path FROM core_media_claims WHERE path IN ('.$bind.')',$chunk) as $row)
             $marks[$row['path']]=false;
-        $sql="SELECT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
+        // Module catalog and scoped placements use one live placement gate.
+        // Branding and core materials are not installed-module owners.
+        $sql="SELECT DISTINCT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (".$bind.") AND (
                 (r.module_id='@page' AND p.access IN ($pageAccess) AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
-                OR (r.module_id<>'@page' AND (r.scope_key='catalog' OR EXISTS (
+                OR (r.module_id='@branding' AND r.scope_key='catalog' AND r.record_key='site' AND EXISTS (
+                    SELECT 1 FROM core_site_branding WHERE singleton=1 AND (logo_path=r.path OR icon_path=r.path)))
+                OR (r.module_id='@content' AND r.scope_key='catalog')
+                OR (r.module_id NOT IN ('@page','@branding','@content') AND EXISTS (
+                    SELECT 1 FROM core_module_schema m WHERE m.module_id=r.module_id) AND EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
                     AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v')."
-                ))))";
-        $contentPaths=[];
+                )))";
+        $pageCandidates=[];$moduleCandidates=[];$contentPaths=[];
         foreach(cms_query($db,$sql,$chunk) as $row) {
-            $id=$row['module_id'];$path=$row['path'];
+            $id=$row['module_id'];$path=$row['path'];$scope=$row['scope_key'];
             if ($marks[$path]??false) continue;
-            if ($id==='@page') {
-                require_once __DIR__.'/page-media.php';
-                $scope=$row['scope_key'];
-                if (!cms_content_page_scope_allowed($db,$scope,$actor)) continue;
-                if (!isset($pagePaths[$scope])) {
-                    $bytes=cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$scope])->fetchColumn();
-                    $pagePaths[$scope]=$bytes===false?[]:cms_page_media_public_paths($bytes,$site);
-                }
-                if (isset($pagePaths[$scope][$path])) $marks[$path]=true;
-                continue;
-            }
-            if ($id==='@branding') {
-                // A reference alone cannot publish an image after it is cleared.
-                if ($row['scope_key']==='catalog'&&$row['record_key']==='site'&&
-                    cms_query($db,'SELECT 1 FROM core_site_branding WHERE singleton=1 AND (logo_path=? OR icon_path=?)',[$path,$path])->fetchColumn()!==false)
-                    $marks[$path]=true;
-                continue;
-            }
-            if ($id==='@content') {
-                if ($row['scope_key']==='catalog') $contentPaths[$row['record_key']][$path]=true;
-                continue;
-            }
+            if ($id==='@page') {$pageCandidates[$scope][$path]=true;continue;}
+            if ($id==='@branding') {$marks[$path]=true;continue;}
+            if ($id==='@content') {$contentPaths[$row['record_key']][$path]=true;continue;}
             if (!isset($media[$id],$registry[$id]['block'])) continue;
-            $ready[$id]??=cms_media_module_ready($db,$id,$registry,$state);
-            if (!$ready[$id]) continue;
-            if ($media[$id]['source']==='catalog') {
-                if ($row['scope_key']!=='catalog') continue;
-                require_once __DIR__.'/media-catalog.php';
-                try {
-                    $record=$row['record_key'];
-                    if (cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key='catalog' AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id])->fetchColumn()===false) continue;
-                    $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,$record,true);
-                    if (isset($catalogPaths[$id][$record][$path])&&($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
-                } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
-            } elseif ($row['scope_key']!=='catalog'||cms_query($db,"SELECT 1 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id=? AND b.scope_key=? AND b.enabled=1 AND p.access=1 AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql()." LIMIT 1",[$id,$row['scope_key']])->fetchColumn()!==false) $marks[$path]=true;
+            if ($media[$id]['source']==='catalog'&&$scope!=='catalog') continue;
+            $moduleCandidates[$id][$row['record_key']][$path]=true;
+        }
+        if ($pageCandidates) {
+            require_once __DIR__.'/page-media.php';
+            $pagePaths+=cms_page_media_paths_many($db,array_keys(array_diff_key($pageCandidates,$pagePaths)),$site,$actor);
+            foreach($pageCandidates as $uid=>$paths)
+                foreach(array_intersect_key($paths,$pagePaths[$uid]) as $path=>$_) $marks[$path]=true;
+        }
+        if ($moduleCandidates) {
+            // Installed ownership was verified by SQL. The existing bulk
+            // dependency/receipt reader replaces repeated scalar checks.
+            $ready+=cms_module_runtime_enabled_many(array_keys(array_diff_key($moduleCandidates,$ready)),$registry,$state,$db);
+            foreach($moduleCandidates as $id=>$records) {
+                if (!$ready[$id]) continue;
+                if ($media[$id]['source']==='catalog') {
+                    require_once __DIR__.'/media-catalog.php';
+                    foreach($records as $record=>$paths) {
+                        try {
+                            $catalogPaths[$id][$record]??=cms_media_catalog_refs($db,$site,$id,(string)$record,true);
+                            foreach(array_intersect_key($paths,$catalogPaths[$id][$record]) as $path=>$_)
+                                if (($catalogPaths[$id][$record][$path]['public']??false)===true) $marks[$path]=true;
+                        } catch(Throwable $e) {error_log('CMS: file reference provider unavailable: '.$id);}
+                    }
+                } else foreach($records as $paths) foreach($paths as $path=>$_) $marks[$path]=true;
+            }
         }
         if ($contentPaths) {
             require_once __DIR__.'/content-media.php';
@@ -154,14 +152,21 @@ function cms_media_usage_sources(string $site,array $relatives): array {
 }
 // Keep a private file controlled after an unreferenced file/folder rename.
 // Claims are copied before the filesystem change; failure cannot expose data.
+function cms_media_copy_claims_inside(PDO $db,string $from,string $to,bool $directory): void {
+    if (!$db->inTransaction()) throw new LogicException('File claim transaction required.');
+    $a=cms_media_reference_key($from);$b=cms_media_reference_key($to);
+    if ($directory) {
+        // Canonical URL paths are binary-ordered. '/' (0x2f) and '0'
+        // (0x30) bound the descendant prefix without LIKE escaping or a scan.
+        // INSERT SELECT pins the source set and never drops the old claims.
+        cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path)
+            SELECT ?||substr(path,length(?)+1) FROM core_media_claims
+            WHERE path=? OR (path>=? AND path<?)',[$b,$a,$a,$a.'/',$a.'0']);
+    } else cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) SELECT ? FROM core_media_claims WHERE path=?',[$b,$a]);
+}
 function cms_media_copy_claims(string $from,string $to,bool $directory): void {
     if (!cms_db_exists()) return;
     require_once dirname(__DIR__).'/storage/media-location.php';
     $a=cms_media_url(cms_media_relative_path($from));$b=cms_media_url(cms_media_relative_path($to));
-    $db=cms_db();
-    cms_transaction($db,static function(PDO $db) use($a,$b,$directory) {
-        $rows=$directory?cms_query($db,'SELECT path FROM core_media_claims WHERE path=? OR substr(path,1,?)=?',[$a,strlen($a)+1,$a.'/']):cms_query($db,'SELECT path FROM core_media_claims WHERE path=?',[$a]);
-        foreach($rows->fetchAll(PDO::FETCH_COLUMN) as $path)
-            cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES(?)',[$b.substr($path,strlen($a))]);
-    });
+    cms_transaction(cms_db(),static fn(PDO $db)=>cms_media_copy_claims_inside($db,$a,$b,$directory));
 }

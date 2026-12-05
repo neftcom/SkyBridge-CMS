@@ -36,12 +36,15 @@ function cms_media_catalog_snapshot(PDO $db,string $site,string $module,string $
     $row=$raw===false?null:json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if ($row!==null&&(!is_array($row)||!array_is_list($row)||($row[0]??null)!==$id))
         throw new RuntimeException('Invalid media catalog row.');
-    $records=[];
-    foreach($cap['records'] as $pattern) {
-        $key=str_replace('{id}',$id,$pattern);
-        $r=cms_query($db,'SELECT format,payload FROM '.$prefix.'records WHERE space=? AND record_key=?',[$space,$key])->fetch();
-        if ($r!==false) $records[$key]=$r;
+    $records=[];$keys=array_map(static fn($pattern)=>str_replace('{id}',$id,$pattern),$cap['records']);$found=[];
+    foreach(array_chunk($keys,400) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        foreach(cms_query($db,'SELECT record_key,format,payload FROM '.$prefix."records WHERE space=? AND record_key IN ($in)",[$space,...$batch]) as $r) {
+            $key=$r['record_key'];unset($r['record_key']);$found[$key]=$r;
+        }
     }
+    // Preserve the manifest's declared field order for providers.
+    foreach($keys as $key) if (isset($found[$key])) $records[$key]=$found[$key];
     return ['id'=>$id,'site'=>$site,'row'=>$row,'records'=>$records];
 }
 function cms_media_catalog_refs(PDO $db,string $site,string $module,string $id,bool $rendered): array {

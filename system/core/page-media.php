@@ -37,3 +37,18 @@ function cms_page_media_public_paths(string $bytes,string $site): array {
             $out[cms_media_url($relative)]=true;
     return $out;
 }
+// Read authorized page documents in the caller's live snapshot. Use the
+// same scope predicate as routes; missing and denied scopes have no paths.
+function cms_page_media_paths_many(PDO $db,array $uids,string $site,?int $actor): array {
+    if (!$db->inTransaction()) throw new LogicException('Media snapshot required.');
+    require_once __DIR__.'/site-section-routes.php';
+    $out=array_fill_keys($uids,[]);
+    if (!$out) return $out;
+    [$scope,$args]=cms_content_page_scope_predicate('p',$actor);
+    foreach(array_chunk(array_keys($out),400) as $ids) {
+        $in=implode(',',array_fill(0,count($ids),'?'));
+        foreach(cms_query($db,"SELECT p.uid,p.body_json FROM core_pages p WHERE p.uid IN ($in) AND ($scope)",[...$ids,...$args]) as $row)
+            $out[$row['uid']]=cms_page_media_public_paths($row['body_json'],$site);
+    }
+    return $out;
+}
