@@ -33,10 +33,26 @@ function sps_site_text_save($root,$route,$value,$revision) {
         sps_storage_atomic($dir.'/'.sps_site_text_files()[$route],str_replace(["\r\n","\r"],"\n",$value));
     } finally {fclose($lock);}
 }
+// Runtime discovery only: preserve the owner's stored robots directives
+// verbatim and append a single current-host declaration when available.
+function sps_site_text_robots(?string $value,?string $sitemap): ?string {
+    if ($sitemap===null) return $value;
+    if (!preg_match('~^https?://[a-z0-9.-]+(?::[0-9]+)?/sitemap\.xml$~iD',$sitemap))
+        throw new InvalidArgumentException('Invalid sitemap declaration.');
+    $value??='';
+    foreach(preg_split('/\r\n|\n|\r/',$value) as $line)
+        if (preg_match('/^\s*Sitemap\s*:\s*(\S+)\s*(?:#.*)?$/iD',$line,$m)&&$m[1]===$sitemap) return $value;
+    return $value.($value!==''&&!str_ends_with($value,"\n")?"\n":'').'Sitemap: '.$sitemap."\n";
+}
 function sps_site_text_serve($root,$route) {
     header('Content-Type: text/plain; charset=utf-8');header('X-Content-Type-Options: nosniff');
     if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);return;}
     $value=sps_site_text_read($root,$route);
+    if ($route==='/robots.txt'&&isset($GLOBALS['cms_host'])) {
+        require_once __DIR__.'/core/module-public-routes.php';
+        require_once __DIR__.'/core/hosts.php';
+        $value=sps_site_text_robots($value,cms_module_public_route_owner('/sitemap.xml')!==null?cms_current_origin().'/sitemap.xml':null);
+    }
     if ($value===null) {http_response_code(404);return;}
     header('Cache-Control: no-cache');
     if ($_SERVER['REQUEST_METHOD']==='GET') echo $value;

@@ -141,6 +141,7 @@ foreach($packages as $id=>$package) {
         if (empty($cmsRegistryRaw)) {
             $definition['title']=cms_mt($id,'title',$definition['title']);
             $definition['description']=cms_mt($id,'description',$definition['description']);
+            foreach ($definition['technical']??[] as $key=>$label) $definition['technical'][$key]=cms_mt($id,'technical.'.$key,$label);
         }
         $definition['capabilities']=$package['capabilities'];
         $definition['uses']=$package['uses'];

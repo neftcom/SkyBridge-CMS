@@ -7,3 +7,78 @@ Struttura XML verificata
 Verifica non disponibile
 Apri sitemap
 La verifica genera la sitemap corrente di questo dominio dal catalogo condiviso degli indirizzi pubblici. Non verifica le risposte HTTP né l’indicizzazione.
+Panoramica
+Invio
+Monitoraggio
+Cronologia
+Impostazioni
+Dominio
+Dominio non disponibile
+Connessione salvata
+In coda: %d. Le richieste duplicate sono state aggregate.
+Un’operazione elaborata. Vedere la cronologia.
+Nessuna operazione pronta o esecutore occupato.
+Operazione non disponibile. Verificare le impostazioni e aggiornare il modulo.
+Impronta della sitemap completa
+Il link alla sitemap attiva viene aggiunto a robots.txt. Le direttive manuali sono conservate.
+Motore di ricerca
+Connessione
+Operazioni in attesa
+Non configurato
+Disattivato
+Configurato
+Nessun dato
+L’accettazione non equivale all’indicizzazione. Gli URL rilevati riguardano la sitemap; pagine indicizzate ed escluse riguardano l’intero sito. Un trattino indica una misura assente.
+Invia ai motori selezionati
+Aggiorna i motori selezionati
+Elabora la prossima operazione
+Il pianificatore CMS elabora la coda. La modalità automatica richiede scheduler.php run sull’host. In alternativa usare l’elaborazione manuale.
+Ora di osservazione
+Operazione
+Risultato
+Precedente
+Successivo
+Verificare la proprietà del sito. Google: ID client OAuth, secret e refresh token con scope webmasters. Yandex: token OAuth. Bing: chiave API. Sostituire tutti i valori; quelli salvati non sono mostrati. 0 disattiva la pianificazione.
+È richiesto un dominio HTTPS registrato.
+Apri console
+Proprietà del sito
+OAuth Client ID
+OAuth Client Secret
+OAuth Refresh Token
+OAuth Access Token
+Chiave API
+Lasciare vuoto per mantenere
+Inserire credenziali
+Attiva connessione
+Intervallo di monitoraggio, minuti (0 = off)
+Verifica modifiche e invia, minuti (0 = off)
+Rimuovi credenziali e disattiva
+Manuale
+Automatico
+In coda
+In corso
+Sitemap accettata
+Dati ricevuti
+Sitemap non trovata
+Dati parziali
+Autorizzazione fallita
+Quota / frequenza
+Richiesta rifiutata
+Non disponibile
+Esito non confermato
+Sitemap invariata
+Annullato
+URL rilevati nella sitemap
+Avvisi sitemap
+Errori sitemap
+Pagine del sito nella ricerca
+Pagine del sito escluse
+Sitemap figlie
+Ultimo invio secondo il motore
+Ultima lettura sitemap
+In attesa di elaborazione
+Stato elaborazione
+Elaborato
+Errore di elaborazione
+In attesa
+Sconosciuto

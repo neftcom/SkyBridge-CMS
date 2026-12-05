@@ -37,6 +37,15 @@ function cms_module_public_route_owners(array $packages): array {
 function cms_module_public_route_require_unique(array $packages): void {
     if (cms_module_public_route_owners($packages)['conflicts']) throw new DomainException('Conflicting public module route.');
 }
+// Resolve the same registered document owner for dispatch and discovery
+// metadata (e.g. robots.txt). This never loads the provider's source.
+function cms_module_public_route_owner(string $path): ?string {
+    require_once __DIR__.'/module-catalog.php';
+    $match=cms_module_public_route_match($path);
+    if ($match===null) return null;
+    $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$match[0]]??null;
+    return $id!==null&&class_exists('Module')&&Module::enabled($id)?$id:null;
+}
 // Evaluate only the fixed provider, after live activation in the shared
 // snapshot. The PDO guard prevents accidental writes; trusted PHP is not
 // a sandbox. The core owns status, content type, caching and HEAD semantics.
@@ -46,8 +55,8 @@ function cms_module_public_route_response(string $path,array $query,string $meth
     $match=cms_module_public_route_match($path);
     if ($match===null) throw new InvalidArgumentException('Invalid document route.');
     [$template,$params]=$match;
-    $id=cms_module_public_route_owners(cms_module_discovery()['packages'])['routes'][$template]??null;
-    if ($id===null||!class_exists('Module')||!Module::enabled($id)) return $empty(404);
+    $id=cms_module_public_route_owner($path);
+    if ($id===null) return $empty(404);
     if (!in_array($method,['GET','HEAD'],true)) return $empty(405);
     $file=cms_package_directory($id).'/routes.php';
     if (!is_file($file)||realpath($file)!==$file||!is_readable($file)) return $empty(503);

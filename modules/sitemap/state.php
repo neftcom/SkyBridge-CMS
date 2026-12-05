@@ -84,7 +84,8 @@ function mod_sitemap__insert_attempt(PDO $db,array $connection,string $action,st
         VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',[$id,$connection['scope'],(int)$connection['revision'],$action,$source,$key,$now])->rowCount()===1;
 }
 function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $action,string $key): int {
-    if (!$db->inTransaction()||!array_is_list($providers)||!$providers||count($providers)!==count(array_unique($providers))||
+    if (!$db->inTransaction()||!array_is_list($providers)||!$providers||
+        array_filter($providers,static fn($p)=>!is_string($p))||count($providers)!==count(array_unique($providers))||
         array_diff($providers,mod_sitemap__providers())) throw new InvalidArgumentException('Invalid provider selection.');
     cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
     $rows=cms_query($db,'SELECT * FROM mod_sitemap__connections WHERE origin=? AND enabled=1 ORDER BY provider',[$origin])->fetchAll();

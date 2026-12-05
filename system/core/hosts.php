@@ -63,12 +63,18 @@ function cms_with_public_host(PDO $db,string $origin,callable $read): mixed {
     $row=cms_host_resolve($origin,$primary,$aliases);
     if ($row===null) throw new DomainException('Site origin unavailable.');
     if ($row['locale']!==null) $row['locale']=cms_language($row['locale']);
+    require_once __DIR__.'/owner.php';
+    // Worker CLI has no browser Config object. Use only the site settings
+    // of this snapshot (no credential columns) and restore the old context.
+    $config=(object)array_replace(json_decode(cms_store_defaults()['@core/config.dat'],true,32,JSON_THROW_ON_ERROR),cms_site_settings_read($db));
     $had=array_key_exists('cms_host',$GLOBALS);$old=$GLOBALS['cms_host']??null;
+    $hadConfig=array_key_exists('Config',$GLOBALS);$oldConfig=$GLOBALS['Config']??null;
     $langSet=array_key_exists('lang',$_GET);$lang=$_GET['lang']??null;
-    $GLOBALS['cms_host']=$row+['primary_origin'=>$primary];unset($_GET['lang']);
+    $GLOBALS['cms_host']=$row+['primary_origin'=>$primary];$GLOBALS['Config']=$config;unset($_GET['lang']);
     try {return $read($db);}
     finally {
         if ($had) $GLOBALS['cms_host']=$old;else unset($GLOBALS['cms_host']);
+        if ($hadConfig) $GLOBALS['Config']=$oldConfig;else unset($GLOBALS['Config']);
         if ($langSet) $_GET['lang']=$lang;else unset($_GET['lang']);
     }
 }

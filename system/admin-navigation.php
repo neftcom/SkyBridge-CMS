@@ -69,6 +69,10 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
             $tabs['technical-'.$view]=$tab;
         $view=sps_admin_view_for_action($act);
         if ($id==='indexnow' && in_array($act,['add','clear'],true)) $view=($_POST['return_view'] ?? '')==='history'?'history':'index';
+        $def=Module::registry()[$id];
+        $return=$_POST['return_view']??null;
+        if (($_SERVER['REQUEST_METHOD']??'')==='POST'&&empty($def['builtin'])&&in_array($act,$def['writes']??[],true)&&
+            is_string($return)&&isset($def['technical'][$return])) $view=$return;
         $active=$details?'details':'technical-'.$view;
         if (!isset($tabs[$active])) $active=isset($tabs['technical-index'])?'technical-index':'details';
     }

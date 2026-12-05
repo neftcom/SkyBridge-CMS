@@ -389,7 +389,15 @@ function cms_module_extension_definition(array $m): array {
     foreach(cms_module_required_members($m) as $member) $def['health_files'][]='modules/'.$id.'/'.$member;
     array_push($def['health_files'],...cms_module_template_files($m));
     if (isset($m['feed_formats'])) $def['work_url']='core.php?view=feed_catalog';
-    if ($admin) $def['work_url']='module.php?module='.rawurlencode($id);
+    if ($admin) {
+        $def['work_url']='module.php?module='.rawurlencode($id);
+        // Declared work views use the same administration tabs as built-ins.
+        // Do not infer extra views or add a second navigation system.
+        if ($def['views']) {
+            $views=array_values(array_unique(['index',...$def['views']]));
+            $def['technical']=array_combine($views,$views);
+        }
+    }
     if ($block) {
         $view='ext-'.str_replace(['.','_'],'-',$id);
         $def['block']=['provider'=>'modules/'.$id.'/block.php','view'=>$view];

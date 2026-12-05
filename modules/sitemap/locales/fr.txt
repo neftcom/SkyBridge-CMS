@@ -7,3 +7,78 @@ Structure XML vérifiée
 Vérification indisponible
 Ouvrir le plan du site
 La vérification génère le plan actuel de ce domaine à partir du catalogue partagé d’adresses publiques. Elle ne vérifie pas les réponses HTTP ni l’indexation.
+Vue d’ensemble
+Envoi
+Suivi
+Historique
+Paramètres
+Domaine
+Domaine indisponible
+Connexion enregistrée
+En file : %d. Les demandes en double ont été regroupées.
+Une opération traitée. Voir l’historique.
+Aucune opération prête ou traitement occupé.
+Opération indisponible. Vérifiez les paramètres et actualisez le formulaire.
+Empreinte de la carte complète
+Le lien de la carte active est ajouté à robots.txt. Les directives manuelles sont conservées.
+Moteur de recherche
+Connexion
+Opérations en attente
+Non configuré
+Désactivé
+Configuré
+Aucune donnée
+L’acceptation ne signifie pas indexation. Les URL détectées concernent la carte ; les pages indexées et exclues concernent tout le site. Un tiret indique une mesure absente.
+Envoyer aux moteurs sélectionnés
+Actualiser les moteurs sélectionnés
+Traiter l’opération suivante
+Le planificateur CMS traite la file. Le mode automatique nécessite scheduler.php run sur l’hôte. Sinon, lancez le traitement manuel.
+Heure d’observation
+Opération
+Résultat
+Précédent
+Suivant
+Vérifiez la propriété du site. Google : ID client OAuth, secret et jeton de rafraîchissement avec scope webmasters. Yandex : jeton OAuth. Bing : clé API. Remplacez l’ensemble ; les valeurs stockées ne sont jamais affichées. 0 désactive la planification.
+Un domaine HTTPS enregistré est requis.
+Ouvrir la console
+Propriété du site
+OAuth Client ID
+OAuth Client Secret
+OAuth Refresh Token
+OAuth Access Token
+Clé API
+Laisser vide pour conserver
+Saisir les identifiants
+Activer la connexion
+Intervalle de suivi, minutes (0 = arrêt)
+Vérifier les changements et envoyer, minutes (0 = arrêt)
+Supprimer les identifiants et désactiver
+Manuel
+Automatique
+En attente
+En cours
+Carte acceptée
+Données reçues
+Carte non trouvée
+Données partielles
+Autorisation refusée
+Quota / fréquence
+Demande rejetée
+Indisponible
+Résultat non confirmé
+Carte inchangée
+Annulé
+URL détectées dans la carte
+Avertissements de la carte
+Erreurs de la carte
+Pages du site dans la recherche
+Pages du site exclues
+Cartes enfants
+Dernier envoi selon le moteur
+Dernière lecture de la carte
+Traitement en attente
+État du traitement
+Traité
+Erreur de traitement
+En attente
+Inconnu
