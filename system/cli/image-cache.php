@@ -18,10 +18,8 @@ try {
         } finally {fclose($lock);}
     } elseif ($action==='--build') {
         if (!function_exists('imagewebp')) throw new RuntimeException('GD with WebP support is required to build the cache');
-        $root=sps_media_root();$created=0;$states=[];
-        foreach(cms_file_disk_walk($root,false,static fn(string $name)=>cms_file_name_valid($name,'media-public')) as $entry) {
-            if ($entry['kind']!=='file') continue;
-            $relative=cms_media_relative_path($entry['node_id'],DR);
+        $created=0;$states=[];
+        foreach(array_keys(cms_media_snapshot(DR,static fn(PDO $db)=>cms_media_record_inventory($db))??[]) as $relative) {
             if (!preg_match('~\.(?:jpe?g|png|webp)$~iD',$relative)) continue;
             $result=sps_image_prepare(DR,$relative);$created+=$result['created'];
             $states[$result['state']]=($states[$result['state']] ?? 0)+1;

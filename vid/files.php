@@ -43,15 +43,15 @@ try {
             $created=sps_admin_media_create_text($dir,$args['new_file_name']??null);
             $back(sps_admin_media_href($dir,['act'=>'editor','file'=>sps_media_relative($created)]),cms_mt('file_manager','file_created'));
         case 'new_dir':
-            $created=$dir.'/'.sps_admin_media_name($args['new_dir_name']??null,true);
-            try {cms_file_disk_create_directory($created,0755);}
+            try {$created=sps_admin_media_create_folder($dir,$args['new_dir_name']??null);}
             catch(RuntimeException $e) {throw new DomainException(cms_mt('file_manager','name_or_folder'),0,$e);}
             $back(sps_admin_media_href($created),cms_mt('file_manager','folder_created'));
         case 'renamefile':
         case 'renamedir':
             $folder=$act==='renamedir';$path=$folder?$dir:$file;
             $name=$args[$folder?'new_name_dir':'new_name_file']??null;
-            if ($name!==basename($path)) sps_usage_assert_movable(DR,[$path]);
+            if ($folder&&$name!==basename($path)&&cms_media_record_controlled_root(sps_media_relative($path))&&dirname(sps_media_relative($path))==='.')
+                throw new DomainException('System media folder cannot be renamed.');
             $result=sps_admin_media_rename($path,$name,$folder);
             $back(sps_admin_media_href($folder?$result:$dir,$folder?[]:sps_media_view_return($args)),cms_mt('file_manager','renamed'));
         case 'upload':
@@ -75,7 +75,8 @@ try {
                 throw new InvalidArgumentException(cms_mt('file_manager','select_items'));
             if ($act==='chmod') {
                 $errors=0;
-                foreach($paths as $path) if (!@chmod($path,is_dir($path)?0755:0644)) ++$errors;
+                foreach($paths as $path) if (cms_media_admin_node($path)===null) ++$errors;
+                // The authoritative bytes are private SQLite records; per-file chmod is no longer applicable.
                 if ($errors) throw new DomainException(sprintf(cms_mt('file_manager','permissions_count'),$errors));
                 $back(sps_admin_media_href($dir),cms_mt('file_manager','permissions_restored'));
             }

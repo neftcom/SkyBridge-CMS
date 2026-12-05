@@ -202,6 +202,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-api.php"
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-http.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-stream.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-transport.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-record-unification.php")])
 check([sys.executable, "-B", str(root / "tests" / "file-transport-http.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-variants-delivery.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-identity-disk.php")])

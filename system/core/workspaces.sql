@@ -1,11 +1,13 @@
--- Unified user file tree; owner namespaces are internal storage partitions. Bytes are private SQLite data, never web paths.
+-- Shared file tree and versions. Media is a reserved site partition, not a user workspace.
+-- All payloads remain private SQLite data, never web paths.
 CREATE TABLE core_workspaces (
  workspace_id TEXT PRIMARY KEY CHECK(length(workspace_id)=32 AND workspace_id NOT GLOB '*[^0-9a-f]*'),
  owner_account_id INTEGER UNIQUE REFERENCES core_accounts(id) ON DELETE RESTRICT,
- state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived')),
+ state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived','media')),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  created_at INTEGER NOT NULL CHECK(created_at>=0),
- CHECK((state='active')=(owner_account_id IS NOT NULL))
+ CHECK((state='active')=(owner_account_id IS NOT NULL)),
+ CHECK((state='media')=(workspace_id='00000000000000000000000000000000'))
 ) STRICT;
 CREATE TABLE core_workspace_nodes (
  workspace_id TEXT NOT NULL REFERENCES core_workspaces(workspace_id) ON DELETE RESTRICT,
@@ -43,7 +45,7 @@ CREATE TABLE core_workspace_versions (
  workspace_id TEXT NOT NULL,
  node_id TEXT NOT NULL,
  version INTEGER NOT NULL CHECK(version>0),
- mime TEXT NOT NULL CHECK(mime IN ('text/plain','application/octet-stream')),
+ mime TEXT NOT NULL CHECK(mime IN ('text/plain','application/octet-stream','image/jpeg','image/png','image/webp','image/gif','application/pdf','application/zip','video/mp4')),
  bytes INTEGER NOT NULL CHECK(bytes>=0),
  sha256 TEXT NOT NULL CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
  actor_id INTEGER NOT NULL CHECK(actor_id>0),
@@ -92,8 +94,8 @@ BEGIN SELECT RAISE(ABORT,'Invalid operation event resource or revision'); END;
 CREATE TRIGGER core_workspaces_event_delete BEFORE DELETE ON core_workspaces
 WHEN EXISTS(SELECT 1 FROM core_operation_events WHERE domain='file' AND subject=OLD.workspace_id)
 BEGIN SELECT RAISE(ABORT,'Resource has operation history'); END;
-CREATE TRIGGER core_workspace_identity BEFORE UPDATE OF workspace_id ON core_workspaces
-WHEN OLD.workspace_id<>NEW.workspace_id
+CREATE TRIGGER core_workspace_identity BEFORE UPDATE OF workspace_id,state ON core_workspaces
+WHEN OLD.workspace_id<>NEW.workspace_id OR ((OLD.state='media')<>(NEW.state='media'))
 BEGIN SELECT RAISE(ABORT,'Workspace identity is immutable'); END;
 CREATE TRIGGER core_workspace_node_identity BEFORE UPDATE OF workspace_id,node_id,kind ON core_workspace_nodes
 WHEN OLD.workspace_id<>NEW.workspace_id OR OLD.node_id<>NEW.node_id OR OLD.kind<>NEW.kind
@@ -108,14 +110,16 @@ WHEN NEW.parent_id IS NOT NULL AND (
  OR EXISTS(SELECT 1 FROM core_workspace_policies WHERE workspace_id=NEW.workspace_id AND scope_id=NEW.node_id))
 BEGIN SELECT RAISE(ABORT,'Invalid parent, cycle or retained root policy'); END;
 CREATE TRIGGER core_workspace_policy_root BEFORE INSERT ON core_workspace_policies
-WHEN NOT EXISTS(SELECT 1 FROM core_workspace_nodes WHERE workspace_id=NEW.workspace_id AND node_id=NEW.scope_id AND parent_id IS NULL)
+WHEN NEW.workspace_id='00000000000000000000000000000000' OR NOT EXISTS(SELECT 1 FROM core_workspace_nodes WHERE workspace_id=NEW.workspace_id AND node_id=NEW.scope_id AND parent_id IS NULL)
 BEGIN SELECT RAISE(ABORT,'Resource policy must belong to a top-level node'); END;
 CREATE TRIGGER core_workspace_policy_identity BEFORE UPDATE OF workspace_id,scope_id ON core_workspace_policies
 WHEN OLD.workspace_id<>NEW.workspace_id OR OLD.scope_id<>NEW.scope_id
 BEGIN SELECT RAISE(ABORT,'Resource policy identity is immutable'); END;
 CREATE TRIGGER core_workspace_version_file BEFORE INSERT ON core_workspace_versions
 WHEN NOT EXISTS(SELECT 1 FROM core_workspace_nodes WHERE workspace_id=NEW.workspace_id AND node_id=NEW.node_id AND kind='file')
-BEGIN SELECT RAISE(ABORT,'Version requires a file'); END;
+ OR (NEW.workspace_id<>'00000000000000000000000000000000' AND NEW.mime NOT IN ('text/plain','application/octet-stream'))
+ OR (NEW.workspace_id='00000000000000000000000000000000' AND NEW.mime='application/octet-stream')
+BEGIN SELECT RAISE(ABORT,'Version requires a file of the correct storage domain'); END;
 CREATE TRIGGER core_workspace_version_immutable BEFORE UPDATE ON core_workspace_versions
 BEGIN SELECT RAISE(ABORT,'File version is immutable'); END;
 CREATE TRIGGER core_file_payload_immutable BEFORE UPDATE ON core_file_payloads

@@ -4,6 +4,7 @@ require_once __DIR__.'/media-scope.php';
 require_once __DIR__.'/core/file-policy.php';
 require_once __DIR__.'/storage/image-variants.php';
 require_once __DIR__.'/storage/file-transport.php';
+require_once __DIR__.'/private-storage.php';
 function sps_media_ini_bytes($name) {
     $raw = trim((string)ini_get($name));
     if (!preg_match('/^(\d+)\s*([KMG]?)$/iD', $raw, $m)) return 0;
@@ -65,34 +66,29 @@ function sps_media_upload_name($name) {
 function sps_media_publish($dest,$name,$tmp,$httpUpload,?string $expectedDigest=null) {
     $policy=cms_file_policy();
     if (!$policy['uploads_enabled']||!sps_media_upload_directory($dest)||!sps_media_upload_name($name)) return false;
-    $stage=tempnam($dest,'.upload-');
+    $dir=sps_private_area('partial-uploads');$stage=tempnam($dir,'.upload-');
     if (!$stage) return false;
     try {
-        if (dirname($stage)!==$dest) return false;
-        if ($httpUpload) {
-            [$limit]=sps_media_limits();
-            $input=cms_file_http_upload_open($tmp,$limit?:null);
-            fclose($input);
-            if (!move_uploaded_file($tmp,$stage)) return false;
-            $stat=cms_file_regular_stat($stage);
-            if ($stat===null||$stat['size']>$policy['max_file_bytes']) return false;
-            if ($expectedDigest!==null&&!hash_equals($expectedDigest,cms_file_measure_regular($stage,$policy['max_file_bytes'])['sha256'])) return false;
-        } else {
-            $out=fopen($stage,'wb');
-            if (!$out) return false;
-            try {$receipt=cms_file_measure_regular($tmp,$policy['max_file_bytes'],$out);if (!fflush($out)) return false;}
-            finally {fclose($out);}
-            if ($expectedDigest!==null&&!hash_equals($expectedDigest,$receipt['sha256'])) return false;
-        }
-        // Content validation belongs to the final staged bytes, not a
-        // caller-controlled MIME or a previously inspected path.
-        if (!sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$stage)) return false;
-        if (!chmod($stage,0644)) return false;
-        cms_file_disk_link($stage,$dest.'/'.$name);
-        // Release the staging hardlink before calculating the final ctime.
-    } catch(RuntimeException|InvalidArgumentException|LengthException $e) {return false;}
+        if (dirname($stage)!==$dir) return false;
+        $input=$httpUpload?cms_file_http_upload_open($tmp,sps_media_limits()[0]?:null):cms_file_open_regular($tmp);
+        if (!$input) return false;
+        $out=fopen($stage,'wb');if (!$out) {fclose($input);return false;}
+        try {$receipt=cms_file_measure_open_regular($tmp,$input,$policy['max_file_bytes'],$out);if (!fflush($out)) return false;}
+        finally {fclose($out);fclose($input);}
+        if ($expectedDigest!==null&&!hash_equals($expectedDigest,$receipt['sha256'])) return false;
+        $type=sps_media_inspect($stage);
+        if (!$type||!sps_media_type_matches(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$stage)) return false;
+        $input=cms_file_open_regular($stage);if (!$input) return false;
+        try {$prepared=CmsFilePreparedSource::prepare($input,$policy['max_file_bytes'],$type['mime']==='text/plain');}finally{fclose($input);}
+        if (!hash_equals($receipt['sha256'],$prepared->sha256)) return false;
+        $row=cms_media_admin_write(static function(PDO $db,int $actor)use($dest,$name,$prepared,$type){
+            $live=cms_file_policy(sps_storage_json_read(sps_data_path('config/file-policy.json'),[],$db));
+            if (!$live['uploads_enabled']) throw new DomainException('Upload disabled.');
+            return cms_media_record_create_inside($db,sps_media_relative($dest),$name,$actor,$prepared,$type['mime'],$live['max_file_bytes']);
+        });
+    } catch(RuntimeException|InvalidArgumentException|LengthException|DomainException $e) {return false;}
     finally {if (is_file($stage)) unlink($stage);}
-    sps_image_prepare_uploaded($dest,$name);
+    try {sps_image_prepare(DR,$row['address']);}catch(Throwable $e){error_log('CMS image variant deferred');}
     return true;
 }
 function sps_store_upload($directory,$name,$tmp,?string $expectedDigest=null) {
@@ -143,7 +139,7 @@ function sps_media_store_batch(string $directory,array $batch): array {
             UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE=>cms_mt('file_manager','server_file_limit'),
             UPLOAD_ERR_PARTIAL=>cms_mt('file_manager','partial_file'),
             UPLOAD_ERR_NO_FILE=>cms_mt('file_manager','no_file'),
-            default=>sps_media_upload_name($name) && (file_exists($directory.'/'.$name)||is_link($directory.'/'.$name))
+            default=>sps_media_upload_name($name) && (cms_media_admin_node($directory.'/'.$name)!==null)
                 ?cms_mt('file_manager','name_taken'):cms_mt('file_manager','check_upload')
         };
         $results[]=['name'=>$name,'saved'=>$saved,'message'=>$message];

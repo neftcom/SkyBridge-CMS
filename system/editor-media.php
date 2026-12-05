@@ -18,22 +18,19 @@ function sps_editor_media_type(string $path,string $kind): ?array {
 function sps_editor_media_directory(string $scope): string {
     if (!sps_editor_media_scope($scope)) throw new InvalidArgumentException(cms_mt('site-editor','media_scope_unknown'));
     $root=sps_media_root();
-    if (!is_dir($root) || realpath($root)!==$root) throw new RuntimeException(cms_mt('site-editor','media_storage_unavailable'));
-    foreach (['editor','editor/'.$scope] as $part) {
-        $path=cms_media_location($part,null,'media-admin');
-        if (!cms_file_disk_directory($path)) {
-            try {cms_file_disk_create_directory($path,0755);}
-            catch(RuntimeException $e) {if (!cms_file_disk_directory($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_failed'),0,$e);}
+    cms_media_admin_write(static function(PDO $db)use($scope){
+        foreach([['','editor'],['editor',$scope]] as [$parent,$name]) {
+            $relative=$parent===''?$name:$parent.'/'.$name;
+            $row=cms_media_record_by_path($db,$relative);
+            if (!$row) cms_media_record_folder_inside($db,$parent,$name);
+            elseif ($row['kind']!=='folder') throw new DomainException('Media folder unavailable.');
         }
-        if (realpath($path)!==$path || !sps_media_upload_directory($path)) throw new RuntimeException(cms_mt('site-editor','media_directory_unavailable'));
-    }
-    return $path;
+    });
+    return $root.'/editor/'.$scope;
 }
 // Deduplication only inside an editor scope. The original is never overwritten.
 function sps_editor_media_existing(string $path,string $digest): bool {
-    if (is_link($path)) throw new RuntimeException(cms_mt('site-editor','media_link_invalid'));
-    if (!file_exists($path)) return false;
-    if (cms_file_regular_stat($path)===null || !hash_equals($digest,cms_file_measure_regular($path)['sha256']))
-        throw new RuntimeException(cms_mt('site-editor','media_content_conflict'));
+    $row=cms_media_admin_node($path);if (!$row) return false;
+    if ($row['kind']!=='file'||!hash_equals($digest,(string)$row['sha256'])) throw new RuntimeException(cms_mt('site-editor','media_content_conflict'));
     return true;
 }

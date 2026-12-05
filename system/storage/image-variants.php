@@ -119,11 +119,3 @@ function sps_image_prepare(string $site,string $relative): array {
         return ['state'=>'ready','created'=>$created];
     } finally {if ($image) imagedestroy($image);fclose($lock);}
 }
-function sps_image_prepare_uploaded(string $directory,string $name): void {
-    try {
-        $root=sps_media_root();
-        if ($directory!==$root && !str_starts_with($directory,$root.'/')) return;
-        $relative=ltrim(substr($directory,strlen($root)).'/'.$name,'/');
-        sps_image_prepare(DR,$relative);
-    } catch(Throwable $error) {error_log('SPS: image variant not generated');}
-}

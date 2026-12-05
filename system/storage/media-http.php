@@ -17,52 +17,40 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     if (!isset($types[$ext])) {http_response_code(404);return;}
     $preset=$_GET['variant'] ?? null;
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) $preset=null;
-    $variantKey='';$readLocks=[];
+    $file=null;$readLocks=[];
     try {
-        // A miss must not take every editorial lock. Recheck the file
-        // inside the snapshot before making any positive decision.
-        $candidate=cms_media_existing($rel,$site);
-        if ($candidate===null) {
-            header('Cache-Control: no-store');http_response_code(404);return;
-        }
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
-        clearstatcache(true);
-        $path=cms_media_existing($rel,$site);
-        if ($path===null) {http_response_code(404);return;}
-        $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access($site,$rel,true);
-        if (!$access['allowed']) {header('Cache-Control: private, no-store');http_response_code(404);return;}
-        // Pin the authorized original before releasing the content snapshot.
-        if (($in=cms_file_open_regular($path))===null) {http_response_code(404);return;}
-    }catch(Throwable $e){header('Cache-Control: private, no-store');http_response_code(404);return;}
-    finally {foreach (array_reverse($readLocks) as $lock) fclose($lock);}
-    // Do not hold editorial locks while streaming a large response.
-    if ($preset!==null) {
-        try {
-            $variant=sps_image_variant_path($site,$rel,$preset);
-            if ($variant!==null && ($preview=cms_file_open_regular($variant))!==null) {
-                $previewStat=fstat($preview);
-                $originalStat=fstat($in);
-                $liveStat=cms_file_regular_stat($path);
-                if ($previewStat && ($previewStat['mode']&0170000)===0100000 && $originalStat && $liveStat
-                    && cms_file_stat_identity($originalStat)===cms_file_stat_identity($liveStat)) {
-                    fclose($in);$in=$preview;$ext='webp';$variantKey=basename($variant);
-                } else fclose($preview);
+        $file=cms_media_snapshot($site,static function(PDO $db) use($site,$rel,$adminPreview,$preset) {
+            $row=cms_media_record_by_address($db,$rel);
+            if (!$row) return null;
+            $marks=$adminPreview?[]:cms_media_marks($site,[$rel],$db,true);
+            $access=$adminPreview?['allowed'=>true,'controlled'=>true]:sps_media_access_flags($rel,$marks);
+            if (!$access['allowed']) return null;
+            $controlled=$access['controlled'];
+            // Resolve any derivative under the same authorization snapshot;
+            // a cache hit is not itself proof of public access.
+            if ($preset!==null) {
+                $variant=sps_image_variant_path($site,$rel,$preset);
+                if ($variant!==null&&($preview=cms_file_open_regular($variant))!==null) {
+                    $stat=fstat($preview);
+                    if ($stat) return ['stream'=>$preview,'name'=>$row['name'],'mime'=>'image/webp','bytes'=>$stat['size'],
+                        'sha256'=>hash('sha256',$row['sha256'].':'.basename($variant)), 'version'=>(int)$row['head_version'],
+                        'modified'=>(int)$row['updated_at'],'controlled'=>$controlled,'variant'=>true];
+                    fclose($preview);
+                }
             }
-        } catch (Throwable $error) { /* A missing or invalid cache never blocks the original. */ }
-    }
+            return cms_file_record_open($db,$row+['version'=>(int)$row['head_version']])+['modified'=>(int)$row['updated_at'],'controlled'=>$controlled,'variant'=>false];
+        });
+    } catch(Throwable $e) {header('Cache-Control: private, no-store');http_response_code(404);return;}
+    finally {foreach(array_reverse($readLocks) as $lock) fclose($lock);}
     try {
-        $stat=fstat($in);
-        if (!$stat || ($stat['mode']&0170000)!==0100000) {http_response_code(404);return;}
-        $size=$stat['size'];$mtime=$stat['mtime'];
-        // Atomic replacement can preserve size and mtime. Distinguish file
-        // identity and ctime without reading the entire file or exposing inode data.
-        $tag='W/"'.hash('sha256',implode(':',[...cms_file_stat_identity($stat),$variantKey])).'"';
-        $headers=['Content-Type'=>$types[$ext],'X-Content-Type-Options'=>'nosniff',
-            'Cache-Control'=>$access['controlled']?'private, no-store':'public, no-cache',
-            'ETag'=>$tag,'Last-Modified'=>gmdate('D, d M Y H:i:s',$mtime).' GMT'];
+        if (!$file) {header('Cache-Control: private, no-store');http_response_code(404);return;}
+        $tag='W/"'.hash('sha256',$rel.':'.$file['sha256'].':'.$file['version']).'"';
+        $headers=['Content-Type'=>$file['variant']?'image/webp':$types[$ext], 'X-Content-Type-Options'=>'nosniff',
+            'Cache-Control'=>$file['controlled']?'private, no-store':'public, no-cache',
+            'ETag'=>$tag,'Last-Modified'=>gmdate('D, d M Y H:i:s',$file['modified']).' GMT'];
         if ($adminPreview) $headers['Cross-Origin-Resource-Policy']='same-origin';
-        if (in_array($ext,['zip','txt'],true)) $headers['Content-Disposition']=cms_file_http_disposition('attachment',basename($rel));
-        // Authorization was checked before considering a conditional response.
-        cms_file_http_deliver($in,$size,$headers,$method,$_SERVER,true,$tag);
-    }finally{fclose($in);}
+        if (in_array($ext,['zip','txt'],true)) $headers['Content-Disposition']=cms_file_http_disposition('attachment',$file['name']);
+        cms_file_http_deliver($file['stream'],$file['bytes'],$headers,$method,$_SERVER,true,$tag);
+    } finally {if (isset($file['stream'])&&is_resource($file['stream'])) fclose($file['stream']);}
 }

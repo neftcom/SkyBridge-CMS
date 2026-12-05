@@ -12,11 +12,11 @@ function sps_search_add_document(array &$docs,$reference,string $title='',string
     if ($relative==='') return;
     try {
         if (!$explicit && strtolower(pathinfo($relative,PATHINFO_EXTENSION))!=='pdf') return;
-        if (cms_media_existing($relative)===null) return;
+        if (($node=cms_media_public_node($relative))===null) return;
         $url=cms_media_url($relative);
     } catch(Throwable $error) {return;}
     if (isset($docs[$relative]) && (!$explicit || !empty($docs[$relative]['explicit']))) return;
-    $filename=basename($relative);
+    $filename=$node['name']??basename($relative);
     $docs[$relative]=['kind'=>'document','url'=>$url,'title'=>$title!==''?$title:$filename,
         'summary'=>$description,'text'=>'','explicit'=>$explicit,'relative'=>$relative];
 }

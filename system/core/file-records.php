@@ -3,6 +3,11 @@ require_once __DIR__.'/db.php';
 require_once dirname(__DIR__).'/storage/file-identity.php';
 require_once dirname(__DIR__).'/storage/file-stream.php';
 
+const CMS_MEDIA_WORKSPACE='00000000000000000000000000000000';
+function cms_file_record_mimes(string $workspace): array {
+    return $workspace===CMS_MEDIA_WORKSPACE?['text/plain','image/jpeg','image/png','image/webp','image/gif','application/pdf','application/zip','video/mp4']:['text/plain','application/octet-stream'];
+}
+
 // Internal persistent file store. Only authorized domain writers may invoke
 // mutations. Names, storage identities and version receipts are not grants.
 function cms_file_record_transaction(PDO $db): void {
@@ -18,7 +23,7 @@ function cms_file_record_insert_inside(PDO $db,string $workspace,string $parent,
 }
 function cms_file_record_version_target(PDO $db,string $workspace,string $node,int $version,int $actor,string $mime): void {
     cms_file_record_transaction($db);cms_file_id128($workspace);cms_file_id128($node);
-    if ($version<1||$actor<1||!in_array($mime,['text/plain','application/octet-stream'],true)) throw new InvalidArgumentException('Invalid file version.');
+    if ($version<1||$actor<1||!in_array($mime,cms_file_record_mimes($workspace),true)) throw new InvalidArgumentException('Invalid file version.');
     $row=cms_query($db,'SELECT n.head_version,(SELECT max(v.version) FROM core_workspace_versions v WHERE v.workspace_id=n.workspace_id AND v.node_id=n.node_id) AS last_version
         FROM core_workspace_nodes n WHERE n.workspace_id=? AND n.node_id=? AND n.kind=\'file\' AND n.deleted_at IS NULL',[$workspace,$node])->fetch();
     if (!$row||($row['last_version']===null?($version!==1||(int)$row['head_version']!==1):((int)$row['head_version']!==(int)$row['last_version']||$version!==(int)$row['last_version']+1)))
@@ -64,6 +69,18 @@ function cms_file_record_verify(PDO $db,array $row,$sink=null): void {
         $found=true;
     }
     if (!$found) throw new RuntimeException('Stored file version missing.');
+}
+// Open an already-authorized immutable logical version. Both domains share
+// the same verified, bounded-memory stream and close it on every error.
+function cms_file_record_open(PDO $db,array $row): array {
+    cms_file_record_transaction($db);
+    $stream=cms_file_stream_temp();
+    try {
+        cms_file_record_verify($db,$row,$stream);
+        if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
+        return ['stream'=>$stream,'name'=>$row['name'],'mime'=>$row['mime'],'bytes'=>(int)$row['bytes'],
+            'sha256'=>$row['sha256'],'version'=>(int)$row['version']];
+    } catch(Throwable $e) {fclose($stream);throw $e;}
 }
 // Shared payload scan: verify each physical byte object once, including empty
 // payloads. The caller must already be authorized for the logical versions.

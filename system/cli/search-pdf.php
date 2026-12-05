@@ -20,11 +20,7 @@ try {
             } else {
                 $binary=sps_pdf_search_binary();
                 if (!$binary || !function_exists('proc_open')) throw new RuntimeException('Установите pdftotext (poppler-utils) и разрешите CLI proc_open.');
-                $root=sps_media_root();$paths=[];
-                foreach(cms_file_disk_walk($root,false,static fn(string $name)=>cms_file_name_valid($name,'media-public')) as $entry) {
-                    if ($entry['kind']!=='file'||strtolower(pathinfo($entry['name'],PATHINFO_EXTENSION))!=='pdf') continue;
-                    $paths[]=cms_media_relative_path($entry['node_id'],DR);
-                }
+                $paths=array_values(array_filter(array_keys(cms_media_snapshot(DR,static fn(PDO $db)=>cms_media_record_inventory($db))??[]),static fn($r)=>strtolower(pathinfo($r,PATHINFO_EXTENSION))==='pdf'));
                 // One current authorization pass. Search checks visibility again
                 // before reading the private cache, including after a later edit.
                 $access=sps_media_access_many(DR,$paths);

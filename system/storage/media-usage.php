@@ -10,20 +10,10 @@ require_once __DIR__.'/record-io.php';
 // Inventory is advisory. Never infer deletion safety from public visibility:
 // hidden records, history, drafts and legacy aliases also own their files.
 function sps_usage_relative(string $site,string $path): string {
-    if (cms_file_disk_kind($path)===null) throw new RuntimeException('Недопустимый объект файлов сайта.');
-    try {return cms_media_relative_path($path,$site);}
-    catch(InvalidArgumentException $e) {throw new RuntimeException('Недопустимый объект файлов сайта.',0,$e);}
+    return cms_media_relative_path($path,$site);
 }
 function sps_usage_inventory(string $site): array {
-    $root=sps_data_path('media',$site);$files=[];
-    foreach(cms_file_disk_walk($root) as $entry) {
-        if ($entry['kind']!=='file') continue;
-        $path=$entry['node_id'];$relative=sps_usage_relative($site,$path);
-        // Service markers are not editable files or cleanup candidates.
-        if (preg_match('~(?:^|/)\.|\.lock$~',$relative)) continue;
-        $files[$relative]=['bytes'=>$entry['bytes'],'path'=>$path];
-    }
-    ksort($files,SORT_STRING);return $files;
+    return cms_media_snapshot($site,static fn(PDO $db)=>cms_media_record_inventory($db))??[];
 }
 function sps_usage_text(string $raw): string {
     // Existing data combines HTML, JSON, delimited records and URL-encoded JSON.
@@ -66,7 +56,7 @@ REGEX;
         if ($relative==='') continue;
         try {
             $target=$relative;
-            $path=cms_media_existing($target,$site);
+            $path=cms_media_public_node($target,$site);
             if ($path===null) $missing[$relative]=true;
         } catch(Throwable $error) {$missing[$relative]=true;}
     }
@@ -131,9 +121,8 @@ function sps_usage_report(string $site): array {
         $byHash=[];
         foreach ($group as $relative) {
             try {
-                $receipt=cms_file_measure_regular($inventory[$relative]['path']);
-                if ($receipt['bytes']!==$inventory[$relative]['bytes']) throw new RuntimeException('File changed.');
-                $hash=$receipt['sha256'];
+                $hash=$inventory[$relative]['sha256'];
+                if (!preg_match('/^[0-9a-f]{64}$/D',$hash)) throw new RuntimeException('Invalid file receipt.');
             } catch(RuntimeException $e) {$scan['errors'][]='Не удалось проверить файл: '.$relative;continue;}
             $byHash[$hash][]=$relative;
         }
@@ -142,28 +131,25 @@ function sps_usage_report(string $site): array {
     }
     return $scan+['files'=>count($inventory),'bytes'=>$bytes,'referenced'=>$used,'candidates'=>$candidates,'duplicates'=>$duplicates];
 }
-function sps_usage_assert_movable(string $site,array $paths): void {
-    $files=[];$trails=[];$root=sps_data_path('media',$site);
-    $reserved=['news','jobs','scientific','events','documents','experts','gratitude','advantages','article','patent','editor',
-        'editor/page','editor/jobs','editor/scientific','editor/events'];
+function sps_usage_assert_movable_inside(PDO $db,string $site,array $paths): array {
+    cms_file_record_transaction($db);$trails=[];$selected=[];$files=[];
     foreach($paths as $path) {
-        $relative=sps_usage_relative($site,$path);
-        $trail=cms_file_disk_lineage($root,$path);
-        if ($trail===null) throw new RuntimeException('Недопустимый объект файлов сайта.');
-        $trails[]=$trail;
-        if ($trail[array_key_last($trail)]['kind']==='folder'&&in_array($relative,$reserved,true))
-            throw new RuntimeException('Системную папку нельзя перемещать: '.$relative);
+        $relative=sps_usage_relative($site,$path);$row=cms_media_record_by_path($db,$relative);
+        if (!$row||$row['node_id']==='') throw new DomainException('Media resource unavailable.');
+        if ($row['kind']==='folder'&&in_array($relative,['editor/page','editor/jobs','editor/scientific','editor/events'],true)||
+            ($row['kind']==='folder'&&!str_contains($relative,'/')&&cms_media_record_controlled_root($relative)))
+            throw new DomainException('System media folder cannot be removed.');
+        $trails[]=cms_media_record_lineage($db,$row['node_id']);$selected[]=$row;
     }
-    try {cms_file_tree_assert_selection($trails);}
-    catch(DomainException $e) {throw new RuntimeException('Выбраны повторяющиеся или вложенные объекты.',0,$e);}
-    // Include empty folders and service directories, not only file leaves.
-    foreach($paths as $path) foreach(cms_file_disk_walk($path) as $entry) {
-        $name=sps_usage_relative($site,$entry['node_id']);
-        if (preg_match('~(?:^|/)\\.|\\.lock$~',$name)) throw new RuntimeException('Папка содержит служебный файл.');
-        $files[]=$name;
-    }
-    $scan=sps_usage_references($site,$files);
-    if ($scan['errors']) throw new RuntimeException('Проверка связей не завершена. Перемещение отменено.');
-    foreach($scan['references'] as $relative=>$sources) if ($sources)
-        throw new RuntimeException('Файл используется: '.$relative.' ('.$sources[0].'). Сначала измените ссылку.');
+    cms_file_tree_assert_selection($trails);
+    foreach($selected as $row) foreach(cms_workspace_tree_rows($db,CMS_MEDIA_WORKSPACE,$row['node_id']) as $n)
+        if ($n['kind']==='file') $files[]=cms_media_record_address($n+['workspace_id'=>CMS_MEDIA_WORKSPACE]);
+    $scan=sps_usage_references_snapshot($site,$files,false,$db);
+    if ($scan['errors']) throw new RuntimeException('Проверка связей не завершена. Удаление отменено.');
+    foreach($scan['references'] as $relative=>$sources) if ($sources) throw new DomainException('Файл используется: '.$relative.' ('.$sources[0].').');
+    return $selected;
+}
+function sps_usage_assert_movable(string $site,array $paths): void {
+    if (!cms_media_database($site)) throw new DomainException('Media database unavailable.');
+    cms_media_snapshot($site,static fn(PDO $db)=>sps_usage_assert_movable_inside($db,$site,$paths));
 }

@@ -68,6 +68,13 @@ REGEX;
     }
     return array_keys($out);
 }
+// A claimed identity never falls back to general library visibility.
+function sps_media_access_flags(string $target,array $marks): array {
+    $url=cms_media_url($target);
+    require_once dirname(__DIR__).'/core/media-records.php';
+    $controlled=array_key_exists($url,$marks)||cms_media_record_controlled_root($target);
+    return ['allowed'=>$marks[$url]??!$controlled,'controlled'=>$controlled];
+}
 function sps_media_access_many(string $site,array $relatives,bool $authenticated=false): array {
     require_once dirname(__DIR__).'/core/media-references.php';
     $requested=[];$canonical=[];
@@ -79,13 +86,7 @@ function sps_media_access_many(string $site,array $relatives,bool $authenticated
     if (!$requested) return [];
     $marks=cms_media_marks($site,array_keys($canonical),null,$authenticated);$out=[];
     foreach($requested as $relative=>$target) {
-        $url=cms_media_url($target);
-        // Keep the existing general library sharing policy. Editorial
-        // directories and every claimed identity are private until an actual
-        // published reference permits anonymous access.
-        $controlled=array_key_exists($url,$marks)||in_array(explode('/',$target,2)[0],
-            ['experts','news','jobs','scientific','events','documents','article','patent','gratitude','advantages','editor'],true);
-        $out[$relative]=['allowed'=>$marks[$url]??!$controlled,'controlled'=>$controlled];
+        $out[$relative]=sps_media_access_flags($target,$marks);
     }
     return $out;
 }

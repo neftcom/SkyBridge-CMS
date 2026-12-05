@@ -54,12 +54,14 @@ function sps_resume_receive($form,$upload) {
         $policy=sps_storage_json_read(sps_data_path('config/file-policy.json'),[]);
         $quota=$policy['max_partial_bytes'] ?? max(1073741824,$limit*2);
         if (!is_int($quota) || $quota<$limit) throw new RuntimeException(cms_mt('file_manager','check_quota'));
-        if (file_exists($target) || is_link($target)) {
-            if (!is_link($target) && is_file($target) && filesize($target)===$size && hash_equals($signature,sps_resume_digest($target,$block))) {
-                // A previous request may have published successfully but lost
-                // the response before removing its temporary copy.
-                if (is_file($part) && !@unlink($part)) error_log('SPS: completed upload cleanup deferred');
-                return ['offset'=>$size,'done'=>true];
+        $existing=cms_media_admin_node($target);
+        if ($existing!==null) {
+            if ($existing['kind']==='file'&&(int)$existing['bytes']===$size) {
+                $path=cms_media_existing(cms_media_record_address($existing));
+                if ($path!==null&&hash_equals($signature,sps_resume_digest($path,$block))) {
+                    if (is_file($part)&&!@unlink($part)) error_log('SPS: completed upload cleanup deferred');
+                    return ['offset'=>$size,'done'=>true];
+                }
             }
             throw new DomainException(cms_mt('file_manager','file_exists'));
         }

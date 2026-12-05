@@ -26,6 +26,14 @@ function cms_media_ref_replace(PDO $db,string $module,string $scope,string $reco
     cms_module_runtime_check($db,cms_module_package($module),$installed);
     cms_media_owner_replace_inside($db,$module,$scope,$record,$references);
 }
+// Register controlled identities through the same writer for record links and
+// media lifecycle operations. The claim survives relocation and deletion.
+function cms_media_claim_many_inside(PDO $db,array $paths): void {
+    if (!$db->inTransaction()) throw new LogicException('File reference transaction required.');
+    $rows=[];
+    foreach($paths as $path) {$key=cms_media_reference_key($path);$rows[$key]=[$key];}
+    cms_insert_batches($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES',array_values($rows));
+}
 // Single writer for one or many records in the same validated owner scope.
 // A complete replacement is validated before any reference is changed.
 function cms_media_owners_replace_inside(PDO $db,string $module,string $scope,array $replacements,bool $retainHistory=false): void {
@@ -72,7 +80,7 @@ function cms_media_owners_replace_inside(PDO $db,string $module,string $scope,ar
         $pairs=implode(',',array_fill(0,count($batch),'(?,?)'));
         cms_query($db,'DELETE FROM core_media_references WHERE module_id=? AND scope_key=? AND (record_key,field_key) IN (VALUES '.$pairs.')',[$module,$scope,...array_merge(...$batch)]);
     }
-    cms_insert_batches($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES',array_values($claims));
+    cms_media_claim_many_inside($db,array_keys($claims));
     cms_insert_batches($db,'INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES',$rows,
         ' ON CONFLICT(module_id,scope_key,record_key,field_key) DO UPDATE SET path=excluded.path,public=excluded.public');
 }
@@ -183,24 +191,4 @@ function cms_media_usage_sources(string $site,array $relatives,?PDO $db=null): a
             $out[$map[$r['path']]][]='SQLite: '.$r['module_id'].'/'.$r['scope_key'].'/'.$r['record_key'].'/'.$r['field_key'];
     }
     return $out;
-}
-// Keep a private file controlled after an unreferenced file/folder rename.
-// Claims are copied before the filesystem change; failure cannot expose data.
-function cms_media_copy_claims_inside(PDO $db,string $from,string $to,bool $directory): void {
-    if (!$db->inTransaction()) throw new LogicException('File claim transaction required.');
-    $a=cms_media_reference_key($from);$b=cms_media_reference_key($to);
-    if ($directory) {
-        // Canonical URL paths are binary-ordered. '/' (0x2f) and '0'
-        // (0x30) bound the descendant prefix without LIKE escaping or a scan.
-        // INSERT SELECT pins the source set and never drops the old claims.
-        cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path)
-            SELECT ?||substr(path,length(?)+1) FROM core_media_claims
-            WHERE path=? OR (path>=? AND path<?)',[$b,$a,$a,$a.'/',$a.'0']);
-    } else cms_query($db,'INSERT OR IGNORE INTO core_media_claims(path) SELECT ? FROM core_media_claims WHERE path=?',[$b,$a]);
-}
-function cms_media_copy_claims(string $from,string $to,bool $directory): void {
-    if (!cms_db_exists()) return;
-    require_once dirname(__DIR__).'/storage/media-location.php';
-    $a=cms_media_url(cms_media_relative_path($from));$b=cms_media_url(cms_media_relative_path($to));
-    cms_transaction(cms_db(),static fn(PDO $db)=>cms_media_copy_claims_inside($db,$a,$b,$directory));
 }

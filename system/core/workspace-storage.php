@@ -33,7 +33,7 @@ function cms_workspace_write_version_inside(PDO $db,string $workspace,string $no
     return cms_file_record_write_inside($db,$workspace,$node,$version,$actor,$source,$mime,$budget);
 }
 function cms_workspace_verify_storage(PDO $db): void {
-    if ($db->query('SELECT 1 FROM core_workspace_nodes n LEFT JOIN core_workspace_policies p ON p.workspace_id=n.workspace_id AND p.scope_id=n.node_id WHERE n.parent_id IS NULL AND p.scope_id IS NULL LIMIT 1')->fetchColumn()!==false)
+    if ($db->query('SELECT 1 FROM core_workspace_nodes n LEFT JOIN core_workspace_policies p ON p.workspace_id=n.workspace_id AND p.scope_id=n.node_id WHERE n.parent_id IS NULL AND p.scope_id IS NULL AND n.workspace_id<>\'00000000000000000000000000000000\' LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Workspace root policy missing.');
     // Validate all logical receipts, then read each physical byte object once,
     // including payloads retained only by archived or deleted versions.

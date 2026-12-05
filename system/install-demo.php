@@ -132,15 +132,10 @@ function sps_install_demo_fill(PDO $db,array $demo,array $pages,int $owner,array
     // Only files created by this installation are eligible for rollback.
     require_once __DIR__.'/media-upload.php';$images=[];
     foreach($demo['images'] as $png) {
-        $name='demo-'.bin2hex(random_bytes(12)).'.png';$path=cms_media_location($name);
-        $handle=fopen($path,'xb');if (!$handle) throw new RuntimeException('Cannot create demo image.');
-        $createdImages[]=$path;
-        try {
-            cms_file_stream_write($handle,$png);
-            if (!fflush($handle)) throw new RuntimeException('Cannot write demo image.');
-        } finally {fclose($handle);}
-        if (!chmod($path,0644)||!sps_media_type_matches('png',$path)) throw new InvalidArgumentException('Invalid demo image.');
-        $images[]=cms_file_url_path('/files/',$name,'media-public');
+        $name='demo-'.bin2hex(random_bytes(12)).'.png';
+        $source=cms_file_stream_temp();try {cms_file_stream_write($source,$png);rewind($source);$prepared=CmsFilePreparedSource::prepare($source,strlen($png));}finally{fclose($source);}
+        $row=cms_media_record_create_inside($db,'',$name,$owner,$prepared,'image/png',strlen($png));
+        $images[]=cms_media_url($row['address']);
     }
     foreach($forums as $i=>$forum) {
         $type=cms_content_type($db,$forum['type'])??throw new LogicException('Demo forum type unavailable.');

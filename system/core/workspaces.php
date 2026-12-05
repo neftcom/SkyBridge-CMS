@@ -133,13 +133,7 @@ function cms_workspace_open_current(PDO $db,?int $actor,string $workspace,string
     $row=cms_workspace_path($db,cms_workspace_context($db,$workspace,$actor),$node);
     cms_workspace_require($row['mask'],$permission);
     if ($row['kind']!=='file'||$row['sha256']===null) throw new DomainException('Workspace file unavailable.');
-    $stream=cms_file_stream_temp();
-    try {
-        cms_file_record_verify($db,$row+['version'=>(int)$row['head_version']],$stream);
-        if (!rewind($stream)) throw new RuntimeException('File stream unavailable.');
-        return ['stream'=>$stream,'name'=>$row['name'],'mime'=>$row['mime'],'bytes'=>(int)$row['bytes'],
-            'sha256'=>$row['sha256'],'version'=>(int)$row['head_version']];
-    } catch(Throwable $e) {fclose($stream);throw $e;}
+    return cms_file_record_open($db,$row+['version'=>(int)$row['head_version']]);
 }
 function cms_workspace_text(PDO $db,?int $actor,string $workspace,string $node): array {
     $file=cms_workspace_open_current($db,$actor,$workspace,$node,CMS_WS_READ);

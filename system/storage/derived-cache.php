@@ -15,10 +15,14 @@ function sps_derived_cache_policy(string $processor): array {
 function sps_derived_cache_source(string $site,string $relative,string $processor): ?array {
     $policy=sps_derived_cache_policy($processor);
     if (!cms_media_relative_valid($relative)||!preg_match($policy['extension'],$relative)) return null;
-    $path=cms_media_location($relative,$site);$stat=cms_file_regular_stat($path);
-    if ($stat===null||$stat['size']<1||$stat['size']>$policy['max_bytes']) return null;
-    $key=hash('sha256',json_encode([$policy['namespace'],$relative,...cms_file_stat_identity($stat)],JSON_THROW_ON_ERROR));
-    return ['path'=>$path,'key'=>$key,'size'=>$stat['size']];
+    return cms_media_snapshot($site,static function(PDO $db)use($site,$relative,$policy){
+        $row=cms_media_record_by_address($db,$relative);
+        if (!$row||(int)$row['bytes']<1||(int)$row['bytes']>$policy['max_bytes']) return null;
+        $key=hash('sha256',json_encode([$policy['namespace'],$relative,$row['sha256'],(int)$row['head_version']],JSON_THROW_ON_ERROR));
+        static $projections=[];$slot=$site.':'.$key;
+        $path=$projections[$slot]??=cms_media_materialize($db,$row,$site);
+        return ['path'=>$path,'key'=>$key,'size'=>(int)$row['bytes']];
+    });
 }
 function sps_derived_cache_dir(string $site,string $processor,bool $create=false): string {
     $dir=sps_data_path('cache/'.sps_derived_cache_policy($processor)['directory'],$site);

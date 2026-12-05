@@ -246,22 +246,17 @@ mb_check((int)cms_query($db,"SELECT count(*) FROM core_content_entries WHERE typ
 mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key IN (?,?)",[$rootId,$replyId])->fetchColumn()===0,'root and reply references retired together');
 mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='@content' AND scope_key='catalog' AND record_key=?",[$otherId])->fetchColumn()===1,'unrelated material preserved');
 mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE path IN ('/files/purge-root.pdf','/files/purge-reply.pdf')")->fetchColumn()===2,'claims survive archived material deletion');
-// A directory rename copies the controlled identity set, never owner rows.
-$claims=['/files/folder','/files/folder/a.pdf','/files/folder/%D0%B0.pdf','/files/folder/nested/b.pdf','/files/folder0/a.pdf','/files/folder-other/a.pdf'];
-for($i=0;$i<401;++$i) $claims[]='/files/folder/item-'.$i.'.pdf';
+// A stable controlled identity is claimed once; renames never need prefix
+// copying or an invented alias. Register many distinct identities in one batch.
+$claims=[];
+for($i=0;$i<401;++$i) $claims[]='/files/'.str_pad(dechex($i+1000),32,'0',STR_PAD_LEFT).'.pdf';
 cms_transaction($db,static function(PDO $db) use($claims): void {
-    cms_insert_batches($db,'INSERT INTO core_media_claims(path) VALUES',array_map(static fn($path)=>[$path],$claims));
-    $db->resetCounts();cms_media_copy_claims_inside($db,'/files/folder','/files/renamed',true);
-    mb_check($db->reads===0&&$db->writes===1,'one set-wide claim copy');
-    $actual=cms_query($db,"SELECT path FROM core_media_claims WHERE path='/files/renamed' OR path LIKE '/files/renamed/%' ORDER BY path")->fetchAll(PDO::FETCH_COLUMN);
-    $expected=array_map(static fn($path)=>'/files/renamed'.substr($path,strlen('/files/folder')),array_values(array_filter($claims,static fn($p)=>$p==='/files/folder'||str_starts_with($p,'/files/folder/'))));sort($expected,SORT_STRING);
-    mb_check($actual===$expected,'exact prefix and encoded names');
-    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE path='/files/folder' OR path LIKE '/files/folder/%'")->fetchColumn()===count($expected),'old controlled identities retained');
-    cms_media_copy_claims_inside($db,'/files/folder','/files/renamed',true);
-    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE path='/files/renamed' OR path LIKE '/files/renamed/%'")->fetchColumn()===count($expected),'idempotent claim copy');
-    cms_media_copy_claims_inside($db,'/files/logo.png','/files/copied-logo.png',false);
-    cms_media_copy_claims_inside($db,'/files/missing.pdf','/files/not-created.pdf',false);
-    mb_check(cms_media_marks(DR,['copied-logo.png','not-created.pdf'],$db)===['/files/copied-logo.png'=>false],'no publication and no invented claim');
+    $db->resetCounts();cms_media_claim_many_inside($db,$claims);
+    mb_check($db->reads===0&&$db->writes===1,'one set-wide claim registration');
+    $marks=cms_media_marks(DR,array_map(static fn($p)=>substr($p,7),$claims),$db);
+    mb_check(count($marks)===count($claims)&&!in_array(true,$marks,true),'claims never grant publication');
+    cms_media_claim_many_inside($db,$claims);
+    mb_check((int)cms_query($db,"SELECT count(*) FROM core_media_claims WHERE length(path)=43 AND path LIKE '/files/0000000000000000000000000000%.pdf'")->fetchColumn()>=count($claims),'stable claims retained');
     mb_check($db->inTransaction(),'outer snapshot retained');
 });
 // DATA-UNIFY-05: hundreds of paths owned by one material must not

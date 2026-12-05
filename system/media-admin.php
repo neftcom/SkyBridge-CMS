@@ -19,7 +19,9 @@ function sps_admin_media_name($value,bool $directory): string {
 // mutation or authorization receipt; writers always revalidate live paths.
 function sps_admin_media_scan(string $directory): iterable {
     $directory=sps_media_resolve_path($directory,'dir');
-    yield from cms_file_disk_children($directory,false,static fn(string $name)=>cms_file_name_valid($name,'media-admin')&&$name!=='Thumbs.db');
+    $relative=sps_media_relative($directory);
+    $rows=cms_media_snapshot(null,static function(PDO $db)use($relative){$p=cms_media_record_parent($db,$relative);return cms_media_record_children($db,$p['node_id']);})??[];
+    foreach($rows as $row) yield array_replace($row,['node_id'=>$directory.'/'.$row['name'],'bytes'=>(int)($row['bytes']??0),'modified'=>(int)$row['updated_at'],'mode'=>$row['kind']==='folder'?0755:0600]);
 }
 function sps_admin_media_snapshot(string $directory): array {
     return iterator_to_array(sps_admin_media_scan($directory),false);
@@ -45,8 +47,8 @@ function sps_admin_media_tree(string $dir,array $query=[],?array $snapshot=null)
     $options=sps_media_view_options($query);
     // Folder navigation preserves display preferences, but a search is local to its folder.
     $trail=[];
-    $lineage=cms_file_disk_lineage($root,$dir);
-    if ($lineage===null) throw new RuntimeException('Media folder unavailable.');
+    $lineage=[['node_id'=>$root,'name'=>'']];$at=$root;
+    foreach(array_filter(explode('/',sps_media_relative($dir)),'strlen') as $segment) {$at.='/'.$segment;$lineage[]=['node_id'=>$at,'name'=>$segment];}
     foreach($lineage as $entry) {
         $path=$entry['node_id'];
         $trail[]=['title'=>$path===$root?cms_t('files'):$entry['name'],'href'=>sps_admin_media_href($path,$options),'current'=>$path===$dir];
@@ -74,39 +76,44 @@ function sps_admin_media_tree(string $dir,array $query=[],?array $snapshot=null)
 function sps_admin_media_text(string $path): array {
     $path=sps_media_resolve_path($path,'file',false);
     if (strtolower(pathinfo($path,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_only'));
-    $in=cms_file_open_regular($path);
-    if ($in===null) throw new RuntimeException(cms_mt('file_manager','not_utf8'));
-    try {$body=stream_get_contents($in);} finally {fclose($in);}
-    if ($body===false || !cms_file_utf8_valid($body,true))
-        throw new RuntimeException(cms_mt('file_manager','not_utf8'));
-    return ['body'=>$body,'revision'=>hash('sha256',$path."\0".$body),'writable'=>is_writable($path)];
+    return cms_media_snapshot(null,static function(PDO $db)use($path){
+        $row=cms_media_record_by_path($db,sps_media_relative($path));
+        if (!$row||$row['mime']!=='text/plain') throw new DomainException('Media text unavailable.');
+        $f=cms_file_record_open($db,$row+['version'=>(int)$row['head_version']]);
+        try {$body=stream_get_contents($f['stream']);}finally{fclose($f['stream']);}
+        if (!is_string($body)||!cms_file_utf8_valid($body,true)) throw new RuntimeException(cms_mt('file_manager','not_utf8'));
+        return ['body'=>$body,'revision'=>hash('sha256',$row['node_id'].':'.$row['revision']),'writable'=>true];
+    });
 }
 function sps_admin_media_save_text(string $path,$revision,$body,int $limit): bool {
     $path=sps_media_resolve_path($path,'file',false);
-    $old=sps_admin_media_text($path);
-    if (!is_string($revision) || !hash_equals($old['revision'],$revision))
-        throw new RuntimeException(cms_mt('file_manager','file_changed'));
-    if (!$old['writable']) throw new RuntimeException(cms_mt('file_manager','read_only'));
-    if (!is_string($body) || !cms_file_utf8_valid($body,true))
-        throw new InvalidArgumentException(cms_mt('file_manager','utf8_required'));
-    $normalized=static fn($text)=>str_replace(["\r\n","\r"],"\n",$text);
-    if ($normalized($body)===$normalized($old['body'])) return false;
-    $body=$normalized($body);
-    // Keep the established CRLF convention when editing an existing Windows file.
-    if (str_contains($old['body'],"\r\n") && !str_contains(str_replace("\r\n",'',$old['body']),"\n"))
-        $body=str_replace("\n","\r\n",$body);
-    if ($limit>0 && strlen($body)>$limit) throw new InvalidArgumentException(cms_mt('file_manager','file_limit'));
-    sps_storage_atomic($path,$body,true);
-    return true;
+    if (!is_string($body)||!cms_file_utf8_valid($body,true)||!is_string($revision)) throw new InvalidArgumentException(cms_mt('file_manager','utf8_required'));
+    return cms_media_admin_write(static function(PDO $db,int $actor)use($path,$revision,$body,$limit){
+        $row=cms_media_record_by_path($db,sps_media_relative($path));
+        if (!$row||!hash_equals(hash('sha256',$row['node_id'].':'.$row['revision']),$revision)) throw new DomainException(cms_mt('file_manager','file_changed'));
+        $old=sps_admin_media_text($path);$normalized=static fn($text)=>str_replace(["\r\n","\r"],"\n",$text);
+        if ($normalized($body)===$normalized($old['body'])) return false;
+        $body=$normalized($body);
+        if (str_contains($old['body'],"\r\n")&&!str_contains(str_replace("\r\n",'',$old['body']),"\n")) $body=str_replace("\n","\r\n",$body);
+        $source=cms_file_stream_temp();try {cms_file_stream_write($source,$body);rewind($source);$prepared=CmsFilePreparedSource::prepare($source,$limit>0?$limit:null,true);}finally{fclose($source);}
+        return cms_media_record_save_inside($db,$row['node_id'],(int)$row['revision'],$actor,$prepared,$limit>0?$limit:PHP_INT_MAX)['changed'];
+    });
 }
 function sps_admin_media_create_text(string $directory,$name): string {
     $directory=sps_media_resolve_path($directory,'dir');
     $name=sps_admin_media_name($name,false);
     if (strtolower(pathinfo($name,PATHINFO_EXTENSION))!=='txt') throw new InvalidArgumentException(cms_mt('file_manager','txt_extension'));
     $path=$directory.'/'.$name;
-    try {cms_file_disk_create_empty($path,0644);}
-    catch(RuntimeException $e) {throw new RuntimeException(cms_mt('file_manager','name_or_folder'),0,$e);}
+    cms_media_admin_write(static function(PDO $db,int $actor)use($directory,$name){
+        $empty=cms_file_stream_temp();try {$prepared=CmsFilePreparedSource::prepare($empty,0,true);}finally{fclose($empty);}
+        cms_media_record_create_inside($db,sps_media_relative($directory),$name,$actor,$prepared,'text/plain',0);
+    });
     return $path;
+}
+function sps_admin_media_create_folder(string $directory,string $name): string {
+    $directory=sps_media_resolve_path($directory,'dir');$name=sps_admin_media_name($name,true);
+    cms_media_admin_write(static fn(PDO $db)=>cms_media_record_folder_inside($db,sps_media_relative($directory),$name));
+    return $directory.'/'.$name;
 }
 function sps_admin_media_rename(string $path,$name,bool $directory): string {
     $path=sps_media_resolve_path($path,$directory?'dir':'file',false);
@@ -115,10 +122,10 @@ function sps_admin_media_rename(string $path,$name,bool $directory): string {
         throw new InvalidArgumentException(cms_mt('file_manager','keep_extension'));
     $target=dirname($path).'/'.$name;
     if ($path===$target) return $path;
-    if (file_exists($target) || is_link($target)) throw new RuntimeException(cms_mt('file_manager','name_taken'));
-    require_once __DIR__.'/core/media-references.php';
-    cms_media_copy_claims($path,$target,$directory);
-    // Admin mutations hold the existing content-backup gate.
-    cms_file_disk_move($path,$target,$directory?'directory':'file');
+    cms_media_admin_write(static function(PDO $db)use($path,$name){
+        $relative=sps_media_relative($path);$row=cms_media_record_by_path($db,$relative);
+        if (!$row) throw new DomainException('Media resource unavailable.');
+        $parent=dirname($relative);cms_media_record_move_inside($db,$row['node_id'],(int)$row['revision'],$parent==='.'?'':$parent,$name);
+    });
     return $target;
 }

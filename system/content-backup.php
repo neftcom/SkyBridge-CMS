@@ -62,7 +62,7 @@ function sps_backup_enabled(): bool {
     catch (Throwable $e) {error_log('SPS: backup policy unavailable; automatic backup disabled');return false;}
 }
 function sps_backup_folders() {
-    return ['data/media','data/config/site-files','data/private/media-trash'];
+    return ['data/config/site-files'];
 }
 function sps_backup_walk($relative) {
     if (!is_string($relative)||!str_starts_with($relative,'data/')) throw new RuntimeException('Неизвестная область резервирования.');
@@ -83,19 +83,7 @@ function sps_backup_is_image(string $name): bool {
 function sps_backup_files(?array $include=null,?PDO $snapshotDb=null) {
     $scope=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
     if (in_array('articles',$scope,true)&&is_file(sps_data_path('private/backup-policy.json'))) yield 'data/private/backup-policy.json';
-    foreach (sps_backup_folders() as $folder) {
-        if ($folder==='data/media') {
-            if (!in_array('images',$scope,true) && !in_array('files',$scope,true)) continue;
-            foreach (sps_backup_walk($folder) as $name) {
-                if (str_ends_with($name,'/') || in_array(sps_backup_is_image($name)?'images':'files',$scope,true))
-                    yield $name;
-            }
-        } elseif ($folder==='data/private/media-trash') {
-            // A deleted directory can contain mixed file types. Preserve the
-            // entire trash entry (metadata and payload) only if explicitly selected.
-            if (in_array('trash',$scope,true)) yield from sps_backup_walk($folder);
-        } elseif (in_array('articles',$scope,true)) yield from sps_backup_walk($folder);
-    }
+    if (in_array('articles',$scope,true)) yield from sps_backup_walk('data/config/site-files');
 }
 function sps_backup_scope_mask(array $include): int {
     $include=sps_backup_selection($include);$mask=0;
@@ -260,10 +248,12 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
         $db->query('SELECT 1 FROM mod_ai_chat__guest_sessions LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Archive contains live guest credentials.');
     if (sps_backup_selection($manifest['include']??[])===array_keys(sps_backup_categories())) {
-        require_once __DIR__.'/core/media-identity.php';
+        require_once __DIR__.'/core/media-records.php';
+        $inventory=cms_media_record_inventory($db);
         foreach($db->query('SELECT DISTINCT path FROM core_media_references') as $row) {
-            $name='data/media/'.rawurldecode(substr(cms_media_reference_key($row['path']),7));
-            if (!isset($manifest['files'][$name])) throw new RuntimeException('Full archive is missing referenced media: '.$name);
+            $url=cms_media_reference_key($row['path']);
+            $address=rawurldecode(substr($url,7));
+            if (!isset($inventory[$address])) throw new RuntimeException('Full archive is missing referenced media: '.$url);
         }
     }
 }
@@ -282,6 +272,9 @@ function sps_backup_publish_verified(string $tmp,string $dir,string $id,bool $re
 }
 function sps_backup_create($force=false,?array $include=null) {
     $include=sps_backup_selection($include ?? array_keys(sps_backup_categories()));
+    // B02 integration checkpoint: never label a full database (including all
+    // media and private files) as a narrower category archive.
+    if ($include!==array_keys(sps_backup_categories())) throw new DomainException('B02: scoped category export is not integrated with the shared file store.');
     $dir=sps_private_area('backups');$day=sps_backup_id_for(date('Y-m-d'),$include);
     if ($force) $day=sps_backup_manual_id($day);
     $final=$dir.'/'.$day.'.zip';
@@ -382,23 +375,13 @@ function sps_backup_create_selected(bool $force,array $scope): string {
         $stream=fopen($rows,'xb');
         if (!$stream||!chmod($rows,0600)) throw new RuntimeException('Cannot open private selection stream.');
         $manifest=['version'=>2,'kind'=>'selection','created'=>date(DATE_ATOM),'files'=>[]]+cms_backup_export_selection($db,$stream,$scope);
+        // The current selection stream has no shared file nodes/versions.
+        // Stop before publishing an incomplete recovery point.
+        if ($db->query('SELECT 1 FROM backup_media LIMIT 1')->fetchColumn()!==false)
+            throw new DomainException('B02: attachment selection export and restore are not integrated.');
         $manifest['missing_media_count']=0;
         $zip=new ZipArchive();
         if ($zip->open($tmp,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Cannot create selection archive.');
-        foreach($db->query('SELECT path FROM backup_media WHERE copy=1 ORDER BY path') as $row) {
-            $url=$row['path'];
-            if (cms_media_reference_key($url)!==$url) throw new RuntimeException('Invalid stored attachment identity.');
-            $relative=cms_file_url_relative($url,'/files/','media-public');$name='data/media/'.$relative;
-            $file=cms_media_location($relative);
-            if (!file_exists($file)) {
-                cms_backup_stream_write($stream,['kind'=>'missing_media','path'=>$url]);
-                ++$manifest['missing_media_count'];continue;
-            }
-            if (cms_file_regular_stat($file)===null||!is_readable($file)) throw new RuntimeException('Invalid attachment path.');
-            $digest=cms_file_measure_regular($file)['sha256'];
-            if (!$zip->addFile($file,$name)) throw new RuntimeException('Could not archive attachment.');
-            $manifest['files'][$name]=$digest;
-        }
         $db=null;
         if (!fflush($stream)) throw new RuntimeException('Could not flush selection stream.');
         $closed=fclose($stream);$stream=null;

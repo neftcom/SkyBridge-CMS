@@ -9,9 +9,10 @@ function sps_media_relative($path): string {
 }
 function sps_media_resolve_ref($ref,string $type='any',bool $allowRoot=true): string {
     if (!is_string($ref)) throw new InvalidArgumentException(cms_mt('file_manager','bad_path'));
-    try {$path=cms_media_existing($ref,null,'media-admin',match($type) {'dir'=>'directory','file'=>'file','any'=>'any',default=>throw new InvalidArgumentException('Invalid resource kind.')},$allowRoot);}
+    try {$path=cms_media_location($ref,null,'media-admin',$allowRoot);$row=cms_media_admin_node($path);}
     catch(InvalidArgumentException $e) {throw new InvalidArgumentException(cms_mt('file_manager','bad_path'),0,$e);}
-    if ($path===null) throw new RuntimeException(cms_mt('file_manager','item_unavailable'));
+    if (!$row||!in_array($type,['any','dir','file'],true)||($type!=='any'&&$row['kind']!==($type==='dir'?'folder':'file')))
+        throw new RuntimeException(cms_mt('file_manager','item_unavailable'));
     return $path;
 }
 function sps_media_resolve_path($path,string $type='any',bool $allowRoot=true): string {
@@ -23,5 +24,5 @@ function sps_media_folder(array $args,bool $required=false): string {
     return sps_media_resolve_ref(array_key_exists('folder',$args)?$args['folder']:'','dir');
 }
 function sps_media_public_url(string $path): string {
-    return cms_file_url_path('/files/',sps_media_relative($path),'media-admin',true);
+    return cms_media_url(cms_media_record_address(cms_media_admin_node($path)??throw new DomainException('Media file unavailable.')));
 }

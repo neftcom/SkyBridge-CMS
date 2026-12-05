@@ -26,7 +26,7 @@ function sps_site_file_url($value): string {
         $relative=sps_media_ref_path($value);
         if ($relative==='') return '';
         try {
-            $file=cms_media_existing($relative);
+            $file=cms_media_public_node($relative);
             if ($file===null) return '';
             return cms_media_url($relative);
         } catch(Throwable $e) {return '';}
