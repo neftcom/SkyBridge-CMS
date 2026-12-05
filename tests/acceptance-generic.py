@@ -221,6 +221,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-tree-backup.p
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "media-location.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-api.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-account-ui.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ui-surfaces.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-migration-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-capabilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolated.php")])
