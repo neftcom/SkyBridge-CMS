@@ -113,7 +113,7 @@ try {
 life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg('aries'),'provider returns after restoration');
 Module::setEnabled('avatars',false,true);
 
-// Extracted stateless Sitemap: preserve its old receipt, placement and the
+// Sitemap owns search-engine connections and observations; preserve its placement and the
 // shared address policy in the ordinary maintenance/checkpoint transaction.
 require_once DR.'/system/core/public-addresses.php';
 require_once DR.'/system/core/module-public-routes.php';
@@ -128,7 +128,7 @@ $mapRow=static fn()=>cms_query($db,'SELECT * FROM core_page_blocks WHERE id=?',[
 $oldMap=$mapRow();
 cms_public_address_save(['tabs'=>false,'types_off'=>[]],cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog()));
 $addressPolicy=cms_public_address_policy();
-life_check(cms_module_installed($db,'sitemap')['storage']==='none','stateless package installed directly');
+life_check(cms_module_installed($db,'sitemap')['storage']==='sql'&&life_table($db,'mod_sitemap__connections')&&life_table($db,'mod_sitemap__attempts'),'current sitemap schema installed directly');
 $readMap=static fn(string $method='GET',array $query=[])=>cms_transaction($db,static fn(PDO $db)=>cms_module_public_route_response('/sitemap.xml',$query,$method,$db));
 $xml=$readMap();life_check($xml['status']===200&&str_contains($xml['body'],'<urlset'),'active optional XML route');
 life_check($readMap('HEAD')===['status'=>200,'body'=>'']&&$readMap('POST')===['status'=>405,'body'=>''],'HTTP methods are kernel-owned');
@@ -143,8 +143,7 @@ $mapPackage=DR.'/modules/sitemap';$mapAbsent=DR.'/sitemap-absent';
 if (!rename($mapPackage,$mapAbsent)) throw new RuntimeException('Cannot stage missing sitemap fixture.');
 try {
     life_check($readMap()===['status'=>404,'body'=>'']&&$address()===$catalogBefore,'absent package has no common service dependency');
-    $detached=cms_db_stateless_module_plan($db,'sitemap',cms_module_installed($db,'sitemap'),null,cms_module_schema_objects($db));
-    life_check($detached['detached']===true&&$detached['steps']===[],'verified empty detached receipt needs no package code');
+    life_check(life_table($db,'mod_sitemap__connections')&&life_table($db,'mod_sitemap__attempts'),'detached sitemap retains owned observations');
 } finally {if (!rename($mapAbsent,$mapPackage)) throw new RuntimeException('Cannot restore sitemap fixture.');}
 Module::setEnabled('sitemap',true,false);
 life_check($readMap()===$xml&&$mapRow()===$oldMap&&cms_public_address_policy()===$addressPolicy,'reenable restores route and prior choices');

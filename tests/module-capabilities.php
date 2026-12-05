@@ -28,7 +28,7 @@ foreach ([['feed_formats'=>['rss']],['public_routes'=>['/feeds/block-{id}/rss.xm
     $bad=array_replace($feeds,$change);cap_reject(fn()=>cms_module_manifest_validate($bad,'feeds'));
 }
 $map=cms_module_package('sitemap');
-cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='none'&&!cms_core_package('sitemap'));
+cap_check($map['data_requests']===['page.render'=>['public_addresses.page']]&&$map['storage']==='sql'&&$map['delivery_provider']===1&&!cms_core_package('sitemap'));
 cap_check($map['public_routes']===['/sitemap.xml']&&cms_module_template_files($map)===['templates/base-minimal/modules/sitemap/block.php']);
 foreach(['../x.php','/x.php','a/../x.php','a\\x.php'] as $member) {
     $bad=$map;$bad['package_files']=[$member];cap_reject(fn()=>cms_module_manifest_validate($bad,'sitemap'));

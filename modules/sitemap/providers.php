@@ -54,7 +54,7 @@ function mod_sitemap__date($v): ?string {
     catch(Throwable $e) {return null;}
 }
 function mod_sitemap__result(string $state,int $http=0,array $facts=[]): array {
-    if (!in_array($state,['accepted','observed','not_found','partial','authorization','quota','rejected','unavailable','unknown'],true)) throw new LogicException('Invalid observation state.');
+    if (!in_array($state,['accepted','observed','not_found','partial','authorization','quota','rejected','unavailable','unknown','unchanged','cancelled'],true)) throw new LogicException('Invalid observation state.');
     $r=['state'=>$state,'http'=>$http>=100&&$http<=599?$http:0];
     foreach(['discovered','warnings','errors','site_indexed','site_excluded','children'] as $k) $r[$k]=mod_sitemap__count($facts[$k]??null);
     foreach(['submitted_at','downloaded_at'] as $k) $r[$k]=mod_sitemap__date($facts[$k]??null);
