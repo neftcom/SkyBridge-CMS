@@ -36,3 +36,8 @@ function cms_function_local_edit_allowed(string $key,string $before,string $afte
 function cms_function_local_options(string $key,string $saved,array $options,array $policy): array {
     return ($policy[$key]??null)==='deny'?[$saved=>cms_t('blocked')]:$options;
 }
+
+// Both the site builder and structure catalog bind the same policy snapshot.
+function cms_function_policy_token(array $value,?array $policy=null): string {
+    return hash('sha256',json_encode([$value,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+}

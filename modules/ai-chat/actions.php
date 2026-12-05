@@ -41,7 +41,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
         $search=cms_transaction($db,static function() use($db,$current,$chat,$actor,$post,$size) {
             $current();
             return cms_chat_search($db,$chat,$actor,$post['search_term']??null,
-                cms_block_int($post['search_page']??'1',1),$size);
+                cms_input_integer($post['search_page']??'1',1),$size);
         });
         return ['result'=>'saved','params'=>$params,'view'=>'chat-search','search'=>$search,'chat'=>$chat];
     }
@@ -50,7 +50,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             $current();
             if ($action==='chat_invite') cms_chat_invite($db,$chat,$actor,$post['peer']??null);
             elseif ($action==='chat_remove') cms_chat_remove_member($db,$chat,$actor,$post['peer']??null);
-            elseif ($action==='chat_read') cms_chat_read($db,$chat,$actor,cms_block_int($post['through']??null,1));
+            elseif ($action==='chat_read') cms_chat_read($db,$chat,$actor,cms_input_integer($post['through']??null,1));
             elseif ($action==='chat_clear') {
                 if (($post['confirm']??null)!=='1') throw new InvalidArgumentException('Confirm deletion.');
                 cms_chat_clear($db,$chat,$actor);
@@ -60,9 +60,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
     }
     $ask=$m['kind']==='ai'||($m['kind']==='mixed'&&($post['ask_ai']??null)==='1');
     if ($ask&&($post['consent']??null)!=='1') throw new InvalidArgumentException('Consent required.');
-    $body=cms_plain_text($post['question']??null,PHP_INT_MAX);$locale=cms_language($post['language']??null);
-    $nonce=$post['request_key']??null;if (!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce)) throw new InvalidArgumentException('Invalid request ID.');
-    $reply=($post['reply_to']??'')===''?null:cms_block_int($post['reply_to'],1);
+    [$body,$locale,$nonce,$reply]=cms_chat_request_post($post);
     $lock=null;$job=null;$prompt=null;$contracts=[];$task=$m['kind']==='ai'?'private-chat':'mixed-chat';
     $delegated=$post['ai_read_scope']??[];
     if (!is_array($delegated)||($delegated&&$task!=='private-chat')) throw new InvalidArgumentException('Invalid AI read scope.');
@@ -84,7 +82,6 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
         }
         $r=cms_transaction($db,static function() use($db,$current,$chat,$actor,$body,$locale,$nonce,$reply,$job,$task) {
             $current();if ($job!==null) cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
-            cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND actor_id=? AND status='pending' AND created_at<?",[time(),$chat,$actor,time()-180]);
             $r=cms_chat_message($db,$chat,$actor,$body,$locale,$nonce,$reply,$job);
             if ($job!==null) $r['members']=cms_chat_member_stamp($db,$chat);
             return $r;
@@ -124,7 +121,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             });
             return ['result'=>'saved','params'=>$params];
         } catch(Throwable $e) {
-            cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE message_id=? AND chat_id=? AND actor_id=? AND status='pending'",[time(),$r['id'],$chat,$actor]);
+            cms_chat_store_fail($db,false,$chat,$actor,$r['id']);
             error_log('CMS: AI conversation failed: '.get_class($e));return ['result'=>'error','params'=>$params];
         }
     } finally {if (is_resource($lock)) fclose($lock);}

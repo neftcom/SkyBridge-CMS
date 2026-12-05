@@ -15,7 +15,7 @@ function cms_access_role_save(array $post): void {
         if (!$rev) cms_query($db,'INSERT INTO core_roles(role_id,title) VALUES(?,?)',[$id,$title]);
         elseif (cms_query($db,'UPDATE core_roles SET title=?,revision=revision+1 WHERE role_id=? AND revision=?',[$title,$id,$rev])->rowCount()!==1) throw new DomainException('Role changed.');
         cms_access_relation_replace_inside($db,'site.role.permissions',[$id],$grants);
-        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id IN (SELECT account_id FROM core_account_roles WHERE role_id=? UNION SELECT ag.account_id FROM core_account_groups ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE gr.role_id=?)',[$id,$id]);
+        cms_session_revoke($db,'role',[$id]);
     });
 }
 function cms_access_group_save(array $post): void {
@@ -27,7 +27,7 @@ function cms_access_group_save(array $post): void {
         if (!$rev) cms_query($db,'INSERT INTO core_groups(group_id,title,quota_bytes) VALUES(?,?,?)',[$id,$title,$quota]);
         elseif (cms_query($db,'UPDATE core_groups SET title=?,quota_bytes=?,revision=revision+1 WHERE group_id=? AND revision=?',[$title,$quota,$id,$rev])->rowCount()!==1) throw new DomainException('Group changed.');
         cms_access_relation_replace_inside($db,'site.group.roles',[$id],$roles);
-        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id IN (SELECT account_id FROM core_account_groups WHERE group_id=?)',[$id]);
+        cms_session_revoke($db,'group',[$id]);
     });
 }
 function cms_access_delete(string $kind,array $post): void {
@@ -50,7 +50,7 @@ function cms_access_assign(array $post): void {
             throw new DomainException('Account changed.');
         cms_access_relation_replace_inside($db,'site.account.groups',[$id],$groups);
         cms_access_relation_replace_inside($db,'site.account.roles',[$id],$roles);
-        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
+        cms_session_revoke($db,'account',[$id]);
     });
 }
 function cms_access_model(): array {return cms_access_model_read(cms_db());}
@@ -110,7 +110,7 @@ function cms_access_individual_admin(array $post): int {
                     ON CONFLICT(account_id,type_key) DO UPDATE SET permissions=excluded.permissions',[$id,$key,$mask]);
             } else throw new InvalidArgumentException('Unknown individual permissions action.');
         }
-        cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);return $id;
+        cms_session_revoke($db,'account',[$id]);return $id;
     });
 }
 function cms_access_individual_model(PDO $db,int $id): array {

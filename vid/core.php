@@ -144,11 +144,11 @@ try {
             case 'branding:save_branding': cms_branding_save(cms_db(),$_POST);break;
             case 'blocks:save_block':
                 if (isset($_GET['block_id'])) {
-                    $target=cms_block_int($_GET['block_id'],1);
-                    if ($target!==cms_block_int($_POST['block_id']??null,1)||$uid!==($_POST['page_uid']??null))
+                    $target=cms_input_integer($_GET['block_id'],1);
+                    if ($target!==cms_input_integer($_POST['block_id']??null,1)||$uid!==($_POST['page_uid']??null))
                         throw new DomainException('Block identity changed.');
                     $current=cms_query(cms_db(),'SELECT enabled FROM core_page_blocks WHERE id=? AND page_uid=? AND revision=?',
-                        [$target,$uid,cms_block_int($_POST['revision']??null,1)])->fetchColumn();
+                        [$target,$uid,cms_input_integer($_POST['revision']??null,1)])->fetchColumn();
                     if ($current===false) throw new DomainException('Block changed.');
                     unset($_POST['enabled']);
                     if ((int)$current===1) $_POST['enabled']='1';
@@ -157,7 +157,7 @@ try {
                 cms_block_save($_POST);break;
             case 'components:place_component':
                 $contentReturn=['placed'=>cms_component_place(cms_db(),$_POST)];break;
-            case 'blocks:delete_block': cms_block_delete($uid,cms_block_int($_POST['block_id']??null,1),cms_block_int($_POST['revision']??null,1));break;
+            case 'blocks:delete_block': cms_block_delete($uid,cms_input_integer($_POST['block_id']??null,1),cms_input_integer($_POST['revision']??null,1));break;
             case 'accounts:save_account': $contentReturn=['tab'=>'manage','account_open'=>cms_admin_account_save($_POST)];break;
             case 'accounts:delete_account': cms_admin_account_delete($_POST);$contentReturn=['tab'=>'list'];break;
             case 'accounts:assign_access': cms_access_assign($_POST);$contentReturn=['tab'=>'manage','account_open'=>(int)$_POST['account_id']];break;
@@ -178,10 +178,10 @@ try {
             case 'access:save_group': cms_access_group_save($_POST);break;
             case 'access:delete_role': cms_access_delete('role',$_POST);break;
             case 'access:delete_group': cms_access_delete('group',$_POST);break;
-            case 'hosts:save_host': cms_host_save((string)($_POST['origin']??''),cms_language($_POST['locale']??null),(string)($_POST['home_uid']??''),cms_block_int($_POST['revision']??0));break;
-            case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_block_int($_POST['revision']??null,1));break;
-            case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_block_int($_POST['revision']??0));break;
-            case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_block_int($_POST['revision']??null,1));break;
+            case 'hosts:save_host': cms_host_save((string)($_POST['origin']??''),cms_language($_POST['locale']??null),(string)($_POST['home_uid']??''),cms_input_integer($_POST['revision']??0));break;
+            case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_input_integer($_POST['revision']??null,1));break;
+            case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_input_integer($_POST['revision']??0));break;
+            case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_input_integer($_POST['revision']??null,1));break;
             case 'widgets:save_widgets':
                 $changes=$_POST['policy']??null;$specs=cms_admin_widget_specs(cms_structure_function_catalog());
                 if (!is_array($changes)||!$changes||array_diff_key($changes,$specs)) throw new DomainException(cms_t('request_rejected'));
@@ -269,7 +269,7 @@ try {
             break;
         case 'widgets':
             $policy=cms_function_policy(cms_db(),true);$catalog=cms_structure_function_catalog();
-            $vm['widgets']=['specs'=>cms_admin_widget_specs($catalog),'policy'=>$policy,'token'=>cms_structure_catalog_token($catalog,$policy)];
+            $vm['widgets']=['specs'=>cms_admin_widget_specs($catalog),'policy'=>$policy,'token'=>cms_function_policy_token($catalog,$policy)];
             break;
         case 'search':
             $vm['search']=cms_search_policy_model();require_once DR.'/system/core/admin-discovery.php';$vm['discovery']=cms_admin_discovery_model(cms_db(),$view);break;
@@ -292,7 +292,7 @@ try {
             $vm['presets']=cms_content_preset_model(cms_db());
             $vm['selected_block']=null;
             if (isset($_GET['block_id'])) {
-                $selected=cms_block_int($_GET['block_id'],1);
+                $selected=cms_input_integer($_GET['block_id'],1);
                 $vm['block_forms']=array_values(array_filter($vm['block_forms'],static fn($b)=>(int)$b['id']===$selected));
                 if (!$vm['block_forms']) throw new DomainException('Block not found on this page.');
                 $vm['selected_block']=$selected;$vm['presets']=[];

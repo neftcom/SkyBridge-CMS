@@ -42,7 +42,7 @@ function cms_admin_account_save(array $post): int {
         });
     }
     $account=cms_account_get($old);
-    if (!$account || $account->revision!==cms_block_int($post['revision']??0,1)) throw new DomainException('Account changed.');
+    if (!$account || $account->revision!==cms_input_integer($post['revision']??0,1)) throw new DomainException('Account changed.');
     if (isset($post['birthday'])) $account->birthday=$birthday;
     $account->login=$login;$account->email=$email;
     if($password!=='')$account->password=cms_account_password($password);
@@ -52,7 +52,7 @@ function cms_admin_account_save(array $post): int {
     return $account->id;
 }
 function cms_admin_account_delete(array $post): void {
-    $login=cms_account_login($post['old_login']??null);$revision=cms_block_int($post['revision']??0,1);
+    $login=cms_account_login($post['old_login']??null);$revision=cms_input_integer($post['revision']??0,1);
     if (!cms_account_delete($login,$revision,($post['confirm_files']??null)==='1')) throw new DomainException('Account changed.');
 }
 function cms_admin_hosts(): array {

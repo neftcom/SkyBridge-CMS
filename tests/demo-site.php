@@ -215,7 +215,7 @@ foreach(['/blog','/gallery'] as $path) {
 // The shared address must survive the primary forum's independent state.
 $uid=$forumPage->uid;$primary=$sections['/forum2'];$first=(int)$primary['block_id'];
 $second=(int)cms_query($db,"SELECT id FROM core_page_blocks WHERE page_uid=? AND module_id='@content' AND id<>?",[$uid,$first])->fetchColumn();
-$token=static fn()=>cms_site_builder_token(cms_site_builder_rows($db,$uid)[$uid],cms_function_policy($db));
+$token=static fn()=>cms_function_policy_token(cms_site_builder_rows($db,$uid)[$uid],cms_function_policy($db));
 cms_structure_toggle($db,['section_uid'=>$uid,'token'=>$token(),'active'=>0]);
 demo_check(cms_site_section_page_allowed($db,$uid,'')&&cms_content_page_scope_allowed($db,$uid),'primary disabled while sibling remains public');
 demo_check((int)cms_query($db,'SELECT published FROM core_pages WHERE uid=?',[$uid])->fetchColumn()===1,'shared page publication preserved');

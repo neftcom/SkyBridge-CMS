@@ -55,7 +55,7 @@ function cms_inline_http(array $post,object $user,object $config): never {
                 $return=['url'=>cms_local_path($cmd==='scope_moderate_entry'&&($post['state']??null)!=='published'?'/':sps_site_page_path($binding['slug']),cms_content_locale())];
             } else {
                 $row=cms_query($db,"SELECT * FROM core_page_blocks WHERE id=? AND revision=? AND enabled=1 AND module_id='@content'",
-                    [cms_block_int($post['block_id']??null,1),cms_block_int($post['block_revision']??null,1)])->fetch();
+                    [cms_input_integer($post['block_id']??null,1),cms_input_integer($post['block_revision']??null,1)])->fetch();
                 if (!$row) throw new DomainException('Placement changed.');
                 $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
                 $c=$row['config'];$type=cms_content_access_type_for_block($db,$row,$id);

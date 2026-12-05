@@ -47,14 +47,63 @@ function cms_access_role_grants(PDO $db,int $id): array {
 }
 // A single statement checks the actor and the selected grant source. Do not
 // split this decision across independently timed reads or cache permissions.
-function cms_access_allowed_sql(): string {
-    return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
-        SELECT 1 FROM core_accounts a JOIN params x ON x.actor=a.id
-        WHERE ".cms_access_public_actor_predicate('x.now')."
-        AND CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
+function cms_access_permission_predicate(): string {
+    return "CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
             THEN EXISTS(SELECT 1 FROM core_account_individual_permissions ip WHERE ip.account_id=a.id AND ip.permission=x.permission)
             ELSE EXISTS(SELECT 1 FROM core_role_permissions p WHERE p.permission=x.permission
                 AND p.role_id IN (".cms_access_site_roles_sql('a.id').")) END";
+}
+function cms_access_allowed_predicate(): string {
+    return cms_access_public_actor_predicate('x.now').' AND '.cms_access_permission_predicate();
+}
+function cms_access_allowed_sql(): string {
+    return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
+        SELECT 1 FROM core_accounts a JOIN params x ON x.actor=a.id
+        WHERE ".cms_access_allowed_predicate();
+}
+// All named permissions in one live snapshot. No cache survives a write;
+// unknown catalog entries cannot become effective even if present in SQL.
+function cms_access_allowed_many(PDO $db,int $id,array $permissions): array {
+    $catalog=cms_permission_catalog();$out=[];$known=[];
+    foreach($permissions as $p) {
+        if (!is_string($p)) throw new InvalidArgumentException('Invalid permission.');
+        $out[$p]=false;if (isset($catalog[$p])) $known[$p]=$p;
+    }
+    if (!$known) return $out;
+    $read=static function(PDO $db) use($id,$known,$out): array {
+        $now=time();
+        foreach(array_chunk(array_values($known),400) as $batch) {
+            $values=implode(',',array_fill(0,count($batch),'(?)'));
+            $sql="WITH actor(id,now) AS (VALUES(?,?)), wanted(permission) AS (VALUES $values),
+                params(actor,now,permission) AS (SELECT id,now,permission FROM actor CROSS JOIN wanted)
+                SELECT x.permission FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".cms_access_allowed_predicate();
+            foreach(cms_query($db,$sql,[$id,$now,...$batch]) as $r) $out[$r['permission']]=true;
+        }
+        return $out;
+    };
+    return count($known)>400&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
+}
+// Administrative catalog of eligible accounts with every required grant.
+// A missing/unknown permission cannot match anyone.
+function cms_access_accounts_with(PDO $db,array $permissions): array {
+    if (!$permissions) return [];
+    $catalog=cms_permission_catalog();$keys=[];
+    foreach($permissions as $p) {
+        if (!is_string($p)||!isset($catalog[$p])) return [];
+        $keys[$p]=$p;
+    }
+    $read=static function(PDO $db) use($keys): array {
+        $out=null;$now=time();
+        foreach(array_chunk(array_values($keys),400) as $batch) {
+            $values=implode(',',array_fill(0,count($batch),'(?)'));
+            $sql="WITH wanted(permission) AS (VALUES $values) SELECT a.id,a.login FROM core_accounts a WHERE ".cms_access_public_actor_predicate('?')."
+                AND NOT EXISTS(SELECT 1 FROM wanted x WHERE NOT (".cms_access_permission_predicate().")) ORDER BY a.login,a.id";
+            $rows=array_column(cms_query($db,$sql,[...$batch,$now])->fetchAll(),null,'id');
+            $out=$out===null?$rows:array_intersect_key($out,$rows);
+        }
+        return array_values($out??[]);
+    };
+    return count($keys)>400&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
 }
 function cms_access_allowed(PDO $db,int $id,string $permission): bool {
     if (!isset(cms_permission_catalog()[$permission])) return false;
@@ -89,7 +138,5 @@ function cms_access_title($value): string {
     return trim($value);
 }
 function cms_access_number($value): int {
-    $v=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
-    if ($v===false) throw new InvalidArgumentException('Invalid number.');
-    return $v;
+    return cms_input_integer($value,0,null,'Invalid number.');
 }

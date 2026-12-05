@@ -70,8 +70,7 @@ return [
         $duty=['0'=>cms_mt('ai-chat','m0045')];
         if (cms_db_exists()) {
             $db=cms_db();
-            foreach($db->query('SELECT id,login FROM core_accounts ORDER BY login') as $a)
-                if (cms_chat_duty_eligible($db,(int)$a['id'])) $duty[(string)$a['id']]=$a['login'];
+            foreach(cms_chat_duty_options($db) as $a) $duty[(string)$a['id']]=$a['login'];
         }
         return ['duty'=>$duty];
     },

@@ -42,7 +42,7 @@ function cms_admin_discovery_model(PDO $db,string $view): array {
                 } catch(InvalidArgumentException|JsonException) {continue;}
             }
         }
-        return compact('view','policy','specs','structures','origins','feeds')+['catalog_token'=>cms_structure_catalog_token($catalog,$policy)];
+        return compact('view','policy','specs','structures','origins','feeds')+['catalog_token'=>cms_function_policy_token($catalog,$policy)];
     };
     return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
@@ -62,14 +62,14 @@ function cms_admin_discovery_save(PDO $db,string $view,array $post): void {
     }
     if ($mode!=='placement'||$view!=='feed_catalog') throw new DomainException(cms_t('request_rejected'));
     cms_transaction($db,static function(PDO $db) use($post) {
-        $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['revision']??null,1);
+        $id=cms_input_integer($post['block_id']??null,1);$rev=cms_input_integer($post['revision']??null,1);
         $row=cms_query($db,"SELECT page_uid,revision,position,enabled,config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$id])->fetch();
         if (!$row||(int)$row['revision']!==$rev) throw new DomainException(cms_t('mt_stale'));
         $config=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
         if (!is_array($config)||in_array($config['view']??'',['component','form'],true)) throw new DomainException(cms_t('request_rejected'));
         $policy=cms_function_policy($db,true);
         $catalog=cms_structure_function_catalog();
-        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog,$policy),$post['catalog']))
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_function_policy_token($catalog,$policy),$post['catalog']))
             throw new DomainException(cms_t('mt_stale'));
         $input=$post['feed']??null;$allowed=array_diff_key(cms_content_feed_config([]),['feed_format'=>true]);
         if (!is_array($input)||array_diff_key($input,$allowed)||array_diff_key($allowed,$input)) throw new InvalidArgumentException(cms_t('request_rejected'));

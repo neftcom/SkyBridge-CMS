@@ -89,7 +89,7 @@ function previous_matrix(PDO $db,?string $edit): array {
         $column['states']=$column['matrix']['states'];
     }
     unset($column);
-    return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>null,'catalog_token'=>cms_structure_catalog_token($functions,$policy)];
+    return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>null,'catalog_token'=>cms_function_policy_token($functions,$policy)];
 }
 $mode=$argv[3];$uid=$argv[4]===''?null:$argv[4];
 if ($db instanceof HealthNativePDO) $db->queries=[];
@@ -214,6 +214,7 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
         assert 'forum' in new['tabs'] and 'forum-child' not in new['tabs'] and 'custom-unplaced' in new['tabs']
         assert old==new and len(new['columns'])==count,([k for k in old if old[k]!=new.get(k)],len(oq),len(nq))
         assert len(nq)<len(oq),(oq,nq)
+        assert len(nq)<=12, ("matrix provider snapshot must not scale per column",count,len(nq))
         print(f'{count} structures: {len(oq)} -> {len(nq)} matrix SELECT/PRAGMA reads; {count+2} pages: {1+3*(count+2)} -> 1 SELECT')
         profile(f'{count}:all',op,np,nq)
         old,oq,op=call('matrix-before','0'*31+'1');new,nq,np=call('matrix-after','0'*31+'1')

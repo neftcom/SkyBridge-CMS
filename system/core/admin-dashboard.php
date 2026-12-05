@@ -8,7 +8,7 @@ function cms_admin_dashboard_sections(PDO $db): array {
             'id'=>$uid,
             'title'=>html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
             'address'=>($row['host_origin']??$primary).$row['route_path'],
-            'token'=>cms_site_builder_token($row),
+            'token'=>cms_function_policy_token($row),
             'active'=>(bool)($row['published']&&$row['enabled']),
             'available'=>(bool)$row['type_enabled'],
             'settings'=>cms_structure_url($row['preset'],['section_uid'=>$uid]),

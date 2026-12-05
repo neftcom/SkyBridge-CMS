@@ -205,7 +205,7 @@ generic_check(cms_site_section_resolve($db,'/community/third-forum/topics','')['
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'settings preserve other sections');
 try {cms_structure_save($db,['section_uid'=>$uid,'sections'=>[$uid=>$settings,$forum['page_uid']=>$settings]],$primary);throw new LogicException('Multi-instance settings accepted');}
 catch(InvalidArgumentException $expected) {generic_check(true,'other instance rejected');}
-$token=cms_site_builder_token($row);
+$token=cms_function_policy_token($row);
 $overview=array_column(cms_admin_dashboard_sections($db),null,'id');
 generic_check(array_keys($overview)===array_keys(cms_site_builder_rows($db)),'overview includes every connected structure in position order');
 generic_check($overview[$uid]['token']===$token&&!$overview[$uid]['active']&&$overview[$uid]['settings']===cms_structure_url('forum',['section_uid'=>$uid]),'overview controls address the selected structure');
@@ -277,12 +277,12 @@ generic_check(cms_content_feed_model($db,$blockId,'rss','en')===null&&cms_conten
 $applyFeatures(['search_index'=>'auto','rss'=>'1']);
 generic_check(in_array($uid,$publicPages(),true)&&cms_content_feed_model($db,$blockId,'rss','en')!==null,'restored search inheritance and RSS reappear');
 $visible=cms_site_builder_rows($db)[$uid];
-cms_structure_toggle($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($visible),'active'=>'0']);
+cms_structure_toggle($db,['section_uid'=>$uid,'token'=>cms_function_policy_token($visible),'active'=>'0']);
 $hidden=cms_site_builder_rows($db)[$uid];
 generic_check(!cms_site_section_page_allowed($db,$uid,'')&&(int)$hidden['type_enabled']===1&&cms_content_entry($db,$thirdEntry)!==null,'hide preserves records and type');
-try {cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($hidden)]);throw new LogicException('Unconfirmed deletion accepted');}
+try {cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_function_policy_token($hidden)]);throw new LogicException('Unconfirmed deletion accepted');}
 catch(DomainException $expected) {generic_check(true,'confirmation required');}
-cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_site_builder_token($hidden),'confirm'=>'1']);
+cms_structure_delete($db,['section_uid'=>$uid,'token'=>cms_function_policy_token($hidden),'confirm'=>'1']);
 generic_check(!isset(cms_site_builder_rows($db)[$uid])&&cms_content_entry($db,$thirdEntry)!==null&&cms_content_type($db,$hidden['type_key'])!==null,'delete instance, preserve records');
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'delete preserves other sections');
 $shared=cms_structure_create($db,['preset'=>'forum','title'=>'Shared domain forum','address'=>'https://gallery.example.test/community/forum'],$primary);
@@ -292,7 +292,7 @@ generic_check(cms_site_builder_rows($db)[$gallery['page_uid']]['host_locale']===
 generic_check(cms_site_section_resolve($db,'/',$gallery['host_origin'])['page_uid']===$gallery['page_uid']&&cms_site_section_resolve($db,'/community/forum',$gallery['host_origin'])['page_uid']===$shared,'root and nested route resolve independently');
 try {cms_structure_create($db,['preset'=>'forum','title'=>'Collision','address'=>'https://gallery.example.test/community/forum'],$primary);throw new LogicException('Duplicate address accepted');}
 catch(DomainException $expected) {generic_check(true,'duplicate address rejected');}
-cms_structure_delete($db,['section_uid'=>$shared,'token'=>cms_site_builder_token($sr),'confirm'=>'1']);
+cms_structure_delete($db,['section_uid'=>$shared,'token'=>cms_function_policy_token($sr),'confirm'=>'1']);
 generic_check(cms_site_section_resolve($db,'/',$gallery['host_origin'])['page_uid']===$gallery['page_uid'],'delete nested route preserves domain root');
 generic_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'section foreign keys');
 $after=cms_site_config();
@@ -345,13 +345,13 @@ catch(DomainException $expected) {generic_check((int)$db->query('SELECT count(*)
 // Dedicated rebind command uses the same block validator and keeps ACL, route,
 // source records and identities. A stale request or invalid source is rejected.
 $pr=cms_site_builder_rows($db)[$peer];
-$rebind=['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'block_id'=>(int)$pr['block_id'],'revision'=>(int)$pr['block_revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
+$rebind=['section_uid'=>$peer,'token'=>cms_function_policy_token($pr),'block_id'=>(int)$pr['block_id'],'revision'=>(int)$pr['block_revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
 $aclBefore=cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch();
 $reb=cms_structure_rebind_sources($db,$rebind);$afterRebind=cms_site_builder_rows($db)[$peer];
 generic_check($reb['revision']===$rebind['revision']+1&&$afterRebind['set_key']===$gallery['set_key']&&$afterRebind['block_id']===$pr['block_id']&&$afterRebind['route_path']===$pr['route_path'],'managed rebind preserves identity and route');
 generic_check(cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$pr['block_id']])->fetch()===$aclBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'managed rebind preserves ACL and sources');
 try {cms_structure_rebind_sources($db,$rebind);throw new LogicException('Stale rebind accepted');} catch(DomainException $expected) {generic_check(true,'stale source request rejected');}
-$restore=array_replace($rebind,['token'=>cms_site_builder_token($afterRebind),'revision'=>$reb['revision'],'source_catalog'=>$original['set_key']]);
+$restore=array_replace($rebind,['token'=>cms_function_policy_token($afterRebind),'revision'=>$reb['revision'],'source_catalog'=>$original['set_key']]);
 try {cms_structure_rebind_sources($db,array_replace($restore,['source_catalog'=>'missing-catalog']));throw new LogicException('Missing catalog accepted');} catch(DomainException $expected) {generic_check(cms_site_builder_rows($db)[$peer]===$afterRebind,'invalid source rollback');}
 cms_structure_rebind_sources($db,$restore);
 // The same operation must work on a secondary instance without modifying
@@ -363,7 +363,7 @@ $oldSecondary=$readSecondary();
 $eventCount=static fn()=>(int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind='placements.sources.changed' AND subject=?",[(string)$secondaryId])->fetchColumn();
 $eventBefore=$eventCount();
 $secondaryAcl=cms_query($db,'SELECT * FROM core_placement_access WHERE block_id=?',[$secondaryId])->fetch();
-$command=['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'block_id'=>$secondaryId,
+$command=['section_uid'=>$peer,'token'=>cms_function_policy_token($pr),'block_id'=>$secondaryId,
     'revision'=>(int)$oldSecondary['revision'],'confirm'=>'1','source_type'=>$original['type_key'],'source_catalog'=>$gallery['set_key']];
 $changed=cms_structure_rebind_sources($db,$command);$newSecondary=$readSecondary();
 generic_check($changed['revision']===(int)$oldSecondary['revision']+1&&$newSecondary['id']===$oldSecondary['id']&&
@@ -378,8 +378,8 @@ catch(DomainException $expected) {generic_check($eventCount()===$eventBefore+1&&
 $back=array_replace($noop,['source_catalog'=>$original['set_key']]);
 cms_structure_rebind_sources($db,$back);
 generic_check($eventCount()===$eventBefore+2&&cms_site_builder_rows($db)[$peer]===$pr,'secondary restore preserves primary route');
-$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_function_policy_token($pr),'confirm'=>'1']);
 generic_check(cms_site_builder_rows($db)[$peer]['block_id']===$second['block_id'],'shared-source secondary promoted');
-$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_site_builder_token($pr),'confirm'=>'1']);
+$pr=cms_site_builder_rows($db)[$peer];cms_structure_delete($db,['section_uid'=>$peer,'token'=>cms_function_policy_token($pr),'confirm'=>'1']);
 generic_check(isset(cms_site_builder_rows($db)[$forum['page_uid']])&&cms_content_type($db,$original['type_key'])===$typeBefore&&cms_content_sets($db)[$original['set_key']]===$setBefore,'deletion preserves shared source and original placement');
 echo "PASS: $n clean seed and installation checks.\n";

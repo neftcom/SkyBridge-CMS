@@ -57,12 +57,13 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             $columns=[$edit=>$columns[$edit]];
         }
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
+        $feedProviders=cms_content_feed_providers(['rss','json']);
         foreach ($columns as $uid=>&$column) {
-            $column['matrix']=cms_structure_function_projection($column,$functions,$uid===$defaultsFor,$policy);
+            $column['matrix']=cms_structure_function_projection($column,$functions,$uid===$defaultsFor,$policy,$feedProviders);
             $column['states']=$column['matrix']['states'];
         }
         unset($column);
-        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_structure_catalog_token($functions,$policy)];
+        return compact('tabs','tab','rows','draft','selected','columns','functions','policy')+['defaults_for'=>$defaultsFor,'catalog_token'=>cms_function_policy_token($functions,$policy)];
     }
     if ($tab==='@blocks') {
         $types=cms_block_types();
@@ -172,7 +173,7 @@ function cms_structure_settings_scope(PDO $db,$uid,array $query,array $post): ar
 function cms_structure_row(PDO $db,$uid,$token): array {
     if (!is_string($uid)||!preg_match('/^[a-f0-9]{32}$/D',$uid)||!is_string($token)) throw new InvalidArgumentException('Invalid section.');
     $row=cms_site_builder_rows($db,$uid)[$uid]??null;
-    if (!$row||!hash_equals(cms_site_builder_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
+    if (!$row||!hash_equals(cms_function_policy_token($row,cms_function_policy($db,true)),$token)) throw new DomainException('Section changed. Reload.');
     return $row;
 }
 // The wrapper and the actual collection/detail files are different
@@ -260,7 +261,7 @@ function cms_structure_rebind_sources_inside(PDO $db,array $post): array {
     // Take the writer lock before checking the reviewed source and revision.
     cms_revision_record_reserve_inside($db,'placement');
     $section=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
-    $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['revision']??null,1);
+    $id=cms_input_integer($post['block_id']??null,1);$revision=cms_input_integer($post['revision']??null,1);
     $row=cms_query($db,'SELECT b.* FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.page_uid=? AND b.page_uid=i.page_uid AND b.id=? AND b.revision=?',[$section['page_uid'],$id,$revision])->fetch();
     if (!$row) throw new DomainException('Placement changed.');
     $type=cms_content_key($post['source_type']??null);$set=cms_content_key($post['source_catalog']??null);
@@ -388,7 +389,7 @@ function cms_structure_block_action(PDO $db,string $action,array $post,?string $
             cms_block_save_inside($db,['page_uid'=>$uid,'module_id'=>$module,'position'=>$position,'config'=>$config]);
             return;
         }
-        $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['revision']??null,1);
+        $id=cms_input_integer($post['block_id']??null,1);$rev=cms_input_integer($post['revision']??null,1);
         $row=cms_query($db,'SELECT b.*,(SELECT s.preset FROM core_site_sections s CROSS JOIN '.cms_site_section_instances_sql().' WHERE '.cms_site_section_instance_match_sql().'
             AND s.page_uid=b.page_uid AND ib.id=b.id AND ib.id<>s.block_id) AS instance_profile
             FROM core_page_blocks b WHERE b.id=? AND b.revision=? AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.block_id=b.id)',[$id,$rev])->fetch();

@@ -11,8 +11,8 @@ function cms_workspace_storage_limits_many(PDO $db,int $actor,array $owners): ar
     if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
     if (!$owners) return [];
     $policy=cms_file_policy(sps_storage_json_read(sps_data_path('config/file-policy.json'),[],$db));
-    if (!$policy['uploads_enabled']||!cms_access_allowed($db,$actor,'files.upload')||
-        !cms_access_allowed($db,$actor,'files.private')) throw new DomainException('Workspace content write denied.');
+    if (!$policy['uploads_enabled']||in_array(false,cms_access_allowed_many($db,$actor,['files.upload','files.private']),true))
+        throw new DomainException('Workspace content write denied.');
     $quotas=cms_access_quotas($db,$owners);$usage=cms_file_account_usages($db,$owners);$out=[];
     foreach($quotas as $owner=>$quota) if ($quota>0&&$usage[$owner]<=$quota)
         $out[$owner]=['remaining'=>$quota-$usage[$owner],'per_file'=>$policy['max_file_bytes']];

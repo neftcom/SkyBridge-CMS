@@ -18,6 +18,8 @@ media_tables = set()
 acl_tables = {'core_role_permissions','core_group_roles','core_account_groups','core_account_roles',
               'core_account_individual_permissions','core_project_role_permissions','core_project_member_roles',
               'core_content_account_roles','core_content_group_roles','core_placement_account_roles','core_placement_group_roles'}
+session_deletes = re.compile(r'\bDELETE\s+FROM\s+core_user_sessions\b', re.I)
+chat_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+mod_ai_chat__(?:messages|guest_messages|jobs)\b', re.I)
 acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables | {'core_workspace_grants'})) + r')\b', re.I)
 internal = re.compile(r'\b(?:cms_revision_record_\w+|cms_placement_(?:store|delete|prepare_removal)_inside)\s*\(')
 paths = list(root.glob('*.php'))
@@ -38,6 +40,10 @@ for path in paths:
     for match in media_writes.finditer(raw):
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
+    for match in session_deletes.finditer(raw):
+        assert rel == 'system/core/session-store.php', ('Parallel session revocation', rel, match.group())
+    for match in chat_writes.finditer(raw):
+        assert rel == 'modules/ai-chat/message-store.php', ('Parallel chat message/job writer', rel, match.group())
     for match in acl_writes.finditer(raw):
         assert rel == 'system/core/access-relations.php', ('Parallel ACL relation writer', rel, match.group())
     if rel.startswith('modules/'):

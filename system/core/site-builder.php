@@ -35,14 +35,11 @@ function cms_structure_settings_links(array $row): array {
         'access_url'=>cms_admin_structure_route_url('section_access',$scope)
     ];
 }
-function cms_site_builder_token(array $row,?array $policy=null): string {
-    return hash('sha256',json_encode([$row,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
-}
 function cms_site_builder_columns(PDO $db,string $primary,string $defaultLocale,?string $uid=null,?array $policy=null): array {
     $rows=[];$siteLabel=cms_t('site');$policy??=cms_function_policy($db);
     foreach(cms_site_builder_rows($db,$uid) as $key=>$r) {
         $c=json_decode($r['config_json'],true,32,JSON_THROW_ON_ERROR);
-        $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_site_builder_token($r,$policy),
+        $rows[$key]=['id'=>$key,'preset'=>$r['preset'],'token'=>cms_function_policy_token($r,$policy),
             'title'=>in_array($r['preset'],cms_presentation_capability_keys('section_instances',true),true)&&($c['title']??'')!==''?$c['title']:html_entity_decode($r['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
             'address'=>($r['host_origin']??$primary).$r['route_path'],
             'locale'=>$r['host_locale']??$defaultLocale,'active'=>(int)((int)$r['published']&&(int)$r['enabled']),'type_enabled'=>(int)$r['type_enabled'],'placement_public'=>(bool)$r['placement_public'],'shared_type'=>(bool)$r['shared_type'],
@@ -169,7 +166,7 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $old=$existing[$id]??null;
         $preset=$old?$old['preset']:substr($id,4);
         if (!$old&&(!str_starts_with($id,'new-')||!isset($presets[$preset]))) throw new InvalidArgumentException('Unknown section.');
-        if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_site_builder_token($old,$policy),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
+        if ($old&&(!is_string($item['token']??null)||!hash_equals(cms_function_policy_token($old,$policy),$item['token']))) throw new DomainException('Section changed. Reload the builder.');
         $active=$old&&$single?(int)($old['published']&&$old['enabled']):cms_site_builder_bool($item['active']??null);
         if (!$old&&!$active&&!$single) continue;
         $pageActive=$old&&$single?(int)$old['published']:$active;

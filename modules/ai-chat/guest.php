@@ -6,8 +6,12 @@ require_once __DIR__.'/actions.php';
 require_once dirname(__DIR__,2).'/system/core/login-policy.php';
 
 function cms_chat_duty_eligible(PDO $db,int $id): bool {
-    return cms_login_public_accounts((object)cms_site_config($db))&&cms_chat_eligible($db,$id)&&
-        cms_access_allowed($db,$id,'module.ai-chat.support');
+    return cms_login_public_accounts((object)cms_site_config($db))&&!in_array(false,cms_access_allowed_many($db,$id,['module.ai-chat.interact','module.ai-chat.support']),true);
+}
+function cms_chat_duty_options(PDO $db): array {
+    $read=static fn(PDO $db)=>cms_login_public_accounts((object)cms_site_config($db))?
+        cms_access_accounts_with($db,['module.ai-chat.interact','module.ai-chat.support']):[];
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
 function cms_chat_guest_config(array $config): array {
     $mode=$config['guest_mode']??'off';
@@ -67,24 +71,33 @@ function cms_chat_guest_thread(PDO $db,array $ctx,string $token,bool $create=fal
     cms_query($db,'INSERT INTO mod_ai_chat__guest_sessions VALUES(?,?)',[$key,$id]);
     return cms_query($db,'SELECT * FROM mod_ai_chat__guest_threads WHERE chat_id=?',[$id])->fetch();
 }
+// All rows are restricted by actor, origin, expiry and duty mode in SQL.
+// Cache only within the inbox's single snapshot, per exact placement revision.
+function cms_chat_duty_placement(PDO $db,array $row,int $actor): bool {
+    try {$ctx=cms_chat_guest_live($db,(int)$row['block_id'],(int)$row['block_revision']);}
+    catch(DomainException $e) {return false;}
+    return $ctx['mode']==='duty'&&$ctx['duty']===$actor;
+}
 function cms_chat_duty_thread(PDO $db,string $id,int $actor): ?array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_chat_duty_thread($db,$id,$actor));
     if (!cms_chat_duty_eligible($db,$actor)) return null;
     $row=cms_query($db,"SELECT * FROM mod_ai_chat__guest_threads WHERE chat_id=? AND mode='duty' AND duty_id=? AND origin=? AND expires_at>?",
         [cms_chat_id($id),$actor,cms_current_origin(),time()])->fetch();
-    if (!$row) return null;
-    try {$ctx=cms_chat_guest_live($db,(int)$row['block_id'],(int)$row['block_revision']);}
-    catch(DomainException $e) {return null;}
-    return $ctx['mode']==='duty'&&$ctx['duty']===$actor?$row+['kind'=>'support','state'=>'active','role'=>'member']:null;
+    return $row&&cms_chat_duty_placement($db,$row,$actor)?$row+['kind'=>'support','state'=>'active','role'=>'member']:null;
 }
 function cms_chat_duty_inbox(PDO $db,int $actor,string $mode): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_chat_duty_inbox($db,$actor,$mode));
     if (!in_array($mode,['all','users'],true)||!cms_chat_duty_eligible($db,$actor)) return [];
-    $out=[];
-    foreach(cms_query($db,"SELECT t.chat_id,t.title,
+    $out=[];$placements=[];
+    foreach(cms_query($db,"SELECT t.chat_id,t.title,t.block_id,t.block_revision,
         (SELECT count(*) FROM mod_ai_chat__guest_messages m WHERE m.chat_id=t.chat_id AND m.kind='guest' AND m.id>t.read_through) AS unread,
         coalesce((SELECT max(created_at) FROM mod_ai_chat__guest_messages m WHERE m.chat_id=t.chat_id),t.created_at) AS activity
         FROM mod_ai_chat__guest_threads t WHERE t.mode='duty' AND t.duty_id=? AND t.origin=? AND t.expires_at>? ORDER BY activity DESC,t.chat_id",
-        [$actor,cms_current_origin(),time()]) as $r)
-        if (cms_chat_duty_thread($db,$r['chat_id'],$actor)) $out[]=$r+['kind'=>'support','state'=>'active'];
+        [$actor,cms_current_origin(),time()]) as $r) {
+        $key=$r['block_id'].':'.$r['block_revision'];
+        $placements[$key]??=cms_chat_duty_placement($db,$r,$actor);
+        if ($placements[$key]) {unset($r['block_id'],$r['block_revision']);$out[]=$r+['kind'=>'support','state'=>'active'];}
+    }
     return $out;
 }
 // Call only after a guest session or assigned duty account was checked.
@@ -122,32 +135,15 @@ function cms_chat_guest_model(PDO $db,array $block,object $page): array {
 // Idempotent append: the caller holds the writer transaction and has checked
 // the conversation's current authorized identity, assignment and expiry.
 function cms_chat_guest_message(PDO $db,array $thread,string $kind,array $post,string $status): array {
-    cms_chat_write_required($db);
-    if (!in_array($kind,['guest','duty'],true)||($kind==='duty'&&$thread['mode']!=='duty')) throw new DomainException('Sender unavailable.');
-    $chat=$thread['chat_id'];$body=cms_plain_text($post['question']??null,PHP_INT_MAX);$lang=cms_language($post['language']??null);
-    if ($thread['mode']==='ai'&&strlen($body)>65536) throw new InvalidArgumentException('Message exceeds AI context budget.');
-    $nonce=$post['request_key']??null;
-    if (!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce)) throw new InvalidArgumentException('Invalid request ID.');
-    $reply=($post['reply_to']??'')===''?null:cms_block_int($post['reply_to'],1);
-    if ($reply!==null&&cms_query($db,'SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id=?',[$chat,$reply])->fetchColumn()===false)
-        throw new DomainException('Quoted message unavailable.');
-    cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND status='pending' AND created_at<?",[$chat,time()-180]);
-    $old=cms_query($db,'SELECT * FROM mod_ai_chat__guest_messages WHERE chat_id=? AND kind=? AND request_key=?',[$chat,$kind,$nonce])->fetch();
-    if ($old) {
-        if ($old['body']!==$body||$old['locale']!==$lang||$old['reply_to']!==$reply) throw new DomainException('Request identity changed.');
-        return $old+['new'=>false];
-    }
-    if ($status==='pending'&&cms_query($db,"SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND status='pending'",[$chat])->fetchColumn()!==false)
-        return ['new'=>false,'status'=>'pending'];
-    cms_query($db,'INSERT INTO mod_ai_chat__guest_messages(chat_id,kind,body,locale,request_key,reply_to,status,created_at) VALUES(?,?,?,?,?,?,?,?)',
-        [$chat,$kind,$body,$lang,$nonce,$reply,$status,time()]);
-    return ['id'=>(int)$db->lastInsertId(),'new'=>true,'status'=>$status,'body'=>$body,'locale'=>$lang];
+    if (!in_array($status,['pending','complete'],true)) throw new InvalidArgumentException('Invalid message status.');
+    [$body,$locale,$nonce,$reply]=cms_chat_request_post($post);
+    return cms_chat_store_append_inside($db,true,$thread['chat_id'],$kind,$thread['mode'],0,$body,$locale,$nonce,$reply,$status==='pending'?[]:null);
 }
 function cms_chat_guest_http(array $post,object $user,object $config): never {
     header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
     try {
         if (!HTTPS||!sps_same_origin()||($user->authorized??false)||!cms_ai_module_active('ai-chat')) throw new DomainException('Guest request denied.');
-        $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['block_revision']??null,1);
+        $id=cms_input_integer($post['block_id']??null,1);$rev=cms_input_integer($post['block_revision']??null,1);
         $token=cms_chat_guest_cookie();
         if ($token===null||!is_string($post['csrf']??null)||!hash_equals(cms_chat_guest_key($token,$id,$rev,cms_current_origin(),'csrf'),$post['csrf']))
             throw new DomainException('Guest request denied.');
@@ -209,13 +205,10 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
                     cms_ai_assert_stamp('ai-chat','guest-chat',$job['stamp']);
                     if (!hash_equals($job['prompt']['revision'],sps_ai_prompt('chat',$r['locale'])['revision']))
                         throw new DomainException('Prompt changed.');
-                    if (cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='complete' WHERE chat_id=? AND id=? AND kind='guest' AND status='pending'",[$chat,$message])->rowCount()!==1)
-                        throw new DomainException('Request changed.');
-                    cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(chat_id,kind,body,locale,reply_to,status,created_at) VALUES(?,'assistant',?,?,?,'complete',?)",
-                        [$chat,$answer,$r['locale'],$message,time()]);
+                    cms_chat_store_finish_inside($db,true,$chat,0,$message,$answer,$r['locale']);
                 });$result='saved';
             } catch(Throwable $e) {
-                cms_query($db,"UPDATE mod_ai_chat__guest_messages SET status='error' WHERE chat_id=? AND id=? AND status='pending'",[$thread['chat_id'],(int)$r['id']]);
+                cms_chat_store_fail($db,true,$thread['chat_id'],0,(int)$r['id']);
                 error_log('CMS: guest AI reply failed: '.get_class($e));$result='error';
             }
         }
@@ -233,10 +226,8 @@ function cms_chat_duty_action(PDO $db,array $block,object $user,string $action,a
         if (!cms_block_actor_current($db,$block,$user)) throw new DomainException('Chat placement changed.');
         $r=cms_chat_duty_thread($db,$chat,$actor)??throw new DomainException('Conversation unavailable.');
         if ($action==='support_read') {
-            $through=cms_block_int($post['through']??null,1);
-            if (cms_query($db,'SELECT 1 FROM mod_ai_chat__guest_messages WHERE chat_id=? AND id=?',[$chat,$through])->fetchColumn()===false)
-                throw new DomainException('Message unavailable.');
-            cms_query($db,'UPDATE mod_ai_chat__guest_threads SET read_through=max(read_through,?) WHERE chat_id=?',[$through,$chat]);
+            $through=cms_input_integer($post['through']??null,1);
+            cms_chat_store_read_inside($db,true,$chat,$actor,$through);
         } else cms_chat_guest_message($db,$r,'duty',$post,'complete');
     });
     return ['result'=>'saved','params'=>['ch_'.$id=>$chat]];

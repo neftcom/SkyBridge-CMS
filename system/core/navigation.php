@@ -88,11 +88,6 @@ function cms_nav_record_write(PDO $db,array $a,string $bytes): void {
 function cms_nav_record_delete(array $a): bool {
     throw new LogicException('Delete navigation groups through the navigation service.');
 }
-function cms_nav_int($value,int $min=0): int {
-    $n=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
-    if ($n===false) throw new InvalidArgumentException('Invalid numeric field.');
-    return $n;
-}
 function cms_nav_text($value,bool $allowEmpty=false): string {
     if (!is_string($value)||!preg_match('//u',$value)||preg_match('/[\x00-\x1f\x7f]/',$value)||(!$allowEmpty&&trim($value)===''))
         throw new InvalidArgumentException('Invalid navigation label.');
@@ -107,9 +102,9 @@ function cms_nav_touch(PDO $db,string $id): void {
     cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id=?',[$id]);
 }
 function cms_nav_save_group(array $post): string {
-    $id=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??0);
+    $id=cms_nav_id($post['group_id']??null);$rev=cms_input_integer($post['revision']??0);
     $side=$post['side']??null;$kind=$post['kind']??null;
-    $title=cms_nav_text($post['title']??'',true);$position=cms_nav_int($post['position']??0);
+    $title=cms_nav_text($post['title']??'',true);$position=cms_input_integer($post['position']??0);
     if (!in_array($side,['left','right','top'],true)||!in_array($kind,['links','html'],true)
         ||($id==='gorizont'&&($kind!=='links'||$side!=='top'))||($id!=='gorizont'&&$side==='top'))
         throw new InvalidArgumentException('Invalid navigation group.');
@@ -131,7 +126,7 @@ function cms_nav_save_group(array $post): string {
     return $id;
 }
 function cms_nav_delete_group(array $post): void {
-    $id=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??null,1);
+    $id=cms_nav_id($post['group_id']??null);$rev=cms_input_integer($post['revision']??null,1);
     if ($id==='gorizont') throw new DomainException('The main navigation group cannot be removed.');
     cms_transaction(cms_db(),static function(PDO $db) use($id,$rev) {
         cms_nav_revision($db,$id,$rev);
@@ -142,7 +137,7 @@ function cms_nav_delete_group(array $post): void {
     });
 }
 function cms_nav_link_action(string $action,array $post): void {
-    $group=cms_nav_id($post['group_id']??null);$rev=cms_nav_int($post['revision']??null,1);$id=cms_nav_int($post['link_id']??0);
+    $group=cms_nav_id($post['group_id']??null);$rev=cms_input_integer($post['revision']??null,1);$id=cms_input_integer($post['link_id']??0);
     cms_transaction(cms_db(),static function(PDO $db) use($action,$post,$group,$rev,$id) {
         $g=cms_nav_revision($db,$group,$rev);
         if ($g['kind']!=='links') throw new DomainException('Not a link group.');
@@ -202,7 +197,7 @@ function cms_nav_link_action(string $action,array $post): void {
             }
             $id=$id?:intval($db->lastInsertId());
             if (array_key_exists('parent',$post)) {
-                $parent=cms_nav_int($post['parent']);
+                $parent=cms_input_integer($post['parent']);
                 if ($parent&&!cms_query($db,'SELECT 1 FROM core_navigation_links WHERE group_id=? AND id=?',[$group,$parent])->fetchColumn())
                     throw new DomainException(cms_t('nav_parent'));
                 $seen=[$id=>true];

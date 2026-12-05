@@ -2,6 +2,8 @@
 require_once dirname(__DIR__).'/private-storage.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
+require_once __DIR__.'/session-store.php';
+require_once __DIR__.'/input-number.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
 const CMS_DB_SCHEMA=52;
@@ -166,7 +168,8 @@ function cms_db_snapshot_file(PDO $db,string $path): array {
         $db->exec('VACUUM INTO '.$db->quote($path));
         if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
         $check=cms_db_connect($path);
-        $check->exec('DELETE FROM core_account_challenges; DELETE FROM core_user_sessions');
+        $check->exec('DELETE FROM core_account_challenges');
+        cms_session_revoke($check,'all');
         if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
             $check->exec('DELETE FROM mod_ai_chat__guest_threads WHERE expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions');
         // Eliminate deleted credentials from free pages of the snapshot.

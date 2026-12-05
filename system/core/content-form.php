@@ -69,8 +69,8 @@ function cms_content_form_model(PDO $db,array $block,?int $actor,string $locale)
 // transaction as data storage. A public form grants input only, never read.
 function cms_content_form_submit_inside(PDO $db,array $post,object $config): array {
     if (!$db->inTransaction()) throw new LogicException('Form transaction required.');
-    $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['block_revision']??null,1);
-    $schema=cms_block_int($post['type_revision']??null,1);
+    $id=cms_input_integer($post['block_id']??null,1);$rev=cms_input_integer($post['block_revision']??null,1);
+    $schema=cms_input_integer($post['type_revision']??null,1);
     $row=cms_query($db,"SELECT * FROM core_page_blocks WHERE id=? AND revision=? AND enabled=1 AND module_id='@content'",[$id,$rev])->fetch();
     if (!$row) throw new DomainException('Placement changed.');
     $row['config']=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
@@ -122,8 +122,8 @@ function cms_content_form_submit_inside(PDO $db,array $post,object $config): arr
 function cms_content_form_submit_http(array $post,object $config): never {
     if (!HTTPS||!sps_same_origin()) {http_response_code(403);exit(cms_t('j0397'));}
     try {
-        $id=cms_block_int($post['block_id']??null,1);$rev=cms_block_int($post['block_revision']??null,1);
-        $schema=cms_block_int($post['type_revision']??null,1);
+        $id=cms_input_integer($post['block_id']??null,1);$rev=cms_input_integer($post['block_revision']??null,1);
+        $schema=cms_input_integer($post['type_revision']??null,1);
         if (!cms_form_csrf_valid(cms_form_submission_scope($id,$rev,$schema),$post['csrf']??null))
             throw new DomainException('Invalid form token.');
         // Shared anti-abuse buckets, not a second file-based contact limiter.

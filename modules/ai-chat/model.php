@@ -3,6 +3,7 @@ require_once dirname(__DIR__,2).'/system/core/block-actions.php';
 require_once dirname(__DIR__,2).'/system/core/block-actor.php';
 require_once __DIR__.'/format.php';
 require_once __DIR__.'/history.php';
+require_once __DIR__.'/message-store.php';
 require_once dirname(__DIR__,2).'/system/core/membership.php';
 function cms_chat_membership_store(): CmsMembershipStore {return CmsMembershipStore::moduleRetained('mod_ai_chat__members','chat_id');}
 function cms_chat_db(): PDO {return cms_module_db('ai-chat');}
@@ -30,9 +31,6 @@ function cms_chat_member(PDO $db,string $chat,int $actor,bool $active=true): ?ar
 }
 function cms_chat_require_member(PDO $db,string $chat,int $actor,bool $active=true): array {
     return cms_chat_member($db,$chat,$actor,$active)??throw new DomainException('Conversation unavailable.');
-}
-function cms_chat_write_required(PDO $db): void {
-    if (!$db->inTransaction()) throw new LogicException('Chat transaction required.');
 }
 function cms_chat_tail(PDO $db,string $chat): int {
     return (int)cms_query($db,'SELECT coalesce(max(id),0) FROM mod_ai_chat__messages WHERE chat_id=?',[$chat])->fetchColumn();
@@ -161,33 +159,11 @@ function cms_chat_can_send(PDO $db,array $m,int $actor): bool {
 function cms_chat_message(PDO $db,string $chat,int $actor,string $body,string $locale,string $nonce,?int $reply,?array $job=null): array {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if (!cms_chat_can_send($db,$m,$actor)) throw new DomainException('Conversation unavailable.');
-    $body=cms_plain_text($body,PHP_INT_MAX);$locale=cms_language($locale);
-    if (!preg_match('/^[a-f0-9]{32}$/D',$nonce)) throw new InvalidArgumentException('Invalid request ID.');
-    if ($reply!==null&&cms_query($db,'SELECT 1 FROM mod_ai_chat__messages WHERE chat_id=? AND id=? AND id>?',[$chat,$reply,(int)$m['visible_after']])->fetchColumn()===false)
-        throw new DomainException('Quoted message unavailable.');
-    $old=cms_query($db,'SELECT x.*,j.status AS job_status FROM mod_ai_chat__messages x LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
-        WHERE x.chat_id=? AND x.sender_id=? AND x.request_key=?',[$chat,$actor,$nonce])->fetch();
-    if ($old) {
-        if ($old['body']!==$body||$old['locale']!==$locale||$old['reply_to']!==$reply||($old['job_status']!==null)!==($job!==null))
-            throw new DomainException('Request identity was already used.');
-        return ['id'=>(int)$old['id'],'new'=>false,'status'=>$old['job_status']??'complete'];
-    }
-    if (($m['kind']==='ai'&&$job===null)||($job!==null&&!in_array($m['kind'],['ai','mixed'],true)))
-        throw new DomainException('AI action unavailable.');
-    if ($job!==null&&cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE chat_id=? AND actor_id=? AND status='pending' LIMIT 1",[$chat,$actor])->fetchColumn()!==false)
-        return ['id'=>0,'new'=>false,'status'=>'pending'];
-    cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,sender_id,kind,body,locale,reply_to,request_key,created_at)
-        VALUES(?,?,'user',?,?,?,?,?)",[$chat,$actor,$body,$locale,$reply,$nonce,time()]);
-    $id=(int)$db->lastInsertId();
-    if ($job!==null) cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,created_at)
-        VALUES(?,?,?,'pending',?,?,?)",[$id,$chat,$actor,$job['prompt_revision'],$job['stamp'],time()]);
-    return ['id'=>$id,'new'=>true,'status'=>$job===null?'complete':'pending'];
+    return cms_chat_store_append_inside($db,false,$chat,$actor,$m['kind'],(int)$m['visible_after'],$body,$locale,$nonce,$reply,$job);
 }
 function cms_chat_read(PDO $db,string $chat,int $actor,int $through): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
-    if ($through<=(int)$m['visible_after']||cms_query($db,'SELECT 1 FROM mod_ai_chat__messages WHERE chat_id=? AND id=?',[$chat,$through])->fetchColumn()===false)
-        throw new DomainException('Message unavailable.');
-    cms_query($db,'UPDATE mod_ai_chat__members SET read_through=max(read_through,?) WHERE chat_id=? AND account_id=?',[$through,$chat,$actor]);
+    cms_chat_store_read_inside($db,false,$chat,$actor,$through,(int)$m['visible_after']);
 }
 function cms_chat_clear(PDO $db,string $chat,int $actor): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
@@ -204,12 +180,7 @@ function cms_chat_ai_history(PDO $db,string $chat,int $actor,int $before,int $tu
 function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $answer,string $locale): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if (!in_array($m['kind'],['ai','mixed'],true)||$message<=(int)$m['visible_after']) throw new DomainException('Conversation unavailable.');
-    $job=cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE message_id=? AND chat_id=? AND actor_id=? AND status='pending'",[$message,$chat,$actor])->fetchColumn();
-    if (!$job) throw new DomainException('AI request unavailable.');
-    cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,kind,body,locale,reply_to,created_at) VALUES(?,'assistant',?,?,?,?)",[$chat,cms_plain_text($answer,65536),$locale,$message,time()]);
-    $reply=(int)$db->lastInsertId();
-    if (cms_query($db,"UPDATE mod_ai_chat__jobs SET status='complete',reply_id=?,finished_at=? WHERE message_id=? AND chat_id=? AND status='pending'",[$reply,time(),$message,$chat])->rowCount()!==1)
-        throw new DomainException('AI request changed.');
+    cms_chat_store_finish_inside($db,false,$chat,$actor,$message,$answer,$locale);
 }
 
 function cms_chat_member_stamp(PDO $db,string $chat): string {

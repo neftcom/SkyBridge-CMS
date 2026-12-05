@@ -10,7 +10,7 @@ function sps_user_session_issue(User $user): string {
     $origin=cms_current_origin();$token=bin2hex(random_bytes(32));
     cms_transaction(cms_db(),static function(PDO $db) use ($user,$origin,$token) {
         if (!cms_login_public_accounts((object)cms_site_settings_read($db))) throw new DomainException('Public accounts disabled.');
-        cms_query($db,'DELETE FROM core_user_sessions WHERE expires_at<=?',[time()]);
+        cms_session_revoke($db,'expired',[time()]);
         $q=cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at)
             SELECT ?,id,?,? FROM core_accounts WHERE id=? AND revision=? AND email_checked=1 AND banned_until<=? AND id NOT IN (SELECT account_id FROM core_site_owner)',
             [sps_user_session_key($token),$origin,time()+86400,$user->id,$user->revision,time()]);
@@ -29,7 +29,7 @@ function sps_user_session_user($token): User {
 }
 function sps_user_session_revoke($token): void {
     $hash=sps_user_session_key($token);
-    if ($hash && cms_db_exists()) cms_query(cms_db(),'DELETE FROM core_user_sessions WHERE token_hash=? AND origin=?',[$hash,cms_current_origin()]);
+    if ($hash && cms_db_exists()) cms_session_revoke(cms_db(),'token',[$hash,cms_current_origin()]);
 }
 function sps_user_login_with_password($login,$password): bool {
     if (!cms_login_public_accounts() || !HTTPS || !is_string($login) || !is_string($password) || strlen($password)>4096) return false;

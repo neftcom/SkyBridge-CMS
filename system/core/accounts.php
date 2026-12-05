@@ -139,7 +139,7 @@ function cms_account_delete(string $login,?int $revision=null,bool $confirmFiles
 // A changed email invalidates challenges to both the old and new addresses.
 function cms_account_revoke_security_inside(PDO $db,int $id,array $emails=[]): void {
     if (!$db->inTransaction()) throw new LogicException('Account transaction required.');
-    cms_query($db,'DELETE FROM core_user_sessions WHERE account_id=?',[$id]);
+    cms_session_revoke($db,'account',[$id]);
     cms_account_challenge_revoke_inside($db,'account',$id);
     foreach(array_unique($emails) as $email) cms_account_challenge_revoke_inside($db,'email',cms_account_email($email));
 }

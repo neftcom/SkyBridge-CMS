@@ -53,17 +53,18 @@ function cms_admin_widget_specs(array $catalog): array {
     foreach(cms_content_output_functions() as $name=>[$flag]) $keys[$flag??$name]=true;
     return array_intersect_key($catalog,$keys);
 }
-function cms_structure_function_states(array $row,array $catalog,bool $typical=false,?array $policy=null): array {
+function cms_structure_function_states(array $row,array $catalog,bool $typical=false,?array $policy=null,?array $feedProviders=null): array {
     $policy??=cms_function_policy();
-    if ($typical) return cms_structure_function_projection($row,$catalog,true,$policy)['states'];
+    if ($typical) return cms_structure_function_projection($row,$catalog,true,$policy,$feedProviders)['states'];
     $mode=$row['view'];$settings=$row;
     $inputs=cms_content_input_modes((int)$row['author_profile']);
     $detail=cms_theme_content_view(['mode'=>$mode,'detail'=>true]);$states=[];
+    $feeds=cms_content_feed_formats($settings,$policy,$feedProviders);
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
         'input'=>$inputs[$spec['field']],
         'rule','attributes','attachments','placement'=>(bool)($settings[$key]??0),
         'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode),$policy),
-        'feed'=>in_array($key,cms_content_feed_formats($settings,$policy),true),
+        'feed'=>in_array($key,$feeds,true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings,$policy)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings,$policy),
         'provider'=>$spec['ready']&&cms_module_placement_allowed($settings['module_output']??[],$spec['owner'],$policy),
         'module'=>$spec['ready']&&cms_module_output_allowed($settings['module_output']??[],$spec['owner'],$spec['slot'],$policy),
@@ -162,27 +163,24 @@ function cms_structure_function_typical_changes(array $row,array $catalog,array 
     foreach($changes as $key=>$value) if (cms_structure_function_blocked($key,$catalog[$key],$proposed,$policy)!==null) unset($changes[$key]);
     return $changes;
 }
-function cms_structure_function_projection(array $row,array $catalog,bool $typical,array $policy): array {
+function cms_structure_function_projection(array $row,array $catalog,bool $typical,array $policy,?array $feedProviders=null): array {
     if ($typical) {
         $plan=cms_structure_function_plan($row,cms_content_rule_values($row),(int)$row['author_profile'],(int)($row['sitemap']??0),
             $catalog,cms_structure_function_typical_changes($row,$catalog,$policy),$policy);
         $row=array_replace($plan['config'],$plan['rules'],['author_profile'=>$plan['profile'],'sitemap'=>$plan['sitemap']]);
     }
-    $modes=cms_structure_function_modes($row,$catalog);$states=cms_structure_function_states($row,$catalog,false,$policy);$blocked=[];
+    $modes=cms_structure_function_modes($row,$catalog);$states=cms_structure_function_states($row,$catalog,false,$policy,$feedProviders);$blocked=[];
     foreach($catalog as $key=>$spec) $blocked[$key]=cms_structure_function_blocked($key,$spec,$row,$policy);
     return compact('modes','states','blocked');
 }
 // The section token covers persisted values. The catalog token also invalidates a
 // form when the provider or the allowed modes change between reading and saving.
-function cms_structure_catalog_token(array $catalog,?array $policy=null): string {
-    return hash('sha256',json_encode([$catalog,$policy??cms_function_policy()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
-}
 function cms_structure_save_functions(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
         $policy=cms_function_policy($db,true);
         $row=cms_structure_row($db,$post['section_uid']??null,$post['token']??null);
         $catalog=cms_structure_function_catalog();
-        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog,$policy),$post['catalog']))
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_function_policy_token($catalog,$policy),$post['catalog']))
             throw new DomainException(cms_t('mt_stale'));
         $changes=$post['features']??null;
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))
@@ -204,7 +202,7 @@ function cms_structure_save_site_policy(PDO $db,array $post): void {
     cms_transaction($db,static function(PDO $db) use ($post) {
         $policy=cms_function_policy($db,true);
         $catalog=cms_structure_function_catalog();
-        if (!is_string($post['catalog']??null)||!hash_equals(cms_structure_catalog_token($catalog,$policy),$post['catalog']))
+        if (!is_string($post['catalog']??null)||!hash_equals(cms_function_policy_token($catalog,$policy),$post['catalog']))
             throw new DomainException(cms_t('mt_stale'));
         $changes=$post['policy']??null;
         if (($post['complete']??null)!=='1'||!is_array($changes)||!$changes||array_diff_key($changes,$catalog))

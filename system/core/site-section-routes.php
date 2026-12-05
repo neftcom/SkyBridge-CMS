@@ -155,7 +155,7 @@ function cms_site_section_release_origin(PDO $db,string $origin,string $uid): vo
         AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin=? AND route_path='/' AND page_uid=?)",[$origin,$uid,$origin,$uid]);
     $q=cms_query($db,'DELETE FROM core_site_hosts WHERE origin=? AND home_uid IS NULL AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE host_origin=?)',[$origin,$origin]);
     if ($q->rowCount()) {
-        cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
+        cms_session_revoke($db,'origin',[$origin]);
         require_once __DIR__.'/account-challenges.php';
         cms_account_challenge_revoke_inside($db,'origin',$origin);
     }

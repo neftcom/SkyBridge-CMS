@@ -7,7 +7,7 @@ require_once dirname(__DIR__).'/user-session.php';
 function cms_block_action_context(array $post,object $user,object $config): array {
     cms_user_require_post();
     if (!$user->authorized || !is_int($user->id)) throw new DomainException('Request denied.');
-    $id=cms_block_int($post['block_id']??null,1);$revision=cms_block_int($post['block_revision']??null,1);
+    $id=cms_input_integer($post['block_id']??null,1);$revision=cms_input_integer($post['block_revision']??null,1);
     $row=cms_query(cms_db(),'SELECT * FROM core_page_blocks WHERE id=? AND enabled=1 AND revision=?',[$id,$revision])->fetch();
     $action=$post['act']??null;
     if (!is_string($action)||!$row||!cms_block_available($row['module_id'])||!cms_module_placement_current(cms_db(),$row['page_uid'],$row['module_id'],$action)) throw new DomainException('Block unavailable.');

@@ -84,7 +84,7 @@ function cms_host_delete(string $origin,int $revision): void {
             throw new DomainException('Use the site builder for managed sections.');
         if (cms_query($db,'DELETE FROM core_site_hosts WHERE origin=? AND revision=?',[$origin,$revision])->rowCount()!==1)
             throw new DomainException('Host settings changed.');
-        cms_query($db,'DELETE FROM core_user_sessions WHERE origin=?',[$origin]);
+        cms_session_revoke($db,'origin',[$origin]);
         require_once __DIR__.'/account-challenges.php';
         cms_account_challenge_revoke_inside($db,'origin',$origin);
     });

@@ -46,9 +46,11 @@ function cms_content_feed_local_modes(array $config): array {
     foreach (['rss','json'] as $key) $modes[$key]=in_array($key,$inherited,true)?'auto':(in_array($key,$selected,true)?'1':'0');
     return $modes;
 }
-function cms_content_feed_formats(array $config,?array $policy=null): array {
-    $out=[];
-    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false,$policy)&&cms_content_feed_provider($key)!==null) $out[]=$key;
+function cms_content_feed_formats(array $config,?array $policy=null,?array $providers=null): array {
+    $out=[];$selected=[];
+    foreach (cms_content_feed_local_modes($config) as $key=>$mode) if (cms_function_effective($key,$mode,false,$policy)) $selected[]=$key;
+    $providers??=cms_content_feed_providers($selected);
+    foreach($selected as $key) if (isset($providers[$key])) $out[]=$key;
     return $out;
 }
 function cms_content_feed_selection(array $config): array {
@@ -141,16 +143,19 @@ function cms_content_feed_item_attachments(array $r): array {
 // Generate one item at a time; the HTTP controller stages the complete feed
 // on a spill-to-disk stream before sending headers and releasing the snapshot.
 // Resolve the unique deployed provider; never load a caller-selected path.
-function cms_content_feed_provider(string $format): ?string {
+function cms_content_feed_providers(array $formats): array {
     require_once __DIR__.'/module-catalog.php';
-    $owners=[];
+    $owners=array_fill_keys($formats,[]);$out=[];
+    if (!$owners) return $out;
     foreach(cms_module_discovery()['packages'] as $id=>$package)
-        if (in_array($format,$package['feed_formats']??[],true)) $owners[]=$id;
-    if (count($owners)!==1) return null;
-    $id=$owners[0];
-    if (class_exists('Module',false)&&!Module::enabled($id)) return null;
-    return $id;
+        foreach($package['feed_formats']??[] as $format) if (isset($owners[$format])) $owners[$format][]=$id;
+    foreach($owners as $format=>$ids) if (count($ids)===1) $out[$format]=$ids[0];
+    if (!$out||!class_exists('Module',false)) return $out;
+    $ids=array_values(array_unique($out));
+    $enabled=is_callable(['Module','enabledMany'])?Module::enabledMany($ids):array_combine($ids,array_map(static fn($id)=>Module::enabled($id),$ids));
+    return array_filter($out,static fn($id)=>!empty($enabled[$id]));
 }
+function cms_content_feed_provider(string $format): ?string {return cms_content_feed_providers([$format])[$format]??null;}
 function cms_content_feed_chunks(array $model,string $format): iterable {
     $id=cms_content_feed_provider($format);
     if ($id===null) throw new InvalidArgumentException('Feed provider unavailable.');

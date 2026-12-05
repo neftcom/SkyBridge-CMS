@@ -130,9 +130,7 @@ function cms_block_field_models(array $type,array $config): array {
     return $out;
 }
 function cms_block_bounded_int($value,int $min,int $max,int $default): int {
-    $n=filter_var($value??$default,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min,'max_range'=>$max]]);
-    if ($n===false) throw new InvalidArgumentException('Invalid numeric setting.');
-    return $n;
+    return cms_input_integer($value??$default,$min,$max,'Invalid numeric setting.');
 }
 function cms_block_slug($value): string {
     if (!is_string($value)||!preg_match('/^[a-z][a-z0-9_-]{0,62}$/D',$value)) throw new InvalidArgumentException('Invalid scope key.');
@@ -165,11 +163,6 @@ function cms_block_rows(string $uid,bool $onlyEnabled=false): array {
     }
     unset($row);return $rows;
 }
-function cms_block_int($value,int $min=0): int {
-    $number=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
-    if ($number===false) throw new InvalidArgumentException('Invalid numeric field.');
-    return $number;
-}
 function cms_block_save(array $post): int {
     $db=cms_db();
     return $db->inTransaction()?cms_block_save_inside($db,$post):cms_transaction($db,static fn(PDO $db)=>cms_block_save_inside($db,$post));
@@ -179,8 +172,8 @@ function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): i
     if (!is_string($uid)||cms_page_by_uid($uid)===null||!is_string($module)||!cms_block_available($module))
         throw new InvalidArgumentException('Select a page and an enabled block type.');
     if (!cms_module_placement_current($db,$uid,$module)) throw new DomainException(cms_t('request_rejected'));
-    $id=cms_block_int($post['block_id']??0);$revision=cms_block_int($post['revision']??0);
-    $position=cms_block_int($post['position']??0);
+    $id=cms_input_integer($post['block_id']??0);$revision=cms_input_integer($post['revision']??0);
+    $position=cms_input_integer($post['position']??0);
     $enabled=isset($post['enabled'])?1:0;
     $provider=cms_block_contract($module);
     $input=$post['config']??[];

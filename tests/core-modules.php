@@ -266,7 +266,7 @@ require_once $source.'/system/core/public-addresses.php';
 $primary='https://example.test';$discovery=[];
 foreach(['a','b'] as $side) {
     $section=cms_structure_create($db,['preset'=>'news','title'=>'Discovery '.$side,'address'=>'/discovery-'.$side],$primary);
-    cms_structure_toggle($db,['section_uid'=>$section,'token'=>cms_site_builder_token(cms_site_builder_rows($db,$section)[$section]),'active'=>'1']);
+    cms_structure_toggle($db,['section_uid'=>$section,'token'=>cms_function_policy_token(cms_site_builder_rows($db,$section)[$section]),'active'=>'1']);
     $id=cms_block_save(['page_uid'=>$section,'module_id'=>'content-blocks','position'=>2,'enabled'=>1,
         'config'=>['title'=>'Module '.$side,'body'=>'Discoveryword '.$side]]);
     $discovery[$side]=[$section,$id];
