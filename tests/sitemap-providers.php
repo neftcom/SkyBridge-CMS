@@ -46,4 +46,20 @@ $c=[];$r=mod_sitemap__execute('bing',$o,'',$b,'submit',smp_fixture([[200,['unexp
 $c=[];$r=mod_sitemap__execute('bing',$o,'',$b,'monitor',smp_fixture([[429,null]],$c));smp_check($r['state']==='quota','quota distinguished');
 $c=[];$r=mod_sitemap__execute('bing',$o,'',$b,'submit',static fn()=>throw new RuntimeException('secret'));smp_check($r['state']==='unknown'&&!str_contains(json_encode($r),'secret'),'transport exception redacted');
 smp_check(mod_sitemap__count('9223372036854775808')===null&&mod_sitemap__count(-1)===null&&mod_sitemap__count('0')===0,'safe count conversion');
+
+$url=$o.'/page?a=1';
+$c=[];$r=mod_sitemap__execute('google',$o,'',$g,'inspect',smp_fixture([[200,['access_token'=>'secret-access']],[200,['inspectionResult'=>['indexStatusResult'=>[
+    'verdict'=>'PASS','lastCrawlTime'=>'2026-12-05T12:00:00Z','robotsTxtState'=>'ALLOWED','pageFetchState'=>'SUCCESSFUL','coverageState'=>'secret-free-text']]]]],$c),$url);
+smp_check($r['state']==='observed'&&$r['index_status']==='indexed'&&$r['crawl_at']==='2026-12-05T12:00:00+00:00'&&!str_contains(json_encode($r),'secret'),'Google index observation and no raw data');
+smp_check($c[1][0]==='https://searchconsole.googleapis.com/v1/urlInspection/index:inspect'&&$c[1][1]==='POST'&&json_decode($c[1][3],true)['inspectionUrl']===$url,'Google URL is a body argument');
+$c=[];$r=mod_sitemap__execute('yandex',$o,'',$y,'inspect',smp_fixture([[200,['user_id'=>123]],[200,['urls'=>[['url'=>$url,'search_status'=>['searchable'=>false,'excluded_url_status'=>'NO_INDEX'],'indexing_status'=>['http_code'=>200,'access_date'=>'2026-12-05T12:00:00+0300']]]]]],$c),$url);
+smp_check($r['index_status']==='excluded'&&$r['reason']==='NO_INDEX'&&$r['page_http']===200&&str_ends_with($c[1][0],'/important-urls'),'Yandex selected page observation');
+$c=[];$r=mod_sitemap__execute('yandex',$o,'',$y,'inspect',smp_fixture([[200,['user_id'=>123]],[200,['urls'=>[]]]],$c),$url);
+smp_check($r['state']==='not_found'&&$r['index_status']==='unknown','Yandex absence is not non-indexing');
+$c=[];$r=mod_sitemap__execute('bing',$o,'',$b,'inspect',smp_fixture([[200,['d'=>['Url'=>$url,'IsPage'=>true,'HttpStatus'=>200,'LastCrawledDate'=>'/Date(1000000000+0000)/']]]],$c),$url);
+smp_check($r['state']==='observed'&&$r['index_status']==='unknown'&&$r['page_http']===200&&str_contains($c[0][0],'GetUrlInfo?'),'Bing crawl evidence is not indexing proof');
+foreach(['https://evil.test/page',$o.'/page#fragment',$o.'/bad path',$o.'/\\bad'] as $bad) {
+    try {mod_sitemap__execute('google',$o,'',$g,'inspect',static fn()=>throw new LogicException('unexpected I/O'),$bad);throw new LogicException('Invalid URL accepted');}
+    catch(InvalidArgumentException $e){smp_check(true,'unsafe URL rejected before I/O');}
+}
 echo "PASS: $n sitemap provider protocol and observation checks.\n";

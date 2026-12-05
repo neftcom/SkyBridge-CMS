@@ -60,7 +60,27 @@ function mod_sitemap__result(string $state,int $http=0,array $facts=[]): array {
     foreach(['submitted_at','downloaded_at'] as $k) $r[$k]=mod_sitemap__date($facts[$k]??null);
     $r['pending']=is_bool($facts['pending']??null)?$facts['pending']:null;
     $r['processing']=in_array($facts['processing']??null,['success','error','pending','unknown'],true)?$facts['processing']:null;
+    $r['index_status']=in_array($facts['index_status']??null,['indexed','excluded','error','unknown'],true)?$facts['index_status']:null;
+    $r['crawl_at']=mod_sitemap__date($facts['crawl_at']??null);
+    $code=mod_sitemap__count($facts['page_http']??null);
+    $r['page_http']=$code!==null&&$code>=100&&$code<=599?$code:null;
+    // Keep protocol-defined codes, not free-form provider messages or raw responses.
+    $r['robots']=mod_sitemap__code($facts['robots']??null,['ALLOWED','DISALLOWED']);
+    $r['reason']=mod_sitemap__code($facts['reason']??null,mod_sitemap__index_reasons());
     return $r;
+}
+function mod_sitemap__code($value,array $allowed): ?string {return is_string($value)&&in_array($value,$allowed,true)?$value:null;}
+function mod_sitemap__index_reasons(): array {
+    return ['BLOCKED_BY_META_TAG','BLOCKED_BY_HTTP_HEADER','BLOCKED_BY_ROBOTS_TXT','SOFT_404','BLOCKED_ROBOTS_TXT','NOT_FOUND','ACCESS_DENIED',
+        'SERVER_ERROR','REDIRECT_ERROR','ACCESS_FORBIDDEN','BLOCKED_4XX','INTERNAL_CRAWL_ERROR','INVALID_URL','NOTHING_FOUND','HOST_ERROR',
+        'REDIRECT_NOTSEARCHABLE','HTTP_ERROR','NOT_CANONICAL','NOT_MAIN_MIRROR','PARSER_ERROR','ROBOTS_HOST_ERROR','ROBOTS_URL_ERROR','DUPLICATE',
+        'LOW_QUALITY','CLEAN_PARAMS','NO_INDEX','OTHER'];
+}
+function mod_sitemap__target(string $origin,string $url): string {
+    mod_sitemap__origin($origin);
+    if (!str_starts_with($url,$origin.'/')||strlen($url)>2048||!filter_var($url,FILTER_VALIDATE_URL)||
+        preg_match('/[\x00-\x20\x7f#\\\\]/',$url)) throw new InvalidArgumentException('Invalid public inspection URL.');
+    return $url;
 }
 function mod_sitemap__transport(string $url,string $method,array $headers,?string $body): array {
     require_once dirname(__DIR__,2).'/system/network/transport.php';
@@ -81,13 +101,32 @@ function mod_sitemap__call(callable $request,string $url,string $method,array $h
     }
     return ['http'=>$http,'data'=>$data];
 }
-function mod_sitemap__google(string $origin,string $property,array $secret,string $action,callable $request): array {
+function mod_sitemap__google_token(array $secret,callable $request): array {
     $refresh=mod_sitemap__call($request,'https://oauth2.googleapis.com/token','POST',['Content-Type: application/x-www-form-urlencoded'],
         http_build_query($secret+['grant_type'=>'refresh_token'],'','&',PHP_QUERY_RFC3986));
     if (isset($refresh['failure'])) return $refresh['failure'];
     $token=$refresh['data']['access_token']??null;
     if ($refresh['http']!==200) return mod_sitemap__result($refresh['http']===400?'authorization':'rejected',$refresh['http']);
     if (!is_string($token)||$token===''||strlen($token)>8192||preg_match('/[^\x21-\x7e]/D',$token)) return mod_sitemap__result('unavailable',$refresh['http']);
+    return ['token'=>$token];
+}
+function mod_sitemap__google(string $origin,string $property,array $secret,string $action,callable $request,string $target=''): array {
+    $auth=mod_sitemap__google_token($secret,$request);
+    if (!isset($auth['token'])) return $auth;
+    $token=$auth['token'];
+    if ($action==='inspect') {
+        $r=mod_sitemap__call($request,'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect','POST',
+            ['Authorization: Bearer '.$token,'Content-Type: application/json'],
+            mod_sitemap__json(['inspectionUrl'=>$target,'siteUrl'=>$property,'languageCode'=>'en-US']));
+        if (isset($r['failure'])) return $r['failure'];
+        if ($r['http']!==200) return mod_sitemap__result('rejected',$r['http']);
+        $d=$r['data']['inspectionResult']['indexStatusResult']??null;
+        if (!is_array($d)) return mod_sitemap__result('unavailable',200);
+        $status=match($d['verdict']??null) {'PASS'=>'indexed','NEUTRAL'=>'excluded','FAIL'=>'error',default=>'unknown'};
+        return mod_sitemap__result('observed',200,['index_status'=>$status,'crawl_at'=>$d['lastCrawlTime']??null,
+            'robots'=>$d['robotsTxtState']??null,'reason'=>mod_sitemap__code($d['indexingState']??null,mod_sitemap__index_reasons())??
+                mod_sitemap__code($d['pageFetchState']??null,mod_sitemap__index_reasons())]);
+    }
     $url='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($property).'/sitemaps/'.rawurlencode($origin.'/sitemap.xml');
     $r=mod_sitemap__call($request,$url,$action==='submit'?'PUT':'GET',['Authorization: Bearer '.$token],null,$action==='submit');
     if (isset($r['failure'])) return $r['failure'];
@@ -102,7 +141,7 @@ function mod_sitemap__google(string $origin,string $property,array $secret,strin
     return mod_sitemap__result('observed',$http,['discovered'=>$web,'warnings'=>$d['warnings']??null,'errors'=>$d['errors']??null,
         'submitted_at'=>$d['lastSubmitted']??null,'downloaded_at'=>$d['lastDownloaded']??null,'pending'=>$d['isPending']??null]);
 }
-function mod_sitemap__yandex(string $origin,array $secret,string $action,callable $request): array {
+function mod_sitemap__yandex(string $origin,array $secret,string $action,callable $request,string $target=''): array {
     $headers=['Authorization: OAuth '.$secret['access_token']];
     $base='https://api.webmaster.yandex.net/v4/user';
     $r=mod_sitemap__call($request,$base,'GET',$headers);
@@ -112,6 +151,24 @@ function mod_sitemap__yandex(string $origin,array $secret,string $action,callabl
     $host=parse_url($origin,PHP_URL_HOST);$port=parse_url($origin,PHP_URL_PORT)??443;
     $base.='/'.$user.'/hosts/'.rawurlencode('https:'.$host.':'.$port);
     $map=$origin.'/sitemap.xml';
+    if ($action==='inspect') {
+        // Only URLs chosen in Webmaster's important-pages list are returned.
+        // Absence means unobserved, never "not indexed".
+        $r=mod_sitemap__call($request,$base.'/important-urls','GET',$headers);
+        if (isset($r['failure'])) return $r['failure'];
+        if ($r['http']!==200) return mod_sitemap__result('rejected',$r['http']);
+        $rows=$r['data']['urls']??null;
+        if (!is_array($rows)||!array_is_list($rows)) return mod_sitemap__result('unavailable',200);
+        foreach($rows as $d) if (is_array($d)&&($d['url']??null)===$target) {
+            $s=$d['search_status']??[];$i=$d['indexing_status']??[];
+            if (!is_array($s)||!is_array($i)) return mod_sitemap__result('unavailable',200);
+            $search=$s['searchable']??null;
+            return mod_sitemap__result('observed',200,['index_status'=>$search===true?'indexed':($search===false?'excluded':'unknown'),
+                'crawl_at'=>$i['access_date']??$s['last_access']??null,'page_http'=>$i['http_code']??$s['bad_http_status']??null,
+                'reason'=>$s['excluded_url_status']??null]);
+        }
+        return mod_sitemap__result('not_found',200,['index_status'=>'unknown']);
+    }
     if ($action==='submit') {
         $r=mod_sitemap__call($request,$base.'/user-added-sitemaps','POST',[...$headers,'Content-Type: application/json'],mod_sitemap__json(['url'=>$map]),true);
         if (isset($r['failure'])) return $r['failure'];
@@ -143,10 +200,22 @@ function mod_sitemap__yandex(string $origin,array $secret,string $action,callabl
     } while(hrtime(true)<$deadline);
     return mod_sitemap__result('partial',200,$facts);
 }
-function mod_sitemap__bing(string $origin,array $secret,string $action,callable $request): array {
+function mod_sitemap__bing(string $origin,array $secret,string $action,callable $request,string $target=''): array {
     // Official supported JSON/HTTP endpoints. The provider's API-key
     // protocol places the key in the query; never log this request URL.
     $base='https://ssl.bing.com/webmaster/api.svc/json/';$map=$origin.'/sitemap.xml';
+    if ($action==='inspect') {
+        $r=mod_sitemap__call($request,$base.'GetUrlInfo?'.http_build_query(['siteUrl'=>$origin.'/',
+            'url'=>json_encode($target,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),'apikey'=>$secret['api_key']],'','&',PHP_QUERY_RFC3986),'GET',[]);
+        if (isset($r['failure'])) return $r['failure'];
+        if ($r['http']===404) return mod_sitemap__result('not_found',404,['index_status'=>'unknown']);
+        if ($r['http']!==200) return mod_sitemap__result('rejected',$r['http']);
+        $d=$r['data']['d']??null;
+        if (!is_array($d)||($d['Url']??null)!==$target) return mod_sitemap__result('unavailable',200);
+        // GetUrlInfo provides crawl details. HTTP 200 / IsPage do not prove indexing.
+        return mod_sitemap__result('observed',200,['index_status'=>'unknown','crawl_at'=>$d['LastCrawledDate']??null,
+            'page_http'=>$d['HttpStatus']??null]);
+    }
     if ($action==='submit') {
         $r=mod_sitemap__call($request,$base.'SubmitFeed?'.http_build_query(['apikey'=>$secret['api_key']],'','&',PHP_QUERY_RFC3986),
             'POST',['Content-Type: application/json'],mod_sitemap__json(['siteUrl'=>$origin.'/','feedUrl'=>$map]),true);
@@ -168,13 +237,14 @@ function mod_sitemap__bing(string $origin,array $secret,string $action,callable 
     }
     return mod_sitemap__result('not_found',200);
 }
-function mod_sitemap__execute(string $provider,string $origin,string $property,array $secret,string $action,?callable $request=null): array {
-    if (!in_array($action,['submit','monitor'],true)) throw new InvalidArgumentException('Unknown sitemap operation.');
+function mod_sitemap__execute(string $provider,string $origin,string $property,array $secret,string $action,?callable $request=null,string $target=''): array {
+    if (!in_array($action,['submit','monitor','inspect'],true)||($action==='inspect')!==($target!=='')) throw new InvalidArgumentException('Unknown sitemap operation.');
+    if ($target!=='') mod_sitemap__target($origin,$target);
     $property=mod_sitemap__property($provider,$origin,$property);$secret=mod_sitemap__secrets($provider,$secret);
     $request??='mod_sitemap__transport';
     return match($provider) {
-        'google'=>mod_sitemap__google($origin,$property,$secret,$action,$request),
-        'yandex'=>mod_sitemap__yandex($origin,$secret,$action,$request),
-        'bing'=>mod_sitemap__bing($origin,$secret,$action,$request)
+        'google'=>mod_sitemap__google($origin,$property,$secret,$action,$request,$target),
+        'yandex'=>mod_sitemap__yandex($origin,$secret,$action,$request,$target),
+        'bing'=>mod_sitemap__bing($origin,$secret,$action,$request,$target)
     };
 }

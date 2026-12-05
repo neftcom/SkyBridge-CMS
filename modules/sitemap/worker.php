@@ -20,15 +20,16 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
         mod_sitemap__complete_inside($db,$old['attempt_id'],mod_sitemap__result($state),$now);
         return ['consumed'=>true];
     }
-    $a=cms_query($db,"SELECT * FROM mod_sitemap__attempts WHERE state='queued' ORDER BY created_at,attempt_id LIMIT 1")->fetch();
+    $a=cms_query($db,"SELECT a.* FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope
+        WHERE a.state='queued' AND c.blocked_until<=? ORDER BY a.created_at,a.attempt_id LIMIT 1",[$now])->fetch();
     if (!$a) {
         // A periodic fingerprint read is needed even without an event:
         // scheduled publication and host/language policy can change the map.
         $c=cms_query($db,"SELECT *,CASE WHEN submit_seconds>0 AND submit_due<=? AND
             (monitor_seconds=0 OR monitor_due>? OR submit_due<=monitor_due) THEN 'submit' ELSE 'monitor' END AS due_action
-            FROM mod_sitemap__connections WHERE enabled=1 AND ((submit_seconds>0 AND submit_due<=?) OR (monitor_seconds>0 AND monitor_due<=?))
+            FROM mod_sitemap__connections WHERE enabled=1 AND blocked_until<=? AND ((submit_seconds>0 AND submit_due<=?) OR (monitor_seconds>0 AND monitor_due<=?))
             ORDER BY min(CASE WHEN submit_seconds>0 THEN submit_due ELSE 9223372036854775807 END,
-                CASE WHEN monitor_seconds>0 THEN monitor_due ELSE 9223372036854775807 END),scope LIMIT 1",[$now,$now,$now,$now])->fetch();
+                CASE WHEN monitor_seconds>0 THEN monitor_due ELSE 9223372036854775807 END),scope LIMIT 1",[$now,$now,$now,$now,$now])->fetch();
         if (!$c) return null;
         $key=bin2hex(random_bytes(16));
         if (!mod_sitemap__insert_attempt($db,$c,$c['due_action'],'automatic',$key,$now)) throw new DomainException('Automatic attempt changed.');
@@ -41,10 +42,16 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
     }
     // Move the deadline before dispatch. Interrupted/ambiguous writes never
     // cause immediate automatic replay. Manual retry is a distinct action.
-    $field=$a['action']==='submit'?'submit':'monitor';$seconds=(int)$c[$field.'_seconds'];
-    $due=$seconds>0?min(PHP_INT_MAX-$seconds,$now)+$seconds:0;
-    cms_query($db,'UPDATE mod_sitemap__connections SET '.$field.'_due=? WHERE scope=?',[$due,$c['scope']]);
-    try {mod_sitemap__registered($db,$c['origin']);mod_sitemap__secrets($c['provider'],cms_private_connection_read($db,'sitemap',$c['scope']));}
+    if ($a['action']!=='inspect') {
+        $field=$a['action'];$seconds=(int)$c[$field.'_seconds'];
+        $due=$seconds>0?min(PHP_INT_MAX-$seconds,$now)+$seconds:0;
+        cms_query($db,'UPDATE mod_sitemap__connections SET '.$field.'_due=? WHERE scope=?',[$due,$c['scope']]);
+    }
+    try {
+        mod_sitemap__registered($db,$c['origin']);
+        mod_sitemap__secrets($c['provider'],cms_private_connection_read($db,'sitemap',$c['scope']));
+        if ($a['action']==='inspect') mod_sitemap__public_target($db,$c['origin'],$a['target_url']);
+    }
     catch(InvalidArgumentException|DomainException $e) {
         mod_sitemap__complete_inside($db,$a['attempt_id'],mod_sitemap__result('authorization'),$now);
         return ['consumed'=>true];
@@ -54,7 +61,7 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
     cms_external_receipt_inside($db,'sitemap.search-engine',$a['scope'],$a['attempt_id'],null,'started',$now);
     return ['attempt'=>$a,'connection'=>$c];
 }
-function mod_sitemap__work(PDO $db): ?string {
+function mod_sitemap__work(PDO $db,?callable $request=null): ?string {
     if ($db->inTransaction()) throw new LogicException('External transport requires idle database.');
     if (!cms_module_installed($db,'sitemap')||!Module::enabled('sitemap')) return null;
     $reserved=cms_transaction($db,static fn(PDO $db)=>mod_sitemap__reserve($db,time()));
@@ -72,6 +79,7 @@ function mod_sitemap__work(PDO $db): ?string {
     $prepare=static function()use($db,$a,$c,$scope,$id): array {
         return cms_transaction($db,static function(PDO $db)use($a,$c,$scope,$id): array {
             $secret=mod_sitemap__secrets($c['provider'],cms_private_connection_read($db,'sitemap',$scope));
+            if ($a['action']==='inspect') mod_sitemap__public_target($db,$c['origin'],$a['target_url']);
             if ($a['action']!=='submit') return ['secret'=>$secret,'unchanged'=>false];
             $map=mod_sitemap__map($db,$c['origin']);
             if ($map['xml']==='error') throw new RuntimeException('Invalid sitemap XML.');
@@ -85,12 +93,14 @@ function mod_sitemap__work(PDO $db): ?string {
         });
     };
     $transport=static fn(array $input)=>$input['unchanged']?mod_sitemap__result('unchanged'):
-        mod_sitemap__execute($c['provider'],$c['origin'],$c['property'],$input['secret'],$a['action']);
+        mod_sitemap__execute($c['provider'],$c['origin'],$c['property'],$input['secret'],$a['action'],$request,$a['target_url']);
     $finish=static function(array $result)use($db,$scope,$id,$c,$a): void {
         $now=time();mod_sitemap__complete_inside($db,$id,$result,$now);
-        if ($result['state']==='quota') {
-            $field=$a['action']==='submit'?'submit':'monitor';
-            cms_query($db,'UPDATE mod_sitemap__connections SET '.$field.'_due=max('.$field.'_due,?) WHERE scope=? AND revision=?',[$now+3600,$scope,(int)$c['revision']]);
+        if (in_array($result['state'],['quota','authorization','rejected'],true)) {
+            // Known provider rejection is not an ambiguous send. Allow a
+            // later retry after backoff; unknown effects remain fingerprinted.
+            cms_query($db,'UPDATE mod_sitemap__connections SET blocked_until=max(blocked_until,?),attempted_hash=CASE WHEN ?=\'submit\' THEN \'\' ELSE attempted_hash END WHERE scope=? AND revision=?',
+                [$now+3600,$a['action'],$scope,(int)$c['revision']]);
         }
         $phase=in_array($result['state'],['accepted','observed','not_found','partial','unchanged'],true)?'completed':'failed';
         cms_external_receipt_inside($db,'sitemap.search-engine',$scope,$id,null,$phase,$now);

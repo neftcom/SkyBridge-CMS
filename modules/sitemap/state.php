@@ -75,27 +75,47 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
     }
     if ($replacement||$remove) cms_private_connection_write_inside($db,'sitemap',$scope,$secrets);
 }
-function mod_sitemap__insert_attempt(PDO $db,array $connection,string $action,string $source,string $key,int $now): bool {
-    if (!in_array($action,['submit','monitor'],true)||!in_array($source,['manual','automatic'],true)||!preg_match('/^[a-f0-9]{32}$/D',$key))
+function mod_sitemap__insert_attempt(PDO $db,array $connection,string $action,string $source,string $key,int $now,string $target=''): bool {
+    if (!in_array($action,['submit','monitor','inspect'],true)||($action==='inspect')!==($target!=='')||
+        ($action==='inspect'&&$source!=='manual')||!in_array($source,['manual','automatic'],true)||!preg_match('/^[a-f0-9]{32}$/D',$key))
         throw new InvalidArgumentException('Invalid operation.');
+    if ($target!=='') mod_sitemap__target($connection['origin'],$target);
     $id=bin2hex(random_bytes(16));
     // Both same-form replay and a second currently pending request coalesce.
-    return cms_query($db,'INSERT INTO mod_sitemap__attempts(attempt_id,scope,connection_revision,action,source,request_key,created_at)
-        VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',[$id,$connection['scope'],(int)$connection['revision'],$action,$source,$key,$now])->rowCount()===1;
+    return cms_query($db,'INSERT INTO mod_sitemap__attempts(attempt_id,scope,connection_revision,action,source,request_key,created_at,target_url)
+        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',[$id,$connection['scope'],(int)$connection['revision'],$action,$source,$key,$now,$target])->rowCount()===1;
 }
-function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $action,string $key): int {
+// Validate against the same discoverable canonical catalog used for the map.
+function mod_sitemap__public_target(PDO $db,string $origin,string $target): void {
+    mod_sitemap__target($origin,$target);
+    $found=cms_with_public_host($db,$origin,static function(PDO $db) use($target): bool {
+        foreach(cms_public_address_rows() as $row) if ($row['url']===$target) return true;
+        return false;
+    });
+    if (!$found) throw new DomainException('URL is not in the current public catalog.');
+}
+function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $action,string $key,string $target=''): int {
     if (!$db->inTransaction()||!array_is_list($providers)||!$providers||
         array_filter($providers,static fn($p)=>!is_string($p))||count($providers)!==count(array_unique($providers))||
         array_diff($providers,mod_sitemap__providers())) throw new InvalidArgumentException('Invalid provider selection.');
     cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
+    if (($action==='inspect')!==($target!=='')) throw new InvalidArgumentException('Invalid inspection target.');
+    if ($target!=='') mod_sitemap__public_target($db,$origin,$target);
     $rows=cms_query($db,'SELECT * FROM mod_sitemap__connections WHERE origin=? AND enabled=1 ORDER BY provider',[$origin])->fetchAll();
     $by=array_column($rows,null,'provider');$now=time();$n=0;
     foreach($providers as $provider) {
         $row=$by[$provider]??throw new DomainException('Provider not configured.');
         mod_sitemap__secrets($provider,cms_private_connection_read($db,'sitemap',$row['scope']));
-        if (mod_sitemap__insert_attempt($db,$row,$action,'manual',$key,$now)) ++$n;
+        if (mod_sitemap__insert_attempt($db,$row,$action,'manual',$key,$now,$target)) ++$n;
     }
     return $n;
+}
+function mod_sitemap__cancel(PDO $db,string $origin,string $id): void {
+    if (!$db->inTransaction()||!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException('Invalid attempt.');
+    cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
+    if (!cms_query($db,"SELECT 1 FROM mod_sitemap__attempts a JOIN mod_sitemap__connections c ON c.scope=a.scope WHERE a.attempt_id=? AND c.origin=? AND a.state='queued'",[$id,$origin])->fetchColumn())
+        throw new DomainException('Queued attempt unavailable.');
+    mod_sitemap__complete_inside($db,$id,mod_sitemap__result('cancelled'),time());
 }
 // A sitemap index's XML can stay byte-identical while one of its parts
 // changes. Fingerprint the entire ordered public URL/lastmod projection.
