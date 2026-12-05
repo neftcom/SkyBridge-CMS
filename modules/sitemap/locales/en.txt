@@ -93,3 +93,7 @@ Excluded
 Indexing error
 Indexing unconfirmed
 Cancel queued operation
+Notifications accepted
+Notifications not accepted
+Last notification
+IndexNow notifies about URL changes. Acceptance does not confirm indexing. Settings and history belong to IndexNow.

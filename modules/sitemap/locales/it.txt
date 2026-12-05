@@ -93,3 +93,7 @@ Esclusa
 Errore di indicizzazione
 Indicizzazione non confermata
 Annulla operazione in coda
+Notifiche accettate
+Notifiche non accettate
+Ultima notifica
+IndexNow notifica le modifiche degli URL. L’accettazione non conferma l’indicizzazione. Impostazioni e cronologia appartengono a IndexNow.

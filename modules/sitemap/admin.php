@@ -12,7 +12,7 @@ $views=['index','submit','monitor','history','settings'];
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 $view=$method==='POST'?($_POST['return_view']??'index'):($act??'index');
 if (!is_string($view)||!in_array($view,$views,true)) $view='index';
-$db=cms_db();$notice='';$error=false;$summary=null;$connections=[];$history=null;
+$db=cms_db();$notice='';$error=false;$summary=null;$connections=[];$history=null;$notifications=null;
 $origins=cms_transaction($db,static fn(PDO $db)=>cms_active_site_hosts($db));
 $origin=$method==='POST'?($_POST['origin']??null):($_GET['origin']??($_SESSION['sitemap_admin_origin']??cms_current_origin()));
 if (!is_string($origin)||!isset($origins[$origin])) {
@@ -62,9 +62,11 @@ try {
         $summary=$view==='index'?mod_sitemap__map($db,$origin):null;
         $connections=str_starts_with($origin,'https://')?mod_sitemap__connections_view($db,$origin):[];
         $history=in_array($view,['history','monitor'],true)?mod_sitemap__history($db,$origin,filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1):null;
-        return [$summary,$connections,$history];
+        $notifications=in_array($view,['index','submit','monitor'],true)?
+            cms_module_optional_read('sitemap','module.indexnow.observations',['origin'=>$origin],CmsCoreApiContext::owner($db)):null;
+        return [$summary,$connections,$history,$notifications];
     };
-    [$summary,$connections,$history]=cms_transaction($db,$read);
+    [$summary,$connections,$history,$notifications]=cms_transaction($db,$read);
 } catch(Throwable $e) {
     $error=true;$notice=$t('operation_unavailable');http_response_code($e instanceof InvalidArgumentException?422:409);
     error_log('CMS: sitemap administration unavailable: '.get_class($e));
@@ -107,6 +109,11 @@ $fields=['discovered','warnings','errors','site_indexed','site_excluded','childr
 <?php endforeach; ?></tbody></table>
 <p><?=$h($t('indexing_help'))?></p>
 <?php if(class_exists('Module')&&Module::enabled('indexnow')): ?>
+<h3>IndexNow</h3>
+<?php if($notifications!==null): ?>
+<p><?=$h($t('indexnow_accepted'))?>: <?=$h($notifications['accepted'])?> · <?=$h($t('indexnow_rejected'))?>: <?=$h($notifications['rejected'])?> · <?=$h($t('indexnow_latest'))?>: <?=$h($notifications['latest_at']===null?'—':gmdate('c',$notifications['latest_at']))?></p>
+<?php else: ?><p><?=$h($t('check_unavailable'))?></p><?php endif; ?>
+<p><?=$h($t('indexnow_help'))?></p>
 <p><a href="<?=$h(sps_admin_module_url('indexnow'))?>">IndexNow · <?=$h($t('technical.submit'))?></a> · <a href="<?=$h(sps_admin_module_url('indexnow','history'))?>"><?=$h($t('technical.history'))?></a></p>
 <?php endif; ?>
 <?php endif; ?>

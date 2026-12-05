@@ -93,3 +93,7 @@ Ausgeschlossen
 Indexierungsfehler
 Indexierung unbestätigt
 Wartenden Vorgang abbrechen
+Angenommene Meldungen
+Nicht angenommene Meldungen
+Letzte Meldung
+IndexNow meldet URL-Änderungen. Annahme bestätigt keine Indexierung. Einstellungen und Verlauf gehören zu IndexNow.

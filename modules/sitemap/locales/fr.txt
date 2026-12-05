@@ -93,3 +93,7 @@ Exclue
 Erreur d’indexation
 Indexation non confirmée
 Annuler l’opération en attente
+Notifications acceptées
+Notifications non acceptées
+Dernière notification
+IndexNow signale les changements d’URL. L’acceptation ne confirme pas l’indexation. Réglages et historique appartiennent à IndexNow.

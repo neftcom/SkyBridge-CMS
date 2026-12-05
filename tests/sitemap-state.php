@@ -61,4 +61,14 @@ $obs=$tx(static fn(PDO $db)=>mod_sitemap__observations($db,$o,999,2));
 smq_check($obs['number']===$obs['pages']&&$obs['total']===5,'paginated retained history');
 smq_check(!array_filter($obs['items'],static fn($r)=>$r['current_connection']),'old revision marked');
 smq_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'schema integrity');
+// Optional IndexNow adapter reads its own existing records with no
+// request, cross-module table access or exposure of the verification key.
+require_once DR.'/modules/indexnow/observations.php';
+$tx(static fn(PDO $db)=>cms_module_prepare_inside($db,'indexnow'));
+$address=cms_store_address(sps_data_path('modules/indexnow/listHistory.dat'));
+$sample=[['url'=>$o.'/one','status'=>'ok','time'=>100],['url'=>$o.'/two','status'=>'error','time'=>120],['url'=>'https://other.example.test/other','status'=>'ok','time'=>999]];
+$tx(static fn(PDO $db)=>cms_store_write_inside($db,$address,json_encode($sample,JSON_THROW_ON_ERROR)));
+$indexnow=$tx(static fn(PDO $db)=>mod_indexnow__observations($db,$o));
+smq_check($indexnow===['origin'=>$o,'total'=>2,'accepted'=>1,'rejected'=>1,'latest_at'=>120],'IndexNow observations scoped by origin');
+smq_reject(fn()=>$tx(fn(PDO $db)=>mod_indexnow__observations($db,'https://other.example.test')));
 echo "PASS: $n sitemap state, receipt, cancellation and observation checks.\n";

@@ -62,6 +62,27 @@ function cms_module_api_reference(array $package,string $name,int $version): voi
         ($parts[0]!==$package['id']&&!in_array($parts[0],$package['requires'],true)))
         throw new InvalidArgumentException('Module operation requires an explicit provider dependency.');
 }
+// Optional readers never turn availability into a dependency or a grant.
+// Exact versions are checked at execution through the ordinary dispatcher.
+function cms_module_optional_api_validate(array $package,$operations): array {
+    if (!is_array($operations)||!$operations||array_is_list($operations)||!in_array('modules',$package['uses'],true))
+        throw new InvalidArgumentException('Invalid optional operation catalog.');
+    foreach($operations as $name=>$version) {
+        $parts=is_string($name)?cms_module_api_name($name):null;
+        if ($parts===null||$parts[0]===$package['id']||!is_int($version)||$version<1||
+            isset($package['api_operations'][$name])) throw new InvalidArgumentException('Invalid optional operation reference.');
+    }
+    return $operations;
+}
+function cms_module_optional_read(string $consumer,string $operation,array $input,CmsCoreApiContext $context): ?array {
+    $package=cms_module_package($consumer);
+    $version=$package['optional_api_operations'][$operation]??null;
+    if (!is_int($version)) throw new DomainException('Undeclared optional operation.');
+    $definition=cms_core_api_definitions()[$operation]??null;
+    if (($definition['effect']??null)!=='read'||($definition['version']??null)!==$version) return null;
+    try {return cms_core_api_call($operation,$input,$context,$version);}
+    catch(InvalidArgumentException|DomainException|RuntimeException $e) {return null;}
+}
 function cms_module_api_validate_links(array $package,array $packages): void {
     foreach($package['api_operations']??[] as $name=>$version) {
         if (!str_starts_with($name,'module.')||$name==='module.placement.render') continue;

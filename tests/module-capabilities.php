@@ -43,6 +43,8 @@ foreach([['scheduler.completed'=>1],['public.catalog.changed'=>2],['unknown'=>nu
 }
 $bad=$events;$bad['uses']=$api['uses'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_module_package('indexnow')['event_subscriptions']===['public.catalog.changed'=>1]);
+cap_check(cms_module_package('indexnow')['provides_operations']['observations']['access']==='owner');
+cap_check(cms_module_package('sitemap')['optional_api_operations']===['module.indexnow.observations'=>1]&&cms_module_package('sitemap')['requires']===[]);
 $provider=cms_module_package('avatars');
 cap_check($provider['provides_operations']['image']['result']===['svg'=>'string']);
 $consumer=$m;$consumer['uses'][]='modules';$consumer['requires']=['avatars'];

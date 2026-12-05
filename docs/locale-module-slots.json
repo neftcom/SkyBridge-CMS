@@ -1245,7 +1245,11 @@
       "index_status.excluded",
       "index_status.error",
       "index_status.unknown",
-      "cancel_attempt"
+      "cancel_attempt",
+      "indexnow_accepted",
+      "indexnow_rejected",
+      "indexnow_latest",
+      "indexnow_help"
     ],
     "shared": {
       "title": -334,
