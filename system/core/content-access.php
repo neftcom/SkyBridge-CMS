@@ -13,45 +13,6 @@ function cms_content_access_mask(array $permissions): int {
     foreach(cms_access_list($permissions,$catalog) as $p) $mask|=$catalog[$p];
     return $mask;
 }
-// Explicit personal role replaces group/default roles (including blocked).
-// Otherwise group grants combine; a blocked group denies. With no group
-// assignment use the structure's default registered-user role.
-// Both scalar/correlated and set-wide reads share the same precedence and
-// eligibility rules. The only selectable scope expressions are core-owned.
-function cms_scoped_access_storage(string $kind): array {
-    return match($kind) {'type'=>['core_content','type_key'],'placement'=>['core_placement','block_id'],default=>throw new LogicException('Invalid access scope.')};
-}
-function cms_scoped_access_query(string $kind,?string $expr): string {
-    // Table names and SQL expressions are chosen only by core callers.
-    $local=$kind==='placement';[$prefix,$key]=cms_scoped_access_storage($kind);
-    $allowed=$local?['?','place.id','ib.id','b.id','e.block_id']:['?','e.type_key','ca.type_key','target.type_key'];
-    if ($expr!==null&&!in_array($expr,$allowed,true)) throw new LogicException('Invalid scope expression.');
-    $scopes=$expr===null?"SELECT $key FROM {$prefix}_access".($local?" WHERE mode='local'":''):"VALUES($expr)";
-    $columns=$expr===null?"scope.$key,":'';
-    $individual=$local?'':"WHEN EXISTS(SELECT 1 FROM core_account_individual WHERE account_id IN (SELECT id FROM eligible))
-            THEN coalesce((SELECT permissions FROM core_account_individual_scopes WHERE account_id IN (SELECT id FROM eligible) AND type_key=scope.type_key),0)";
-    return "WITH params(actor,now) AS (VALUES(?,?)), scopes($key) AS ($scopes), eligible AS (
-        SELECT a.id FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".cms_access_public_actor_predicate('x.now')."
-    ), personal AS (
-        SELECT ar.$key,r.permissions FROM {$prefix}_account_roles ar JOIN {$prefix}_roles r USING($key,role_key)
-        JOIN scopes sc ON sc.$key=ar.$key WHERE ar.account_id IN (SELECT id FROM eligible)
-    ), inherited AS (
-        SELECT gr.$key,max(r.role_key='blocked') AS blocked,
-            max(r.permissions&1)|max(r.permissions&2)|max(r.permissions&4)|max(r.permissions&8)|max(r.permissions&16)|max(r.permissions&32) AS permissions
-        FROM (".cms_access_memberships_sql('site','(SELECT id FROM eligible)').") ag JOIN {$prefix}_group_roles gr ON gr.group_id=ag.group_id
-        JOIN {$prefix}_roles r ON r.$key=gr.$key AND r.role_key=gr.role_key
-        JOIN scopes sc ON sc.$key=gr.$key GROUP BY gr.$key
-    )
-    SELECT $columns CASE WHEN NOT EXISTS(SELECT 1 FROM eligible) THEN 0
-        $individual
-        WHEN personal.permissions IS NOT NULL THEN personal.permissions
-        WHEN inherited.blocked=1 THEN 0
-        WHEN inherited.permissions IS NOT NULL THEN inherited.permissions
-        ELSE coalesce((SELECT r.permissions FROM {$prefix}_access c JOIN {$prefix}_roles r
-            ON r.$key=c.$key AND r.role_key=c.default_role WHERE c.$key=scope.$key AND c.visibility<>'assigned'),0) END AS permissions
-        FROM scopes scope LEFT JOIN personal ON personal.$key=scope.$key
-        LEFT JOIN inherited ON inherited.$key=scope.$key".($expr===null?" ORDER BY scope.$key":'');
-}
 function cms_content_access_query(?string $typeExpr='?'): string {return cms_scoped_access_query('type',$typeExpr);}
 // Absence of a local policy is identity for intersection. Explicit local
 // masks only narrow the type grant; they cannot grant rights to an ineligible
@@ -103,26 +64,6 @@ function cms_content_placement_mask(PDO $db,int $actor,array $block,?string $ent
     try {$selection=cms_content_placed_selection($block);}
     catch(InvalidArgumentException $e) {return 0;}
     return cms_content_selection_mask($db,$actor,$selection,$entryId);
-}
-function cms_content_selection_mask(PDO $db,int $actor,array $selection,?string $entryId=null): int {
-    require_once __DIR__.'/content-query.php';
-    $type=$selection['type']??'';
-    if (!is_string($type)) return 0;
-    $place=cms_content_selection_placement($selection);
-    [$gate,$gateArgs]=$place===null?['1',[]]:$place->predicate($actor);
-    $local=$place===null?'SELECT 63':'SELECT ('.cms_placement_access_mask_sql('b.id').') FROM core_page_blocks b WHERE b.id=?';
-    $localArgs=$place===null?[]:[$actor,time(),$place->id()];
-    if ($entryId===null) {
-        if ($type==='') return 0;
-        return (int)cms_query($db,'SELECT ('.cms_content_access_sql().') & ('.$local.') WHERE '.$gate,
-            [$actor,time(),cms_material_field_key($type),...$localArgs,...$gateArgs])->fetchColumn();
-    }
-    // Resolve the target and current type/placement policy together. The
-    // action still uses the shared content predicate to verify membership,
-    // conditions, publication and the actual selection of this placement.
-    $sql="SELECT (".cms_content_access_query('target.type_key').") & (".$local.") FROM core_content_entries target
-        WHERE target.entry_id=? AND target.thread_id IS NULL AND (?='' OR target.type_key=?) AND ".$gate;
-    return (int)cms_query($db,$sql,[$actor,time(),...$localArgs,cms_content_id($entryId),$type,$type,...$gateArgs])->fetchColumn();
 }
 function cms_content_selection_require(PDO $db,int $actor,array $selection,string $permission,?string $entryId=null): void {
     $bit=cms_content_access_permissions()[$permission]??0;

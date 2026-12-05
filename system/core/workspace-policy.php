@@ -28,49 +28,11 @@ function cms_workspace_context_row(array $row,?int $actor,bool $valid,bool $priv
 }
 function cms_workspace_context(PDO $db,string $workspace,?int $actor): array {
     if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
-    $row=cms_query($db,"SELECT workspace_id,owner_account_id,revision FROM core_workspaces WHERE workspace_id=? AND state='active'",[cms_file_id128($workspace)])->fetch();
+    $row=cms_resource_workspace_subject($db,cms_file_id128($workspace),$actor);
     if (!$row) throw new DomainException('File resource unavailable.');
-    $status=$actor===null?['valid'=>false,'allowed'=>false]:cms_access_actor_permission($db,$actor,'files.private');
-    return cms_workspace_context_row($row,$actor,$status['valid'],$status['allowed']);
-}
-// All contexts belong to one actor in the same live transaction. A candidate
-// namespace is never an authorization; apply exactly the scalar policy.
-function cms_workspace_masks_many(PDO $db,array $contexts,?string $scope=null): array {
-    if (!$db->inTransaction()) throw new LogicException('Workspace snapshot required.');
-    if (!$contexts) return [];
-    $first=reset($contexts);$actor=$first['actor'];$valid=$first['valid'];$private=$first['private'];
-    $out=[];$ceilings=null;$bits=[];
-    foreach($contexts as $id=>$ctx) {
-        if ($ctx['workspace_id']!==$id||$ctx['actor']!==$actor||$ctx['valid']!==$valid||$ctx['private']!==$private)
-            throw new LogicException('Mixed workspace actor contexts.');
-        $out[$id]=[];
-    }
-    foreach(array_chunk(array_keys($contexts),400) as $ids) {
-        $args=$ids;$where='workspace_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';
-        if ($scope!==null) {$where.=' AND scope_id=?';$args[]=cms_file_id128($scope);}
-        $public=[];
-        foreach(cms_query($db,'SELECT workspace_id,scope_id,public_mask,registered_mask FROM core_workspace_policies WHERE '.$where,$args) as $p) {
-            $w=$p['workspace_id'];$id=$p['scope_id'];
-            $public[$w][$id]=$actor===null||$valid?(int)$p['public_mask']:0;
-            $out[$w][$id]=$private?((int)$p['registered_mask']|($contexts[$w]['owner']?CMS_WS_ALL:0)):0;
-        }
-        if ($private) {
-            $sql='SELECT workspace_id,scope_id,project_group_id,mask FROM core_workspace_grants a WHERE '.$where.' AND '.cms_access_principal_match_sql();
-            foreach(cms_query($db,$sql,[...$args,$actor,$actor,$actor]) as $grant) {
-                $mask=(int)$grant['mask'];
-                if ($grant['project_group_id']!==null) {
-                    $g=$grant['project_group_id'];
-                    $ceilings??=cms_access_project_grant_map($db,$actor);
-                    $bits[$g]??=cms_workspace_bits($ceilings[$g]??[]);
-                    $mask&=$bits[$g];
-                }
-                $out[$grant['workspace_id']][$grant['scope_id']]|=$mask;
-            }
-        }
-        // Public access is independent; group ceilings narrow only their grants.
-        foreach($public as $w=>$scopes) foreach($scopes as $id=>$mask) $out[$w][$id]|=$mask;
-    }
-    return $out;
+    $valid=(bool)$row['actor_valid'];$private=(bool)$row['actor_allowed'];
+    unset($row['actor_valid'],$row['actor_allowed']);
+    return cms_workspace_context_row($row,$actor,$valid,$private);
 }
 function cms_workspace_masks(PDO $db,array $ctx,?string $scope=null): array {
     return cms_workspace_masks_many($db,[$ctx['workspace_id']=>$ctx],$scope)[$ctx['workspace_id']];

@@ -122,6 +122,15 @@ function cms_group_record_update_inside(PDO $db,string $kind,string $id,array $f
     if (cms_query($db,'UPDATE core_group_records SET '.implode(',',$set).' WHERE '.$where,$args)->rowCount()!==1)
         throw new DomainException('Group changed or unavailable.');
 }
+// CAS for an ownerless archive, kept in the same group writer.
+function cms_group_project_recover_owner_inside(PDO $db,string $group,int $revision,int $target): void {
+    if (!$db->inTransaction()||$revision<1||$revision===PHP_INT_MAX||$target<1)
+        throw new LogicException('Invalid group recovery transaction.');
+    if (cms_query($db,"UPDATE core_group_records SET owner_account_id=? WHERE kind='project' AND group_id=? AND state='archived'
+        AND owner_account_id IS NULL AND revision=? AND EXISTS(SELECT 1 FROM core_group_memberships m
+            WHERE m.kind='project' AND m.group_id=core_group_records.group_id AND m.account_id=? AND m.state='active')",
+        [$target,$group,$revision,$target])->rowCount()!==1) throw new DomainException('Ownerless archive or active recipient unavailable.');
+}
 function cms_group_record_delete_inside(PDO $db,string $kind,string $id,int $revision): void {
     if (!$db->inTransaction()) throw new LogicException('Group transaction required.');
     if (!in_array($kind,['site','project'],true)) throw new InvalidArgumentException('Invalid group kind.');

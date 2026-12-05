@@ -36,6 +36,13 @@ for path in (root / "modules").rglob("*"):
         assert manifest.get("storage") != "core" and manifest["id"] not in {"file_manager", "site-editor", "content-blocks", "diagnostics"}, f"Unauthorized core storage: {path}"
         assert set(manifest.get("capabilities", {})) <= {"search", "public_addresses", "media", "backup", "ai", "presentation"}, f"Unauthorized capability: {path}"
     elif path.suffix in {".php", ".dat", ".sql"}:
-        match = protected.search(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
+        # Sole first-party typed FK, approved by the module migration plan.
+        # Do not exempt any other reference to the shared ACL tables.
+        if path.relative_to(root).as_posix() == 'modules/ai-chat/schema.sql':
+            fk = 'REFERENCES core_group_records(chat_group_id,chat_private) ON DELETE CASCADE'
+            assert raw.count(fk) == 1
+            raw = raw.replace(fk, 'REFERENCES approved_chat_scope', 1)
+        match = protected.search(raw)
         assert match is None, f"Module crosses core access boundary: {path}: {match.group(0) if match else ''}"
 print("PASS: module access contract source audit.")

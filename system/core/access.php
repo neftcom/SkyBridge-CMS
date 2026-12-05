@@ -3,6 +3,7 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/access-relations.php';
 require_once __DIR__.'/membership.php';
 require_once __DIR__.'/access-principals.php';
+require_once __DIR__.'/resource-access.php';
 function cms_access_initialize(PDO $db): void {
     if (!$db->inTransaction()) {cms_transaction($db,static fn(PDO $db)=>cms_access_initialize($db));return;}
     cms_access_named_role_save_inside($db,null,'member','Member',0,['page.restricted','files.private']);
@@ -27,14 +28,6 @@ function cms_owner_id(PDO $db): ?int {
     return $id===false?null:(int)$id;
 }
 function cms_access_owner(PDO $db,int $id): bool {return cms_owner_id($db)===$id;}
-// Shared live public principal predicate. SQL fragments are core-owned.
-function cms_access_public_actor_predicate(string $clock): string {
-    if (!in_array($clock,['?','x.now'],true)) throw new LogicException('Invalid principal clock.');
-    return 'a.email_checked=1 AND a.banned_until<='.$clock.' AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)';
-}
-function cms_access_public_actor(PDO $db,int $id): bool {
-    return cms_query($db,'SELECT 1 FROM core_accounts a WHERE a.id=? AND '.cms_access_public_actor_predicate('?'),[$id,time()])->fetchColumn()!==false;
-}
 function cms_access_current(PDO $db,int $id): bool {
     return cms_query($db,'SELECT 1 FROM core_accounts WHERE id=? AND email_checked=1 AND banned_until<=?',[$id,time()])->fetchColumn()!==false;
 }
@@ -44,42 +37,6 @@ function cms_access_individual_enabled(PDO $db,int $id): bool {
 function cms_access_role_grants(PDO $db,int $id): array {
     $rows=cms_query($db,'SELECT DISTINCT p.permission FROM core_role_permissions p WHERE p.role_id IN ('.cms_access_site_roles_sql('?').')',[$id,$id])->fetchAll(PDO::FETCH_COLUMN);
     return array_values(array_intersect($rows,array_keys(cms_permission_catalog())));
-}
-// A single statement checks the actor and the selected grant source. Do not
-// split this decision across independently timed reads or cache permissions.
-function cms_access_permission_predicate(): string {
-    return "CASE WHEN EXISTS(SELECT 1 FROM core_account_individual i WHERE i.account_id=a.id)
-            THEN EXISTS(SELECT 1 FROM core_account_individual_permissions ip WHERE ip.account_id=a.id AND ip.permission=x.permission)
-            ELSE EXISTS(SELECT 1 FROM core_role_permissions p WHERE p.permission=x.permission
-                AND p.role_id IN (".cms_access_site_roles_sql('a.id').")) END";
-}
-function cms_access_allowed_predicate(): string {
-    return cms_access_public_actor_predicate('x.now').' AND '.cms_access_permission_predicate();
-}
-function cms_access_allowed_sql(bool $includeDenied=false): string {
-    $projection=$includeDenied?'CASE WHEN '.cms_access_permission_predicate().' THEN 1 ELSE 0 END AS allowed':'1';
-    $predicate=$includeDenied?cms_access_public_actor_predicate('x.now'):cms_access_allowed_predicate();
-    return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
-        SELECT $projection FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".$predicate;
-}
-// Internal resource queries can join the live eligible account projection
-// rather than authorizing in a separate statement. The permission catalog
-// remains the authority even if a stale grant is present in the database.
-function cms_access_resource_scope(string $permission,?int $actor=null): array {
-    if (!isset(cms_permission_catalog()[$permission]))
-        return ['WITH eligible(account_id) AS (SELECT NULL WHERE 0)',[]];
-    $sql='WITH params(now,permission) AS (VALUES(?,?)), eligible(account_id) AS (
-        SELECT a.id FROM core_accounts a CROSS JOIN params x WHERE '.cms_access_allowed_predicate();
-    $args=[time(),$permission];
-    if ($actor!==null) {$sql.=' AND a.id=?';$args[]=$actor;}
-    return [$sql.')',$args];
-}
-// Eligibility and a site capability in the same live read. Invalid accounts
-// differ from eligible accounts with no permission (e.g. public file access).
-function cms_access_actor_permission(PDO $db,int $id,string $permission): array {
-    if (!isset(cms_permission_catalog()[$permission])) return ['valid'=>cms_access_public_actor($db,$id),'allowed'=>false];
-    $row=cms_query($db,cms_access_allowed_sql(true),[$id,time(),$permission])->fetch();
-    return ['valid'=>$row!==false,'allowed'=>$row!==false&&(int)$row['allowed']===1];
 }
 // All named permissions in one live snapshot. No cache survives a write;
 // unknown catalog entries cannot become effective even if present in SQL.
@@ -124,10 +81,6 @@ function cms_access_accounts_with(PDO $db,array $permissions): array {
         return array_values($out??[]);
     };
     return count($keys)>400&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
-}
-function cms_access_allowed(PDO $db,int $id,string $permission): bool {
-    if (!isset(cms_permission_catalog()[$permission])) return false;
-    return cms_query($db,cms_access_allowed_sql(),[$id,time(),$permission])->fetchColumn()!==false;
 }
 function cms_user_can(?object $user,string $permission): bool {
     return ($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_access_allowed(cms_db(),$user->id,$permission);

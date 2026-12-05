@@ -38,9 +38,7 @@ function cms_project_member(PDO $db,string $group,int $account): array {
 // membership and ownership cannot use an earlier authorized snapshot.
 function cms_project_guard(PDO $db,string $group,int $actor,int $revision): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
-    cms_project_actor($db,$actor);
-    $row=cms_query($db,"SELECT group_id,title,owner_account_id,state,visibility,revision FROM core_project_groups
-        WHERE group_id=? AND state='active' AND revision=?",[$group,$revision])->fetch();
+    $row=cms_resource_project_subject($db,$group,$actor,$revision);
     if (!$row) throw new DomainException('Project unavailable or changed.');
     return $row;
 }
@@ -87,7 +85,7 @@ function cms_project_role_change_guard(PDO $db,array $row,int $actor,string $rol
 }
 function cms_project_role_save_inside(PDO $db,int $actor,string $group,int $revision,string $role,string $title,array $permissions): array {
     $row=cms_project_guard($db,$group,$actor,$revision);
-    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.roles.manage');
+    $ceiling=$row['grants'];cms_project_require($ceiling,'project.roles.manage');
     $title=cms_access_title($title);
     $catalog=array_fill_keys($db->query('SELECT permission FROM core_project_permissions')->fetchAll(PDO::FETCH_COLUMN),true);
     $permissions=cms_access_list($permissions,$catalog);sort($permissions,SORT_STRING);
@@ -105,15 +103,15 @@ function cms_project_role_save_inside(PDO $db,int $actor,string $group,int $revi
 }
 function cms_project_role_delete_inside(PDO $db,int $actor,string $group,int $revision,string $role): array {
     $row=cms_project_guard($db,$group,$actor,$revision);
-    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.roles.manage');
+    $ceiling=$row['grants'];cms_project_require($ceiling,'project.roles.manage');
     $previous=cms_access_roles_with_permissions($db,$group,[$role])[0];$old=$previous['permissions'];cms_project_ceiling($ceiling,$old);
     cms_project_role_change_guard($db,$row,$actor,$role,$ceiling);
     cms_access_named_role_delete_inside($db,$group,$role,(int)$previous['revision']);
     return cms_project_finish($db,$group,$actor,$revision,'role.delete',['role_id'=>$role,'before'=>$old]);
 }
 function cms_project_invite_inside(PDO $db,int $actor,string $group,int $revision,int $account,array $roles): array {
-    cms_project_guard($db,$group,$actor,$revision);
-    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.invite');
+    $row=cms_project_guard($db,$group,$actor,$revision);
+    $ceiling=$row['grants'];cms_project_require($ceiling,'project.members.invite');
     cms_project_actor($db,$account);
     $roles=cms_project_role_selection($db,$group,$roles);
     if ($roles) cms_project_require($ceiling,'project.members.manage');
@@ -142,7 +140,7 @@ function cms_project_reply_inside(PDO $db,int $actor,string $group,int $revision
 }
 function cms_project_member_roles_inside(PDO $db,int $actor,string $group,int $revision,int $account,array $roles): array {
     $row=cms_project_guard($db,$group,$actor,$revision);
-    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.manage');
+    $ceiling=$row['grants'];cms_project_require($ceiling,'project.members.manage');
     if ($account===$actor||$account===(int)$row['owner_account_id']) throw new DomainException('Protected project member.');
     cms_project_member($db,$group,$account);
     $old=cms_project_role_ids($db,$group,$account);$roles=cms_project_role_selection($db,$group,$roles);
@@ -156,7 +154,7 @@ function cms_project_member_remove_inside(PDO $db,int $actor,string $group,int $
     $row=cms_project_guard($db,$group,$actor,$revision);
     if ($account===(int)$row['owner_account_id']) throw new DomainException('Resolve project ownership first.');
     cms_project_member($db,$group,$account);
-    $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.members.manage');
+    $ceiling=$row['grants'];cms_project_require($ceiling,'project.members.manage');
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,cms_project_role_ids($db,$group,$account)));
     CmsMembershipStore::coreProject()->changeInside($db,$group,$account,'remove');
     return cms_project_finish($db,$group,$actor,$revision,'member.remove',['account_id'=>$account]);
@@ -212,8 +210,8 @@ function cms_project_archive_inside(PDO $db,int $actor,string $group,int $revisi
 // Exact-login invitation deliberately exposes no global account directory.
 // Resolve the recipient only after checking the project and invite authority.
 function cms_project_invite_login_inside(PDO $db,int $actor,string $group,int $revision,string $login,array $roles): array {
-    cms_project_guard($db,$group,$actor,$revision);
-    cms_project_require(cms_project_grants($db,$group,$actor),'project.members.invite');
+    $row=cms_project_guard($db,$group,$actor,$revision);
+    cms_project_require($row['grants'],'project.members.invite');
     require_once __DIR__.'/accounts.php';
     $login=cms_account_login(trim($login));
     $id=cms_account_id_by_login($db,$login,true);
@@ -315,10 +313,7 @@ function cms_project_recover_owner_inside(PDO $db,int $admin,string $group,int $
         throw new DomainException('Archive recovery unavailable.');
     cms_project_actor($db,$target);
     // Acquire the writer lock and require the precise archived identity.
-    if (cms_query($db,"UPDATE core_group_records SET owner_account_id=? WHERE kind='project' AND group_id=? AND state='archived'
-        AND owner_account_id IS NULL AND revision=? AND EXISTS(SELECT 1 FROM core_group_memberships m
-            WHERE m.kind='project' AND m.group_id=core_group_records.group_id AND m.account_id=? AND m.state='active')",
-        [$target,$group,$revision,$target])->rowCount()!==1) throw new DomainException('Ownerless archive or active recipient unavailable.');
+    cms_group_project_recover_owner_inside($db,$group,$revision,$target);
     // Recover ownership without publishing the project. Its new owner uses
     // the existing explicit restore operation at the new revision.
     return cms_project_finish($db,$group,$admin,$revision,'owner.recovered',['account_id'=>$target]);

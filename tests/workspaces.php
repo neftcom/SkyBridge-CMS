@@ -200,4 +200,13 @@ ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,5)
 ws_check(cms_file_account_usage($db,5)===$retainedBytes,'all retained versions count toward restored quota');
 ws_check(cms_workspace_root($db,5,false)['workspace_id']===$archive&&ws_rev($db,$archive)===$archiveRev+1,'archive recovered with same identity');
 ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_recover_owner_inside($db,6,$archive,$archiveRev,5)));
+ws_tx($db,static function() use($db,$archive): void {
+    $context=cms_resource_workspace_subject($db,$archive,5);
+    ws_check((bool)$context['actor_valid']&&(bool)$context['actor_allowed'],'restored namespace live owner capability');
+    cms_query($db,'INSERT OR IGNORE INTO core_account_individual(account_id) VALUES(5)');
+    cms_query($db,'DELETE FROM core_account_individual_permissions WHERE account_id=5');
+    $context=cms_resource_workspace_subject($db,$archive,5);
+    ws_check((bool)$context['actor_valid']&&!(bool)$context['actor_allowed'],'individual grant replacement');
+    cms_query($db,'DELETE FROM core_account_individual WHERE account_id=5');
+});
 echo "PASS: $n workspace ACL, content, quota, move, trash and group lifecycle checks".($bridge?" (SQLite bridge).":".")."\n";

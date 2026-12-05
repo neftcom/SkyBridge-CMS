@@ -120,4 +120,15 @@ pg_tx($db,fn()=>cms_project_recover_owner_inside($db,6,$recovery,5,2));
 pg_check(cms_query($db,'SELECT owner_account_id FROM core_project_groups WHERE group_id=?',[$recovery])->fetchColumn()===2,'recovered project owner');
 pg_check(cms_query($db,'SELECT state FROM core_project_groups WHERE group_id=?',[$recovery])->fetchColumn()==='archived','recovery does not publish');
 pg_tx($db,fn()=>cms_project_restore_inside($db,2,$recovery,6));
+// The resolver's aggregate metadata and live local grant ceiling are
+// one SQL snapshot, including after a revocation.
+$rev=(int)cms_query($db,'SELECT revision FROM core_project_groups WHERE group_id=?',[$recovery])->fetchColumn();
+pg_tx($db,static function() use($db,$recovery,$rev): void {
+    $context=cms_resource_project_subject($db,$recovery,2,$rev);
+    pg_check($context!==null&&$context['grants']===cms_project_grants($db,$recovery,2),'one resolver grant projection');
+    pg_check(cms_resource_project_subject($db,$recovery,2,$rev+1)===null,'stale aggregate denied');
+    cms_query($db,'UPDATE core_accounts SET banned_until=? WHERE id=2',[time()+3600]);
+    pg_check(cms_resource_project_subject($db,$recovery,2,$rev)===null,'live actor revoke');
+    cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=2');
+});
 echo "PASS: $n project service authorization, lifecycle and audit checks.\n";
