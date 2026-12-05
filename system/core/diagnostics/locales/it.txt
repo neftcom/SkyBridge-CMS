@@ -1,1 +1,10 @@
 Monitoraggio dello stato, avvisi di sicurezza e analisi IA.
+Sintassi PHP
+Sintassi JavaScript
+CSP / Trusted Types: elementi da verificare nel codice
+CSP nelle risposte HTTP effettive
+Test Trusted Types nel browser
+Verificati %d di %d; errori %d; non disponibili %d
+%d file analizzati; candidati in %d; %d non disponibili. Non è un collaudo nel browser.
+Eseguire il comando CLI come utente del sito. Le verifiche sintattiche e i candidati CSP/Trusted Types compaiono nella cronologia; i test HTTP e browser sono separati.
+Esporta rapporto JSON

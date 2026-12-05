@@ -2,6 +2,7 @@
 require_once __DIR__.'/format.php';
 require_once __DIR__.'/advisories.php';
 require_once __DIR__.'/integrity.php';
+require_once __DIR__.'/source-checks.php';
 require_once dirname(__DIR__).'/db-maintenance.php';
 require_once dirname(__DIR__,2).'/ai/client.php';
 
@@ -75,7 +76,7 @@ function cms_diag_snapshot(string $id): array {
         throw new RuntimeException('Invalid diagnostic fact.');
     return $r;
 }
-function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false,bool $fullDatabase=false): array {
+function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false,bool $fullDatabase=false,bool $sourceChecks=false): array {
     $facts=[];$unknown=cms_diag_fact('unavailable');
     $php=cms_diag_version(PHP_VERSION);
     $facts['php_version']=$php===null?$unknown:cms_diag_fact(version_compare($php,'8.4.0','>=')?'ok':'warning',$php);
@@ -158,9 +159,11 @@ function cms_diag_collect(bool $verifySource=false,bool $verifyBackup=false,bool
     // No false "secure" state for checks not yet configured or implemented.
     $facts['advisory_feed']=$facts['http_probe']=$unknown;
     $facts['source_integrity']=$verifySource?cms_diag_source_fact():$unknown;
+    $facts+=array_fill_keys(['php_syntax','js_syntax','browser_source_candidates','http_csp','browser_trusted_types'],$unknown);
+    if ($sourceChecks&&PHP_SAPI==='cli') $facts=array_replace($facts,cms_diag_source_checks(DR));
     return $facts;
 }
-function cms_diag_run(bool $manual=false,bool $fullDatabase=false): ?array {
+function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceChecks=false): ?array {
     if (!$manual&&!cms_diag_settings()['enabled']) return null;
     $lock=cms_diag_lock();
     try {
@@ -179,7 +182,7 @@ function cms_diag_run(bool $manual=false,bool $fullDatabase=false): ?array {
                 $optimization=$result['status']==='COMPLETED'?cms_diag_fact('ok',time()):cms_diag_fact('warning',$optimizedAt);
             } catch(Throwable $e) {$optimization=cms_diag_fact('error',$optimizedAt);}
         }
-        $facts=cms_diag_collect($cfg['source'],$cfg['backup'],$fullDatabase);
+        $facts=cms_diag_collect($cfg['source'],$cfg['backup'],$fullDatabase,$sourceChecks);
         $facts['db_optimization']=$optimization;
         $facts['previous_snapshot']=cms_diag_fact($previousBad?'warning':($last?'ok':'unavailable'));
         $scope=PHP_SAPI==='cli'?'cli':'web';

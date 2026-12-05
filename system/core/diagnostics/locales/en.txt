@@ -1,1 +1,10 @@
 Health monitoring, security advisories and AI analysis.
+PHP syntax
+JavaScript syntax
+CSP / Trusted Types: source review candidates
+CSP in actual HTTP responses
+Trusted Types browser test
+Checked %d of %d; failed %d; unavailable %d
+Scanned %d files; candidates in %d; unavailable %d. Not browser acceptance.
+Run the CLI command as the site user to check syntax and source candidates for CSP/Trusted Types. Results appear in history; HTTP and browser tests are separate.
+Export JSON report

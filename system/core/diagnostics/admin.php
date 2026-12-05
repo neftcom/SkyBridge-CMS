@@ -35,7 +35,10 @@ $labels=[
     'backup_age_hours'=>'Возраст последнего архива по времени файла, часы (не проверка содержимого)',
     'module_manifest_errors'=>'Ошибки обнаружения манифестов','advisory_feed'=>'Сверка с актуальными бюллетенями CVE',
     'http_probe'=>'Внешние проверки HTTP и защиты каталогов','backup_integrity'=>'Проверка содержимого архивов',
-    'source_integrity'=>'Сверка файлов с доверенной контрольной описью','previous_snapshot'=>'Чтение предыдущего снимка'
+    'source_integrity'=>'Сверка файлов с доверенной контрольной описью','previous_snapshot'=>'Чтение предыдущего снимка',
+    'php_syntax'=>cms_mt('diagnostics','php_syntax'),'js_syntax'=>cms_mt('diagnostics','js_syntax'),
+    'browser_source_candidates'=>cms_mt('diagnostics','browser_candidates'),'http_csp'=>cms_mt('diagnostics','http_csp'),
+    'browser_trusted_types'=>cms_mt('diagnostics','browser_trusted_types')
 ];
 $states=['ok'=>'Проверено / показатель получен','warning'=>'Внимание','error'=>'Ошибка','unavailable'=>'Не проверено / недоступно'];
 $valueText=static function(string $key,$v): string {
@@ -49,6 +52,10 @@ $valueText=static function(string $key,$v): string {
             if (is_int($v[$id]??null)) $parts[]=$label.': '.$v[$id];
         return implode('; ',$parts);
     }
+    if (in_array($key,['php_syntax','js_syntax'],true)&&is_array($v))
+        return sprintf(cms_mt('diagnostics','syntax_counts'),(int)($v['checked']??0),(int)($v['total']??0),count($v['failed']??[]),count($v['unavailable']??[]));
+    if ($key==='browser_source_candidates'&&is_array($v))
+        return sprintf(cms_mt('diagnostics','browser_counts'),(int)($v['scanned']??0),count($v['files']??[]),count($v['unreadable']??[]));
     if ($key==='advisory_feed') return 'См. бюллетени ниже';
     return is_scalar($v)?(string)$v:'—';
 };
@@ -74,7 +81,9 @@ $valueText=static function(string $key,$v): string {
 <form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button></form>
 <?php endif; ?>
 <p>Для автоматической проверки настройте на хостинге запуск <code>php system/cli/diagnostics.php</code> от пользователя сайта, например каждую минуту. Интервал и отключение учитывает сама CMS; переключатель не устанавливает cron.</p>
+<p><?=cms_h(cms_mt('diagnostics','source_checks_help'))?> <code>php system/cli/diagnostics.php source-checks</code></p>
 <?php if($report!==null): ?>
+<p><a href="core.php?view=diagnostics&amp;diagnostic_export=<?=$h($id)?>"><?=cms_h(cms_mt('diagnostics','export_report'))?></a></p>
 <?php $totals=cms_diag_status_counts(array_intersect_key($report['facts'],$labels)+array_fill_keys(array_keys($labels),['status'=>'unavailable'])); ?>
 <div class="core-grid"><?php foreach($totals as $state=>$count): ?><p><strong><?=$h($count)?></strong> · <?=$h($states[$state])?></p><?php endforeach; ?></div>
 <h3>Снимок: <?=$h(gmdate('Y-m-d H:i:s',$report['checked_at']))?> UTC · <?=$h($report['scope'])?></h3>
@@ -83,6 +92,15 @@ $valueText=static function(string $key,$v): string {
 <tr><td><?=$h($label)?></td><td><?=$h($states[$row['status']]??'Не проверено')?></td><td><?=$h($valueText($key,$v))?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
+<?php foreach(['php_syntax','js_syntax'] as $syntax): $v=$report['facts'][$syntax]['value']??null;if(!is_array($v))continue; ?>
+<?php foreach(['failed','unavailable'] as $state): if(empty($v[$state])||!is_array($v[$state]))continue; ?>
+<details><summary><?=$h($labels[$syntax])?> · <?=$h($states[$state==='failed'?'error':'unavailable'])?> (<?=count($v[$state])?>)</summary><ul>
+<?php foreach($v[$state] as $path): if(is_string($path)): ?><li><?=$h($path)?></li><?php endif;endforeach; ?>
+</ul></details><?php endforeach;endforeach; ?>
+<?php $candidates=$report['facts']['browser_source_candidates']['value']['files']??[];if(is_array($candidates)&&$candidates): ?>
+<details><summary><?=cms_h(cms_mt('diagnostics','browser_candidates'))?> (<?=count($candidates)?>)</summary><table><tbody>
+<?php foreach($candidates as $path=>$counts): ?><tr><td><?=$h($path)?></td><td><?=$h(json_encode($counts,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?></td></tr><?php endforeach; ?>
+</tbody></table></details><?php endif; ?>
 <?php $source=$report['facts']['source_integrity']['value']??null;
 if (cms_diag_source_counts($source)!==null): ?>
 <?php foreach(['changed'=>'Измененные файлы','missing'=>'Отсутствующие файлы','unexpected'=>'Лишние файлы','unreadable'=>'Недоступные файлы'] as $key=>$label): if (!$source[$key]) continue; ?>

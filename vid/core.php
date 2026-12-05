@@ -60,6 +60,21 @@ if (($_GET['reference_picker']??null)==='1') {
 $views=cms_core_admin_views();
 $view=$_GET['view']??'blocks';
 if(!is_string($view)||!in_array($view,$views,true)){http_response_code(404);exit;}
+if ($view==='diagnostics'&&array_key_exists('diagnostic_export',$_GET)) {
+    if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {header('Allow: GET');http_response_code(405);exit;}
+    header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
+    if (!sps_admin_transport_allowed(HTTPS,$_SERVER)) {http_response_code(403);exit;}
+    require_once DR.'/system/core/diagnostics/monitor.php';
+    try {
+        $id=$_GET['diagnostic_export'];
+        if (!is_string($id)) throw new InvalidArgumentException('Invalid snapshot.');
+        $json=json_encode(cms_diag_export_model($id,cms_diag_snapshot($id)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="diagnostics-'.$id.'.json"');
+        echo $json;
+    } catch(Throwable $e) {http_response_code(404);}
+    exit;
+}
 // Settings controllers share the same owner-only administration shell.
 // Execute them before rendering chrome; successful POST redirects stay clean.
 if ($service=cms_core_admin_service($view)) {

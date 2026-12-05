@@ -232,6 +232,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-dialogue.p
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-execution.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-web.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-source-checks.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-runtime.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "diagnostics-integrity.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "storage-root-boundary.php")])

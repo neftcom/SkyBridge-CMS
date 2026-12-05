@@ -1,1 +1,10 @@
 Zustandsüberwachung, Sicherheitsmeldungen und KI-Analyse.
+PHP-Syntax
+JavaScript-Syntax
+CSP / Trusted Types: Quellcode-Prüfkandidaten
+CSP in tatsächlichen HTTP-Antworten
+Trusted-Types-Browsertest
+Geprüft %d von %d; Fehler %d; nicht verfügbar %d
+%d Dateien geprüft; Kandidaten in %d; %d nicht verfügbar. Kein Browser-Abnahmetest.
+Führen Sie den CLI-Befehl als Website-Benutzer aus. Syntax- und CSP/Trusted-Types-Quellcodeprüfungen erscheinen im Verlauf; HTTP- und Browsertests sind separat.
+JSON-Bericht exportieren

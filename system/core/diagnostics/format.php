@@ -44,6 +44,13 @@ function cms_diag_log_counts(string $sample,bool $partial=false): array {
     }
     return $counts;
 }
+// Report export uses the stored observation, not a new scan. Internal
+// AI permission stamps and any future snapshot metadata are not exported.
+function cms_diag_export_model(string $id,array $snapshot): array {
+    if (!preg_match('/^[0-9]{14}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
+    return ['schema'=>'cms.diagnostic.report','version'=>1,'snapshot'=>$id]+
+        array_intersect_key($snapshot,array_fill_keys(['checked_at','scope','facts','ai_status','ai_summary'],true));
+}
 function cms_diag_fact(string $status,$value=null): array {
     if (!in_array($status,['ok','warning','error','unavailable'],true)) throw new LogicException('Invalid diagnostic status.');
     return ['status'=>$status,'value'=>$value];

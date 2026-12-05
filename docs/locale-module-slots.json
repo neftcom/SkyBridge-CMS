@@ -541,7 +541,16 @@
   },
   "system/core/diagnostics": {
     "slots": [
-      "description"
+      "description",
+      "php_syntax",
+      "js_syntax",
+      "browser_candidates",
+      "http_csp",
+      "browser_trusted_types",
+      "syntax_counts",
+      "browser_counts",
+      "source_checks_help",
+      "export_report"
     ],
     "shared": {
       "title": -359
