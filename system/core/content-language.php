@@ -2,7 +2,7 @@
 require_once __DIR__.'/content-input.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/revision-records.php';
-require_once __DIR__.'/history-store.php';
+require_once __DIR__.'/document-finalization.php';
 require_once __DIR__.'/translation-records.php';
 // Pure projection helper: absent translations fall back field by field.
 function cms_content_localize_row(array $row): array {
@@ -70,22 +70,24 @@ function cms_content_history_capture(PDO $db,string $id): array {
     $snapshot=['entry'=>$entry,'sets'=>$context['sets'],'values'=>array_column($fields,'value','field_key'),'translations'=>$context['translations']];
     return compact('snapshot','fields');
 }
-function cms_content_history_store(PDO $db,array $snapshot): void {
-    if (!$db->inTransaction()) throw new LogicException('Content history requires a transaction.');
-    $entry=$snapshot['entry'];
-    cms_history_append_inside($db,'material',$entry['entry_id'],(int)$entry['revision'],
-        json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),(int)$entry['updated_at']);
-}
+// History-only revisions (e.g. moderation) do not rescan media. Source,
+// field, group and translation edits capture all current candidates once.
 function cms_content_history_append(PDO $db,string $id): void {
-    cms_content_history_store($db,cms_content_history_capture($db,$id)['snapshot']);
+    cms_content_finalize($db,$id,syncMedia:false);
 }
-function cms_content_finalize(PDO $db,string $id): void {
-    require_once __DIR__.'/content-media.php';
-    $capture=cms_content_history_capture($db,$id);$snapshot=$capture['snapshot'];
-    $site=defined('DR')?DR:dirname(__DIR__,2);
-    $refs=cms_content_media_projection($snapshot['entry'],$capture['fields'],array_column($snapshot['translations'],'body'),$site);
-    cms_content_media_sync_refs($db,$id,$refs);
-    cms_content_history_store($db,$snapshot);
+function cms_content_finalize(PDO $db,string $id,?bool $wasPublic=null,bool $syncMedia=true): void {
+    $capture=cms_content_history_capture($db,$id);$snapshot=$capture['snapshot'];$entry=$snapshot['entry'];
+    $refs=null;
+    if ($syncMedia) {
+        require_once __DIR__.'/content-media.php';
+        $site=defined('DR')?DR:dirname(__DIR__,2);
+        $refs=cms_content_media_projection($entry,$capture['fields'],array_column($snapshot['translations'],'body'),$site);
+    }
+    $revision=(int)$entry['revision'];
+    cms_document_finalize_inside($db,'material',$id,$revision,$refs,[
+        'version'=>$revision,'raw'=>json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),
+        'saved'=>(int)$entry['updated_at']
+    ],$wasPublic);
 }
 // All values have already passed the current type's complete form validation.
 // Archived translations remain untouched unless the whole language is cleared.
@@ -127,8 +129,7 @@ function cms_content_translation_save(PDO $db,array $post): string {
         $wasPublic=$entry['state']==='published'&&cms_core_event_public_material($db,$id);
         cms_content_write_translation($db,$key,$id,$locale,compact('title','summary','body'),$fields,$values,$clear);
         cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$key],$revision,['updated_at'=>time()]);
-        cms_content_finalize($db,$id);
-        if ($entry['state']==='published') cms_core_event_public_material_changed($db,$id,$wasPublic);
+        cms_content_finalize($db,$id,$entry['state']==='published'?$wasPublic:null);
         return $id;
     });
 }

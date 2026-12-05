@@ -162,8 +162,7 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
         $next=$state==='hidden'?'archived':$state;$closed=$kind==='entry'&&isset($post['discussion_closed'])?1:0;
         cms_revision_record_write_inside($db,'material',['entry_id'=>$object,'thread_id'=>$kind==='comment'?$id:null],$rev,
             ['state'=>$next,'discussion_closed'=>$closed,'updated_at'=>time()]);
-        cms_content_history_append($db,$object);
-        if ($kind==='entry'&&($wasPublic||$next==='published')) cms_core_event_public_material_changed($db,$object,(bool)$wasPublic);
+        cms_content_finalize($db,$object,$kind==='entry'&&($wasPublic||$next==='published')?(bool)$wasPublic:null,syncMedia:false);
     };
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }

@@ -114,7 +114,8 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         'external.started','external.completed','external.failed','external.expired','external.cancelled','external.abandoned'=>cms_core_event_detail_id($subject,64),
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed','placements.sources.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
-        'content.archived','content.published'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
+        'content.archived','content.published','document.material.finalized'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
+        'document.page.finalized'=>cms_core_event_detail_id($subject),
         'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>$fields!==null&&$actor!==null&&preg_match('/^[a-f0-9]{32}$/D',$subject)===1
     };

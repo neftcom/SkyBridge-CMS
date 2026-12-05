@@ -7,7 +7,7 @@ store = 'system/core/history-store.php'
 paths = list(root.glob('*.php'))
 for folder in ('system','modules','vid','templates','install'):
     paths.extend(p for p in (root/folder).rglob('*') if p.is_file() and p.suffix in ('.php','.dat'))
-writers = {'cms_history_append_inside': {'system/core/content-language.php','system/core/site-editor/history.php','system/editor-drafts.php'},
+writers = {'cms_history_append_inside': {'system/core/document-finalization.php','system/editor-drafts.php'},
            'cms_history_draft_change_inside': {'system/editor-drafts.php'},
            'cms_history_draft_reserve_inside': {'system/editor-drafts.php'}}
 found = {name: set() for name in writers}

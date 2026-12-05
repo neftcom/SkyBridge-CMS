@@ -36,31 +36,30 @@ function sps_history_versions($dir) {
 }
 // Append a private logical record on the actual writer connection. No
 // physical version directories, automatic retention cap or global DB switch.
-function sps_history_snapshot_inside(PDO $db,string $lineage,string $row,array $article): string {
-    if (!$db->inTransaction()) throw new LogicException('Page history transaction required.');
+function sps_history_snapshot_plan(string $lineage,string $row,array $article): array {
     $version=(new DateTimeImmutable())->format('Ymd-His-u').'-'.bin2hex(random_bytes(4));
     $path=sps_history_path('page',$lineage).'/'.$version.'.dat';
     $address=cms_store_address($path);
     if (!$address||$address['space']!=='history') throw new LogicException('Invalid page history address.');
-    // Insert only: a collision cannot replace any earlier snapshot.
+    // Prepare the former authored state without a second history writer.
+    // The coordinator inserts it only after the current document CAS succeeds.
     cms_store_assert_clean($address);
     $saved=time();
-    cms_history_append_inside($db,'page',$lineage,$version,sps_article_bytes(['saved'=>$saved,'row'=>$row,'article'=>$article]),$saved);
-    return $version;
+    return ['version'=>$version,'raw'=>sps_article_bytes(['saved'=>$saved,'row'=>$row,'article'=>$article]),'saved'=>$saved];
 }
 function sps_history_prepare_inside(PDO $db,string $oldRow,string $newRow,array $previous,array $record,string $uid): array {
     if (!$db->inTransaction()) throw new LogicException('Page history transaction required.');
-    $lineage=$previous['history_id']??null;$version=$previous['history_version']??null;
+    $lineage=$previous['history_id']??null;$version=$previous['history_version']??null;$history=null;
     if ($lineage!==null&&$lineage!==$uid) throw new DomainException('Page history identity changed.');
     unset($previous['history_id'],$previous['history_version'],$record['history_id'],$record['history_version']);
     if ($previous!==$record||sps_history_columns('page',$oldRow)!==sps_history_columns('page',$newRow)) {
         $lineage??=$uid;
-        $version=sps_history_snapshot_inside($db,$lineage,$oldRow,$previous);
+        $history=sps_history_snapshot_plan($lineage,$oldRow,$previous);$version=$history['version'];
     }
     if ($lineage!==null) {
         $record['history_id']=$lineage;$record['history_version']=$version;
     }
-    return $record;
+    return ['record'=>$record,'history'=>$history];
 }
 function sps_history_lock($dir,$exclusive=true) {
     return sps_storage_lock($dir.'/write.lock',(bool)$exclusive);

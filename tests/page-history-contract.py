@@ -42,21 +42,31 @@ $row='Title<||>Title<||><||><||>1<||>no/module<||>0<||>def/template<||>1<||><||>
 $doc=['schema'=>'sps.article','version'=>1,'source_html'=>'initial','layout'=>[],'summary'=>'','seo'=>['phrase'=>'','title'=>'','description'=>''],
     'composition_version'=>1,'page_view'=>'simple','page_blocks'=>[]];
 $initial=$doc;
+function prepared_page(PDO $db,string $row,array $doc,array $next,string $uid): array {
+    $p=sps_history_prepare_inside($db,$row,$row,$doc,$next,$uid);
+    // Test the pure plan with the real immutable store; native integration
+    // exercises the full document CAS, references and finalization.
+    if ($p['history']!==null) {
+        $h=$p['history'];
+        cms_history_append_inside($db,'page',$uid,$h['version'],$h['raw'],$h['saved']);
+    }
+    return $p['record'];
+}
 try {sps_history_prepare_inside($db,$row,$row,$doc,$doc,$uid);throw new RuntimeException('Nontransactional history accepted.');}
 catch(LogicException $e){ck(true);}
-$db->beginTransaction();ck(sps_history_prepare_inside($db,$row,$row,$doc,$doc,$uid)===$doc);$db->commit();
+$db->beginTransaction();ck(prepared_page($db,$row,$doc,$doc,$uid)===$doc);$db->commit();
 $versions=[];
 for($i=1;$i<=25;$i++){
     $next=$doc;$next['source_html']='edit '.$i;
     $next['history_id']=str_repeat('b',32);$next['history_version']='ignored';
-    $db->beginTransaction();$doc=sps_history_prepare_inside($db,$row,$row,$doc,$next,$uid);$db->commit();
+    $db->beginTransaction();$doc=prepared_page($db,$row,$doc,$next,$uid);$db->commit();
     ck($doc['source_html']==='edit '.$i&&$doc['history_id']===$uid);
     $versions[]=$doc['history_version'];
 }
 ck(count(array_unique($versions))===25);
-$db->beginTransaction();$same=sps_history_prepare_inside($db,$row,$row,$doc,$doc,$uid);$db->commit();
+$db->beginTransaction();$same=prepared_page($db,$row,$doc,$doc,$uid);$db->commit();
 ck($same===$doc);
-$db->beginTransaction();$discard=sps_history_prepare_inside($db,$row,$row,$doc,array_replace($doc,['summary'=>'rollback']),$uid);$db->rollBack();
+$db->beginTransaction();$discard=prepared_page($db,$row,$doc,array_replace($doc,['summary'=>'rollback']),$uid);$db->rollBack();
 ck($discard['history_version']!==$doc['history_version']);
 echo json_encode(['passed'=>$n,'versions'=>$versions,'uid'=>$uid],JSON_THROW_ON_ERROR)."\n";
 '''

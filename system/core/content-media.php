@@ -86,5 +86,6 @@ function cms_content_media_sync(PDO $db,string $id): void {
 }
 function cms_content_media_sync_refs(PDO $db,string $id,array $refs): void {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
-    cms_media_owner_replace_inside($db,'@content','catalog',$id,$refs,true);
+    require_once __DIR__.'/document-finalization.php';
+    cms_document_media_replace_inside($db,'material',$id,$refs);
 }

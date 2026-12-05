@@ -386,7 +386,6 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
             compact('title','body','summary','locale','state','position')+['publish_at'=>$date,'updated_at'=>$now,'discussion_closed'=>$closed]);
         cms_content_write_values($db,$key,$id,$active,$normalized);
         cms_content_write_members($db,$id,$sets);
-        cms_content_finalize($db,$id);
         // Only a trusted domain caller can supply page settings explicitly.
         // The material and its address form one transaction and one signal.
         if ($page!==null) {
@@ -394,7 +393,9 @@ function cms_content_save(PDO $db,array $post,?int $author=null,bool $sparse=fal
             if (cms_content_page_bool($page['enabled']??null)) cms_content_page_store_inside($db,$id,$page);
             elseif (cms_content_page_binding($db,$id)) throw new DomainException('Hide the existing page instead of detaching its address.');
         }
-        if ($wasPublic||$state==='published') cms_core_event_public_material_changed($db,$id,(bool)$wasPublic);
+        // All related placement writes have succeeded. Capture the one
+        // resulting material snapshot, reconcile references and signal once.
+        cms_content_finalize($db,$id,$wasPublic||$state==='published'?(bool)$wasPublic:null);
         return $id;
     };
     return $db->inTransaction()?$write($db):cms_transaction($db,$write);

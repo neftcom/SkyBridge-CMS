@@ -26,7 +26,8 @@ function cms_page_media_refs(string $bytes,string $site): array {
 }
 function cms_page_media_sync(PDO $db,string $uid,string $bytes): void {
     $site=defined('DR')?DR:dirname(__DIR__,2);
-    cms_media_owner_replace_inside($db,'@page',$uid,$uid,cms_page_media_refs($bytes,$site));
+    require_once __DIR__.'/document-finalization.php';
+    cms_document_media_replace_inside($db,'page',$uid,cms_page_media_refs($bytes,$site));
 }
 function cms_page_media_public_paths(string $bytes,string $site): array {
     $record=sps_article_decode($bytes);$tabs=cms_page_authored_tabs($record);
