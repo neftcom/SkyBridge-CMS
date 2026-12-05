@@ -23,7 +23,7 @@ def base_db(db):
         db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={target}")
     db.commit()
-check(baseline == target == 52)
+check(baseline == target == 53)
 contract=json.loads((root/'schema-contract.json').read_text())
 check(contract=={'format':1,'base':target,'target':target,'steps':{},'objects':{}})
 check(json.loads((root.parent.parent/'install/update/manifest.json').read_text())=={'format':1,'files':{}})

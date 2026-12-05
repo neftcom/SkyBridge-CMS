@@ -81,7 +81,7 @@ try {
     ck($m['tables']['core_content_entries']['count']===5,'group and type intersection, overlapping scopes deduplicated');
     ck($m['tables']['core_content_values']['count']===4,'selected reply values including file');
     ck($m['tables']['core_content_links']['count']===1&&isset($m['files']['data/media/reply-selected.txt']),'reply outgoing link and file included');
-    ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_content_history']['count']===5,'selected discussions and history share object storage');
+    ck(!isset($m['tables']['core_content_comments'])&&$m['tables']['core_history_snapshots']['count']===5,'selected discussions and history share object storage');
     ck($m['tables'][$prefix.'records']['count']===1,'only selected module record');
     ck($m['tables'][$contactPrefix.'records']['count']===1,'only delivery linked to selected content');
     ck(isset($m['files']['data/media/selected.pdf'])&&!isset($m['files']['data/media/unrelated.pdf'])&&!isset($m['files']['data/private/core/site.sqlite3']),'exact file selection without database');

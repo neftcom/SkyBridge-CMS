@@ -271,15 +271,13 @@ function cms_backup_table_specs(): array {
         'core_content_sets'=>$sets,'core_content_entries'=>$objects,'core_content_values'=>$objects,
         'core_content_choice_values'=>$objects,'core_content_links'=>$objects,'core_content_translations'=>$entries,
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
-        'core_content_history'=>$mask(4).' OR entry_id IN (SELECT e.entry_id FROM core_content_entries e JOIN backup_entries b ON b.entry_id=e.thread_id WHERE (b.mask&6)=6)','core_content_publications'=>$entries,
+        'core_history_snapshots'=>"(kind='material' AND subject IN (SELECT entry_id FROM backup_entries WHERE mask&4 UNION SELECT e.entry_id FROM backup_entries b CROSS JOIN core_content_entries e ON e.thread_id=b.entry_id WHERE (b.mask&6)=6)) OR (kind='page' AND subject IN (SELECT uid FROM backup_page_history))",'core_content_publications'=>$entries,
         'core_content_delivery_receipts'=>$mask(64).' OR service IN (SELECT module_id FROM backup_delivery_modules)',
         'core_content_import_receipts'=>$mask(64).' OR source_key IN (SELECT module_id FROM backup_import_modules)',
         'core_content_import_aliases'=>'EXISTS(SELECT 1 FROM core_content_import_receipts r
             WHERE (r.entry_id IN (SELECT entry_id FROM backup_entries WHERE mask&64) OR r.source_key IN (SELECT module_id FROM backup_import_modules))
                 AND r.source_key=t.source_key AND r.source_identity=t.source_identity)',
         'core_pages'=>'uid IN (SELECT uid FROM backup_pages)','core_page_translations'=>$pages,'core_page_blocks'=>$blocks,
-        'core_records'=>"space='history' AND EXISTS(SELECT 1 FROM backup_page_history p WHERE substr(t.record_key,1,38)='page/'||p.uid||'/')",
-        'core_record_rows'=>"space='history' AND EXISTS(SELECT 1 FROM backup_page_history p WHERE substr(t.record_key,1,38)='page/'||p.uid||'/')",
         'core_content_pages'=>$entries.' OR '.$pages,
         'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages) OR (home_uid IS NULL AND origin IN (SELECT host_origin FROM core_site_sections WHERE block_id IN (SELECT id FROM backup_blocks)))',
         'core_site_sections'=>'block_id IN (SELECT id FROM backup_blocks)',

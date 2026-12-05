@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as work:
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())
-    assert meta['target'] == meta['base'] == 52
+    assert meta['target'] == meta['base'] == 53
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])

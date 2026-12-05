@@ -33,7 +33,7 @@ cms_component_save($db,$save);
 comp_check((int)cms_content_entry($db,$id)['revision']===2,'design revision');
 comp_reject(fn()=>cms_component_save($db,$save));
 comp_reject(fn()=>cms_component_save($db,array_replace($save,['revision'=>2,'component_json'=>json_encode(['elements'=>[['field'=>'hidden','role'=>'text']]])])));
-comp_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'history contains composition');
+comp_check((int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",[$id])->fetchColumn()===2,'history contains composition');
 $uid=cms_page_seed()['uid'];
 $placement=['complete'=>'1','entry_id'=>$id,'revision'=>2,'page_uid'=>$uid];
 $b1=cms_component_place($db,$placement);$b2=cms_component_place($db,$placement+['component_variant'=>'outline']);

@@ -79,9 +79,9 @@ check(find(public + " AND e.type_key='article' AND " + subtree, (50, 'root')) ==
 check(find(public, (100,)) == [a, b, d], 'scheduled publication')
 check(db.execute('SELECT count(*) FROM core_content_entries').fetchone()[0] == 6, 'no copies in placements')
 check(db.execute('SELECT v.field_key FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key) WHERE v.entry_id=? AND f.public=1 AND f.archived=0 AND f.searchable=1', (a,)).fetchall() == [('cost',)], 'private field excluded')
-db.execute('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 1, '{}', 1))
-reject('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 1, '{}', 2))
-reject('INSERT INTO core_content_history VALUES(?,?,?,?)', (a, 2, '[]', 2))
+db.execute("INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created_at) VALUES('material',?,?,?,?)", (a, 1, '{}', 1))
+reject("INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created_at) VALUES('material',?,?,?,?)", (a, 1, '{}', 2))
+reject("INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created_at) VALUES('material',?,?,?,?)", (a, 2, '[]', 2))
 
 
 def comment(identity, parent, state):
@@ -109,8 +109,9 @@ visible = """WITH RECURSIVE visible(id) AS (
 check(db.execute(visible, (a, a)).fetchall() == [(p,), (child,)], 'hidden and pending subtrees excluded')
 db.execute('BEGIN')
 db.execute('DELETE FROM core_content_entries WHERE entry_id=?', (a,))
-for table in ('values', 'members', 'history'):
+for table in ('values', 'members'):
     check(db.execute('SELECT count(*) FROM core_content_' + table + ' WHERE entry_id=?', (a,)).fetchone()[0] == 0, 'cascade ' + table)
+check(db.execute("SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",(a,)).fetchone()==(0,), 'cascade history')
 check(db.execute('SELECT count(*) FROM core_content_entries WHERE thread_id=?',(a,)).fetchone()==(0,), 'cascade replies')
 db.execute('ROLLBACK')
 check(find(public + ' AND ' + subtree, (50, 'other')) == [a], 'rollback preserves membership')

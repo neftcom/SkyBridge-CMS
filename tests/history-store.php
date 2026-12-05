@@ -49,14 +49,14 @@ hs_check($doc['history_id']===$a&&cms_history_count($db,'page',$a)===1,'page ret
 $key=cms_history_key('page',$a,$version);$address=cms_store_address(DR.'/data/history/'.$key);
 $raw=cms_store_read($address,$db);$saved=cms_history_decode('page',$a,$version,$raw);
 hs_check($saved['article']['summary']===''&&$saved['article']['source_html']==='','page original snapshot');
-$pageHistoryRow=cms_query($db,"SELECT * FROM core_records WHERE space='history' AND record_key=?",[$key])->fetch();
-cms_history_backup_validate_row('core_records',$pageHistoryRow);hs_check(true,'selected page history valid');
-foreach([['record_key'=>'page/'.$b.'/'.$version.'.dat'],['record_key'=>'page/'.$a.'/wrong.dat'],['space'=>'drafts'],['revision'=>2],['format'=>'text'],['payload'=>'{}']] as $bad)
-    hs_reject(fn()=>cms_history_backup_validate_row('core_records',array_replace($pageHistoryRow,$bad)));
-hs_reject(fn()=>cms_history_backup_validate_row('core_record_rows',['space'=>'history','record_key'=>$key]));
-$materialHistory=cms_query($db,'SELECT * FROM core_content_history WHERE entry_id=? AND revision=2',[$entry])->fetch();
-cms_history_backup_validate_row('core_content_history',$materialHistory);hs_check(true,'selected material history valid');
-hs_reject(fn()=>cms_history_backup_validate_row('core_content_history',array_replace($materialHistory,['entry_id'=>$other])));
+$pageHistoryRow=cms_query($db,"SELECT kind,subject,version,snapshot,created_at FROM core_history_snapshots WHERE kind='page' AND subject=? AND version=?",[$a,$version])->fetch();
+cms_history_backup_validate_row('core_history_snapshots',$pageHistoryRow);hs_check(true,'selected page history valid');
+foreach([['subject'=>$b],['version'=>'wrong.dat'],['kind'=>'template'],['version'=>2],['created_at'=>-1],['snapshot'=>'{}']] as $bad)
+    hs_reject(fn()=>cms_history_backup_validate_row('core_history_snapshots',array_replace($pageHistoryRow,$bad)));
+hs_reject(fn()=>cms_history_backup_validate_row('core_records',['space'=>'history','record_key'=>$key]));
+$materialHistory=cms_query($db,"SELECT kind,subject,version,snapshot,created_at FROM core_history_snapshots WHERE kind='material' AND subject=? AND version=2",[$entry])->fetch();
+cms_history_backup_validate_row('core_history_snapshots',$materialHistory);hs_check(true,'selected material history valid');
+hs_reject(fn()=>cms_history_backup_validate_row('core_history_snapshots',array_replace($materialHistory,['subject'=>$other])));
 
 hs_check(cms_history_list($db,'page',$a)[0]['version']===$version&&cms_history_read_raw($db,'page',$b,$version)===null,'page catalogue scope');
 hs_reject(fn()=>$tx(fn()=>cms_history_append_inside($db,'page',$b,$version,$raw,time())));
@@ -98,13 +98,13 @@ hs_check($new[$k1]['revision']!==$initial[$k1]['revision']&&$load($one)['draft']
 $old=$load($two);hs_reject(fn()=>$tx(function()use($db,$dir,$two,$old){sps_editor_draft_write_inside($db,$dir,[[$two,['source'=>['rollback']],$old['revision']]]);throw new DomainException('rollback');}));
 hs_check($load($two)===$old&&cms_history_count($db,'template',$k2)===1,'atomic template archive and draft rollback');
 $templateAddress=sps_editor_template_history_path($two,$initial[$k2]['revision']);
-$templateHistoryRow=cms_query($db,"SELECT * FROM core_records WHERE space='history' AND record_key=?",[cms_store_address($templateAddress)['key']])->fetch();
-hs_reject(fn()=>cms_history_backup_validate_row('core_records',$templateHistoryRow));
-$priorOne=$load($one);$priorTwo=$load($two);$corruptKey=cms_history_key('template',$k2,$priorTwo['revision']);
-cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('history',?,'json','{}',1)",[$corruptKey]);
+$templateHistoryRow=cms_query($db,"SELECT kind,subject,version,snapshot,created_at FROM core_history_snapshots WHERE kind='template' AND subject=? AND version=?",[$k2,$initial[$k2]['revision']])->fetch();
+hs_reject(fn()=>cms_history_backup_validate_row('core_history_snapshots',$templateHistoryRow));
+$priorOne=$load($one);$priorTwo=$load($two);
+cms_query($db,"INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created_at) VALUES('template',?,?,'{}',1)",[$k2,$priorTwo['revision']]);
 hs_reject(fn()=>$write([[$one,['source'=>['must roll back']],$priorOne['revision']],[$two,['source'=>['collision']],$priorTwo['revision']]]));
 hs_check($load($one)===$priorOne&&$load($two)===$priorTwo&&cms_history_count($db,'template',$k1)===2,'second archive failure rolls back first mutation and snapshot');
-cms_query($db,"DELETE FROM core_records WHERE space='history' AND record_key=?",[$corruptKey]);
+cms_query($db,"DELETE FROM core_history_snapshots WHERE kind='template' AND subject=? AND version=?",[$k2,$priorTwo['revision']]);
 
 // Material's live revision check is in the transaction, not only the HTTP handler.
 $tx(fn()=>cms_revision_record_write_inside($db,'material',['entry_id'=>$entry],2,['title'=>'Third']));

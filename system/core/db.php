@@ -6,7 +6,7 @@ require_once __DIR__.'/session-store.php';
 require_once __DIR__.'/input-number.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=52;
+const CMS_DB_SCHEMA=53;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {

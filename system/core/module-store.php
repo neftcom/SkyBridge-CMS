@@ -54,7 +54,7 @@ function cms_store_address(string $path): ?array {
         $space='navigation';$key=$a[1];
     } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|structure-functions\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
-    } elseif (preg_match('~^history/((?:page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
+    } elseif (preg_match('~^history/((?:material/c-[a-f0-9]{32}/[1-9][0-9]*|page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];
@@ -117,6 +117,7 @@ function cms_store_assert_clean(array $a): void {
 // Runtime identifiers are derived only from a validated package ID and
 // checked against the ownership registry. No user-supplied SQL identifiers.
 function cms_store_tables(PDO $db,array $a,bool $write=false): ?array {
+    if ($a['space']==='history') throw new LogicException('Use the history store.');
     if (!str_starts_with($a['space'],'module:'))
         return ['core_records','core_record_rows'];
     $id=substr($a['space'],7);$prefix=cms_module_prefix($id);
@@ -279,6 +280,7 @@ function cms_store_exists(array $a): bool {
     if (in_array($a['space'],['pages','navigation'],true)) return cms_store_read($a)!==null;
     if (cms_store_default($a)!==null) return true;
     $db=cms_store_db($a['site']);
+    if ($a['space']==='history') return $db!==null&&cms_history_time($db,...cms_history_logical_identity($a['key']))!==false;
     if (!$db||!($tables=cms_store_tables($db,$a))) return false;
     [$records]=$tables;
     return cms_query($db,'SELECT 1 FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn()!==false;
@@ -286,6 +288,7 @@ function cms_store_exists(array $a): bool {
 function cms_store_time(array $a): int|false {
     cms_store_assert_clean($a);
     if (in_array($a['space'],['pages','navigation'],true)) return cms_store_read($a)!==null?0:false;$db=cms_store_db($a['site']);
+    if ($a['space']==='history') return $db?cms_history_time($db,...cms_history_logical_identity($a['key'])):false;
     $tables=$db?cms_store_tables($db,$a):null;$records=$tables[0]??null;
     $value=$records!==null?cms_query($db,'SELECT updated_at FROM '.$records.' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn():false;
     return $value!==false?(int)$value:(cms_store_default($a)!==null?0:false);
@@ -298,6 +301,7 @@ function cms_store_paths(string $site,bool $includePrivate=false): iterable {
     if (!$db) return;
     $sql='SELECT space,record_key FROM core_records'.($includePrivate?'':" WHERE space<>'private'").' ORDER BY space,record_key';
     foreach($db->query($sql) as $row) yield $site.'/data/'.cms_store_relative($row['space'],$row['record_key']);
+    foreach(cms_history_paths($db) as $key) yield $site.'/data/history/'.$key;
     // Include retained data of disabled/removed modules in file-reference
     // accounting, without loading or executing their package code.
     foreach($db->query("SELECT module_id,table_prefix FROM core_module_schema WHERE storage='records' ORDER BY module_id")->fetchAll() as $m) {
@@ -312,7 +316,9 @@ function cms_store_paths(string $site,bool $includePrivate=false): iterable {
 function cms_store_glob(string $pattern,int $flags=0): array|false {
     $dir=dirname($pattern);
     $probe=str_ends_with($dir,'/private/editor-drafts')?str_repeat('0',64).'.json':
-        (str_contains($dir,'/data/history/')?'00000000-000000-000000-00000000.dat':'probe.dat');
+        (str_contains($dir,'/data/history/template/')?str_repeat('0',64).'.dat':
+        (str_contains($dir,'/data/history/material/')?'1.dat':
+        (str_contains($dir,'/data/history/')?'00000000-000000-000000-00000000.dat':'probe.dat')));
     $a=cms_store_address($dir.'/'.$probe);
     if ($a===null) return glob($pattern,$flags);
     if ($a['space']==='navigation') {
@@ -323,7 +329,12 @@ function cms_store_glob(string $pattern,int $flags=0): array|false {
     if ($flags&~(GLOB_NOSORT|GLOB_NOCHECK)) throw new InvalidArgumentException('Unsupported record enumeration flag.');
     $out=[];$name=basename($pattern);$prefix=dirname($a['key']);$prefix=$prefix==='.'?'':$prefix.'/';
     $db=cms_store_db($a['site']);
-    if ($db&&($tables=cms_store_tables($db,$a))) {
+    if ($a['space']==='history') {
+        [$kind,$subject]=cms_history_logical_identity($a['key']);
+        if ($db) foreach(cms_history_list($db,$kind,$subject) as $row) {
+            $tail=$row['version'].'.dat';if (fnmatch($name,$tail)) $out[]=$dir.'/'.$tail;
+        }
+    } elseif ($db&&($tables=cms_store_tables($db,$a))) {
         [$records]=$tables;
         foreach(cms_query($db,'SELECT record_key FROM '.$records.' WHERE space=? AND substr(record_key,1,?)=? ORDER BY record_key',[$a['space'],strlen($prefix),$prefix]) as $row) {
             $tail=substr($row['record_key'],strlen($prefix));

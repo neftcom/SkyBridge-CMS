@@ -13,8 +13,9 @@ writers = {'cms_history_append_inside': {'system/core/content-language.php','sys
 found = {name: set() for name in writers}
 for path in paths:
     rel = path.relative_to(root).as_posix();raw = path.read_text(encoding='utf-8')
+    assert 'core_content_history' not in raw or rel == store, ('Retired history store',rel)
     if rel != store:
-        assert not re.search(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_history\b',raw,re.I),rel
+        assert not re.search(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_history_snapshots\b',raw,re.I),rel
         assert not re.search(r"\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+core_records\s*\([^)]*\)\s*VALUES\s*\(\s*'(?:history|drafts)'",raw,re.I),rel
         assert not re.search(r"\b(?:UPDATE\s+core_records|DELETE\s+FROM\s+core_records)\b[^;]*?\bspace\s*=\s*'(?:history|drafts)'",raw,re.I),rel
         for name, allowed in writers.items():
@@ -22,7 +23,7 @@ for path in paths:
                 assert rel in allowed,(name,rel)
                 found[name].add(rel)
     if rel.startswith('modules/'):
-        assert not re.search(r'\bcms_history_\w+\s*\(',raw),rel
+        assert not re.search(r'\bcms_history_\w+\s*\(|\bcore_history_snapshots\b',raw),rel
     assert 'sps_editor_template_history_snapshot' not in raw,rel
 assert found==writers,found
 raw=(root/'system/core/module-store.php').read_text(encoding='utf-8')

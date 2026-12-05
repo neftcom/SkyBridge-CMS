@@ -89,13 +89,26 @@ CREATE TABLE core_content_members (
  PRIMARY KEY(set_key,entry_id)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE core_content_history (
- entry_id TEXT NOT NULL REFERENCES core_content_entries(entry_id) ON DELETE CASCADE,
- revision INTEGER NOT NULL CHECK(revision>0),
+-- One immutable snapshot store. Page lineages and private template drafts
+-- survive their live document; material histories follow their entry FK.
+CREATE TABLE core_history_snapshots (
+ kind TEXT NOT NULL CHECK(kind IN ('material','page','template')),
+ subject TEXT NOT NULL,
+ version ANY NOT NULL,
  snapshot TEXT NOT NULL CHECK(json_valid(snapshot) AND json_type(snapshot)='object'),
- created_at INTEGER NOT NULL,
- PRIMARY KEY(entry_id,revision)
+ created_at INTEGER NOT NULL CHECK(created_at>=0),
+ material_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='material' THEN subject END) VIRTUAL REFERENCES core_content_entries(entry_id) ON DELETE CASCADE,
+ captured_at ANY GENERATED ALWAYS AS (CASE WHEN kind='template' THEN json_extract(snapshot,'$.updated') ELSE created_at END) VIRTUAL,
+ base_token ANY GENERATED ALWAYS AS (CASE WHEN kind='template' THEN json_extract(snapshot,'$.context.base') END) VIRTUAL,
+ CHECK((kind='material' AND length(subject)=34 AND substr(subject,1,2)='c-' AND substr(subject,3) NOT GLOB '*[^0-9a-f]*' AND typeof(version)='integer' AND version>0) OR
+       (kind='page' AND length(subject)=32 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='text' AND length(version)=31 AND version GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]') OR
+       (kind='template' AND length(subject)=64 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='text' AND length(version)=64 AND version NOT GLOB '*[^0-9a-f]*')),
+ PRIMARY KEY(kind,subject,version)
 ) STRICT, WITHOUT ROWID;
+CREATE INDEX core_history_material ON core_history_snapshots(material_id) WHERE material_id IS NOT NULL;
+CREATE INDEX core_history_template_order ON core_history_snapshots(kind,subject,captured_at DESC,version DESC,base_token) WHERE kind='template';
+CREATE TRIGGER core_history_snapshot_immutable BEFORE UPDATE ON core_history_snapshots
+BEGIN SELECT RAISE(ABORT,'History snapshot is immutable'); END;
 
 CREATE TABLE "core_content_entries" (
  entry_id TEXT PRIMARY KEY CHECK(length(entry_id)=34 AND substr(entry_id,1,2)='c-' AND substr(entry_id,3) NOT GLOB '*[^0-9a-f]*'),

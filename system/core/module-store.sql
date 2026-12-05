@@ -1,5 +1,5 @@
 CREATE TABLE core_records (
- space TEXT NOT NULL,
+ space TEXT NOT NULL CHECK(space<>'history'),
  record_key TEXT NOT NULL,
  format TEXT NOT NULL CHECK(format IN ('json','text','rows','digest')),
  payload TEXT NOT NULL,

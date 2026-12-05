@@ -1,35 +1,28 @@
 <?php
 // Internal snapshot store. The owning service authorizes the operation and
 // validates the document; these primitives never grant access to old versions.
-// Typed materials keep their FK and numeric revision index. Page and template
-// snapshots keep their existing logical record keys and backup boundaries.
+// A single typed table retains distinct identity, ordering and lifetime rules.
 function cms_history_scope(string $kind,string $subject): array {
-    if ($kind==='material') {
-        if (!preg_match('/^c-[a-f0-9]{32}$/D',$subject)) throw new InvalidArgumentException('Invalid history subject.');
-        return ['table'=>'core_content_history','where'=>'entry_id=?','args'=>[$subject],
-            'key'=>'revision','raw'=>'snapshot','clock'=>'created_at','prefix'=>null];
-    }
-    $length=match($kind) {'page'=>32,'template'=>64,default=>throw new InvalidArgumentException('Invalid history kind.')};
-    if (strlen($subject)!==$length||!ctype_xdigit($subject)||strtolower($subject)!==$subject)
-        throw new InvalidArgumentException('Invalid history subject.');
-    $prefix=$kind.'/'.$subject.'/';
-    return ['table'=>'core_records','where'=>"space='history' AND record_key>=? AND record_key<?",'args'=>[$prefix,substr($prefix,0,-1).'0'],
-        'key'=>'record_key','raw'=>'payload','clock'=>'updated_at','prefix'=>$prefix];
+    $pattern=match($kind) {'material'=>'/^c-[a-f0-9]{32}$/D','page'=>'/^[a-f0-9]{32}$/D','template'=>'/^[a-f0-9]{64}$/D',default=>throw new InvalidArgumentException('Invalid history kind.')};
+    if (!preg_match($pattern,$subject)) throw new InvalidArgumentException('Invalid history subject.');
+    return [$kind,$subject];
 }
-function cms_history_key(string $kind,string $subject,int|string $revision): int|string {
-    $scope=cms_history_scope($kind,$subject);
+function cms_history_key(string $kind,string $subject,int|string $revision): string {
+    cms_history_scope($kind,$subject);
     if ($kind==='material') {
         if (!is_int($revision)||$revision<1) throw new InvalidArgumentException('Invalid history revision.');
-        return $revision;
+    } else {
+        $pattern=$kind==='page'?'/^\d{8}-\d{6}-\d{6}-[a-f0-9]{8}$/D':'/^[a-f0-9]{64}$/D';
+        if (!is_string($revision)||!preg_match($pattern,$revision)) throw new InvalidArgumentException('Invalid history revision.');
     }
-    $pattern=$kind==='page'?'/^\d{8}-\d{6}-\d{6}-[a-f0-9]{8}$/D':'/^[a-f0-9]{64}$/D';
-    if (!is_string($revision)||!preg_match($pattern,$revision)) throw new InvalidArgumentException('Invalid history revision.');
-    return $scope['prefix'].$revision.'.dat';
+    return $kind.'/'.$subject.'/'.$revision.'.dat';
 }
 function cms_history_logical_identity(string $key): array {
-    if (!preg_match('~^(page|template)/([a-f0-9]+)/([a-f0-9-]+)\.dat$~D',$key,$m)||cms_history_key($m[1],$m[2],$m[3])!==$key)
+    if (!preg_match('~^(material|page|template)/([a-f0-9-]+)/([a-f0-9-]+)\.dat$~D',$key,$m))
         throw new InvalidArgumentException('Invalid history key.');
-    return [$m[1],$m[2],$m[3]];
+    $version=$m[1]==='material'?(int)$m[3]:$m[3];
+    if (cms_history_key($m[1],$m[2],$version)!==$key) throw new InvalidArgumentException('Invalid history key.');
+    return [$m[1],$m[2],$version];
 }
 function cms_history_token(?string $raw): string {return $raw===null?'':hash('sha256',$raw);}
 function cms_history_token_matches(string $expected,$provided): bool {return is_string($provided)&&hash_equals($expected,$provided);}
@@ -65,62 +58,66 @@ function cms_history_decode(string $kind,string $subject,int|string $revision,st
 function cms_history_append_inside(PDO $db,string $kind,string $subject,int|string $revision,string $raw,int $saved): void {
     if (!$db->inTransaction()) throw new LogicException('History transaction required.');
     if ($saved<0) throw new InvalidArgumentException('Invalid history clock.');
-    $key=cms_history_key($kind,$subject,$revision);
     cms_history_decode($kind,$subject,$revision,$raw);
-    if ($kind==='material') {
-        cms_query($db,'INSERT INTO core_content_history(entry_id,revision,snapshot,created_at) VALUES(?,?,?,?)',[$subject,$key,$raw,$saved]);return;
-    }
-    $sql="INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('history',?,'json',?,?)";
+    $sql='INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created_at) VALUES(?,?,?,?,?)';
+    $args=[$kind,$subject,$revision,$raw,$saved];
     if ($kind==='template') {
-        $q=cms_query($db,$sql.' ON CONFLICT(space,record_key) DO NOTHING',[$key,$raw,$saved]);
+        $q=cms_query($db,$sql.' ON CONFLICT(kind,subject,version) DO NOTHING',$args);
         if ($q->rowCount()!==1&&cms_history_read_raw($db,$kind,$subject,$revision)!==$raw) throw new RuntimeException('History snapshot collision.');
-    } else cms_query($db,$sql,[$key,$raw,$saved]);
+    } else cms_query($db,$sql,$args);
 }
 function cms_history_read_raw(PDO $db,string $kind,string $subject,int|string $revision): ?string {
-    $d=cms_history_scope($kind,$subject);$key=cms_history_key($kind,$subject,$revision);
-    $guard=$kind==='material'?'':" AND format='json'";
-    $raw=cms_query($db,"SELECT {$d['raw']} FROM {$d['table']} WHERE {$d['where']} AND {$d['key']}=?$guard",[...$d['args'],$key])->fetchColumn();
+    cms_history_key($kind,$subject,$revision);
+    $raw=cms_query($db,'SELECT snapshot FROM core_history_snapshots WHERE kind=? AND subject=? AND version=?',[$kind,$subject,$revision])->fetchColumn();
     if ($raw===false) return null;
     cms_history_decode($kind,$subject,$revision,$raw);
     return $raw;
 }
-// Same scoped catalogue, different ordering contract (numeric revision,
-// page snapshot stamp or template's captured timestamp). No body transfer.
+function cms_history_time(PDO $db,string $kind,string $subject,int|string $revision): int|false {
+    cms_history_key($kind,$subject,$revision);
+    $value=cms_query($db,'SELECT created_at FROM core_history_snapshots WHERE kind=? AND subject=? AND version=?',[$kind,$subject,$revision])->fetchColumn();
+    return $value===false?false:(int)$value;
+}
+// All catalogues use the same primary key. Template order uses an indexed
+// capture clock and base token, without decoding each archived document.
 function cms_history_list(PDO $db,string $kind,string $subject,?int $limit=null,int $offset=0): array {
-    $d=cms_history_scope($kind,$subject);
+    $args=cms_history_scope($kind,$subject);
     if (($limit!==null&&$limit<1)||$offset<0||($limit===null&&$offset!==0)) throw new InvalidArgumentException('Invalid history page.');
-    $args=$d['args'];$extra=$kind==='template'?",json_extract(payload,'$.context.base') AS base":'';
-    $clock=$kind==='template'?"json_extract(payload,'$.updated')":$d['clock'];
-    $order=$kind==='template'?'saved DESC,record_key DESC':$d['key'].' DESC';
-    $sql="SELECT {$d['key']} AS version,$clock AS saved$extra FROM {$d['table']} WHERE {$d['where']} ORDER BY $order";
+    if ($kind==='template') {
+        $sql="SELECT version,captured_at AS saved,base_token AS base FROM core_history_snapshots WHERE kind='template' AND subject=? ORDER BY captured_at DESC,version DESC";
+        $args=[$subject];
+    } else $sql='SELECT version,created_at AS saved FROM core_history_snapshots WHERE kind=? AND subject=? ORDER BY version DESC';
     if ($limit!==null) {$sql.=' LIMIT ? OFFSET ?';array_push($args,$limit,$offset);}
     $out=[];
     foreach(cms_query($db,$sql,$args) as $row) {
-        $rev=$kind==='material'?(int)$row['version']:substr($row['version'],strlen($d['prefix']),-4);
-        if (cms_history_key($kind,$subject,$rev)!==$row['version']||!is_int($row['saved'])||$row['saved']<0||
-            ($kind==='template'&&(!is_string($row['base'])||!preg_match('/^[a-f0-9]{64}$/D',$row['base']))))
+        cms_history_key($kind,$subject,$row['version']);
+        if (!is_int($row['saved'])||$row['saved']<0||($kind==='template'&&(!is_string($row['base'])||!preg_match('/^[a-f0-9]{64}$/D',$row['base']))))
             throw new RuntimeException('Invalid history catalogue row.');
-        $row['version']=$rev;$out[]=$row;
+        $out[]=$row;
     }
     return $out;
 }
 function cms_history_count(PDO $db,string $kind,string $subject): int {
-    $d=cms_history_scope($kind,$subject);
-    return (int)cms_query($db,"SELECT count(*) FROM {$d['table']} WHERE {$d['where']}",$d['args'])->fetchColumn();
+    return (int)cms_query($db,'SELECT count(*) FROM core_history_snapshots WHERE kind=? AND subject=?',cms_history_scope($kind,$subject))->fetchColumn();
+}
+// Metadata enumeration also supplies the logical paths for reference audits.
+function cms_history_paths(PDO $db): iterable {
+    foreach($db->query('SELECT kind,subject,version FROM core_history_snapshots ORDER BY kind,subject,version') as $row)
+        yield cms_history_key($row['kind'],$row['subject'],$row['version']);
 }
 function cms_history_material_pair(PDO $db,string $id,int $revision,int|false|string $target): array {
     cms_history_scope('material',$id);
     if ($revision<1) return ['snapshot'=>false,'target'=>$target==='previous'?false:$target,'other'=>false];
     if ($target==='previous') {
-        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,(SELECT max(revision) FROM core_content_history WHERE entry_id=? AND revision<?))';
+        $sql="SELECT version,snapshot FROM core_history_snapshots WHERE kind='material' AND subject=? AND version IN (?,(SELECT max(version) FROM core_history_snapshots WHERE kind='material' AND subject=? AND version<?))";
         $args=[$id,$revision,$id,$revision];
     } else {
         if ($target!==false&&(!is_int($target)||$target<1)) throw new InvalidArgumentException('Invalid comparison revision.');
-        $sql='SELECT revision,snapshot FROM core_content_history WHERE entry_id=? AND revision IN (?,?)';
+        $sql="SELECT version,snapshot FROM core_history_snapshots WHERE kind='material' AND subject=? AND version IN (?,?)";
         $args=[$id,$revision,$target===false?$revision:$target];
     }
     $snapshots=[];
-    foreach(cms_query($db,$sql,$args) as $row) $snapshots[(int)$row['revision']]=$row['snapshot'];
+    foreach(cms_query($db,$sql,$args) as $row) $snapshots[(int)$row['version']]=$row['snapshot'];
     if ($target==='previous') {$others=array_diff(array_keys($snapshots),[$revision]);$target=$others?max($others):false;}
     return ['snapshot'=>$snapshots[$revision]??false,'target'=>$target,'other'=>$target===false?false:($snapshots[$target]??false)];
 }
@@ -155,16 +152,11 @@ function cms_history_draft_change_inside(PDO $db,string $key,?string $before,?st
 // verification use the same snapshot identity contract. Private template
 // drafts and their history never enter a public-content selection.
 function cms_history_backup_validate_row(string $table,array $row): void {
-    if ($table==='core_content_history') {
-        if (!is_string($row['entry_id']??null)||!is_int($row['revision']??null)||!is_string($row['snapshot']??null)||
-            !is_int($row['created_at']??null)||$row['created_at']<0) throw new InvalidArgumentException('Invalid material history row.');
-        cms_history_decode('material',$row['entry_id'],$row['revision'],$row['snapshot']);
-    } elseif ($table==='core_records') {
-        if (($row['space']??null)!=='history'||($row['format']??null)!=='json'||($row['revision']??null)!==1||
-            !is_string($row['record_key']??null)||!is_string($row['payload']??null)||!is_int($row['updated_at']??null)||$row['updated_at']<0)
-            throw new InvalidArgumentException('Unexpected private or invalid core record.');
-        [$kind,$subject,$version]=cms_history_logical_identity($row['record_key']);
-        if ($kind!=='page') throw new InvalidArgumentException('Unexpected private history.');
-        cms_history_decode($kind,$subject,$version,$row['payload']);
-    } elseif ($table==='core_record_rows') throw new InvalidArgumentException('JSON history must not contain record rows.');
+    if ($table==='core_history_snapshots') {
+        if (!in_array($row['kind']??null,['material','page'],true)||!is_string($row['subject']??null)||
+            (!is_int($row['version']??null)&&!is_string($row['version']??null))||!is_string($row['snapshot']??null)||
+            !is_int($row['created_at']??null)||$row['created_at']<0) throw new InvalidArgumentException('Invalid or private history row.');
+        cms_history_decode($row['kind'],$row['subject'],$row['version'],$row['snapshot']);
+    } elseif (in_array($table,['core_records','core_record_rows','core_content_history'],true))
+        throw new InvalidArgumentException('Unexpected general record or obsolete history table.');
 }

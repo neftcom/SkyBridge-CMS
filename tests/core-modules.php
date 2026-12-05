@@ -92,9 +92,9 @@ cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
 $restored=sps_article_decode(cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn());
 mod_check($restored['source_html']===sps_article_decode($original)['source_html']&&$restored['history_id']===$uid,'body-only writer keeps original text and new page lineage');
-$historyKeys=cms_query($db,"SELECT record_key,payload FROM core_records WHERE space='history' AND record_key LIKE ? ORDER BY record_key",['page/'.$uid.'/%'])->fetchAll();
+$historyKeys=cms_query($db,"SELECT version,snapshot FROM core_history_snapshots WHERE kind='page' AND subject=? ORDER BY version",[$uid])->fetchAll();
 mod_check(count($historyKeys)===2,'body-only writes retain both preceding snapshots');
-$last=json_decode($historyKeys[1]['payload'],true,512,JSON_THROW_ON_ERROR);
+$last=json_decode($historyKeys[1]['snapshot'],true,512,JSON_THROW_ON_ERROR);
 mod_check($last['article']['page_tabs'][0]['uid']===str_repeat('c',32)&&$last['article']['source_html']===$record['source_html'],'previous tabs and source preserved in history');
 // Document entries use the same content and file ownership contract.
 // Generate a minimal one-page PDF with valid byte offsets and a cross-reference table.

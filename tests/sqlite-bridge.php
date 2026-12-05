@@ -10,7 +10,10 @@ class CmsFixtureStatement extends PDOStatement {
     }
     public function rowCount(): int {return $this->changed;}
     public function getIterator(): Iterator {return new ArrayIterator($this->rows);}
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return array_shift($this->rows)??false;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {
+        $row=array_shift($this->rows);return $row===null?false:($mode===PDO::FETCH_NUM?array_values($row):$row);
+    }
+    public function closeCursor(): bool {$this->rows=[];return true;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[$args[0]??0],$this->rows):$this->rows;}
     public function fetchColumn(int $column=0): mixed {$row=$this->fetch();return $row===false?false:array_values($row)[$column];}
 }

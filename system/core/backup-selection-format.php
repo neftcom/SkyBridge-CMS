@@ -126,10 +126,10 @@ function cms_backup_core_tables(): array {
         'core_content_roles','core_content_account_roles','core_content_group_roles','core_content_entries',
         'core_content_values','core_content_choice_values','core_content_links','core_content_translations',
         'core_content_value_translations','core_content_sets','core_content_members',
-        'core_content_history','core_content_publications','core_content_delivery_receipts',
+        'core_history_snapshots','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages',
         'core_page_translations','core_page_blocks','core_site_hosts','core_site_sections','core_site_instances','core_placement_access','core_placement_roles','core_placement_account_roles','core_placement_group_roles',
-        'core_media_claims','core_media_references','core_records','core_record_rows','core_module_schema','core_module_migrations','core_module_objects'];
+        'core_media_claims','core_media_references','core_module_schema','core_module_migrations','core_module_objects'];
 }
 function cms_backup_stream_write($stream,array $record): void {
     $line=json_encode($record,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION)."\n";

@@ -166,7 +166,7 @@ $replyObject=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE repl
 content_check(cms_content_values($db,$key,$replyObject)['phase']['value']==='Reply value','reply values use canonical typed storage');
 content_check(cms_content_entry($db,$replyObject)===null&&cms_content_object($db,$replyObject)['thread_id']===$id,'reply is an object but not a root entry');
 content_check(cms_content_page($db,['type'=>$key,'entry'=>$replyObject],1,20,false)['total']===0,'direct selection cannot turn reply into root');
-content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$replyObject])->fetchColumn()===3,'reply creation and moderation share revision history');
+content_check((int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",[$replyObject])->fetchColumn()===3,'reply creation and moderation share revision history');
 content_check(cms_query($db,'SELECT 1 FROM core_content_publications WHERE entry_id=?',[$replyObject])->fetchColumn()===false,'reply does not generate delivery marker');
 content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$draft,'comment_id'=>$parent,'revision'=>3,'state'=>'published']));
 content_reject(fn()=>cms_content_moderate($db,'comment',['entry_id'=>$id,'comment_id'=>$parent,'revision'=>1,'state'=>'published']));
@@ -192,7 +192,7 @@ content_check($same['comparison']===[],'same saved revision has no differences')
 $bad=cms_content_admin_model($db,'content_records',$versionQuery+['compare_revision'=>'999999']);
 content_check($bad['comparison']===null,'unavailable revision does not fall back silently');
 content_check($diff['history_total']===2&&$diff['history_pages']===1,'bounded history page preserves total');
-content_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$id])->fetchColumn()===2,'revision history');
+content_check((int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",[$id])->fetchColumn()===2,'revision history');
 content_check(cms_media_marks(DR,['fixture.txt'])===['/files/fixture.txt'=>false],'archive revokes file access across views');
 content_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 require_once $source.'/system/core/content-presets.php';

@@ -67,7 +67,9 @@ with tempfile.TemporaryDirectory() as work:
         if path.endswith(('/history.php','/history-store.php')):shutil.copyfile(root/path,dest)
         else:dest.write_text('<?php\n')
     db=sqlite3.connect(':memory:',isolation_level=None)
-    db.executescript('''CREATE TABLE core_records(space TEXT NOT NULL,record_key TEXT NOT NULL,format TEXT,payload TEXT,updated_at INTEGER,PRIMARY KEY(space,record_key)) STRICT;''')
+    db.execute('PRAGMA foreign_keys=ON')
+    for name in ('schema.sql','content-schema.sql'):
+        db.executescript((root/'system/core'/name).read_text())
     proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
     result=None
     try:
@@ -81,7 +83,7 @@ with tempfile.TemporaryDirectory() as work:
             except sqlite3.Error as error:reply={'error':str(error)}
             proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
         assert proc.wait(timeout=10)==0 and result is not None,'history fixture failed'
-        stored=dict(db.execute("SELECT record_key,payload FROM core_records WHERE space='history'"))
+        stored=dict(db.execute("SELECT kind||'/'||subject||'/'||version||'.dat',snapshot FROM core_history_snapshots WHERE kind='page'"))
         assert len(stored)==25,'all committed revisions retained'
         for i,version in enumerate(result['versions']):
             record=json.loads(stored['page/'+result['uid']+'/'+version+'.dat'])

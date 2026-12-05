@@ -47,7 +47,7 @@ import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,$badPo
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$bad,$evidence,array_replace($badPost,['type_revision'=>999])));
 import_check(cms_content_import_lookup($db,'fixture',$bad)===null,'rollback obsolete definition');
 import_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===1,'one record');
-import_check((int)$db->query('SELECT count(*) FROM core_content_history')->fetchColumn()===1,'one history revision');
+import_check((int)$db->query("SELECT count(*) FROM core_history_snapshots WHERE kind='material'")->fetchColumn()===1,'one history revision');
 cms_query($db,'DELETE FROM core_content_entries WHERE entry_id=?',[$r['entry_id']]);
 import_check(cms_content_import_lookup($db,'fixture',$id)['entry_id']===null,'deletion receipt');
 import_reject(fn()=>cms_content_import_draft($db,'fixture',$id,$evidence,$post));

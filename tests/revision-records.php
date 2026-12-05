@@ -102,6 +102,6 @@ rr_reject(fn()=>$tx(fn()=>cms_revision_record_write_inside($db,'material',['entr
 cms_content_moderate($db,'entry',['entry_id'=>$entry,'revision'=>2,'state'=>'hidden']);
 cms_content_moderate($db,'comment',['entry_id'=>$entry,'comment_id'=>1,'revision'=>1,'state'=>'hidden']);
 rr_check(cms_content_entry($db,$entry)['state']==='archived'&&cms_content_object($db,$reply)['state']==='archived','actual moderation uses common CAS');
-rr_check((int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id IN (?,?)',[$entry,$reply])->fetchColumn()===2,'moderation retains both histories');
+rr_check((int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject IN (?,?)",[$entry,$reply])->fetchColumn()===2,'moderation retains both histories');
 rr_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full DDL foreign keys');
 echo "PASS: $n common revision, placement lifecycle, dependency and material moderation checks.\n";

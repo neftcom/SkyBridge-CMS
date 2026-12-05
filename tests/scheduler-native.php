@@ -135,7 +135,7 @@ cms_content_save($db,$post,null,false,$route);
 ck($gen()===$g+2&&cms_content_page_binding($db,$combined)['uid']===$binding['uid'],'combined update has one signal and stable UID');
 $before=cms_content_entry($db,$combined);$bound=cms_content_page_binding($db,$combined);
 $post['revision']=(int)$before['revision'];$route['revision']=(int)$bound['revision'];
-$history=static fn()=>(int)cms_query($db,'SELECT count(*) FROM core_content_history WHERE entry_id=?',[$combined])->fetchColumn();
+$history=static fn()=>(int)cms_query($db,"SELECT count(*) FROM core_history_snapshots WHERE kind='material' AND subject=?",[$combined])->fetchColumn();
 $count=$history();
 try {cms_content_save($db,array_replace($post,['title'=>'Conflict']),null,false,array_replace($route,['slug'=>'event-fixture']));throw new LogicException('Conflicting address accepted.');}
 catch(DomainException $e) {ck(cms_content_entry($db,$combined)===$before&&cms_content_page_binding($db,$combined)===$bound&&$history()===$count&&$gen()===$g+2,'address conflict rolls back object, history and event');}
