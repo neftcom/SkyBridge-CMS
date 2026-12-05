@@ -13,6 +13,12 @@ file_tables = set()
 media_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_media_(?:claims|references))\b', re.I)
 media_internal = re.compile(r'\bcms_media_(?:owners?_replace_inside|content_purge_inside|copy_claims_inside|catalog_changed)\s*\(')
 media_tables = set()
+# ACL relations are a closed typed writer. The writer builds SQL from its
+# allowlist; no other runtime consumer may directly mutate these relations.
+acl_tables = {'core_role_permissions','core_group_roles','core_account_groups','core_account_roles',
+              'core_account_individual_permissions','core_project_role_permissions','core_project_member_roles',
+              'core_content_account_roles','core_content_group_roles','core_placement_account_roles','core_placement_group_roles'}
+acl_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(' + '|'.join(sorted(acl_tables)) + r')\b', re.I)
 internal = re.compile(r'\b(?:cms_revision_record_\w+|cms_placement_(?:store|delete|prepare_removal)_inside)\s*\(')
 paths = list(root.glob('*.php'))
 for folder in ('system','modules','vid','templates','install'):
@@ -32,6 +38,8 @@ for path in paths:
     for match in media_writes.finditer(raw):
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
+    for match in acl_writes.finditer(raw):
+        assert rel == 'system/core/access-relations.php', ('Parallel ACL relation writer', rel, match.group())
     if rel.startswith('modules/'):
         assert not internal.search(raw), ('Internal writer bypass', rel)
         assert not file_internal.search(raw), ('Internal file store bypass', rel)
@@ -40,6 +48,8 @@ for path in paths:
 assert seen == set(creators)
 assert file_tables == {'core_workspace_nodes','core_workspace_versions','core_workspace_chunks'}
 assert media_tables == {'core_media_claims','core_media_references'}
+acl_spec = (root/'system/core/access-relations.php').read_text(encoding='utf-8')
+assert set(re.findall(r"=>\['(core_[a-z_]+)'", acl_spec)) == acl_tables, 'ACL relation allowlist changed' 
 for name in ('revision-records.php','placement-write.php','page-write.php'):
     assert (root/'system/core'/name).is_file()
-print(f'PASS: {len(seen)} creation boundaries, one closed revision executor, one file record writer for {len(file_tables)} tables, one media reference writer for {len(media_tables)} tables, no direct runtime row updates or deletions ({len(paths)} files scanned).')
+print(f'PASS: {len(seen)} creation boundaries, one closed revision executor, one file record writer for {len(file_tables)} tables, one media reference writer for {len(media_tables)} tables, closed ACL writer for {len(acl_tables)} relations, no direct runtime row updates or deletions ({len(paths)} files scanned).')

@@ -56,16 +56,9 @@ function cms_access_assign(array $post): void {
 function cms_access_model(): array {return cms_access_model_read(cms_db());}
 function cms_access_model_read(PDO $db): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_access_model_read($db));
-    $roles=cms_access_role_catalog($db);
-    $grants=[];
-    foreach($db->query('SELECT role_id,permission FROM core_role_permissions ORDER BY role_id,permission') as $row)
-        $grants[$row['role_id']][]=$row['permission'];
-    foreach($roles as &$r) $r['permissions']=$grants[$r['role_id']]??[];
-    unset($r);
+    $roles=cms_access_roles_with_permissions($db);
     $groups=cms_access_group_catalog($db,'site');
-    $members=[];
-    foreach($db->query('SELECT group_id,role_id FROM core_group_roles ORDER BY group_id,role_id') as $row)
-        $members[$row['group_id']][]=$row['role_id'];
+    $members=cms_access_relation_map($db,'site.group.roles',[]);
     foreach($groups as &$g) $g['roles']=$members[$g['group_id']]??[];
     unset($g);
     $labels=[];

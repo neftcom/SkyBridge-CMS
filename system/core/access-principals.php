@@ -79,6 +79,50 @@ function cms_access_role_catalog(PDO $db,?string $project=null): array {
     if ($project===null) return $db->query('SELECT * FROM core_roles ORDER BY role_id')->fetchAll();
     return cms_query($db,'SELECT role_id,title,revision FROM core_project_roles WHERE group_id=? ORDER BY title,role_id',[$project])->fetchAll();
 }
+// Shared role metadata/permission reader. Empty roles remain present and
+// permissions are local to the selected scope, not effective actor grants.
+function cms_access_roles_with_permissions(PDO $db,?string $project=null,?array $selected=null): array {
+    $batches=[null];
+    if ($selected!==null) {
+        foreach($selected as $role) if (!is_string($role)) throw new DomainException('Unknown local role.');
+        if (!$selected) return [];
+        $selected=array_values(array_unique($selected,SORT_STRING));$batches=array_chunk($selected,400);
+    }
+    $read=static function(PDO $db) use($project,$selected,$batches): array {
+        $out=[];
+        foreach($batches as $batch) {
+            $where=[];$args=[];
+            if ($project===null) $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_roles r LEFT JOIN core_role_permissions p USING(role_id)';
+            else {
+                $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_project_roles r LEFT JOIN core_project_role_permissions p USING(group_id,role_id)';
+                $where[]='r.group_id=?';$args[]=$project;
+            }
+            if ($batch!==null) {$where[]='r.role_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';array_push($args,...$batch);}
+            $sql.=($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY '.($project===null?'r.role_id':'r.title,r.role_id').',p.permission';
+            foreach(cms_query($db,$sql,$args) as $row) {
+                $id=$row['role_id'];$permission=$row['permission'];unset($row['permission']);
+                $out[$id]??=$row+['permissions'=>[]];
+                if ($permission!==null) $out[$id]['permissions'][]=$permission;
+            }
+        }
+        if ($selected!==null&&count($out)!==count($selected)) throw new DomainException('Unknown local role.');
+        return array_values($out);
+    };
+    return count($batches)>1&&!$db->inTransaction()?cms_transaction($db,$read):$read($db);
+}
+// The complete raw role footprint of all assigned accounts, including invited
+// and banned members. Effective grants would incorrectly erase protected roles.
+function cms_access_project_role_impact(PDO $db,string $group,string $role): array {
+    $out=[];
+    foreach(cms_query($db,'SELECT DISTINCT t.account_id,p.permission FROM core_project_member_roles t
+        JOIN core_project_member_roles r ON r.group_id=t.group_id AND r.account_id=t.account_id
+        LEFT JOIN core_project_role_permissions p ON p.group_id=r.group_id AND p.role_id=r.role_id
+        WHERE t.group_id=? AND t.role_id=? ORDER BY t.account_id,p.permission',[$group,$role]) as $row) {
+        $id=(int)$row['account_id'];$out[$id]??=[];
+        if ($row['permission']!==null) $out[$id][]=$row['permission'];
+    }
+    return $out;
+}
 function cms_access_project_role_catalog(PDO $db,int $actor): array {
     return cms_query($db,"SELECT r.group_id,r.role_id,g.title||' / '||r.title AS title FROM core_project_roles r JOIN core_project_groups g USING(group_id)
         JOIN (".cms_access_memberships_sql('project','?').") m USING(group_id) ORDER BY g.title,r.title,r.role_id",[$actor])->fetchAll();

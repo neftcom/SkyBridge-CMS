@@ -247,7 +247,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                 previous=count
                 for mode in ('all','types','dashboard','model'):
                     result,old,new=pair(mode)
-                    expected=4 if mode=='model' else 1
+                    expected=3 if mode=='model' else 1
                     ck(new==expected,(mode,old,new));print(f'{count} structures: {mode}: {old} -> {new} SELECTs')
                 for actor in (1,2,3,4,5,99):
                     masks,old,new=pair('all',actor)

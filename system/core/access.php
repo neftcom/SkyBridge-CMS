@@ -3,11 +3,11 @@ require_once __DIR__.'/db.php';
 require_once __DIR__.'/access-relations.php';
 require_once __DIR__.'/access-principals.php';
 function cms_access_initialize(PDO $db): void {
+    if (!$db->inTransaction()) {cms_transaction($db,static fn(PDO $db)=>cms_access_initialize($db));return;}
     cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('member','Member')");
-    foreach(['page.restricted','files.private'] as $permission)
-        cms_query($db,'INSERT INTO core_role_permissions(role_id,permission) VALUES(?,?)',['member',$permission]);
+    cms_access_relation_replace_inside($db,'site.role.permissions',['member'],['page.restricted','files.private']);
     cms_query($db,"INSERT INTO core_groups(group_id,title) VALUES('members','Members')");
-    cms_query($db,"INSERT INTO core_group_roles(group_id,role_id) VALUES('members','member')");
+    cms_access_relation_replace_inside($db,'site.group.roles',['members'],['member']);
 }
 function cms_permission_catalog(): array {
     $out=['page.restricted'=>'permission_restricted','files.private'=>'permission_files','files.upload'=>'permission_upload','project.create'=>'permission_project_create'];

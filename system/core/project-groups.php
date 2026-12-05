@@ -18,12 +18,8 @@ function cms_project_role_ids(PDO $db,string $group,int $account): array {
 }
 function cms_project_role_grants(PDO $db,string $group,array $roles): array {
     $out=[];
-    foreach($roles as $role) {
-        if (!is_string($role)||!cms_query($db,'SELECT 1 FROM core_project_roles WHERE group_id=? AND role_id=?',[$group,$role])->fetchColumn())
-            throw new DomainException('Unknown local role.');
-        foreach(cms_access_relation_values($db,'project.role.permissions',[$group,$role]) as $p)
-            $out[$p]=true;
-    }
+    foreach(cms_access_roles_with_permissions($db,$group,$roles) as $role)
+        foreach($role['permissions'] as $p) $out[$p]=true;
     $out=array_keys($out);sort($out,SORT_STRING);return $out;
 }
 function cms_project_role_selection(PDO $db,string $group,array $roles): array {
@@ -84,11 +80,9 @@ function cms_project_metadata_inside(PDO $db,int $actor,string $group,int $revis
 // nor use a weaker role on another member to affect a stronger principal.
 function cms_project_role_change_guard(PDO $db,array $row,int $actor,string $role,array $ceiling): void {
     if ((int)$row['owner_account_id']===$actor) return;
-    foreach(cms_query($db,'SELECT account_id FROM core_project_member_roles WHERE group_id=? AND role_id=?',
-        [$row['group_id'],$role])->fetchAll(PDO::FETCH_COLUMN) as $account) {
-        $account=(int)$account;
+    foreach(cms_access_project_role_impact($db,$row['group_id'],$role) as $account=>$permissions) {
         if ($account===$actor||$account===(int)$row['owner_account_id']) throw new DomainException('Protected role assignment.');
-        cms_project_ceiling($ceiling,cms_project_role_grants($db,$row['group_id'],cms_project_role_ids($db,$row['group_id'],$account)));
+        cms_project_ceiling($ceiling,$permissions);
     }
 }
 function cms_project_role_save_inside(PDO $db,int $actor,string $group,int $revision,string $role,string $title,array $permissions): array {
@@ -296,16 +290,11 @@ function cms_project_admin_model(PDO $db,string $group,int $actor): array {
     $grants=cms_project_grants($db,$group,$actor);
     if (!cms_project_admin_grants($grants)) throw new DomainException('Project administration denied.');
     $row=cms_query($db,'SELECT group_id,title,visibility,revision,owner_account_id FROM core_project_groups WHERE group_id=?',[$group])->fetch();
-    $roles=cms_access_role_catalog($db,$group);
-    $perms=[];foreach(cms_query($db,'SELECT role_id,permission FROM core_project_role_permissions WHERE group_id=? ORDER BY permission',[$group]) as $p)
-        $perms[$p['role_id']][]=$p['permission'];
-    foreach($roles as &$role) $role['permissions']=$perms[$role['role_id']]??[];
-    unset($role);
+    $roles=cms_access_roles_with_permissions($db,$group);
     $members=cms_query($db,'SELECT m.account_id,a.login,m.state,m.revision,
         CASE WHEN '.cms_access_public_actor_predicate('?').' THEN 1 ELSE 0 END AS eligible
         FROM core_project_members m JOIN core_accounts a ON a.id=m.account_id WHERE m.group_id=? ORDER BY a.login,a.id',[time(),$group])->fetchAll();
-    $assigned=[];foreach(cms_query($db,'SELECT account_id,role_id FROM core_project_member_roles WHERE group_id=? ORDER BY role_id',[$group]) as $a)
-        $assigned[(int)$a['account_id']][]=$a['role_id'];
+    $assigned=cms_access_relation_map($db,'project.member.roles',[$group]);
     foreach($members as &$member) $member['roles']=$assigned[(int)$member['account_id']]??[];
     unset($member);
     $model=cms_project_admin_controls($row,$actor,$grants,$roles,$members);
