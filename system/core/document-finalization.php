@@ -7,6 +7,14 @@ require_once __DIR__.'/history-store.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/revision-records.php';
 
+// One closed private receipt boundary for every document-related CAS.
+function cms_document_revision_event_inside(PDO $db,string $kind,string $subject,int $revision,string $action='finalized'): void {
+    if (!in_array($kind,['page','material','placement','translation'],true)||
+        !in_array($action,['finalized','removed'],true)||($kind==='material'&&$action==='removed'))
+        throw new InvalidArgumentException('Invalid document event.');
+    cms_core_event_append($db,'document.'.$kind.'.'.$action,null,$subject,$revision,time());
+}
+
 function cms_document_media_replace_inside(PDO $db,string $kind,string $subject,array $refs): void {
     if (!$db->inTransaction()) throw new LogicException('Document transaction required.');
     [$module,$scope,$retain]=match($kind) {
@@ -36,6 +44,6 @@ function cms_document_finalize_inside(PDO $db,string $kind,string $subject,int $
     if ($refs!==null) cms_document_media_replace_inside($db,$kind,$subject,$refs);
     // System attribution, not an inferred author or administrator. Private
     // events carry only the typed document identity and revision.
-    cms_core_event_append($db,'document.'.$kind.'.finalized',null,$subject,$revision,time());
+    cms_document_revision_event_inside($db,$kind,$subject,$revision);
     if ($wasPublic!==null) cms_core_event_public_material_changed($db,$subject,$wasPublic);
 }

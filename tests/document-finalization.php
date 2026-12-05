@@ -35,5 +35,26 @@ cms_revision_record_write_inside($db,'material',['entry_id'=>$id],1,['title'=>'T
 cms_content_finalize($db,$id,syncMedia:false);
 $db->rollBack();
 ck($events('document.material.finalized',$id)===[1]&&cms_history_count($db,'material',$id)===1);
+// The same receipt boundary also serves metadata-only and placement writers.
+cms_transaction($db,static fn(PDO $db)=>cms_page_store_inside($db,$uid,2,['name'=>'Updated']));
+ck($events('document.page.finalized',$uid)===[1,2,3]);
+try {cms_transaction($db,static fn(PDO $db)=>cms_page_store_inside($db,$uid,3,['body_json'=>$edited]));throw new LogicException('Body writer bypass accepted.');}catch(DomainException $e){ck(true);}
+require_once DR.'/system/core/placement-write.php';
+$block=cms_transaction($db,static fn(PDO $db)=>cms_placement_store_inside($db,$uid,'@content',0,0,['scope_key'=>'','position'=>0,'config'=>['view'=>'list'],'enabled'=>0]));
+ck($events('document.placement.finalized',(string)$block)===[1]);
+$db->beginTransaction();cms_placement_store_inside($db,$uid,'@content',$block,1,['enabled'=>1]);$db->rollBack();
+ck($events('document.placement.finalized',(string)$block)===[1]);
+cms_transaction($db,static fn(PDO $db)=>cms_placement_delete_inside($db,$uid,$block,1));
+ck($events('document.placement.removed',(string)$block)===[2]);
+require_once DR.'/system/core/translation-records.php';
+$translation=['title'=>'Titre','summary'=>'','body'=>'Texte'];
+$write=static fn(?array $fields,int $rev)=>cms_transaction($db,static fn(PDO $db)=>cms_translation_record_write_inside($db,'page',$uid,'fr',$fields,$rev));
+$key=hash('sha256',$uid.'/fr');
+$write($translation,0);$write(null,1);$write($translation,0);
+ck(cms_translation_record_read($db,'page',$uid,'fr')['revision']===3);
+ck($events('document.translation.finalized',$key)===[1,3]&&$events('document.translation.removed',$key)===[2]);
+try {$write($translation,1);throw new LogicException('Stale recreated translation accepted.');}catch(DomainException $e){ck(true);}
+cms_transaction($db,static fn(PDO $db)=>cms_page_remove_inside($db,$uid,3));
+ck($events('document.page.removed',$uid)===[4]);
 ck(cms_core_event_generation($db,'public.catalog.changed')===0);
 echo "PASS: $n document CAS, history, private receipt and rollback checks.\n";

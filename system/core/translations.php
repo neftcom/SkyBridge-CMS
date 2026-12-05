@@ -23,11 +23,7 @@ function cms_translation_save(string $uid,string $locale,$title,$description,$bo
     cms_translation_record_key('page',$uid,$locale);
     $fields=['title'=>cms_plain_text($title,4096),'summary'=>cms_plain_text($description,8192,true),'body'=>cms_plain_text($body,2000000,true)];
     $db=cms_db();
-    $write=static function(PDO $db) use($uid,$locale,$fields,$revision): void {
-        if (cms_query($db,'SELECT 1 FROM core_pages WHERE uid=?',[$uid])->fetchColumn()===false) throw new InvalidArgumentException('Page not found.');
-        if (cms_query($db,'SELECT 1 FROM core_content_pages WHERE page_uid=?',[$uid])->fetchColumn()!==false) throw new DomainException('Use content translations.');
-        cms_translation_record_write_inside($db,'page',$uid,$locale,$fields,$revision);
-    };
+    $write=static fn(PDO $db)=>cms_translation_record_write_inside($db,'page',$uid,$locale,$fields,$revision);
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
 function cms_translation_delete(string $uid,string $locale,int $revision): void {

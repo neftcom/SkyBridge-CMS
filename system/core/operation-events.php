@@ -113,9 +113,10 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         'ai.api.read.completed','ai.api.read.failed'=>preg_match('~^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+/[a-f0-9]{32}$~D',$subject)===1,
         'external.started','external.completed','external.failed','external.expired','external.cancelled','external.abandoned'=>cms_core_event_detail_id($subject,64),
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
-        'placements.submission.changed','placements.sources.changed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
+        'placements.submission.changed','placements.sources.changed','document.placement.finalized','document.placement.removed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published','document.material.finalized'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
-        'document.page.finalized'=>cms_core_event_detail_id($subject),
+        'document.page.finalized','document.page.removed'=>cms_core_event_detail_id($subject),
+        'document.translation.finalized','document.translation.removed'=>cms_core_event_detail_id($subject,64),
         'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>$fields!==null&&$actor!==null&&preg_match('/^[a-f0-9]{32}$/D',$subject)===1
     };

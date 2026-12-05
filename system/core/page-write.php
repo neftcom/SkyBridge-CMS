@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/document-finalization.php';
 // Internal persistence boundary shared by ordinary pages, typed pages and the
 // structure builder. Domain callers still authorize and validate their content.
 const CMS_PAGE_WRITE_FIELDS=['slug','name','title','keywords','description','access','published','module','layout','sitemap','modified','body_json'];
@@ -47,8 +47,12 @@ function cms_page_address_guard_inside(PDO $db,string $uid,string $slug): void {
     if (cms_query($db,$plan['sql'],$plan['args'])->fetchColumn()!==false)
         throw new DomainException('Page address already used.');
 }
-function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input,bool $bound=false): string {
+function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input,bool $bound=false,?array $refs=null,?array $history=null): string {
     if (!$db->inTransaction()) throw new LogicException('Page write transaction required.');
+    if ($revision>0&&array_key_exists('body_json',$input)&&$refs===null)
+        throw new DomainException('Use the authored document writer.');
+    if (($refs!==null||$history!==null)&&($bound||!array_key_exists('body_json',$input)))
+        throw new InvalidArgumentException('Document effects require authored content.');
     $plan=cms_page_write_plan($uid,$revision,$input,$bound);
     // Obtain the SQLite writer lock before checking the other namespace.
     // The following CAS still rejects stale revision tokens.
@@ -57,6 +61,7 @@ function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input,bo
         cms_page_address_guard_inside($db,$uid,$input['slug']);
     }
     cms_revision_record_execute_inside($db,'page',$plan);
+    cms_document_finalize_inside($db,'page',$uid,$revision+1,$refs,$history);
     return $uid;
 }
 
@@ -73,10 +78,11 @@ function cms_page_remove_inside(PDO $db,string $uid,int $revision): void {
         SELECT 1 FROM core_site_hosts WHERE home_uid=? LIMIT 1',[$uid,$uid,$uid])->fetchColumn()!==false)
         throw new DomainException('Resolve page dependencies first.');
     require_once __DIR__.'/placement-write.php';
-    $blocks=array_map('intval',cms_query($db,'SELECT id FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchAll(PDO::FETCH_COLUMN));
-    cms_placement_prepare_removal_inside($db,$blocks);
+    $blocks=cms_query($db,'SELECT id,revision FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchAll();
+    cms_placement_prepare_removal_inside($db,array_map('intval',array_column($blocks,'id')));
     cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
-    require_once __DIR__.'/media-references.php';
-    cms_media_owner_replace_inside($db,'@page',$uid,$uid,[]);
+    cms_document_media_replace_inside($db,'page',$uid,[]);
     cms_revision_record_write_inside($db,'page',['uid'=>$uid],$revision,null);
+    foreach($blocks as $block) cms_document_revision_event_inside($db,'placement',(string)$block['id'],(int)$block['revision']+1,'removed');
+    cms_document_revision_event_inside($db,'page',$uid,$revision+1,'removed');
 }

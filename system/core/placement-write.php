@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/document-finalization.php';
 // All placement persistence enters here after the domain has authorized the
 // operation and validated the provider's configuration. No module is loaded
 // to toggle/remove an unavailable provider or to edit trusted core fields.
@@ -20,11 +20,14 @@ function cms_placement_store_inside(PDO $db,string $uid,string $module,int $id,i
     if ($id===0) {
         cms_revision_record_validate_fields('placement',$ordered);
         cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,...array_values($ordered)]);
-        return (int)$db->lastInsertId();
+        $id=(int)$db->lastInsertId();
+        cms_document_revision_event_inside($db,'placement',(string)$id,1);
+        return $id;
     }
     $identity=['id'=>$id,'page_uid'=>$uid,'module_id'=>$module];
     if ($expectedEnabled!==null) $identity['enabled']=$expectedEnabled;
     cms_revision_record_write_inside($db,'placement',$identity,$revision,$ordered);
+    cms_document_revision_event_inside($db,'placement',(string)$id,$revision+1);
     return $id;
 }
 // A deletion set is complete: dependencies between two doomed placements do
@@ -63,4 +66,5 @@ function cms_placement_delete_inside(PDO $db,string $uid,int $id,int $revision):
     if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE block_id=?',[$id])->fetchColumn()!==false) throw new DomainException('Disable this section in the site builder.');
     cms_placement_prepare_removal_inside($db,[$id]);
     cms_revision_record_write_inside($db,'placement',['id'=>$id,'page_uid'=>$uid,'module_id'=>$row['module_id']],$revision,null);
+    cms_document_revision_event_inside($db,'placement',(string)$id,$revision+1,'removed');
 }

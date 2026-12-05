@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/revision-records.php';
+require_once __DIR__.'/document-finalization.php';
 require_once __DIR__.'/locale.php';
 // Internal persistence only. Owning services authorize the document and
 // validate text, field values and aggregate revisions before calling it.
@@ -19,6 +19,19 @@ function cms_translation_record_write_inside(PDO $db,string $kind,string $subjec
     $key=cms_translation_record_key($kind,$subject,$locale);$page=$kind==='page';
     if ($page?($revision===null||$revision<0||$revision===PHP_INT_MAX||($fields===null&&$revision===0)):$revision!==null)
         throw new InvalidArgumentException('Invalid translation revision.');
+    $next=$page?$revision+1:1;$eventSubject=null;
+    if ($page) {
+        // Reserve before reading the parent and retained revision receipts.
+        cms_revision_record_reserve_inside($db,'page');
+        if (cms_query($db,'SELECT document_subject FROM core_pages WHERE uid=?',[$subject])->fetchColumn()!==$subject)
+            throw new DomainException('Use the owning document translations.');
+        $eventSubject=hash('sha256',$key[0].'/'.$key[1]);
+        if ($revision===0) {
+            $previous=(int)cms_query($db,"SELECT coalesce(max(revision),0) FROM core_operation_events WHERE subject=? AND kind IN ('document.translation.finalized','document.translation.removed')",[$eventSubject])->fetchColumn();
+            if ($previous===PHP_INT_MAX) throw new DomainException('Translation revision exhausted.');
+            $next=$previous+1;
+        }
+    }
     if ($fields===null) {
         $q=cms_query($db,'DELETE FROM core_content_translations WHERE subject=? AND locale=?'.($page?' AND revision=?':''),
             $page?[...$key,$revision]:$key);
@@ -29,9 +42,12 @@ function cms_translation_record_write_inside(PDO $db,string $kind,string $subjec
         $values=[$fields['title'],$fields['summary'],$fields['body']];
         if ($page&&$revision>0) $q=cms_query($db,'UPDATE core_content_translations SET title=?,summary=?,body=?,revision=revision+1 WHERE subject=? AND locale=? AND revision=?',
             [...$values,...$key,$revision]);
-        else $q=cms_query($db,'INSERT INTO core_content_translations(subject,locale,title,summary,body) VALUES(?,?,?,?,?)'.
+        else $q=cms_query($db,'INSERT INTO core_content_translations(subject,locale,title,summary,body,revision) VALUES(?,?,?,?,?,?)'.
             ($page?' ON CONFLICT(subject,locale) DO NOTHING':' ON CONFLICT(subject,locale) DO UPDATE SET title=excluded.title,summary=excluded.summary,body=excluded.body'),
-            [...$key,...$values]);
+            [...$key,...$values,$next]);
     }
-    if ($page&&$q->rowCount()!==1) throw new DomainException('Translation changed.');
+    if ($page) {
+        if ($q->rowCount()!==1) throw new DomainException('Translation changed.');
+        cms_document_revision_event_inside($db,'translation',$eventSubject,$next,$fields===null?'removed':'finalized');
+    }
 }

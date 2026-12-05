@@ -40,8 +40,9 @@ function cms_component_save_inside(PDO $db,array $entry,int $rev,array $layout):
     $id=$entry['entry_id'];
     $json=$layout['elements']?json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE):'{}';
     if ($json!==$entry['component_json']) {
+        $wasPublic=cms_core_event_public_material($db,$id);
         cms_revision_record_write_inside($db,'material',['entry_id'=>$id],$rev,['component_json'=>$json,'updated_at'=>time()]);
-        cms_content_history_append($db,$id);
+        cms_content_finalize($db,$id,$wasPublic,syncMedia:false);
     }
     return ['entry_id'=>$id,'ctype'=>$entry['type_key']];
 }

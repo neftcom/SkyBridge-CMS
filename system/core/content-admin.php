@@ -51,12 +51,13 @@ function cms_editor_group_selection(PDO $db,array $post): array {
             $id=cms_content_id($id);$rev=cms_content_revision($revision,1);
             if (cms_query($db,'SELECT 1'.$from.' AND e.entry_id=? AND e.revision=?',[...$args,$id,$rev])->fetchColumn()===false)
                 throw new DomainException(cms_t('editor_revision_changed'));
-            $changed=$operation==='add'?
-                cms_query($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES(?,?) ON CONFLICT DO NOTHING',[$group,$id]):
-                cms_query($db,'DELETE FROM core_content_members WHERE set_key=? AND entry_id=?',[$group,$id]);
-            if ($changed->rowCount()) {
+            $old=cms_content_members($db,$id);
+            $next=$operation==='add'?array_values(array_unique([...$old,$group])):array_values(array_diff($old,[$group]));
+            if ($old===$next) continue;
+            $wasPublic=cms_core_event_public_material($db,$id);
+            if (cms_content_write_members($db,$id,$next,$old)) {
                 cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$type],$rev,['updated_at'=>time()]);
-                cms_content_history_append($db,$id);
+                cms_content_finalize($db,$id,$wasPublic,syncMedia:false);
             }
         }
         return ['ctype'=>$type,'cset'=>$source];

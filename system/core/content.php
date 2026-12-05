@@ -258,13 +258,16 @@ function cms_content_members(PDO $db,string $id): array {
 }
 // Update the same membership relation without rewriting unchanged rows.
 // The caller validates group identities and authority within this transaction.
-function cms_content_write_members(PDO $db,string $id,array $sets): void {
+function cms_content_write_members(PDO $db,string $id,array $sets,?array $old=null): bool {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
-    $old=cms_content_members($db,$id);
+    $old??=cms_content_members($db,$id);
+    $sets=array_values(array_unique($sets));
+    if (!array_diff($old,$sets)&&!array_diff($sets,$old)) return false;
     foreach(array_chunk(array_values(array_diff($old,$sets)),799) as $batch)
         cms_query($db,'DELETE FROM core_content_members WHERE entry_id=? AND set_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$id,...$batch]);
     cms_insert_batches($db,'INSERT INTO core_content_members(set_key,entry_id) VALUES',
         array_map(static fn($set)=>[$set,$id],array_values(array_diff($sets,$old))));
+    return true;
 }
 // One definition and validation path for creating, editing and publishing.
 function cms_content_active_fields(PDO $db,string $key): array {

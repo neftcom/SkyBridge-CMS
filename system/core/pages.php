@@ -130,11 +130,9 @@ function cms_page_store_document_inside(PDO $db,string $uid,int $revision,array 
         $record=$prepared['record'];$history=$prepared['history'];
     }
     $fields['body_json']=sps_article_bytes($record);
-    cms_page_store_inside($db,$uid,$revision,$fields);
     require_once __DIR__.'/page-media.php';
-    require_once __DIR__.'/document-finalization.php';
     $site=defined('DR')?DR:dirname(__DIR__,2);
-    cms_document_finalize_inside($db,'page',$uid,$revision+1,cms_page_media_refs($fields['body_json'],$site),$history);
+    cms_page_store_inside($db,$uid,$revision,$fields,false,cms_page_media_refs($fields['body_json'],$site),$history);
 }
 function cms_page_body_write_inside(PDO $db,array $a,string $bytes): void {
     if (!$db->inTransaction()) throw new LogicException('Page write transaction required.');
