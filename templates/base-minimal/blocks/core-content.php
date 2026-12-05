@@ -24,6 +24,7 @@ if (trim($filters)!==''&&($block['display_variant']??null)==='compact'):
 <?=cms_theme_feature($m,$view,$block,'neighbors')?>
 <?php require $part; ?>
 <?php if(!empty($m['inline'])&&$m['detail']): $subject=$m['items'][0]+['kind'=>'entry'];require __DIR__.'/common/moderation.php';endif; ?></div>
+<?php if(!empty($m['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($m['ui_surfaces'],'block-'.$block['id']);} ?>
 <?=cms_theme_feature($m,$view,$block,'pagination')?>
 <?=cms_theme_feature($m,$view,$block,'submission')?>
 <?=cms_theme_feature($m,$view,$block,'discussion')?>

@@ -1454,3 +1454,26 @@ Letters and digits
 Uppercase and lowercase letters, digits and symbols
 Applies to new ordinary-account passwords. Existing passwords and the owner password are unchanged.
 At least %d characters (at most 4096 bytes). Mode: %s.
+Module output surfaces
+Choose output zones and order. Page settings override site settings; access and module activation are checked separately. Empty zones are omitted. Contextual actions are links, not arbitrary commands.
+Settings scope
+Entire site
+Context
+Output zone
+Order
+Site
+Own profile
+Page
+Material
+Project
+File or folder
+Header
+Footer
+Left sidebar
+Right sidebar
+Additional section
+Additional tabs
+Contextual actions
+Inherit
+Show
+Hide

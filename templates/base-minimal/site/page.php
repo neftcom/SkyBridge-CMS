@@ -3,7 +3,9 @@ if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
 base_minimal_head($Config,$vm['title'],$vm['description'],$vm['url'],$vm['private']);
 $currentLabel=null;
 $navigation=$vm['navigation']??cms_nav_projection($page,$Config);
-base_minimal_header($Config,$page,$currentLabel,$navigation);
+$shell=$vm['shell_surfaces']??[];
+base_minimal_header($Config,$page,$currentLabel,$navigation,$shell);
+base_minimal_surface_layout_start($shell);
 $labels=[$vm['heading'],$vm['activeTitle']??null];
 $selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['heading']===($vm['activeTitle']??null));
 ?>
@@ -16,6 +18,7 @@ $selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['he
 <div class="base-prose" lang="<?=cms_h($typed['locale'])?>"><?=$vm['bodyHtml']?></div>
 <?php $item=['attributes'=>$typed['attributes']];require dirname(__DIR__).'/blocks/common/content-attributes.php'; ?>
 <?php if(!empty($typed['inline'])): $m=['inline'=>$typed['inline']];$subject=$typed['subject'];require dirname(__DIR__).'/blocks/common/moderation.php';endif; ?>
+<?php base_minimal_object_surfaces($vm['material_surfaces']??[],'typed-material'); ?>
 </article>
 <?php elseif ($vm['tabNav']!==''): ?>
 <?=$vm['tabNav']?>
@@ -28,5 +31,6 @@ $selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['he
     cms_theme_render_block(dirname(__DIR__),$block);
 } ?>
 <?php if(!empty($vm['sections'])) echo cms_site_widget_render(dirname(__DIR__),'section-directory',$vm['directory_form']??'cards',['items'=>$vm['sections']]); ?>
+<?php base_minimal_object_surfaces($vm['page_surfaces']??[],'page'); ?>
 </main>
-<?php base_minimal_footer($Config); ?>
+<?php base_minimal_surface_layout_end($shell);base_minimal_footer($Config,$shell); ?>

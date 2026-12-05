@@ -1454,3 +1454,26 @@ Lettres et chiffres
 Majuscules, minuscules, chiffres et symboles
 Pour les nouveaux mots de passe des comptes ordinaires. Les mots de passe existants et celui du propriétaire restent inchangés.
 Au moins %d caractères (4096 octets maximum). Mode : %s.
+Zones d’affichage des modules
+Choisissez les zones et l’ordre. Les réglages de page remplacent ceux du site ; accès et activation sont contrôlés séparément. Les zones vides sont masquées. Les actions contextuelles sont des liens, pas des commandes arbitraires.
+Périmètre des réglages
+Tout le site
+Contexte
+Zone d’affichage
+Ordre
+Site
+Profil personnel
+Page
+Contenu
+Projet
+Fichier ou dossier
+En-tête
+Pied de page
+Barre latérale gauche
+Barre latérale droite
+Section supplémentaire
+Onglets supplémentaires
+Actions contextuelles
+Hériter
+Afficher
+Masquer

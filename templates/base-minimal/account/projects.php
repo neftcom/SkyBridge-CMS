@@ -58,6 +58,7 @@ $ref=['group_id'=>$selected['group_id'],'revision'=>(int)$selected['revision']];
 <?php if ($selected['state']==='active'&&$selected['membership']==='active'): ?><p><a href="<?=cms_h(cms_local_path('/account.php?tab=files'))?>"><?=cms_h(cms_t('workspace_title'))?></a></p><?php endif; ?>
 <p><?=cms_h(cms_profile_project_status($selected))?> · <?=cms_h(cms_t($selected['visibility']==='public'?'project_public':'project_private'))?></p>
 <?php if ($selected['roles']): ?><p><?=cms_h(cms_t('roles'))?>: <?=cms_h(implode(', ',array_column($selected['roles'],'title')))?></p><?php endif; ?>
+<?php if(!empty($projects['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($projects['ui_surfaces'],'project-'.$selected['group_id']);} ?>
 <?php if ($selected['state']==='archived'): ?>
     <?php if ($selected['is_owner']):
         $open('project.group.restore',$ref);$button('project_restore');$close();

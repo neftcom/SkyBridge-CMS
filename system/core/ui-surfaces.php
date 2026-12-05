@@ -49,12 +49,17 @@ function cms_ui_surface_save_inside(PDO $db,array $post): void {
 }
 function cms_ui_surface_read(PDO $db,CmsCoreApiContext $context,array $contexts,?string $page=null,array $baseJobs=[]): array {
     $read=static function(PDO $db) use($context,$contexts,$page,$baseJobs): array {
-        $catalog=cms_ui_surface_current_catalog();
-        $policy=$catalog?cms_ui_surface_policy($db):[];
-        $functionPolicy=$catalog?cms_function_policy($db,true):[];
-        $modes=$catalog&&$page!==null?cms_section_output_modes($db,$page):[];
-        $plan=cms_ui_surface_plan($catalog,$policy,$contexts,$page,$baseJobs,
-            static fn($module)=>cms_module_placement_allowed($modes,$module,$functionPolicy));
+        try {
+            $catalog=cms_ui_surface_current_catalog();
+            $policy=$catalog?cms_ui_surface_policy($db):[];
+            $functionPolicy=$catalog?cms_function_policy($db,true):[];
+            $modes=$catalog&&$page!==null?cms_section_output_modes($db,$page):[];
+            $plan=cms_ui_surface_plan($catalog,$policy,$contexts,$page,$baseJobs,
+                static fn($module)=>cms_module_placement_allowed($modes,$module,$functionPolicy));
+        } catch(Throwable $e) {
+            error_log('CMS: optional UI placement plan unavailable: '.get_class($e));
+            $plan=['jobs'=>$baseJobs,'bindings'=>[],'private'=>false];
+        }
         $result=$plan['jobs']?cms_core_api_read_jobs($plan['jobs'],$context):['results'=>[],'failed'=>[]];
         return ['zones'=>cms_ui_surface_project($plan['bindings'],$result['results'],static fn($id,$title)=>cms_mt($id,$title,$id)),
             'private'=>$plan['private'],'results'=>$result['results'],'failed'=>$result['failed']];
@@ -70,9 +75,11 @@ function cms_ui_surface_optional(PDO $db,CmsCoreApiContext $context,array $conte
     } catch(Throwable $e) {error_log('CMS: UI surfaces unavailable: '.get_class($e));return [];}
 }
 function cms_ui_surface_shell(): array {
-    if (!cms_db_exists()) return [];
-    $db=cms_db();
-    return cms_ui_surface_optional($db,CmsCoreApiContext::session($db,cms_current_origin()),['site'=>['input'=>[],'public'=>true]])['site']??[];
+    try {
+        if (!cms_db_exists()) return [];
+        $db=cms_db();
+        return cms_ui_surface_optional($db,CmsCoreApiContext::session($db,cms_current_origin()),['site'=>['input'=>[],'public'=>true]])['site']??[];
+    } catch(Throwable $e) {error_log('CMS: UI shell unavailable');return [];}
 }
 
 function cms_ui_surface_page_model(PDO $db,object $page,array $model): array {
@@ -80,9 +87,10 @@ function cms_ui_surface_page_model(PDO $db,object $page,array $model): array {
     // snapshot. An ordinary account never inherits the owner's preview.
     $contexts=['site'=>['input'=>[],'public'=>true]];$uid=$page->uid??null;$scope=null;$materialIndex=null;
     try {
-        require_once __DIR__.'/ui-surface-access.php';
-        $actor=cms_account_session_actor($db);
-        if (is_string($uid)&&$actor===cms_content_access_actor($GLOBALS['User']??null)&&cms_ui_surface_page_allowed($db,$uid,$actor)) {
+        // The core view has already selected the object in this snapshot.
+        // The module API repeats live ACL for any enabled contextual export,
+        // so disabled surfaces cause no additional object permission query.
+        if (is_string($uid)&&preg_match('/^[a-f0-9]{32}$/D',$uid)) {
             $scope=$uid;$contexts['page']=['input'=>['page_uid'=>$uid],'public'=>true];
             $subject=$model['typed']['subject']??null;$block=0;
             if ($subject===null) {

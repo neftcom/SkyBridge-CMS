@@ -7,6 +7,7 @@ require_once DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/login-policy.php';
 require_once DR.'/system/core/account-appearance.php';
+require_once __DIR__.'/surfaces.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
 function base_minimal_h($v): string {return cms_h($v);}
 function base_minimal_plain($v): string {
@@ -22,17 +23,17 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="<?=$h($appearance['ui_theme']==='system'?'light dark':$appearance['ui_theme'])?>"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=appearance-1"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="<?=$h($appearance['ui_theme']==='system'?'light dark':$appearance['ui_theme'])?>"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=appearance-1"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/surface-tabs.js" defer></script></head><body class="base-minimal">
 <?php
 }
-function base_minimal_header(object $config,object $page,?string &$currentLabel=null,?array $navigation=null): void {
+function base_minimal_header(object $config,object $page,?string &$currentLabel=null,?array $navigation=null,array $surfaces=[]): void {
     $navigation??=cms_nav_projection($page,$config);
     ?><a class="base-skip" href="#main"><?=cms_h(cms_tt(basename(dirname(__DIR__)),'skip_to_content'))?></a>
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h((!empty($GLOBALS['cms_host'])&&empty($GLOBALS['cms_host']['primary'])&&empty($GLOBALS['cms_host']['home_uid'])?cms_primary_origin():'').cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=cms_h(base_minimal_name($config))?></a>
 <?=cms_nav_block($page,$config,'gorizont',null,$currentLabel,$navigation['model'])?>
 <div class="base-user-tools"><?=cms_header_search($page,$config,null,$navigation['context'])?><?php base_minimal_account_menu($config); ?><?=cms_language_switch()?></div>
-</div></header><?php
+</div><?php if(!empty($surfaces['header'])): ?><div class="base-frame base-surface-strip"><?php base_minimal_surface_groups($surfaces['header']); ?></div><?php endif; ?></header><?php
 }
 // The menu uses the identity already authenticated by the common bootstrap.
 function base_minimal_account_menu(object $config): void {
@@ -58,10 +59,10 @@ function base_minimal_account_menu(object $config): void {
 <?php endif; ?>
 </nav></details><?php
 }
-function base_minimal_footer(object $config): void {
+function base_minimal_footer(object $config,array $surfaces=[]): void {
     $links=cms_site_footer_links(base_minimal_branding()['feeds']);
     ?><footer class="base-footer"><div class="base-frame base-footer-inner"><span>© <?=date('Y')?> <?=cms_h(base_minimal_name($config))?></span>
 <nav aria-label="<?=cms_h(cms_t('links'))?>"><a href="<?=cms_h(cms_local_path('/search'))?>"><?=cms_h(cms_t('search'))?></a>
 <?php foreach (['rss'=>'RSS','json'=>'JSON Feed','telegram'=>'Telegram','max'=>'MAX'] as $key=>$label): if (!isset($links[$key])) continue; ?><a class="cms-channel-link" href="<?=cms_h($links[$key])?>" title="<?=$label?>" aria-label="<?=$label?>"><svg aria-hidden="true" focusable="false" width="21" height="21"><use href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/components/icons/channels.svg#<?=$key?>"/></svg></a><?php endforeach; ?>
-</nav></div></footer></body></html><?php
+</nav></div><?php if(!empty($surfaces['footer'])): ?><div class="base-frame base-surface-strip"><?php base_minimal_surface_groups($surfaces['footer']); ?></div><?php endif; ?></footer></body></html><?php
 }

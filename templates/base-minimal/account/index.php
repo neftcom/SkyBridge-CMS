@@ -1,7 +1,9 @@
 <?php require_once dirname(__DIR__).'/components/field-control.php';require_once dirname(__DIR__,3).'/system/core/password-policy.php';$passwordPolicy=cms_password_policy($Config); ?>
 <?php
 base_minimal_head($Config,$vm['title'],'',null,true);
-base_minimal_header($Config,$page);
+$shell=$vm['shell_surfaces']??[];$currentLabel=null;
+base_minimal_header($Config,$page,$currentLabel,null,$shell);
+base_minimal_surface_layout_start($shell);
 ?>
 <main class="base-frame base-main base-account-main" id="main">
 <h1><?=cms_h($vm['title'])?></h1>
@@ -40,7 +42,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 </div>
 <p class="base-account-note"><?=cms_h(cms_t('account_profile_private'))?></p>
 <button><?=cms_h(cms_t('save'))?></button></form>
-<?php if(!$vm['owner']) require __DIR__.'/profile-sections.php'; ?>
+<?php if(!$vm['owner']) {require __DIR__.'/profile-sections.php';base_minimal_object_surfaces($vm['profile_surfaces']??[],'profile');} ?>
 <?php elseif($vm['tab']==='preferences'): ?>
 <form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=preferences'))?>">
 <?=cms_field_hidden(['act'=>'account_preferences','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
@@ -132,4 +134,4 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <?php endforeach; ?>
 <?php endif; ?>
 </main>
-<?php base_minimal_footer($Config); ?>
+<?php base_minimal_surface_layout_end($shell);base_minimal_footer($Config,$shell); ?>

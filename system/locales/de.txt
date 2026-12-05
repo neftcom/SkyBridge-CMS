@@ -1454,3 +1454,26 @@ Buchstaben und Ziffern
 Groß- und Kleinbuchstaben, Ziffern und Sonderzeichen
 Gilt für neue Passwörter normaler Konten. Bestehende Passwörter und das Eigentümerpasswort bleiben unverändert.
 Mindestens %d Zeichen (höchstens 4096 Bytes). Modus: %s.
+Modul-Ausgabebereiche
+Wählen Sie Bereiche und Reihenfolge. Seiteneinstellungen überschreiben Website-Einstellungen; Zugriff und Modulaktivierung werden separat geprüft. Leere Bereiche entfallen. Kontextaktionen sind Links, keine beliebigen Befehle.
+Einstellungsbereich
+Gesamte Website
+Kontext
+Ausgabebereich
+Reihenfolge
+Website
+Eigenes Profil
+Seite
+Inhalt
+Projekt
+Datei oder Ordner
+Kopfbereich
+Fußbereich
+Linke Seitenleiste
+Rechte Seitenleiste
+Zusätzlicher Abschnitt
+Zusätzliche Registerkarten
+Kontextaktionen
+Übernehmen
+Anzeigen
+Ausblenden

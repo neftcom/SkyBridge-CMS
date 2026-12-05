@@ -365,3 +365,34 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .base-density-labels{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
 
 .workspace-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1rem;align-items:start}.workspace-panel{grid-column:1/-1}.workspace-browser{min-width:0;overflow-wrap:anywhere}.workspace-browser .base-account-actions{margin-top:.4rem}.workspace-layout details{margin:.65rem 0}.workspace-layout .workspace-check{display:flex;align-items:center;gap:.45rem}.workspace-layout .workspace-check input{width:auto;flex:none}.workspace-editor{width:100%;font-family:ui-monospace,monospace;white-space:pre;tab-size:4;overflow:auto;resize:vertical}@media(max-width:680px){.workspace-layout{grid-template-columns:minmax(0,1fr)}}
+
+
+/* One theme contract for optional site and object surfaces. Empty zones
+   emit no wrapper, so the existing single-column layout is unchanged. */
+.base-surface-strip{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding-block:.5rem}
+.cms-surface-section{min-width:0;overflow-wrap:anywhere}
+.base-surface-strip .cms-surface-section{display:flex;align-items:baseline;gap:.75rem}
+.base-surface-strip .cms-surface-section h2{font-size:.875rem;margin:0;color:var(--muted)}
+.cms-surface-facts{margin:.5rem 0;min-width:0;overflow-wrap:anywhere}
+.cms-surface-facts dt{font-weight:500}
+.cms-surface-facts dd{margin:0 0 .45rem;color:var(--muted);white-space:pre-wrap}
+.base-surface-strip .cms-surface-facts{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .6rem;margin:0}
+.base-surface-strip .cms-surface-facts dd{margin:0}
+.base-surface-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:clamp(.75rem,2vw,1.5rem);flex:1}
+.base-surface-layout.has-left{grid-template-columns:minmax(9rem,1fr) minmax(0,3fr)}
+.base-surface-layout.has-right{grid-template-columns:minmax(0,3fr) minmax(9rem,1fr)}
+.base-surface-layout.has-left.has-right{grid-template-columns:minmax(9rem,1fr) minmax(0,3fr) minmax(9rem,1fr)}
+.base-surface-layout>.base-main{width:100%;margin:0}
+.base-surface-side{min-width:0;padding-block:clamp(36px,6vw,72px);overflow-wrap:anywhere}
+.base-surface-side .cms-surface-section{border-bottom:1px solid var(--line);padding:.6rem 0}
+.base-surface-side h2{font-size:1rem;margin:0}
+.cms-surface-actions{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-block:1rem}
+.cms-surface-actions h3,.cms-surface-panel h3{margin:.5rem 0;font-size:1rem}
+.cms-surface-actions .cms-surface-facts{display:flex;flex-wrap:wrap;gap:.4rem .8rem}
+.cms-surface-panel{min-width:0;padding:.6rem 0;overflow-wrap:anywhere}
+.cms-surface-tablist{gap:1rem}
+.cms-surface-tablist button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;padding:.6rem .25rem;white-space:nowrap;cursor:pointer}
+.cms-surface-tablist button[aria-selected="true"]{border-bottom-color:currentColor;color:var(--text);font-weight:600}
+.cms-surface-tablist[hidden],.cms-surface-panel[hidden]{display:none}
+@media(max-width:850px){.base-surface-layout.has-left,.base-surface-layout.has-right,.base-surface-layout.has-left.has-right{grid-template-columns:minmax(0,1fr)}.base-surface-layout>.base-main{grid-row:1}.base-surface-side{padding-block:.5rem 1rem}}
+@media print{.base-surface-layout.has-left,.base-surface-layout.has-right,.base-surface-layout.has-left.has-right{display:block}.base-surface-side,.cms-surface-actions,.cms-surface-tablist{display:none}.cms-surface-panel[hidden]{display:block}}

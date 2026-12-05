@@ -34,6 +34,7 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 <?php if ($listing!==null): $ref=['workspace_id'=>$listing['workspace_id'],'revision'=>$listing['revision']]; ?>
 <section class="base-account-section workspace-browser">
 <h2><?=cms_h(cms_t('workspace_title'))?></h2>
+<?php if($model['selected']===null&&!empty($model['folder'])&&!empty($model['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($model['ui_surfaces'],'folder-'.$model['folder']['node_id']);} ?>
 <?php if($parent===''&&isset($listing['quota'])): ?><p><?=cms_h($listing['used'])?> / <?=cms_h($listing['quota'])?> B</p><?php endif; ?>
 <nav class="base-account-actions" aria-label="<?=cms_h(cms_t('workspace_navigation'))?>">
 <a href="<?=cms_h($link(['space'=>'','parent'=>'']))?>"><?=cms_h(cms_t('workspace_root'))?></a>
@@ -92,6 +93,7 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 <section class="base-account-section workspace-panel">
 <h2><?=cms_h($item['name'])?> · <?=cms_h(cms_t(match($panel){'edit'=>'workspace_edit','move'=>'workspace_move','copy'=>'workspace_copy',default=>'workspace_access'}))?></h2>
 <p><a href="<?=cms_h($link())?>"><?=cms_h(cms_t('workspace_back'))?></a></p>
+<?php if(!empty($model['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($model['ui_surfaces'],'file-'.$item['node_id']);} ?>
 <?php if($panel==='edit'): $start('workspace.file.save_text',$itemRef); ?>
 <p class="base-account-note"><?=cms_h(cms_t('workspace_edit_help'))?></p>
 <label><?=cms_h(cms_t('workspace_text'))?><textarea class="workspace-editor" name="text" rows="22" spellcheck="false">

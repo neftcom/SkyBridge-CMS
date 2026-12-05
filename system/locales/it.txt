@@ -1454,3 +1454,26 @@ Lettere e cifre
 Maiuscole, minuscole, cifre e simboli
 Per le nuove password degli account ordinari. Le password esistenti e quella del proprietario restano invariate.
 Almeno %d caratteri (massimo 4096 byte). Modalità: %s.
+Aree di visualizzazione dei moduli
+Scegliere le aree e l’ordine. Le impostazioni di pagina prevalgono su quelle del sito; accesso e attivazione sono verificati separatamente. Le aree vuote non sono mostrate. Le azioni contestuali sono link, non comandi arbitrari.
+Ambito impostazioni
+Intero sito
+Contesto
+Area di visualizzazione
+Ordine
+Sito
+Profilo personale
+Pagina
+Contenuto
+Progetto
+File o cartella
+Intestazione
+Piè di pagina
+Barra laterale sinistra
+Barra laterale destra
+Sezione aggiuntiva
+Schede aggiuntive
+Azioni contestuali
+Eredita
+Mostra
+Nascondi
