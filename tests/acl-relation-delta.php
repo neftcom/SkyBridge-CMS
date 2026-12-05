@@ -48,11 +48,11 @@ cms_transaction($db,static function(PDO $db): void {
     cms_insert_batches($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES',$accounts);
     cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,405)');
     foreach(['r-a','r-b','1','01'] as $id) cms_query($db,'INSERT INTO core_roles(role_id,title) VALUES(?,?)',[$id,$id]);
-    foreach(['g-a','g-b'] as $id) cms_query($db,'INSERT INTO core_groups(group_id,title) VALUES(?,?)',[$id,$id]);
+    foreach(['g-a','g-b'] as $id) cms_query($db,'INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',[$id,$id]);
     foreach([1,2] as $i) cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$i]);
     foreach([9001,9002] as $i) {
-        $g=ad_id($i);cms_query($db,'INSERT INTO core_project_groups(group_id,title,owner_account_id,created_at) VALUES(?,?,1,1)',[$g,$g]);
-        foreach([1,2,3] as $a) cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,?,'active',1)",[$g,$a]);
+        $g=ad_id($i);cms_query($db,'INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES(\'project\',?,?,1,1)',[$g,$g]);
+        foreach([1,2,3] as $a) cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,?,'active',1)",[$g,$a]);
         foreach(['r-a','r-b'] as $id) cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$g,$id,$id]);
     }
     foreach(['type-a','type-b'] as $type) cms_query($db,'INSERT INTO core_content_types(type_key,title) VALUES(?,?)',[$type,$type]);

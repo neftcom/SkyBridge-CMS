@@ -17,7 +17,7 @@ cms_access_initialize($db);
 cms_query($db,"INSERT INTO core_role_permissions VALUES('member','module.ai-chat.interact')");
 foreach(range(1,3) as $id) {
     cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$id,'u'.$id,'u'.$id.'@example.test','fixture']);
-    cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$id]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$id]);
 }
 foreach([$a,$b] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'group','Fixture',1)",[$chat]);
 cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state,visible_after,read_through) VALUES(?,1,'owner','active',0,0),(?,2,'member','active',1,1),(?,3,'owner','active',0,0)",[$a,$a,$b]);

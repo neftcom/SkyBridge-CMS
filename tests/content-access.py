@@ -36,7 +36,7 @@ for i,name in enumerate(('alice','bob','carol','owner'),1):
                (i,name,name+'@example.test','fixture',int(name!='carol')))
 db.execute('INSERT INTO core_site_owner(singleton,account_id) VALUES(1,4)')
 for k in ('staff','reviewers','blocked-users'):
-    db.execute('INSERT INTO core_groups(group_id,title) VALUES(?,?)',(k,k))
+    db.execute('INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',(k,k))
 db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','forum-a','account',1,'administrator')")
 db.execute("UPDATE core_content_access SET visibility='registered' WHERE type_key='forum-b'")
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='forum-c'")
@@ -57,10 +57,10 @@ reject("DELETE FROM core_scoped_roles WHERE scope_kind='type' AND scope_key='for
 db.execute("UPDATE core_scoped_roles SET permissions=32 WHERE scope_kind='type' AND scope_key='forum-b' AND role_key='member'")
 check(mask(2,'forum-b')==32 and mask(2,'forum-a')==35,'role customization local')
 for g,r in (('staff','editor'),('reviewers','moderator')):
-    db.execute('INSERT INTO core_account_groups VALUES(?,?)',(2,g))
+    db.execute('INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES(\'site\',?,?)',(2,g))
     db.execute('INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES(\'type\',?,\'group\',?,?)',('forum-c',g,r))
 check(mask(2,'forum-c')==47,'explicit group rights combine')
-db.execute("INSERT INTO core_account_groups VALUES(2,'blocked-users')")
+db.execute("INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',2,'blocked-users')")
 db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','forum-c','group','blocked-users','blocked')")
 check(mask(2,'forum-c')==0,'blocked group denies combined grants')
 db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','forum-c','account',2,'reader')")

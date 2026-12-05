@@ -16,7 +16,7 @@ ck(cms_backup_sql_name('mod_ai_chat__turns')==='"mod_ai_chat__turns"');
 rejected(fn()=>cms_backup_sql_name('t";DROP'));
 $h=hash('sha256','fixture');$fileId=str_repeat('c',32);$address='/files/'.$fileId.'.pdf';$sha=hash('sha256','abc');
 $desc=static fn(array $cols,int $count,string $owner='@content')=>['count'=>$count,'owner'=>$owner,'schema_sha256'=>$h,'columns'=>$cols,'foreign_keys'=>[]];
-$manifest=['version'=>2,'kind'=>'selection','scope'=>['content/article/*/media'],'schema'=>59,
+$manifest=['version'=>2,'kind'=>'selection','scope'=>['content/article/*/media'],'schema'=>60,
     'tables'=>['core_media_claims'=>$desc(['path'],3),'core_media_references'=>$desc(['path','record_key'],1),'mod_ai_chat__turns'=>$desc(['id','blob'],1,'ai-chat')],
     'modules'=>['ai-chat'=>['tables'=>['mod_ai_chat__turns']]],'external_count'=>1,'missing_media_count'=>1,
     'files'=>['selection/records.jsonl'=>$h]];

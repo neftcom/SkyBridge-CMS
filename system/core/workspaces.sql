@@ -72,8 +72,8 @@ CREATE TABLE core_workspace_grants (
  scope_id TEXT NOT NULL,
  principal TEXT NOT NULL CHECK(principal IN ('account','site_group','project_group','project_role')),
  account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
- site_group_id TEXT REFERENCES core_groups(group_id) ON DELETE CASCADE,
- project_group_id TEXT REFERENCES core_project_groups(group_id) ON DELETE CASCADE,
+ site_group_id TEXT REFERENCES core_group_records(site_group_id) ON DELETE CASCADE,
+ project_group_id TEXT REFERENCES core_group_records(project_group_id) ON DELETE CASCADE,
  role_id TEXT,
  mask INTEGER NOT NULL CHECK(mask BETWEEN 1 AND 127),
  CHECK((principal='account' AND account_id IS NOT NULL AND site_group_id IS NULL AND project_group_id IS NULL AND role_id IS NULL)

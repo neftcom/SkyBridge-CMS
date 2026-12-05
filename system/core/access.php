@@ -1,11 +1,12 @@
 <?php
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/access-relations.php';
+require_once __DIR__.'/membership.php';
 require_once __DIR__.'/access-principals.php';
 function cms_access_initialize(PDO $db): void {
     if (!$db->inTransaction()) {cms_transaction($db,static fn(PDO $db)=>cms_access_initialize($db));return;}
     cms_access_named_role_save_inside($db,null,'member','Member',0,['page.restricted','files.private']);
-    cms_query($db,"INSERT INTO core_groups(group_id,title) VALUES('members','Members')");
+    cms_group_record_create_inside($db,'site','members','Members');
     cms_access_relation_replace_inside($db,'site.group.roles',['members'],['member']);
 }
 function cms_permission_catalog(): array {

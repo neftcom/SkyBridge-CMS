@@ -64,7 +64,7 @@ function cms_project_create_inside(PDO $db,int $actor,string $title,string $visi
     $title=cms_access_title($title);
     if (!in_array($visibility,['private','public'],true)) throw new InvalidArgumentException('Invalid project visibility.');
     $id=bin2hex(random_bytes(16));$now=time();
-    cms_query($db,'INSERT INTO core_project_groups(group_id,title,owner_account_id,visibility,created_at) VALUES(?,?,?,?,?)',[$id,$title,$actor,$visibility,$now]);
+    cms_group_record_create_inside($db,'project',$id,$title,owner:$actor,visibility:$visibility,created:$now);
     CmsMembershipStore::coreProject()->changeInside($db,$id,$actor,'join',now:$now);
     cms_core_event_append($db,'project.create',$actor,$id,1,$now,['visibility'=>$visibility]);
     return ['group_id'=>$id,'revision'=>1];
@@ -73,7 +73,7 @@ function cms_project_metadata_inside(PDO $db,int $actor,string $group,int $revis
     $row=cms_project_guard($db,$group,$actor,$revision);cms_project_owner_only($row,$actor);
     $title=cms_access_title($title);
     if (!in_array($visibility,['private','public'],true)) throw new InvalidArgumentException('Invalid project visibility.');
-    cms_query($db,'UPDATE core_project_groups SET title=?,visibility=? WHERE group_id=?',[$title,$visibility,$group]);
+    cms_group_record_update_inside($db,'project',$group,['title'=>$title,'visibility'=>$visibility]);
     return cms_project_finish($db,$group,$actor,$revision,'metadata',['visibility'=>$visibility]);
 }
 // A delegated administrator may not alter a role assigned to themselves,
@@ -148,7 +148,7 @@ function cms_project_member_roles_inside(PDO $db,int $actor,string $group,int $r
     $old=cms_project_role_ids($db,$group,$account);$roles=cms_project_role_selection($db,$group,$roles);
     cms_project_ceiling($ceiling,cms_project_role_grants($db,$group,$old),cms_project_role_grants($db,$group,$roles));
     cms_access_relation_replace_inside($db,'project.member.roles',[$group,$account],$roles);
-    cms_query($db,'UPDATE core_project_members SET revision=revision+1 WHERE group_id=? AND account_id=?',[$group,$account]);
+    cms_project_member_revision_inside($db,$group,$account);
     return cms_project_finish($db,$group,$actor,$revision,'member.roles',['account_id'=>$account,'before'=>$old,'after'=>$roles]);
 }
 function cms_project_member_remove_inside(PDO $db,int $actor,string $group,int $revision,int $account): array {
@@ -198,13 +198,13 @@ function cms_project_owner_reply_inside(PDO $db,int $actor,string $group,int $re
         // Remove prior role assignments so they cannot silently persist after
         // a later ownership transfer. Former owner becomes an ordinary member.
         cms_access_relation_replace_many_inside($db,'project.member.roles',[$group],[[$actor,[]],[(int)$offer['source_account_id'],[]]]);
-        cms_query($db,'UPDATE core_project_groups SET owner_account_id=? WHERE group_id=?',[$actor,$group]);
+        cms_group_record_update_inside($db,'project',$group,['owner_account_id'=>$actor]);
     }
     return cms_project_finish($db,$group,$actor,$revision,$accept?'owner.accept':'owner.decline',['previous_owner'=>(int)$offer['source_account_id']]);
 }
 function cms_project_archive_inside(PDO $db,int $actor,string $group,int $revision): array {
     $row=cms_project_guard($db,$group,$actor,$revision);cms_project_owner_only($row,$actor);
-    cms_query($db,"UPDATE core_project_groups SET state='archived' WHERE group_id=?",[$group]);
+    cms_group_record_update_inside($db,'project',$group,['state'=>'archived']);
     return cms_project_finish($db,$group,$actor,$revision,'archive');
 }
 // The own-profile projection never lists third-party memberships, addresses,
@@ -305,15 +305,13 @@ function cms_project_admin_model(PDO $db,string $group,int $actor): array {
 function cms_project_restore_inside(PDO $db,int $actor,string $group,int $revision): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
     cms_project_actor($db,$actor);
-    if (cms_query($db,"UPDATE core_project_groups SET state='active' WHERE group_id=? AND state='archived' AND owner_account_id=? AND revision=?",
-        [$group,$actor,$revision])->rowCount()!==1) throw new DomainException('Archived project unavailable or changed.');
+    cms_group_record_update_inside($db,'project',$group,['state'=>'active'],$revision,state:'archived',owner:$actor);
     return cms_project_finish($db,$group,$actor,$revision,'restore');
 }
 function cms_project_archive_detach_inside(PDO $db,int $actor,string $group,int $revision): array {
     if (!$db->inTransaction()) throw new LogicException('Project transaction required.');
     cms_project_actor($db,$actor);
-    if (cms_query($db,"UPDATE core_project_groups SET owner_account_id=NULL WHERE group_id=? AND state='archived' AND owner_account_id=? AND revision=?",
-        [$group,$actor,$revision])->rowCount()!==1) throw new DomainException('Archived project unavailable or changed.');
+    cms_group_record_update_inside($db,'project',$group,['owner_account_id'=>null],$revision,state:'archived',owner:$actor);
     return cms_project_finish($db,$group,$actor,$revision,'archive.detach');
 }
 // Trusted administrative account deletion. Refuse ownership loss until
@@ -331,7 +329,7 @@ function cms_project_account_delete_inside(PDO $db,int $account): bool {
     if ($admin===null||$admin===$account) return false;
     foreach($groups as $g) {
         CmsMembershipStore::coreProject()->changeInside($db,$g['group_id'],$account,'forget');
-        cms_query($db,'UPDATE core_project_members SET invited_by=NULL,revision=revision+1 WHERE group_id=? AND invited_by=?',[$g['group_id'],$account]);
+        cms_project_member_inviter_revoke_inside($db,$g['group_id'],$account);
         cms_project_finish($db,$g['group_id'],$admin,(int)$g['revision'],'account.removed',['account_id'=>$account,'source'=>'core.account.delete']);
     }
     return true;

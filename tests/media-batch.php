@@ -108,7 +108,7 @@ mb_check(cms_media_marks(DR,['active.pdf','inactive.pdf'],$db)===['/files/active
 // Page-level session and live material-scope permissions are independent.
 cms_access_initialize($db);
 cms_query($db,"INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'member','member@example.test','fixture',1,1)");
-cms_query($db,"INSERT INTO core_account_groups VALUES(1,'members')");
+cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'members')");
 cms_query($db,"INSERT INTO core_content_types(type_key,title) VALUES('private','Private')");
 cms_query($db,"INSERT INTO core_content_sets(set_key,title,kind) VALUES('private','Private','catalog')");
 cms_query($db,"UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'");

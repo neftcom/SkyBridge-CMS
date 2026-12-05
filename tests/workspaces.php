@@ -18,8 +18,8 @@ foreach(range(1,6) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,emai
     [$i,'fixture'.$i,'fixture'.$i.'@example.invalid','fixture']);
 cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,6)');
 foreach(['project.create','files.upload'] as $permission) cms_query($db,"INSERT INTO core_role_permissions VALUES('member',?)",[$permission]);
-cms_query($db,"UPDATE core_groups SET quota_bytes=4194304 WHERE group_id='members'");
-foreach(range(1,5) as $i) cms_query($db,"INSERT INTO core_account_groups VALUES(?,'members')",[$i]);
+cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='site' AND group_id='members'");
+foreach(range(1,5) as $i) cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$i]);
 $n=0;
 function ws_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function ws_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException|PDOException $e){ws_check(true,'rejected');return;}throw new LogicException('Unauthorized operation accepted.');}
@@ -98,10 +98,10 @@ ws_check(cms_workspace_text($db,null,$w,$file)['text']==='new','only current rev
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_workspace_versions WHERE workspace_id=? AND node_id=?',[$w,$file])->fetchColumn()===2,'immutable history retained');
 ws_check(cms_file_account_usage($db,1)===strlen($body)+3,'all versions count toward owner quota');
 $old=ws_rev($db,$w);$q=cms_file_account_usage($db,1);
-cms_query($db,"UPDATE core_groups SET quota_bytes=? WHERE group_id='members'",[$q]);
+cms_query($db,"UPDATE core_group_records SET quota_bytes=? WHERE kind='site' AND group_id='members'",[$q]);
 ws_reject(fn()=>ws_save($db,1,$w,$file,'quota'));
 ws_check(ws_rev($db,$w)===$old&&cms_workspace_text($db,1,$w,$file)['text']==='new','quota rollback');
-cms_query($db,"UPDATE core_groups SET quota_bytes=4194304 WHERE group_id='members'");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='site' AND group_id='members'");
 $dest=ws_tx($db,fn()=>cms_workspace_insert_node_inside($db,1,$w,ws_rev($db,$w),'','private','folder'))['node_id'];
 ws_reject(fn()=>ws_tx($db,fn()=>cms_workspace_move_inside($db,1,$w,ws_rev($db,$w),$file,ws_node_rev($db,$w,$file),$dest,'main.php',false)));
 ws_tx($db,fn()=>cms_workspace_move_inside($db,1,$w,ws_rev($db,$w),$file,ws_node_rev($db,$w,$file),$dest,'main.php',true));
@@ -179,10 +179,10 @@ ws_reject(fn()=>$doCopy(5,$copyTo,ws_rev($db,$copyTo),$copyParent,'need-confirm'
 $publicCopy=$doCopy(5,$copyTo,ws_rev($db,$copyTo),$copyParent,'public-copy',true)['node_id'];
 ws_check(cms_workspace_metadata($db,null,$copyTo,$publicCopy)['kind']==='folder','confirmed audience applies destination policy');
 $before=ws_rev($db,$copyTo);$used=cms_file_account_usage($db,5);
-cms_query($db,"UPDATE core_groups SET quota_bytes=? WHERE group_id='members'",[$used]);
+cms_query($db,"UPDATE core_group_records SET quota_bytes=? WHERE kind='site' AND group_id='members'",[$used]);
 ws_reject(fn()=>$doCopy(5,$copyTo,$before,'','quota-failed'));
 ws_check(ws_rev($db,$copyTo)===$before&&cms_query($db,'SELECT 1 FROM core_workspace_nodes WHERE workspace_id=? AND name=?',[$copyTo,'quota-failed'])->fetchColumn()===false,'whole tree rolled back on quota failure');
-cms_query($db,"UPDATE core_groups SET quota_bytes=4194304 WHERE group_id='members'");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='site' AND group_id='members'");
 cms_workspace_verify_storage($db);
 if (!$bridge) cms_db_integrity($db,true);else ws_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'full FK check');
 ws_check((int)cms_query($db,'SELECT count(*) FROM core_operation_events WHERE domain=\'file\' AND subject=?',[$w])->fetchColumn()===ws_rev($db,$w),'one audit event per successful revision');

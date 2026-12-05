@@ -29,7 +29,7 @@ cms_transaction($db,static function(PDO $db) use($uid): void {
     $accounts=[];foreach(range(1,405) as $i) $accounts[]=[$i,'user'.$i,'user'.$i.'@example.test','fixture',1,1];
     cms_insert_batches($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES',$accounts);
     cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,405)');
-    foreach(['1','01','staff'] as $g) cms_query($db,'INSERT INTO core_groups(group_id,title) VALUES(?,?)',[$g,$g]);
+    foreach(['1','01','staff'] as $g) cms_query($db,'INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',[$g,$g]);
     foreach(['fixture','other','bulk','1'] as $type) cms_query($db,'INSERT INTO core_content_types(type_key,title) VALUES(?,?)',[$type,$type]);
     cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$uid]);
     foreach([1,2,3] as $i) {
@@ -92,7 +92,7 @@ try {
     sr_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$stream,$manifest))===4,'insert-only restore');
     sr_check((int)$db->query('SELECT count(*) FROM core_scoped_role_assignments')->fetchColumn()===$other+4,'unselected rows retained');
     sr_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$stream,$manifest))===0,'idempotent restore');
-    cms_query($db,"UPDATE core_groups SET revision=revision+1 WHERE group_id='1'");
+    cms_query($db,"UPDATE core_group_records SET revision=revision+1 WHERE kind='site' AND group_id='1'");
     $preview=cms_backup_restore_preview($db,$stream,$manifest,DR);sr_check(!$preview['ready_for_merge_review'],'external group identity change blocked');
 } finally {fclose($stream);}
 // A single role catalog preserves policy namespaces, mandatory masks and
@@ -135,7 +135,7 @@ try {
 // The two role kinds have independent deletion and cascade behavior.
 cms_query($db,'DELETE FROM core_placement_access WHERE block_id=1');
 sr_check(!cms_access_relation_values($db,'placement.account.roles',[1,1])&&!cms_access_relation_values($db,'placement.group.roles',[1,'1'])&&cms_access_relation_values($db,'type.account.roles',['fixture',1])===['reader'],'placement cascade independent');
-cms_query($db,"DELETE FROM core_groups WHERE group_id='01'");
+cms_query($db,"DELETE FROM core_group_records WHERE kind='site' AND group_id='01'");
 sr_check(!cms_access_relation_values($db,'placement.group.roles',[2,'01'])&&!cms_access_relation_values($db,'type.group.roles',['other','01'])&&cms_access_relation_values($db,'type.group.roles',['fixture','1'])===['editor'],'group cascade both scopes');
 cms_query($db,'DELETE FROM core_accounts WHERE id=1');
 sr_check(!cms_access_relation_values($db,'type.account.roles',['fixture',1])&&!cms_access_relation_values($db,'type.account.roles',['bulk',1])&&cms_access_relation_values($db,'type.group.roles',['fixture','1'])===['editor'],'account cascade independent');

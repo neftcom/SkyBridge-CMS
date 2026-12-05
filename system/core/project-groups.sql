@@ -1,5 +1,5 @@
--- Core schema 48: project groups and local authorization relationships.
--- Project membership is distinct from the existing site-wide grant relations.
+-- Project-specific permission policy and ownership offers.
+-- Group identities and membership are stored in the shared core catalog.
 CREATE TABLE core_project_permissions (
  permission TEXT PRIMARY KEY
 ) STRICT, WITHOUT ROWID;
@@ -10,36 +10,9 @@ INSERT INTO core_project_permissions(permission) VALUES
  ('project.content.read'),('project.content.create'),('project.content.edit'),
  ('project.content.publish'),('project.content.delete');
 
-CREATE TABLE core_project_groups (
- group_id TEXT PRIMARY KEY CHECK(length(group_id)=32 AND group_id NOT GLOB '*[^0-9a-f]*'),
- title TEXT NOT NULL CHECK(length(trim(title))>0),
- owner_account_id INTEGER REFERENCES core_accounts(id) ON DELETE RESTRICT,
- owner_member_state TEXT NOT NULL DEFAULT 'active' CHECK(owner_member_state='active'),
- state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived')),
- visibility TEXT NOT NULL DEFAULT 'private' CHECK(visibility IN ('private','public')),
- revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
- created_at INTEGER NOT NULL CHECK(created_at>=0),
- CHECK(state='archived' OR owner_account_id IS NOT NULL),
- FOREIGN KEY(group_id,owner_account_id,owner_member_state)
-  REFERENCES core_project_members(group_id,account_id,state) DEFERRABLE INITIALLY DEFERRED
-) STRICT;
-CREATE INDEX core_project_groups_owner ON core_project_groups(owner_account_id);
-
-CREATE TABLE core_project_members (
- group_id TEXT NOT NULL REFERENCES core_project_groups(group_id) ON DELETE CASCADE,
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- state TEXT NOT NULL CHECK(state IN ('invited','active')),
- invited_by INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
- joined_at INTEGER CHECK(joined_at>=0),
- revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
- CHECK((state='active')=(joined_at IS NOT NULL)),
- PRIMARY KEY(group_id,account_id),
- UNIQUE(group_id,account_id,state)
-) STRICT, WITHOUT ROWID;
-CREATE INDEX core_project_members_account ON core_project_members(account_id,group_id);
 
 CREATE TABLE core_project_roles (
- group_id TEXT NOT NULL REFERENCES core_project_groups(group_id) ON DELETE CASCADE,
+ group_id TEXT NOT NULL REFERENCES core_group_records(project_group_id) ON DELETE CASCADE,
  role_id TEXT NOT NULL CHECK(length(role_id)>0 AND role_id NOT GLOB '*[^a-z0-9_-]*'),
  title TEXT NOT NULL CHECK(length(trim(title))>0),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
@@ -57,7 +30,7 @@ CREATE TABLE core_project_member_roles (
  account_id INTEGER NOT NULL,
  role_id TEXT NOT NULL,
  PRIMARY KEY(group_id,account_id,role_id),
- FOREIGN KEY(group_id,account_id) REFERENCES core_project_members(group_id,account_id) ON DELETE CASCADE,
+ FOREIGN KEY(group_id,account_id) REFERENCES core_group_memberships(project_group_id,account_id) ON DELETE CASCADE,
  FOREIGN KEY(group_id,role_id) REFERENCES core_project_roles(group_id,role_id) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX core_project_member_roles_role ON core_project_member_roles(group_id,role_id);
@@ -86,20 +59,20 @@ CREATE VIEW core_project_grant_candidates AS
 CREATE TRIGGER core_project_groups_event_subject BEFORE INSERT ON core_operation_events
 WHEN NEW.domain='project' AND NOT EXISTS(SELECT 1 FROM core_project_groups WHERE group_id=NEW.subject AND revision=NEW.revision)
 BEGIN SELECT RAISE(ABORT,'Invalid operation event resource or revision'); END;
-CREATE TRIGGER core_project_groups_event_delete BEFORE DELETE ON core_project_groups
-WHEN EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
+CREATE TRIGGER core_project_groups_event_delete BEFORE DELETE ON core_group_records
+WHEN OLD.kind='project' AND EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
 BEGIN SELECT RAISE(ABORT,'Resource has operation history'); END;
-CREATE TRIGGER core_project_groups_event_identity BEFORE UPDATE OF group_id ON core_project_groups
-WHEN OLD.group_id<>NEW.group_id AND EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
+CREATE TRIGGER core_project_groups_event_identity BEFORE UPDATE OF group_id ON core_group_records
+WHEN OLD.kind='project' AND OLD.group_id<>NEW.group_id AND EXISTS(SELECT 1 FROM core_operation_events WHERE domain='project' AND subject=OLD.group_id)
 BEGIN SELECT RAISE(ABORT,'Resource identity has operation history'); END;
 
 CREATE TABLE core_project_owner_offers (
- group_id TEXT PRIMARY KEY REFERENCES core_project_groups(group_id) ON DELETE CASCADE,
+ group_id TEXT PRIMARY KEY REFERENCES core_group_records(project_group_id) ON DELETE CASCADE,
  source_account_id INTEGER NOT NULL,
  target_account_id INTEGER NOT NULL,
  group_revision INTEGER NOT NULL CHECK(group_revision>0),
  created_at INTEGER NOT NULL CHECK(created_at>=0),
  CHECK(source_account_id<>target_account_id),
- FOREIGN KEY(group_id,source_account_id) REFERENCES core_project_members(group_id,account_id) ON DELETE CASCADE,
- FOREIGN KEY(group_id,target_account_id) REFERENCES core_project_members(group_id,account_id) ON DELETE CASCADE
+ FOREIGN KEY(group_id,source_account_id) REFERENCES core_group_memberships(project_group_id,account_id) ON DELETE CASCADE,
+ FOREIGN KEY(group_id,target_account_id) REFERENCES core_group_memberships(project_group_id,account_id) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;

@@ -100,9 +100,9 @@ scope_check(count(scope_search('TypedNeedle','page'))===1,'typed page requires b
 $_COOKIE['__Host-cms_user']=$bobToken;
 scope_check(scope_search('TypedNeedle','all')===[],'page permission alone is insufficient');
 $_COOKIE['__Host-cms_user']=$token;
-cms_query($db,"DELETE FROM core_account_groups WHERE account_id=? AND group_id='members'",[$alice]);
+cms_query($db,"DELETE FROM core_group_memberships WHERE kind='site' AND account_id=? AND group_id='members'",[$alice]);
 scope_check(scope_search('TypedNeedle','all')===[],'structure permission alone is insufficient');
-cms_query($db,"INSERT INTO core_account_groups(account_id,group_id) VALUES(?,'members')",[$alice]);
+cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$alice]);
 cms_query($db,'UPDATE core_user_sessions SET expires_at=? WHERE token_hash=?',[time()-1,hash('sha256',$token)]);
 scope_check(scope_search('AssignedNeedle','all')===[],'expired session denied');
 scope_reject(fn()=>cms_core_api_call('content.management',[],$context));

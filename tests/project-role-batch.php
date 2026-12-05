@@ -46,7 +46,7 @@ cms_transaction($db,static function(PDO $db) use($group,$other): void {
         cms_access_relation_replace_inside($db,'site.account.groups',[$id],['members']);
     }
     foreach([$group,$other] as $g) {
-        cms_query($db,"INSERT INTO core_project_groups(group_id,title,owner_account_id,created_at) VALUES(?,'Fixture',1,1)",[$g]);
+        cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES('project',?,'Fixture',1,1)",[$g]);
         CmsMembershipStore::coreProject()->changeInside($db,$g,1,'join',now:1);
         CmsMembershipStore::coreProject()->changeInside($db,$g,2,'join',now:1);
     }

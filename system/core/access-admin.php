@@ -22,8 +22,8 @@ function cms_access_group_save(array $post): void {
     $rev=cms_access_number($post['revision']??0);$quota=cms_access_number($post['quota_bytes']??0);
     cms_transaction(cms_db(),static function(PDO $db) use($post,$id,$title,$rev,$quota) {
         $roles=cms_access_list($post['roles']??[],array_fill_keys(array_column(cms_access_role_catalog($db),'role_id'),true));
-        if (!$rev) cms_query($db,'INSERT INTO core_groups(group_id,title,quota_bytes) VALUES(?,?,?)',[$id,$title,$quota]);
-        elseif (cms_query($db,'UPDATE core_groups SET title=?,quota_bytes=?,revision=revision+1 WHERE group_id=? AND revision=?',[$title,$quota,$id,$rev])->rowCount()!==1) throw new DomainException('Group changed.');
+        if (!$rev) cms_group_record_create_inside($db,'site',$id,$title,$quota);
+        else cms_group_record_update_inside($db,'site',$id,['title'=>$title,'quota_bytes'=>$quota],$rev,true);
         cms_access_relation_replace_inside($db,'site.group.roles',[$id],$roles);
         cms_session_revoke($db,'group',[$id]);
     });
@@ -36,8 +36,7 @@ function cms_access_delete(string $kind,array $post): void {
     if ($kind==='role') {
         cms_transaction(cms_db(),static fn(PDO $db)=>cms_access_named_role_delete_inside($db,null,$id,$rev));return;
     }
-    if (cms_query(cms_db(),'DELETE FROM core_groups WHERE group_id=? AND revision=?',[$id,$rev])->rowCount()!==1)
-        throw new DomainException('Access settings changed.');
+    cms_transaction(cms_db(),static fn(PDO $db)=>cms_group_record_delete_inside($db,'site',$id,$rev));
 }
 function cms_access_assign(array $post): void {
     cms_access_admin_require();

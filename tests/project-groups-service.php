@@ -10,7 +10,7 @@ foreach(range(1,6) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,emai
     [$i,'fixture'.$i,'fixture'.$i.'@example.invalid','fixture']);
 cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,6)');
 cms_query($db,"INSERT INTO core_role_permissions VALUES('member','project.create')");
-foreach([1,2,3,4,5] as $i) cms_query($db,"INSERT INTO core_account_groups VALUES(?,'members')",[$i]);
+foreach([1,2,3,4,5] as $i) cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$i]);
 $n=0;
 function pg_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function pg_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException $e){pg_check(true,'rejected');return;}throw new LogicException('Unauthorized operation accepted.');}

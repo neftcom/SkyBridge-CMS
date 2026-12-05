@@ -58,7 +58,7 @@ access_check(!cms_access_allowed($db,$other,'files.upload'),'other account uncha
 cms_transaction($db,static fn(PDO $db)=>cms_access_individual_mode_inside($db,$id,false));
 access_check(!cms_access_individual_enabled($db,$id)&&cms_access_allowed($db,$id,'files.private')&&!cms_access_allowed($db,$id,'files.upload'),'disable restores role policy');
 access_reject(fn()=>cms_access_individual_admin(['account_id'=>$id,'revision'=>1,'act'=>'individual_mode','complete'=>'1','enabled'=>'1']));
-cms_query($db,"UPDATE core_groups SET quota_bytes=1000 WHERE group_id='members'");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=1000 WHERE kind='site' AND group_id='members'");
 access_check(cms_access_quota($db,$id)===1000&&!cms_access_allowed($db,$id,'files.upload'),'quota is not upload permission');
 cms_transaction($db,static fn(PDO $db)=>cms_owner_create_inside($db,'owner@example.test','owner-fixture-password'));
 $owner=cms_owner_id($db);

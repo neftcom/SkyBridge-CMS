@@ -109,6 +109,10 @@ function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $pre
         foreach($gone as $v) $remove[]=[$id,$v];
         foreach($added as $v) $insert[]=[...$prefix,$id,$v];
     }
+    if ($kind==='site.account.groups') {
+        require_once __DIR__.'/membership.php';
+        cms_site_membership_delta_inside($db,$remove,$insert);return;
+    }
     // Type and placement assignments now share one physical table. The
     // typed read projections cannot be mutated; use the canonical key.
     if ($single) {

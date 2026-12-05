@@ -179,11 +179,11 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
         db.execute('INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?,1)',(actor,str(actor),str(actor)+'@example.test','fixture',checked))
     db.execute('INSERT INTO core_site_owner(singleton,account_id) VALUES(1,4)')
     for group in ('staff','reviewers','blocked-users'):
-        db.execute('INSERT INTO core_groups(group_id,title) VALUES(?,?)',(group,group))
+        db.execute('INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',(group,group))
     db.execute("INSERT INTO core_roles(role_id,title) VALUES('visitor','Visitor')")
     db.execute("INSERT INTO core_role_permissions VALUES('visitor','page.restricted'),('visitor','files.private')")
     db.execute("INSERT INTO core_group_roles VALUES('staff','visitor')")
-    db.execute("INSERT INTO core_account_groups VALUES(1,'staff'),(1,'reviewers'),(2,'blocked-users'),(4,'staff')")
+    db.execute("INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'staff'),('site',1,'reviewers'),('site',2,'blocked-users'),('site',4,'staff')")
     db.execute("INSERT INTO core_account_roles VALUES(2,'visitor')")
     checks=0
     cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '']
@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps(dict(type=key,set=setkey)))).lastrowid
                     db.execute('INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,?,?,?,?)',(uid,block,'forum',key,setkey,'/'+key))
                     db.execute('INSERT INTO core_roles(role_id,title) VALUES(?,?)',(f'role-{i:03}',key))
-                    db.execute('INSERT INTO core_groups(group_id,title) VALUES(?,?)',(f'group-{i:03}',key))
+                    db.execute('INSERT INTO core_group_records(kind,group_id,title) VALUES(\'site\',?,?)',(f'group-{i:03}',key))
                     if i%2: db.execute('INSERT INTO core_role_permissions VALUES(?,?)',(f'role-{i:03}','files.upload'))
                 previous=count
                 for mode in ('all','types','dashboard','model'):
@@ -264,7 +264,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',1,'blocked')",(key,))
             ck(pair('mask',1,key)[0]==0 and call('page',1,uid)[0] is False,'personal blocked overrides group')
             db.execute("DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND account_id=1 AND type_key=?",(key,))
-            db.execute("INSERT INTO core_account_groups VALUES(1,'blocked-users')")
+            db.execute("INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'blocked-users')")
             ck(pair('mask',1,key)[0]==0,'blocked group overrides combination')
             db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',1,'reader')",(key,))
             ck(pair('mask',1,key)[0]==32,'personal role overrides group deny')
@@ -281,7 +281,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute('UPDATE core_accounts SET banned_until=0 WHERE id=1')
             ck(pair('mask',1,key)[0]==32,'restored status uses live policy')
             db.execute('DELETE FROM core_scoped_role_assignments WHERE scope_kind=\'type\' AND principal_kind=\'account\' AND account_id=1 AND type_key=?',(key,))
-            db.execute("DELETE FROM core_account_groups WHERE account_id=1 AND group_id='blocked-users'")
+            db.execute("DELETE FROM core_group_memberships WHERE kind='site' AND account_id=1 AND group_id='blocked-users'")
             ck(pair('mask',1,key)[0]==63,'role changes observed without retained cache')
             pair('all',1,transaction=True);pair('model',transaction=True);pair('dashboard',1,transaction=True)
             result,_=call('individual-rollback',1)

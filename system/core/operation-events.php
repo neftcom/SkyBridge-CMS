@@ -135,7 +135,10 @@ function cms_core_resource_revision_inside(PDO $db,string $domain,string $subjec
     };
     if ($revision<1||$revision===PHP_INT_MAX||$actor<1||!cms_core_event_detail_id($subject)||cms_core_event_detail_fields($domain.'.'.$action)===null)
         throw new InvalidArgumentException('Invalid resource revision.');
-    if (cms_query($db,"UPDATE $table SET revision=revision+1 WHERE $key=? AND revision=?",[$subject,$revision])->rowCount()!==1)
+    if ($domain==='project') {
+        require_once __DIR__.'/membership.php';
+        cms_group_record_update_inside($db,'project',$subject,[],$revision,true);
+    } elseif (cms_query($db,"UPDATE $table SET revision=revision+1 WHERE $key=? AND revision=?",[$subject,$revision])->rowCount()!==1)
         throw new DomainException('Resource changed.');
     if ($afterCas!==null) $afterCas($db);
     cms_core_event_append($db,$domain.'.'.$action,$actor,$subject,$revision+1,time(),$detail);

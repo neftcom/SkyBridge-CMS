@@ -20,7 +20,7 @@ MATERIAL = ('core_content_types', 'core_content_fields', 'core_content_parameter
 PLACEMENT = ('core_site_sections', 'core_page_blocks', 'core_pages', 'core_site_hosts')
 ACL = ('core_content_role_templates', 'core_content_access', 'core_scoped_roles',
        'core_scoped_role_assignments', 'core_account_individual',
-       'core_account_individual_scopes', 'core_account_groups')
+       'core_account_individual_scopes', 'core_group_memberships', 'core_group_records')
 
 
 def relation(schema=SCHEMA):

@@ -33,7 +33,7 @@ cms_transaction($db,static function(PDO $db) use($now): void {
     cms_access_relation_replace_inside($db,'site.role.permissions',['member'],['page.restricted','files.private','module.ai-chat.interact']);
     cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('duty','Duty')");
     cms_access_relation_replace_inside($db,'site.role.permissions',['duty'],['module.ai-chat.support']);
-    cms_query($db,"INSERT INTO core_groups(group_id,title) VALUES('duty','Duty')");
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title) VALUES('site','duty','Duty')");
     cms_access_relation_replace_inside($db,'site.group.roles',['duty'],['duty']);
     foreach(range(1,400) as $i) {
         if ($i%2===0) cms_access_relation_replace_inside($db,'site.account.roles',[$i],['duty']);

@@ -45,11 +45,11 @@ function wb_old_root(PDO $db,int $actor,bool $trash): array {
 }
 cms_access_initialize($db);
 cms_query($db,"INSERT INTO core_role_permissions VALUES('member','files.upload')");
-cms_query($db,"UPDATE core_groups SET quota_bytes=100 WHERE group_id='members'");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=100 WHERE kind='site' AND group_id='members'");
 cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('core','file-policy.json','json',?,1)",['{"uploads_enabled":true,"max_file_bytes":1024}']);
 foreach(range(1,404) as $i) {
     cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$i,'u'.$i,'u'.$i.'@example.test','fixture']);
-    if ($i!==403) cms_query($db,"INSERT INTO core_account_groups VALUES(?,'members')",[$i]);
+    if ($i!==403) cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$i]);
 }
 cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,404)');
 function wb_add_space(PDO $db,int $owner): void {
@@ -89,8 +89,8 @@ cms_query($db,'UPDATE core_accounts SET banned_until=0 WHERE id=2');
 // Two namespaces (including the second batch) share one project ceiling.
 $group=wb_id(9000);
 cms_transaction($db,static function(PDO $db) use($group): void {
-    cms_query($db,"INSERT INTO core_project_groups(group_id,title,owner_account_id,created_at) VALUES(?,'Fixture',3,1)",[$group]);
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,3,'active',1),(?,2,'active',1)",[$group,$group]);
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES('project',?,'Fixture',3,1)",[$group]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,3,'active',1),('project',?,2,'active',1)",[$group,$group]);
     cms_query($db,"INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,'reader','Reader')",[$group]);
     cms_query($db,"INSERT INTO core_project_role_permissions VALUES(?,'reader','project.files.read')",[$group]);
     cms_query($db,"INSERT INTO core_project_member_roles VALUES(?,2,'reader')",[$group]);
@@ -102,7 +102,7 @@ wb_check($new===$old,'project grant projection');
 $granted=array_filter($new['items'],static fn($item)=>in_array($item['node_id'],[wb_id(3003),wb_id(3401)],true));
 wb_check(count($granted)===2&&array_column($granted,'mask')===[1,1],'ceiling narrows group and role');
 wb_check(count(array_filter($db->statements,static fn($q)=>str_contains($q,'FROM core_project_grant_candidates')))===1,'one project ceiling read');
-cms_query($db,"UPDATE core_project_groups SET state='archived' WHERE group_id=?",[$group]);
+cms_query($db,"UPDATE core_group_records SET state='archived' WHERE kind='project' AND group_id=?",[$group]);
 wb_check(!array_filter(cms_workspace_root($db,2,false)['items'],static fn($item)=>in_array($item['node_id'],[wb_id(3003),wb_id(3401)],true)),'archived group grants disappear');
 // Metadata and lineage have one SQL projection. Compare the complete old
 // authorized row against the current path reader, not just statement counts.
@@ -121,10 +121,10 @@ $pathMetric=cms_transaction($db,static function(PDO $db): array {
 $stream=cms_workspace_text_stream(str_repeat('x',60));
 try {cms_transaction($db,fn(PDO $db)=>cms_workspace_save_inside($db,1,wb_id(2),1,wb_id(2002),1,$stream,'text/plain'));}
 finally {fclose($stream);}
-cms_query($db,"INSERT INTO core_groups(group_id,title,quota_bytes) VALUES('tiny','Tiny',20)");
+cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,quota_bytes) VALUES('site','tiny','Tiny',20)");
 cms_query($db,"INSERT INTO core_group_roles VALUES('tiny','member')");
-cms_query($db,"DELETE FROM core_account_groups WHERE account_id=2");
-cms_query($db,"INSERT INTO core_account_groups VALUES(2,'tiny')");
+cms_query($db,"DELETE FROM core_group_memberships WHERE kind='site' AND account_id=2");
+cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',2,'tiny')");
 wb_check(cms_file_account_usages($db,[1,2])===[1=>0,2=>60],'per-owner usage');
 $old=wb_old_root($db,1,false);$new=cms_workspace_root($db,1,false);
 wb_check($old===$new,'owner-specific quota projection');
@@ -156,7 +156,7 @@ cms_transaction($db,static function(PDO $db): void {
 // The batch quota/usage readers include zero owners and do not cache writes.
 wb_check(cms_access_quotas($db,[1,403,9999,1])===[1=>100,403=>0,9999=>0],'quota map');
 wb_check(cms_file_account_usages($db,[1,403,9999])===[1=>0,403=>0,9999=>0],'usage map');
-cms_query($db,"UPDATE core_groups SET quota_bytes=0 WHERE group_id='members'");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=0 WHERE kind='site' AND group_id='members'");
 wb_check(wb_old_root($db,1,false)===cms_workspace_root($db,1,false),'zero quota');
 wb_check(!cms_workspace_root($db,1,false)['can_write_content'],'quota denies writes');
 wb_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');

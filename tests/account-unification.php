@@ -43,9 +43,9 @@ au_check(cms_account_session_actor($db)===null&&cms_account_session_lookup($db,$
 au_policy($db,1);
 $g=str_repeat('d',32);$w=str_repeat('e',32);$folder=str_repeat('f',32);$personal=str_repeat('9',32);
 cms_transaction($db,static function(PDO $db) use($g,$w,$folder,$personal) {
-    cms_query($db,'INSERT INTO core_project_groups(group_id,title,owner_account_id,created_at) VALUES(?,\'Group\',3,1)',[$g]);
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,3,'active',1),(?,2,'active',1)",[$g,$g]);
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,invited_by) VALUES(?,4,'invited',2)",[$g]);
+    cms_query($db,'INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES(\'project\',?,\'Group\',3,1)',[$g]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,3,'active',1),('project',?,2,'active',1)",[$g,$g]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,invited_by) VALUES('project',?,4,'invited',2)",[$g]);
     cms_query($db,'INSERT INTO core_project_owner_offers VALUES(?,3,2,1,1)',[$g]);
     cms_query($db,'INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,3,1)',[$w]);
     cms_query($db,"INSERT INTO core_workspace_nodes(workspace_id,node_id,name,kind,created_at,updated_at) VALUES(?,?,'folder','folder',1,1)",[$w,$folder]);

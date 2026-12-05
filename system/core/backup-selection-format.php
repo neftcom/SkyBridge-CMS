@@ -56,14 +56,14 @@ function cms_backup_module_scope_error(?array $module,array $parts): ?string {
     return null;
 }
 function cms_backup_identity_table(string $table): bool {
-    return in_array($table,['core_accounts','core_groups'],true);
+    return in_array($table,['core_accounts','core_group_records'],true);
 }
 // Bind external ACL identities without exporting account secrets or profiles.
 // A changed identity needs review rather than silently reusing an integer ID.
 function cms_backup_identity_digest(string $table,array $row): string {
     $keys=match($table) {
         'core_accounts'=>['id','login','email','created_at'],
-        'core_groups'=>['group_id','title','revision'],
+        'core_group_records'=>['kind','group_id','title','revision'],
         default=>throw new InvalidArgumentException('Unsupported restore identity.')
     };
     $values=[];foreach($keys as $key) {
@@ -73,9 +73,18 @@ function cms_backup_identity_digest(string $table,array $row): string {
     return hash('sha256',json_encode([$table,$values],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_backup_external_identity(PDO $db,string $table,array $key): ?string {
+    if ($table==='core_group_records') {
+        $columns=array_keys($key);
+        $kind=match($columns) {['site_group_id']=>'site',['project_group_id']=>'project',default=>null};
+        if ($kind!==null) $id=$key[$columns[0]];
+        elseif (count($key)===2&&isset($key['kind'],$key['group_id'])) {$kind=$key['kind'];$id=$key['group_id'];}
+        else return null;
+        if (!in_array($kind,['site','project'],true)||!is_string($id)||$id==='') return null;
+        $row=cms_query($db,'SELECT kind,group_id,title,revision FROM core_group_records WHERE kind=? AND group_id=?',[$kind,$id])->fetch();
+        return $row?cms_backup_identity_digest($table,$row):null;
+    }
     $spec=match($table) {
         'core_accounts'=>['id','SELECT id,login,email,created_at FROM core_accounts WHERE id=?'],
-        'core_groups'=>['group_id','SELECT group_id,title,revision FROM core_groups WHERE group_id=?'],
         default=>null
     };
     if ($spec===null||array_keys($key)!==[$spec[0]]) return null;

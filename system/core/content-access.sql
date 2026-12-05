@@ -135,7 +135,7 @@ CREATE TABLE core_scoped_role_assignments (
  type_key TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='type' THEN scope_key END) STORED,
  block_id INTEGER GENERATED ALWAYS AS (CASE WHEN scope_kind='placement' THEN CAST(scope_key AS INTEGER) END) STORED,
  account_id INTEGER GENERATED ALWAYS AS (CASE WHEN principal_kind='account' THEN CAST(principal_key AS INTEGER) END) STORED REFERENCES core_accounts(id) ON DELETE CASCADE,
- group_id TEXT GENERATED ALWAYS AS (CASE WHEN principal_kind='group' THEN principal_key END) STORED REFERENCES core_groups(group_id) ON DELETE CASCADE,
+ group_id TEXT GENERATED ALWAYS AS (CASE WHEN principal_kind='group' THEN principal_key END) STORED REFERENCES core_group_records(site_group_id) ON DELETE CASCADE,
  CHECK(scope_kind<>'placement' OR (block_id>0 AND CAST(block_id AS TEXT)=scope_key)),
  CHECK(principal_kind<>'account' OR (account_id>0 AND CAST(account_id AS TEXT)=principal_key)),
  PRIMARY KEY(scope_kind,scope_key,principal_kind,principal_key),

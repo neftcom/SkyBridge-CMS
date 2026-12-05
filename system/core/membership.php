@@ -3,7 +3,7 @@
 // own the enclosing transaction, revision, audit and ownership policy.
 final class CmsMembershipStore {
     private function __construct(private string $table,private string $scope,private bool $retained) {}
-    public static function coreProject(): self {return new self('core_project_members','group_id',false);}
+    public static function coreProject(): self {return new self('core_group_memberships','group_id',false);}
     public static function moduleRetained(string $table,string $scope): self {
         if (!preg_match('/^mod_[a-z][a-z0-9_]*__[a-z][a-z0-9_]*$/D',$table)||
             !preg_match('/^[a-z][a-z0-9_]*$/D',$scope)||in_array($scope,['account_id','state','role','invited_by','visible_after','read_through'],true))
@@ -32,7 +32,7 @@ final class CmsMembershipStore {
             default=>throw new InvalidArgumentException('Unknown membership transition.')
         };
         $table=$this->table;$scope=$this->scope;$key=[$group,$account];
-        $where="$scope=? AND account_id=?";
+        $where=($retained?'':"kind='project' AND ")."$scope=? AND account_id=?";
         $row=cms_query($db,'SELECT state'.($retained?',role':'')." FROM $table WHERE $where",$key)->fetch();
         $state=$row?$row['state']:null;
         if (!in_array($state,$from,true)||($retained&&$action==='remove'&&($row['role']??null)==='owner')) {
@@ -49,7 +49,7 @@ final class CmsMembershipStore {
                 if ($next!=='left') {$fields['visible_after']=$cursor;$fields['read_through']=$cursor;}
             } elseif ($next==='active') $fields['joined_at']=$now??time();
             if ($state===null) {
-                $fields=[$scope=>$group,'account_id'=>$account]+$fields;
+                $fields=($retained?[]:['kind'=>'project'])+[$scope=>$group,'account_id'=>$account]+$fields;
                 $columns=implode(',',array_keys($fields));$params=implode(',',array_fill(0,count($fields),'?'));
                 $q=cms_query($db,"INSERT INTO $table($columns) VALUES($params)",array_values($fields));
             } else {
@@ -61,4 +61,50 @@ final class CmsMembershipStore {
         if ($q->rowCount()!==1) throw new DomainException('Membership changed.');
         return true;
     }
+}
+
+// Core group persistence. Domain callers own authorization, delegation and events.
+function cms_group_record_create_inside(PDO $db,string $kind,string $id,string $title,int $quota=0,?int $owner=null,string $visibility='private',int $created=0): void {
+    if (!$db->inTransaction()) throw new LogicException('Group transaction required.');
+    if (!in_array($kind,['site','project'],true)) throw new InvalidArgumentException('Invalid group kind.');
+    cms_query($db,'INSERT INTO core_group_records(kind,group_id,title,quota_bytes,owner_account_id,visibility,created_at) VALUES(?,?,?,?,?,?,?)',[$kind,$id,$title,$quota,$owner,$visibility,$created]);
+}
+function cms_group_record_update_inside(PDO $db,string $kind,string $id,array $fields,?int $revision=null,bool $bump=false,?string $state=null,?int $owner=null): void {
+    if (!$db->inTransaction()) throw new LogicException('Group transaction required.');
+    $allowed=match($kind) {'site'=>['title','quota_bytes'],'project'=>['title','visibility','owner_account_id','state'],default=>throw new InvalidArgumentException('Invalid group kind.')};
+    if (array_diff(array_keys($fields),$allowed)||(!$fields&&!$bump)||($revision!==null&&($revision<1||$revision===PHP_INT_MAX)))
+        throw new InvalidArgumentException('Invalid group update.');
+    $set=array_map(static fn(string $column)=>$column.'=?',array_keys($fields));
+    if ($bump) $set[]='revision=revision+1';
+    $where='kind=? AND group_id=?';$args=[...array_values($fields),$kind,$id];
+    if ($revision!==null) {$where.=' AND revision=?';$args[]=$revision;}
+    if ($state!==null) {$where.=' AND state=?';$args[]=$state;}
+    if ($owner!==null) {$where.=' AND owner_account_id=?';$args[]=$owner;}
+    if (cms_query($db,'UPDATE core_group_records SET '.implode(',',$set).' WHERE '.$where,$args)->rowCount()!==1)
+        throw new DomainException('Group changed or unavailable.');
+}
+function cms_group_record_delete_inside(PDO $db,string $kind,string $id,int $revision): void {
+    if (!$db->inTransaction()) throw new LogicException('Group transaction required.');
+    if (!in_array($kind,['site','project'],true)) throw new InvalidArgumentException('Invalid group kind.');
+    if (cms_query($db,'DELETE FROM core_group_records WHERE kind=? AND group_id=? AND revision=?',[$kind,$id,$revision])->rowCount()!==1)
+        throw new DomainException('Group changed or unavailable.');
+}
+function cms_project_member_revision_inside(PDO $db,string $group,int $account): void {
+    if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
+    if (cms_query($db,"UPDATE core_group_memberships SET revision=revision+1 WHERE kind='project' AND group_id=? AND account_id=?",[$group,$account])->rowCount()!==1)
+        throw new DomainException('Membership changed.');
+}
+function cms_project_member_inviter_revoke_inside(PDO $db,string $group,int $account): void {
+    if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
+    cms_query($db,"UPDATE core_group_memberships SET invited_by=NULL,revision=revision+1 WHERE kind='project' AND group_id=? AND invited_by=?",[$group,$account]);
+}
+// Site membership reconciliation shares the generic ACL delta and batches.
+function cms_site_membership_delta_inside(PDO $db,array $removed,array $added): void {
+    if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
+    foreach(array_chunk($removed,400) as $batch) {
+        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        cms_query($db,"DELETE FROM core_group_memberships WHERE kind='site' AND (account_id,group_id) IN (VALUES $tuples)",array_merge(...$batch));
+    }
+    $rows=[];foreach($added as [$account,$group]) $rows[]=['site',$group,$account];
+    cms_insert_batches($db,'INSERT INTO core_group_memberships(kind,group_id,account_id) VALUES',$rows);
 }

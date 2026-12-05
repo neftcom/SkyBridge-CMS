@@ -193,6 +193,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-groups-ser
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "project-role-batch.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "acl-relation-delta.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "scoped-role-unification.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "group-unification.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "membership-transitions.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-principals.php")])
 check([sys.executable, "-B", str(root / "tests/workspace-model.py")])

@@ -11,11 +11,10 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('''
 PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;
 CREATE TABLE core_accounts(id INTEGER PRIMARY KEY) STRICT;
-CREATE TABLE core_groups(group_id TEXT PRIMARY KEY) STRICT;
-CREATE TABLE core_project_groups(group_id TEXT PRIMARY KEY) STRICT;
-CREATE TABLE core_project_roles(group_id TEXT NOT NULL REFERENCES core_project_groups(group_id),role_id TEXT NOT NULL,PRIMARY KEY(group_id,role_id)) STRICT;
+CREATE TABLE core_group_records(site_group_id TEXT UNIQUE,project_group_id TEXT UNIQUE) STRICT;
+CREATE TABLE core_project_roles(group_id TEXT NOT NULL REFERENCES core_group_records(project_group_id),role_id TEXT NOT NULL,PRIMARY KEY(group_id,role_id)) STRICT;
 INSERT INTO core_accounts VALUES(1),(2),(3);
-INSERT INTO core_groups VALUES('members');
+INSERT INTO core_group_records(site_group_id) VALUES('members');
 ''')
 db.executescript((ROOT/'system/core/schema.sql').read_text().split('-- Durable scheduler and committed operation events.\n',1)[1])
 db.executescript(DDL.read_text())
@@ -53,7 +52,7 @@ def version(space,node,number,body):
     db.execute('INSERT INTO core_workspace_versions VALUES(?,?,?,?,?,?,1,1)',(space,node,number,'application/octet-stream',len(body),digest))
 
 for group in (a,b):
-    db.execute('INSERT INTO core_project_groups VALUES(?)',(group,))
+    db.execute('INSERT INTO core_group_records(project_group_id) VALUES(?)',(group,))
     db.execute('INSERT INTO core_project_roles VALUES(?,?)',(group,'reader'))
 for space,owner in ((w,1),(x,3)):
     db.execute('INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,?,1)',(space,owner))

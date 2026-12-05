@@ -13,8 +13,8 @@ foreach([1,2,3] as $i) cms_query($db,'INSERT INTO core_accounts(id,login,email,p
 $subject=str_repeat('a',32);$now=time();
 // Identical opaque IDs in independent domains must not collide.
 cms_transaction($db,static function(PDO $db) use($subject): void {
-    cms_query($db,"INSERT INTO core_project_groups(group_id,title,owner_account_id,created_at) VALUES(?,'Group',1,1)",[$subject]);
-    cms_query($db,"INSERT INTO core_project_members(group_id,account_id,state,joined_at) VALUES(?,1,'active',1)",[$subject]);
+    cms_query($db,"INSERT INTO core_group_records(kind,group_id,title,owner_account_id,created_at) VALUES('project',?,'Group',1,1)",[$subject]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,group_id,account_id,state,joined_at) VALUES('project',?,1,'active',1)",[$subject]);
     cms_query($db,'INSERT INTO core_workspaces(workspace_id,owner_account_id,created_at) VALUES(?,1,1)',[$subject]);
 });
 $emit=static fn(string $kind,?int $actor,string $id,int $revision,array $detail=[])=>cms_transaction($db,static fn(PDO $db)=>cms_core_event_append($db,$kind,$actor,$id,$revision,$now,$detail));
@@ -43,10 +43,10 @@ oj_reject(fn()=>cms_query($db,"UPDATE core_operation_events SET detail_json='{}'
 oj_reject(fn()=>cms_query($db,"DELETE FROM core_operation_events WHERE kind='project.create'"));
 oj_reject(fn()=>cms_query($db,"INSERT OR REPLACE INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES('project.metadata',2,?,1,1)",[$subject]));
 oj_reject(fn()=>cms_query($db,"INSERT OR REPLACE INTO core_operation_events(event_id,kind,actor_id,subject,revision,occurred_at) VALUES(1,'scheduler.completed',2,?,1,1)",[$subject]));
-oj_reject(fn()=>cms_query($db,'DELETE FROM core_project_groups WHERE group_id=?',[$subject]));
+oj_reject(fn()=>cms_query($db,'DELETE FROM core_group_records WHERE kind=\'project\' AND group_id=?',[$subject]));
 oj_reject(fn()=>cms_query($db,'DELETE FROM core_workspaces WHERE workspace_id=?',[$subject]));
 try {cms_transaction($db,static function(PDO $db) use($subject,$now) {
-    cms_query($db,'UPDATE core_project_groups SET revision=2 WHERE group_id=?',[$subject]);
+    cms_query($db,'UPDATE core_group_records SET revision=2 WHERE kind=\'project\' AND group_id=?',[$subject]);
     cms_core_event_append($db,'project.metadata',2,$subject,2,$now,['visibility'=>'public']);
     throw new DomainException('rollback fixture');
 });throw new RuntimeException('Expected rollback.');}catch(DomainException $e){oj_check($e->getMessage()==='rollback fixture','rollback executed');}
