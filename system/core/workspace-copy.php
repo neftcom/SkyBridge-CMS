@@ -4,11 +4,11 @@ require_once __DIR__.'/workspaces.php';
 
 // A different explicit audience requires a deliberate delegation. A user's
 // private destination needs only the right to download the original.
-function cms_workspace_copy_audience(PDO $db,array $sourceCtx,array $source,array $destCtx,?array $dest): bool {
+function cms_workspace_copy_audience(PDO $db,array $sourceCtx,array $source,array $destCtx,?array $dest,?callable $readUnion=null): bool {
     if ($dest!==null&&($dest['mask']&(CMS_WS_READ|CMS_WS_CREATE))!==(CMS_WS_READ|CMS_WS_CREATE))
         throw new DomainException('Copy destination unavailable.');
     if ($dest!==null&&$sourceCtx['workspace_id']===$destCtx['workspace_id']&&$source['scope_id']===$dest['scope_id']) return false;
-    $union=$dest===null?0:cms_workspace_policy_union(cms_workspace_policy_data($db,$destCtx['workspace_id'],$dest['scope_id']));
+    $union=$dest===null?0:($readUnion===null?cms_workspace_policy_union(cms_workspace_policy_data($db,$destCtx['workspace_id'],$dest['scope_id'])):$readUnion($dest['scope_id']));
     if ($destCtx['owner']&&$union===0) return false;
     cms_workspace_require($source['mask'],CMS_WS_SHARE|$union);
     if ($dest!==null) cms_workspace_require($dest['mask'],CMS_WS_SHARE);
@@ -66,9 +66,14 @@ function cms_workspace_copy_destinations(PDO $db,int $actor,string $workspace,st
         if ($ctx['root_create']) $out[]=['workspace_id'=>$id,'revision'=>$rev,'parent_id'=>'','label'=>'','changes_scope'=>false];
         $masks=cms_workspace_masks($db,$ctx);
         $folders=cms_file_tree_from_rows(cms_workspace_tree_rows($db,$id,null,$id===$workspace?$node:null,true),null,false,true);
+        $unions=null;
+        $readUnion=static function(string $scope) use($db,$id,&$unions): int {
+            $unions??=cms_workspace_policy_unions($db,$id);
+            return $unions[$scope]??throw new RuntimeException('Workspace policy missing.');
+        };
         foreach($folders as $folder) {
             $dest=['scope_id'=>$folder['tree_scope'],'mask'=>$masks[$folder['tree_scope']]??0];
-            try {$change=cms_workspace_copy_audience($db,$sourceCtx,$source,$ctx,$dest);}
+            try {$change=cms_workspace_copy_audience($db,$sourceCtx,$source,$ctx,$dest,$readUnion);}
             catch(DomainException $e) {continue;}
             $out[]=['workspace_id'=>$id,'revision'=>$rev,'parent_id'=>$folder['node_id'],'label'=>$folder['tree_path'],'changes_scope'=>$change];
         }

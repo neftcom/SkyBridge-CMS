@@ -30,28 +30,57 @@ function cms_workspace_node_model(array $row,int $mask,string $scope): array {
         'bytes'=>(int)($row['bytes']??0),'mime'=>$row['mime']??'','sha256'=>$row['sha256']??'',
         'scope_id'=>$scope,'mask'=>$mask,'deleted'=>$row['deleted_at']!==null,'workspace_id'=>$row['workspace_id']];
 }
+function cms_workspace_visible_item(array $row,array $ctx,array $masks,?string $scope,int $wanted): ?array {
+    $root=$scope??$row['node_id'];$rights=$masks[$root]??0;
+    return ($rights&$wanted)===$wanted?cms_workspace_node_model($row,$rights,$root)+['workspace_revision'=>(int)$ctx['revision']]:null;
+}
+function cms_workspace_listing_needs_write(array $items,bool $canCreate,bool $trash): bool {
+    if ($trash) return false;
+    if ($canCreate) return true;
+    foreach($items as $item) if ($item['kind']==='file'&&($item['mask']&CMS_WS_EDIT)!==0) return true;
+    return false;
+}
+function cms_workspace_listing_flags(array $items,bool $write,bool $trash,bool $owner): array {
+    foreach($items as &$item) {$item['can_write_content']=$write&&($item['mask']&CMS_WS_EDIT)!==0;$item['can_purge']=$trash&&$owner;}
+    unset($item);return $items;
+}
 function cms_workspace_root(PDO $db,int $actor,bool $trash): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_root($db,$actor,$trash));
     cms_project_actor($db,$actor);
-    $canCreate=cms_access_allowed($db,$actor,'files.private');$items=[];
-    $own=cms_query($db,"SELECT workspace_id,revision FROM core_workspaces WHERE owner_account_id=? AND state='active'",[$actor])->fetch();
-    // Candidate namespaces only; the same children/ACL reader decides every node.
-    $sql="SELECT w.workspace_id FROM core_workspaces w WHERE w.state='active' AND (
+    $canCreate=cms_access_allowed($db,$actor,'files.private');$items=[];$contexts=[];$own=null;
+    // Candidate namespaces only; the same scoped mask reader decides every node.
+    $sql="SELECT w.workspace_id,w.owner_account_id,w.revision FROM core_workspaces w WHERE w.state='active' AND (
         w.owner_account_id=? OR EXISTS(SELECT 1 FROM core_workspace_policies p WHERE p.workspace_id=w.workspace_id AND ((p.public_mask|p.registered_mask)&1)<>0)
         OR EXISTS(SELECT 1 FROM core_workspace_grants a WHERE a.workspace_id=w.workspace_id AND (a.mask&1)<>0 AND
           ".cms_access_principal_match_sql().")) ORDER BY w.workspace_id";
     foreach(cms_query($db,$sql,[$actor,$actor,$actor,$actor]) as $row) {
-        try {$listing=cms_workspace_children($db,$actor,$row['workspace_id'],'',$trash);}
-        catch(DomainException $e) {continue;}
-        array_push($items,...$listing['items']);
+        $id=$row['workspace_id'];$contexts[$id]=cms_workspace_context_row($row,$actor,true,$canCreate);
+        if ((int)$row['owner_account_id']===$actor) $own=$row;
     }
+    $masks=cms_workspace_masks_many($db,$contexts);$byWorkspace=[];$wanted=CMS_WS_READ|($trash?CMS_WS_DELETE:0);
+    foreach(array_chunk(array_keys($contexts),400) as $ids) {
+        $in=implode(',',array_fill(0,count($ids),'?'));
+        $rows=cms_query($db,cms_workspace_row_sql()." WHERE n.workspace_id IN ($in) AND n.parent_id IS NULL AND n.deleted_at IS ".($trash?'NOT NULL':'NULL').' ORDER BY n.workspace_id,n.kind DESC,n.name,n.node_id',$ids);
+        foreach($rows as $row) {
+            $id=$row['workspace_id'];$item=cms_workspace_visible_item($row,$contexts[$id],$masks[$id],null,$wanted);
+            if ($item!==null) $byWorkspace[$id][]=$item;
+        }
+    }
+    $owners=$canCreate&&!$trash?[$actor]:[];$needs=[];
+    foreach($byWorkspace as $id=>$group) {
+        $ctx=$contexts[$id];
+        if ($ctx['private']&&cms_workspace_listing_needs_write($group,$ctx['root_create'],$trash)) {
+            $needs[$id]=(int)$ctx['owner_account_id'];$owners[]=$needs[$id];
+        }
+    }
+    $limits=[];if ($owners) {
+        try {$limits=cms_workspace_storage_limits_many($db,$actor,$owners);} catch(DomainException $e) {}
+    }
+    foreach($byWorkspace as $id=>$group) array_push($items,...cms_workspace_listing_flags($group,
+        isset($needs[$id])&&isset($limits[$needs[$id]]),$trash,$contexts[$id]['owner']));
     usort($items,static fn($a,$b)=>[$a['kind']==='file',$a['name'],$a['workspace_id'],$a['node_id']]<=>[$b['kind']==='file',$b['name'],$b['workspace_id'],$b['node_id']]);
-    $canWrite=false;
-    if ($canCreate&&!$trash) {
-        try {cms_workspace_storage_budget($db,$actor,$actor);$canWrite=true;} catch(DomainException $e) {}
-    }
     return ['workspace_id'=>$own['workspace_id']??'','revision'=>(int)($own['revision']??1),'title'=>'',
-        'can_create'=>$canCreate&&!$trash,'can_write_content'=>$canWrite,'items'=>$items,
+        'can_create'=>$canCreate&&!$trash,'can_write_content'=>$canCreate&&!$trash&&isset($limits[$actor]),'items'=>$items,
         'used'=>cms_file_account_usage($db,$actor),'quota'=>cms_access_quota($db,$actor)];
 }
 function cms_workspace_children(PDO $db,?int $actor,string $workspace,string $parent,bool $trash): array {
@@ -71,8 +100,8 @@ function cms_workspace_children(PDO $db,?int $actor,string $workspace,string $pa
         [$workspace,$parent===''?null:$parent]);
     $items=[];
     foreach($rows as $r) {
-        $root=$scope??$r['node_id'];$rights=$masks[$root]??0;
-        if (($rights&$wanted)===$wanted) $items[]=cms_workspace_node_model($r,$rights,$root)+['workspace_revision'=>(int)$ctx['revision']];
+        $item=cms_workspace_visible_item($r,$ctx,$masks,$scope,$wanted);
+        if ($item!==null) $items[]=$item;
     }
     if ($parent===''&&!$items&&!$ctx['root_create']) {
         // An empty private root must not reveal that a guessed workspace ID
@@ -85,18 +114,16 @@ function cms_workspace_children(PDO $db,?int $actor,string $workspace,string $pa
         if (!$known) throw new DomainException('Workspace unavailable.');
     }
     $canCreate=$scope===null?$ctx['root_create']:($mask&CMS_WS_CREATE)!==0;
-    $canEdit=false;
-    foreach($items as $item) if ($item['kind']==='file'&&($item['mask']&CMS_WS_EDIT)!==0) {$canEdit=true;break;}
-    $write=!$trash&&($canCreate||$canEdit)&&cms_workspace_content_available($db,$ctx);
-    foreach($items as &$item) {$item['can_write_content']=$write&&($item['mask']&CMS_WS_EDIT)!==0;$item['can_purge']=$trash&&$ctx['owner'];}unset($item);
+    $write=cms_workspace_listing_needs_write($items,$canCreate,$trash)&&cms_workspace_content_available($db,$ctx);
+    $items=cms_workspace_listing_flags($items,$write,$trash,$ctx['owner']);
     return ['workspace_id'=>$workspace,'title'=>'','revision'=>(int)$ctx['revision'],
         'can_create'=>$canCreate,'can_write_content'=>$write,'items'=>$items];
 }
 function cms_workspace_metadata(PDO $db,?int $actor,string $workspace,string $node): array {
     if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_metadata($db,$actor,$workspace,$node));
-    $row=cms_workspace_path($db,cms_workspace_context($db,$workspace,$actor),$node);
+    $ctx=cms_workspace_context($db,$workspace,$actor);$row=cms_workspace_path($db,$ctx,$node);
     cms_workspace_require($row['mask'],CMS_WS_READ);
-    return cms_workspace_node_model($row,$row['mask'],$row['scope_id'])+['workspace_revision'=>(int)cms_query($db,'SELECT revision FROM core_workspaces WHERE workspace_id=?',[$workspace])->fetchColumn()];
+    return cms_workspace_node_model($row,$row['mask'],$row['scope_id'])+['workspace_revision'=>(int)$ctx['revision']];
 }
 // Internal read/download adapter. It accepts a trusted viewer, checks the
 // current policy in the snapshot and returns only a verified private stream.
@@ -245,23 +272,30 @@ function cms_workspace_purge_inside(PDO $db,int $actor,string $workspace,int $re
     cms_file_record_purge_inside($db,$workspace,$tree);
     return cms_workspace_finish($db,$ctx,'node.purge',['node_id'=>$node,'nodes'=>count($tree)])+['node_id'=>$node];
 }
-function cms_workspace_policy_read(PDO $db,int $actor,string $workspace,string $scope): array {
-    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_policy_read($db,$actor,$workspace,$scope));
-    $ctx=cms_workspace_context($db,$workspace,$actor);$row=cms_workspace_path($db,$ctx,$scope);
+function cms_workspace_policy_scope(PDO $db,array $ctx,string $scope): array {
+    $row=cms_workspace_path($db,$ctx,$scope);
     if ($row['parent_id']!==null) throw new DomainException('Policy belongs to the first level.');
     cms_workspace_require($row['mask'],CMS_WS_SHARE);
+    return $row;
+}
+function cms_workspace_policy_read(PDO $db,int $actor,string $workspace,string $scope): array {
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_policy_read($db,$actor,$workspace,$scope));
+    $ctx=cms_workspace_context($db,$workspace,$actor);$row=cms_workspace_policy_scope($db,$ctx,$scope);
     $policy=cms_workspace_policy_data($db,$workspace,$scope);
     return ['scope_id'=>$scope,'revision'=>(int)$ctx['revision'],'mask'=>$row['mask'],'policy'=>$policy,
         'targets'=>cms_workspace_policy_targets($db,$actor,$policy)];
 }
-function cms_workspace_policy_write_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $policy): array {
-    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);$row=cms_workspace_path($db,$ctx,$scope);
-    if ($row['parent_id']!==null) throw new DomainException('Policy belongs to the first level.');
-    cms_workspace_require($row['mask'],CMS_WS_SHARE);
-    $old=cms_workspace_policy_data($db,$workspace,$scope);$policy=cms_workspace_policy_validate($db,$policy);
+// All changes load and authorize the old policy once. UI target catalogs are
+// not part of a write; the callback runs only after live scope authorization.
+function cms_workspace_policy_change_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,callable $change): array {
+    $ctx=cms_workspace_guard($db,$actor,$workspace,$revision);$row=cms_workspace_policy_scope($db,$ctx,$scope);
+    $old=cms_workspace_policy_data($db,$workspace,$scope);$policy=cms_workspace_policy_validate($db,$change($old));
     cms_workspace_require($row['mask'],cms_workspace_policy_union($old)|cms_workspace_policy_union($policy));
     cms_workspace_policy_store_inside($db,$workspace,$scope,$policy);
     return cms_workspace_finish($db,$ctx,'policy.write',['scope_id'=>$scope,'before'=>$old,'after'=>$policy])+['scope_id'=>$scope];
+}
+function cms_workspace_policy_write_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $policy): array {
+    return cms_workspace_policy_change_inside($db,$actor,$workspace,$revision,$scope,static fn(array $old)=>$policy);
 }
 
 
@@ -287,7 +321,7 @@ function cms_workspace_destinations(PDO $db,int $actor,string $workspace,string 
     // needed for labels; create/share rights are rechecked on mutation.
     $folders=cms_file_tree_from_rows(cms_workspace_tree_rows($db,$workspace,null,$node,true),null,false,true);
     usort($folders,static fn(array $a,array $b)=>strcmp($a['tree_path'],$b['tree_path'])?:strcmp($a['node_id'],$b['node_id']));
-    $unions=[];
+    $unions=null;
     foreach($folders as $p) {
         $scope=$p['tree_scope'];$mask=$masks[$scope]??0;$cross=$scope!==$oldScope;
         if ($p['node_id']===($row['parent_id']??'')) {
@@ -297,8 +331,9 @@ function cms_workspace_destinations(PDO $db,int $actor,string $workspace,string 
         if (($mask&(CMS_WS_READ|CMS_WS_CREATE))!==(CMS_WS_READ|CMS_WS_CREATE)) continue;
         if ($cross) {
             if (!$canChange||($mask&CMS_WS_SHARE)===0) continue;
-            $unions[$scope]??=cms_workspace_policy_union(cms_workspace_policy_data($db,$workspace,$scope));
-            if (($row['mask']&$unions[$scope])!==$unions[$scope]) continue;
+            $unions??=cms_workspace_policy_unions($db,$workspace);
+            $union=$unions[$scope]??throw new RuntimeException('Workspace policy missing.');
+            if (($row['mask']&$union)!==$union) continue;
         }
         $out[]=['node_id'=>$p['node_id'],'label'=>$p['tree_path'],'changes_scope'=>$cross];
     }
@@ -307,14 +342,11 @@ function cms_workspace_destinations(PDO $db,int $actor,string $workspace,string 
 // Audiences and individual grants are edited independently. Both operations
 // lower into the same validated policy replacement and workspace CAS.
 function cms_workspace_audience_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,int $public,int $registered): array {
-    $old=cms_workspace_policy_read($db,$actor,$workspace,$scope);
-    return cms_workspace_policy_write_inside($db,$actor,$workspace,$revision,$scope,
-        ['public_mask'=>$public,'registered_mask'=>$registered,'grants'=>$old['policy']['grants']]);
+    return cms_workspace_policy_change_inside($db,$actor,$workspace,$revision,$scope,static fn(array $old)=>
+        ['public_mask'=>$public,'registered_mask'=>$registered,'grants'=>$old['grants']]);
 }
-function cms_workspace_grant_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $grant,bool $remove): array {
-    $old=cms_workspace_policy_read($db,$actor,$workspace,$scope);
-    $policy=$old['policy'];$key=cms_access_principal_key($grant);$found=false;
-    $next=[];
+function cms_workspace_policy_grant_change(array $policy,array $grant,bool $remove): array {
+    $key=cms_access_principal_key($grant);$found=false;$next=[];
     foreach($policy['grants'] as $g) {
         if (cms_access_principal_key($g)===$key) {
             $found=true;if (!$remove) $next[]=$grant;
@@ -323,16 +355,19 @@ function cms_workspace_grant_inside(PDO $db,int $actor,string $workspace,int $re
     if ($remove&&!$found) throw new DomainException('Workspace grant unavailable.');
     if (!$remove&&!$found) $next[]=$grant;
     $policy['grants']=$next;
-    return cms_workspace_policy_write_inside($db,$actor,$workspace,$revision,$scope,$policy);
+    return $policy;
+}
+function cms_workspace_grant_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,array $grant,bool $remove): array {
+    return cms_workspace_policy_change_inside($db,$actor,$workspace,$revision,$scope,static fn(array $old)=>cms_workspace_policy_grant_change($old,$grant,$remove));
 }
 function cms_workspace_grant_login_inside(PDO $db,int $actor,string $workspace,int $revision,string $scope,string $login,int $mask): array {
-    cms_workspace_policy_read($db,$actor,$workspace,$scope); // authorize before resolving the login
-    require_once __DIR__.'/accounts.php';
-    $login=cms_account_login(trim($login));
-    $id=cms_account_id_by_login($db,$login,true);
-    if ($id===null) throw new DomainException('Workspace account unavailable.');
-    return cms_workspace_grant_inside($db,$actor,$workspace,$revision,$scope,
-        ['principal'=>'account','account_id'=>(int)$id,'site_group_id'=>'','project_group_id'=>'','role_id'=>'','mask'=>$mask],false);
+    return cms_workspace_policy_change_inside($db,$actor,$workspace,$revision,$scope,static function(array $old) use($db,$login,$mask): array {
+        require_once __DIR__.'/accounts.php';
+        $id=cms_account_id_by_login($db,cms_account_login(trim($login)),true);
+        if ($id===null) throw new DomainException('Workspace account unavailable.');
+        return cms_workspace_policy_grant_change($old,
+            ['principal'=>'account','account_id'=>(int)$id,'site_group_id'=>'','project_group_id'=>'','role_id'=>'','mask'=>$mask],false);
+    });
 }
 function cms_workspace_policy_targets(PDO $db,int $actor,array $policy): array {
     // No global account directory is exposed. Known grant targets may be

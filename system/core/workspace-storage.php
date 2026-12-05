@@ -7,14 +7,19 @@ require_once __DIR__.'/file-records.php';
 // Storage is in the private SQLite snapshot. Internal chunking bounds the
 // memory used by a streamed file, not its logical size or number of versions.
 const CMS_WORKSPACE_CHUNK=CMS_FILE_BLOCK_BYTES;
-function cms_workspace_storage_limits(PDO $db,int $actor,int $owner): array {
+function cms_workspace_storage_limits_many(PDO $db,int $actor,array $owners): array {
     if (!$db->inTransaction()) throw new LogicException('Workspace transaction required.');
+    if (!$owners) return [];
     $policy=cms_file_policy(sps_storage_json_read(sps_data_path('config/file-policy.json'),[],$db));
     if (!$policy['uploads_enabled']||!cms_access_allowed($db,$actor,'files.upload')||
         !cms_access_allowed($db,$actor,'files.private')) throw new DomainException('Workspace content write denied.');
-    $quota=cms_access_quota($db,$owner);$used=cms_file_account_usage($db,$owner);
-    if ($quota===0||$used>$quota) throw new DomainException('Workspace storage quota unavailable.');
-    return ['remaining'=>$quota-$used,'per_file'=>$policy['max_file_bytes']];
+    $quotas=cms_access_quotas($db,$owners);$usage=cms_file_account_usages($db,$owners);$out=[];
+    foreach($quotas as $owner=>$quota) if ($quota>0&&$usage[$owner]<=$quota)
+        $out[$owner]=['remaining'=>$quota-$usage[$owner],'per_file'=>$policy['max_file_bytes']];
+    return $out;
+}
+function cms_workspace_storage_limits(PDO $db,int $actor,int $owner): array {
+    return cms_workspace_storage_limits_many($db,$actor,[$owner])[$owner]??throw new DomainException('Workspace storage quota unavailable.');
 }
 function cms_workspace_storage_budget(PDO $db,int $actor,int $owner): int {
     $limits=cms_workspace_storage_limits($db,$actor,$owner);

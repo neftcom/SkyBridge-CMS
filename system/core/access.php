@@ -63,8 +63,17 @@ function cms_access_allowed(PDO $db,int $id,string $permission): bool {
 function cms_user_can(?object $user,string $permission): bool {
     return ($user->authorized??false)&&is_int($user->id??null)&&cms_db_exists()&&cms_access_allowed(cms_db(),$user->id,$permission);
 }
+function cms_access_quotas(PDO $db,array $accounts): array {
+    $out=array_fill_keys($accounts,0);
+    foreach(array_chunk(array_keys($out),400) as $ids) {
+        $in=implode(',',array_fill(0,count($ids),'?'));
+        foreach(cms_query($db,"SELECT ag.account_id,max(g.quota_bytes) AS quota FROM core_groups g JOIN core_account_groups ag ON ag.group_id=g.group_id WHERE ag.account_id IN ($in) GROUP BY ag.account_id",$ids) as $row)
+            $out[(int)$row['account_id']]=(int)$row['quota'];
+    }
+    return $out;
+}
 function cms_access_quota(PDO $db,int $id): int {
-    return (int)cms_query($db,'SELECT coalesce(max(g.quota_bytes),0) FROM core_groups g JOIN core_account_groups ag ON ag.group_id=g.group_id WHERE ag.account_id=?',[$id])->fetchColumn();
+    return cms_access_quotas($db,[$id])[$id];
 }
 function cms_access_key($value): string {
     if (!is_string($value)||!preg_match('/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/D',$value)) throw new InvalidArgumentException('Invalid role/group ID.');

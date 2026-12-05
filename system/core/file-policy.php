@@ -29,6 +29,15 @@ function cms_file_upload_enabled_for_request(): bool {
 
 
 // Every retained file version contributes to the same owner quota.
+function cms_file_account_usages(PDO $db,array $accounts): array {
+    $out=array_fill_keys($accounts,0);
+    foreach(array_chunk(array_keys($out),400) as $ids) {
+        $in=implode(',',array_fill(0,count($ids),'?'));
+        foreach(cms_query($db,"SELECT w.owner_account_id,sum(v.bytes) AS used FROM core_workspace_versions v JOIN core_workspaces w USING(workspace_id) WHERE w.owner_account_id IN ($in) GROUP BY w.owner_account_id",$ids) as $row)
+            $out[(int)$row['owner_account_id']]=(int)$row['used'];
+    }
+    return $out;
+}
 function cms_file_account_usage(PDO $db,int $account): int {
-    return (int)cms_query($db,'SELECT coalesce(sum(v.bytes),0) FROM core_workspace_versions v JOIN core_workspaces w USING(workspace_id) WHERE w.owner_account_id=?',[$account])->fetchColumn();
+    return cms_file_account_usages($db,[$account])[$account];
 }

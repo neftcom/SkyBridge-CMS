@@ -207,7 +207,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                         'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
                         'UPDATE core_content_types SET comments=?,moderated=?,allow_create=?,submit_moderated=?,revision=revision+1 WHERE type_key=? AND revision=?',
                         'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',
-                        "UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND revision=? AND enabled=1 AND module_id='@content'"),sql
+                        "UPDATE core_page_blocks SET config_json=?,revision=revision+1 WHERE id=? AND page_uid=? AND module_id=? AND enabled=? AND revision=?"),sql
                     queries.append(sql)
                     try:
                         cursor=db.execute(sql,msg['args']);reply=dict(rows=[dict(r) for r in cursor],changed=max(cursor.rowcount,0))

@@ -194,6 +194,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "membership-transit
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "access-principals.php")])
 check([sys.executable, "-B", str(root / "tests/workspace-model.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspaces.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-batch.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-api.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "workspace-http.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "file-stream.php")])
