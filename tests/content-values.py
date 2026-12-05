@@ -34,6 +34,8 @@ db.executemany('INSERT INTO core_content_choice_values VALUES(?,?,?,?,?)',[('fix
 db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'place','de','Amsterdam DE')",(ids[0],))
 php=r"""
 function cms_language($value){return $value;}
+function cms_content_field_types(){return ['text','file','image','choice','choices','references'];}
+function cms_content_media_type($type){return in_array($type,['file','image'],true);}
 function cms_content_choice_type($type){return in_array($type,['choice','choices'],true);}
 function cms_text_version($title,$map,$locale,$max){return json_decode($map,true)[$locale]??$title;}
 require $argv[1];
@@ -44,6 +46,7 @@ function cms_query(PDO $db,string $sql,array $args): iterable {global $queries;$
 $result=match($argv[2]) {
     'query'=>cms_content_value_query(...$args),
     'model'=>cms_content_value_models(...$args),
+    'media-plan'=>(function() use($args,&$queries){cms_content_media_values_many(new FixturePDO(),...$args);return $queries;})(),
     'plan'=>(function() use($args,&$queries){cms_content_values_many(new FixturePDO(),...$args);return $queries;})(),
     default=>throw new LogicException('Invalid fixture mode.')
 };
@@ -108,4 +111,35 @@ db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND
 rows=[dict(row) for sql,args in plan for row in db.execute(sql,args)]
 models=call('model',[rows,False,'de'])
 check('place' not in models['fixture'][ids[0]] and ids[1] not in models['fixture'] and models['other'][ids[0]]['place']['value']=='Other type only','field revocation reflected immediately in next batch')
+# Media-only SQL is the same projection but must not touch the two list stores.
+media_fields=[
+ ('fixture','photo','Photo','{"de":"Bild"}','image','p-photo',4,1,0,0),
+ ('fixture','attachment','File','{}','file','p-file',5,1,0,0),
+ ('fixture','private_file','Private file','{}','file','p-private-file',6,0,0,0),
+ ('fixture','archived_photo','Archived photo','{}','image','p-archived-photo',7,1,1,0)]
+db.executemany('INSERT INTO core_content_fields VALUES(?,?,?,?,?,?,?,?,?,?)',media_fields)
+db.executemany('INSERT INTO core_content_values VALUES(?,?,?,?)',[
+ ('fixture',ids[0],f[1],'/files/'+f[1]) for f in media_fields])
+db.execute("INSERT INTO core_content_value_translations VALUES('fixture',?,'attachment','de','/files/localized')",(ids[0],))
+for locale in (None,'de'):
+    for public in (False,True):
+        sql,args=call('query',[[['fixture',ids[0]]],public,False,locale,True])
+        rows=[dict(r) for r in db.execute(sql,args)]
+        check(not any(t in sql for t in ('core_content_links','core_content_choice_values','core_content_choice_options')),'no list table reads for media')
+        models=call('model',[rows,False,locale])['fixture'][ids[0]]
+        full=values(public,False,locale)
+        expected={key:field for key,field in full.items() if field['field_type'] in ('file','image')}
+        check(models==expected,'narrow projection equals prior media filtering')
+        check(list(models)==(['photo','attachment'] if public else ['photo','attachment','private_file','archived_photo']),'media ordering and visibility')
+        check(models['attachment']['value']==('/files/localized' if locale else '/files/attachment'),'same locale fallback')
+        check(models['photo']['title']==('Bild' if locale else 'Photo'),'same localized title')
+for amount,count in ((0,0),(1,1),(20,1),(401,2)):
+    entries=[{'type_key':'fixture','entry_id':i} for i in extra_ids[:amount]]
+    plan=call('media-plan',[entries,True,'de'])
+    check(len(plan)==count,'media batch query count')
+    check(all(len(args)<=803 for _,args in plan),'bounded media bindings')
+    check(all(not list(db.execute(sql,args)) for sql,args in plan),'non-media values excluded')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='attachment'")
+sql,args=call('query',[[['fixture',ids[0]]],True,False,None,True])
+check([r['field_key'] for r in db.execute(sql,args)]==['photo'],'media visibility revocation on next query')
 print(f'PASS: {n} common value projection and query-count scenarios; SQLite {sqlite3.sqlite_version}; 1/20 objects: 1 value query; 401 objects: 2.')

@@ -11,7 +11,7 @@ function cms_content_media_paths(string $body,string $site): array {
     return $refs;
 }
 function cms_content_media_fields(PDO $db,string $type,string $id,bool $public=false,?string $locale=null): array {
-    return cms_content_media_field_refs(cms_content_values($db,$type,$id,$public,false,$locale));
+    return cms_content_media_field_refs(cms_content_media_values_many($db,[['type_key'=>$type,'entry_id'=>$id]],$public,$locale)[$type][$id]??[]);
 }
 function cms_content_media_field_refs(array $fields): array {
     $out=[];
@@ -36,7 +36,7 @@ function cms_content_current_media_many(PDO $db,array $entries,string $site,bool
         $ids=array_column($batch,'entry_id');$translations=[];
         foreach(cms_query($db,"SELECT entry_id,body FROM core_content_translations WHERE entry_id IN (".implode(',',array_fill(0,count($ids),'?')).") AND body<>'' ORDER BY entry_id,locale",$ids) as $row)
             $translations[$row['entry_id']][]=$row['body'];
-        $values=cms_content_values_many($db,$batch,$public);
+        $values=cms_content_media_values_many($db,$batch,$public);
         foreach($batch as $entry) {
             $id=$entry['entry_id'];
             $out[$id]=cms_content_media_projection($entry,$values[$entry['type_key']][$id]??[],$translations[$id]??[],$site);

@@ -104,7 +104,7 @@ function cms_search_block_items(string $kind='all',bool $publicAddresses=false,a
             $requested=$module==='@content'&&$publicAddresses?'core-content':($files?'all':$kind);
             // Only the core content provider understands scoped roles. Other
             // modules retain their declared public-record contract.
-            $items=$module==='@content'?($provider['search'])($db,$block,$requested,$actor):($provider['search'])($db,$block,$requested);
+            $items=$module==='@content'?($provider['search'])($db,$block,$requested,$actor,$files):($provider['search'])($db,$block,$requested);
             foreach($items as $item) {
                 if (!is_array($item)||!is_string($item['kind']??null)) throw new LogicException('Invalid provider record.');
                 $type=$types[$item['kind']]??null;

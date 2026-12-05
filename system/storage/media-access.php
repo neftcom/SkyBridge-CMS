@@ -70,8 +70,8 @@ REGEX;
     return array_keys($out);
 }
 // The same decision serves downloads, document search and CLI generation.
- // A missing file, deleted ancestor or wrong extension is never public.
- // A controlled root stays private even if its durable claim is missing.
+// A missing file, deleted ancestor or wrong extension is never public.
+// A controlled root stays private even if its durable claim is missing.
 function sps_media_access_flags(string $target,array $marks,?array $record): array {
     if ($record===null) return ['allowed'=>false,'controlled'=>true];
     $url=cms_media_url($target);
@@ -88,13 +88,14 @@ function sps_media_access_records(string $site,array $relatives,bool $authentica
         $requested[$relative]=true;
     }
     if (!$requested) return [];
+    $addresses=array_map('strval',array_keys($requested));
     $db??=cms_media_read_existing($site);
     if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,
-        static fn(PDO $db)=>sps_media_access_records($site,array_keys($requested),$authenticated,$db));
-    $rows=$db===null?[]:cms_media_records_by_addresses($db,array_keys($requested));
+        static fn(PDO $db)=>sps_media_access_records($site,$addresses,$authenticated,$db));
+    $rows=$db===null?[]:cms_media_records_by_addresses($db,$addresses);
     $marks=$db===null?[]:cms_media_marks($site,array_keys($rows),$db,$authenticated);
     $out=[];
-    foreach($requested as $relative=>$_) {
+    foreach($addresses as $relative) {
         $row=$rows[$relative]??null;
         $flags=sps_media_access_flags($relative,$marks,$row);
         $out[$relative]=$flags+['record'=>$flags['allowed']?$row:null];

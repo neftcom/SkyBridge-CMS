@@ -156,7 +156,7 @@ function cms_content_block_contract(): array {
             if ($data['content']['failed']) throw new RuntimeException('Content model unavailable.');
             return $data['content']['model'];
         },
-        'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null): iterable {
+        'search'=>static function(PDO $db,array $block,string $kind,?int $actor=null,bool $includeFiles=true): iterable {
             if (!in_array($kind,['all','core-content','core-comment'],true)) return;
             if (($block['config']['view']??'')==='form') return;
             $locale=cms_content_locale();$selection=cms_content_placed_selection($block);
@@ -166,11 +166,11 @@ function cms_content_block_contract(): array {
                 // The page provider owns canonical typed-page results.
                 $batch=array_values(array_filter($batch,static fn($e)=>$e['page_slug']===null));
                 $values=cms_content_values_many($db,$batch,true,true,$locale);
-                $media=cms_content_values_many($db,$batch,true,false,$locale);
+                $media=$includeFiles?cms_content_media_values_many($db,$batch,true,$locale):[];
                 foreach($batch as $entry) {
                     $type=$entry['type_key'];$key=$entry['entry_id'];$text=sps_search_plain($entry['body']);$files=[];
                     foreach($values[$type][$key]??[] as $value) $text.="\n".$value['title'].': '.$value['value'];
-                    foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_field_refs($media[$type][$key]??[]) as $ref)
+                    if ($includeFiles) foreach(cms_content_media_paths($entry['body'],DR)+cms_content_media_field_refs($media[$type][$key]??[]) as $ref)
                         $files[]=['url'=>$ref['path'],'label'=>$ref['label']??''];
                     yield ['kind'=>'core-content','params'=>['pi'=>$key],'title'=>$entry['title'],'summary'=>$entry['summary'],'text'=>$text,'files'=>$files,'modified'=>(int)$entry['updated_at']];
                 }

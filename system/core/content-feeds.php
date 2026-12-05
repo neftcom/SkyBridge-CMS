@@ -95,7 +95,7 @@ function cms_content_feed_items(PDO $db,array $page,array $sources,array $policy
     foreach(cms_content_read_batches(cms_content_feed_rows($db,$page['items'],$sources,$locale,$policy['feed_text']==='full')) as $batch) {
         $paths=$marks=[];
         if ($policy['feed_attachments']) {
-            $values=cms_content_values_many($db,array_column($batch,0),true,false,$locale);
+            $values=cms_content_media_values_many($db,array_column($batch,0),true,$locale);
             $relatives=[];
             foreach($batch as [$item,$chosen,$content]) {
                 $id=$item['entry_id'];

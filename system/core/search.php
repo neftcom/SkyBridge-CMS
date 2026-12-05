@@ -78,7 +78,7 @@ function cms_search_page_items(bool $documents,array &$docs,?int $actor=null): i
         if ($typed) {
             $db=cms_db();$entries=cms_content_page_entries_many($db,$typed,$locale,$actor);
             $values=cms_content_values_many($db,array_values($entries),true,true,$locale);
-            if ($documents) $media=cms_content_values_many($db,array_values($entries),true,false,$locale);
+            if ($documents) $media=cms_content_media_values_many($db,array_values($entries),true,$locale);
         }
         foreach($batch as $page) {
             $id=$page['slug'];

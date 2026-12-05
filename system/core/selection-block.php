@@ -205,7 +205,7 @@ function cms_selection_media_entries(array $rowSets): array {
 }
 function cms_selection_media(PDO $db,array $rowSets,string $locale,?int $actor): array {
     // Values and marks are computed only for the already authorized union.
-    $fields=cms_content_values_many($db,cms_selection_media_entries($rowSets),true,false,$locale);
+    $fields=cms_content_media_values_many($db,cms_selection_media_entries($rowSets),true,$locale);
     $rows=[];foreach($rowSets as $set) foreach($set as $id=>$row) $rows[$id]=$row;
     $images=[];$relative=[];
     foreach($rows as $id=>$row) {

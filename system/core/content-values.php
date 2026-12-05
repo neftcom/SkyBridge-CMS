@@ -24,7 +24,8 @@ function cms_content_value_batches(array $entries): iterable {
     }
     if ($batch) yield $batch;
 }
-function cms_content_value_query(array $pairs,bool $public=false,bool $search=false,?string $locale=null): array {
+function cms_content_value_query(array $pairs,bool $public=false,bool $search=false,?string $locale=null,bool $mediaOnly=false): array {
+    if ($mediaOnly&&$search) throw new InvalidArgumentException('Conflicting value projections.');
     if (!$pairs) throw new InvalidArgumentException('Empty value batch.');
     $args=array_merge(...$pairs);$value='v.value';$join='';
     if ($locale!==null) {
@@ -32,13 +33,18 @@ function cms_content_value_query(array $pairs,bool $public=false,bool $search=fa
         $join=' LEFT JOIN core_content_value_translations tr ON tr.type_key=v.type_key AND tr.entry_id=v.entry_id AND tr.field_key=v.field_key AND tr.locale=?';
     }
     $sql='WITH selected(type_key,entry_id) AS (VALUES '.implode(',',array_fill(0,count($pairs),'(?,?)')).'), data(type_key,entry_id,field_key,value,pos) AS (
-        SELECT v.type_key,v.entry_id,v.field_key,'.$value.',0 FROM selected s JOIN core_content_values v USING(type_key,entry_id)'.$join.'
-        UNION ALL SELECT c.type_key,c.entry_id,c.field_key,c.option_key,c.position FROM selected s JOIN core_content_choice_values c USING(type_key,entry_id)';
-    if (!$search) $sql.=' UNION ALL SELECT l.type_key,l.entry_id,l.field_key,l.target_id,l.position FROM selected s JOIN core_content_links l USING(type_key,entry_id)';
-    $sql.=" ) SELECT d.type_key,d.entry_id,d.field_key,d.value,f.title,f.title_i18n,f.field_type,f.parameter_key,o.title AS option_title,o.title_i18n AS option_i18n
-        FROM data d JOIN core_content_fields f ON f.type_key=d.type_key AND f.field_key=d.field_key
-        LEFT JOIN core_content_choice_options o ON o.type_key=f.type_key AND o.field_key=f.field_key AND o.option_key=d.value
-        WHERE 1";
+        SELECT v.type_key,v.entry_id,v.field_key,'.$value.',0 FROM selected s JOIN core_content_values v USING(type_key,entry_id)'.$join;
+    if (!$mediaOnly) $sql.=' UNION ALL SELECT c.type_key,c.entry_id,c.field_key,c.option_key,c.position FROM selected s JOIN core_content_choice_values c USING(type_key,entry_id)';
+    if (!$search&&!$mediaOnly) $sql.=' UNION ALL SELECT l.type_key,l.entry_id,l.field_key,l.target_id,l.position FROM selected s JOIN core_content_links l USING(type_key,entry_id)';
+    $sql.=' ) SELECT d.type_key,d.entry_id,d.field_key,d.value,f.title,f.title_i18n,f.field_type,f.parameter_key,'.($mediaOnly?'NULL AS option_title,NULL AS option_i18n':'o.title AS option_title,o.title_i18n AS option_i18n').'
+        FROM data d JOIN core_content_fields f ON f.type_key=d.type_key AND f.field_key=d.field_key';
+    if (!$mediaOnly) $sql.=' LEFT JOIN core_content_choice_options o ON o.type_key=f.type_key AND o.field_key=f.field_key AND o.option_key=d.value';
+    $sql.=' WHERE 1';
+    if ($mediaOnly) {
+        $types=array_values(array_filter(cms_content_field_types(),'cms_content_media_type'));
+        $sql.=$types?' AND f.field_type IN ('.implode(',',array_fill(0,count($types),'?')).')':' AND 0';
+        array_push($args,...$types);
+    }
     if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';
     if ($search) $sql.=' AND f.searchable=1';
     return [$sql.' ORDER BY d.type_key,d.entry_id,f.position,d.field_key,d.pos',$args];
@@ -58,14 +64,19 @@ function cms_content_value_models(iterable $rows,bool $search=false,?string $loc
     }
     return $out;
 }
-function cms_content_values_many(PDO $db,array $entries,bool $public=false,bool $search=false,?string $locale=null): array {
+function cms_content_values_many(PDO $db,array $entries,bool $public=false,bool $search=false,?string $locale=null,bool $mediaOnly=false): array {
     $out=[];
     foreach(cms_content_value_batches($entries) as $pairs) {
-        [$sql,$args]=cms_content_value_query($pairs,$public,$search,$locale);
+        [$sql,$args]=cms_content_value_query($pairs,$public,$search,$locale,$mediaOnly);
         foreach(cms_content_value_models(cms_query($db,$sql,$args),$search,$locale) as $type=>$records)
             $out[$type]=($out[$type]??[])+$records;
     }
     return $out;
+}
+// Media consumers share the same ordered row projection and visibility policy.
+// Do not read reference/choice tables or return non-media field values for attachments.
+function cms_content_media_values_many(PDO $db,array $entries,bool $public=false,?string $locale=null): array {
+    return cms_content_values_many($db,$entries,$public,false,$locale,true);
 }
 function cms_content_values(PDO $db,string $key,string $id,bool $public=false,bool $search=false,?string $locale=null): array {
     return cms_content_values_many($db,[['type_key'=>$key,'entry_id'=>$id]],$public,$search,$locale)[$key][$id]??[];
