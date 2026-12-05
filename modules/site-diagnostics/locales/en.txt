@@ -1,0 +1,14 @@
+Site diagnostics
+Extended technical site checks and report export. Uses the kernel's shared history without a separate database.
+HTTP and page availability
+Kernel monitoring and settings
+Checked
+Needs review
+Error
+Not checked / unavailable
+Check
+Status
+Result
+Check history
+Previous
+Next

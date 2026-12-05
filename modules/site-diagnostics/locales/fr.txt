@@ -1,0 +1,14 @@
+Diagnostic du site
+Contrôles techniques étendus du site et export des rapports. Utilise l’historique commun du noyau, sans base séparée.
+HTTP et disponibilité des pages
+Surveillance et réglages du noyau
+Vérifié
+À examiner
+Erreur
+Non vérifié / indisponible
+Contrôle
+État
+Résultat
+Historique des contrôles
+Précédent
+Suivant

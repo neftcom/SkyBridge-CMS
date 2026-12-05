@@ -1,0 +1,14 @@
+Diagnostica del sito
+Controlli tecnici estesi del sito ed esportazione dei rapporti. Usa la cronologia comune del nucleo senza un database separato.
+HTTP e disponibilità delle pagine
+Monitoraggio e impostazioni del nucleo
+Verificato
+Da esaminare
+Errore
+Non verificato / non disponibile
+Controllo
+Stato
+Risultato
+Cronologia dei controlli
+Precedente
+Successivo

@@ -1,0 +1,1 @@
+{"id":"site-diagnostics","api":1,"version":"0.1.0-dev.1","schema_version":1,"storage":"none","requires":[],"uses":["modules","diagnostics","locale"],"title":"Site diagnostics","description":"Extended site diagnostics and export from the common health observation store.","group":"services","purpose":"standalone","admin":true}

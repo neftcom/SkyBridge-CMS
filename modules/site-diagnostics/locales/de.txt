@@ -1,0 +1,14 @@
+Website-Diagnose
+Erweiterte technische Website-Prüfungen und Berichtsexport. Verwendet den gemeinsamen Verlauf des Kerns ohne separate Datenbank.
+HTTP und Seitenverfügbarkeit
+Kernüberwachung und Einstellungen
+Geprüft
+Prüfung erforderlich
+Fehler
+Nicht geprüft / nicht verfügbar
+Prüfung
+Status
+Ergebnis
+Prüfverlauf
+Zurück
+Weiter

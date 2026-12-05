@@ -1167,5 +1167,24 @@
       "links": -382,
       "pages": -404
     }
+  },
+  "modules/site-diagnostics": {
+    "slots": [
+      "title",
+      "description",
+      "http_probe",
+      "kernel_monitor",
+      "ok",
+      "warning",
+      "error",
+      "unavailable",
+      "check",
+      "state",
+      "value",
+      "history",
+      "previous",
+      "next"
+    ],
+    "shared": {}
   }
 }
