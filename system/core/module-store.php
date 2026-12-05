@@ -253,6 +253,26 @@ function cms_store_sync_rows(PDO $db,array $a,array $next): array {
     }
     return $changed;
 }
+// Serialize logical record read/modify/write with the SQLite writer lock.
+// Trusted callbacks can append receipts in the same transaction; no I/O.
+function cms_store_reserve_inside(PDO $db): void {
+    if (!$db->inTransaction()) throw new LogicException('Record transaction required.');
+    $db->exec('UPDATE core_records SET revision=revision WHERE 0');
+}
+function cms_store_mutate_module(PDO $db,array $a,callable $change): mixed {
+    if (!str_starts_with($a['space']??'','module:')||
+        ($a['site']??null)!==(defined('DR')?DR:dirname(__DIR__,2)))
+        throw new LogicException('Local module record required.');
+    $write=static function(PDO $db) use($a,$change) {
+        cms_store_reserve_inside($db);
+        $raw=cms_store_read($a,$db);
+        [$bytes,$result]=$change($raw,$db);
+        if (!is_string($bytes)) throw new LogicException('Invalid record mutation result.');
+        if ($bytes!==$raw) cms_store_write_inside($db,$a,$bytes);
+        return $result;
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
+}
 function cms_store_write(array $a,string $bytes): void {
     $db=cms_store_db($a['site'],true);
     if ($db->inTransaction()) cms_store_write_inside($db,$a,$bytes);

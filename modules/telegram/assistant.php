@@ -57,37 +57,65 @@ function sps_assistant_answer(array $message,array $claim,array $cfg,?callable $
     $prefix=$mode==='quota'?'Дневной лимит ИИ исчерпан. Доступен поиск.':($mode==='question'?'Не удалось получить подтвержденный ответ ИИ. Найдены материалы:':'Найдены открытые материалы сайта.');
     return $prefix.sps_assistant_links($results);
 }
+// One claimed attempt owns answer generation and delivery. Optional
+// callbacks are trusted fixture adapters, never supplied by HTTP input.
+function sps_assistant_run_reserved(array $message,array $claim,array $cfg,?callable $answer=null,?callable $send=null): void {
+    $db=cms_db();$id=$claim['receipt'];$attempt=$claim['attempt'];
+    $current=static function() use($cfg): array {
+        $live=sps_bot_assistant_config();
+        if (!$live['accept']||$live['token']===''||!hash_equals($live['secret'],$cfg['secret'])||
+            !hash_equals($live['token'],$cfg['token'])||$live['origin']!==$cfg['origin'])
+            throw new DomainException('Assistant configuration changed.');
+        return $live;
+    };
+    $guard=static function() use($db,$current,$id,$attempt): void {
+        $current();sps_assistant_require_pending($db,$id,$attempt);
+    };
+    $sending=false;
+    cms_external_run_reserved($db,'telegram.assistant',$id,$attempt,null,$guard,static fn()=>null,
+        static function() use($message,$claim,$current,$guard,$answer,$send,&$sending) {
+            $live=$current();
+            if ($claim['mode']==='question'&&(!$live['ai']||!cms_ai_allowed('telegram','assistant')||!sps_assistant_consent_current($message,$live)))
+                $claim['mode']='search';
+            $aiStamp=null;
+            $model=static function(array $messages) use($message,$current,$guard,&$aiStamp) {
+                $guard();$fresh=$current();
+                if (!$fresh['ai']||!sps_assistant_consent_current($message,$fresh))
+                    throw new DomainException('Assistant AI consent revoked.');
+                $aiStamp=cms_ai_permission_stamp('telegram','assistant');
+                return cms_ai_model('telegram','assistant',$messages,$aiStamp);
+            };
+            try {$text=$answer===null?sps_assistant_answer($message,$claim,$live,null,$model):$answer($message,$claim,$live,$model);}
+            catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$live['origin'].'/contacts';}
+            $guard();$live=$current();
+            if ($claim['mode']==='question'&&(!$live['ai']||!sps_assistant_consent_current($message,$live)))
+                $text='ИИ выключен или согласие отозвано. Для поиска воспользуйтесь /search.';
+            if ($aiStamp!==null) try {cms_ai_assert_stamp('telegram','assistant',$aiStamp);}
+                catch(Throwable $e) {$text='ИИ недоступен. Для поиска воспользуйтесь /search.';}
+            if (!function_exists('mb_substr')) throw new RuntimeException('Для ответа требуется PHP mbstring.');
+            $text=mb_substr($text,0,4000,'UTF-8');
+            $sending=true;
+            $send??=static fn(array $params,string $token)=>sps_tg_api('sendMessage',$params,$token);
+            return $send(['chat_id'=>$message['chat'],'text'=>$text,'link_preview_options'=>['is_disabled'=>true]],$live['token']);
+        },
+        static function($response) use($id,$attempt): void {
+            // A malformed/ambiguous response retains pending and cannot replay.
+            if (!is_array($response)||!is_bool($response['ok']??null)||
+                ($response['ok']&&empty($response['result']['message_id'])))
+                throw new RuntimeException('Telegram delivery not confirmed.');
+            if (!sps_assistant_finish($id,$attempt,$response['ok']?'sent':'failed'))
+                throw new DomainException('Assistant attempt changed.');
+        },
+        static function() use($id,$attempt,&$sending): void {
+            if (!$sending) sps_assistant_finish($id,$attempt,'cancelled');
+            // A sendMessage that may have reached Telegram remains pending.
+        });
+}
 function sps_assistant_process(array $update,array $cfg): void {
     $message=sps_assistant_message($update);
     if ($message===null) return;
     $claim=sps_assistant_claim($message,$cfg);
     if ($claim['mode']==='ignore') return;
-    try {
-        $current=sps_bot_assistant_config();
-        if (!$current['accept'] || !hash_equals($current['secret'],$cfg['secret'])) {sps_assistant_finish($claim['receipt'],$claim['attempt'],'cancelled');return;}
-        if ($claim['mode']==='question' && (!$current['ai']||!cms_ai_allowed('telegram','assistant'))) $claim['mode']='search';
-        $aiStamp=null;
-        $model=static function(array $messages) use($message,$cfg,&$aiStamp) {
-            $fresh=sps_bot_assistant_config();
-            if (!$fresh['accept'] || !$fresh['ai'] || !hash_equals($fresh['secret'],$cfg['secret'])
-                || !sps_assistant_consent_current($message,$fresh)) throw new RuntimeException('Обработка ИИ отключена.');
-            require_once dirname(__DIR__,2).'/system/ai/client.php';
-            $aiStamp=cms_ai_permission_stamp('telegram','assistant');
-            return cms_ai_model('telegram','assistant',$messages);
-        };
-        try {$text=sps_assistant_answer($message,$claim,$current,null,$model);} catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$current['origin'].'/contacts';}
-        $current=sps_bot_assistant_config();
-        if (!$current['accept'] || !hash_equals($current['secret'],$cfg['secret'])) {sps_assistant_finish($claim['receipt'],$claim['attempt'],'cancelled');return;}
-        if ($claim['mode']==='question' && (!$current['ai'] || !sps_assistant_consent_current($message,$current))) {$text='ИИ выключен или согласие отозвано. Для поиска воспользуйтесь /search.';}
-        if ($aiStamp!==null) try {cms_ai_assert_stamp('telegram','assistant',$aiStamp);} catch(Throwable $e) {$text='ИИ недоступен. Для поиска воспользуйтесь /search.';}
-        if (!function_exists('mb_substr')) throw new RuntimeException('Для ответа требуется PHP mbstring.');
-        $text=mb_substr($text,0,4000,'UTF-8');
-        $r=sps_tg_api('sendMessage',['chat_id'=>$message['chat'],'text'=>$text,'link_preview_options'=>['is_disabled'=>true]],$current['token']);
-        sps_assistant_finish($claim['receipt'],$claim['attempt'],!empty($r['ok'])&&!empty($r['result']['message_id'])?'sent':'failed');
-    } catch(Throwable $e) {
-        // Telegram retries are deduplicated. A network failure may have sent a
-        // reply; don't blindly repeat paid AI calls or an external contact.
-        try {sps_assistant_finish($claim['receipt'],$claim['attempt'],'failed');} catch(Throwable $ignored) {}
-        error_log('SPS: Telegram assistant delivery not confirmed');
-    }
+    try {sps_assistant_run_reserved($message,$claim,$cfg);}
+    catch(Throwable $e) {error_log('SPS: Telegram assistant delivery not confirmed');}
 }

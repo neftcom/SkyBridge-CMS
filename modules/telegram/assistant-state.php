@@ -23,24 +23,35 @@ function sps_assistant_message(array $update): ?array {
     if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_]{3,32}$/D',$name)) $name='';
     return ['update'=>$uid,'chat'=>$chat,'username'=>$name,'action'=>$action,'query'=>$query,'language'=>cms_language_tag($m['from']['language_code'] ?? null)];
 }
-function sps_assistant_state_change(callable $fn) {
-    $dir=sps_private_area('telegram-assistant');$path=sps_module_data('telegram').'/assistant-state.json';
-    $lock=sps_storage_lock($dir.'/write.lock',true);
-    try {
-        $address=cms_store_address($path);
-        if (!$address||$address['space']!=='module:telegram'||$address['key']!=='assistant-state.json')
-            throw new LogicException('Invalid assistant state namespace.');
-        return cms_transaction(cms_db(),static function(PDO $db) use($path,$address,$fn) {
-        $state=sps_storage_json_read($path,['version'=>1,'day'=>'','ai'=>0,'minute'=>0,'requests'=>0,'chats'=>[],'receipts'=>[]],$db);
-        if (($state['version'] ?? null)!==1 || !is_string($state['day'] ?? null) || !is_int($state['ai'] ?? null)
-            || !is_int($state['minute'] ?? null) || !is_int($state['requests'] ?? null)
-            || !is_array($state['chats'] ?? null) || !is_array($state['receipts'] ?? null))
-            throw new RuntimeException('Недоступно состояние помощника.');
+function sps_assistant_state_address(): array {
+    $address=cms_store_address(sps_module_data('telegram').'/assistant-state.json');
+    if (!$address||$address['space']!=='module:telegram'||$address['key']!=='assistant-state.json')
+        throw new LogicException('Invalid assistant state namespace.');
+    return $address;
+}
+function sps_assistant_state_decode(?string $raw): array {
+    $state=$raw===null?['version'=>1,'day'=>'','ai'=>0,'minute'=>0,'requests'=>0,'chats'=>[],'receipts'=>[]]:
+        json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+    if (!is_array($state)||($state['version']??null)!==1||!is_string($state['day']??null)||!is_int($state['ai']??null)
+        ||!is_int($state['minute']??null)||!is_int($state['requests']??null)
+        ||!is_array($state['chats']??null)||!is_array($state['receipts']??null))
+        throw new RuntimeException('Недоступно состояние помощника.');
+    return $state;
+}
+function sps_assistant_state_read(PDO $db): array {
+    return sps_assistant_state_decode(cms_store_read(sps_assistant_state_address(),$db));
+}
+function sps_assistant_state_change(callable $fn): mixed {
+    return cms_store_mutate_module(cms_db(),sps_assistant_state_address(),static function(?string $raw, PDO $db) use($fn): array {
+        $state=sps_assistant_state_decode($raw);
         $result=$fn($state,$db);
-        cms_store_write_inside($db,$address,json_encode($state,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
-        return $result;
-        });
-    } finally {fclose($lock);}
+        return [json_encode($state,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$result];
+    });
+}
+function sps_assistant_require_pending(PDO $db,string $id,string $attempt): void {
+    $row=sps_assistant_state_read($db)['receipts'][$id]??null;
+    if (!$row||($row['attempt']??null)!==$attempt||$row['status']!=='pending')
+        throw new DomainException('Assistant attempt changed.');
 }
 function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
     $now ??=time();$day=gmdate('Y-m-d',$now);$bot=explode(':',$cfg['token'],2)[0];
@@ -82,26 +93,23 @@ function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
         return ['mode'=>$mode,'receipt'=>$receipt,'attempt'=>$attempt];
     });
 }
-function sps_assistant_finish(string $id,string $attempt,string $status): void {
+function sps_assistant_finish(string $id,string $attempt,string $status): bool {
     if (!in_array($status,['sent','failed','cancelled'],true)||!cms_core_event_detail_id($id,64)||!cms_core_event_detail_id($attempt))
         throw new InvalidArgumentException('Invalid assistant receipt.');
-    sps_assistant_state_change(static function(array &$state, PDO $db) use($id,$attempt,$status) {
+    return sps_assistant_state_change(static function(array &$state, PDO $db) use($id,$attempt,$status): bool {
         $row=$state['receipts'][$id]??null;
-        if (!$row||($row['attempt']??null)!==$attempt||$row['status']!=='pending') return;
+        if (!$row||($row['attempt']??null)!==$attempt||$row['status']!=='pending') return false;
         $state['receipts'][$id]['status']=$status;
         cms_external_receipt_inside($db,'telegram.assistant',$id,$attempt,null,match($status) {
             'sent'=>'completed','failed'=>'failed','cancelled'=>'cancelled'
         },time());
+        return true;
     });
 }
 
 function sps_assistant_consent_current(array $message,array $cfg,?int $now=null): bool {
     $now ??=time();$bot=explode(':',$cfg['token'],2)[0];
     $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
-    $dir=sps_private_area('telegram-assistant');
-    $lock=sps_storage_lock($dir.'/write.lock',false);
-    try {
-        $state=sps_storage_json_read(sps_module_data('telegram').'/assistant-state.json');
-        return is_int($state['chats'][$chat]['consent'] ?? null) && $state['chats'][$chat]['consent']>=$now;
-    } finally {fclose($lock);}
+    $state=sps_assistant_state_read(cms_db());
+    return is_int($state['chats'][$chat]['consent']??null)&&$state['chats'][$chat]['consent']>=$now;
 }

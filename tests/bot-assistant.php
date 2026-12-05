@@ -105,7 +105,34 @@ check_bot($events()===['external.started'],'wrong attempt cannot complete');
 sps_assistant_finish($c['receipt'],$c['attempt'],'sent');
 sps_assistant_finish($c['receipt'],$c['attempt'],'failed');
 check_bot($events()===['external.started','external.completed'],'terminal receipt immutable');
-$state=sps_storage_json_read(sps_module_data('telegram').'/assistant-state.json');
+// Exercise the real dispatcher with a fixture transport and real journal.
+$liveNow=time();$dispatchMessage=sps_assistant_message($make(10001,21,'/help'));
+$dispatch=sps_assistant_claim($dispatchMessage,$cfg,$liveNow);
+$dispatchSubject=cms_external_receipt_subject('telegram.assistant',$dispatch['receipt'],$dispatch['attempt']);
+$dispatchPhases=static fn()=>cms_query(cms_db(),'SELECT kind FROM core_operation_events WHERE subject=? ORDER BY event_id',[$dispatchSubject])->fetchAll(PDO::FETCH_COLUMN);
+$sendCalls=0;$answerCalls=0;
+$answer=static function() use(&$answerCalls): string {check_bot(!cms_db()->inTransaction(),'answer outside transaction');++$answerCalls;return 'Fixture answer';};
+$send=static function(array $params,string $token) use(&$sendCalls,$dispatchPhases): array {
+    check_bot(!cms_db()->inTransaction()&&$dispatchPhases()===['external.started','external.claimed'],'exclusive claim before send');
+    check_bot($params['chat_id']==='21'&&$params['text']==='Fixture answer','same message');
+    ++$sendCalls;return ['ok'=>true,'result'=>['message_id'=>123]];
+};
+sps_assistant_run_reserved($dispatchMessage,$dispatch,$cfg,$answer,$send);
+check_bot($dispatchPhases()===['external.started','external.claimed','external.completed'],'shared completion');
+try {sps_assistant_run_reserved($dispatchMessage,$dispatch,$cfg,$answer,$send);throw new LogicException('Duplicate dispatch accepted');}
+catch(DomainException $e) {check_bot($sendCalls===1&&$answerCalls===1,'duplicate cannot call provider');}
+$unknownMessage=sps_assistant_message($make(10002,22,'/help'));
+$unknown=sps_assistant_claim($unknownMessage,$cfg,$liveNow);
+$unknownSubject=cms_external_receipt_subject('telegram.assistant',$unknown['receipt'],$unknown['attempt']);
+$unknownSend=static function() use(&$sendCalls) {++$sendCalls;throw new RuntimeException('Unknown delivery');};
+try {sps_assistant_run_reserved($unknownMessage,$unknown,$cfg,$answer,$unknownSend);throw new LogicException('Unknown delivery accepted');}
+catch(RuntimeException $e) {}
+$unknownPhases=cms_query(cms_db(),'SELECT kind FROM core_operation_events WHERE subject=? ORDER BY event_id',[$unknownSubject])->fetchAll(PDO::FETCH_COLUMN);
+check_bot($unknownPhases===['external.started','external.claimed'],'ambiguous delivery remains reserved');
+check_bot(sps_assistant_claim($unknownMessage,$cfg,$liveNow)['mode']==='ignore','webhook replay ignored');
+try {sps_assistant_run_reserved($unknownMessage,$unknown,$cfg,$answer,$unknownSend);throw new LogicException('Uncertain delivery repeated');}
+catch(DomainException $e) {check_bot($sendCalls===2,'uncertain delivery not repeated');}
+$state=sps_assistant_state_read(cms_db());
 check_bot(!str_contains(json_encode($state,JSON_UNESCAPED_UNICODE),'геомеханика'),'questions not persisted');
 sps_assistant_connection('disconnect',[],$api);
 check_bot(!sps_bot_assistant_config()['accept']&&!sps_bot_assistant_authorized($cfg['secret']),'disconnect revokes local secret');
