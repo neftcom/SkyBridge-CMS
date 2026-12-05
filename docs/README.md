@@ -9,7 +9,7 @@
 | Целевая схема ядра SQLite | **60** — [db.php](../system/core/db.php) |
 | База цепочки миграций ядра | **60** — [db-migrations.php](../system/core/db-migrations.php) |
 | Исходная схема новой установки | **60** — [db-migrations.php](../system/core/db-migrations.php) |
-| Схема ai-chat | **3** — [module.json](../modules/ai-chat/module.json); исходная установка 3 |
+| Схема ai-chat | **4** — [module.json](../modules/ai-chat/module.json); чистая предрелизная установка 4, прежние тестовые схемы не изменяются автоматически |
 | API модулей | 1 |
 | Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
 | Статус | Разработка в `main`: 0.2a, чистая установка; приёмка и публикация открыты |

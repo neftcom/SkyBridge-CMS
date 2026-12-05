@@ -171,7 +171,7 @@ function cms_db_snapshot_file(PDO $db,string $path): array {
         $check->exec('DELETE FROM core_account_challenges');
         cms_session_revoke($check,'all');
         if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
-            $check->exec('DELETE FROM mod_ai_chat__guest_threads WHERE expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions');
+            $check->exec("DELETE FROM mod_ai_chat__conversations WHERE domain='guest' AND expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions");
         // Eliminate deleted credentials from free pages of the snapshot.
         $check->exec('VACUUM');
         if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==$version) throw new RuntimeException('Snapshot schema changed.');

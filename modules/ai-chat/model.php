@@ -32,9 +32,9 @@ function cms_chat_blocked(PDO $db,int $a,int $b): bool {
 function cms_chat_member(PDO $db,string $chat,int $actor,bool $active=true): ?array {
     cms_chat_id($chat);
     [$scope,$args]=cms_access_resource_scope('module.ai-chat.interact',$actor);
-    $row=cms_query($db,"$scope SELECT c.*,m.role,m.state,m.visible_after,m.read_through,m.invited_by
+    $row=cms_query($db,"$scope SELECT c.chat_id,c.kind,c.title,c.private_account,c.pair_key,c.created_at,m.role,m.state,m.visible_after,m.read_through,m.invited_by
         FROM eligible e JOIN mod_ai_chat__members m ON m.account_id=e.account_id JOIN mod_ai_chat__conversations c USING(chat_id)
-        WHERE c.chat_id=? AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)",[...$args,$chat])->fetch();
+        WHERE c.chat_id=? AND c.domain='member' AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)",[...$args,$chat])->fetch();
     return !$row||($active&&$row['state']!=='active')?null:$row;
 }
 function cms_chat_require_member(PDO $db,string $chat,int $actor,bool $active=true): array {
@@ -141,7 +141,7 @@ function cms_chat_inbox(PDO $db,int $actor,string $mode): array {
         FROM eligible e JOIN mod_ai_chat__members m ON m.account_id=e.account_id
         JOIN mod_ai_chat__conversations c USING(chat_id)
         LEFT JOIN mod_ai_chat__messages x ON m.state='active' AND x.chat_id=c.chat_id AND x.id>m.visible_after
-        WHERE m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)
+        WHERE c.domain='member' AND m.state IN ('active','invited') AND (c.kind<>'ai' OR c.private_account=m.account_id)
         GROUP BY c.chat_id,m.account_id)
         SELECT i.chat_id,i.kind,i.title,i.state,i.peer,i.unread,i.latest,i.activity
         FROM eligible e LEFT JOIN inbox i ON 1 ORDER BY i.latest DESC,i.sort_created DESC,i.chat_id",$args)->fetchAll();

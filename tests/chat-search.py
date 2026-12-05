@@ -9,6 +9,7 @@ spec=json.loads(subprocess.check_output(['php',str(root/'tests/chat-search-query
 db=sqlite3.connect(':memory:')
 db.execute('PRAGMA foreign_keys=ON')
 db.execute('CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NULL)')
+db.execute('CREATE TABLE core_page_blocks(id INTEGER PRIMARY KEY)')
 db.executemany('INSERT INTO core_accounts VALUES(?,?)',[(1,'alice'),(2,'bob')])
 db.executescript((root/'modules/ai-chat/schema.sql').read_text())
 a,b='a'*32,'b'*32

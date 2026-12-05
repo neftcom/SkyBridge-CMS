@@ -7,7 +7,7 @@ function cms_chat_search_term($value): string {
     return cms_plain_text($value,PHP_INT_MAX);
 }
 function cms_chat_search_sql(): array {
-    $from=' FROM mod_ai_chat__messages x WHERE x.chat_id=? AND x.id>? AND instr(x.body,?)>0';
+    $from=" FROM mod_ai_chat__messages x WHERE x.chat_id=? AND x.domain='member' AND x.id>? AND instr(x.body,?)>0";
     return ['count'=>'SELECT count(*)'.$from,
         'items'=>"SELECT x.id,x.kind,x.body,x.locale,x.created_at,
             (SELECT login FROM core_accounts WHERE id=x.sender_id) AS author".$from.' ORDER BY x.id DESC LIMIT ? OFFSET ?'];

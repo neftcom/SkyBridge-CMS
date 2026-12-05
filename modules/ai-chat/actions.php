@@ -97,7 +97,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                 $current();cms_chat_require_member($db,$chat,$actor);cms_ai_assert_stamp('ai-chat',$task,$job['stamp']);
                 require_once dirname(__DIR__,2).'/system/core/content-access.php';
                 if (cms_account_session_actor($db)!==$actor) throw new DomainException('AI session changed.');
-                cms_chat_store_require_pending($db,false,$chat,$actor,$message);
+                cms_chat_store_require_pending($db,false,$chat,$actor,$message,$job);
                 if (!hash_equals($members,cms_chat_member_stamp($db,$chat))||
                     !hash_equals($prompt['revision'],sps_ai_prompt('chat',$locale)['revision']))
                     throw new DomainException('Conversation context changed.');

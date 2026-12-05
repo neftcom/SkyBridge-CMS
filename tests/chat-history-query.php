@@ -19,7 +19,7 @@ foreach(range(1,3) as $id) {
     cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$id,'u'.$id,'u'.$id.'@example.test','fixture']);
     cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$id]);
 }
-foreach([$a,$b] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'group','Fixture',1)",[$chat]);
+foreach([$a,$b] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,created_at) VALUES(?,'mixed','Fixture',1)",[$chat]);
 cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state,visible_after,read_through) VALUES(?,1,'owner','active',0,0),(?,2,'member','active',1,1),(?,3,'owner','active',0,0)",[$a,$a,$b]);
 foreach([[1,$a,1,'hidden',null],[2,$a,1,'visible',1],[3,$a,2,'recent',2],[4,$a,1,'latest',null],[5,$b,3,'other',null]] as [$id,$chat,$sender,$body,$quote])
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,reply_to,created_at) VALUES(?,?,?,'user',?,'en',?,?)",[$id,$chat,$sender,$body,$quote,$now]);
@@ -42,17 +42,21 @@ cms_transaction($db,function(PDO $db) use($a) {
 ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=3')->fetchColumn()==='pending');
 cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',0,1,1,1,1,'{}')",[$p]);
 cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',1)",[$p]);
-foreach([$g,$h] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,1,1,'https://example.test','ai','Fixture',1,?)",[$chat,$now+400]);
-foreach([[1,$g,'guest','first',null,'complete',$now-400],[2,$g,'assistant','reply',1,'complete',$now],[3,$g,'guest','old pending',null,'pending',$now-400],[4,$h,'guest','other',null,'pending',$now]] as [$id,$chat,$kind,$body,$quote,$status,$created])
-    cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,request_key,reply_to,status,created_at) VALUES(?,?,?,?,'en',?,?,?,?)",[$id,$chat,$kind,$body,$kind==='assistant'?null:str_pad((string)$id,32,'0',STR_PAD_LEFT),$quote,$status,$created]);
+foreach([$g,$h] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,domain,kind,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,'guest','guest',1,1,'https://example.test','ai','Fixture',1,?)",[$chat,$now+400]);
+foreach([[6,$g,'guest','first',null,$now-400],[7,$g,'assistant','reply',6,$now],[8,$g,'guest','old pending',null,$now-400],[9,$h,'guest','other',null,$now]] as [$id,$chat,$kind,$body,$quote,$created])
+    cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,domain,kind,body,locale,request_key,reply_to,created_at) VALUES(?,?,'guest',?,?,'en',?,?,?)",[$id,$chat,$kind,$body,$kind==='assistant'?null:str_pad((string)$id,32,'0',STR_PAD_LEFT),$quote,$created]);
+foreach([[6,$g,'complete',7,$now-400],[8,$g,'pending',null,$now-400],[9,$h,'pending',null,$now]] as [$id,$chat,$status,$reply,$created])
+    cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,domain,message_kind,status,prompt_revision,permission_stamp,reply_id,created_at) VALUES(?,?,'guest','guest',?,'p','s',?,?)",[$id,$chat,$status,$reply,$created]);
 $r=cms_chat_guest_history($db,$g,1,2);
-ch_check($r['pages']===2&&$r['number']===1&&array_column($r['items'],'id')===[2,3]);
+ch_check($r['pages']===2&&$r['number']===1&&array_column($r['items'],'id')===[7,8]);
 ch_check($r['items'][0]['quote_body']==='first'&&$r['items'][0]['author']===null&&$r['items'][1]['job_status']==='error');
-ch_check(cms_chat_guest_history($db,$g,PHP_INT_MAX,2)['items'][0]['id']===1);
+ch_check(cms_chat_guest_history($db,$g,PHP_INT_MAX,2)['items'][0]['id']===6);
 ch_check(cms_chat_guest_history($db,$h,1,2)['items'][0]['job_status']==='pending');
 ch_check(cms_chat_guest_history($db,str_repeat('f',32),100,1)===['items'=>[],'pages'=>1,'number'=>1]);
+ch_check(cms_chat_guest_history($db,$a,1,20)['items']===[]);
+ch_check(cms_chat_member($db,$g,1)===null);
 ch_reject(fn()=>cms_chat_guest_history($db,$g,1,0));ch_check(!$db->inTransaction());
-ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__guest_messages WHERE id=3')->fetchColumn()==='pending');
+ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=8')->fetchColumn()==='pending');
 // Live resource grants, including individual override and revocation.
 ch_check(cms_chat_member($db,$a,1)!==null);
 cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[1]);
@@ -62,14 +66,14 @@ ch_check(cms_chat_member($db,$a,1)!==null);
 // Both adapters expire exactly once, with a private receipt in the same transaction.
 $public=cms_core_event_generation($db,'public.catalog.changed');
 $memberSubject=cms_external_receipt_subject('ai-chat.member',$a,3);
-$guestSubject=cms_external_receipt_subject('ai-chat.guest',$g,3);
+$guestSubject=cms_external_receipt_subject('ai-chat.guest',$g,8);
 ch_check($memberSubject!==$guestSubject);
 cms_transaction($db,static function(PDO $db) use($a,$g,$now) {
     cms_chat_store_expire_inside($db,false,$a,2,$now);
     cms_chat_store_expire_inside($db,true,$g,0,$now);
 });
 cms_chat_store_fail($db,false,$a,2,3);
-cms_chat_store_fail($db,true,$g,0,3);
+cms_chat_store_fail($db,true,$g,0,8);
 foreach([$memberSubject,$guestSubject] as $subject) {
     $events=cms_query($db,'SELECT kind,revision,detail_json FROM core_operation_events WHERE subject=?',[$subject])->fetchAll();
     ch_check(count($events)===1&&$events[0]['kind']==='external.expired'&&(int)$events[0]['revision']===2&&$events[0]['detail_json']==='{}');

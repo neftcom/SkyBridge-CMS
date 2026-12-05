@@ -22,7 +22,7 @@ def reject(sql,args=()):
     else:
         raise AssertionError("Invalid relation accepted: "+sql)
 a,b,c="a"*32,"b"*32,"c"*32
-new="INSERT INTO mod_ai_chat__conversations VALUES(?,?,?,?,?,1)"
+new="INSERT INTO mod_ai_chat__conversations(chat_id,kind,title,private_account,pair_key,created_at) VALUES(?,?,?,?,?,1)"
 db.execute(new,(a,"ai","Private",1,None))
 db.execute(new,(b,"direct","",None,"1:2"))
 db.execute(new,(c,"mixed","Group",None,None))
@@ -48,10 +48,18 @@ reject("INSERT INTO mod_ai_chat__messages(chat_id,sender_id,kind,body,locale,req
 reject("INSERT INTO mod_ai_chat__messages(chat_id,sender_id,kind,body,locale,created_at) VALUES(?,1,'assistant','x','en',1)",(c,))
 job="INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,created_at) VALUES(?,?,?,'pending','p','s',1)"
 reject(job,(first,c,1))
+db.execute("SAVEPOINT wrong_actor")
+db.execute(job,(first,a,2))
+# Actor/sender identity is a deferred FK to permit deletion of accounts.
+ck(bool(db.execute("PRAGMA foreign_key_check").fetchall()))
+db.execute("ROLLBACK TO wrong_actor")
+db.execute("RELEASE wrong_actor")
 db.execute(job,(first,a,1))
 reject("UPDATE mod_ai_chat__jobs SET status='complete' WHERE message_id=?",(first,))
 answer=msg(a,None,"assistant",None,first,"assistant")
 reject("UPDATE mod_ai_chat__jobs SET status='complete',reply_id=? WHERE message_id=?",(third,first))
+wrong=msg(a,None,"unrelated assistant",None,None,"assistant")
+reject("UPDATE mod_ai_chat__jobs SET status='complete',reply_id=? WHERE message_id=?",(wrong,first))
 db.execute("UPDATE mod_ai_chat__jobs SET status='complete',reply_id=? WHERE message_id=?",(answer,first))
 ck(db.execute("SELECT reply_id FROM mod_ai_chat__jobs").fetchone()==(answer,))
 db.execute("INSERT INTO mod_ai_chat__blocks VALUES(1,2,1)")

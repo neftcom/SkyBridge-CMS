@@ -32,33 +32,30 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,sender_id,kind,body,locale,created_at) VALUES(1,?,1,'user','First','en',1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,kind,body,locale,reply_to,created_at) VALUES(2,?,'assistant','Reply','de',1,1)",[$chat]);
     cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,actor_id,status,prompt_revision,permission_stamp,reply_id,created_at) VALUES(1,?,1,'complete','revision','stamp',2,1)",[$chat]);
-    cms_query($db,"INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,1,1,?,'ai','Guest',1,2000000000)",[$guest,$origin]);
-    cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,request_key,status,created_at) VALUES(1,?,'guest','First','en',?,'complete',1)",[$guest,str_repeat('a',32)]);
-    cms_query($db,"INSERT INTO mod_ai_chat__guest_messages(id,chat_id,kind,body,locale,reply_to,status,created_at) VALUES(2,?,'assistant','Reply','de',1,'complete',1)",[$guest]);
+    cms_query($db,"INSERT INTO mod_ai_chat__conversations(chat_id,domain,kind,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,'guest','guest',1,1,?,'ai','Guest',1,2000000000)",[$guest,$origin]);
+    cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,domain,kind,body,locale,request_key,created_at) VALUES(3,?,'guest','guest','First','en',?,1)",[$guest,str_repeat('a',32)]);
+    cms_query($db,"INSERT INTO mod_ai_chat__messages(id,chat_id,domain,kind,body,locale,reply_to,created_at) VALUES(4,?,'guest','assistant','Reply','de',3,1)",[$guest]);
+    cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,domain,message_kind,status,prompt_revision,permission_stamp,reply_id,created_at) VALUES(3,?,'guest','guest','complete','revision','stamp',4,1)",[$guest]);
 });
 cms_core_verify_schema($db,CMS_DB_SCHEMA);
 $before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
 $p=cms_module_package('ai-chat');
-ck(cms_module_schema_base($p)===3&&$p['schema_version']===3);
-ck(cms_module_pending_steps($p,3)===[]);
-ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[3]);
-foreach([1,2] as $v) {
+ck(cms_module_schema_base($p)===4&&$p['schema_version']===4);
+ck(cms_module_pending_steps($p,4)===[]);
+ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[4]);
+foreach([1,2,3] as $v) {
     try {cms_module_pending_steps($p,$v);throw new LogicException('Obsolete schema accepted.');}
     catch(DomainException) {ck(true);}
 }
 cms_transaction($db,static function(PDO $db) {cms_module_prepare_one($db,cms_module_package('ai-chat'),true);});
 ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
 cms_module_runtime_check($db,$p,cms_module_installed($db,'ai-chat'));
-// A populated schema-3 database created by the previous development
-// installer has its earlier audit receipts. Recognize only the known final
-// receipt and verify the full baseline DDL without running the old SQL.
-$old=$p['schema_equivalent'][0];
-cms_transaction($db,static function(PDO $db) use($old) {
-    cms_query($db,"INSERT INTO core_module_migrations VALUES('ai-chat',1,?,1)",[str_repeat('a',64)]);
-    cms_query($db,"INSERT INTO core_module_migrations VALUES('ai-chat',2,?,1)",[str_repeat('b',64)]);
-    cms_query($db,"UPDATE core_module_migrations SET sha256=? WHERE module_id='ai-chat' AND version=3",[$old]);
-});
-cms_module_check_receipts($db,$p,cms_module_installed($db,'ai-chat'));
+// Old development schemas are explicitly rejected, not modified in place.
+$db->beginTransaction();
+cms_query($db,"UPDATE core_module_schema SET version=3 WHERE module_id='ai-chat'");
+try {cms_module_check_receipts($db,$p,cms_module_installed($db,'ai-chat'));throw new LogicException('Obsolete storage accepted.');}
+catch(RuntimeException $e) {ck(true);}
+$db->rollBack();
 ck($db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll()===$before);
 ck((int)$db->query("SELECT last_no FROM core_content_reply_counter WHERE singleton=1")->fetchColumn()===90);
 foreach(['pt-br','zh-hant-tw','fil'] as $lang) {
@@ -67,8 +64,7 @@ foreach(['pt-br','zh-hant-tw','fil'] as $lang) {
     cms_query($db,"UPDATE core_content_entries SET locale=?",[$lang]);
     cms_query($db,'UPDATE core_content_delivery_receipts SET locale=?',[$lang]);
     cms_query($db,'UPDATE mod_ai_chat__messages SET locale=?',[$lang]);
-    cms_query($db,'UPDATE mod_ai_chat__guest_messages SET locale=?',[$lang]);
-    cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$id,'es-'.$lang,'Translation']);
+     cms_query($db,'INSERT INTO core_content_translations(subject,locale,title) VALUES(?,?,?)',[$id,'es-'.$lang,'Translation']);
     ck($db->query('SELECT locale FROM core_site_hosts')->fetchColumn()===$lang);
 }
 foreach(['','EN','en_US','../en','en-','en-a','en--us','en-123456789',"en\0bad",'e1','abcd'] as $bad) {
@@ -80,4 +76,4 @@ $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1
 cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
 ck($number>90);
 cms_db_integrity($db,true);
-echo "PASS: $n direct schema-3 installation, existing data, regional codes and invalid-code scenarios.\n";
+echo "PASS: $n direct schema-4 installation, existing data, regional codes and invalid-code scenarios.\n";

@@ -54,6 +54,8 @@ function cms_backup_module_inventory(PDO $db): array {
             $claimed[$name]=true;
             if ($spec['type']==='table') {$tables[]=$name;cms_backup_sql_name($name);}
         }
+        // A browser binding is a credential, never a selectable backup row.
+        if ($id==='ai-chat') $tables=array_values(array_diff($tables,[$prefix.'guest_sessions']));
         $p=$packages[$id]??null;$records=[];
         if ($row['storage']==='records') {
             if (!in_array($prefix.'records',$tables,true)||!in_array($prefix.'record_rows',$tables,true))

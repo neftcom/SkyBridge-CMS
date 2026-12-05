@@ -20,7 +20,7 @@ assert f'| Исходная схема новой установки | **{schema
 assert int(base) == int(schema) == 60
 assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':int(base),'target':int(schema),'steps':{},'objects':{}}
 assert not list((root/'install/update').rglob('*.sql'))
-assert chat['schema_base'] == chat['schema_version'] == 3
+assert chat['schema_base'] == chat['schema_version'] == 4
 assert (root/'install/demo/site.json').is_file()
 assert not (root/'demo').exists() and not (root/'update').exists()
 assert (root/'install/update/manifest.json').is_file() and (root/'system/core/schema-contract.json').is_file()
