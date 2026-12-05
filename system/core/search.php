@@ -33,19 +33,19 @@ function sps_search_html_documents(array &$docs,string $html,string $title): voi
 function cms_search_request_actor(): ?int {
     return cms_db_exists()?cms_account_session_actor(cms_db()):null;
 }
-function cms_search_page_rows(?int $actor=null,?string $locale=null): iterable {
-    $db=cms_page_db();
+function cms_search_page_rows(?int $actor=null,?string $locale=null,?PDO $db=null): iterable {
+    $db??=cms_page_db();
     if (!$db) {yield cms_page_seed();return;}
     require_once __DIR__.'/site-section-routes.php';
     $columns=$locale===null?'':',l.locale AS search_locale,l.title AS search_title,l.summary AS search_description,l.body AS search_body';
     $join=$locale===null?'':' LEFT JOIN core_content_translations l ON l.subject=p.uid AND l.locale=?';
     $args=$locale===null?[]:[cms_language($locale)];
-    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE.$columns." FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
-        WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,p.uid";
+    [$scope,$scopeArgs]=$actor===null?['1',[]]:cms_content_page_scope_predicate('p',$actor);
+    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE.$columns." FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
+        WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." AND ($scope) ORDER BY p.position,p.uid";
     $policy=cms_function_policy($db,$db->inTransaction());
-    foreach(cms_query($db,$sql,[...$args,cms_site_section_host_key()]) as $page) {
+    foreach(cms_query($db,$sql,[...$args,cms_site_section_host_key(),...$scopeArgs]) as $page) {
         if (!cms_search_section_allowed($page,$policy)) continue;
-        if ($actor!==null&&!cms_content_page_scope_allowed($db,$page['uid'],$actor)) continue;
         yield $page;
     }
 }

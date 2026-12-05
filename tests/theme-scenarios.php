@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-theme-scenarios-'.bin2hex(random_bytes(12)));
@@ -70,7 +71,7 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
 $forum=$ids['forum'];$blog=$ids['blog'];
 cms_query($db,"UPDATE core_page_blocks SET config_json=json_set(config_json,'$.comment_size',1,'$.pin',?) WHERE id=?",[$id,$forum]);
 foreach ([1=>null,2=>1] as $no=>$parent) {
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply)
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply)
         VALUES(?,?, '', 'Visible reply','en','published',0,?,?, ?,?,?)",['c-'.bin2hex(random_bytes(16)),$type,$no,$no,$id,$no,$parent]);
 }
 $_GET=[];$indices=array_column(cms_block_models($page),null,'id');$lists=array_column($indices,'data','id');

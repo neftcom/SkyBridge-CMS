@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);define('DR',sys_get_temp_dir().'/cms-media-batch-'.bin2hex(random_bytes(12)));
 mkdir(DR,0700);
@@ -61,7 +62,7 @@ if (($argv[1]??'')==='--bridge') {
 $n=0;function mb_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function mb_page(PDO $db,int $i,array $record,int $access=1,int $published=1): string {
     $uid=sprintf('%032x',$i);$body=json_encode($record,JSON_THROW_ON_ERROR);
-    cms_query($db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,\'\',\'\',?,?,1,0,1,?)',[$uid,'fixture-'.$i,$access,$published,$body]);
+    cms_fixture_document_insert($db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,\'\',\'\',?,?,1,0,1,?)',[$uid,'fixture-'.$i,$access,$published,$body]);
     cms_page_media_sync($db,$uid,$body);return $uid;
 }
 // The previous authored-page branch: two per-page reads in addition to
@@ -77,7 +78,7 @@ function mb_previous_pages(PDO $db,array $relatives): array {
             foreach(cms_query($db,$sql,$chunk) as $row) {
                 $path=$row['path'];$uid=$row['scope_key'];if ($marks[$path]??false) continue;
                 if (!cms_content_page_scope_allowed($db,$uid)) continue;
-                $pagePaths[$uid]??=cms_page_media_public_paths(cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn(),DR);
+                $pagePaths[$uid]??=cms_page_media_public_paths(cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$uid])->fetchColumn(),DR);
                 if (isset($pagePaths[$uid][$path])) $marks[$path]=true;
             }
         }
@@ -97,7 +98,7 @@ foreach([1,20,100,401] as $count) {
 }
 $uid=sprintf('%032x',1);
 cms_query($db,'UPDATE core_pages SET published=0 WHERE uid=?',[$uid]);mb_check(cms_media_marks(DR,['page-1.pdf'],$db)===['/files/page-1.pdf'=>false],'unpublished page');
-cms_query($db,'UPDATE core_pages SET published=1,body_json=? WHERE uid=?',[json_encode(sps_article_empty(),JSON_THROW_ON_ERROR),$uid]);
+cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);cms_query($db,'UPDATE core_content_documents SET body=? WHERE subject=?',[json_encode(sps_article_empty(),JSON_THROW_ON_ERROR),$uid]);
 mb_check(cms_media_marks(DR,['page-1.pdf'],$db)===['/files/page-1.pdf'=>false],'stale reference cannot publish');
 mb_check(cms_media_marks(DR,['missing.pdf'],$db)===[],'unclaimed path remains unclaimed');
 $record=array_replace(sps_article_empty('<a href="/files/inactive.pdf">source</a>'),['page_view'=>'tabs','page_tabs'=>[
@@ -236,8 +237,8 @@ require_once DR.'/system/core/content.php';
 $rootId='c-'.str_repeat('1',32);$replyId='c-'.str_repeat('2',32);$otherId='c-'.str_repeat('3',32);
 cms_transaction($db,static function(PDO $db) use($rootId,$replyId,$otherId): void {
     cms_query($db,"INSERT INTO core_content_types(type_key,title,comments) VALUES('purge-fixture','Purge fixture',1)");
-    foreach([$rootId,$otherId] as $entry) cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'purge-fixture','Root','','en','archived',0,1,1)",[$entry]);
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'purge-fixture','','Reply','en','published',0,1,1,?,1)",[$replyId,$rootId]);
+    foreach([$rootId,$otherId] as $entry) cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'purge-fixture','Root','','en','archived',0,1,1)",[$entry]);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'purge-fixture','','Reply','en','published',0,1,1,?,1)",[$replyId,$rootId]);
     cms_media_owners_replace_inside($db,'@content','catalog',[$rootId=>['asset'=>['path'=>'/files/purge-root.pdf','public'=>false]],$replyId=>['asset'=>['path'=>'/files/purge-reply.pdf','public'=>false]],$otherId=>['asset'=>['path'=>'/files/purge-other.pdf','public'=>false]]]);
 });
 mb_check(cms_content_delete($db,['entry_id'=>$rootId,'revision'=>1,'confirm_remove'=>'1'])==='purge-fixture','actual material deletion');

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/system/core/backup-selection.php';
@@ -19,8 +20,8 @@ function hu_template(array $context,int $time): string {return hu_json(['schema'
 $a=str_repeat('a',32);$b=str_repeat('b',32);$material='c-'.$a;$other='c-'.$b;$reply='c-'.str_repeat('c',32);
 $context=['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/page.php','base'=>str_repeat('d',64)];$template=cms_history_draft_identity($context);
 $db->exec("INSERT INTO core_content_types(type_key,title) VALUES('fixture','Fixture')");
-foreach([$material,$other] as $id) cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','','en','draft',0,1,1)",[$id]);
-cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','pending',0,1,1,?,1)",[$reply,$material]);
+foreach([$material,$other] as $id) cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','','en','draft',0,1,1)",[$id]);
+cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','pending',0,1,1,?,1)",[$reply,$material]);
 // Mixed revision kinds and overlapping IDs share one physical table, with
 // numeric material ordering and independent page/template histories.
 $versions=[];$templates=[];

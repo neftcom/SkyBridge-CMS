@@ -285,7 +285,7 @@ function cms_content_placement_path(array $row,?string $home=null): string {
 }
 function cms_content_public_entry(PDO $db,array $selection,string $id,?int $actor=null): ?array {
     [$from,$args]=cms_content_from($db,$selection,true,$id,null,$actor);
-    return cms_query($db,'SELECT e.*,t.comments,t.moderated'.$from,$args)->fetch()?:null;
+    return cms_query($db,'SELECT e.*,(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body,t.comments,t.moderated'.$from,$args)->fetch()?:null;
 }
 function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $public=true,?string $id=null,?string $locale=null,?int $actor=null,?array $selections=null,bool $moderating=false,?array $policy=null): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
@@ -304,7 +304,7 @@ function cms_content_page(PDO $db,array $selection,int $number,int $size,bool $p
         $tail='';$bind=$args;
     }
     $cols='e.entry_id,e.type_key,e.title,e.summary,e.locale,e.author_id,e.state,e.publish_at,e.created_at,e.updated_at,e.revision,e.discussion_closed,e.position,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug';
-    if ($id!==null) $cols.=',e.body';
+    if ($id!==null) $cols.=',(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body';
     if ($locale!==null) $cols.=cms_content_translation_columns($id!==null);
     $items=cms_query($db,'SELECT '.$cols.',t.comments,t.moderated,t.title AS type_title,t.title_i18n,(SELECT login FROM core_accounts WHERE id=e.author_id) AS author'.$from.$tail,$bind)->fetchAll();
     if ($id!==null) $total=count($items);
@@ -327,7 +327,7 @@ function cms_content_neighbors(PDO $db,array $selection,string $id,string $local
 }
 function cms_content_public_entries(PDO $db,array $selection,?string $locale=null,?int $actor=null): iterable {
     [$from,$args]=cms_content_from($db,$selection,true,null,$locale,$actor);
-    $columns='e.*,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
+    $columns='e.*,(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body,(SELECT p.slug FROM core_content_pages cp JOIN core_pages p ON p.uid=cp.page_uid WHERE cp.entry_id=e.entry_id) AS page_slug'.($locale===null?'':cms_content_translation_columns(true));
     foreach(cms_query($db,'SELECT '.$columns.$from.' ORDER BY e.entry_id',$args) as $row)
         yield $locale===null?$row:cms_content_localize_row($row);
 }

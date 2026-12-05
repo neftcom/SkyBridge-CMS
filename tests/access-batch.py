@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Differential ACL and query-count regression on disposable SQLite; --native uses PDO."""
+from document_fixture import insert_document
 import json
 from pathlib import Path
 import shutil
@@ -238,7 +239,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     db.execute('INSERT INTO core_content_group_roles VALUES(?,?,?)',(key,'reviewers','reader'))
                     db.execute('INSERT INTO core_content_group_roles VALUES(?,?,?)',(key,'blocked-users','blocked'))
                     db.execute('INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,?)',(setkey,setkey,'catalog'))
-                    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,1,1,?,1,'{}')",(uid,key,key,key,2 if i%2==0 else 1,i))
+                    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,1,1,?,1,'{}')",(uid,key,key,key,2 if i%2==0 else 1,i))
                     block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps(dict(type=key,set=setkey)))).lastrowid
                     db.execute('INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,?,?,?,?)',(uid,block,'forum',key,setkey,'/'+key))
                     db.execute('INSERT INTO core_roles(role_id,title) VALUES(?,?)',(f'role-{i:03}',key))
@@ -287,9 +288,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(result['before']==result['inside']==result['after'] and result['active_inside'] and not result['active_after'] and result['global_inside'], 'snapshot activation and rollback preserve inherited grants')
             ck(db.execute('SELECT count(*) FROM core_account_individual WHERE account_id=1').fetchone()[0]==0,'rolled-back individual state not persisted')
             typed='f'*32;entry='c-'+'d'*32
-            db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Body','en','published',0,1,1)",(entry,key,key))
+            insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Body','en','published',0,1,1)",(entry,key,key))
             body='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}'
-            db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'typed','','',1,1,1,999,1,?)",(typed,body))
+            insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'typed','','',1,1,1,999,1,?)",(typed,body))
             db.execute('INSERT INTO core_content_pages(page_uid,entry_id) VALUES(?,?)',(typed,entry))
             ck(call('page',0,typed)[0] is False and call('page',1,typed)[0] is True,'typed page follows assigned scope')
             db.execute("UPDATE core_content_access SET visibility='public' WHERE type_key=?",(key,))

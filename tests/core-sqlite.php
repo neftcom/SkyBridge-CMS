@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 require_once dirname(__DIR__).'/system/core/db.php';
 function core_check(bool $ok,string $label): void {if (!$ok) throw new LogicException($label);}
@@ -23,7 +24,7 @@ foreach(['one','two'] as $type) cms_query($db,'INSERT INTO core_content_types(ty
 foreach(['one','two'] as $type) cms_query($db,'INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES(?,?,?,?)',[$type,'name','Name','text']);
 $id1='c-'.str_repeat('1',32);$id2='c-'.str_repeat('2',32);
 foreach([['one',$id1],['two',$id2]] as [$type,$entry]) {
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,'draft',0,1,1)",[$entry,$type,'Record','','en']);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,'draft',0,1,1)",[$entry,$type,'Record','','en']);
 }
 cms_query($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES(?,?,?,?)',['one',$id1,'name','value']);
 core_reject($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES(?,?,?,?)',['two',$id1,'name','bad'],'cross-type value');
@@ -31,7 +32,7 @@ core_reject($db,'INSERT INTO core_content_values(type_key,entry_id,field_key,val
 core_reject($db,'UPDATE core_content_entries SET component_json=? WHERE entry_id=?',['[]',$id1],'composition object required');
 core_reject($db,'UPDATE core_content_entries SET component_json=? WHERE entry_id=?',['bad',$id1],'valid composition JSON required');
 $uid=cms_page_seed()['uid'];$otherUid=str_repeat('2',32);
-cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,1,0,?)",[$otherUid,'second','Second','Second',cms_page_seed()['body_json']]);
+cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,1,0,?)",[$otherUid,'second','Second','Second',cms_page_seed()['body_json']]);
 cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',[$uid,'@content','1',0]);
 cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position) VALUES(?,?,?,?)',[$otherUid,'@content','1',0]);
 core_reject($db,'INSERT INTO core_page_blocks(page_uid,module_id,position) VALUES(?,?,?)',[$uid,'content-blocks',0],'position conflict');

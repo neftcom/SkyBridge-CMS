@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/system/core/db.php';
@@ -90,8 +91,8 @@ rr_check(rr_row($db,$managed)['enabled']===0&&rr_row($db,$managed)['revision']==
 // Material and reply CAS use the same executor, with a different identity.
 $entry='c-'.str_repeat('e',32);$reply='c-'.str_repeat('f',32);
 $tx(function()use($db,$entry,$reply) {
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','Body','en','draft',0,1,1)",[$entry]);
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','pending',0,1,1,?,1)",[$reply,$entry]);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','Body','en','draft',0,1,1)",[$entry]);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','pending',0,1,1,?,1)",[$reply,$entry]);
 });
 rr_reject(fn()=>$tx(fn()=>cms_revision_record_write_inside($db,'material',['entry_id'=>$reply,'thread_id'=>null],1,['body'=>'forged'])));
 rr_reject(fn()=>$tx(fn()=>cms_revision_record_write_inside($db,'material',['entry_id'=>$entry,'type_key'=>'other'],1,['title'=>'forged'])));

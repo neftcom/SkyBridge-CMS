@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Exercise the actual parameter migration and bindings on SQLite."""
+from document_fixture import insert_document
 import sqlite3
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-for name in ('schema.sql','content-schema.sql'):
+for name in ('schema.sql','content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql'):
     db.executescript((root/name).read_text())
 for key in ('news','blog','forum','gallery'):
     db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
 for key,kind,title in [('news','text','Location'),('blog','text','Location'),('forum','number','Location')]:
     binding=db.execute("SELECT parameter_key FROM core_content_fields WHERE type_key='news' AND field_key='location'").fetchone() if key=='blog' else None
     db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,parameter_key) VALUES(?,?,?,?,?)',(key,'location',title,kind,binding[0] if binding else None))
-db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'news','Title','Text','en','published',0,1,1)",('c-'+'a'*32,))
+insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'news','Title','Text','en','published',0,1,1)",('c-'+'a'*32,))
 db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('news',?,'location','Amsterdam')",('c-'+'a'*32,))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('gallery','image','Image','image')")
 

@@ -21,7 +21,7 @@ function cms_content_comment_search_sql(string $from): string {
 function cms_content_comment_projection_sql(string $selected,bool $source=false): string {
     $root=cms_content_comment_root('thread_id IN (SELECT entry_id FROM selected)');
     return 'WITH RECURSIVE selected AS ('.$selected.'),'.cms_content_comment_tree($root).'
-        SELECT c.thread_id AS entry_id,c.reply_no AS id,c.body,c.created_at,s.title,
+        SELECT c.thread_id AS entry_id,c.reply_no AS id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.created_at,s.title,
             row_number() OVER(PARTITION BY c.thread_id ORDER BY c.reply_no) AS position,c.entry_id AS object_id,s.type_key'.($source?',s.source_index':'').'
         FROM visible v JOIN core_content_entries c ON c.reply_no=v.id
         JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.thread_id,c.reply_no';
@@ -39,8 +39,8 @@ function cms_content_comment_list_sql(): string {
         totals AS (SELECT count(*) AS total FROM ranked),
         limits AS (SELECT total,max(1,(total-1)/size+1) AS pages,number,size FROM totals CROSS JOIN request),
         meta AS (SELECT total,pages,max(1,min(number,pages)) AS number,size FROM limits),
-        page_rows AS (SELECT c.reply_no AS id,c.parent_reply AS parent_id,c.body,c.locale,c.created_at,a.login AS author,
-            p.body AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
+        page_rows AS (SELECT c.reply_no AS id,c.parent_reply AS parent_id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.locale,c.created_at,a.login AS author,
+            (SELECT body FROM core_content_documents WHERE subject=p.entry_id) AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
         FROM ranked v CROSS JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
@@ -76,7 +76,7 @@ function cms_content_parent_visible_sql(): string {
         ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors";
 }
 function cms_content_admin_replies_sql(): string {
-    return "SELECT c.reply_no AS id,c.body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
+    return "SELECT c.reply_no AS id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
         FROM core_content_entries c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.thread_id=? ORDER BY c.reply_no DESC LIMIT ? OFFSET ?";
 }
 function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bool $public): array {
@@ -110,7 +110,7 @@ function cms_content_moderation_query(string $state,string $type=''): array {
     if ($type!=='') cms_material_field_key($type);
     $sql="SELECT CASE WHEN e.thread_id IS NULL THEN 'entry' ELSE 'comment' END AS kind,
         coalesce(e.thread_id,e.entry_id) AS entry_id,coalesce(e.reply_no,0) AS comment_id,e.type_key,
-        coalesce(root.title,e.title) AS title,e.body,e.locale,
+        coalesce(root.title,e.title) AS title,(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body,e.locale,
         CASE WHEN e.thread_id IS NOT NULL AND e.state='archived' THEN 'hidden' ELSE e.state END AS state,
         e.discussion_closed,e.revision,e.created_at,a.login AS author
         FROM core_content_entries e LEFT JOIN core_content_entries root ON root.entry_id=e.thread_id
@@ -138,7 +138,7 @@ function cms_content_moderate(PDO $db,string $kind,array $post): void {
     $id=cms_content_id($post['entry_id']??null);$rev=cms_content_revision($post['revision']??null,1);
     $state=cms_content_moderation_state($post['state']??null);
     $write=static function(PDO $db) use($kind,$id,$rev,$state,$post) {
-        $entry=$kind==='comment'?cms_query($db,'SELECT * FROM core_content_entries WHERE thread_id=? AND reply_no=?',[$id,cms_content_revision($post['comment_id']??null,1)])->fetch():cms_content_entry($db,$id);
+        $entry=$kind==='comment'?cms_query($db,'SELECT * FROM core_material_document_rows WHERE thread_id=? AND reply_no=?',[$id,cms_content_revision($post['comment_id']??null,1)])->fetch():cms_content_entry($db,$id);
         if (!$entry||(int)$entry['revision']!==$rev) throw new DomainException('Content changed.');
         $object=$entry['entry_id'];
         if ($state==='published'&&$kind==='comment') {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare administrative page lists and matrix models using real SQLite reads."""
+from document_fixture import insert_document
 import json
 from collections import Counter
 from pathlib import Path
@@ -137,12 +138,12 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
     seed=json.loads((ROOT/'system/core/page-seed.json').read_text())
     def page(uid,slug,name,position,access=1,published=1):
         body=dict(seed['body']);body['source_html']=''
-        db.execute('INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,?,?,?,?)',(uid,slug,name,name,access,published,1,position,1,json.dumps(body)))
+        insert_document(db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,?,?,?,?)',(uid,slug,name,name,access,published,1,position,1,json.dumps(body)))
     page(seed['uid'],'index','Home &amp; welcome',0)
     typed='a'*32; page(typed,'typed','',1,2)
     db.execute("INSERT INTO core_content_types(type_key,title) VALUES('typed','Typed'),('unused','Unused')")
     entry='c-'+'b'*32
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'typed','Typed <title> & text','','en','published',1,1,1)",(entry,))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'typed','Typed <title> & text','','en','published',1,1,1)",(entry,))
     db.execute('INSERT INTO core_content_pages(page_uid,entry_id) VALUES(?,?)',(typed,entry))
     path.chmod(0o600)
     source=root/'system/core/db.php'

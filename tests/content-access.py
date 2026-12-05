@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the actual scoped permission and visibility SQL on SQLite."""
+from document_fixture import insert_document
 import json
 import sqlite3
 import subprocess
@@ -69,10 +70,10 @@ check(mask(2,'forum-c')==0,'ban immediately revokes scoped permission')
 db.execute('UPDATE core_accounts SET banned_until=0 WHERE id=2')
 for i,k in enumerate(('forum-a','forum-b','forum-c'),1):
     entry='c-'+str(i)*32
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Body','en','published',0,1,1)",(entry,k,k))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Body','en','published',0,1,1)",(entry,k,k))
     uid=str(i)*32
     body='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}'
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,'','',1,1,1,0,0,?)",(uid,k,body))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,'','',1,1,1,0,0,?)",(uid,k,body))
     db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,entry))
 
 def visible(actor=None):
@@ -94,7 +95,7 @@ for sql,args in ((q['pages'],()),(q['active'],()),(q['visible'],('',))):
     check(db.execute('SELECT slug FROM core_pages p WHERE '+sql+' ORDER BY slug',args).fetchall()==[('forum-a',)],'public page discovery excludes protected typed pages')
 # A managed section landing page must also be excluded independently of its entries.
 uid='9'*32
-db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'closed','Closed','Closed',1,1,1,0,0,'{}')",(uid,))
+insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'closed','Closed','Closed',1,1,1,0,0,'{}')",(uid,))
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('closed','Closed','catalog')")
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps({'type':'forum-c','set':'closed'})))
 db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,1,'forum','forum-c','closed','/forum')",(uid,))

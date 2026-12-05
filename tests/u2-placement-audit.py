@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the U2.2 inventory against the current SQL and PHP classifier."""
+from document_fixture import insert_document
 import hashlib
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.execute(f"PRAGMA user_version={tool['SCHEMA']}")
     a, b = '1'*32, '2'*32
     for uid, slug in ((a, 'forum'), (b, 'ordinary')):
-        db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')", (uid, slug, slug, slug))
+        insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')", (uid, slug, slug, slug))
     for key in ('main', 'second'):
         db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)', (key, key))
         db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')", (key, key))
@@ -31,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','hash',1,1)")
     db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
     db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='second'")
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'main','Title','Body','en','published',0,1,1)", ('c-'+'3'*32,))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'main','Title','Body','en','published',0,1,1)", ('c-'+'3'*32,))
     db.execute("INSERT INTO core_content_members VALUES('main',?)", ('c-'+'3'*32,))
     db.commit()
     before = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -47,9 +48,9 @@ with tempfile.TemporaryDirectory() as tmp:
     # distinct. The trigger refuses dual page and section ownership.
     c, d = '4'*32, '5'*32
     empty = json.dumps({'source_html':'','page_view':'simple','layout':[],'page_blocks':[],'summary':''})
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'typed','','',1,1,1,2,0,?)",(c,empty))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'typed','','',1,1,1,2,0,?)",(c,empty))
     db.execute("INSERT INTO core_content_pages(page_uid,entry_id) VALUES(?,?)",(c,'c-'+'3'*32))
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json,module) VALUES(?,'extension','','',1,1,0,3,0,'{}','example')",(d,))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json,module) VALUES(?,'extension','','',1,1,0,3,0,'{}','example')",(d,))
     db.commit()
     assert tool['read_copy'](path)['page_sources'] == {'total':4,'material_bound':1,'managed':1,'ordinary_unbound':1,'module_pages':1,'ambiguous':0}
     baseline=tool['read_copy'](path)

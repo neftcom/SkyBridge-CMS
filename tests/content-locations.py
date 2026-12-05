@@ -2,6 +2,7 @@
 """Run the actual batched PHP location resolver against the current SQLite schema.
 The PDO test double forwards bound read SQL to Python SQLite, not a production connection.
 """
+from document_fixture import insert_document
 import json
 from pathlib import Path
 import runpy
@@ -63,12 +64,12 @@ def add_type(key,comments=1,catalog=0):
 
 def entry(i,key='fixture',state='published',when=0,**more):
     id='c-'+format(i,'032x')
-    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,\'\',\'en\',?,?,1,1)',(id,key,'Title '+str(i),state,when))
+    insert_document(db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,\'\',\'en\',?,?,1,1)',(id,key,'Title '+str(i),state,when))
     return id
 
 def page(i,slug,position,access=1,published=1):
     uid=format(i,'032x');body='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}'
-    db.execute('INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,\'\',\'\',?,?,1,?,1,?)',(uid,slug,access,published,position,body))
+    insert_document(db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,\'\',\'\',?,?,1,?,1,?)',(uid,slug,access,published,position,body))
     return uid
 
 def block(uid,config,enabled=1,bad_scope=False):
@@ -229,8 +230,9 @@ api_check(api_read(lb,entry_id=items[0],entry_revision=2)['available'] is False,
 api_check(api_read(lb,entry_revision=1)=={'rejected':True},'revision without identity rejected')
 api_check(api_read(lb,size=201)=={'rejected':True},'invalid page window rejected')
 api_check(api_read(lb,entry_id='bad')=={'rejected':True},'invalid material ID rejected')
-old_body=db.execute('SELECT body FROM core_content_entries WHERE entry_id=?',(items[0],)).fetchone()[0]
-db.execute("UPDATE core_content_entries SET body='<p>Readable &amp; text</p><script>hidden</script>',summary='Visible summary' WHERE entry_id=?",(items[0],))
+old_body=db.execute('SELECT body FROM core_material_document_rows WHERE entry_id=?',(items[0],)).fetchone()[0]
+db.execute("UPDATE core_content_entries SET summary='Visible summary' WHERE entry_id=?",(items[0],))
+db.execute("UPDATE core_content_documents SET body='<p>Readable &amp; text</p><script>hidden</script>' WHERE subject=?",(items[0],))
 for key,kind,public in [('api-visible','text',1),('api-secret','text',0),('api-media','file',1),('api-related','reference',1)]:
     db.execute('INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES(?,?,?,?,?)',('fixture',key,key,kind,public))
 for key,val in [('api-visible','A < B'),('api-secret','SECRET'),('api-media','/files/private-fixture.pdf')]:
@@ -262,7 +264,8 @@ db.execute('DELETE FROM core_placement_access WHERE block_id=?',(lb,))
 db.execute("DELETE FROM core_content_links WHERE field_key='api-related'")
 db.execute("DELETE FROM core_content_values WHERE field_key LIKE 'api-%'")
 db.execute("DELETE FROM core_content_fields WHERE field_key LIKE 'api-%'")
-db.execute("UPDATE core_content_entries SET body=?,summary='' WHERE entry_id=?",(old_body,items[0]))
+db.execute("UPDATE core_content_entries SET summary='' WHERE entry_id=?",(items[0],))
+db.execute("UPDATE core_content_documents SET body=? WHERE subject=?",(old_body,items[0]))
 
 db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(items[0],))
 out,_=resolve([items[0],items[1]],prefer=True);ck(items[0] not in out and items[1] in out,'archive revokes next read')
@@ -353,7 +356,7 @@ for i,id in enumerate(ids):
     uid=page(i+1,'item-'+str(i+1),i+1);uids.append(uid)
     blocks.append(db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled,scope_key) VALUES(?,'@content',0,?,1,?)",(uid,json.dumps(config),scope)).lastrowid)
     db.execute("INSERT INTO core_content_members VALUES('fixture',?)",(id,))
-    db.execute('UPDATE core_content_entries SET body=? WHERE entry_id=?',(f'<a href="/files/body-{i}.txt">File</a>',id))
+    db.execute('UPDATE core_content_documents SET body=? WHERE subject=?',(f'<a href="/files/body-{i}.txt">File</a>',id))
     db.execute("INSERT INTO core_content_translations(subject,locale,title,body) VALUES(?,'de','Translated',?)",(id,f'<a href="/files/de-{i}.txt">File</a>'))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('fixture','label','Label','text',1,1)")
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','file','File','file',1)")
@@ -399,7 +402,7 @@ db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",
 # Nested reply files are visible only through a live root and visible ancestry.
 reply_ids=['c-'+format(i,'032x') for i in (1001,1002)]
 for i,r in enumerate(reply_ids):
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,?,?)",(r,ids[0],i+1,i or None))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,?,?)",(r,ids[0],i+1,i or None))
     db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'file',?)",(r,f'/files/reply-{i}.txt'))
 out,_=call('media',[reply_ids,None]);old,_=call('media-single',[reply_ids,None]);ck(out==old and len(out)==2,'visible nested reply attachments')
 db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(reply_ids[0],))
@@ -487,7 +490,7 @@ db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key=
 ck(call('place-scope',['f'*32,None,''])[0] is False,'unknown page denies')
 # Live target + policy uses one indexed query without reading record body.
 rootRecord=entry(1,'root');secondaryRecord=entry(2,'secondary');reply='c-'+'3'*32
-db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'root','','reply','en','published',0,1,1,?,1)",(reply,rootRecord))
+insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'root','','reply','en','published',0,1,1,?,1)",(reply,rootRecord))
 db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'actor','actor@example.test','fixture',1,1),(2,'banned','banned@example.test','fixture',1,1)")
 db.execute('UPDATE core_accounts SET banned_until=4102444800 WHERE id=2')
 def bound_row(block_id):

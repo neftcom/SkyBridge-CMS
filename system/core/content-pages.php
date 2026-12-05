@@ -46,8 +46,8 @@ function cms_content_page_save_inside(PDO $db,string $id,array $input): string {
 function cms_content_page_store_inside(PDO $db,string $id,array $input): string {
     if (!$db->inTransaction()) throw new LogicException('Typed page transaction required.');
     $id=cms_content_id($id);
-    $entry=cms_content_entry($db,$id);
-    if (!$entry) throw new DomainException('Content unavailable.');
+    if (cms_query($db,'SELECT 1 FROM core_content_entries WHERE entry_id=? AND thread_id IS NULL',[$id])->fetchColumn()===false)
+        throw new DomainException('Content unavailable.');
     $old=cms_content_page_binding($db,$id);$c=cms_content_page_settings($input,$old['slug']??null);
     if (($old?(int)$old['revision']:0)!==$c['revision']) throw new DomainException('Page changed. Reload the editor.');
     $uid=$old['uid']??bin2hex(random_bytes(16));
@@ -60,7 +60,7 @@ function cms_content_page_store_inside(PDO $db,string $id,array $input): string 
         cms_page_store_inside($db,$uid,$c['revision'],$fields);
         cms_query($db,'UPDATE core_content_pages SET presentation=? WHERE page_uid=?',[$c['presentation'],$uid]);
     } else {
-        cms_page_store_inside($db,$uid,0,$fields+['name'=>'','title'=>'','body_json'=>cms_content_page_empty_body()]);
+        cms_page_store_inside($db,$uid,0,$fields+['name'=>'','title'=>''],true);
         cms_query($db,'INSERT INTO core_content_pages(page_uid,entry_id,presentation) VALUES(?,?,?)',[$uid,$id,$c['presentation']]);
     }
     // A blank menu label follows the object title at read time.
@@ -118,7 +118,7 @@ function cms_content_page_entries_many(PDO $db,array $uids,string $locale,?int $
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
     foreach(array_chunk(array_values(array_unique($uids)),400) as $batch) {
         $bind=implode(',',array_fill(0,count($batch),'?'));
-        $sql='SELECT e.*,cp.presentation,cp.page_uid AS _page_uid'.cms_content_translation_columns(true).' FROM core_content_pages cp
+        $sql='SELECT e.*,(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body,cp.presentation,cp.page_uid AS _page_uid'.cms_content_translation_columns(true).' FROM core_content_pages cp
             JOIN core_content_entries e ON e.entry_id=cp.entry_id JOIN core_content_types t ON t.type_key=e.type_key
             LEFT JOIN core_content_translations tr ON tr.entry_id=e.entry_id AND tr.locale=?
             WHERE cp.page_uid IN ('.$bind.") AND t.enabled=1 AND e.state='published' AND e.publish_at<=? AND ".cms_content_group_gate_sql().' AND '.$read;

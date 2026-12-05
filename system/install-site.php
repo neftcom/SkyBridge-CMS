@@ -26,7 +26,7 @@ function sps_install_home_language(PDO $db,string $language): void {
     $body=json_decode($seed['body_json'],true,32,JSON_THROW_ON_ERROR);
     $body['source_html']='<p>'.cms_h(cms_t('setup_home_ready',$language)).'</p>';
     cms_revision_record_reserve_inside($db,'page');
-    if (cms_query($db,'SELECT 1 FROM core_pages WHERE uid=? AND slug=? AND revision=1 AND name=? AND title=? AND body_json=?',
+    if (cms_query($db,'SELECT 1 FROM core_page_document_rows WHERE uid=? AND slug=? AND revision=1 AND name=? AND title=? AND body_json=?',
         [$seed['uid'],$seed['slug'],$seed['name'],$seed['title'],$seed['body_json']])->fetchColumn()!==false)
         cms_page_store_inside($db,$seed['uid'],1,['name'=>cms_h($title),'title'=>cms_h($title),'body_json'=>json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'modified'=>time()]);
 }

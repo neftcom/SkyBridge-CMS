@@ -3,6 +3,7 @@
 The same fixture and authorization predicates are used for both. --native
 uses the production PDO driver; default executes real SQL through the adapter.
 """
+from document_fixture import insert_document
 import hashlib,json,runpy,sqlite3,subprocess,sys,tempfile
 from pathlib import Path
 from contextlib import closing
@@ -72,7 +73,7 @@ for key in ('one','two','closed'):
 for i in range(1,101):
     key='private' if i in (97,98) else ('no-comments' if i==99 else 'fixture')
     state='draft' if i==96 else 'published';when=4102444800 if i==100 else i%19
-    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,\'en\',?,?,?,?)',
+    insert_document(db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,\'en\',?,?,?,?)',
         (oid(i),key,f'Title {i%7}',f'Body {i}',f'Summary {i}',state,when,10+i%13,20+i%17))
     db.execute('INSERT INTO core_content_members VALUES(?,?)',('one' if i%2 else 'two',oid(i)))
     if i%3==0: db.execute('INSERT OR IGNORE INTO core_content_members VALUES(?,?)',('two',oid(i)))
@@ -82,7 +83,7 @@ db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked
 db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')")
 for i,parent,state in [(1,None,'published'),(2,1,'published'),(3,None,'archived'),(4,3,'published'),(5,None,'published')]:
     thread=oid(1 if i<5 else 2)
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','',?,'en',?,0,?,?,?, ?,?)",(oid(1000+i),f'Reply {i}',state,50+i,60+i,thread,i,parent))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','',?,'en',?,0,?,?,?, ?,?)",(oid(1000+i),f'Reply {i}',state,50+i,60+i,thread,i,parent))
 db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','image','Image','image',1)")
 for i in (1,2,3,4,5):
     db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'image',?)",(oid(i),f'/files/{i}.png'))

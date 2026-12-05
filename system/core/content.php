@@ -250,7 +250,7 @@ function cms_content_set_delete(PDO $db,array $post): void {
 }
 // Root editors never obtain a reply merely by guessing its object ID.
 function cms_content_object(PDO $db,string $id,bool $rootOnly=false): ?array {
-    return cms_query($db,'SELECT * FROM core_content_entries WHERE entry_id=?'.($rootOnly?' AND thread_id IS NULL':''),[cms_content_id($id)])->fetch()?:null;
+    return cms_query($db,'SELECT * FROM core_material_document_rows WHERE entry_id=?'.($rootOnly?' AND thread_id IS NULL':''),[cms_content_id($id)])->fetch()?:null;
 }
 function cms_content_entry(PDO $db,string $id): ?array {return cms_content_object($db,$id,true);}
 function cms_content_members(PDO $db,string $id): array {
@@ -344,8 +344,9 @@ function cms_content_reply_fields(PDO $db,string $type): array {
 function cms_content_insert_object(PDO $db,string $key,?int $author,array $row): string {
     if (!$db->inTransaction()) throw new LogicException('Material transaction required.');
     $id='c-'.bin2hex(random_bytes(16));$now=time();
-    cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,summary,locale,author_id,state,publish_at,created_at,updated_at,discussion_closed,position,thread_id,reply_no,parent_reply)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$key,$row['title']??'',$row['body']??'',$row['summary']??'',$row['locale'],$author,$row['state'],$row['publish_at']??0,$now,$now,$row['discussion_closed']??0,$row['position']??0,$row['thread_id']??null,$row['reply_no']??null,$row['parent_reply']??null]);
+    cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,summary,locale,author_id,state,publish_at,created_at,updated_at,discussion_closed,position,thread_id,reply_no,parent_reply)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$key,$row['title']??'',$row['summary']??'',$row['locale'],$author,$row['state'],$row['publish_at']??0,$now,$now,$row['discussion_closed']??0,$row['position']??0,$row['thread_id']??null,$row['reply_no']??null,$row['parent_reply']??null]);
+    cms_document_write_inside($db,$id,$row['body']??'',true);
     return $id;
 }
 // Trusted creation callers supply only their validated values; the selected

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Check language identities, fallback, ordered galleries and relational guards."""
+from document_fixture import insert_document
 from pathlib import Path
 import sqlite3
 
 root = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-for name in ('schema.sql', 'content-schema.sql', 'content-language.sql'):
+for name in ('schema.sql', 'content-schema.sql', 'content-language.sql','site-sections.sql','content-pages.sql'):
     db.executescript((root/name).read_text())
 n = 0
 
@@ -28,7 +29,7 @@ db.execute("INSERT INTO core_content_types(type_key,title) VALUES('gallery','Gal
 for field, kind in [('caption','text'),('number','number'),('image','image')]:
     db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('gallery',?,?,?)",(field,field,kind))
 for id_, position in [(a,20),(b,10)]:
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,summary,body,locale,state,publish_at,created_at,updated_at,position) VALUES(?,'gallery','Source','Summary','Body','en','published',0,1,1,?)",(id_,position))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,summary,body,locale,state,publish_at,created_at,updated_at,position) VALUES(?,'gallery','Source','Summary','Body','en','published',0,1,1,?)",(id_,position))
 check(db.execute('SELECT entry_id FROM core_content_entries ORDER BY position,entry_id').fetchall()==[(b,),(a,)],'manual order')
 db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('gallery',?,'caption','Original')",(a,))
 db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value,order_key) VALUES('gallery',?,'number','10','10000210.')",(a,))
@@ -46,7 +47,7 @@ reject("INSERT INTO core_content_value_translations VALUES('gallery',?,'caption'
 reject("UPDATE core_content_value_translations SET field_key='number' WHERE entry_id=?",(a,))
 reject("INSERT INTO core_content_value_translations VALUES('gallery',?,'caption','de','Text')",(b,))
 row=db.execute("""SELECT coalesce(nullif(tr.title,''),e.title),coalesce(nullif(tr.summary,''),e.summary),
-coalesce(nullif(tr.body,''),e.body) FROM core_content_entries e LEFT JOIN core_content_translations tr
+coalesce(nullif(tr.body,''),e.body) FROM core_material_document_rows e LEFT JOIN core_content_translations tr
 ON tr.entry_id=e.entry_id AND tr.locale=? WHERE e.entry_id=?""",('de',a)).fetchone()
 check(row==('Titel','Summary','Deutsch'),'field fallback')
 check(db.execute("""SELECT coalesce(tr.value,v.value) FROM core_content_values v

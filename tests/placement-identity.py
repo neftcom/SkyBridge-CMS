@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify current explicit placement identities and backup dependencies."""
+from document_fixture import insert_document
 from pathlib import Path
 import hashlib
 import json
@@ -30,7 +31,7 @@ def schema():
 def fixture(db):
     a,b,c = ('1'*32,'2'*32,'3'*32)
     for uid, slug in ((a,'board'),(b,'other'),(c,'ordinary')):
-        db.execute('INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,\'{}\')',(uid,slug,slug,slug))
+        insert_document(db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,\'{}\')',(uid,slug,slug,slug))
     for key in ('main','second','third','foreign','free','future'):
         db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
         db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))
@@ -47,7 +48,7 @@ def fixture(db):
     db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
     for key,num in (('main','a'),('second','b')):
         eid='c-'+num*32
-        db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,author_id) VALUES(?,?,?,'body','en','published',0,1,1,1)",(eid,key,key))
+        insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,author_id) VALUES(?,?,?,'body','en','published',0,1,1,1)",(eid,key,key))
         db.execute('INSERT INTO core_content_members VALUES(?,?)',(key,eid))
     return a,b,c,main,second,third,foreign,copy,reuse_set,ordinary,other_module,block
 

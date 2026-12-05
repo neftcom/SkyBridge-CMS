@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify canonical typed pages on the actual SQLite schema."""
+from document_fixture import insert_document
 from pathlib import Path
 import sqlite3
 
@@ -27,16 +28,16 @@ a,b,c,d=('c-'+ch*32 for ch in 'abcd')
 p,q,r,s=('1'*32,'2'*32,'3'*32,'4'*32)
 db.execute("INSERT INTO core_content_types(type_key,title) VALUES('profiles','Profiles')")
 for id_ in (a,b,c,d):
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'profiles','Person','Body','en','published',0,1,1)",(id_,))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'profiles','Person','Body','en','published',0,1,1)",(id_,))
 body='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}'
 for uid,slug in ((p,'person'),(q,'person-two'),(r,'ordinary'),(s,'section')):
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,'','',1,1,1,0,0,?)",(uid,slug,body))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,'','',1,1,1,0,0,?)",(uid,slug,body))
 db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(p,a))
 reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(q,a))
 reject("INSERT INTO core_content_pages VALUES(?,?,'other')",(q,b))
 reject("UPDATE core_content_pages SET entry_id=? WHERE page_uid=?",(b,p))
 reject("UPDATE core_pages SET title='Copied title' WHERE uid=?",(p,))
-reject("UPDATE core_pages SET body_json='{}' WHERE uid=?",(p,))
+reject("INSERT INTO core_content_documents(subject,body) VALUES(?,'{}')",(p,))
 reject("UPDATE core_pages SET module='profiles' WHERE uid=?",(p,))
 reject("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Duplicate')",(p,))
 reject("DELETE FROM core_content_entries WHERE entry_id=?",(a,))
@@ -47,6 +48,14 @@ reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(r,c))
 db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Text')",(q,))
 reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(q,b))
 db.execute("DELETE FROM core_content_translations WHERE page_uid=?",(q,))
+# No inactive authored tabs, SEO or lineage may be silently replaced by a binding.
+import json
+for extra in ({'page_tabs':[{'html':'retained'}]}, {'page_tabs':None},
+              {'seo':{'title':'SEO'}}, {'history_id':'a'*32}, {'history_version':'retained'}):
+    db.execute('UPDATE core_content_documents SET body=? WHERE subject=?',(json.dumps(dict(json.loads(body),**extra)),q))
+    reject("INSERT INTO core_content_pages VALUES(?,?,'standard')",(q,b))
+db.execute('UPDATE core_content_documents SET body=? WHERE subject=?',(body,q))
+
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('profiles','Profiles','catalog')")
 db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,'{\"type\":\"profiles\",\"set\":\"profiles\"}')",(s,))
 db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,1,'profiles','profiles','profiles','/profiles')",(s,))

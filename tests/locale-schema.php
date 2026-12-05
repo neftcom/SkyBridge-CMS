@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 // SPDX-License-Identifier: MIT
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/db.php';
@@ -14,13 +15,13 @@ $origin='https://example.test';
 cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) {
     cms_core_install_inside($db);
     cms_query($db,"INSERT INTO core_accounts(id,login,email,password_hash,created_at) VALUES(1,'fixture','fixture@example.test','hash',1)");
-    cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'home','Home','Home',1,1,1,0,1,'{}')",[$uid]);
+    cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'home','Home','Home',1,1,1,0,1,'{}')",[$uid]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',0)",[$uid]);
     cms_query($db,"INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,'en',?)",[$origin,$uid]);
     cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Seite')",[$uid]);
     $db->exec("INSERT INTO core_content_types(type_key,title) VALUES('fixture','Fixture')");
     $db->exec("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('fixture','caption','Caption','text')");
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Original','Body','en','published',0,1,1)",[$id]);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Original','Body','en','published',0,1,1)",[$id]);
     cms_query($db,"INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'caption','Original')",[$id]);
     cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",[$id]);
     cms_query($db,"INSERT INTO core_content_value_translations VALUES('fixture',?,'caption','de','Bildtext')",[$id]);
@@ -76,7 +77,7 @@ foreach(['','EN','en_US','../en','en-','en-a','en--us','en-123456789',"en\0bad",
     denied($db,'UPDATE mod_ai_chat__messages SET locale=?',[$bad]);
 }
 $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1 WHERE singleton=1 RETURNING last_no')->fetchColumn();
-cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
+cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
 ck($number>90);
 cms_db_integrity($db,true);
 echo "PASS: $n direct schema-3 installation, existing data, regional codes and invalid-code scenarios.\n";

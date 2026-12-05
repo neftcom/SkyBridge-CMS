@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise managed section relational invariants on the real SQL schemas."""
+from document_fixture import insert_document
 import json
 import sqlite3
 from pathlib import Path
@@ -26,7 +27,7 @@ def reject(sql, args=()):
 
 a,b,c = ('1'*32,'2'*32,'3'*32)
 for uid,slug in ((a,'forum'),(b,'gallery'),(c,'index')):
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')",(uid,slug,slug,slug))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,0,0,'{}')",(uid,slug,slug,slug))
 for uid,key in ((a,'forum-one'),(b,'gallery-one')):
     db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
     db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))

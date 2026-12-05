@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);
 require_once $root.'/system/core/db.php';
@@ -17,7 +18,7 @@ $body='{"source_html":"<p>Text</p>","seo":{"title":"SEO"},"page_tabs":[{"id":"on
 $blank='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}';
 $fields=static fn(string $slug,string $name,string $html): array=>['slug'=>$slug,'name'=>$name,'title'=>$name,
     'access'=>1,'published'=>1,'sitemap'=>1,'modified'=>0,'body_json'=>$html];
-$read=static fn(string $uid): array=>cms_query($db,'SELECT * FROM core_pages WHERE uid=?',[$uid])->fetch();
+$read=static fn(string $uid): array=>cms_query($db,'SELECT * FROM core_page_document_rows WHERE uid=?',[$uid])->fetch();
 rejected(fn()=>cms_page_store_inside($db,$a,0,$fields('first','Title',$body)));
 cms_transaction($db,static function(PDO $db) use($a,$b,$c,$fields,$body,$blank,$entry) {
     cms_page_store_inside($db,$a,0,$fields('first','Title',$body)+['keywords'=>'words','description'=>'description']);
@@ -28,7 +29,7 @@ cms_transaction($db,static function(PDO $db) use($a,$b,$c,$fields,$body,$blank,$
     cms_query($db,"INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,'{\"type\":\"fixture\",\"set\":\"fixture\",\"view\":\"list\"}')",[$b]);
     $block=(int)$db->lastInsertId();
     cms_query($db,"INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,'fixture','fixture','fixture','/news')",[$b,$block]);
-    cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Material','Text','en','published',0,1,1)",[$entry]);
+    cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Material','Text','en','published',0,1,1)",[$entry]);
     cms_query($db,"INSERT INTO core_content_pages(page_uid,entry_id,presentation) VALUES(?,?,'standard')",[$c,$entry]);
     cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Material DE')",[$entry]);
     cms_query($db,"INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",[$a]);
@@ -52,7 +53,7 @@ ck($read($c)===array_replace($typed,['slug'=>'material-page','sitemap'=>0,'modif
 ck(cms_query($db,'SELECT entry_id FROM core_content_pages WHERE page_uid=?',[$c])->fetchColumn()===$entry);
 ck(cms_query($db,"SELECT title FROM core_content_translations WHERE entry_id=? AND locale='de'",[$entry])->fetchColumn()==='Material DE');
 rejected(fn()=>cms_transaction($db,fn(PDO $db)=>cms_page_store_inside($db,$c,2,['body_json'=>'{"source_html":"Duplicate"}'])));
-ck($read($c)['body_json']===$blank);
+ck($read($c)['body_json']===null);
 try {cms_transaction($db,static function(PDO $db) use($a) {
     cms_page_store_inside($db,$a,2,['name'=>'Rollback']);
     throw new DomainException('Abort fixture.');

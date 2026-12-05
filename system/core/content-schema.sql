@@ -111,10 +111,10 @@ CREATE TRIGGER core_history_snapshot_immutable BEFORE UPDATE ON core_history_sna
 BEGIN SELECT RAISE(ABORT,'History snapshot is immutable'); END;
 
 CREATE TABLE "core_content_entries" (
- entry_id TEXT PRIMARY KEY CHECK(length(entry_id)=34 AND substr(entry_id,1,2)='c-' AND substr(entry_id,3) NOT GLOB '*[^0-9a-f]*'),
+ entry_id TEXT PRIMARY KEY CHECK(length(entry_id)=34 AND substr(entry_id,1,2)='c-' AND substr(entry_id,3) NOT GLOB '*[^0-9a-f]*')
+  REFERENCES core_content_documents(subject) DEFERRABLE INITIALLY DEFERRED,
  type_key TEXT NOT NULL REFERENCES core_content_types(type_key) ON DELETE RESTRICT,
  title TEXT NOT NULL,
- body TEXT NOT NULL,
  summary TEXT NOT NULL DEFAULT '',
  component_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(component_json) AND json_type(component_json)='object'),
  locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),
@@ -129,10 +129,46 @@ CREATE TABLE "core_content_entries" (
  CHECK((thread_id IS NULL AND reply_no IS NULL AND parent_reply IS NULL)
  OR (thread_id IS NOT NULL AND reply_no IS NOT NULL AND reply_no>0
  AND (parent_reply IS NULL OR parent_reply<reply_no)
- AND state IN ('pending','published','archived') AND length(body)>0
+ AND state IN ('pending','published','archived')
  AND title='' AND summary='' AND component_json='{}' AND discussion_closed=0)),
  UNIQUE(type_key,entry_id)
 ) STRICT;
+
+-- Current source payloads only: revisions and translations have separate lifecycles.
+-- Identity namespaces are disjoint. Deferred mutual FKs prohibit missing or orphan payloads.
+CREATE TABLE core_content_documents (
+ subject TEXT PRIMARY KEY,
+ body TEXT NOT NULL,
+ page_uid TEXT GENERATED ALWAYS AS (CASE WHEN length(subject)=32 THEN subject END) VIRTUAL
+  REFERENCES core_pages(uid) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+ entry_id TEXT GENERATED ALWAYS AS (CASE WHEN length(subject)=34 THEN subject END) VIRTUAL
+  REFERENCES core_content_entries(entry_id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+ CHECK((length(subject)=32 AND subject NOT GLOB '*[^0-9a-f]*' AND json_valid(body)) OR
+       (length(subject)=34 AND substr(subject,1,2)='c-' AND substr(subject,3) NOT GLOB '*[^0-9a-f]*'))
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_content_documents_page ON core_content_documents(page_uid) WHERE page_uid IS NOT NULL;
+CREATE INDEX core_content_documents_entry ON core_content_documents(entry_id) WHERE entry_id IS NOT NULL;
+CREATE TRIGGER core_content_document_identity BEFORE UPDATE OF subject ON core_content_documents
+WHEN NEW.subject<>OLD.subject BEGIN SELECT RAISE(ABORT,'Document identity is immutable'); END;
+CREATE TRIGGER core_content_document_insert BEFORE INSERT ON core_content_documents
+WHEN EXISTS(SELECT 1 FROM core_pages WHERE uid=NEW.subject AND document_subject IS NULL)
+ OR (length(NEW.body)=0 AND EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL))
+BEGIN SELECT RAISE(ABORT,'Document ownership or reply body invalid'); END;
+CREATE TRIGGER core_content_document_update BEFORE UPDATE OF body ON core_content_documents
+WHEN EXISTS(SELECT 1 FROM core_pages WHERE uid=NEW.subject AND document_subject IS NULL)
+ OR (length(NEW.body)=0 AND EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL))
+BEGIN SELECT RAISE(ABORT,'Document ownership or reply body invalid'); END;
+CREATE TRIGGER core_content_document_reply BEFORE INSERT ON core_content_entries
+WHEN NEW.thread_id IS NOT NULL AND EXISTS(SELECT 1 FROM core_content_documents WHERE subject=NEW.entry_id AND length(body)=0)
+BEGIN SELECT RAISE(ABORT,'Reply body required'); END;
+CREATE TRIGGER core_content_document_page BEFORE INSERT ON core_pages
+WHEN NEW.document_subject IS NULL AND EXISTS(SELECT 1 FROM core_content_documents WHERE subject=NEW.uid)
+BEGIN SELECT RAISE(ABORT,'Bound page cannot own a document'); END;
+-- Read-only current-document projections. Metadata-only scans use the base tables.
+CREATE VIEW core_material_document_rows AS
+ SELECT e.*,d.body FROM core_content_entries e JOIN core_content_documents d ON d.subject=e.entry_id;
+CREATE VIEW core_page_document_rows AS
+ SELECT p.*,d.body AS body_json FROM core_pages p LEFT JOIN core_content_documents d ON d.subject=p.uid;
 
 CREATE TABLE core_content_parameters (
  parameter_key TEXT PRIMARY KEY NOT NULL CHECK(length(parameter_key)=34 AND substr(parameter_key,1,2)='p-' AND substr(parameter_key,3) NOT GLOB '*[^0-9a-f]*'),
@@ -272,11 +308,11 @@ WHEN NEW.thread_id IS NOT NULL
 BEGIN UPDATE core_content_reply_counter SET last_no=max(last_no,NEW.reply_no) WHERE singleton=1; END;
 
 CREATE TRIGGER core_content_reply_no_member BEFORE INSERT ON core_content_members
-WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL)
 BEGIN SELECT RAISE(ABORT,'Reply cannot be an independent collection item'); END;
 
 CREATE TRIGGER core_content_reply_no_member_update BEFORE UPDATE OF entry_id ON core_content_members
-WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.entry_id AND thread_id IS NOT NULL)
+WHEN EXISTS(SELECT 1 FROM core_content_entries WHERE entry_id=NEW.subject AND thread_id IS NOT NULL)
 BEGIN SELECT RAISE(ABORT,'Reply cannot be an independent collection item'); END;
 
 CREATE TRIGGER core_content_reply_no_link BEFORE INSERT ON core_content_links

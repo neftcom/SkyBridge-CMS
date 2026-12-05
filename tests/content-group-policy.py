@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the shared group policy, actual page gate and classification SQL."""
+from document_fixture import insert_document
 import json, sqlite3, subprocess
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -28,7 +29,7 @@ for key,parent,kind,visible in [('open',None,'catalog',1),('child','open','catal
     db.execute('INSERT INTO core_content_sets(set_key,parent_key,title,kind,public) VALUES(?,?,?,?,?)',(key,parent,key,kind,visible))
 ids={k:'c-'+k*32 for k in 'abcdef'}
 for k,id in ids.items():
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Text','en','published',0,1,1)",(id,'normal' if k=='f' else 'catalog-fixture',k))
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,'Text','en','published',0,1,1)",(id,'normal' if k=='f' else 'catalog-fixture',k))
 for k,groups in {'a':['child','class-child','private-class'],'b':['hidden-child','class-child'],'c':['closed','open'],'d':['class-child'],'f':['closed']}.items():
     for group in groups:db.execute('INSERT INTO core_content_members VALUES(?,?)',(group,ids[k]))
 from_= ' FROM core_content_entries e JOIN core_content_types t USING(type_key) WHERE '
@@ -63,7 +64,7 @@ labels += [labels[0],dict(labels[0],title_i18n='{"ru":"Доступно"}')]
 rendered=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',labels_php,str(core),json.dumps(labels)],text=True))
 ck(rendered=={'status':{'ready':'Готово / Доступно'}},'localized labels de-duplicate without changing keys')
 uid='1'*32
-db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'entry','','',1,1,1,0,1,'{\"source_html\":\"\",\"page_view\":\"simple\",\"layout\":[],\"page_blocks\":[],\"summary\":\"\"}')",(uid,))
+insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'entry','','',1,1,1,0,1,'{\"source_html\":\"\",\"page_view\":\"simple\",\"layout\":[],\"page_blocks\":[],\"summary\":\"\"}')",(uid,))
 db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,ids['a']))
 ck(db.execute('SELECT slug FROM core_pages p WHERE '+q['pages']).fetchall()==[('entry',)],'direct page follows open membership')
 db.execute("UPDATE core_content_sets SET public=0 WHERE set_key='open'")

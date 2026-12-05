@@ -51,15 +51,30 @@ function cms_revision_record_plan(string $kind,array $identity,int $revision,?ar
     $where[]='revision=?';$keys[]=$revision;
     if ($fields===null) return ['sql'=>"DELETE FROM $table WHERE ".implode(' AND ',$where),'args'=>$keys];
     cms_revision_record_validate_fields($kind,$fields);
+    $documentField=match($kind){'page'=>'body_json','material'=>'body',default=>null};
+    $document=$documentField!==null&&array_key_exists($documentField,$fields)?['subject'=>$identity[$required[0]],'body'=>$fields[$documentField],'create'=>false]:null;
+    if ($document!==null&&$kind==='page') $where[]='document_subject=uid';
+    if ($documentField!==null) unset($fields[$documentField]);
     $set=array_map(static fn(string $field)=>$field.'=?',array_keys($fields));$args=array_values($fields);
     $set[]='revision=revision+1';
-    return ['sql'=>"UPDATE $table SET ".implode(',',$set).' WHERE '.implode(' AND ',$where),'args'=>[...$args,...$keys]];
+    return ['sql'=>"UPDATE $table SET ".implode(',',$set).' WHERE '.implode(' AND ',$where),'args'=>[...$args,...$keys]]+($document===null?[]:['document'=>$document]);
 }
 function cms_revision_record_execute_inside(PDO $db,string $kind,array $plan): void {
     if (!$db->inTransaction()) throw new LogicException('Resource write transaction required.');
     cms_revision_record_definition($kind);
     if (cms_query($db,$plan['sql'],$plan['args'])->rowCount()!==1)
         throw new DomainException(match($kind) {'page'=>'Page changed.','placement'=>'Block changed.','material'=>'Content changed.'});
+    if (isset($plan['document'])) {
+        $d=$plan['document'];cms_document_write_inside($db,$d['subject'],$d['body'],$d['create']);
+    }
+}
+// One writer for root/reply and page source payloads. Parent CAS/insertion
+// must already have succeeded in the same transaction. Never create on edit.
+function cms_document_write_inside(PDO $db,string $subject,string $body,bool $create): void {
+    if (!$db->inTransaction()) throw new LogicException('Document transaction required.');
+    if ($create) $q=cms_query($db,'INSERT INTO core_content_documents(subject,body) VALUES(?,?)',[$subject,$body]);
+    else $q=cms_query($db,'UPDATE core_content_documents SET body=? WHERE subject=?',[$body,$subject]);
+    if ($q->rowCount()!==1) throw new DomainException('Document unavailable.');
 }
 function cms_revision_record_write_inside(PDO $db,string $kind,array $identity,int $revision,?array $fields): void {
     cms_revision_record_execute_inside($db,$kind,cms_revision_record_plan($kind,$identity,$revision,$fields));

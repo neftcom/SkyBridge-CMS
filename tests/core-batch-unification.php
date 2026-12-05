@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/modules/ai-chat/guest.php';
@@ -97,7 +98,7 @@ cms_transaction($db,static function(PDO $db) use($a,$b,$g,$h,$page,$now,$origin)
         cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,1,'owner','active')",[$id]);
     }
     cms_query($db,"INSERT INTO mod_ai_chat__members(chat_id,account_id,role,state) VALUES(?,2,'member','active')",[$a]);
-    cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$page]);
+    cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$page]);
     cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',1)",[$page]);
     foreach([$g,$h] as $id) cms_query($db,"INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,1,1,?,'ai','Guest',1,?)",[$id,$origin,$now+500]);
 });

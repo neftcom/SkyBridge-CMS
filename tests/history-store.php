@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-history-'.bin2hex(random_bytes(12)));
@@ -21,7 +22,7 @@ function hs_encode(array $v): string {return json_encode($v,JSON_THROW_ON_ERROR|
 $tx=static fn(callable $fn)=>cms_transaction($db,$fn);
 $a=str_repeat('a',32);$b=str_repeat('b',32);$entry='c-'.$a;$other='c-'.$b;
 $db->exec("INSERT INTO core_content_types(type_key,title) VALUES('fixture','Fixture')");
-foreach([$entry,$other] as $id) cms_query($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','Body','en','draft',0,1,1)",[$id]);
+foreach([$entry,$other] as $id) cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Title','Body','en','draft',0,1,1)",[$id]);
 // Actual domain snapshot capture and immutable append.
 $tx(fn()=>cms_content_history_append($db,$entry));
 $tx(function()use($db,$entry) {cms_revision_record_write_inside($db,'material',['entry_id'=>$entry],1,['title'=>'Second','updated_at'=>2]);cms_content_history_append($db,$entry);});
@@ -41,10 +42,10 @@ hs_reject(fn()=>cms_history_key('material',$entry,'2'));hs_reject(fn()=>cms_hist
 // Use real authored page writer, not a second fake history implementation.
 $pageFields=['slug'=>'fixture','name'=>'Fixture','title'=>'Fixture','access'=>1,'published'=>1,'sitemap'=>1,'modified'=>1,'body_json'=>sps_article_bytes(sps_article_empty(''))];
 $tx(fn()=>cms_page_store_document_inside($db,$a,0,$pageFields,null));
-$old=cms_query($db,'SELECT * FROM core_pages WHERE uid=?',[$a])->fetch();
+$old=cms_query($db,'SELECT * FROM core_page_document_rows WHERE uid=?',[$a])->fetch();
 $record=sps_article_decode($old['body_json']);$record['summary']='Second summary';
 $tx(fn()=>cms_page_store_document_inside($db,$a,1,['body_json'=>sps_article_bytes($record),'modified'=>2],$old));
-$current=cms_query($db,'SELECT * FROM core_pages WHERE uid=?',[$a])->fetch();$doc=sps_article_decode($current['body_json']);$version=$doc['history_version'];
+$current=cms_query($db,'SELECT * FROM core_page_document_rows WHERE uid=?',[$a])->fetch();$doc=sps_article_decode($current['body_json']);$version=$doc['history_version'];
 hs_check($doc['history_id']===$a&&cms_history_count($db,'page',$a)===1,'page retains lineage');
 $key=cms_history_key('page',$a,$version);$address=cms_store_address(DR.'/data/history/'.$key);
 $raw=cms_store_read($address,$db);$saved=cms_history_decode('page',$a,$version,$raw);
@@ -65,10 +66,10 @@ hs_reject(fn()=>$tx(fn()=>cms_store_write_inside($db,$address,$raw)));
 hs_reject(fn()=>cms_store_delete($address));
 // Restoring the snapshot goes through the normal live document writer.
 $tx(fn()=>cms_page_store_document_inside($db,$a,2,['body_json'=>sps_article_bytes($saved['article']),'modified'=>3],$current));
-$restored=cms_query($db,'SELECT * FROM core_pages WHERE uid=?',[$a])->fetch();
+$restored=cms_query($db,'SELECT * FROM core_page_document_rows WHERE uid=?',[$a])->fetch();
 hs_check(sps_article_decode($restored['body_json'])['summary']===''&&$restored['revision']===3&&cms_history_count($db,'page',$a)===2,'restore appends new snapshot');
 hs_reject(fn()=>$tx(function()use($db,$a,$restored){$next=sps_article_decode($restored['body_json']);$next['summary']='rollback';cms_page_store_document_inside($db,$a,3,['body_json'=>sps_article_bytes($next)],$restored);throw new DomainException('rollback');}));
-hs_check(cms_history_count($db,'page',$a)===2&&cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$a])->fetchColumn()===$restored['body_json'],'page history rollback');
+hs_check(cms_history_count($db,'page',$a)===2&&cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$a])->fetchColumn()===$restored['body_json'],'page history rollback');
 $dir=sps_private_area('editor-drafts');
 $ctx=static fn(string $id)=>sps_editor_draft_context(['kind'=>'template','mode'=>'edit','id'=>'base-minimal/site/'.$id.'.php','base'=>str_repeat('c',64)]);
 $one=$ctx('page');$two=$ctx('search');$material=sps_editor_draft_context(['kind'=>'material','mode'=>'edit','id'=>'fixture:'.$entry,'base'=>'1:2:0']);

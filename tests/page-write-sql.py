@@ -17,8 +17,10 @@ CREATE TABLE core_pages (
  published INTEGER NOT NULL CHECK(published IN (0,1)), module TEXT NOT NULL DEFAULT 'no/module',
  layout TEXT NOT NULL DEFAULT 'def/template', sitemap INTEGER NOT NULL CHECK(sitemap IN (0,1)),
  position INTEGER NOT NULL CHECK(position>=0), modified INTEGER NOT NULL CHECK(modified>=0),
- body_json TEXT NOT NULL CHECK(json_valid(body_json)), revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
+ document_subject TEXT, revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT;
+CREATE TABLE core_content_documents(subject TEXT PRIMARY KEY,body TEXT NOT NULL CHECK(json_valid(body)));
+CREATE VIEW core_page_document_rows AS SELECT p.*,d.body AS body_json FROM core_pages p LEFT JOIN core_content_documents d ON d.subject=p.uid;
 CREATE TABLE core_site_sections (page_uid TEXT PRIMARY KEY, host_origin TEXT, route_path TEXT NOT NULL) STRICT;
 CREATE TABLE core_content_translations (page_uid TEXT, locale TEXT, title TEXT, PRIMARY KEY(page_uid,locale)) STRICT;
 CREATE TABLE core_navigation_links (id INTEGER PRIMARY KEY, page_uid TEXT, label TEXT) STRICT;
@@ -35,7 +37,12 @@ def plan(kind, uid, value, fields=None):
     program = '''require $argv[1]; $v=json_decode($argv[2],true,32,JSON_THROW_ON_ERROR);
     echo json_encode($v[0]==='address'?cms_page_address_plan($v[1],$v[2]):cms_page_write_plan($v[1],$v[2],$v[3]),JSON_THROW_ON_ERROR);'''
     data = json.loads(subprocess.check_output(['php','-r',program,str(root/'system/core/page-write.php'),json.dumps([kind,uid,value,fields])],text=True))
-    return db.execute(data['sql'],data['args'])
+    q=db.execute(data['sql'],data['args'])
+    if q.rowcount==1 and 'document' in data:
+        d=data['document']
+        if d['create']: db.execute('INSERT INTO core_content_documents(subject,body) VALUES(?,?)',(d['subject'],d['body']))
+        else: db.execute('UPDATE core_content_documents SET body=? WHERE subject=?',(d['body'],d['subject']))
+    return q
 
 def create(uid, slug, name='Title', **extra):
     fields = {'slug':slug,'name':name,'title':name,'access':1,'published':1,'sitemap':1,'modified':0,'body_json':'{}'}
@@ -63,7 +70,7 @@ check(create(d,'alias','').rowcount==1,'ordinary route on primary')
 db.execute("INSERT INTO core_content_translations VALUES(?,'de','Titel')",(a,))
 db.execute("INSERT INTO core_navigation_links VALUES(1,?,'Title')",(a,))
 check(plan('write',a,1,{'slug':'renamed','published':0,'modified':1}).rowcount==1,'revision-checked route update')
-row=db.execute('SELECT uid,slug,name,title,keywords,description,body_json,position,revision,published FROM core_pages WHERE uid=?',(a,)).fetchone()
+row=db.execute('SELECT uid,slug,name,title,keywords,description,body_json,position,revision,published FROM core_page_document_rows WHERE uid=?',(a,)).fetchone()
 check(row==(a,'renamed','Title','Title','words','description',body,0,2,0),'route-only write preserves content/SEO/identity/order')
 check(db.execute('SELECT title FROM core_content_translations WHERE page_uid=?',(a,)).fetchone()==('Titel',),'translation survives route change')
 check(db.execute('SELECT page_uid FROM core_navigation_links WHERE id=1').fetchone()==(a,),'navigation survives route change')

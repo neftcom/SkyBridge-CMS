@@ -52,8 +52,13 @@ CREATE TABLE core_pages (
  sitemap INTEGER NOT NULL CHECK(sitemap IN (0,1)),
  position INTEGER NOT NULL CHECK(position>=0),
  modified INTEGER NOT NULL CHECK(modified>=0),
- body_json TEXT NOT NULL CHECK(json_valid(body_json)),
- revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
+ -- Ordinary pages own a document; bound pages resolve the material's document.
+ document_subject TEXT UNIQUE REFERENCES core_content_documents(subject) DEFERRABLE INITIALLY DEFERRED,
+ binding_uid TEXT GENERATED ALWAYS AS (CASE WHEN document_subject IS NULL THEN uid END) VIRTUAL
+  REFERENCES core_content_pages(page_uid) DEFERRABLE INITIALLY DEFERRED,
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
+ CHECK((document_subject IS NOT NULL AND document_subject=uid) OR
+       (document_subject IS NULL AND name='' AND title='' AND description='' AND module='no/module'))
 ) STRICT;
 
 CREATE TABLE core_navigation_groups (

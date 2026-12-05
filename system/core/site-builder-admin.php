@@ -359,7 +359,7 @@ function cms_structure_delete(PDO $db,array $post): string {
             return $old['preset'];
         }
         if (sps_page_protected_address($old['slug'],$GLOBALS['Config']->indexPage??'index')) throw new DomainException('Select another main page first.');
-        $page=cms_query($db,'SELECT body_json,description,keywords FROM core_pages WHERE uid=?',[$uid])->fetch();
+        $page=cms_query($db,'SELECT body_json,description,keywords FROM core_page_document_rows WHERE uid=?',[$uid])->fetch();
         $seed=json_decode(cms_page_seed()['body_json'],true,32,JSON_THROW_ON_ERROR);$seed['source_html']='';
         // Never silently delete independently authored pages, translations or other blocks.
         if (json_decode($page['body_json'],true,32,JSON_THROW_ON_ERROR)!=$seed||$page['description']!==''||$page['keywords']!==''||

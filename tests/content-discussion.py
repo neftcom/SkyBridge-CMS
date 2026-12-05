@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the actual core discussion SQL on SQLite, without PDO_SQLITE."""
+from document_fixture import insert_document
 import json
 import sqlite3
 import subprocess
@@ -30,7 +31,7 @@ db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('board','Bo
 ids = {}
 for key,kind,state,group,at in [('a','forum','published',True,0),('b','forum','pending',True,0),('c','forum','archived',True,0),('d','forum','published',False,0),('e','article','published',True,0),('f','forum','published',True,100)]:
     id_ = ids[key] = 'c-'+key*32
-    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',(id_,kind,key,'Body','en',state,at,1,1))
+    insert_document(db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',(id_,kind,key,'Body','en',state,at,1,1))
     if group:
         db.execute("INSERT INTO core_content_members(set_key,entry_id) VALUES('board',?)",(id_,))
 db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",(ids['a'],))
@@ -38,7 +39,7 @@ db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?
 def comment(key,state,parent=None,locale='en'):
     number=db.execute('SELECT last_no+1 FROM core_content_reply_counter').fetchone()[0]
     kind='article' if key=='e' else 'forum'
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','Reply',?,?,0,2,2,?,?,?)",
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','Reply',?,?,0,2,2,?,?,?)",
                ('c-'+f'{number:032x}',kind,locale,'archived' if state=='hidden' else state,ids[key],number,parent))
     return number
 
@@ -56,7 +57,7 @@ check(db.execute("SELECT count(*) FROM core_content_entries WHERE thread_id IS N
 reply=db.execute("SELECT entry_id FROM core_content_entries WHERE reply_no=?",(a,)).fetchone()[0]
 def reject(sql,args=()):
     try:
-        db.execute(sql,args)
+        insert_document(db,sql,args) if sql.startswith("INSERT INTO core_content_entries(") and ",body," in sql else db.execute(sql,args)
     except sqlite3.IntegrityError:
         check(True,'constraint')
         return
@@ -73,7 +74,7 @@ reject("UPDATE core_content_entries SET title='Wrong' WHERE entry_id=?",(reply,)
 reject("INSERT INTO core_content_members VALUES('board',?)",(reply,))
 reject("INSERT INTO core_content_publications(entry_id,opened_at) VALUES(?,1)",(reply,))
 db.execute("BEGIN")
-db.execute(insert,(new,'forum',ids['a'],91,a))
+insert_document(db,insert,(new,'forum',ids['a'],91,a))
 check(db.execute("SELECT last_no FROM core_content_reply_counter").fetchone()==(91,),'restore advances reply counter')
 check(db.execute("SELECT * FROM core_content_publications ORDER BY seq").fetchall()==markers,'new reply not an independent publication')
 db.execute("ROLLBACK")
@@ -121,7 +122,7 @@ check([(r[1],r[4],r[5]) for r in rows]==[(a,'Titel',1),(b,'Titel',2)],'search se
 check(db.execute(q['visible'],(ids['a'],)).fetchall()==[(a,),(b,)],'visible subtree')
 check(db.execute(q['position'],(ids['a'],b)).fetchone()[0]==2,'visible comment position')
 check(q['page_numbers']==[1,1,2,2,3],'pagination')
-db.execute("UPDATE core_content_entries SET body=? WHERE reply_no=?",('<script>quoted</script>',a))
+db.execute("UPDATE core_content_documents SET body=? WHERE subject=(SELECT entry_id FROM core_content_entries WHERE reply_no=?)",('<script>quoted</script>',a))
 quotes=db.execute(q['list'],(ids['a'],2,1)).fetchall()
 check(len(quotes)==1 and quotes[0][0]==b and quotes[0][6]=='<script>quoted</script>' and quotes[0][7]=='en','quote references visible parent outside current page')
 check(db.execute(q['list'],(ids['a'],1,1)).fetchone()[6] is None,'root has no quote')
@@ -146,7 +147,7 @@ db.execute("UPDATE core_content_types SET comments=1 WHERE type_key='forum'")
 db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(ids['a'],))
 check(db.execute(q['search'],('de',50,'forum','board')).fetchall()==[],'archived entry hides replies')
 try:
-    db.execute(insert.replace("'en'","'en_XX'"),(new,'forum',ids['a'],91,None))
+    insert_document(db,insert.replace("'en'","'en_XX'"),(new,'forum',ids['a'],91,None))
     raise AssertionError('unsupported language')
 except sqlite3.IntegrityError:
     check(True,'language constraint')

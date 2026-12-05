@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Check core-owned content SQL independently of the PHP driver."""
+from document_fixture import insert_document
 import sqlite3
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'system/core'
 db = sqlite3.connect(':memory:', isolation_level=None)
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
-for name in ('schema.sql', 'content-schema.sql', 'content-import.sql'):
+for name in ('schema.sql', 'content-schema.sql','content-language.sql','site-sections.sql','content-pages.sql', 'content-import.sql'):
     db.executescript((root / name).read_text())
 n = 0
 
@@ -19,7 +20,7 @@ def check(ok, label):
 
 def reject(sql, args=()):
     try:
-        db.execute(sql, args)
+        insert_document(db,sql,args) if sql.startswith("INSERT INTO core_content_entries(") and ",body," in sql else db.execute(sql, args)
     except sqlite3.IntegrityError:
         check(True, 'constraint')
         return
@@ -28,7 +29,7 @@ def reject(sql, args=()):
 
 def entry(char, kind, state='published', at=0):
     identity = 'c-' + char * 32
-    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
+    insert_document(db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
                (identity, kind, char, '<p>text</p>', 'en', state, at, 1, 1))
     return identity
 
@@ -87,7 +88,7 @@ reject("INSERT INTO core_history_snapshots(kind,subject,version,snapshot,created
 def comment(identity, parent, state):
     number = db.execute('SELECT last_no+1 FROM core_content_reply_counter').fetchone()[0]
     kind = db.execute('SELECT type_key FROM core_content_entries WHERE entry_id=?',(identity,)).fetchone()[0]
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,publish_at,state,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','comment','en',0,?,1,1,?,?,?)",
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,publish_at,state,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','comment','en',0,?,1,1,?,?,?)",
                ('c-'+f'{number:032x}',kind,'archived' if state=='hidden' else state,identity,number,parent))
     return number
 

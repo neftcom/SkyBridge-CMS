@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require $root.'/modules/ai-chat/guest.php';
@@ -39,7 +40,7 @@ cms_transaction($db,function(PDO $db) use($a) {
     ch_reject(fn()=>cms_chat_history($db,$a,2,1,2));ch_check($db->inTransaction());
 });
 ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=3')->fetchColumn()==='pending');
-cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',0,1,1,1,1,'{}')",[$p]);
+cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',0,1,1,1,1,'{}')",[$p]);
 cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(1,?,'ai-chat',1)",[$p]);
 foreach([$g,$h] as $chat) cms_query($db,"INSERT INTO mod_ai_chat__guest_threads(chat_id,block_id,block_revision,origin,mode,title,created_at,expires_at) VALUES(?,1,1,'https://example.test','ai','Fixture',1,?)",[$chat,$now+400]);
 foreach([[1,$g,'guest','first',null,'complete',$now-400],[2,$g,'assistant','reply',1,'complete',$now],[3,$g,'guest','old pending',null,'pending',$now-400],[4,$h,'guest','other',null,'pending',$now]] as [$id,$chat,$kind,$body,$quote,$status,$created])

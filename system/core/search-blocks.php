@@ -74,16 +74,12 @@ function cms_search_block_items(string $kind='all',bool $publicAddresses=false,a
     $registry=$providers??cms_search_registry($publicAddresses);
     $policy=cms_function_policy($db,$db->inTransaction());
     require_once __DIR__.'/site-section-routes.php';
+    [$scope,$scopeArgs]=$actor===null?['1',[]]:cms_content_page_scope_predicate('p',$actor);
     $sql="SELECT b.*,p.slug,p.name,p.sitemap,json_extract(primary_block.config_json,'$.module_output') AS section_modules,".CMS_SEARCH_SECTION_MODE." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
-          WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." ORDER BY p.position,b.position,b.id";
-    $seen=[];$seenEntries=[];$pageAllowed=[];
-    foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $block) {
+          WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." AND ($scope) ORDER BY p.position,b.position,b.id";
+    $seen=[];$seenEntries=[];
+    foreach(cms_query($db,$sql,[cms_site_section_host_key(),...$scopeArgs]) as $block) {
         if (!$publicAddresses&&!cms_search_section_allowed($block,$policy)) continue;
-        if ($actor!==null) {
-            $uid=$block['page_uid'];
-            $pageAllowed[$uid]??=cms_content_page_scope_allowed($db,$uid,$actor);
-            if (!$pageAllowed[$uid]) continue;
-        }
         $module=$block['module_id'];$cap=$registry[$module]??null;
         if (!$cap||($publicAddresses&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         try {

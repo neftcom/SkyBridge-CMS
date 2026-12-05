@@ -76,7 +76,7 @@ function cms_content_feed_rows(PDO $db,array $items,array $sources,string $local
         foreach ($sources as $source) {
             if (!$remaining) break;
             [$from,$args]=cms_content_union_from($db,[cms_content_placed_selection($source)],true,null,$full?$locale:null,entryIds:array_keys($remaining));
-            $columns=$full?'e.entry_id,e.body,e.locale,tr.locale AS translation_locale,tr.body AS translation_body':'e.entry_id';
+            $columns=$full?'e.entry_id,(SELECT body FROM core_content_documents WHERE subject=e.entry_id) AS body,e.locale,tr.locale AS translation_locale,tr.body AS translation_body':'e.entry_id';
             $rows=cms_query($db,'SELECT '.$columns.$from,$args);
             foreach ($rows as $row) {
                 $id=$row['entry_id'];

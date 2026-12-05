@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/system/core/db.php';
@@ -28,12 +29,12 @@ function tu_id(int $i): string {return sprintf('%032x',$i);}
 function tu_fields(string $title): array {return ['title'=>$title,'summary'=>'Résumé','body'=>'Text'];}
 function tu_page(PDO $db,int $i,bool $typed=false): string {
     $id=tu_id($i);$title=$typed?'':'Original '.$i;
-    cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,?,1,?)",[$id,'page-'.$i,$title,$title,$i,cms_content_page_empty_body()]);
+    cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,?,1,?)",[$id,'page-'.$i,$title,$title,$i,cms_content_page_empty_body()]);
     return $id;
 }
 function tu_entry(PDO $db,int $i,string $state='published',string $type='fixture'): string {
     $id='c-'.tu_id($i);
-    cms_query($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,0,1,2)',[$id,$type,'Material '.$i,'Body','en',$state]);
+    cms_fixture_document_insert($db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,?,?,?,?,0,1,2)',[$id,$type,'Material '.$i,'Body','en',$state]);
     return $id;
 }
 $uid=tu_id(1);$id='c-'.$uid;$bound=tu_id(500);$other=tu_id(2);
@@ -90,7 +91,7 @@ foreach([20,100,401] as $count) {
         }
     });$last=$count;
     $db->reads=0;$old=[];
-    $sql='SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module,cp.entry_id FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND '.cms_site_section_visible_sql().' ORDER BY p.position,p.uid';
+    $sql='SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module,cp.entry_id FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND '.cms_site_section_visible_sql().' ORDER BY p.position,p.uid';
     foreach(cms_query($db,$sql,['']) as $row) {
         if ($row['entry_id']!==null) {
             $entry=cms_content_page_entry($db,$row['uid'],'de');

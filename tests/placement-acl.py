@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Current placement ACL is optional, isolated and preserves type grants."""
+from document_fixture import insert_document
 from pathlib import Path
 import hashlib,json,sqlite3,runpy
 root=Path(__file__).resolve().parents[1]
@@ -12,7 +13,7 @@ def ck(ok,label):
     n+=1
 db=base['fresh'](base['target'])
 uid='1'*32
-db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'forum','','',1,1,1,0,1,'{}')",(uid,))
+insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'forum','','',1,1,1,0,1,'{}')",(uid,))
 db.execute("INSERT INTO core_content_types(type_key,title) VALUES('forum','Forum')")
 db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('forum','Forum','catalog')")
 db.execute("INSERT INTO core_page_blocks(id,page_uid,module_id,position,config_json) VALUES(1,?,'@content',0,?)",(uid,json.dumps(dict(type='forum',set='forum',view='forum'))))
@@ -21,7 +22,7 @@ db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='forum'")
 db.execute("INSERT INTO core_content_account_roles VALUES('forum',1,'editor')")
 eid='c-'+'a'*32
-db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'forum','title','body','en','published',0,1,1)",(eid,))
+insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'forum','title','body','en','published',0,1,1)",(eid,))
 db.execute("INSERT INTO core_content_members VALUES('forum',?)",(eid,))
 ck(db.execute('SELECT count(*) FROM core_placement_access').fetchone()==(0,),'new blocks inherit, no implicit policy copies')
 ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'foreign keys on clean installation')

@@ -4,6 +4,7 @@
 The development bridge executes PHP's real prepared SQL via Python SQLite;
 --native uses the production PDO driver and checks its required version.
 """
+from document_fixture import insert_document
 import json
 from pathlib import Path
 import runpy
@@ -107,8 +108,9 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
         db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(t,t))
     root='c-'+'a'*32; other='c-'+'b'*32; reply='c-'+'c'*32
     targets=['c-'+format(i,'032x') for i in range(1,802)]
-    db.executemany("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,'Record','Text','en','published',0,1,1)",[(root,'fixture'),(other,'other')]+[(i,'fixture') for i in targets])
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,1)",(reply,root))
+    for params in [(root,'fixture'),(other,'other')]+[(i,'fixture') for i in targets]:
+        insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,?,'Record','Text','en','published',0,1,1)",params)
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,1)",(reply,root))
     fields={f'f{i:03}':{'field_type':'text','target_type':None} for i in range(200)}
     fields.update({'links':{'field_type':'references','target_type':'fixture'},'link':{'field_type':'reference','target_type':'fixture'},'options':{'field_type':'choices','target_type':None,'options':{'one':{},'two':{}}},'number':{'field_type':'number','target_type':None}})
     for name,f in {**fields,'archived':{'field_type':'text','target_type':None}}.items():
@@ -246,7 +248,8 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
                 check(pair['other'] is False if expected in (False,7) else json.loads(pair['other'])['entry']['revision']==expected,'same record, real predecessor, or absent target')
             # Use two unused revisions to measure the actual immutable history writer
             # and the integrated media/history finalizer with the same data.
-            db.execute("UPDATE core_content_entries SET revision=20,body=? WHERE entry_id=?",('<p><img src="/files/current.png"></p>',root))
+            db.execute("UPDATE core_content_entries SET revision=20 WHERE entry_id=?",(root,))
+            db.execute("UPDATE core_content_documents SET body=? WHERE subject=?",('<p><img src="/files/current.png"></p>',root))
             db.execute("UPDATE core_content_translations SET body=? WHERE entry_id=? AND locale='de'",('<a href="/files/translated.pdf">File</a>',root))
             db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type) VALUES('fixture','photo','Photo','image')")
             db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'photo','/files/field.png')",(root,))

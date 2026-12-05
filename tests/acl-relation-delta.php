@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
 $root=dirname(__DIR__);define('DR',$root);
 require_once $root.'/system/core/workspaces.php';
@@ -55,7 +56,7 @@ cms_transaction($db,static function(PDO $db): void {
         foreach(['r-a','r-b'] as $id) cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$g,$id,$id]);
     }
     foreach(['type-a','type-b'] as $type) cms_query($db,'INSERT INTO core_content_types(type_key,title) VALUES(?,?)',[$type,$type]);
-    $uid=ad_id(8000);cms_query($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$uid]);
+    $uid=ad_id(8000);cms_fixture_document_insert($db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,'fixture','Fixture','Fixture',1,1,1,0,1,'{}')",[$uid]);
     foreach([1,2] as $i) {
         cms_query($db,"INSERT INTO core_page_blocks(id,page_uid,module_id,position) VALUES(?,?,'@content',?)",[$i,$uid,$i]);
         cms_query($db,'INSERT INTO core_placement_access(block_id) VALUES(?)',[$i]);

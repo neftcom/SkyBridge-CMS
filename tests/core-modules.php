@@ -77,7 +77,7 @@ mod_check(iterator_to_array(cms_search_block_items('core-content'),false)===[],'
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_translation_delete($uid,'en',1);
 require_once $source.'/system/core/page-media.php';
-$original=cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn();
+$original=cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$uid])->fetchColumn();
 $record=array_replace(sps_article_empty('<p><a href="/files/page-source.pdf">Source</a></p>'),
     ['page_view'=>'tabs','page_tabs'=>[
         ['uid'=>str_repeat('c',32),'id'=>'tab-one','title'=>'Tab','html'=>'<a href="/files/page-active.pdf">Active</a>','blocks'=>[],'appearance'=>'standard']
@@ -90,7 +90,7 @@ mod_check(!sps_media_access(DR,'page-active.pdf')['allowed'],'unpublished page r
 cms_query($db,'UPDATE core_pages SET published=1 WHERE uid=?',[$uid]);
 cms_store_write(cms_store_address(DR.'/data/pages/page_index.dat'),$original);
 mod_check(sps_media_access(DR,'page-active.pdf')===['allowed'=>false,'controlled'=>true],'removed page reference retains private claim');
-$restored=sps_article_decode(cms_query($db,'SELECT body_json FROM core_pages WHERE uid=?',[$uid])->fetchColumn());
+$restored=sps_article_decode(cms_query($db,'SELECT body_json FROM core_page_document_rows WHERE uid=?',[$uid])->fetchColumn());
 mod_check($restored['source_html']===sps_article_decode($original)['source_html']&&$restored['history_id']===$uid,'body-only writer keeps original text and new page lineage');
 $historyKeys=cms_query($db,"SELECT version,snapshot FROM core_history_snapshots WHERE kind='page' AND subject=? ORDER BY version",[$uid])->fetchAll();
 mod_check(count($historyKeys)===2,'body-only writes retain both preceding snapshots');

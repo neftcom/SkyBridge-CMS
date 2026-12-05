@@ -18,6 +18,7 @@ media_tables = set()
 acl_tables = {'core_role_permissions','core_group_roles','core_account_groups','core_account_roles',
               'core_account_individual_permissions','core_project_role_permissions','core_project_member_roles',
               'core_content_account_roles','core_content_group_roles','core_placement_account_roles','core_placement_group_roles'}
+document_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_documents\b', re.I)
 translation_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+core_content_translations\b', re.I)
 translation_internal = re.compile(r'\bcms_translation_record_\w+\s*\(')
 session_deletes = re.compile(r'\bDELETE\s+FROM\s+core_user_sessions\b', re.I)
@@ -43,6 +44,8 @@ for path in paths:
         assert rel == 'system/core/media-references.php', ('Parallel media reference writer', rel, match.group())
         media_tables.add(match[1].lower())
     assert 'core_page_translations' not in raw, ('Retired translation table', rel)
+    for match in document_writes.finditer(raw):
+        assert rel == 'system/core/revision-records.php', ('Parallel current document writer', rel, match.group())
     for match in translation_writes.finditer(raw):
         assert rel == 'system/core/translation-records.php', ('Parallel translation writer', rel, match.group())
     for match in session_deletes.finditer(raw):
@@ -52,6 +55,7 @@ for path in paths:
     for match in acl_writes.finditer(raw):
         assert rel == 'system/core/access-relations.php', ('Parallel ACL relation writer', rel, match.group())
     if rel.startswith('modules/'):
+        assert not re.search(r'\bcms_document_write_inside\s*\(',raw), ('Internal document store bypass', rel)
         assert not translation_internal.search(raw), ('Internal translation store bypass', rel)
         assert not internal.search(raw), ('Internal writer bypass', rel)
         assert not file_internal.search(raw), ('Internal file store bypass', rel)

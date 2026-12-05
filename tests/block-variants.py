@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as work:
     subprocess.run(['php', '-d', 'error_reporting=-1', '-r', r"""
 define('DR',getcwd());
 require DR.'/system/core/navigation-view.php';
+require $argv[1];
 require_once DR.'/system/core/blocks.php';
 class Module {
     static function registry(): array {
@@ -65,7 +66,7 @@ $fixture=['forum'=>[str_repeat('b',32),'Forum',1,1],'topics'=>[str_repeat('c',32
     'archive'=>[str_repeat('d',32),'Archive',1,1],'hidden'=>[str_repeat('e',32),'Hidden marker',1,0],
     'restricted'=>[str_repeat('f',32),'Restricted marker',2,1]];
 foreach($fixture as $slug=>[$uid,$name,$access,$published])
-    cms_query($db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,1,0,0,?)',
+    cms_fixture_document_insert($db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,?,1,0,0,?)',
         [$uid,$slug,$name,$name,$access,$published,cms_page_seed()['body_json']]);
 cms_query($db,"DELETE FROM core_navigation_links WHERE group_id='gorizont'");
 foreach([[21,$home->uid,'Home'],[22,$fixture['forum'][0],'Forum'],[23,$fixture['topics'][0],'Topics'],[24,$fixture['archive'][0],'Archive'],
@@ -154,5 +155,5 @@ ck(str_contains(render($root,['id'=>$crumbs,'view'=>'breadcrumbs','display_varia
 cms_block_delete($uid,$placement,1);cms_block_delete($uid,$crumbs,1);
 cms_nav_delete_group(['group_id'=>$group,'revision'=>$groupRow['revision']]);
 
-"""], cwd=site, check=True)
+""",str(root/'tests/document-fixture.php')], cwd=site, check=True)
 print('PASS: shared site/forum navigation, trail, two block placements, two themes, override and inheritance.')

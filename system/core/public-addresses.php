@@ -53,7 +53,7 @@ function cms_public_address_page_rows(?PDO $db=null,?string $locale=null): itera
     require_once __DIR__.'/site-section-routes.php';
     yield from cms_query($db,"SELECT p.uid,p.slug,p.name,p.title,p.modified,p.body_json,p.module,cp.entry_id,
         l.title AS translation_title,coalesce(nullif(l.title,''),e.title) AS material_title,e.updated_at AS material_modified
-        FROM core_pages p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
+        FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
         LEFT JOIN core_content_entries e ON e.entry_id=cp.entry_id
         LEFT JOIN core_content_translations l ON l.subject=coalesce(cp.entry_id,p.uid) AND l.locale=?
         WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",

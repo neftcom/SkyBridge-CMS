@@ -279,6 +279,7 @@ function cms_backup_table_specs(): array {
                 AND r.source_key=t.source_key AND r.source_identity=t.source_identity)',
         'core_pages'=>'uid IN (SELECT uid FROM backup_pages)','core_page_blocks'=>$blocks,
         'core_content_pages'=>$entries.' OR '.$pages,
+        'core_content_documents'=>'subject IN (SELECT uid FROM backup_pages UNION ALL SELECT entry_id FROM core_content_entries WHERE ('.$objects.'))',
         'core_site_hosts'=>'home_uid IN (SELECT uid FROM backup_pages) OR (home_uid IS NULL AND origin IN (SELECT host_origin FROM core_site_sections WHERE block_id IN (SELECT id FROM backup_blocks)))',
         'core_site_sections'=>'block_id IN (SELECT id FROM backup_blocks)',
         'core_site_instances'=>'block_id IN (SELECT id FROM backup_blocks)',

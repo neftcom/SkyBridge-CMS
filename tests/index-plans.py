@@ -2,6 +2,7 @@
 """Verify current schema on a populated SQLite fixture against retained measured VM budgets.
 VM steps count SQLite instructions, not network requests or wall-clock time.
 """
+from document_fixture import insert_document
 import json
 from pathlib import Path
 import runpy
@@ -76,11 +77,11 @@ for k in range(10):
     db.execute('INSERT INTO core_content_types(type_key,title,comments) VALUES(?,?,1)',(t,t))
     db.execute("UPDATE core_content_access SET visibility='public' WHERE type_key=?",(t,))
 for i,identity in enumerate(ids):
-    db.execute('INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,position) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    insert_document(db,'INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,position) VALUES(?,?,?,?,?,?,?,?,?,?)',
                (identity,f'type-{i%10}',f'Entry {i}','Body','en','draft' if i%7==0 else 'published',i//100,i%51,1,i%73))
 for i in range(1,30001):
     k=(i-1)%1000
-    db.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','Reply','en',?,0,1,1,?,?,NULL)",
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,?,'','Reply','en',?,0,1,1,?,?,NULL)",
                (f'c-{10000+i:032x}',f'type-{k%10}','pending' if (i//1000)%5==0 else 'published',ids[k],i))
 for i,identity in enumerate(ids,1):
     path=f'/files/file-{i}.txt'
@@ -89,7 +90,7 @@ for i,identity in enumerate(ids,1):
         db.execute('INSERT INTO core_media_references VALUES(?,?,?,?,?,?)',('@content','catalog',identity,f'field-{j}',path,int(j==0)))
 for i in range(1,4001):
     uid=f'{i:032x}'
-    db.execute("INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,?,1,'{}')",(uid,f'page-{i}',f'page-{i}',f'page-{i}',i))
+    insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,1,1,1,?,1,'{}')",(uid,f'page-{i}',f'page-{i}',f'page-{i}',i))
     db.execute('INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,enabled,config_json) VALUES(?,?,?,?,?,?)',
                (uid,'@content' if i%2 else 'ai-chat',f'scope-{i%100}',0,i%3!=0,json.dumps({'i':i})))
 db.execute('COMMIT')
@@ -141,7 +142,7 @@ def write_steps(conn):
     try:
         for i in range(50001,50101):
             identity=f'c-{i:032x}';path=f'/files/new-{i}.txt'
-            conn.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'type-1','New','Body','en','published',100,1,1)",(identity,))
+            insert_document(conn,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'type-1','New','Body','en','published',100,1,1)",(identity,))
             conn.execute('INSERT INTO core_media_claims VALUES(?)',(path,))
             conn.execute("INSERT INTO core_media_references VALUES('@content','catalog',?,'file',?,1)",(identity,path))
         return steps
@@ -198,7 +199,7 @@ def load_trial(source, expected, readers, writers, journal):
                     try:
                         # Draft entries and fresh private claims cannot affect the
                         # public selection of the concurrent readers.
-                        c.execute("INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'type-1','Draft','Body','en','draft',0,1,1)",(identity,))
+                        insert_document(c,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'type-1','Draft','Body','en','draft',0,1,1)",(identity,))
                         c.execute('INSERT INTO core_media_claims VALUES(?)',(file,))
                         c.execute("INSERT INTO core_media_references VALUES('@content','catalog',?,'file',?,0)",(identity,file))
                         c.execute('COMMIT')

@@ -55,7 +55,7 @@ function cms_content_visible_media_many(PDO $db,array $ids,string $site,?int $ac
     $ids=array_values(array_unique(array_map('cms_content_id',$ids)));$out=[];
     foreach(array_chunk($ids,400) as $batch) {
         $bind=implode(',',array_fill(0,count($batch),'?'));
-        $entries=cms_query($db,'SELECT entry_id,type_key,thread_id,reply_no,state,body FROM core_content_entries WHERE entry_id IN ('.$bind.')',$batch)->fetchAll();
+        $entries=cms_query($db,'SELECT entry_id,type_key,thread_id,reply_no,state,body FROM core_material_document_rows WHERE entry_id IN ('.$bind.')',$batch)->fetchAll();
         $roots=$threads=$replies=[];
         foreach($entries as $entry) {
             if ($entry['thread_id']===null) $roots[]=$entry['entry_id'];

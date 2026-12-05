@@ -130,7 +130,7 @@ function cms_selection_rows_many(PDO $db,array $sources,array $c,string $locale,
             if ($kind==='materials') {
                 $images=$c['record_kind']==='images'?" AND EXISTS(SELECT 1 FROM core_content_values v JOIN core_content_fields f USING(type_key,field_key)
                     WHERE v.entry_id=e.entry_id AND f.field_type='image' AND f.public=1 AND f.archived=0 AND v.value<>'')":'';
-                $body=$c['selection_text']==='full'?"coalesce(nullif(tr.body,''),e.body)":"''";
+                $body=$c['selection_text']==='full'?"coalesce(nullif(tr.body,''),(SELECT body FROM core_content_documents WHERE subject=e.entry_id))":"''";
                 $rank=$random?',cms_selection_rank(e.entry_id) AS random_rank':'';
                 $sql="SELECT e.entry_id,e.entry_id AS identity,e.type_key,$title AS title,
                     coalesce(nullif(tr.summary,''),e.summary) AS summary,$body AS body,
