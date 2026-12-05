@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "b8556edca2162a581c443c6264fa39379738cc29",
+  "base_code_commit": "8755b72184c20a9c6620fe16862018a3566fadd5",
   "files": [
     {
       "path": ".gitignore",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 115343,
-      "git_blob_sha1": "6a403e15ac1ae4b0557b6310e65699fddbd057dc"
+      "bytes": 116551,
+      "git_blob_sha1": "fffbc6e9e6cede74038bb4d34702f5abfc05a3c4"
     },
     {
       "path": "docs/license-audit.json",
@@ -316,13 +316,13 @@
     },
     {
       "path": "docs/tools/u2-placement-audit.py",
-      "bytes": 8783,
-      "git_blob_sha1": "34867b850ece6d902fd74e90da7402de77997409"
+      "bytes": 9062,
+      "git_blob_sha1": "f7acc0d96c56f064a217db0a2a9e80111683bbb3"
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 23460,
-      "git_blob_sha1": "f5ec3d26b6eb430934b0f59762fa093368672cd1"
+      "bytes": 34814,
+      "git_blob_sha1": "147a663e19d1ffaee881f0a48be4c06601356ff3"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -4176,8 +4176,8 @@
     },
     {
       "path": "tests/admin-settings-scope.php",
-      "bytes": 3059,
-      "git_blob_sha1": "32d7808ea906aef6d1542db9f5a501e1bdba6ab5"
+      "bytes": 3062,
+      "git_blob_sha1": "4c99c06959613b6e41457b19b84371e33dc89e1c"
     },
     {
       "path": "tests/admin-settings-security.php",
@@ -4936,8 +4936,8 @@
     },
     {
       "path": "tests/folder-package.py",
-      "bytes": 8503,
-      "git_blob_sha1": "ffe5506dd59bc6570f0178fb285648f70a5be679"
+      "bytes": 8693,
+      "git_blob_sha1": "143a2d75d9e61ccf30283d5cfea4f24a03cdd07f"
     },
     {
       "path": "tests/form-config.php",
@@ -5426,8 +5426,8 @@
     },
     {
       "path": "tests/retired-catalogs.py",
-      "bytes": 10953,
-      "git_blob_sha1": "d7d486bac20abfa5db3aa0a3f9361fe5e330f5ca"
+      "bytes": 11046,
+      "git_blob_sha1": "81fa1f52dc8fb4d95633c6a593d61aaf92dc8af5"
     },
     {
       "path": "tests/revision-records.php",
@@ -5576,8 +5576,8 @@
     },
     {
       "path": "tests/u2-placement-audit.py",
-      "bytes": 5204,
-      "git_blob_sha1": "10c52982b4c79c752025c24f4f1cf724f6d68d2d"
+      "bytes": 6765,
+      "git_blob_sha1": "8b7a63302cec76a886fe69609dab82bf3e3bfae4"
     },
     {
       "path": "tests/unified-forms-browser.py",
@@ -5815,5 +5815,5 @@
       "git_blob_sha1": "629ed74e2637fa236e2348b3b86a4e0837f2dc1b"
     }
   ],
-  "local_candidate": "DATA-UNIFY-05 / schema 56; candidate based on the referenced GitHub commit, not a signed release"
+  "local_candidate": "CODE-AUDIT / schema 58; candidate based on the referenced GitHub commit, not a signed release"
 }

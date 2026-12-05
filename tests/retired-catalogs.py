@@ -83,7 +83,9 @@ for path in sorted(paths):
     assert not re.search(r"sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
     for area, name in re.findall(r"\b(modules|templates)/([A-Za-z0-9][A-Za-z0-9._-]*)/", body):
         assert name in (shipped_modules if area == "modules" else shipped_theme_roots), (path, area, name)
-assert "CURLOPT_USERAGENT=>'SkyBridge CMS feed reader'" in (root / "modules/news-digest/feeds.php").read_text(encoding="utf-8")
+feed_reader = (root / "modules/news-digest/feeds.php").read_text(encoding="utf-8")
+assert "'agent'=>'SkyBridge CMS feed reader'" in feed_reader
+assert 'cms_net_attempt(' in feed_reader and 'curl_exec(' not in feed_reader
 # Feed and showcase management are no longer independently installable.
 assert not occurrences(registry_tokens,["'publication'",'=>'])
 assert "modules/publication/module.json" not in paths

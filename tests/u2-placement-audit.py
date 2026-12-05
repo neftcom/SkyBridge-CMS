@@ -60,11 +60,33 @@ with tempfile.TemporaryDirectory() as tmp:
     assert baseline['receipts']['material'] == changed['receipts']['material']
     assert baseline['receipts']['placement'] == changed['receipts']['placement']
     assert baseline['receipts']['acl'] != changed['receipts']['acl']
+    # Receipts track the unified physical document and role catalogs and
+    # separate material, ordinary-page and placement ownership.
+    assert changed['receipts']['material']['core_content_documents']['rows'] == 1
+    assert changed['receipts']['page_context']['core_content_documents']['rows'] == 3
+    assert changed['receipts']['acl']['core_scoped_roles']['rows'] > 0
+    db.execute("UPDATE core_content_documents SET body='Edited body' WHERE subject=?", ('c-'+'3'*32,))
+    db.commit()
+    edited = tool['read_copy'](path)
+    assert edited['receipts']['material'] != changed['receipts']['material']
+    for group in ('placement','page_context','acl','placement_acl'):
+        assert edited['receipts'][group] == changed['receipts'][group], group
+    db.execute("UPDATE core_content_documents SET body=? WHERE subject=?", (json.dumps({'source_html':'Edited page'}), b))
+    db.commit()
+    page_edited = tool['read_copy'](path)
+    assert page_edited['receipts']['page_context'] != edited['receipts']['page_context']
+    for group in ('material','placement','acl','placement_acl'):
+        assert page_edited['receipts'][group] == edited['receipts'][group], group
+    db.execute("UPDATE core_scoped_roles SET title='Edited type role' WHERE scope_kind='type' AND scope_key='second' AND role_key='editor'")
+    db.commit()
+    role_edited = tool['read_copy'](path)
+    assert role_edited['receipts']['acl'] != page_edited['receipts']['acl']
+    assert role_edited['receipts']['placement_acl'] == page_edited['receipts']['placement_acl']
     db.execute("UPDATE core_page_blocks SET config_json=? WHERE id=3", (json.dumps({'type':'missing','set':'main'}),))
     db.commit()
     blocked = tool['read_copy'](path)
     assert blocked['status'] == 'BLOCKED' and blocked['blockers']['unresolved_block_type'] == 1
-    db.execute('PRAGMA user_version=44')
+    db.execute(f"PRAGMA user_version={tool['SCHEMA']-1}")
     try:
         tool['audit'](db, q)
     except ValueError:

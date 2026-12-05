@@ -25,7 +25,9 @@ with tempfile.TemporaryDirectory() as work:
         assert 'DirectoryIndex index.php' in archive.read('.htaccess').decode()
         archive.extractall(install)
     meta = json.loads((install / 'release.json').read_bytes())
-    assert meta['target'] == meta['base'] == 54
+    contract = json.loads((root/'system/core/schema-contract.json').read_text())
+    assert meta['target'] == contract['target'] and meta['base'] == contract['base']
+    assert contract['base'] == contract['target'], 'pre-release clean-install contract'
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])
@@ -81,7 +83,7 @@ with tempfile.TemporaryDirectory() as work:
     ob_start();folder_owner($site);$html=ob_get_clean();
     if (!str_contains($html,'SQLite '.$meta['base'].' → '.$meta['target'])||str_contains($html,'name="password"'))
         throw new Exception('Current baseline preflight failed');
-    foreach([38,39,40,41,42,43,44,45,46,47,48,49,50] as $old) {
+    foreach(range(1,$meta['base']-1) as $old) {
         $db=new PDO('sqlite:'.$file);$db->exec('PRAGMA user_version='.$old);$db=null;
         ob_start();folder_owner($site);$html=ob_get_clean();
         if (http_response_code()!==422||str_contains($html,'name="password"')) throw new Exception('Old schema accepted');
