@@ -147,14 +147,11 @@ function cms_search_queries(array $inputs,?int $actor=null): array {
         $request=cms_search_query_input($input,$labels);$requests[]=$request;
         ['q'=>$q,'kind'=>$kind,'match'=>$mode,'sort'=>$sort,'terms'=>$terms]=$request;
         $phrase=cms_search_word_spacing(sps_search_fold($q));
-        $queries[]=compact('terms','kind','mode','sort','phrase');
+        $queries[]=compact('terms','kind','mode','sort','phrase')+['p'=>$request['p'],'size'=>$request['size']];
     }
-    $ranked=sps_search_results_many(static fn(string $kind): iterable=>cms_search_items($kind,$actor),$queries,$labels);
+    $ranked=sps_search_pages_many(static fn(string $kind): iterable=>cms_search_items($kind,$actor),$queries,$labels);
     $out=[];
-    foreach($requests as $i=>$request) {
-        ['size'=>$size,'p'=>$number]=$request;$results=$ranked[$i];
-        $out[]=$request+cms_array_page($results,$number,$size);
-    }
+    foreach($requests as $i=>$request) $out[]=$request+$ranked[$i];
     return $out;
 }
 // The HTML controller adds presentation details, never a separate query engine.

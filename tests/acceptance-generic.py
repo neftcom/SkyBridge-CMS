@@ -89,6 +89,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-read-plan.php"
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-render-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-render-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "navigation-plan.php")])
+check([sys.executable, "-B", str(root / "tests" / "search-ranking-sql.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "public-search.php")])
 check([sys.executable, "-B", str(root / "tests/content-field-options.py")])
 check([sys.executable, "-B", str(root / "tests/content-filter-options.py")])

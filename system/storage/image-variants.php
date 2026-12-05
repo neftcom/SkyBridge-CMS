@@ -10,7 +10,10 @@ function sps_image_variant_url(string $url,string $preset): string {
 function sps_image_variant_path(string $site,string $relative,$preset): ?string {
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) return null;
     $source=sps_derived_cache_source($site,$relative,'image');
-    if ($source===null) return null;
+    return $source===null?null:sps_image_variant_cached_path($site,$source,$preset);
+}
+function sps_image_variant_cached_path(string $site,array $source,string $preset): ?string {
+    if (!isset(sps_image_presets()[$preset])) return null;
     $file=sps_derived_cache_file($site,'image',$source,$preset);
     if (!sps_derived_cache_regular($file)) return null;
     $bytes=@filesize($file);$info=@getimagesize($file);$edge=sps_image_presets()[$preset];
@@ -73,7 +76,7 @@ function sps_image_cache_used(string $dir): int {
 // decode images. A busy cache or unsupported/oversized source is a safe fallback.
 function sps_image_prepare(string $site,string $relative): array {
     if (!function_exists('imagewebp') || !function_exists('imagecreatetruecolor')) return ['state'=>'no-gd','created'=>0];
-    $source=sps_derived_cache_source($site,$relative,'image');
+    $source=sps_derived_cache_source($site,$relative,'image',true);
     if (!$source) return ['state'=>'unsupported','created'=>0];
     $path=$source['path'];$info=@getimagesize($path);
     if (!$info || !in_array($info['mime'] ?? '',['image/jpeg','image/png','image/webp'],true)
@@ -84,7 +87,7 @@ function sps_image_prepare(string $site,string $relative): array {
     if (8*$info[0]*$info[1]+16*1024*1024>sps_image_memory_budget()) return ['state'=>'memory','created'=>0];
     $pending=[];
     foreach(sps_image_presets() as $name=>$edge)
-        if (max($info[0],$info[1])>$edge && !sps_image_variant_path($site,$relative,$name)) $pending[$name]=$edge;
+        if (max($info[0],$info[1])>$edge && !sps_image_variant_cached_path($site,$source,$name)) $pending[$name]=$edge;
     if (!$pending) return ['state'=>'ready','created'=>0];
     $dir=sps_derived_cache_dir($site,'image',true);$lockPath=$dir.'/build.lock';
     if (is_link($lockPath) || !($lock=fopen($lockPath,'c'))) throw new RuntimeException('Image cache lock unavailable');
@@ -96,7 +99,7 @@ function sps_image_prepare(string $site,string $relative): array {
         $decoder=match($info['mime']) {'image/jpeg'=>'imagecreatefromjpeg','image/png'=>'imagecreatefrompng','image/webp'=>'imagecreatefromwebp'};
         if (!function_exists($decoder) || !($image=@$decoder($path))) return ['state'=>'decode','created'=>0];
         foreach ($pending as $name=>$edge) {
-            if (sps_image_variant_path($site,$relative,$name)) continue;
+            if (sps_image_variant_cached_path($site,$source,$name)) continue;
             [$w,$h]=sps_image_fit($info[0],$info[1],$edge);
             $canvas=imagecreatetruecolor($w,$h);
             if (!$canvas) break;
@@ -110,7 +113,7 @@ function sps_image_prepare(string $site,string $relative): array {
                 clearstatcache(true,$tmp);$bytes=filesize($tmp);$check=@getimagesize($tmp);
                 if (!$bytes || !$check || $check[0]!==$w || $check[1]!==$h || $check['mime']!=='image/webp'
                     || $bytes>=$source['size'] || $used+$bytes>$quota) continue;
-                if (sps_derived_cache_source($site,$relative,'image')!==$source) return ['state'=>'source-changed','created'=>$created];
+                if (!sps_derived_cache_current($site,$relative,'image',$source)) return ['state'=>'source-changed','created'=>$created];
                 $dest=sps_derived_cache_file($site,'image',$source,$name);
                 if (is_link($dest)) continue;
                 if (@rename($tmp,$dest)) {$tmp=null;$used+=$bytes;++$created;}

@@ -1,10 +1,11 @@
 <?php
 // Search current public data, not history or drafts. The adapter supplies only
-// visible records. No database, network request or PDF processing in HTTP.
+// visible records. Ranking uses a private transient SQLite relation, not
+// a second site database; no network request or PDF processing in HTTP.
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/locale.php';
 require_once __DIR__.'/core/search-policy.php';
-require_once __DIR__.'/core/search-text.php';
+require_once __DIR__.'/core/search-ranking.php';
 function sps_search_kinds(): array {
     $locale=defined('DR')?cms_locale():'ru';
     $out=['all'=>cms_t('j0452',$locale),'page'=>cms_t('j0404',$locale),'document'=>cms_t('j0275',$locale)];
@@ -67,8 +68,15 @@ function sps_search_results(iterable $items,array $terms,string $kind='all',stri
     return sps_search_results_many(static fn(string $kind): iterable=>$items,[compact('terms','kind','mode','sort','phrase')])[0];
 }
 function sps_search_results_many(callable $source,array $queries,?array $labels=null): array {
+    return sps_search_rank_many($source,$queries,$labels,false);
+}
+function sps_search_pages_many(callable $source,array $queries,?array $labels=null): array {
+    return sps_search_rank_many($source,$queries,$labels,true);
+}
+function sps_search_rank_many(callable $source,array $queries,?array $labels,bool $paged): array {
     if (!array_is_list($queries)) throw new InvalidArgumentException('Invalid search plan.');
-    $labels??=sps_search_kinds();$groups=[];$out=array_fill(0,count($queries),[]);
+    $labels??=sps_search_kinds();$groups=[];$out=array_fill(0,count($queries),$paged?['items'=>[],'total'=>0,'pages'=>1,'number'=>1]:[]);
+    $jobId=0;
     // Validate every request before reading any source. Empty searches do not
     // enumerate providers. Different kinds keep their original source paths.
     foreach($queries as $i=>$query) {
@@ -79,44 +87,40 @@ function sps_search_results_many(callable $source,array $queries,?array $labels=
         if (!isset($labels[$kind])||!isset(sps_search_match_modes()[$mode])||!isset(sps_search_sort_modes()[$sort]))
             throw new InvalidArgumentException('Invalid search options.');
         foreach($terms as $term) if (!is_string($term)||$term==='') throw new InvalidArgumentException('Invalid search term.');
+        if ($paged&&(!is_int($query['p']??null)||$query['p']<1||!is_int($query['size']??null)||$query['size']<1))
+            throw new InvalidArgumentException('Invalid search page.');
         if (!$terms) continue;
         $phrase=$mode==='phrase'?$phrase:'';
         $key=serialize([$terms,$mode,$phrase]);
-        if (!isset($groups[$kind][$key])) $groups[$kind][$key]=compact('terms','mode','phrase')+['sorts'=>[]];
+        if (!isset($groups[$kind][$key])) $groups[$kind][$key]=compact('terms','mode','phrase')+['id'=>++$jobId,'sorts'=>[]];
         $groups[$kind][$key]['sorts'][$sort][]=$i;
     }
     foreach($groups as $kind=>$jobs) {
-        $ranked=array_fill_keys(array_keys($jobs),[]);
+        $ranked=new CmsSearchRanking();
         foreach($source($kind) as $item) {
             if ($kind!=='all'&&$item['kind']!==$kind) continue;
             $folded=sps_search_fold_fields($item);
             foreach($jobs as $key=>$job) {
                 $match=sps_search_match_folded($item,$job['terms'],$job['mode'],$job['phrase'],$folded);
-                if ($match!==null&&(!isset($ranked[$key][$match['url']])||$ranked[$key][$match['url']]['score']<$match['score']))
-                    $ranked[$key][$match['url']]=$match;
+                if ($match!==null) $ranked->add($job['id'],$match);
             }
         }
         foreach($jobs as $key=>$job) {
             foreach($job['sorts'] as $sort=>$targets) {
-                $rows=sps_search_order($ranked[$key],$sort);
-                foreach($targets as $i) $out[$i]=$rows;
+                if (!$paged) {
+                    $rows=$ranked->all($job['id'],$sort);
+                    foreach($targets as $i) $out[$i]=$rows;
+                } else {
+                    $windows=[];
+                    foreach($targets as $i) {
+                        $number=$queries[$i]['p'];$size=$queries[$i]['size'];$window=$number.':'.$size;
+                        $out[$i]=$windows[$window]??=$ranked->page($job['id'],$sort,$number,$size);
+                    }
+                }
             }
         }
+        unset($ranked);
     }
-    return $out;
-}
-function sps_search_order(array $out,string $sort): array {
-    $out=array_values($out);
-    usort($out,static function($a,$b) use($sort) {
-        // Unknown dates sort last in both date directions.
-        $order=match($sort) {
-            'newest'=>($a['modified']===0)<=>($b['modified']===0)?:($b['modified']<=>$a['modified']),
-            'oldest'=>($a['modified']===0)<=>($b['modified']===0)?:($a['modified']<=>$b['modified']),
-            'title'=>strcmp(sps_search_fold($a['title']),sps_search_fold($b['title'])),
-            default=>0
-        };
-        return $order?:($b['score']<=>$a['score'])?:strcmp($a['url'],$b['url']);
-    });
     return $out;
 }
 
@@ -154,14 +158,15 @@ function cms_search_evidence_rank_many(iterable $items,array $inputs,string $ori
     require_once __DIR__.'/core/security.php';
     $origin=cms_security_origin($origin);
     if ($origin===null||!str_starts_with($origin,'https://')) throw new InvalidArgumentException('Invalid evidence origin.');
-    $queries=[];$keys=[];$limits=[];$ranked=[];
+    $queries=[];$keys=[];$limits=[];$jobIds=[];
     foreach($inputs as $i=>$input) {
         $limit=$input['limit']??5;
         if (!is_int($limit)||$limit<1) throw new InvalidArgumentException('Invalid evidence count.');
         $terms=cms_search_evidence_terms($input['question']);$key=serialize($terms);
-        $keys[$i]=$key;$limits[$i]=$limit;$ranked[$key]=[];
-        if ($terms) $queries[$key]=$terms;
+        $keys[$i]=$key;$limits[$i]=$limit;
+        if ($terms) {$queries[$key]=$terms;$jobIds[$key]??=count($jobIds)+1;}
     }
+    $ranked=$queries?new CmsSearchRanking():null;
     if ($queries) foreach ($items as $item) {
         if (!is_array($item) || !is_string($item['url'] ?? null) || !is_string($item['title'] ?? null)) continue;
         $url=cms_search_evidence_url($item['url'],$origin);
@@ -189,15 +194,11 @@ function cms_search_evidence_rank_many(iterable $items,array $inputs,string $ori
             $excerpt=$first!==null?sps_search_excerpt_at($body,$first):cms_search_evidence_prefix($body,600);
             $entry=['url'=>$url,'title'=>cms_search_evidence_prefix($title,240),'kind'=>(string)($item['kind'] ?? 'page'),
                 'text'=>cms_search_evidence_prefix(trim($summary.' '.$excerpt),1000),'score'=>$score,'hits'=>$hits];
-            if (!isset($ranked[$key][$url]) || $ranked[$key][$url]['score']<$score) $ranked[$key][$url]=$entry;
+            $ranked->add($jobIds[$key],$entry);
         }
     }
-    foreach($ranked as &$rows) {
-        $rows=array_values($rows);
-        usort($rows,static fn($a,$b)=>($b['score']<=>$a['score'])?:($b['hits']<=>$a['hits'])?:strcmp($a['url'],$b['url']));
-    }
-    unset($rows);$out=[];
-    foreach($keys as $i=>$key) $out[]=['sources'=>array_slice($ranked[$key],0,$limits[$i])];
+    $out=[];
+    foreach($keys as $i=>$key) $out[]=['sources'=>isset($jobIds[$key])?$ranked->page($jobIds[$key],'evidence',1,$limits[$i])['items']:[]];
     return $out;
 }
 function cms_search_evidence_prefix(string $value,int $length): string {

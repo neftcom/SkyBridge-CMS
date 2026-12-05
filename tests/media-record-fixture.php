@@ -15,3 +15,30 @@ function fixture_media(PDO $db,string $path,string $bytes): array {
 function fixture_media_read(PDO $db,string $address): string {
     return cms_transaction($db,static function(PDO $db)use($address){$f=cms_media_record_open($db,$address);try{return stream_get_contents($f['stream']);}finally{fclose($f['stream']);}});
 }
+
+// Isolated current-schema source. No data/media original files or legacy
+// fixture conversion. The native gate still requires the target PDO build.
+function fixture_media_database(string $site): PDO {
+    $dir=$site.'/data/private/core';
+    if (!is_dir($dir)&&!mkdir($dir,0700,true)) throw new RuntimeException('Fixture database directory unavailable.');
+    $path=$dir.'/site.sqlite3';
+    if (file_exists($path)||is_link($path)) throw new LogicException('Fixture database must be new.');
+    $db=cms_db_connect($path);chmod($path,0600);
+    cms_transaction($db,static function(PDO $db): void {
+        foreach(cms_core_base_sql() as $sql) $db->exec($sql);
+        $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
+        cms_core_check_receipts($db,CMS_DB_SCHEMA);
+        cms_db_integrity($db);
+    });
+    return $db;
+}
+function fixture_media_replace(PDO $db,string $address,string $bytes): void {
+    cms_transaction($db,static function(PDO $db) use($address,$bytes): void {
+        $row=cms_media_record_by_address($db,$address);
+        if (!$row) throw new DomainException('Fixture media unavailable.');
+        $version=(int)$row['head_version']+1;
+        cms_file_record_write_inside($db,CMS_MEDIA_WORKSPACE,$row['node_id'],$version,1,
+            fixture_media_source($bytes,$row['mime']==='text/plain'),$row['mime'],strlen($bytes));
+        cms_file_record_advance_inside($db,CMS_MEDIA_WORKSPACE,$row['node_id'],(int)$row['revision'],$version);
+    });
+}

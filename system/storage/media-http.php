@@ -31,7 +31,8 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
             // Resolve any derivative under the same authorization snapshot;
             // a cache hit is not itself proof of public access.
             if ($preset!==null) {
-                $variant=sps_image_variant_path($site,$rel,$preset);
+                $source=sps_derived_cache_descriptor($row,$rel,'image');
+                $variant=$source===null?null:sps_image_variant_cached_path($site,$source,$preset);
                 if ($variant!==null&&($preview=cms_file_open_regular($variant))!==null) {
                     $stat=fstat($preview);
                     if ($stat) return ['stream'=>$preview,'name'=>$row['name'],'mime'=>'image/webp','bytes'=>$stat['size'],

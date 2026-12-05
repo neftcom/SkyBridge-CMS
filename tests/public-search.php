@@ -2,6 +2,7 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/public-search.php';
 require dirname(__DIR__).'/system/storage/pdf-search.php';
+require_once __DIR__.'/media-record-fixture.php';
 $count=0;
 function search_check($ok,$message) {global $count;if(!$ok)throw new LogicException($message);$count++;}
 function search_reject(callable $fn) {try{$fn();}catch(InvalidArgumentException $e){search_check(true,'rejected');return;}throw new LogicException('Invalid query accepted');}
@@ -75,13 +76,18 @@ search_check($opens===['all'=>1,'document'=>1]&&$visits===['all'=>count($items),
 foreach($requests as $i=>$q) search_check($batch[$i]===sps_search_results($items,$q['terms'],$q['kind'],$q['mode'],$q['sort'],$q['phrase']),'scalar/batch projection and ordering');
 search_check($batch[0]===$result&&$batch[0]===$batch[7]&&count($batch[3])===1&&$batch[6]===[],'batch preserves known match, phase and empty result');
 $opens=[];$visits=[];
+$paged=[];foreach($requests as $i=>$q) $paged[]=$q+['size'=>1+$i%3,'p'=>$i+1];
+$windows=sps_search_pages_many($source,$paged);
+foreach($windows as $i=>$window) search_check($window===cms_array_page($batch[$i],$paged[$i]['p'],$paged[$i]['size']),'exact SQL pagination including past-end and empty');
+search_check($opens===['all'=>1,'document'=>1]&&$visits===['all'=>count($items),'document'=>count($items)],'page plan reads each authorized stream once');
+$opens=[];$visits=[];
 search_reject(fn()=>sps_search_results_many($source,[$requests[0],array_replace($requests[1],['sort'=>'invalid'])]));
 search_check(!$opens&&!$visits,'invalid later query rejected before source enumeration');
 search_check(sps_search_results_many($source,[$requests[6]])===[[]]&&!$opens,'empty plan does not open source');
-$root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/data/media/documents',0700,true);
+$root=sys_get_temp_dir().'/sps-search-'.bin2hex(random_bytes(8));mkdir($root.'/codec',0700,true);
 function clean_search($dir) {foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $f) {if($f->isDir()&&!$f->isLink())clean_search($f->getPathname());else unlink($f->getPathname());}rmdir($dir);}
 try {
-    $relative='documents/fixture.pdf';$file=$root.'/data/media/'.$relative;
+    $db=fixture_media_database($root);$file=$root.'/codec/fixture.pdf';
     // Real text PDF generated without a third-party PHP dependency.
     $stream='BT /F1 12 Tf 20 60 Td (Public search fixture) Tj ET';
     $objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -92,9 +98,11 @@ try {
     $xref=strlen($pdf);$pdf.="xref\n0 6\n0000000000 65535 f \n";
     foreach($offsets as $offset)$pdf.=sprintf("%010d 00000 n \n",$offset);
     $pdf.="trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";file_put_contents($file,$pdf);
+    $asset=fixture_media($db,'documents/fixture.pdf',$pdf);$relative=$asset['address'];
     search_check(sps_pdf_search_read($root,$relative)==='','Missing cache');
     $source=sps_derived_cache_source($root,$relative,'pdf');
-    search_check($source!==null,'PDF identity');
+    search_check($source!==null&&!isset($source['path']),'PDF identity without payload projection');
+    search_check(!is_dir($root.'/data/temp/media-projection'),'Cache hit/miss reads metadata only');
     $binary=sps_pdf_search_binary();
     if ($binary && function_exists('proc_open')) {
         search_check(sps_pdf_search_prepare($root,$relative,$binary)==='created','Real PDF extraction');
@@ -114,8 +122,8 @@ try {
         file_put_contents($fake,'#!'.PHP_BINARY."\n<?php echo 'wrong result';exit(7);");
         search_check(sps_pdf_search_extract($file,$fake,1.0)===null,'Reject nonzero child exit');
     }
-    rename($file,$file.'.old');file_put_contents($file,$pdf.'updated');
+    fixture_media_replace($db,$relative,$pdf.'updated');
     search_check(sps_pdf_search_read($root,$relative)==='','Changed PDF invalidates cache');
-    search_check(file_get_contents($file)===$pdf.'updated','Original unchanged');
+    search_check(fixture_media_read($db,$relative)===$pdf.'updated','Original database bytes unchanged');
 } finally {clean_search($root);}
 echo "PASS: $count search ranking, input, excerpt and PDF cache checks.\n";

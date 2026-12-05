@@ -9,15 +9,17 @@ function sps_pdf_search_read(string $site,string $relative): string {
     try {
         $source=sps_derived_cache_source($site,$relative,'pdf');
         if (!$source) return '';
-        $path=sps_derived_cache_file($site,'pdf',$source);
-        $in=cms_file_open_regular($path);
-        if ($in===null) return '';
-        try {
-            $stat=fstat($in);if (!$stat||$stat['size']>2097152) return '';
-            $text=stream_get_contents($in,2097153);
-            return is_string($text)&&strlen($text)===$stat['size']&&cms_file_utf8_valid($text)?$text:'';
-        } finally {fclose($in);}
+        return sps_pdf_search_cached_text($site,$source)??'';
     } catch (Throwable $error) {return '';}
+}
+function sps_pdf_search_cached_text(string $site,array $source): ?string {
+    $in=cms_file_open_regular(sps_derived_cache_file($site,'pdf',$source));
+    if ($in===null) return null;
+    try {
+        $stat=fstat($in);if (!$stat||$stat['size']>2097152) return null;
+        $text=stream_get_contents($in,2097153);
+        return is_string($text)&&strlen($text)===$stat['size']&&cms_file_utf8_valid($text)?$text:null;
+    } finally {fclose($in);}
 }
 function sps_pdf_search_binary(): ?string {
     foreach (['/usr/bin/pdftotext','/usr/local/bin/pdftotext'] as $path)
@@ -65,13 +67,16 @@ function sps_pdf_search_extract(string $path,string $binary,float $timeout=30.0)
 function sps_pdf_search_prepare(string $site,string $relative,string $binary): string {
     if (PHP_SAPI!=='cli') throw new RuntimeException('Только CLI.');
     $source=sps_derived_cache_source($site,$relative,'pdf');
-    if (!$source || (new finfo(FILEINFO_MIME_TYPE))->file($source['path'])!=='application/pdf') return 'unsupported';
+    if (!$source) return 'unsupported';
     sps_derived_cache_dir($site,'pdf',true);$cache=sps_derived_cache_file($site,'pdf',$source);
     if (is_link($cache)) throw new RuntimeException('Недопустимый кеш PDF.');
-    if (sps_derived_cache_regular($cache) && filesize($cache)<=2097152) return 'ready';
-    $text=sps_pdf_search_extract($source['path'],$binary);
+    if (sps_pdf_search_cached_text($site,$source)!==null) return 'ready';
+    $projection=sps_derived_cache_source($site,$relative,'pdf',true);
+    if ($projection===null||$projection['key']!==$source['key']) return 'changed';
+    if ((new finfo(FILEINFO_MIME_TYPE))->file($projection['path'])!=='application/pdf') return 'unsupported';
+    $text=sps_pdf_search_extract($projection['path'],$binary);
     if ($text===null) return 'failed';
-    if (sps_derived_cache_source($site,$relative,'pdf')!==$source) return 'changed';
+    if (!sps_derived_cache_current($site,$relative,'pdf',$source)) return 'changed';
     sps_storage_atomic($cache,$text);
     return $text===''?'no-text':'created';
 }

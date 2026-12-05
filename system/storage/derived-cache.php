@@ -12,17 +12,29 @@ function sps_derived_cache_policy(string $processor): array {
         default=>throw new InvalidArgumentException('Unknown derivative processor.')
     };
 }
-function sps_derived_cache_source(string $site,string $relative,string $processor): ?array {
+// Compute the cache key directly from an already resolved current version.
+// This descriptor is not an authorization grant. Only generators need the
+// verified original byte stream; a cache hit must not copy the whole payload.
+function sps_derived_cache_descriptor(array $row,string $relative,string $processor): ?array {
+    $policy=sps_derived_cache_policy($processor);
+    if (!cms_media_relative_valid($relative)||!preg_match($policy['extension'],$relative)||
+        (int)$row['bytes']<1||(int)$row['bytes']>$policy['max_bytes']) return null;
+    return ['key'=>hash('sha256',json_encode([$policy['namespace'],$relative,$row['sha256'],(int)$row['head_version']],JSON_THROW_ON_ERROR)),
+        'size'=>(int)$row['bytes']];
+}
+function sps_derived_cache_source(string $site,string $relative,string $processor,bool $materialize=false): ?array {
     $policy=sps_derived_cache_policy($processor);
     if (!cms_media_relative_valid($relative)||!preg_match($policy['extension'],$relative)) return null;
-    return cms_media_snapshot($site,static function(PDO $db)use($site,$relative,$policy){
+    return cms_media_snapshot($site,static function(PDO $db)use($site,$relative,$processor,$materialize){
         $row=cms_media_record_by_address($db,$relative);
-        if (!$row||(int)$row['bytes']<1||(int)$row['bytes']>$policy['max_bytes']) return null;
-        $key=hash('sha256',json_encode([$policy['namespace'],$relative,$row['sha256'],(int)$row['head_version']],JSON_THROW_ON_ERROR));
-        static $projections=[];$slot=$site.':'.$key;
-        $path=$projections[$slot]??=cms_media_materialize($db,$row,$site);
-        return ['path'=>$path,'key'=>$key,'size'=>(int)$row['bytes']];
+        $source=$row?sps_derived_cache_descriptor($row,$relative,$processor):null;
+        if ($source!==null&&$materialize) $source['path']=cms_media_materialize($db,$row,$site);
+        return $source;
     });
+}
+function sps_derived_cache_current(string $site,string $relative,string $processor,array $source): bool {
+    $live=sps_derived_cache_source($site,$relative,$processor);
+    return $live!==null&&$live['key']===$source['key']&&$live['size']===$source['size'];
 }
 function sps_derived_cache_dir(string $site,string $processor,bool $create=false): string {
     $dir=sps_data_path('cache/'.sps_derived_cache_policy($processor)['directory'],$site);
