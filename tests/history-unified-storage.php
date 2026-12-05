@@ -77,7 +77,7 @@ cms_query($db,"DELETE FROM core_history_snapshots WHERE kind='template' AND subj
 // second implementation. Only root+reply history and the selected page leave
 // the database; no template history or general records are exportable.
 $db->exec('CREATE TEMP TABLE backup_entries(entry_id TEXT PRIMARY KEY,mask INTEGER);');
-$db->exec('CREATE TEMP TABLE backup_page_history(uid TEXT PRIMARY KEY);');
+$db->exec('CREATE TEMP TABLE backup_page_history(uid TEXT PRIMARY KEY); CREATE TEMP TABLE backup_pages(uid TEXT PRIMARY KEY);');
 cms_query($db,'INSERT INTO backup_entries VALUES(?,7)',[$material]);
 cms_query($db,'INSERT INTO backup_page_history VALUES(?)',[$a]);
 $specs=cms_backup_table_specs();$table='core_history_snapshots';

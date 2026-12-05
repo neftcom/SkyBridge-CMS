@@ -25,12 +25,11 @@ function cms_translation_record_write_inside(PDO $db,string $kind,string $subjec
         cms_revision_record_reserve_inside($db,'page');
         if (cms_query($db,'SELECT document_subject FROM core_pages WHERE uid=?',[$subject])->fetchColumn()!==$subject)
             throw new DomainException('Use the owning document translations.');
-        $eventSubject=hash('sha256',$key[0].'/'.$key[1]);
-        if ($revision===0) {
-            $previous=(int)cms_query($db,"SELECT coalesce(max(revision),0) FROM core_operation_events WHERE subject=? AND kind IN ('document.translation.finalized','document.translation.removed')",[$eventSubject])->fetchColumn();
-            if ($previous===PHP_INT_MAX) throw new DomainException('Translation revision exhausted.');
-            $next=$previous+1;
-        }
+        $eventSubject=cms_history_translation_subject($key[0],$key[1]);
+        $previous=cms_history_revision_head($db,'translation',$eventSubject);
+        if ($previous===PHP_INT_MAX) throw new DomainException('Translation revision exhausted.');
+        if ($revision>0&&$previous>$revision) throw new DomainException('Translation changed.');
+        if ($revision===0) $next=$previous+1;
     }
     if ($fields===null) {
         $q=cms_query($db,'DELETE FROM core_content_translations WHERE subject=? AND locale=?'.($page?' AND revision=?':''),
@@ -48,6 +47,27 @@ function cms_translation_record_write_inside(PDO $db,string $kind,string $subjec
     }
     if ($page) {
         if ($q->rowCount()!==1) throw new DomainException('Translation changed.');
-        cms_document_revision_event_inside($db,'translation',$eventSubject,$next,$fields===null?'removed':'finalized');
+        cms_document_translation_finalize_inside($db,$key[0],$key[1],$next,$fields);
     }
+}
+
+// Restore as a new revision. Both the live CAS and the history head must
+// match what the owner saw, including an absent/deleted translation.
+function cms_translation_record_restore_inside(PDO $db,string $uid,string $locale,int $version,int $live,int $head): void {
+    if (!$db->inTransaction()) throw new LogicException('Translation transaction required.');
+    $key=cms_translation_record_key('page',$uid,$locale);
+    cms_revision_record_reserve_inside($db,'page');
+    $subject=cms_history_translation_subject(...$key);
+    if (cms_history_revision_head($db,'translation',$subject)!==$head||
+        (int)(cms_translation_record_read($db,'page',$uid,$locale)['revision']??0)!==$live)
+        throw new DomainException('Translation history changed.');
+    $raw=cms_history_read_raw($db,'translation',$subject,$version);
+    if ($raw===null) throw new DomainException('Translation version unavailable.');
+    $fields=cms_history_decode('translation',$subject,$version,$raw)['fields'];
+    if ($fields===null) throw new DomainException('Choose a retained translation, not a deletion marker.');
+    // Revalidate the editor contract before restoring historical text.
+    require_once __DIR__.'/plain-text.php';
+    $fields=['title'=>cms_plain_text($fields['title'],4096),'summary'=>cms_plain_text($fields['summary'],8192,true),
+        'body'=>cms_plain_text($fields['body'],2000000,true)];
+    cms_translation_record_write_inside($db,'page',$uid,$locale,$fields,$live);
 }

@@ -81,6 +81,9 @@ function cms_page_remove_inside(PDO $db,string $uid,int $revision): void {
     $blocks=cms_query($db,'SELECT id,revision FROM core_page_blocks WHERE page_uid=?',[$uid])->fetchAll();
     cms_placement_prepare_removal_inside($db,array_map('intval',array_column($blocks,'id')));
     cms_query($db,'UPDATE core_navigation_groups SET revision=revision+1 WHERE group_id IN (SELECT group_id FROM core_navigation_links WHERE page_uid=?)',[$uid]);
+    require_once __DIR__.'/translation-records.php';
+    foreach(cms_query($db,'SELECT locale,revision FROM core_content_translations WHERE subject=?',[$uid])->fetchAll() as $translation)
+        cms_translation_record_write_inside($db,'page',$uid,$translation['locale'],null,(int)$translation['revision']);
     cms_document_media_replace_inside($db,'page',$uid,[]);
     cms_revision_record_write_inside($db,'page',['uid'=>$uid],$revision,null);
     foreach($blocks as $block) cms_document_revision_event_inside($db,'placement',(string)$block['id'],(int)$block['revision']+1,'removed');

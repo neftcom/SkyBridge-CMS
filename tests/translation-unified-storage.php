@@ -151,6 +151,31 @@ try {
     tu_check(cms_translation_record_read($db,'page',$uid,'de')['revision']===2,'page CAS restored');
     tu_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$stream,$manifest))===0,'idempotent restore');
 } finally {fclose($stream);}
+// The last translation revision (including a deletion) is part of every
+// selection of its page; older text is included only with page history.
+$write('page',$uid,'de',null,2);
+$lineage=cms_history_translation_subject($uid,'de');
+tu_check(cms_history_revision_head($db,'translation',$lineage)===3,'deleted high-water');
+$db->exec('CREATE TEMP TABLE backup_page_history(uid TEXT PRIMARY KEY)');
+$historyWhere=cms_backup_table_specs()['core_history_snapshots'];
+$selectHistory=static fn()=>cms_query($db,"SELECT version FROM core_history_snapshots t WHERE (".$historyWhere.") AND kind='translation' AND subject=? ORDER BY version",[$lineage])->fetchAll(PDO::FETCH_COLUMN);
+tu_check($selectHistory()===[3],'latest tombstone without full history');
+cms_query($db,'INSERT INTO backup_page_history VALUES(?)',[$uid]);
+tu_check($selectHistory()===[1,2,3],'all selected translation history');
+$historyStream=fopen('php://temp','w+b');
+try {
+    $spec=cms_backup_emit_table($db,$historyStream,'core_history_snapshots',"kind='translation' AND subject=?",[$lineage],'@content');
+    $manifest=['version'=>2,'kind'=>'selection','scope'=>['page/'.$uid.'/all'],'schema'=>CMS_DB_SCHEMA,'tables'=>['core_history_snapshots'=>$spec],
+        'modules'=>[],'external_count'=>0,'missing_media_count'=>0,'files'=>['selection/records.jsonl'=>str_repeat('0',64)]];
+    cms_query($db,"DELETE FROM core_history_snapshots WHERE kind='translation' AND subject=?",[$lineage]);
+    tu_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$historyStream,$manifest))===3,'restore translation tombstone and history');
+    tu_check(cms_translation_record_read($db,'page',$uid,'de')===null,'restore does not resurrect deleted text');
+    $tableInfo=['columns'=>['subject','locale','title','summary','body','revision'],'primary'=>['subject','locale']];
+    $old=['subject'=>$uid,'locale'=>'de']+tu_fields('Revised')+['revision'=>2];
+    tu_check(cms_backup_restore_row($db,'core_content_translations',$tableInfo,$old)==='conflict','older archive cannot resurrect deleted translation');
+    $write('page',$uid,'de',tu_fields('Recreated'),0);
+    tu_check(cms_translation_record_read($db,'page',$uid,'de')['revision']===4,'new revision after backup restoration');
+} finally {fclose($historyStream);}
 // Page and material lifetimes remain independent.
 cms_query($db,'DELETE FROM core_pages WHERE uid=?',[$uid]);
 tu_check(cms_translation_record_read($db,'page',$uid,'de')===null&&cms_translation_record_read($db,'material',$id,'de')!==null,'page cascade independent');

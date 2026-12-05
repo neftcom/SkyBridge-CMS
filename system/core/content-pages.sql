@@ -39,6 +39,7 @@ WHEN EXISTS(SELECT 1 FROM core_content_pages WHERE page_uid=NEW.page_uid OR entr
  AND json_type(doc.body,'$.history_id') IS NULL
  AND json_type(doc.body,'$.history_version') IS NULL))
  AND NOT EXISTS(SELECT 1 FROM core_history_snapshots h WHERE h.kind='page' AND h.subject=p.uid)
+ AND NOT EXISTS(SELECT 1 FROM core_history_snapshots h WHERE h.kind='translation' AND h.translation_page_uid=p.uid)
  AND NOT EXISTS(SELECT 1 FROM core_site_sections s WHERE s.page_uid=p.uid)
  AND NOT EXISTS(SELECT 1 FROM core_content_translations tr WHERE tr.subject=p.uid)
 )

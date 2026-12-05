@@ -54,7 +54,7 @@ function cms_store_address(string $path): ?array {
         $space='navigation';$key=$a[1];
     } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|structure-functions\.json|file-policy\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
-    } elseif (preg_match('~^history/((?:material/c-[a-f0-9]{32}/[1-9][0-9]*|page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
+    } elseif (preg_match('~^history/((?:material/c-[a-f0-9]{32}/[1-9][0-9]*|translation/[a-f0-9]{64}/[1-9][0-9]*|page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
     } elseif (preg_match('~^private/editor-drafts/([a-f0-9]{64}\.json)$~D',$relative,$a)) {
         $space='drafts';$key=$a[1];
@@ -321,7 +321,7 @@ function cms_store_glob(string $pattern,int $flags=0): array|false {
     $dir=dirname($pattern);
     $probe=str_ends_with($dir,'/private/editor-drafts')?str_repeat('0',64).'.json':
         (str_contains($dir,'/data/history/template/')?str_repeat('0',64).'.dat':
-        (str_contains($dir,'/data/history/material/')?'1.dat':
+        ((str_contains($dir,'/data/history/material/')||str_contains($dir,'/data/history/translation/'))?'1.dat':
         (str_contains($dir,'/data/history/')?'00000000-000000-000000-00000000.dat':'probe.dat')));
     $a=cms_store_address($dir.'/'.$probe);
     if ($a===null) return glob($pattern,$flags);

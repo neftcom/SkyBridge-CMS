@@ -277,7 +277,8 @@ function cms_backup_table_specs(): array {
         'core_content_sets'=>$sets,'core_content_entries'=>$objects,'core_content_values'=>$objects,
         'core_content_choice_values'=>$objects,'core_content_links'=>$objects,'core_content_translations'=>'subject IN (SELECT entry_id FROM backup_entries UNION ALL SELECT uid FROM backup_pages)',
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
-        'core_history_snapshots'=>"(kind='material' AND subject IN (SELECT entry_id FROM backup_entries WHERE mask&4 UNION SELECT e.entry_id FROM backup_entries b CROSS JOIN core_content_entries e ON e.thread_id=b.entry_id WHERE (b.mask&6)=6)) OR (kind='page' AND subject IN (SELECT uid FROM backup_page_history))",'core_content_publications'=>$entries,
+        'core_history_snapshots'=>"(kind='material' AND subject IN (SELECT entry_id FROM backup_entries WHERE mask&4 UNION SELECT e.entry_id FROM backup_entries b CROSS JOIN core_content_entries e ON e.thread_id=b.entry_id WHERE (b.mask&6)=6)) OR (kind='page' AND subject IN (SELECT uid FROM backup_page_history)) OR (kind='translation' AND translation_page_uid IN (SELECT uid FROM backup_pages) AND
+            (translation_page_uid IN (SELECT uid FROM backup_page_history) OR version=(SELECT max(h.version) FROM core_history_snapshots h WHERE h.kind='translation' AND h.subject=t.subject)))",'core_content_publications'=>$entries,
         'core_content_delivery_receipts'=>$mask(64).' OR service IN (SELECT module_id FROM backup_delivery_modules)',
         'core_content_import_receipts'=>$mask(64).' OR source_key IN (SELECT module_id FROM backup_import_modules)',
         'core_content_import_aliases'=>'EXISTS(SELECT 1 FROM core_content_import_receipts r

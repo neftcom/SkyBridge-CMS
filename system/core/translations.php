@@ -30,3 +30,17 @@ function cms_translation_delete(string $uid,string $locale,int $revision): void 
     $db=cms_db();$write=static fn(PDO $db)=>cms_translation_record_write_inside($db,'page',$uid,$locale,null,$revision);
     if ($db->inTransaction()) $write($db);else cms_transaction($db,$write);
 }
+
+// Administration only; the controller already authenticates the owner.
+function cms_translation_history(string $uid,string $locale): array {
+    $db=cms_db();
+    $read=static function(PDO $db) use($uid,$locale): array {
+        if (cms_query($db,'SELECT document_subject FROM core_pages WHERE uid=?',[$uid])->fetchColumn()!==$uid) return [];
+        return cms_history_list($db,'translation',cms_history_translation_subject($uid,$locale));
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
+function cms_translation_restore(string $uid,string $locale,int $version,int $live,int $head): void {
+    $db=cms_db();
+    cms_transaction($db,static fn(PDO $db)=>cms_translation_record_restore_inside($db,$uid,$locale,$version,$live,$head));
+}

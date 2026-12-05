@@ -92,7 +92,7 @@ CREATE TABLE core_content_members (
 -- One immutable snapshot store. Page lineages and private template drafts
 -- survive their live document; material histories follow their entry FK.
 CREATE TABLE core_history_snapshots (
- kind TEXT NOT NULL CHECK(kind IN ('material','page','template')),
+ kind TEXT NOT NULL CHECK(kind IN ('material','page','template','translation')),
  subject TEXT NOT NULL,
  version ANY NOT NULL,
  snapshot TEXT NOT NULL CHECK(json_valid(snapshot) AND json_type(snapshot)='object'),
@@ -100,12 +100,20 @@ CREATE TABLE core_history_snapshots (
  material_id TEXT GENERATED ALWAYS AS (CASE WHEN kind='material' THEN subject END) VIRTUAL REFERENCES core_content_entries(entry_id) ON DELETE CASCADE,
  captured_at ANY GENERATED ALWAYS AS (CASE WHEN kind='template' THEN json_extract(snapshot,'$.updated') ELSE created_at END) VIRTUAL,
  base_token ANY GENERATED ALWAYS AS (CASE WHEN kind='template' THEN json_extract(snapshot,'$.context.base') END) VIRTUAL,
+ translation_page_uid TEXT GENERATED ALWAYS AS (CASE WHEN kind='translation' THEN json_extract(snapshot,'$.uid') END) VIRTUAL,
  CHECK((kind='material' AND length(subject)=34 AND substr(subject,1,2)='c-' AND substr(subject,3) NOT GLOB '*[^0-9a-f]*' AND typeof(version)='integer' AND version>0) OR
        (kind='page' AND length(subject)=32 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='text' AND length(version)=31 AND version GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]') OR
-       (kind='template' AND length(subject)=64 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='text' AND length(version)=64 AND version NOT GLOB '*[^0-9a-f]*')),
+       (kind='template' AND length(subject)=64 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='text' AND length(version)=64 AND version NOT GLOB '*[^0-9a-f]*') OR
+       (kind='translation' AND length(subject)=64 AND subject NOT GLOB '*[^0-9a-f]*' AND typeof(version)='integer' AND version>0
+        AND json_type(snapshot,'$.uid') IS 'text' AND length(translation_page_uid)=32 AND translation_page_uid NOT GLOB '*[^0-9a-f]*'
+        AND json_type(snapshot,'$.locale') IS 'text' AND json_extract(snapshot,'$.revision') IS version
+        AND json_type(snapshot,'$.saved') IS 'integer' AND json_extract(snapshot,'$.saved') IS created_at
+        AND (json_type(snapshot,'$.fields') IS 'null' OR (json_type(snapshot,'$.fields') IS 'object'
+         AND json_type(snapshot,'$.fields.title') IS 'text' AND json_type(snapshot,'$.fields.summary') IS 'text' AND json_type(snapshot,'$.fields.body') IS 'text')))),
  PRIMARY KEY(kind,subject,version)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX core_history_material ON core_history_snapshots(material_id) WHERE material_id IS NOT NULL;
+CREATE INDEX core_history_translation_page ON core_history_snapshots(translation_page_uid,subject,version DESC) WHERE kind='translation';
 CREATE INDEX core_history_template_order ON core_history_snapshots(kind,subject,captured_at DESC,version DESC,base_token) WHERE kind='template';
 CREATE TRIGGER core_history_snapshot_immutable BEFORE UPDATE ON core_history_snapshots
 BEGIN SELECT RAISE(ABORT,'History snapshot is immutable'); END;

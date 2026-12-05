@@ -45,6 +45,17 @@ function cms_backup_restore_row(PDO $db,string $table,array $info,array $row): s
     }
     $q->execute();$actual=$q->fetch(PDO::FETCH_NUM);
     if ($actual===false) {
+        // An older translation cannot resurrect a deleted or superseded
+        // destination revision. The history high-water mark is backup data.
+        if ($table==='core_content_translations'&&strlen($row['subject'])===32) {
+            $subject=cms_history_translation_subject($row['subject'],$row['locale']);
+            $head=cms_history_revision_head($db,'translation',$subject);
+            if ($head>(int)$row['revision']) return 'conflict';
+            if ($head===(int)$row['revision']&&$head>0) {
+                $saved=cms_history_decode('translation',$subject,$head,cms_history_read_raw($db,'translation',$subject,$head));
+                if ($saved['fields']===null||array_diff_assoc($saved['fields'],array_intersect_key($row,array_fill_keys(['title','summary','body'],true)))) return 'conflict';
+            }
+        }
         // A publication also has a unique entry identity independent of seq.
         if ($table==='core_content_publications'&&cms_query($db,
             'SELECT 1 FROM core_content_publications WHERE entry_id=?',[$row['entry_id']])->fetchColumn()!==false) return 'conflict';
@@ -157,7 +168,7 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
     // Never change a pre-existing publication, even for the same entry.
     $db->exec('CREATE TEMP TABLE restore_publications(entry_id TEXT PRIMARY KEY) WITHOUT ROWID');
     $publicationSequence=(int)$db->query("SELECT coalesce((SELECT seq FROM sqlite_sequence WHERE name='core_content_publications'),0)")->fetchColumn();
-    $generated=false;$infos=[];$inserted=0;$archivedFolders=[];
+    $generated=false;$infos=[];$inserted=0;$archivedFolders=[];$translationScopes=[];
     foreach($manifest['tables'] as $table=>$spec) {
         $infos[$table]=cms_backup_restore_table($db,$table,$spec)??throw new DomainException('Incompatible restore table: '.$table);
         if ($table==='mod_ai_chat__guest_sessions'&&$spec['count']!==0) throw new DomainException('Guest credentials cannot be imported.');
@@ -166,6 +177,10 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
         $r=json_decode($line,true,32,JSON_THROW_ON_ERROR);
         if ($r['kind']!=='row') continue;
         $table=$r['table'];$row=$r['row'];$info=$infos[$table];
+        if ($table==='core_history_snapshots'&&$row['kind']==='translation') {
+            $snapshot=cms_history_decode('translation',$row['subject'],$row['version'],$row['snapshot']);
+            $translationScopes[$row['subject']]=[$snapshot['uid'],$snapshot['locale']];
+        }
         $key=array_intersect_key($row,array_fill_keys($info['primary'],true));
         cms_query($db,'INSERT INTO restore_seen VALUES(?,?)',[$table,hash('sha256',json_encode($key,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION))]);
         $state=cms_backup_restore_row($db,$table,$info,$row);
@@ -198,6 +213,16 @@ function cms_backup_restore_insert(PDO $db,$stream,array $manifest): int {
         ++$inserted;
     }
     if (!feof($stream)) throw new RuntimeException('Selection read failed.');
+    // Verify only affected translation lineages after all rows are staged.
+    foreach($translationScopes as $subject=>[$uid,$locale]) {
+        if (cms_query($db,'SELECT document_subject FROM core_pages WHERE uid=?',[$uid])->fetchColumn()!==$uid)
+            throw new DomainException('Translation history owner unavailable.');
+        $head=cms_history_revision_head($db,'translation',$subject);
+        $snapshot=cms_history_decode('translation',$subject,$head,cms_history_read_raw($db,'translation',$subject,$head));
+        $live=cms_query($db,'SELECT title,summary,body,revision FROM core_content_translations WHERE subject=? AND locale=?',[$uid,$locale])->fetch();
+        if ($snapshot['fields']===null?$live!==false:(!$live||(int)$live['revision']!==$head||array_diff_assoc($snapshot['fields'],array_intersect_key($live,$snapshot['fields']))))
+            throw new DomainException('Restored translation history conflicts with the current document.');
+    }
     foreach(array_reverse($archivedFolders) as [$row,$stagingName]) {
         cms_file_record_restore_folder_inside($db,$row,$stagingName);
         if (cms_backup_restore_row($db,'core_workspace_nodes',$infos['core_workspace_nodes'],$row)!=='identical') throw new RuntimeException('Archived folder restore failed.');

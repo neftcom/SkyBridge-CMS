@@ -54,7 +54,16 @@ $write($translation,0);$write(null,1);$write($translation,0);
 ck(cms_translation_record_read($db,'page',$uid,'fr')['revision']===3);
 ck($events('document.translation.finalized',$key)===[1,3]&&$events('document.translation.removed',$key)===[2]);
 try {$write($translation,1);throw new LogicException('Stale recreated translation accepted.');}catch(DomainException $e){ck(true);}
+ck(cms_history_revision_head($db,'translation',$key)===3);
+ck(cms_history_decode('translation',$key,2,cms_history_read_raw($db,'translation',$key,2))['fields']===null);
+$write(['title'=>'New','summary'=>'','body'=>'New text'],3);
+$db->beginTransaction();cms_translation_record_restore_inside($db,$uid,'fr',1,4,4);$db->rollBack();
+ck(cms_translation_record_read($db,'page',$uid,'fr')['title']==='New'&&cms_history_revision_head($db,'translation',$key)===4);
+cms_transaction($db,static fn(PDO $db)=>cms_translation_record_restore_inside($db,$uid,'fr',1,4,4));
+ck(cms_translation_record_read($db,'page',$uid,'fr')===$translation+['revision'=>5]);
+try {cms_transaction($db,static fn(PDO $db)=>cms_translation_record_restore_inside($db,$uid,'fr',1,4,4));throw new LogicException('Stale restore accepted.');}catch(DomainException $e){ck(true);}
 cms_transaction($db,static fn(PDO $db)=>cms_page_remove_inside($db,$uid,3));
+ck(cms_history_revision_head($db,'translation',$key)===6&&cms_translation_record_read($db,'page',$uid,'fr')===null);
 ck($events('document.page.removed',$uid)===[4]);
 ck(cms_core_event_generation($db,'public.catalog.changed')===0);
 echo "PASS: $n document CAS, history, private receipt and rollback checks.\n";

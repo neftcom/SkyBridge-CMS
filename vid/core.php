@@ -182,6 +182,7 @@ try {
             case 'hosts:delete_host': cms_host_delete((string)($_POST['origin']??''),cms_input_integer($_POST['revision']??null,1));break;
             case 'translations:save_translation': cms_translation_save($uid,$language,$_POST['title']??null,$_POST['description']??'',$_POST['body']??'',cms_input_integer($_POST['revision']??0));break;
             case 'translations:delete_translation': cms_translation_delete($uid,$language,cms_input_integer($_POST['revision']??null,1));break;
+            case 'translations:restore_translation': cms_translation_restore($uid,$language,cms_input_integer($_POST['version']??null,1),cms_input_integer($_POST['revision']??0),cms_input_integer($_POST['head']??null,1));break;
             case 'widgets:save_widgets':
                 $changes=$_POST['policy']??null;$specs=cms_admin_widget_specs(cms_structure_function_catalog());
                 if (!is_array($changes)||!$changes||array_diff_key($changes,$specs)) throw new DomainException(cms_t('request_rejected'));
@@ -326,7 +327,10 @@ try {
         case 'hosts':
             $vm['hosts']=cms_admin_hosts();$vm['origin']=sps_site_origin_configured();break;
         case 'translations':
-            $vm['language']=$language;$vm['translation']=$uid!==''?cms_translation($uid,$language):null;break;
+            $vm['language']=$language;
+            $db=cms_db();
+            [$vm['translation'],$vm['translation_history']]=cms_transaction($db,static fn()=>[$uid!==''?cms_translation($uid,$language):null,$uid!==''?cms_translation_history($uid,$language):[]]);
+            break;
     }
     $requestedType=$_GET['ctype']??$_POST['ctype']??$_POST['type_key']??null;
     $resolvedType=match($view){'content_types'=>$vm['content_model']['key']??null,'section_access'=>$vm['scoped_access']['key']??null,default=>null};

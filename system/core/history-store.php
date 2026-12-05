@@ -3,13 +3,13 @@
 // validates the document; these primitives never grant access to old versions.
 // A single typed table retains distinct identity, ordering and lifetime rules.
 function cms_history_scope(string $kind,string $subject): array {
-    $pattern=match($kind) {'material'=>'/^c-[a-f0-9]{32}$/D','page'=>'/^[a-f0-9]{32}$/D','template'=>'/^[a-f0-9]{64}$/D',default=>throw new InvalidArgumentException('Invalid history kind.')};
+    $pattern=match($kind) {'material'=>'/^c-[a-f0-9]{32}$/D','page'=>'/^[a-f0-9]{32}$/D','template','translation'=>'/^[a-f0-9]{64}$/D',default=>throw new InvalidArgumentException('Invalid history kind.')};
     if (!preg_match($pattern,$subject)) throw new InvalidArgumentException('Invalid history subject.');
     return [$kind,$subject];
 }
 function cms_history_key(string $kind,string $subject,int|string $revision): string {
     cms_history_scope($kind,$subject);
-    if ($kind==='material') {
+    if (in_array($kind,['material','translation'],true)) {
         if (!is_int($revision)||$revision<1) throw new InvalidArgumentException('Invalid history revision.');
     } else {
         $pattern=$kind==='page'?'/^\d{8}-\d{6}-\d{6}-[a-f0-9]{8}$/D':'/^[a-f0-9]{64}$/D';
@@ -18,11 +18,23 @@ function cms_history_key(string $kind,string $subject,int|string $revision): str
     return $kind.'/'.$subject.'/'.$revision.'.dat';
 }
 function cms_history_logical_identity(string $key): array {
-    if (!preg_match('~^(material|page|template)/([a-f0-9-]+)/([a-f0-9-]+)\.dat$~D',$key,$m))
+    if (!preg_match('~^(material|page|template|translation)/([a-f0-9-]+)/([a-f0-9-]+)\.dat$~D',$key,$m))
         throw new InvalidArgumentException('Invalid history key.');
-    $version=$m[1]==='material'?(int)$m[3]:$m[3];
+    $version=in_array($m[1],['material','translation'],true)?(int)$m[3]:$m[3];
     if (cms_history_key($m[1],$m[2],$version)!==$key) throw new InvalidArgumentException('Invalid history key.');
     return [$m[1],$m[2],$version];
+}
+// The same subject is used by current translation, retained history and
+// private operation receipts. No dependence on an unexported event log.
+function cms_history_translation_subject(string $uid,string $locale): string {
+    cms_history_scope('page',$uid);
+    if (!preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D',$locale))
+        throw new InvalidArgumentException('Invalid translation locale.');
+    return hash('sha256',$uid.'/'.$locale);
+}
+function cms_history_revision_head(PDO $db,string $kind,string $subject): int {
+    if (!in_array($kind,['material','translation'],true)) throw new InvalidArgumentException('Numeric history required.');
+    return (int)cms_query($db,'SELECT coalesce(max(version),0) FROM core_history_snapshots WHERE kind=? AND subject=?',cms_history_scope($kind,$subject))->fetchColumn();
 }
 function cms_history_token(?string $raw): string {return $raw===null?'':hash('sha256',$raw);}
 function cms_history_token_matches(string $expected,$provided): bool {return is_string($provided)&&hash_equals($expected,$provided);}
@@ -39,6 +51,18 @@ function cms_history_decode(string $kind,string $subject,int|string $revision,st
             throw new InvalidArgumentException('Invalid material snapshot identity.');
         foreach(['sets','values','translations'] as $field) if (!is_array($v[$field]??null)) throw new InvalidArgumentException('Invalid material snapshot.');
         foreach($v['translations'] as $translation) if (!is_array($translation)||!is_array($translation['values']??[])) throw new InvalidArgumentException('Invalid translation snapshot.');
+    } elseif ($kind==='translation') {
+        if (count($v)!==5||!array_key_exists('fields',$v)||!is_string($v['uid']??null)||!is_string($v['locale']??null)||
+            !is_int($v['saved']??null)||$v['saved']<0||($v['revision']??null)!==$revision||
+            cms_history_translation_subject($v['uid'],$v['locale'])!==$subject)
+            throw new InvalidArgumentException('Invalid translation snapshot identity.');
+        if ($v['fields']!==null) {
+            $fields=$v['fields'];
+            if (!is_array($fields)||count($fields)!==3||array_diff_key($fields,array_fill_keys(['title','summary','body'],true)))
+                throw new InvalidArgumentException('Invalid translation snapshot fields.');
+            foreach($fields as $value) if (!is_string($value)||!preg_match('//u',$value)||str_contains($value,"\0"))
+                throw new InvalidArgumentException('Invalid translation snapshot text.');
+        }
     } elseif ($kind==='page') {
         if (!is_int($v['saved']??null)||$v['saved']<0||!is_string($v['row']??null)||!is_array($v['article']??null)||($v['article']['schema']??null)!=='sps.article')
             throw new InvalidArgumentException('Invalid page snapshot.');
@@ -86,7 +110,7 @@ function cms_history_list(PDO $db,string $kind,string $subject,?int $limit=null,
     if ($kind==='template') {
         $sql="SELECT version,captured_at AS saved,base_token AS base FROM core_history_snapshots WHERE kind='template' AND subject=? ORDER BY captured_at DESC,version DESC";
         $args=[$subject];
-    } else $sql='SELECT version,created_at AS saved FROM core_history_snapshots WHERE kind=? AND subject=? ORDER BY version DESC';
+    } else $sql='SELECT version,created_at AS saved'.($kind==='translation'?",json_type(snapshot,'$.fields')='null' AS deleted":'').' FROM core_history_snapshots WHERE kind=? AND subject=? ORDER BY version DESC';
     if ($limit!==null) {$sql.=' LIMIT ? OFFSET ?';array_push($args,$limit,$offset);}
     $out=[];
     foreach(cms_query($db,$sql,$args) as $row) {
@@ -153,7 +177,7 @@ function cms_history_draft_change_inside(PDO $db,string $key,?string $before,?st
 // drafts and their history never enter a public-content selection.
 function cms_history_backup_validate_row(string $table,array $row): void {
     if ($table==='core_history_snapshots') {
-        if (!in_array($row['kind']??null,['material','page'],true)||!is_string($row['subject']??null)||
+        if (!in_array($row['kind']??null,['material','page','translation'],true)||!is_string($row['subject']??null)||
             (!is_int($row['version']??null)&&!is_string($row['version']??null))||!is_string($row['snapshot']??null)||
             !is_int($row['created_at']??null)||$row['created_at']<0) throw new InvalidArgumentException('Invalid or private history row.');
         cms_history_decode($row['kind'],$row['subject'],$row['version'],$row['snapshot']);

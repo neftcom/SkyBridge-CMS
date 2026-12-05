@@ -15,6 +15,14 @@ function cms_document_revision_event_inside(PDO $db,string $kind,string $subject
     cms_core_event_append($db,'document.'.$kind.'.'.$action,null,$subject,$revision,time());
 }
 
+// A standalone page translation is a document revision, not a second
+// history table. Deleted translations retain a tombstone revision.
+function cms_document_translation_finalize_inside(PDO $db,string $uid,string $locale,int $revision,?array $fields): void {
+    $subject=cms_history_translation_subject($uid,$locale);$saved=time();
+    $raw=json_encode(compact('uid','locale','revision','fields','saved'),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    cms_history_append_inside($db,'translation',$subject,$revision,$raw,$saved);
+    cms_document_revision_event_inside($db,'translation',$subject,$revision,$fields===null?'removed':'finalized');
+}
 function cms_document_media_replace_inside(PDO $db,string $kind,string $subject,array $refs): void {
     if (!$db->inTransaction()) throw new LogicException('Document transaction required.');
     [$module,$scope,$retain]=match($kind) {

@@ -66,5 +66,12 @@ endif; ?>
 <label><?=$h($tr('title'))?><input name="title" value="<?=$h($t['title'])?>" required></label><label><?=$h($tr('description'))?><input name="description" value="<?=$h($t['description'])?>"></label>
 <label><?=$h($tr('body'))?><textarea name="body" rows="10"><?=$h($t['body'])?></textarea></label><button><?=$h($tr('save'))?></button></form>
 <?php if($t['revision']): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
+<?php $versions=$vm['translation_history']??[];$retained=array_filter($versions,static fn($r)=>!(int)$r['deleted']);if($retained): ?>
+<details><summary><?=$h($tr('history'))?></summary><form method="post" action="<?=$h($base)?>">
+<?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'restore_translation','page_uid'=>$vm['page_uid'],'language'=>$vm['language'],'revision'=>$t['revision'],'head'=>$versions[0]['version']])?>
+<label><?=$h($tr('history_from_revision'))?><select name="version" required>
+<?php foreach($retained as $v): ?><option value="<?=$h($v['version'])?>">#<?=$h($v['version'])?> · <?=$h(gmdate('Y-m-d H:i:s',(int)$v['saved']).' UTC')?></option><?php endforeach; ?>
+</select></label><button><?=$h($tr('typical_restore'))?></button></form></details>
+<?php endif; ?>
 <?php endif; ?>
 </section>
