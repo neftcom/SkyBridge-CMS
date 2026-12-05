@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-05",
-  "base_code_commit": "1c3e456d2b174f427d45a8b99d4d45e46b089a8f",
+  "base_code_commit": "4305591c3c46c8c937a98b40a87b95cb44da7301",
   "files": [
     {
       "path": ".gitignore",
@@ -156,8 +156,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 100050,
-      "git_blob_sha1": "2e3a986c65803ecb4ab415057579d2520c5e47eb"
+      "bytes": 104317,
+      "git_blob_sha1": "e59455c4ebf586e1f78b6efba37bed4d6340846e"
     },
     {
       "path": "docs/development-history.md",
@@ -166,8 +166,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 131935,
-      "git_blob_sha1": "7fa6203b404fb75e4fde866c5a5d067b23684cad"
+      "bytes": 132872,
+      "git_blob_sha1": "9156829c00d349930851de56030ab8111feb7f3f"
     },
     {
       "path": "docs/license-audit.json",
@@ -321,8 +321,8 @@
     },
     {
       "path": "docs/unification-audit-20261204.md",
-      "bytes": 88333,
-      "git_blob_sha1": "d21401384affad1474e224c59d4a7c5097c0c39d"
+      "bytes": 89875,
+      "git_blob_sha1": "3430b0c8fd1af44d46e57d945f22b97a137b232b"
     },
     {
       "path": "docs/unified-development-roadmap.md",
@@ -1531,8 +1531,8 @@
     },
     {
       "path": "system/core/access.php",
-      "bytes": 5455,
-      "git_blob_sha1": "2cf957b9c21a1a6649cf8fa8b062b9df1382d01a"
+      "bytes": 5834,
+      "git_blob_sha1": "8bce03b153df266032635a66d9f12f0fc0ed8d6c"
     },
     {
       "path": "system/core/account-appearance.php",
@@ -2011,8 +2011,8 @@
     },
     {
       "path": "system/core/file-policy.php",
-      "bytes": 1715,
-      "git_blob_sha1": "1fb1de447e46b9cfbdf1e12351a8df41e171d225"
+      "bytes": 2125,
+      "git_blob_sha1": "5d53f33852998c431351510ba2f7a5d354d11fc8"
     },
     {
       "path": "system/core/file-records.php",
@@ -2636,8 +2636,8 @@
     },
     {
       "path": "system/core/workspace-copy.php",
-      "bytes": 5662,
-      "git_blob_sha1": "c9a532c2e0ddd80b12db9e49a28a143c55495411"
+      "bytes": 6014,
+      "git_blob_sha1": "6d8767904a27d104749b98bd86ec2bbf81126404"
     },
     {
       "path": "system/core/workspace-http.php",
@@ -2646,13 +2646,13 @@
     },
     {
       "path": "system/core/workspace-policy.php",
-      "bytes": 7532,
-      "git_blob_sha1": "3a90f298d158021f19306b3fbf94681659da7143"
+      "bytes": 9104,
+      "git_blob_sha1": "e4945d84a66d159241961736a3dd6701e18ce872"
     },
     {
       "path": "system/core/workspace-storage.php",
-      "bytes": 2781,
-      "git_blob_sha1": "3d05c3c8d510889585b67c838e4641f4c7f4d401"
+      "bytes": 3066,
+      "git_blob_sha1": "593416f2c9fed76bc9663cb71b4ff85879460208"
     },
     {
       "path": "system/core/workspace-tree.php",
@@ -2661,8 +2661,8 @@
     },
     {
       "path": "system/core/workspaces.php",
-      "bytes": 25858,
-      "git_blob_sha1": "87b9a9aeade4a3aa118879b27f607d53e7e31e73"
+      "bytes": 27978,
+      "git_blob_sha1": "fbf64c05df7abb6ffabc6f772ff17fb176b0a84e"
     },
     {
       "path": "system/core/workspaces.sql",
@@ -3986,8 +3986,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 26826,
-      "git_blob_sha1": "8de434b1ecfb2d475538168074580a6c2a36b547"
+      "bytes": 26912,
+      "git_blob_sha1": "e38267b507046e89a093b02a621502c8ed31ff9f"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -3996,8 +3996,8 @@
     },
     {
       "path": "tests/access-batch.py",
-      "bytes": 39154,
-      "git_blob_sha1": "88ed10c83ec260fc4877e24e74fab2ad107c6a4b"
+      "bytes": 39145,
+      "git_blob_sha1": "46a23b59d38425474e66f061ac89772b5be24559"
     },
     {
       "path": "tests/access-contract.py",
@@ -4041,8 +4041,8 @@
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 2906,
-      "git_blob_sha1": "880857d2855c6b7571e37e2aaa9e6456e9c41203"
+      "bytes": 2928,
+      "git_blob_sha1": "fe8bb28e8a97efdaa656c5d2276204968b613591"
     },
     {
       "path": "tests/account-unification.php",
@@ -5538,6 +5538,11 @@
       "path": "tests/workspace-api.php",
       "bytes": 2686,
       "git_blob_sha1": "f74c12f1aab02daff4aa1fe13b1127a624e061c4"
+    },
+    {
+      "path": "tests/workspace-batch.php",
+      "bytes": 12363,
+      "git_blob_sha1": "410d57e3e8ba34b2320a7f2beeb6454678de7174"
     },
     {
       "path": "tests/workspace-http.php",
