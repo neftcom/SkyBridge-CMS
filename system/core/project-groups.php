@@ -92,24 +92,23 @@ function cms_project_role_save_inside(PDO $db,int $actor,string $group,int $revi
     $catalog=array_fill_keys($db->query('SELECT permission FROM core_project_permissions')->fetchAll(PDO::FETCH_COLUMN),true);
     $permissions=cms_access_list($permissions,$catalog);sort($permissions,SORT_STRING);
     if ($role==='') {
-        $role='r-'.bin2hex(random_bytes(16));$old=[];
+        $role='r-'.bin2hex(random_bytes(16));$old=[];$roleRevision=0;
         cms_project_ceiling($ceiling,$permissions);
-        cms_query($db,'INSERT INTO core_project_roles(group_id,role_id,title) VALUES(?,?,?)',[$group,$role,$title]);
     } else {
-        $old=cms_project_role_grants($db,$group,[$role]);
+        $previous=cms_access_roles_with_permissions($db,$group,[$role])[0];
+        $old=$previous['permissions'];$roleRevision=(int)$previous['revision'];
         cms_project_ceiling($ceiling,$old,$permissions);
         cms_project_role_change_guard($db,$row,$actor,$role,$ceiling);
-        cms_query($db,'UPDATE core_project_roles SET title=?,revision=revision+1 WHERE group_id=? AND role_id=?',[$title,$group,$role]);
     }
-    cms_access_relation_replace_inside($db,'project.role.permissions',[$group,$role],$permissions);
+    cms_access_named_role_save_inside($db,$group,$role,$title,$roleRevision,$permissions);
     return cms_project_finish($db,$group,$actor,$revision,'role.save',['role_id'=>$role,'before'=>$old,'after'=>$permissions])+['role_id'=>$role];
 }
 function cms_project_role_delete_inside(PDO $db,int $actor,string $group,int $revision,string $role): array {
     $row=cms_project_guard($db,$group,$actor,$revision);
     $ceiling=cms_project_grants($db,$group,$actor);cms_project_require($ceiling,'project.roles.manage');
-    $old=cms_project_role_grants($db,$group,[$role]);cms_project_ceiling($ceiling,$old);
+    $previous=cms_access_roles_with_permissions($db,$group,[$role])[0];$old=$previous['permissions'];cms_project_ceiling($ceiling,$old);
     cms_project_role_change_guard($db,$row,$actor,$role,$ceiling);
-    cms_query($db,'DELETE FROM core_project_roles WHERE group_id=? AND role_id=?',[$group,$role]);
+    cms_access_named_role_delete_inside($db,$group,$role,(int)$previous['revision']);
     return cms_project_finish($db,$group,$actor,$revision,'role.delete',['role_id'=>$role,'before'=>$old]);
 }
 function cms_project_invite_inside(PDO $db,int $actor,string $group,int $revision,int $account,array $roles): array {

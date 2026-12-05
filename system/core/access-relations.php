@@ -191,3 +191,46 @@ function cms_access_site_roles_sql(string $actor): string {
     return "SELECT role_id FROM core_account_roles WHERE account_id=$actor
         UNION SELECT gr.role_id FROM (".cms_access_memberships_sql('site',$actor).") ag JOIN core_group_roles gr ON gr.group_id=ag.group_id";
 }
+
+// Canonical role-catalog writer for typed resource masks. The owning service
+// must already have checked the policy revision, actor and allowed mask.
+function cms_access_scoped_role_save_inside(PDO $db,string $kind,string|int $scope,string $role,string $title,int $mask): void {
+    if (!$db->inTransaction()) throw new LogicException('Role transaction required.');
+    if (!in_array($kind,['type','placement'],true)) throw new InvalidArgumentException('Invalid scope kind.');
+    cms_access_relation_keys([$scope],[$kind==='type'?'string':'int']);
+    if ($role===''||$mask<0||$mask>63||($role==='blocked'&&$mask!==0)||(in_array($role,['member','reader'],true)&&($mask&28)!==0))
+        throw new InvalidArgumentException('Invalid scoped role.');
+    cms_query($db,'INSERT INTO core_scoped_roles(scope_kind,scope_key,role_key,title,permissions) VALUES(?,?,?,?,?)
+        ON CONFLICT(scope_kind,scope_key,role_key) DO UPDATE SET title=excluded.title,permissions=excluded.permissions',[$kind,(string)$scope,$role,$title,$mask]);
+}
+// Site and project roles use the same named-permission persistence and CAS.
+// This internal descriptor cannot be supplied by a request or a module.
+function cms_access_named_role_storage(?string $project,string $role): array {
+    $keys=$project===null?[$role]:[$project,$role];
+    [$table,$columns,$relation]=$project===null?['core_roles',['role_id'],'site.role.permissions']:
+        ['core_project_roles',['group_id','role_id'],'project.role.permissions'];
+    cms_access_relation_keys($keys,array_fill(0,count($keys),'string'));
+    return [$table,$columns,$keys,$relation];
+}
+function cms_access_named_role_save_inside(PDO $db,?string $project,string $role,string $title,int $revision,array $permissions): void {
+    if (!$db->inTransaction()) throw new LogicException('Role transaction required.');
+    if ($revision<0||$revision===PHP_INT_MAX) throw new InvalidArgumentException('Invalid role revision.');
+    [$table,$columns,$keys,$relation]=cms_access_named_role_storage($project,$role);
+    if ($revision===0) {
+        $fields=implode(',', [...$columns,'title']);$params=implode(',',array_fill(0,count($keys)+1,'?'));
+        cms_query($db,"INSERT INTO $table($fields) VALUES($params)",[...$keys,$title]);
+    } else {
+        $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',$columns));
+        if (cms_query($db,"UPDATE $table SET title=?,revision=revision+1 WHERE $where AND revision=?",[$title,...$keys,$revision])->rowCount()!==1)
+            throw new DomainException('Role changed.');
+    }
+    cms_access_relation_replace_inside($db,$relation,$keys,$permissions);
+}
+function cms_access_named_role_delete_inside(PDO $db,?string $project,string $role,int $revision): void {
+    if (!$db->inTransaction()) throw new LogicException('Role transaction required.');
+    if ($revision<1) throw new DomainException('Role changed.');
+    [$table,$columns,$keys]=cms_access_named_role_storage($project,$role);
+    $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',$columns));
+    if (cms_query($db,"DELETE FROM $table WHERE $where AND revision=?",[...$keys,$revision])->rowCount()!==1)
+        throw new DomainException('Role changed.');
+}

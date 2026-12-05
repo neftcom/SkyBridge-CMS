@@ -123,12 +123,12 @@ function cms_backup_selection_manifest(array $manifest): void {
 // and private-file records through a constructor selection.
 function cms_backup_core_tables(): array {
     return ['core_content_types','core_content_parameters','core_content_fields','core_content_choice_options','core_content_access',
-        'core_content_roles','core_content_entries',
+        'core_content_entries',
         'core_content_values','core_content_choice_values','core_content_links','core_content_translations',
         'core_content_value_translations','core_content_sets','core_content_members',
         'core_history_snapshots','core_content_publications','core_content_delivery_receipts',
         'core_content_import_receipts','core_content_import_aliases','core_content_pages','core_pages','core_content_documents',
-        'core_page_blocks','core_site_hosts','core_site_sections','core_site_instances','core_placement_access','core_placement_roles','core_scoped_role_assignments',
+        'core_page_blocks','core_site_hosts','core_site_sections','core_site_instances','core_placement_access','core_scoped_roles','core_scoped_role_assignments',
         'core_media_claims','core_media_references','core_module_schema','core_module_migrations','core_module_objects'];
 }
 function cms_backup_stream_write($stream,array $record): void {

@@ -13,16 +13,6 @@ CREATE TABLE core_content_access (
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE core_content_roles (
- type_key TEXT NOT NULL REFERENCES core_content_access(type_key) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- title TEXT NOT NULL,
- permissions INTEGER NOT NULL CHECK(permissions BETWEEN 0 AND 63),
- CHECK(role_key<>'blocked' OR permissions=0),
- CHECK(role_key NOT IN ('member','reader') OR (permissions&28)=0),
- PRIMARY KEY(type_key,role_key)
-) STRICT, WITHOUT ROWID;
-
 CREATE TABLE core_account_individual (
  account_id INTEGER PRIMARY KEY REFERENCES core_accounts(id) ON DELETE CASCADE
 ) STRICT;
@@ -45,19 +35,9 @@ CREATE TABLE core_account_individual_scopes (
 CREATE TRIGGER core_content_access_seed AFTER INSERT ON core_content_types
 BEGIN
  INSERT INTO core_content_access(type_key) VALUES(NEW.type_key);
- INSERT INTO core_content_roles(type_key,role_key,title,permissions)
- SELECT NEW.type_key,role_key,title,permissions FROM core_content_role_templates;
+ INSERT INTO core_scoped_roles(scope_kind,scope_key,role_key,title,permissions)
+ SELECT 'type',NEW.type_key,role_key,title,permissions FROM core_content_role_templates;
 END;
-
-CREATE TRIGGER core_content_access_role_protect BEFORE DELETE ON core_content_roles
-WHEN OLD.role_key IN ('reader','member','blocked') AND EXISTS(SELECT 1 FROM core_content_access WHERE type_key=OLD.type_key)
-BEGIN SELECT RAISE(ABORT,'Default roles cannot be deleted'); END;
-
-CREATE TRIGGER core_content_access_role_identity BEFORE UPDATE OF type_key,role_key ON core_content_roles
-WHEN OLD.type_key<>NEW.type_key OR OLD.role_key<>NEW.role_key
-BEGIN SELECT RAISE(ABORT,'Role identity is immutable'); END;
-
-
 
 CREATE TRIGGER core_content_template_protect BEFORE DELETE ON core_content_role_templates
 WHEN OLD.role_key IN ('reader','member','blocked')
@@ -93,16 +73,6 @@ CREATE TABLE core_placement_access (
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE core_placement_roles (
- block_id INTEGER NOT NULL REFERENCES core_placement_access(block_id) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- title TEXT NOT NULL,
- permissions INTEGER NOT NULL CHECK(permissions BETWEEN 0 AND 63),
- CHECK(role_key<>'blocked' OR permissions=0),
- CHECK(role_key NOT IN ('member','reader') OR (permissions&28)=0),
- PRIMARY KEY(block_id,role_key)
-) STRICT, WITHOUT ROWID;
-
 
 CREATE TRIGGER core_placement_access_target BEFORE INSERT ON core_placement_access
 WHEN NOT EXISTS(SELECT 1 FROM core_page_blocks WHERE id=NEW.block_id AND module_id='@content')
@@ -118,19 +88,40 @@ BEGIN SELECT RAISE(ABORT,'Remove placement policy before changing provider'); EN
 
 CREATE TRIGGER core_placement_access_seed AFTER INSERT ON core_placement_access
 BEGIN
- INSERT INTO core_placement_roles(block_id,role_key,title,permissions)
- SELECT NEW.block_id,role_key,title,permissions FROM core_content_role_templates;
+ INSERT INTO core_scoped_roles(scope_kind,scope_key,role_key,title,permissions)
+ SELECT 'placement',CAST(NEW.block_id AS TEXT),role_key,title,permissions FROM core_content_role_templates;
 END;
 
-CREATE TRIGGER core_placement_access_role_protect BEFORE DELETE ON core_placement_roles
-WHEN EXISTS(SELECT 1 FROM core_placement_access WHERE block_id=OLD.block_id) AND
- (OLD.role_key IN ('reader','member','blocked') OR EXISTS(SELECT 1 FROM core_placement_account_roles WHERE block_id=OLD.block_id AND role_key=OLD.role_key)
- OR EXISTS(SELECT 1 FROM core_placement_group_roles WHERE block_id=OLD.block_id AND role_key=OLD.role_key))
-BEGIN SELECT RAISE(ABORT,'Required or assigned placement role'); END;
-
-CREATE TRIGGER core_placement_access_role_identity BEFORE UPDATE OF block_id,role_key ON core_placement_roles
-WHEN OLD.block_id<>NEW.block_id OR OLD.role_key<>NEW.role_key
+-- Material and placement roles share the same six-bit catalog. Keep
+-- policy lifecycles independent through typed, generated foreign keys.
+CREATE TABLE core_scoped_roles (
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('type','placement')),
+ scope_key TEXT NOT NULL CHECK(scope_key<>''),
+ role_key TEXT NOT NULL,
+ title TEXT NOT NULL,
+ permissions INTEGER NOT NULL CHECK(permissions BETWEEN 0 AND 63),
+ type_key TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='type' THEN scope_key END) STORED REFERENCES core_content_access(type_key) ON DELETE CASCADE,
+ block_id INTEGER GENERATED ALWAYS AS (CASE WHEN scope_kind='placement' THEN CAST(scope_key AS INTEGER) END) STORED REFERENCES core_placement_access(block_id) ON DELETE CASCADE,
+ CHECK(scope_kind<>'placement' OR (block_id>0 AND CAST(block_id AS TEXT)=scope_key)),
+ CHECK(role_key<>'blocked' OR permissions=0),
+ CHECK(role_key NOT IN ('member','reader') OR (permissions&28)=0),
+ PRIMARY KEY(scope_kind,scope_key,role_key)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_scoped_roles_type ON core_scoped_roles(type_key,role_key);
+CREATE INDEX core_scoped_roles_block ON core_scoped_roles(block_id,role_key);
+CREATE TRIGGER core_scoped_role_catalog_identity BEFORE UPDATE OF scope_kind,scope_key,role_key ON core_scoped_roles
+WHEN OLD.scope_kind<>NEW.scope_kind OR OLD.scope_key<>NEW.scope_key OR OLD.role_key<>NEW.role_key
 BEGIN SELECT RAISE(ABORT,'Role identity is immutable'); END;
+-- While a policy exists, its required roles and assigned roles cannot be
+-- deleted. Type assignments formerly used RESTRICT even on policy deletion;
+-- preserve this restriction. Placement-policy deletion retains its cascade.
+CREATE TRIGGER core_scoped_role_catalog_protect BEFORE DELETE ON core_scoped_roles
+WHEN (OLD.scope_kind='type' AND EXISTS(SELECT 1 FROM core_scoped_role_assignments a WHERE a.scope_kind=OLD.scope_kind AND a.scope_key=OLD.scope_key AND a.role_key=OLD.role_key))
+ OR ((EXISTS(SELECT 1 FROM core_content_access WHERE type_key=OLD.type_key) OR EXISTS(SELECT 1 FROM core_placement_access WHERE block_id=OLD.block_id))
+     AND (OLD.role_key IN ('reader','member','blocked') OR EXISTS(SELECT 1 FROM core_scoped_role_assignments a WHERE a.scope_kind=OLD.scope_kind AND a.scope_key=OLD.scope_key AND a.role_key=OLD.role_key)))
+BEGIN SELECT RAISE(ABORT,'Required or assigned scoped role'); END;
+CREATE VIEW core_content_roles AS SELECT type_key,role_key,title,permissions FROM core_scoped_roles WHERE scope_kind='type';
+CREATE VIEW core_placement_roles AS SELECT block_id,role_key,title,permissions FROM core_scoped_roles WHERE scope_kind='placement';
 
 -- A scoped assignment is a single named role per typed scope/principal.
 -- Keep type and placement FKs separate, and never turn a scope ceiling into
@@ -148,13 +139,13 @@ CREATE TABLE core_scoped_role_assignments (
  CHECK(scope_kind<>'placement' OR (block_id>0 AND CAST(block_id AS TEXT)=scope_key)),
  CHECK(principal_kind<>'account' OR (account_id>0 AND CAST(account_id AS TEXT)=principal_key)),
  PRIMARY KEY(scope_kind,scope_key,principal_kind,principal_key),
- FOREIGN KEY(type_key,role_key) REFERENCES core_content_roles(type_key,role_key) ON DELETE RESTRICT,
- FOREIGN KEY(block_id,role_key) REFERENCES core_placement_roles(block_id,role_key) ON DELETE CASCADE
+ FOREIGN KEY(scope_kind,scope_key,role_key) REFERENCES core_scoped_roles(scope_kind,scope_key,role_key) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
 -- These indexes also support the account/group FK cascade and the role
 -- deletion guard. Scope reads use the physical key or the role index.
 CREATE INDEX core_scoped_role_actor ON core_scoped_role_assignments(account_id,scope_kind,scope_key);
 CREATE INDEX core_scoped_role_group ON core_scoped_role_assignments(group_id,scope_kind,scope_key);
+CREATE INDEX core_scoped_role_catalog ON core_scoped_role_assignments(scope_kind,scope_key,role_key);
 CREATE INDEX core_scoped_role_type ON core_scoped_role_assignments(type_key,role_key,principal_kind);
 CREATE INDEX core_scoped_role_block ON core_scoped_role_assignments(block_id,role_key,principal_kind);
 CREATE TRIGGER core_scoped_role_no_owner BEFORE INSERT ON core_scoped_role_assignments

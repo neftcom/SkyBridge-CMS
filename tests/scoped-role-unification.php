@@ -47,8 +47,8 @@ sr_check(cms_access_relation_values($db,'type.account.roles',['1',1])===['modera
 $insert='INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES(?,?,?,?,?)';
 foreach([['type','fixture','account','405','reader'],['placement','1','account','405','reader'],['placement','01','account','1','reader'],['placement','1','account','01','reader'],['placement','1x','group','1','reader'],['type','unknown','group','1','reader'],['placement','99','group','1','reader'],['type','fixture','account','9999','reader'],['type','fixture','group','missing','reader'],['type','fixture','group','staff','unknown'],['other','fixture','group','staff','reader'],['type','fixture','project','staff','reader'],['type','fixture','account','1','editor']] as $bad) sr_reject(fn()=>cms_query($db,$insert,$bad));
 sr_reject(fn()=>cms_query($db,"UPDATE core_scoped_role_assignments SET scope_key='other' WHERE scope_kind='type' AND scope_key='fixture'"));
-sr_reject(fn()=>cms_query($db,"DELETE FROM core_content_roles WHERE type_key='fixture' AND role_key='reader'"));
-sr_reject(fn()=>cms_query($db,"DELETE FROM core_placement_roles WHERE block_id=1 AND role_key='member'"));
+sr_reject(fn()=>cms_query($db,"DELETE FROM core_scoped_roles WHERE scope_kind='type' AND scope_key='fixture' AND role_key='reader'"));
+sr_reject(fn()=>cms_query($db,"DELETE FROM core_scoped_roles WHERE scope_kind='placement' AND scope_key='1' AND role_key='member'"));
 sr_reject(fn()=>cms_query($db,"INSERT INTO core_content_account_roles VALUES('fixture',2,'reader')"));
 // Query-count and row-change regression for one role reassignment in 401 subjects.
 $ids=range(1,401);$initial=array_map(static fn($id)=>[$id,['reader']],$ids);$revised=$initial;$revised[400]=[401,['editor']];
@@ -94,6 +94,43 @@ try {
     sr_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$stream,$manifest))===0,'idempotent restore');
     cms_query($db,"UPDATE core_groups SET revision=revision+1 WHERE group_id='1'");
     $preview=cms_backup_restore_preview($db,$stream,$manifest,DR);sr_check(!$preview['ready_for_merge_review'],'external group identity change blocked');
+} finally {fclose($stream);}
+// A single role catalog preserves policy namespaces, mandatory masks and
+// typed role deletion guards; the previous aliases must not accept writes.
+foreach(['core_content_roles','core_placement_roles'] as $view) {
+    sr_check(cms_query($db,'SELECT type FROM sqlite_schema WHERE name=?',[$view])->fetchColumn()==='view','catalog projection');
+    sr_check(!isset($specs[$view]),'catalog alias absent from backup');
+    sr_reject(fn()=>cms_query($db,"DELETE FROM $view"));
+}
+$save=static fn(string $kind,string|int $scope,string $role,string $title,int $mask)=>cms_transaction($db,fn()=>cms_access_scoped_role_save_inside($db,$kind,$scope,$role,$title,$mask));
+$save('type','1','custom','Type role',32);$save('placement',1,'custom','Placement role',33);
+sr_check(cms_query($db,"SELECT title FROM core_content_roles WHERE type_key='1' AND role_key='custom'")->fetchColumn()==='Type role','type custom role');
+sr_check(cms_query($db,"SELECT title FROM core_placement_roles WHERE block_id=1 AND role_key='custom'")->fetchColumn()==='Placement role','placement custom role');
+$save('type','1','custom','Updated',35);
+sr_check(cms_query($db,"SELECT permissions FROM core_content_roles WHERE type_key='1' AND role_key='custom'")->fetchColumn()===35,'common role update');
+sr_reject(fn()=>$save('type','1','blocked','Blocked',32));
+sr_reject(fn()=>$save('placement',1,'reader','Reader',63));
+sr_reject(fn()=>$save('type','missing','custom','Missing',32));
+try {cms_access_scoped_role_save_inside($db,'type','1','custom','Outside',32);throw new RuntimeException('Unexpected acceptance');} catch(LogicException $e){sr_check(true,'transaction required');}
+sr_assign($db,'type.group.roles',['1','staff'],['custom']);
+sr_reject(fn()=>cms_query($db,"DELETE FROM core_content_access WHERE type_key='1'"));
+sr_reject(fn()=>cms_query($db,"DELETE FROM core_scoped_roles WHERE scope_kind='type' AND scope_key='1' AND role_key='custom'"));
+sr_reject(fn()=>cms_query($db,"DELETE FROM core_scoped_roles WHERE scope_kind='placement' AND scope_key='1' AND role_key='blocked'"));
+// Selected backup restores a missing custom role without writing generated keys.
+$catalog='core_scoped_roles';$whereRole="scope_kind='placement' AND scope_key='1' AND role_key='custom'";
+$stream=fopen('php://temp','w+b');
+try {
+    $spec=cms_backup_emit_table($db,$stream,$catalog,$whereRole,[],'@content');
+    sr_check($spec['count']===1&&$spec['columns']===['scope_kind','scope_key','role_key','title','permissions'],'role catalog export');
+    $external=cms_backup_external_keys($db,$stream,[$catalog=>[$whereRole,[],'@content']],[$catalog=>$spec]);
+    sr_check($external===1,'policy dependency');
+    $manifest=['version'=>2,'kind'=>'selection','scope'=>['page/'.$uid.'/placements'],'schema'=>CMS_DB_SCHEMA,'tables'=>[$catalog=>$spec],'modules'=>[],'external_count'=>$external,'missing_media_count'=>0,'files'=>['selection/records.jsonl'=>str_repeat('0',64)]];
+    rewind($stream);cms_backup_stream_verify($stream,$manifest);
+    cms_query($db,'DELETE FROM core_scoped_roles WHERE '.$whereRole);
+    $preview=cms_backup_restore_preview($db,$stream,$manifest,DR);
+    sr_check($preview['absent']===1&&$preview['ready_for_merge_review'],'catalog preview');
+    sr_check(cms_transaction($db,fn()=>cms_backup_restore_insert($db,$stream,$manifest))===1,'catalog insert-only restore');
+    sr_check(cms_query($db,"SELECT permissions FROM core_placement_roles WHERE block_id=1 AND role_key='custom'")->fetchColumn()===33,'catalog restore value');
 } finally {fclose($stream);}
 // The two role kinds have independent deletion and cascade behavior.
 cms_query($db,'DELETE FROM core_placement_access WHERE block_id=1');

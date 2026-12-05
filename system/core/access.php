@@ -4,8 +4,7 @@ require_once __DIR__.'/access-relations.php';
 require_once __DIR__.'/access-principals.php';
 function cms_access_initialize(PDO $db): void {
     if (!$db->inTransaction()) {cms_transaction($db,static fn(PDO $db)=>cms_access_initialize($db));return;}
-    cms_query($db,"INSERT INTO core_roles(role_id,title) VALUES('member','Member')");
-    cms_access_relation_replace_inside($db,'site.role.permissions',['member'],['page.restricted','files.private']);
+    cms_access_named_role_save_inside($db,null,'member','Member',0,['page.restricted','files.private']);
     cms_query($db,"INSERT INTO core_groups(group_id,title) VALUES('members','Members')");
     cms_access_relation_replace_inside($db,'site.group.roles',['members'],['member']);
 }

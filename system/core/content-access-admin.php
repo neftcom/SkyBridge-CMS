@@ -45,10 +45,7 @@ function cms_access_editor_write_inside(PDO $db,array $post): array {
         if ($op==='save_scope_role') {
             $role=cms_access_key($post['role_key']??null);
             $title=cms_plain_text($post['title']??null,4096);$mask=cms_content_access_mask($post['permissions']??[]);
-            if (($role==='blocked'&&$mask!==0)||(in_array($role,['member','reader'],true)&&($mask&28)!==0))
-                throw new InvalidArgumentException('Default roles cannot confer administrative rights.');
-            cms_query($db,"INSERT INTO {$prefix}_roles($key,role_key,title,permissions) VALUES(?,?,?,?)
-                ON CONFLICT($key,role_key) DO UPDATE SET title=excluded.title,permissions=excluded.permissions",[$id,$role,$title,$mask]);
+            cms_access_scoped_role_save_inside($db,$kind,$id,$role,$title,$mask);
         } elseif ($op==='assign_account'||$op==='assign_group') {
             $role=$post['role_key']??null;
             if (!is_string($role)) throw new InvalidArgumentException('Invalid role.');

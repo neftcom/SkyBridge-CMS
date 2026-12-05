@@ -12,9 +12,7 @@ function cms_access_role_save(array $post): void {
     $rev=cms_access_number($post['revision']??0);
     $grants=cms_access_list($post['permissions']??[],cms_permission_catalog());
     cms_transaction(cms_db(),static function(PDO $db) use($id,$title,$rev,$grants) {
-        if (!$rev) cms_query($db,'INSERT INTO core_roles(role_id,title) VALUES(?,?)',[$id,$title]);
-        elseif (cms_query($db,'UPDATE core_roles SET title=?,revision=revision+1 WHERE role_id=? AND revision=?',[$title,$id,$rev])->rowCount()!==1) throw new DomainException('Role changed.');
-        cms_access_relation_replace_inside($db,'site.role.permissions',[$id],$grants);
+        cms_access_named_role_save_inside($db,null,$id,$title,$rev,$grants);
         cms_session_revoke($db,'role',[$id]);
     });
 }
@@ -35,8 +33,10 @@ function cms_access_delete(string $kind,array $post): void {
     if (!in_array($kind,['role','group'],true)) throw new InvalidArgumentException('Invalid kind.');
     $key=$kind.'_id';$id=cms_access_key($post[$key]??null);$rev=cms_access_number($post['revision']??0);
     if (($kind==='role'&&$id==='member')||($kind==='group'&&$id==='members')) throw new DomainException('The default membership cannot be deleted.');
-    $table=$kind==='role'?'core_roles':'core_groups';
-    if (cms_query(cms_db(),'DELETE FROM '.$table.' WHERE '.$key.'=? AND revision=?',[$id,$rev])->rowCount()!==1)
+    if ($kind==='role') {
+        cms_transaction(cms_db(),static fn(PDO $db)=>cms_access_named_role_delete_inside($db,null,$id,$rev));return;
+    }
+    if (cms_query(cms_db(),'DELETE FROM core_groups WHERE group_id=? AND revision=?',[$id,$rev])->rowCount()!==1)
         throw new DomainException('Access settings changed.');
 }
 function cms_access_assign(array $post): void {

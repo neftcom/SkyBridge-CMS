@@ -7,7 +7,7 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===57&&CMS_DB_SCHEMA===CMS_DB_BASE);
+    ck(CMS_DB_BASE===58&&CMS_DB_SCHEMA===CMS_DB_BASE);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
     foreach([0,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
