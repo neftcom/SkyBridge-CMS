@@ -23,22 +23,6 @@ CREATE TABLE core_content_roles (
  PRIMARY KEY(type_key,role_key)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE core_content_account_roles (
- type_key TEXT NOT NULL,
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- PRIMARY KEY(type_key,account_id),
- FOREIGN KEY(type_key,role_key) REFERENCES core_content_roles(type_key,role_key) ON DELETE RESTRICT
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE core_content_group_roles (
- type_key TEXT NOT NULL,
- group_id TEXT NOT NULL REFERENCES core_groups(group_id) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- PRIMARY KEY(type_key,group_id),
- FOREIGN KEY(type_key,role_key) REFERENCES core_content_roles(type_key,role_key) ON DELETE RESTRICT
-) STRICT, WITHOUT ROWID;
-
 CREATE TABLE core_account_individual (
  account_id INTEGER PRIMARY KEY REFERENCES core_accounts(id) ON DELETE CASCADE
 ) STRICT;
@@ -56,9 +40,7 @@ CREATE TABLE core_account_individual_scopes (
  PRIMARY KEY(account_id,type_key)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX core_content_account_roles_actor ON core_content_account_roles(account_id,type_key);
 
-CREATE INDEX core_content_group_roles_group ON core_content_group_roles(group_id,type_key);
 
 CREATE TRIGGER core_content_access_seed AFTER INSERT ON core_content_types
 BEGIN
@@ -75,13 +57,7 @@ CREATE TRIGGER core_content_access_role_identity BEFORE UPDATE OF type_key,role_
 WHEN OLD.type_key<>NEW.type_key OR OLD.role_key<>NEW.role_key
 BEGIN SELECT RAISE(ABORT,'Role identity is immutable'); END;
 
-CREATE TRIGGER core_content_access_no_owner BEFORE INSERT ON core_content_account_roles
-WHEN EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=NEW.account_id)
-BEGIN SELECT RAISE(ABORT,'The owner uses a separate session'); END;
 
-CREATE TRIGGER core_content_access_no_owner_update BEFORE UPDATE OF account_id ON core_content_account_roles
-WHEN EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=NEW.account_id)
-BEGIN SELECT RAISE(ABORT,'The owner uses a separate session'); END;
 
 CREATE TRIGGER core_content_template_protect BEFORE DELETE ON core_content_role_templates
 WHEN OLD.role_key IN ('reader','member','blocked')
@@ -127,24 +103,6 @@ CREATE TABLE core_placement_roles (
  PRIMARY KEY(block_id,role_key)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE core_placement_account_roles (
- block_id INTEGER NOT NULL,
- account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- PRIMARY KEY(block_id,account_id),
- FOREIGN KEY(block_id,role_key) REFERENCES core_placement_roles(block_id,role_key) ON DELETE CASCADE
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE core_placement_group_roles (
- block_id INTEGER NOT NULL,
- group_id TEXT NOT NULL REFERENCES core_groups(group_id) ON DELETE CASCADE,
- role_key TEXT NOT NULL,
- PRIMARY KEY(block_id,group_id),
- FOREIGN KEY(block_id,role_key) REFERENCES core_placement_roles(block_id,role_key) ON DELETE CASCADE
-) STRICT, WITHOUT ROWID;
-
-CREATE INDEX core_placement_account_roles_actor ON core_placement_account_roles(account_id,block_id);
-CREATE INDEX core_placement_group_roles_group ON core_placement_group_roles(group_id,block_id);
 
 CREATE TRIGGER core_placement_access_target BEFORE INSERT ON core_placement_access
 WHEN NOT EXISTS(SELECT 1 FROM core_page_blocks WHERE id=NEW.block_id AND module_id='@content')
@@ -174,10 +132,39 @@ CREATE TRIGGER core_placement_access_role_identity BEFORE UPDATE OF block_id,rol
 WHEN OLD.block_id<>NEW.block_id OR OLD.role_key<>NEW.role_key
 BEGIN SELECT RAISE(ABORT,'Role identity is immutable'); END;
 
-CREATE TRIGGER core_placement_access_no_owner BEFORE INSERT ON core_placement_account_roles
-WHEN EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=NEW.account_id)
+-- A scoped assignment is a single named role per typed scope/principal.
+-- Keep type and placement FKs separate, and never turn a scope ceiling into
+-- effective access. Generated keys are non-writable and excluded from backup.
+CREATE TABLE core_scoped_role_assignments (
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('type','placement')),
+ scope_key TEXT NOT NULL CHECK(scope_key<>''),
+ principal_kind TEXT NOT NULL CHECK(principal_kind IN ('account','group')),
+ principal_key TEXT NOT NULL CHECK(principal_key<>''),
+ role_key TEXT NOT NULL,
+ type_key TEXT GENERATED ALWAYS AS (CASE WHEN scope_kind='type' THEN scope_key END) STORED,
+ block_id INTEGER GENERATED ALWAYS AS (CASE WHEN scope_kind='placement' THEN CAST(scope_key AS INTEGER) END) STORED,
+ account_id INTEGER GENERATED ALWAYS AS (CASE WHEN principal_kind='account' THEN CAST(principal_key AS INTEGER) END) STORED REFERENCES core_accounts(id) ON DELETE CASCADE,
+ group_id TEXT GENERATED ALWAYS AS (CASE WHEN principal_kind='group' THEN principal_key END) STORED REFERENCES core_groups(group_id) ON DELETE CASCADE,
+ CHECK(scope_kind<>'placement' OR (block_id>0 AND CAST(block_id AS TEXT)=scope_key)),
+ CHECK(principal_kind<>'account' OR (account_id>0 AND CAST(account_id AS TEXT)=principal_key)),
+ PRIMARY KEY(scope_kind,scope_key,principal_kind,principal_key),
+ FOREIGN KEY(type_key,role_key) REFERENCES core_content_roles(type_key,role_key) ON DELETE RESTRICT,
+ FOREIGN KEY(block_id,role_key) REFERENCES core_placement_roles(block_id,role_key) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+-- These indexes also support the account/group FK cascade and the role
+-- deletion guard. Scope reads use the physical key or the role index.
+CREATE INDEX core_scoped_role_actor ON core_scoped_role_assignments(account_id,scope_kind,scope_key);
+CREATE INDEX core_scoped_role_group ON core_scoped_role_assignments(group_id,scope_kind,scope_key);
+CREATE INDEX core_scoped_role_type ON core_scoped_role_assignments(type_key,role_key,principal_kind);
+CREATE INDEX core_scoped_role_block ON core_scoped_role_assignments(block_id,role_key,principal_kind);
+CREATE TRIGGER core_scoped_role_no_owner BEFORE INSERT ON core_scoped_role_assignments
+WHEN NEW.account_id IS NOT NULL AND EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=NEW.account_id)
 BEGIN SELECT RAISE(ABORT,'The owner uses a separate session'); END;
-
-CREATE TRIGGER core_placement_access_no_owner_update BEFORE UPDATE OF account_id ON core_placement_account_roles
-WHEN EXISTS(SELECT 1 FROM core_site_owner WHERE account_id=NEW.account_id)
-BEGIN SELECT RAISE(ABORT,'The owner uses a separate session'); END;
+CREATE TRIGGER core_scoped_role_identity BEFORE UPDATE OF scope_kind,scope_key,principal_kind,principal_key ON core_scoped_role_assignments
+WHEN OLD.scope_kind<>NEW.scope_kind OR OLD.scope_key<>NEW.scope_key OR OLD.principal_kind<>NEW.principal_kind OR OLD.principal_key<>NEW.principal_key
+BEGIN SELECT RAISE(ABORT,'Scoped role assignment identity is immutable'); END;
+-- Current typed read projections, not separate stores or writable aliases.
+CREATE VIEW core_content_account_roles AS SELECT type_key,account_id,role_key FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account';
+CREATE VIEW core_content_group_roles AS SELECT type_key,group_id,role_key FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='group';
+CREATE VIEW core_placement_account_roles AS SELECT block_id,account_id,role_key FROM core_scoped_role_assignments WHERE scope_kind='placement' AND principal_kind='account';
+CREATE VIEW core_placement_group_roles AS SELECT block_id,group_id,role_key FROM core_scoped_role_assignments WHERE scope_kind='placement' AND principal_kind='group';

@@ -202,7 +202,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     except sqlite3.IntegrityError:
                         reply=dict(error='transaction failed')
                 else:
-                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ','INSERT INTO core_placement_','UPDATE core_placement_','DELETE FROM core_placement_', 'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES')) or sql in (
+                    sql=msg['sql'];assert sql.startswith(('SELECT ','WITH ','INSERT INTO core_placement_','UPDATE core_placement_','DELETE FROM core_placement_', 'DELETE FROM core_scoped_role_assignments ', 'INSERT INTO core_scoped_role_assignments(', 'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES')) or sql in (
                         'INSERT INTO core_account_individual(account_id) VALUES(?)',
                         'DELETE FROM core_account_individual_permissions WHERE account_id=?',
                         'INSERT INTO core_account_individual_scopes(account_id,type_key,permissions) VALUES(?,?,?)',
@@ -235,9 +235,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                     key=f'forum-{i:03}';uid=f'{i+1:032x}';setkey=f'set-{i:03}'
                     db.execute('INSERT INTO core_content_types(type_key,title) VALUES(?,?)',(key,key))
                     db.execute('UPDATE core_content_access SET visibility=? WHERE type_key=?',(('public','registered','assigned')[i%3],key))
-                    db.execute('INSERT INTO core_content_group_roles VALUES(?,?,?)',(key,'staff','administrator'))
-                    db.execute('INSERT INTO core_content_group_roles VALUES(?,?,?)',(key,'reviewers','reader'))
-                    db.execute('INSERT INTO core_content_group_roles VALUES(?,?,?)',(key,'blocked-users','blocked'))
+                    db.execute('INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES(\'type\',?,\'group\',?,?)',(key,'staff','administrator'))
+                    db.execute('INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES(\'type\',?,\'group\',?,?)',(key,'reviewers','reader'))
+                    db.execute('INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES(\'type\',?,\'group\',?,?)',(key,'blocked-users','blocked'))
                     db.execute('INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,?)',(setkey,setkey,'catalog'))
                     insert_document(db,"INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,body_json) VALUES(?,?,?,?,?,1,1,?,1,'{}')",(uid,key,key,key,2 if i%2==0 else 1,i))
                     block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,?)",(uid,json.dumps(dict(type=key,set=setkey)))).lastrowid
@@ -261,12 +261,12 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",(key,))
             ck(call('page',0,uid)[0] is False and call('read',0,key)[0] is False,'anonymous denied assigned')
             ck(call('page',1,uid)[0] is True and call('read',1,key)[0] is True,'scoped member can read assigned')
-            db.execute("INSERT INTO core_content_account_roles VALUES(?,1,'blocked')",(key,))
+            db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',1,'blocked')",(key,))
             ck(pair('mask',1,key)[0]==0 and call('page',1,uid)[0] is False,'personal blocked overrides group')
-            db.execute("DELETE FROM core_content_account_roles WHERE account_id=1 AND type_key=?",(key,))
+            db.execute("DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND account_id=1 AND type_key=?",(key,))
             db.execute("INSERT INTO core_account_groups VALUES(1,'blocked-users')")
             ck(pair('mask',1,key)[0]==0,'blocked group overrides combination')
-            db.execute("INSERT INTO core_content_account_roles VALUES(?,1,'reader')",(key,))
+            db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',1,'reader')",(key,))
             ck(pair('mask',1,key)[0]==32,'personal role overrides group deny')
             db.execute("INSERT INTO core_account_individual VALUES(1)")
             db.execute("INSERT INTO core_account_individual_scopes VALUES(?,?,?)",(1,key,63))
@@ -280,7 +280,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(pair('dashboard',1)[0]==[],'banned catalog empty')
             db.execute('UPDATE core_accounts SET banned_until=0 WHERE id=1')
             ck(pair('mask',1,key)[0]==32,'restored status uses live policy')
-            db.execute('DELETE FROM core_content_account_roles WHERE account_id=1 AND type_key=?',(key,))
+            db.execute('DELETE FROM core_scoped_role_assignments WHERE scope_kind=\'type\' AND principal_kind=\'account\' AND account_id=1 AND type_key=?',(key,))
             db.execute("DELETE FROM core_account_groups WHERE account_id=1 AND group_id='blocked-users'")
             ck(pair('mask',1,key)[0]==63,'role changes observed without retained cache')
             pair('all',1,transaction=True);pair('model',transaction=True);pair('dashboard',1,transaction=True)
@@ -302,7 +302,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             # an ordinary view reusing a type is not a delegated settings target.
             db.execute("INSERT INTO core_content_types(type_key,title) VALUES('secondary','Secondary')")
             db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('second-set','Secondary','catalog')")
-            db.execute("INSERT INTO core_content_account_roles VALUES('secondary',1,'administrator')")
+            db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','secondary','account',1,'administrator')")
             second=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',1,?)",
                 (uid,json.dumps(dict(type='secondary',set='second-set',view='forum',title='Secondary',accept_entries=1)))).lastrowid
             db.execute('INSERT INTO core_site_instances VALUES(?,?)',(second,uid))
@@ -314,9 +314,9 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(placements[str(second)]['address']=='/forum-000#block-'+str(second),'secondary placement address')
             ck(call('placements',1,str(second))[0]=={str(second):placements[str(second)]},'targeted placement lookup')
             ck(call('placements',2,str(second))[0]==[],'ungranted placement denied')
-            db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
+            db.execute("UPDATE core_scoped_role_assignments SET role_key='blocked' WHERE scope_kind='type' AND principal_kind='account' AND type_key='secondary' AND account_id=1")
             ck(call('placements',1,str(second))[0]==[],'live revocation denied')
-            db.execute("UPDATE core_content_account_roles SET role_key='administrator' WHERE type_key='secondary' AND account_id=1")
+            db.execute("UPDATE core_scoped_role_assignments SET role_key='administrator' WHERE scope_kind='type' AND principal_kind='account' AND type_key='secondary' AND account_id=1")
             db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(second,))
             ck(call('placements',1,str(second))[0]==[],'disabled placement denied')
             # Real session lookup, catalog and settings through the common API.
@@ -441,7 +441,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
             ck(acl(policy|{'revision':5})=={'placement_id':second},'reactivate local assignments')
             ck(api('content.management',token,{'manage_block':second})=={'denied':True},'reactivation restores group denial')
             ck(acl(policy|{'revision':6,'policy_mode':'inherit'})=={'placement_id':second},'restore inherited policy for legacy checks')
-            db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='secondary' AND account_id=1")
+            db.execute("UPDATE core_scoped_role_assignments SET role_key='blocked' WHERE scope_kind='type' AND principal_kind='account' AND type_key='secondary' AND account_id=1")
             ck(api('content.management',token,{'manage_block':second})=={'denied':True},'same context observes grant revocation')
             ck(write('placements.submission.write',new_place|{'revision':receipt['revision']+1})=={'denied':True},'write observes grant revocation')
             db.execute('UPDATE core_accounts SET banned_until=9999999999 WHERE id=1')

@@ -217,7 +217,7 @@ content_check($cfg['view']==='forum'&&$cfg['accept_entries']===1,'forum preset c
 $form=['title'=>'Question','body'=>'<script>not executable</script>','ui_language'=>'en','complete'=>'1','type_revision'=>cms_content_type($db,'forum')['revision']];
 cms_query($db,"UPDATE core_content_access SET default_role='reader' WHERE type_key='forum'");
 content_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfg,$actor,$form)));
-cms_query($db,"INSERT INTO core_content_account_roles(type_key,account_id,role_key) VALUES('forum',?,'member')",[$actor]);
+cms_query($db,"INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','forum','account',?,'member')",[$actor]);
 $submitted=cms_transaction($db,static fn(PDO $db)=>cms_content_submit_inside($db,$cfg,$actor,$form));
 $topic=cms_content_entry($db,$submitted['id']);
 content_check($submitted['state']==='pending'&&$topic['author_id']===$actor,'moderated user topic and fixed actor');

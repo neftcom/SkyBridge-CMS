@@ -27,7 +27,7 @@ $a=cms_content_preset_create($db,$uid,['preset'=>'forum','title'=>'Forum A','ind
 $b=cms_content_preset_create($db,$uid,['preset'=>'forum','title'=>'Forum B','independent_type'=>1,'independent_catalog'=>1,'enabled'=>1,'complete'=>'1']);
 cms_query($db,"UPDATE core_content_access SET visibility='assigned' WHERE type_key=?",[$a['type']]);
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$b['type']]);
-cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$a['type'],$alice]);
+cms_query($db,"INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',?,'administrator')",[$a['type'],$alice]);
 scope_check(cms_content_access_allowed($db,$alice,$a['type'],'settings')&&!cms_content_access_allowed($db,$alice,$b['type'],'settings'),'local admin isolation');
 scope_check(!cms_content_access_can_read($db,$a['type'],$bob)&&cms_content_access_can_read($db,$b['type'],$bob),'registered vs assigned');
 scope_check(array_keys(cms_content_manage_types($db,$alice))===[$a['type']],'only own management area');
@@ -114,14 +114,14 @@ $moderate['entry_id']=$one;
 cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$alice,$a['type'],'scope_moderate_entry',$moderate));
 scope_check(cms_content_entry($db,$one)['state']==='archived'&&cms_content_entry($db,$two)['state']==='published','moderation cannot cross structure');
 scope_check(cms_media_marks(DR,['closed.txt'],$db,true)===['/files/closed.txt'=>false],'archive revokes file access');
-cms_query($db,"DELETE FROM core_content_account_roles WHERE type_key=? AND account_id=?",[$a['type'],$alice]);
+cms_query($db,"DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND type_key=? AND account_id=?",[$a['type'],$alice]);
 scope_check(!cms_content_access_can_read($db,$a['type'],$alice)&&cms_content_manage_types($db,$alice)===[],'revocation immediate');
 scope_check(scope_search('TypedNeedle','all')===[]&&scope_search('NestedNeedle','all')===[],'search revocation immediate');
 scope_reject(fn()=>cms_content_access_admin_save(['complete'=>'1','act'=>'assign_account','ctype'=>$a['type'],'login'=>'alice','role_key'=>'administrator','revision'=>1]));
 // Inline moderation follows the same scope as the object and has a distinct text-only role.
 if (!defined('HTTPS')) define('HTTPS',true);
 require_once $source.'/system/core/content-inline.php';
-cms_query($db,"INSERT OR REPLACE INTO core_content_account_roles VALUES(?,?,'moderator')",[$a['type'],$bob]);
+cms_query($db,"INSERT OR REPLACE INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',?,'moderator')",[$a['type'],$bob]);
 $inline=cms_inline_access($db,$a['type'],$bob);
 scope_check($inline['moderate']&&$inline['edit']&&!$inline['fields_editable'],'moderator can correct text without a field editing grant');
 scope_check(!cms_inline_access($db,$b['type'],$bob)['moderate']&&!cms_inline_access($db,$a['type'],null)['edit'],'other scopes and anonymous visits receive no inline actions');

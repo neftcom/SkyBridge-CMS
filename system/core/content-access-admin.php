@@ -94,7 +94,6 @@ function cms_content_access_admin_model(PDO $db,array $query): array {
     unset($r);
     $labels=[];foreach(cms_content_access_permissions() as $p=>$bit) $labels[$p]=cms_t('scope_permission_'.$p);
     $groups=array_map(static fn(array $g)=>['group_id'=>$g['group_id'],'title'=>$g['title']],cms_access_group_catalog($db,'site'));
-    $assignments=cms_query($db,"SELECT ar.account_id,a.login,ar.role_key FROM {$prefix}_account_roles ar JOIN core_accounts a ON a.id=ar.account_id WHERE ar.$column=? ORDER BY a.login",[$id])->fetchAll();
-    $groupAssignments=array_column(cms_query($db,"SELECT group_id,role_key FROM {$prefix}_group_roles WHERE $column=?",[$id])->fetchAll(),'role_key','group_id');
+    [$assignments,$groupAssignments]=cms_access_scoped_assignments_model($db,$kind,$id);
     return $out+compact('policy','roles','labels','groups','assignments','groupAssignments')+['options'=>array_column($roles,'label','role_key')];
 }

@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.execute("INSERT INTO core_site_sections VALUES(?,1,'forum','main','main',NULL,'/forum')", (a,))
     db.execute('INSERT INTO core_site_instances(block_id,page_uid) VALUES(2,?)',(a,))
     db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','hash',1,1)")
-    db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
+    db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','second','account',1,'editor')")
     db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='second'")
     insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'main','Title','Body','en','published',0,1,1)", ('c-'+'3'*32,))
     db.execute("INSERT INTO core_content_members VALUES('main',?)", ('c-'+'3'*32,))
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert baseline['placements'] == {'primary':1, 'secondary':1, 'other_content_blocks':2}
     assert baseline['page_sources'] == {'total':2,'material_bound':0,'managed':1,'ordinary_unbound':1,'module_pages':0,'ambiguous':0}
     assert baseline['receipts']['page_context']['core_content_translations']['rows'] == 0
-    assert baseline['receipts']['acl']['core_content_account_roles']['rows'] == 1
+    assert baseline['receipts']['acl']['core_scoped_role_assignments']['rows'] == 1
     assert baseline['receipts']['material']['core_content_members']['rows'] == 1
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before
     # A material-bound page, a module-owned address and an ordinary page are
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.commit()
     assert tool['read_copy'](path)['page_sources'] == {'total':4,'material_bound':1,'managed':1,'ordinary_unbound':1,'module_pages':1,'ambiguous':0}
     baseline=tool['read_copy'](path)
-    db.execute("UPDATE core_content_account_roles SET role_key='blocked' WHERE type_key='second'")
+    db.execute("UPDATE core_scoped_role_assignments SET role_key='blocked' WHERE scope_kind='type' AND principal_kind='account' AND type_key='second'")
     db.commit()
     changed = tool['read_copy'](path)
     assert baseline['receipts']['material'] == changed['receipts']['material']

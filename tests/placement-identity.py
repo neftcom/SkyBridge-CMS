@@ -45,7 +45,7 @@ def fixture(db):
     db.execute("INSERT INTO core_site_sections VALUES(?,?,'gallery','foreign','foreign',NULL,'/other')",(b,foreign))
     db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','hash',1,1)")
     db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='second'")
-    db.execute("INSERT INTO core_content_account_roles VALUES('second',1,'editor')")
+    db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','second','account',1,'editor')")
     for key,num in (('main','a'),('second','b')):
         eid='c-'+num*32
         insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,author_id) VALUES(?,?,?,'body','en','published',0,1,1,1)",(eid,key,key))

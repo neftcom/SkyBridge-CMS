@@ -238,7 +238,7 @@ generic_check(cms_content_submission_model($db,$readConfig())!==null,'restored t
 require_once $source.'/system/core/content-management.php';
 $delegated=cms_account_create('p0-rule-admin','p0-rule-admin@example.test','fixture-password-rules',true);
 $typeKey=$visible['type_key'];
-cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$typeKey,$delegated]);
+cms_query($db,"INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',?,'administrator')",[$typeKey,$delegated]);
 $settingsInput=static function() use($db,$typeKey,$delegated): array {
     $m=cms_content_manage_model($db,$delegated,['manage_type'=>$typeKey]);
     return [$typeKey,$m['settings']['revision'],cms_content_rule_values($m['settings'])];

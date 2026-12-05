@@ -266,8 +266,6 @@ function cms_backup_table_specs(): array {
     return [
         'core_content_types'=>$types,'core_content_parameters'=>'parameter_key IN (SELECT parameter_key FROM core_content_fields WHERE '.$types.')','core_content_fields'=>$types,'core_content_choice_options'=>$types,
         'core_content_access'=>$types,'core_content_roles'=>$types,
-        'core_content_account_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
-        'core_content_group_roles'=>'type_key IN (SELECT type_key FROM backup_types WHERE mask&32)',
         'core_content_sets'=>$sets,'core_content_entries'=>$objects,'core_content_values'=>$objects,
         'core_content_choice_values'=>$objects,'core_content_links'=>$objects,'core_content_translations'=>'subject IN (SELECT entry_id FROM backup_entries UNION ALL SELECT uid FROM backup_pages)',
         'core_content_value_translations'=>$entries,'core_content_members'=>$entries,
@@ -286,8 +284,7 @@ function cms_backup_table_specs(): array {
         'core_placement_access'=>'block_id IN (SELECT id FROM backup_blocks)',
         'core_placement_roles'=>'block_id IN (SELECT id FROM backup_blocks)',
         // Local policy and its grants are one dependency of a selected block.
-        'core_placement_account_roles'=>'block_id IN (SELECT id FROM backup_blocks)',
-        'core_placement_group_roles'=>'block_id IN (SELECT id FROM backup_blocks)', 
+        'core_scoped_role_assignments'=>"(scope_kind='type' AND scope_key IN (SELECT type_key FROM backup_types WHERE mask&32)) OR (scope_kind='placement' AND scope_key IN (SELECT CAST(id AS TEXT) FROM backup_blocks))",
         'core_media_claims'=>'path IN (SELECT path FROM backup_media)',
         'core_media_references'=>"path IN (SELECT path FROM backup_media) AND ((module_id='@content' AND scope_key='catalog' AND record_key IN (SELECT entry_id FROM core_content_entries WHERE ($objects))) OR (module_id='@page' AND scope_key=record_key AND record_key IN (SELECT uid FROM backup_pages)) OR module_id IN (SELECT module_id FROM backup_media_modules))",
         'core_module_schema'=>$mod,'core_module_migrations'=>$mod,'core_module_objects'=>$mod

@@ -19,7 +19,7 @@ MATERIAL = ('core_content_types', 'core_content_fields', 'core_content_parameter
             'core_content_reply_counter', 'core_content_pages')
 PLACEMENT = ('core_site_sections', 'core_page_blocks', 'core_pages', 'core_site_hosts')
 ACL = ('core_content_role_templates', 'core_content_access', 'core_content_roles',
-       'core_content_account_roles', 'core_content_group_roles', 'core_account_individual',
+       'core_scoped_role_assignments', 'core_account_individual',
        'core_account_individual_scopes', 'core_account_groups')
 
 
@@ -89,7 +89,7 @@ def audit(db, instance_sql):
         membership.update((json.dumps(row, separators=(',', ':')) + '\n').encode())
     if schema >= 41:
         blockers['unresolved_membership'] = db.execute(f'SELECT count(*) FROM core_site_instances i WHERE NOT EXISTS(SELECT 1 FROM ({instance_sql}) r WHERE r.block_id=i.block_id AND r.page_uid=i.page_uid)').fetchone()[0]
-    local_acl = ('core_placement_access','core_placement_roles','core_placement_account_roles','core_placement_group_roles') if schema >= 42 else ()
+    local_acl = ('core_placement_access','core_placement_roles','core_scoped_role_assignments')
     if local_acl:
         blockers['invalid_placement_policy'] = db.execute("SELECT count(*) FROM core_placement_access a WHERE NOT EXISTS(SELECT 1 FROM core_page_blocks b WHERE b.id=a.block_id AND b.module_id='@content') OR NOT EXISTS(SELECT 1 FROM core_placement_roles r WHERE r.block_id=a.block_id AND r.role_key=a.default_role)").fetchone()[0]
     return {'schema': schema, 'membership_sha256': membership.hexdigest(), 'sqlite': sqlite3.sqlite_version,
@@ -98,7 +98,7 @@ def audit(db, instance_sql):
             'other_content_blocks': total-primary-secondary},
             'receipts': {group: {name: receipt(db, name, ("kind='material'" if name == 'core_history_snapshots' else
                                                     ('entry_id IS NOT NULL' if group == 'material' else 'page_uid IS NOT NULL')
-                                                    if name == 'core_content_translations' else '1')) for name in tables}
+                                                    if name == 'core_content_translations' else ("scope_kind='type'" if group == 'acl' else "scope_kind='placement'") if name == 'core_scoped_role_assignments' else '1')) for name in tables}
                          for group, tables in [('material', MATERIAL), ('placement', PLACEMENT), ('page_context', ('core_content_translations', 'core_navigation_groups', 'core_navigation_links')), ('acl', ACL)]+([('placement_acl', local_acl)] if local_acl else [])}}
 
 

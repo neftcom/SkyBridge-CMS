@@ -62,6 +62,21 @@ function cms_access_relation_values(PDO $db,string $kind,array $keys): array {
     cms_access_relation_definition($kind,$keys);$id=array_pop($keys);
     return cms_access_relation_map($db,$kind,$keys,[$id])[$id];
 }
+// One current administrative projection of both principal kinds. This is
+// deliberately not an effective access resolver; authorization belongs to
+// the caller. The scope primary key bounds the read, no per-account lookup.
+function cms_access_scoped_assignments_model(PDO $db,string $kind,string|int $scope): array {
+    if (!in_array($kind,['type','placement'],true)) throw new InvalidArgumentException('Invalid scope kind.');
+    cms_access_relation_keys([$scope],[$kind==='type'?'string':'int']);
+    $accounts=[];$groups=[];
+    foreach(cms_query($db,"SELECT r.principal_kind,r.account_id,r.group_id,a.login,r.role_key
+        FROM core_scoped_role_assignments r LEFT JOIN core_accounts a ON a.id=r.account_id
+        WHERE r.scope_kind=? AND r.scope_key=? ORDER BY r.principal_kind,a.login,r.principal_key",[$kind,(string)$scope]) as $r) {
+        if ($r['principal_kind']==='account') $accounts[]=['account_id'=>(int)$r['account_id'],'login'=>$r['login'],'role_key'=>$r['role_key']];
+        else $groups[$r['group_id']]=$r['role_key'];
+    }
+    return [$accounts,$groups];
+}
 // The two ACL storage shapes (named assignments and resource masks) use
 // one reconciliation rule. Identity is stable; unchanged rows are untouched.
 function cms_access_relation_delta(array $before,array $after): array {
@@ -93,6 +108,26 @@ function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $pre
         [$gone,$added]=cms_access_relation_delta(array_combine($old[$id],$old[$id]),array_combine($values,$values));
         foreach($gone as $v) $remove[]=[$id,$v];
         foreach($added as $v) $insert[]=[...$prefix,$id,$v];
+    }
+    // Type and placement assignments now share one physical table. The
+    // typed read projections cannot be mutated; use the canonical key.
+    if ($single) {
+        [$scopeKind,$principalKind]=explode('.',$kind,3);
+        $scopeKey=(string)$prefix[0];
+        $where='scope_kind=? AND scope_key=? AND principal_kind=?';
+        $args=[$scopeKind,$scopeKey,$principalKind];
+        // A changed single role updates the existing identity in place; only
+        // removed principals require DELETE. Avoid delete/reinsert churn.
+        $changed=[];foreach($insert as [,$id,]) $changed[(string)$id]=true;
+        $remove=array_values(array_filter($remove,static fn(array $pair)=>!isset($changed[(string)$pair[0]])));
+        foreach(array_chunk($remove,intdiv(800-count($args),2)) as $batch) {
+            $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+            $pairs=[];foreach($batch as [$id,$role]) {$pairs[]=(string)$id;$pairs[]=$role;}
+            cms_query($db,"DELETE FROM core_scoped_role_assignments WHERE $where AND (principal_key,role_key) IN (VALUES $tuples)",[...$args,...$pairs]);
+        }
+        $rows=[];foreach($insert as [$scope,$id,$role]) $rows[]=[$scopeKind,(string)$scope,$principalKind,(string)$id,$role];
+        cms_insert_batches($db,'INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES',$rows,' ON CONFLICT(scope_kind,scope_key,principal_kind,principal_key) DO UPDATE SET role_key=excluded.role_key');
+        return;
     }
     $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',array_slice($columns,0,-1)));
     foreach(array_chunk($remove,intdiv(800-count($prefix),2)) as $batch) {

@@ -20,7 +20,7 @@ db.execute("INSERT INTO core_page_blocks(id,page_uid,module_id,position,config_j
 db.execute("INSERT INTO core_site_sections VALUES(?,1,'forum','forum','forum',NULL,'/forum')",(uid,))
 db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'alice','a@example.test','fixture',1,1)")
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='forum'")
-db.execute("INSERT INTO core_content_account_roles VALUES('forum',1,'editor')")
+db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','forum','account',1,'editor')")
 eid='c-'+'a'*32
 insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'forum','title','body','en','published',0,1,1)",(eid,))
 db.execute("INSERT INTO core_content_members VALUES('forum',?)",(eid,))

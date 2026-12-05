@@ -21,7 +21,7 @@ $db=cms_db();
 $alice=cms_account_create('alice','alice@example.test','fixture-password-one',true);
 $bob=cms_account_create('bob','bob@example.test','fixture-password-two',true);
 $type=cms_content_type_save($db,['type_key'=>'fixture','title'=>'Fixture','revision'=>0,'enabled'=>1,'comments'=>1]);
-cms_query($db,"INSERT INTO core_content_account_roles VALUES(?,?,'administrator')",[$type,$alice]);
+cms_query($db,"INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type',?,'account',?,'administrator')",[$type,$alice]);
 $id=cms_content_save($db,['type_key'=>$type,'type_revision'=>cms_content_type($db,$type)['revision'],
     'entry_id'=>'','revision'=>0,'title'=>'Fixture','summary'=>'','body'=>'<p>Text</p>','locale'=>'en','state'=>'published','values'=>[],'sets'=>[],'discussion_closed'=>1]);
 // The root material has no public location yet, so it must not emit a signal.

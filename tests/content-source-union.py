@@ -80,7 +80,7 @@ for i in range(1,101):
     if i%4==0: db.execute('INSERT INTO core_content_translations(subject,locale,title,summary,body) VALUES(?,\'de\',?,?,?)',(oid(i),f'Titel {i%9}',f'Zusammenfassung {i}',f'Text {i}'))
 db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'")
 db.execute("INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(1,'fixture','fixture@example.test','fixture',1,1)")
-db.execute("INSERT INTO core_content_account_roles VALUES('private',1,'reader')")
+db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','private','account',1,'reader')")
 for i,parent,state in [(1,None,'published'),(2,1,'published'),(3,None,'archived'),(4,3,'published'),(5,None,'published')]:
     thread=oid(1 if i<5 else 2)
     insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','',?,'en',?,0,?,?,?, ?,?)",(oid(1000+i),f'Reply {i}',state,50+i,60+i,thread,i,parent))
@@ -104,7 +104,7 @@ rows,*_=same(mixed,'replies',policy={'display_discussion':'deny'})
 ck(not rows,'site denial removes all reply sources')
 rows,*_=same([source(1,'private'),source(2,'private',actor=1)],'materials')
 ck({x['identity'] for x in rows}=={oid(97),oid(98)} and all(x['source']['id']==2 for x in rows),'actor and provenance not conflated')
-db.execute("DELETE FROM core_content_account_roles WHERE type_key='private' AND account_id=1")
+db.execute("DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND type_key='private' AND account_id=1")
 rows,*_=same([source(1,'private'),source(2,'private',actor=1)],'materials')
 ck(not rows,'fresh access after revocation')
 # More unique sources than the bounded SQL batch, and repeated source after it.

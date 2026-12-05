@@ -118,7 +118,7 @@ cms_query($db,"INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,
 $token=str_repeat('a',64);$GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true];$_COOKIE['__Host-cms_user']=$token;
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[hash('sha256',$token),1,'https://example.test',time()+300]);
 mb_check(!cms_media_marks(DR,['private.pdf'],$db,true)['/files/private.pdf'],'type scope denies signed-in user');
-cms_query($db,"INSERT INTO core_content_account_roles VALUES('private',1,'reader')");
+cms_query($db,"INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','private','account',1,'reader')");
 mb_check(cms_media_marks(DR,['private.pdf'],$db,true)['/files/private.pdf'],'live type scope permits signed-in user');
 mb_check(!cms_media_marks(DR,['private.pdf'],$db,false)['/files/private.pdf'],'public read never inherits session');
 $GLOBALS['cms_host']['origin']='https://other.example.test';mb_check(!cms_media_marks(DR,['private.pdf'],$db,true)['/files/private.pdf'],'cross-origin session rejected');
