@@ -2,8 +2,8 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-common-baseline",
-  "base_code_commit": "569292b82a2fb26dab60df6df7741db7b76e95c9",
-  "local_candidate": "Qualified common source baseline for development, not a signed release. Build 2026120636, core schema 65. Exact open inventory verified on native PHP 8.4.28 / SQLite 3.54.1 / Node.js 24.23.0: initial checks 18/21, corrected regression 8/8; independent Linux native and source-contract checks passed. No production site changed. Preserve existing published downloads; full HTTPS, external integration, browser and release acceptance remain open. Next application approaches: see docs/development-plan.md.",
+  "base_code_commit": "d933acfdb11e9a17f6be451888c55f71cd1ee45d",
+  "local_candidate": "Qualified common source baseline for development, not a signed release. Build 2026120636, core schema 65. Exact open inventory verified on native PHP 8.4.28 / SQLite 3.54.1 / Node.js 24.23.0: initial checks 18/21, corrected regression 8/8; independent Linux native and source-contract checks passed. Common source transfer is complete, with independent public history and preserved published downloads. No production site changed. Full HTTPS, external integration, browser and release acceptance remain open. Next application approaches: see docs/development-plan.md.",
   "inventory_sha256": "8e521ec0a95fbb7206138eda4252261ef6080fe0b27d814712999bc11a62b6c4",
   "files": [
     {
