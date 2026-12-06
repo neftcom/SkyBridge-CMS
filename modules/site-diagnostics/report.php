@@ -4,8 +4,8 @@
 require_once dirname(__DIR__,2).'/system/core/diagnostics/monitor.php';
 require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
-function mod_site_diagnostics_history(string $origin): array {
-    $ids=[];foreach(cms_diag_history_ids() as $id) {
+function mod_site_diagnostics_history(string $origin,?string $kind=null): array {
+    $ids=[];foreach(cms_diag_history_ids($kind) as $id) {
         try {$r=cms_diag_snapshot($id);$crawl=$r['facts']['site_crawl']['value']??null;
             if ($crawl===null||($crawl['origin']??null)===$origin) $ids[]=$id;
         } catch(Throwable) {} // corrupted snapshot is not silently healthy
@@ -17,8 +17,8 @@ function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $numb
     if ($crawl!==null&&($crawl['origin']??null)!==$origin) throw new DomainException('Snapshot origin mismatch.');
     $kernel=null;
     if ($crawl===null) $kernel=cms_diag_export_model($id,$r);
-    else foreach(cms_diag_history_ids('monitor') as $other) if (strcmp($other,$id)<=0) {
-        try {$kernel=cms_diag_export_model($other,cms_diag_snapshot($other));break;}catch(Throwable){}
+    else foreach(cms_diag_history_ids('monitor') as $other) {
+        try {$candidate=cms_diag_snapshot($other);if ($candidate['checked_at']>$r['checked_at']) continue;$kernel=cms_diag_export_model($other,$candidate);break;}catch(Throwable){}
     }
     try {$sources=cms_diag_module_observations($db,$origin,$number,$size);}
     catch(Throwable) {$sources=['origin'=>$origin,'read_at'=>time(),'requested_page'=>$number,'page_size'=>$size,'sources'=>[],'state'=>'unavailable'];}
@@ -28,7 +28,7 @@ function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $numb
 function mod_site_diagnostics_csv_cell($v): string {
     $s=$v===null?'':(is_bool($v)?($v?'true':'false'):(is_scalar($v)?(string)$v:json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)));
     // Prevent spreadsheet formula interpretation, including after whitespace.
-    return preg_match('/^(?:[\t\r\n]|[\p{Z}\s]*[=+@-])/u',$s)?"'".$s:$s;
+    return preg_match('/^(?:[\t\r\n]|[\p{Z}\p{Cf}\s]*[=+@-])/u',$s)?"'".$s:$s;
 }
 function mod_site_diagnostics_csv(array $report): string {
     $fp=fopen('php://temp/maxmemory:1048576','w+b');if (!$fp) throw new RuntimeException('Cannot stage report.');

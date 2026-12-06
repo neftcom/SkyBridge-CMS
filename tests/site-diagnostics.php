@@ -74,13 +74,14 @@ $snapshot=['schema'=>1,'checked_at'=>time(),'scope'=>'cli','facts'=>['site_crawl
 $p=cms_diag_crawl_finish($p);ck($p['run']===null&&$p['last_snapshot']===$id&&!is_dir($dir)&&cms_diag_history_ids()===[$id],'finish recovery does not duplicate report');
 ck(cms_diag_latest_monitor_id()===null&&cms_diag_history_ids('crawl')===[$id],'monitor and crawl history separated');
 reject(fn()=>cms_diag_publish_snapshot($id,$snapshot));
+ck(mod_site_diagnostics_history($o,'crawl')===[$id]&&mod_site_diagnostics_history('https://other.test','crawl')===[]&&mod_site_diagnostics_history($o,'monitor')===[],'crawl history scoped to origin and type');
 ck(!cms_diag_crawl_due($p,time()),'automatic scans disabled');$p['interval']=60;$p['last_finished']=time()-3600;ck(cms_diag_crawl_due($p,time()),'periodic scan due');
 fclose($lock);
 $report=['schema'=>'cms.site-diagnostics.report','version'=>1,'origin'=>$o,'generated_at'=>time(),'snapshot'=>cms_diag_export_model($id,$snapshot),'kernel_snapshot'=>null,'current_source_page'=>['read_at'=>time(),'sources'=>[],'state'=>'unavailable']];
 $csv=mod_site_diagnostics_download($report,'csv');$json=mod_site_diagnostics_download($report,'json');
 ck(str_contains($csv['body'],'broken_links')&&str_contains($csv['body'],'no-browser-measurement')&&str_contains($csv['body'],'registered_sources'),'CSV includes coverage and unavailable evidence');
 ck(json_decode($json['body'],true,512,JSON_THROW_ON_ERROR)===$report,'JSON exact report');
-foreach(['=1+1','  +CMD','-1','@SUM(1)',"\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
+foreach(['=1+1','  +CMD','-1','@SUM(1)',"\u{FEFF}=1","\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
 ck(cms_module_admin_download_result($json)===$json,'typed attachment');reject(fn()=>cms_module_admin_download_result(array_replace($json,['filename'=>"bad\r\n.json"])));reject(fn()=>cms_module_admin_download_result(array_replace($json,['content_type'=>'text/html'])));
 $package=json_decode(file_get_contents($source.'/modules/sitemap/module.json'),true,32,JSON_THROW_ON_ERROR);
 ck(cms_diag_exports_validate($package,$package['diagnostic_exports'])===['summary','observations'],'declared source operations');

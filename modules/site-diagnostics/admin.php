@@ -26,8 +26,10 @@ try {
         }
     }
     $profile=cms_diag_crawl_profile($origin);$ids=mod_site_diagnostics_history($origin);
-    $id=$_GET['snapshot']??($view==='history'?($ids[0]??null):($profile['last_snapshot']??($ids[0]??null)));
-    if ($method==='POST') $id=$act==='run_kernel'?cms_diag_latest_monitor_id():($profile['last_snapshot']??($ids[0]??null));
+    // The crawl tab never substitutes a global monitor for a site measurement.
+    if ($view==='crawl') $ids=mod_site_diagnostics_history($origin,'crawl');
+    $id=$_GET['snapshot']??($view==='history'?($ids[0]??null):(($profile['last_snapshot']!==null&&in_array($profile['last_snapshot'],$ids,true))?$profile['last_snapshot']:($ids[0]??null)));
+    if ($method==='POST') $id=$act==='run_kernel'&&$view!=='crawl'?cms_diag_latest_monitor_id():((isset($profile['last_snapshot'])&&in_array($profile['last_snapshot'],$ids,true))?$profile['last_snapshot']:($ids[0]??null));
     if ($id!==null) {
         if (!is_string($id)||!in_array($id,$ids,true)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
         $report=cms_diag_snapshot($id);

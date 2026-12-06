@@ -52,7 +52,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <?php if($sourcePage>1): ?><a href="<?=$h($base.'&source_page='.($sourcePage-1))?>"><?=$h($t('previous'))?></a> <?php endif; ?>
 <?php if($sourcePage<$maxPages): ?><a href="<?=$h($base.'&source_page='.($sourcePage+1))?>"><?=$h($t('next'))?></a><?php endif; ?>
 <?php endif; endif; ?>
-<?php if(in_array($view,['index','history'],true)): ?>
+<?php if(in_array($view,['index','crawl','history'],true)): ?>
 <?php if($view==='index'): ?><h3><?=$h($t('kernel_monitor'))?></h3><div class="page-editor-toolbar"><?php $controls('run_kernel',cms_t('settings_check')); ?></div><?php endif; ?>
 <?php if($report!==null): ?>
 <h3><?=$h(gmdate('c',$report['checked_at']))?> · <?=$h($report['scope'])?></h3>
@@ -74,7 +74,7 @@ $pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1)
 <?php foreach(['html','document'] as $k): if(!is_array($row[$k]))continue;foreach($row[$k] as $name=>$value): ?><tr><th><?=$h($k.'.'.$name)?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach;endforeach; ?>
 </tbody></table></div></details></td><td><?=$h($stateLabels[$row['status']])?></td><td><?=$h($scalar($row['http']))?></td><td><?=$h($row['elapsed_ms'])?></td></tr><?php endforeach; ?>
 </tbody></table></div>
-<?php foreach([-1=>$t('previous'),1=>$t('next')] as $delta=>$label):$next=$pg['number']+$delta;if($next>=1&&$next<=$pg['pages']): ?><a href="<?=$h($base.'&snapshot='.$id.'&result='.$filter.'&p='.$next)?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
+<?php foreach([-1=>$t('previous'),1=>$t('next')] as $delta=>$label):$next=$pg['number']+$delta;if($next>=1&&$next<=$pg['pages']): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&result='.rawurlencode($filter).'&p='.$next)?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
 <?php foreach(['broken_links','unverified_links','duplicates'] as $kind): $list=$crawl[$kind];if($kind==='duplicates')$list=array_filter($list);if(!$list)continue; ?>
 <details><summary><?=$h($t($kind==='duplicates'?'duplicates':($kind==='broken_links'?'broken':'unverified_links')))?> · <?=count($list)?></summary>
 <?php foreach(array_slice($list,0,50) as $item): ?><p><?=$h($scalar($item))?></p><?php endforeach; ?>

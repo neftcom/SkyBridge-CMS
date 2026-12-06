@@ -26,7 +26,7 @@ with sync_playwright() as pw:
                     data=form.evaluate('(f)=>Object.fromEntries(new FormData(f))')
                     assert data['csrf']=='fixture' and data['origin']=='https://example.test' and data['revision']=='a'*32 and data['return_view']==view
                 assert page.locator('progress').get_attribute('value')=='1'
-            if view in ('index','history'):
+            if view in ('index','crawl','history'):
                 assert page.locator('a[href*="download=csv"]').count()==1
                 assert page.locator('a[href*="download=json"]').count()==1
                 assert page.locator('a[href*="&p=2"]').count()==1
