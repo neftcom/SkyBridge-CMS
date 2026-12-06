@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the real diagnostic panel with deterministic measurements; no live site."""
 from pathlib import Path
-import json, subprocess
+import html, json, runpy, subprocess
 from browser_runtime import launch_chromium
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -53,5 +53,20 @@ with sync_playwright() as pw:
                 assert page.locator('form[method=post] button').is_disabled()
             count+=1
         page.close()
+    collector=runpy.run_path(str(root/'system/cli/browser-diagnostics.py'))
+    policies=[
+        ('',('allowed-inline','allowed-string-sink')),
+        ("script-src 'none'",('blocked-inline','allowed-string-sink')),
+        ("require-trusted-types-for 'script'",('unavailable','blocked-string-sink'))
+    ]
+    for policy,expected in policies:
+        page=browser.new_page()
+        page.route('**/*',lambda route:route.abort())
+        meta='<meta http-equiv="Content-Security-Policy" content="'+html.escape(policy,quote=True)+'">' if policy else ''
+        page.set_content('<html><head>'+meta+'</head><body>Fixture</body></html>')
+        page.evaluate(collector['INIT'])
+        result=collector['probe_page'](page)
+        assert (result['inline_script'],result['trusted_types'])==expected,(policy,result)
+        page.close()
     browser.close()
-print(f'PASS: {count} Site Diagnostics panel views (six locales, four Chromium viewports; fixture data, no live site).')
+print(f'PASS: {count} Site Diagnostics panel views (six locales, four Chromium viewports; fixture data, no live site); 3 runtime policy probes.')
