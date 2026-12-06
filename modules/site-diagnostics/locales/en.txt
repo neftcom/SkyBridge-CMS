@@ -59,3 +59,12 @@ Field metrics (origin, p75)
 Lighthouse policy audit
 Required metrics present
 Partial metrics
+Diagnostic alerts
+Notify the common journal when findings change. Unchanged results do not repeat the notice.
+AI translation available
+Original English text
+Translation unavailable; English source shown
+Grant the central AI translate-import task before translating.
+Translation failed; the imported measurements are preserved.
+Translate report with AI
+Browser audit findings

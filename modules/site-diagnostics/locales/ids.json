@@ -71,5 +71,14 @@
   "browser.field_origin": 58,
   "browser.security": 59,
   "browser.complete": 60,
-  "browser.partial": 61
+  "browser.partial": 61,
+  "alerts": 62,
+  "alerts_help": 63,
+  "translation.ok": 64,
+  "translation.source": 65,
+  "translation.unavailable": 66,
+  "translation.not-authorized": 67,
+  "translation.failed": 68,
+  "translate_import": 69,
+  "browser_audits": 70
 }

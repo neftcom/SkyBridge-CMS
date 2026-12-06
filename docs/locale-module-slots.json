@@ -1293,7 +1293,16 @@
       "browser.field_origin",
       "browser.security",
       "browser.complete",
-      "browser.partial"
+      "browser.partial",
+      "alerts",
+      "alerts_help",
+      "translation.ok",
+      "translation.source",
+      "translation.unavailable",
+      "translation.not-authorized",
+      "translation.failed",
+      "translate_import",
+      "browser_audits"
     ],
     "shared": {
       "value": -1491,

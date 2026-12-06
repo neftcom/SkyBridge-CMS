@@ -37,7 +37,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <?php endif; ?>
 <?php if($view==='sources'): ?>
 <h3><?=$h($t('technical.sources'))?></h3><p><?=$h($t('sources_help'))?></p>
-<?php if($id!==null&&$report!==null): ?><p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id)  .'&download='.$format.'&source_page='.$sourcePage.'&report_language='.rawurlencode($reportLanguage??'en').'&report_language='.rawurlencode($reportLanguage??'en'))?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p><?php endif; ?>
+<?php if($id!==null&&$report!==null): ?><p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage.'&report_language='.rawurlencode($reportLanguage??'en'))?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p><?php endif; ?>
 <?php if(!$sources||!$sources['sources']): ?><p><?=$h($stateLabels['unavailable'])?></p><?php else: $maxPages=1; ?>
 <p><?=$h(gmdate('c',$sources['read_at']))?></p>
 <?php foreach($sources['sources'] as $source): $data=$source['data']; ?>
@@ -57,7 +57,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <?php if($view==='index'): ?><h3><?=$h($t('kernel_monitor'))?></h3><div class="page-editor-toolbar"><?php $controls('run_kernel',cms_t('settings_check')); ?></div><?php endif; ?>
 <?php if($report!==null): ?>
 <h3><?=$h(gmdate('c',$report['checked_at']))?> · <?=$h($report['scope'])?></h3>
-<p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage)?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p>
+<p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage.'&report_language='.rawurlencode($reportLanguage??'en'))?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p>
 <p><?=$h($t('report_help'))?></p>
 <?php if($crawl!==null): ?>
 <p><?=$h($t('scope'))?>: <code><?=$h($crawl['scope'])?></code> · <?=$h($t('outcome.'.$crawl['outcome']))?></p>

@@ -59,3 +59,12 @@ Metriche sul campo (origine, p75)
 Audit delle policy Lighthouse
 Metriche principali disponibili
 Metriche parziali
+Avvisi diagnostici
+Registrare i risultati nuovi o modificati nel registro comune, senza ripetere quelli invariati.
+Traduzione IA disponibile
+Testo originale inglese
+Traduzione non disponibile; viene mostrato il testo inglese
+Autorizzare l’attività IA centrale translate-import prima di tradurre.
+Traduzione non riuscita; misurazioni importate conservate.
+Tradurre il report con l’IA
+Risultati degli audit del browser

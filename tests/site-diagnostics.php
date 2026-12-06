@@ -8,7 +8,7 @@ register_shutdown_function(static function() use($tmp) {
 });
 require $source.'/system/core/diagnostics/crawl.php';
 require $source.'/modules/site-diagnostics/report.php';
-require $source.'/system/core/diagnostics/browser.php';
+require_once $source.'/system/core/diagnostics/browser.php';
 require $source.'/system/core/module-admin-download.php';
 require $source.'/system/core/scheduler-system.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}

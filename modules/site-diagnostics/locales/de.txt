@@ -59,3 +59,12 @@ Feldmetriken (Origin, p75)
 Lighthouse-Richtlinienprüfung
 Erforderliche Metriken vorhanden
 Teilmetriken
+Diagnosemeldungen
+Neue oder geänderte Befunde im gemeinsamen Journal melden. Unveränderte Befunde werden nicht erneut gemeldet.
+KI-Übersetzung verfügbar
+Englischer Originaltext
+Übersetzung nicht verfügbar; englischer Originaltext wird angezeigt
+Zentrale KI-Aufgabe translate-import vor der Übersetzung freigeben.
+Übersetzung fehlgeschlagen; importierte Messwerte bleiben erhalten.
+Bericht mit KI übersetzen
+Browser-Auditbefunde

@@ -3,7 +3,8 @@ if (!defined('DR')) {http_response_code(404);exit;}
 require_once __DIR__.'/report.php';
 return static function(PDO $db,array $query): array {
     $id=$query['snapshot']??null;$origin=$query['origin']??null;$format=$query['download']??null;
-    $language=$query['report_language']??cms_ui_locale();
+    $defaultLanguage=cms_ui_locale();if(!in_array($defaultLanguage,['en','ru','de','fr','it','be'],true)) $defaultLanguage=cms_diag_language();
+    $language=$query['report_language']??$defaultLanguage;
     if(!is_string($language)) throw new InvalidArgumentException('Invalid report language.');
     $language=cms_diag_browser_translation_language($language);
     $number=filter_var($query['source_page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);

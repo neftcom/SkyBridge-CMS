@@ -59,3 +59,12 @@ Mesures terrain (origine, p75)
 Audit de politique Lighthouse
 Mesures principales disponibles
 Mesures partielles
+Alertes de diagnostic
+Signaler les constats nouveaux ou modifiés dans le journal commun, sans répéter les constats inchangés.
+Traduction IA disponible
+Texte original anglais
+Traduction indisponible ; texte anglais affiché
+Autoriser la tâche IA centrale translate-import avant de traduire.
+Échec de traduction ; mesures importées conservées.
+Traduire le rapport avec l’IA
+Constats des audits du navigateur
