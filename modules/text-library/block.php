@@ -1,0 +1,40 @@
+<?php
+require_once __DIR__.'/model.php';
+function mod_text_library__url(string $path,int $id,string $collection,int $work=0,int $edition=0,int $section=0,string $q='',int $number=1,int $comparison=1): string {
+    $base=cms_block_url($path,$id,$number);$params=[];
+    foreach(['tlc'=>$collection,'tlw'=>$work,'tle'=>$edition,'tls'=>$section,'tlq'=>$q,'tlp'=>$comparison>1?$comparison:0] as $k=>$v) if($v!==''&&$v!==0) $params[$k.'_'.$id]=$v;
+    return $base.($params?(str_contains($base,'?')?'&':'?').http_build_query($params,'','&',PHP_QUERY_RFC3986):'').'#block-'.$id;
+}
+return [
+    'options'=>static fn()=>[],
+    'fields'=>static fn(array $o)=>[
+        ['key'=>'size','label'=>cms_t('j0478'),'type'=>'number','min'=>1,'max'=>50,'default'=>20,'required'=>true],
+        ['key'=>'collection','label'=>cms_mt('text-library','collection'),'type'=>'text','default'=>'','required'=>false]],
+    'validate'=>static function($c): array {
+        if(!is_array($c)) throw new InvalidArgumentException('Invalid library block.');
+        return ['title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,50,20),'collection'=>mod_text_library__collection($c['collection']??'')];
+    },
+    'requests'=>static function(array $block,object $page): array {
+        $id=(int)$block['id'];$fixed=mod_text_library__collection($block['config']['collection']??'');
+        return ['library'=>['operation'=>'module.text-library.browse','input'=>[
+            'collection'=>$fixed!==''?$fixed:mod_text_library__collection($_GET['tlc_'.$id]??''),
+            'work'=>mod_text_library__integer($_GET['tlw_'.$id]??0),'edition'=>mod_text_library__integer($_GET['tle_'.$id]??0),'section'=>mod_text_library__integer($_GET['tls_'.$id]??0),
+            'q'=>cms_plain_text($_GET['tlq_'.$id]??'',480,true),'number'=>cms_block_number($id),'comparison'=>cms_block_number($id,'tlp_'),'size'=>cms_block_bounded_int($block['config']['size']??null,1,50,20)]]];
+    },
+    'model'=>static function(array $block,object $page,array $data): array {
+        $id=(int)$block['id'];$m=$data['library'];$path=sps_site_page_path($page->id);$c=$m['collection'];
+        foreach(['work','edition','section'] as $k) $m[$k]=$m[$k][0]??null;
+        $w=$m['work']['id']??0;$e=$m['edition']['id']??0;$s=$m['section']['id']??0;
+        $link=static fn(int $w=0,int $e=0,int $s=0,string $q='',int $n=1,int $p=1)=>mod_text_library__url($path,$id,$c,$w,$e,$s,$q,$n,$p);
+        $m['title']=$block['config']['title']!==''?$block['config']['title']:cms_mt('text-library','title');
+        $m['catalog_url']=$link();$m['work_url']=$link($w);$m['edition_url']=$link($w,$e);$m['section_url']=$link($w,$e,$s);$m['search_path']=$path;
+        foreach($m['works'] as &$row) $row['url']=$link($row['id']);unset($row);
+        foreach($m['editions'] as &$row) $row['url']=$link($w,$row['id']);unset($row);
+        foreach(['sections','breadcrumbs'] as $key) {foreach($m[$key] as &$row) $row['url']=$link($w,$e,$row['id']);unset($row);}
+        foreach($m['hits'] as &$row) $row['url']=$link($row['work_id'],$row['section']['edition_id'],$row['section']['id']);unset($row);
+        foreach($m['readings'] as &$row) $row['url']=$link($w,$row['edition']['id'],$row['section']['id']);unset($row);
+        $url=static fn(int $n)=>$link($w,$e,$s,$m['q'],$n,$m['comparison']);$n=$m['number'];$pages=$m['pages'];$p=$m['comparison'];
+        return $m+['page_links'=>cms_block_page_links($n,$pages,$url),'previous'=>$n>1?$url($n-1):null,'next'=>$n<$pages?$url($n+1):null,
+            'compare_previous'=>$p>1?$link($w,$e,$s,'',$n,$p-1):null,'compare_next'=>$p<$m['comparison_pages']?$link($w,$e,$s,'',$n,$p+1):null];
+    }
+];

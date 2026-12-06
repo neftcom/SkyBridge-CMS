@@ -42,7 +42,7 @@ Catalogo pubblico modificato; rapporto parziale
 Origine non più disponibile; rapporto parziale
 Risorse delle pagine
 Indirizzi delle risorse verificati
-Immagini
+
 Altre risorse
 Byte dichiarati delle immagini (HEAD)
 Dimensioni note
@@ -89,16 +89,16 @@ Assegnazione di stringa consentita
 API non disponibile
 API presente; registrazione e autorizzazioni non verificate
 API assente
-Non disponibile
+Misura nel browser non disponibile
 Per verifiche reali CSP e Trusted Types, eseguire browser-diagnostics su un host isolato non root e importare il JSON.
 Importazione Lighthouse
 API PageSpeed
 Importazione Chromium
 Tipo di risultato
-Pagina
+
 Robots.txt
-Mappa del sito
-Immagine
+
+
 Risorsa
 Link
 Esporta pagina selezionata

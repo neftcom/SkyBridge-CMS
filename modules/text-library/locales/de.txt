@@ -1,0 +1,71 @@
+Universelle Bibliothek
+Werk-, Editions- und Handschriftenkatalog mit Parallellektüre.
+Bibliotheksleser
+Werkkatalog
+Werk
+Sammlungsschlüssel
+Editionen und Textzeugen
+Abschnitte der Edition
+Parallellektüre
+Explizite Zuordnungen; Übereinstimmung kann teilweise oder unsicher sein.
+Bibliografischer Nachweis
+Quellen-URL
+Versionsgebundenes Zitat
+Fixierte Dateiversion nicht verfügbar
+Buch
+Handschrift
+Artikel
+Mehrbändiges Werk
+Periodikum
+Audiowerk
+Wörterbuch
+Verwandtes Dokument
+Originalquelle
+Handschriftlicher Textzeuge
+Faksimile
+Transkription
+Transliteration
+Übersetzungsausgabe
+Kommentarausgabe
+Wissenschaftliche Edition
+Gewählter Abschnitt
+Genaue Übereinstimmung
+Teilweise Übereinstimmung
+Unsichere Übereinstimmung
+Bibliotheksvorgang abgelehnt.
+Bibliothekseintrag gespeichert.
+Zuerst Quellenmaterialien im CMS-Editor veröffentlichen und Dateien hochladen. Genaue Material-IDs und Revisionen eingeben. Eltern-ID 0 bedeutet Wurzel; bei Gliederungsüberschriften Material leer lassen. Rechte vor Freigabe prüfen.
+Werk registrieren
+Editionsentwurf erstellen
+Abschnitt hinzufügen
+Quellmaterial-ID
+Quellmaterialrevision
+Bibliografischer Typ
+Autor des Werks
+ISBN, ISSN, DOI oder Archivsignaturen
+Vorgängeredition-ID (0 = keine)
+Herausgeber, Übersetzer oder Kopist
+Bibliografie und Provenienz
+Datierung und Unsicherheit
+Editionslizenz
+Erforderliche Namensnennung
+Privater Rechtenachweis
+Elternabschnitt-ID (0 = Wurzel)
+Position unter Geschwistern
+Editionsfundstelle
+Abschnittsüberschrift
+Rechte, Namensnennung und fixierte Quellen geprüft.
+Freigegebene Editionen sind unveränderlich. Für Korrekturen neue Edition erstellen.
+Diese Edition aus öffentlicher Lektüre zurückziehen.
+Edition zurückziehen
+Anderen freigegebenen Abschnitt zuordnen
+Andere Abschnitts-ID
+Andere Abschnittsrevision
+Zuordnungsrelation
+Zurückgezogene Edition
+Editionsentwurf
+Freigegebene Edition
+Edition freigeben
+Editionsstruktur importieren
+JSON-Abschnittsliste mit bestehenden CMS-Materialien und Revisionen importieren. Lokale Schlüssel und Elternschlüssel; leerer Elternschlüssel bedeutet Wurzel. Der Import wird in einer Transaktion geprüft und bleibt Entwurf.
+Abschnittsmanifest (JSON)

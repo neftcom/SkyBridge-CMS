@@ -1,0 +1,71 @@
+Biblioteca universale
+Catalogo di opere, edizioni e testimoni con lettura parallela.
+Lettore della biblioteca
+Catalogo delle opere
+Opera
+Chiave della collezione
+Edizioni e testimoni
+Sezioni dell’edizione
+Lettura parallela
+Allineamenti espliciti; corrispondenza anche parziale o incerta.
+Scheda bibliografica
+URL della fonte
+Citazione legata alla revisione
+Versione fissata del file non disponibile
+Libro
+Manoscritto
+Articolo
+Opera in più volumi
+Periodico
+Opera audio
+Dizionario
+Documento correlato
+Fonte originale
+Testimone manoscritto
+Facsimile
+Trascrizione
+Traslitterazione
+Edizione tradotta
+Edizione commentata
+Edizione critica
+Sezione scelta
+Corrispondenza esatta
+Corrispondenza parziale
+Corrispondenza incerta
+Operazione della biblioteca rifiutata.
+Scheda della biblioteca salvata.
+Pubblicare prima i materiali fonte e caricare i file con l’editor CMS. Indicare ID e revisioni esatti. Padre 0 per la radice; lasciare vuoto il materiale per i titoli strutturali. Verificare i diritti prima del rilascio.
+Registrare un’opera
+Creare una bozza di edizione
+Aggiungere una sezione
+ID del materiale fonte
+Revisione del materiale fonte
+Tipo bibliografico
+Autore dell’opera
+ISBN, ISSN, DOI o segnature d’archivio
+ID dell’edizione precedente (0 = nessuna)
+Curatore, traduttore o copista
+Bibliografia e provenienza
+Datazione e incertezza
+Licenza dell’edizione
+Attribuzione obbligatoria
+Prova privata dei diritti
+ID della sezione padre (0 = radice)
+Posizione tra sezioni sorelle
+Riferimento nell’edizione
+Titolo della sezione
+Diritti, attribuzione e fonti fissate verificati.
+Le edizioni rilasciate sono immutabili. Creare una nuova edizione per correggere.
+Ritirare questa edizione dalla lettura pubblica.
+Ritirare edizione
+Allineare un’altra sezione rilasciata
+ID dell’altra sezione
+Revisione dell’altra sezione
+Relazione di allineamento
+Edizione ritirata
+Bozza di edizione
+Edizione rilasciata
+Rilasciare edizione
+Importa la struttura dell’edizione
+Importa un array JSON di sezioni riferite a materiali CMS esistenti e revisioni. Chiavi locali e genitori; padre vuoto per la radice. Importazione verificata in una transazione e mantenuta in bozza.
+Manifesto delle sezioni (JSON)

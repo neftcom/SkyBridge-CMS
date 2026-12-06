@@ -1,8 +1,9 @@
 <?php
 require_once __DIR__.'/schema-locale.php';
-// The sole typed membership dependency of the first-party chat schema.
+// Explicit shared identity references for first-party module schemas.
 function cms_module_core_fk_allowed(string $table,string $target): bool {
-    return in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true)||($table==='mod_ai_chat__conversations'&&$target==='core_group_records');
+    return in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true)||($table==='mod_ai_chat__conversations'&&$target==='core_group_records')||
+        (in_array($table,['mod_text_library__works','mod_text_library__sections'],true)&&$target==='core_content_entries');
 }
 // Parse deployed SQL into owned operations. Only explicit versioned upgrades
 // can transform existing data or remove obsolete columns/indexes.

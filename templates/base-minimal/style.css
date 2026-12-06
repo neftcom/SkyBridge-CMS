@@ -399,3 +399,6 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 
 .cms-chat-card{border:1px solid var(--line);border-radius:8px;margin:.65rem 0 0;padding:.65rem;overflow-wrap:anywhere}.cms-chat-card>small{display:block;color:var(--muted)}.cms-chat-card ul{margin:.4rem 0 0;padding-inline-start:1.2rem}.cms-chat-card li+li{margin-top:.25rem}
 .cms-chat-detail{padding-top:.55rem;border-top:1px solid var(--line);margin-top:.55rem}.cms-chat-detail>p{margin:.35rem 0}.cms-chat-detail dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.25rem .75rem;margin:.5rem 0}.cms-chat-detail dt{color:var(--muted)}.cms-chat-detail dd{margin:0}.cms-chat-send-status{font-size:.875rem;margin:0;color:var(--muted)}@media(max-width:480px){.cms-chat-detail dl{display:block}.cms-chat-detail dd{margin:0 0 .4rem}}
+
+/* Library uses the theme grid, with intrinsic-width-safe parallel columns. */
+.text-library .base-sections>article{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;overflow-wrap:anywhere}.text-library figure{margin:.75rem 0}.text-library img,.text-library video{display:block;max-width:100%;height:auto}.text-library audio{max-width:100%;width:100%}.text-library nav{overflow-wrap:anywhere}

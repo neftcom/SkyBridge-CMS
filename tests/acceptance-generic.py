@@ -319,6 +319,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-history-vi
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-blocks.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "text-library-model.php")])
 check(["python3", str(root / "tests" / "chat-schema.py")])
 check(["python3", str(root / "tests" / "guest-chat-schema.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-layout.php")])
@@ -343,7 +344,7 @@ gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root /
 for test in ("admin-page-list.php", "admin-module-list.php", "admin-folder-tree.php", "admin-navigation-branches.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 if args.browser or not args.development:
-    browser_tests = ("material-drafts-browser.py", "account-appearance-browser.py", "admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "code-comparison-browser.py", "page-tabs-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py", "site-diagnostics-browser.py", "feed-source-browser.py", "chat-interaction-browser.py")
+    browser_tests = ("material-drafts-browser.py", "account-appearance-browser.py", "admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "code-comparison-browser.py", "page-tabs-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py", "site-diagnostics-browser.py", "feed-source-browser.py", "chat-interaction-browser.py", "text-library-browser.py")
     # Missing an optional test dependency is an explicit failed prerequisite,
     # never evidence that the actual browser scenarios passed.
     browser_ready, browser_detail = browser_probe()

@@ -5,6 +5,13 @@ require_once __DIR__.'/image-variants.php';
 require_once __DIR__.'/media-location.php';
 require_once __DIR__.'/file-transport.php';
 require_once dirname(__DIR__).'/page-routes.php';
+// An exact current-version precondition is not authority to retrieve historical
+// bytes. Normal media access is checked first, and a changed head is refused.
+function cms_media_expected_head(array $row,array $query): bool {
+    if(!array_key_exists('file_version',$query)&&!array_key_exists('file_sha256',$query)) return true;
+    $v=$query['file_version']??null;$hash=$query['file_sha256']??null;
+    return is_string($v)&&preg_match('/^[1-9][0-9]*$/D',$v)&&$v===(string)$row['head_version']&&is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash)&&hash_equals($row['sha256'],$hash);
+}
 // Stable /files/ URLs. No PHP session or application bootstrap for static media.
 function sps_serve_media(string $site,string $url,bool $adminPreview=false): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -14,7 +21,8 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
     $types=cms_media_record_extensions();$types['txt'].='; charset=utf-8';
     $ext=strtolower(pathinfo($rel,PATHINFO_EXTENSION));
     if (!isset($types[$ext])) {http_response_code(404);return;}
-    $preset=$_GET['variant'] ?? null;
+    // A pinned source is the exact original, never a derived image.
+    $preset=array_key_exists('file_version',$_GET)||array_key_exists('file_sha256',$_GET)?null:($_GET['variant'] ?? null);
     if (!is_string($preset) || !isset(sps_image_presets()[$preset])) $preset=null;
     $file=null;$readLocks=[];
     try {
@@ -26,7 +34,7 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
                 $access=sps_media_access_records($site,[$rel],true,$db)[$rel];
                 $row=$access['record'];$controlled=$access['controlled'];
             }
-            if (!$row) return null;
+            if (!$row||!cms_media_expected_head($row,$_GET)) return null;
             // Resolve any derivative under the same authorization snapshot;
             // a cache hit is not itself proof of public access.
             if ($preset!==null) {

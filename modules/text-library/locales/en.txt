@@ -1,0 +1,71 @@
+Universal library
+Catalogue of works, editions and witnesses with parallel reading.
+Library reader
+Work catalogue
+Work
+Collection key
+Editions and witnesses
+Sections of the edition
+Parallel reading
+Explicit alignments; correspondence may be partial or uncertain.
+Bibliographic record
+Source URL
+Revision-bound citation
+Pinned file version unavailable
+Book
+Manuscript
+Article
+Multi-volume work
+Periodical
+Audio work
+Dictionary
+Related document
+Original source
+Manuscript witness
+Facsimile
+Transcription
+Transliteration
+Translation edition
+Commentary edition
+Scholarly edition
+Selected section
+Exact correspondence
+Partial correspondence
+Uncertain correspondence
+Library operation rejected.
+Library record saved.
+Create and publish source materials and upload files with the common CMS editor first. Enter exact material IDs and revisions. Use parent 0 for root sections; leave material blank for structural headings. Rights review is required before releasing an edition.
+Register a work
+Create a draft edition
+Add a section
+Source material ID
+Source material revision
+Bibliographic kind
+Work author
+ISBN, ISSN, DOI or archival identifiers
+Predecessor edition ID (0 for none)
+Editor, translator or copyist
+Bibliography and provenance
+Dating and dating uncertainty
+Edition license
+Required attribution
+Private rights evidence
+Parent section ID (0 for root)
+Position among siblings
+Edition locator
+Section heading
+I reviewed rights, attribution and pinned sources.
+Released editions are immutable. Create a new edition to make corrections.
+Withdraw this edition from public reading.
+Withdraw edition
+Align another released section
+Other section ID
+Other section revision
+Alignment relation
+Withdrawn edition
+Draft edition
+Released edition
+Release edition
+Import edition structure
+Import a JSON array of sections referencing existing CMS materials and revisions. Use local keys and parent keys; empty parent means root. The entire import is checked in one transaction and remains a draft.
+Section manifest (JSON)

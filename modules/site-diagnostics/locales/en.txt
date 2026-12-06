@@ -42,7 +42,7 @@ Public catalogue changed; partial report
 Origin became unavailable; partial report
 Page resources
 Checked resource targets
-Images
+
 Other resources
 Declared image bytes (HEAD)
 Known image sizes
@@ -89,16 +89,16 @@ String sink allowed
 API unavailable
 API present; tool registration and authorization not tested
 API absent
-Unavailable
+Runtime measurement unavailable
 For live CSP and Trusted Types probes, run the browser-diagnostics CLI on a separate egress-isolated non-root host and import its JSON.
 Imported Lighthouse
 PageSpeed API
 Imported Chromium runtime
 Result type
-Page
+
 Robots.txt
-Sitemap
-Image
+
+
 Asset
 Link
 Export selected page

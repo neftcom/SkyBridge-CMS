@@ -42,7 +42,7 @@ Crawl abgebrochen; Teilmessungen
 Origin wurde unverfügbar; Teilbericht
 Seitenressourcen
 Geprüfte Ressourcenadressen
-Bilder
+
 Weitere Ressourcen
 Deklarierte Bildgröße in Byte (HEAD)
 Bekannte Bildgrößen
@@ -89,16 +89,16 @@ String-Zuweisung erlaubt
 API nicht verfügbar
 API vorhanden; Registrierung und Rechte ungeprüft
 API fehlt
-Nicht verfügbar
+Laufzeitmessung nicht verfügbar
 Für tatsächliche CSP- und Trusted-Types-Prüfungen browser-diagnostics auf einem separaten isolierten Nicht-Root-Host ausführen und JSON importieren.
 Lighthouse-Import
 PageSpeed API
 Chromium-Import
 Ergebnistyp
-Seite
+
 Robots.txt
-Sitemap
-Bild
+
+
 Ressource
 Link
 Ausgewählte Seite exportieren

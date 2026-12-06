@@ -55,7 +55,7 @@
   "documents": -275,
   "resources": 43,
   "resource.targets": 44,
-  "resource.images": 45,
+  "resource.images": -1175,
   "resource.other_assets": 46,
   "resource.image_bytes_declared": 47,
   "resource.image_sizes_known": 48,
@@ -108,11 +108,15 @@
   "browser.source.pagespeed-api": 95,
   "browser.source.owner-imported-chromium": 96,
   "result_kind": 97,
-  "result.kind.page": 98,
+  "result.kind.page": -1466,
   "result.kind.robots": 99,
-  "result.kind.sitemap": 100,
-  "result.kind.image": 101,
+  "result.kind.sitemap": -334,
+  "result.kind.image": -204,
   "result.kind.asset": 102,
   "result.kind.link": 103,
-  "export_page": 104
+  "export_page": 104,
+  "reserved_0045": 45,
+  "reserved_0098": 98,
+  "reserved_0100": 100,
+  "reserved_0101": 101
 }

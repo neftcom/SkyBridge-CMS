@@ -1,0 +1,71 @@
+Bibliothèque universelle
+Catalogue d’œuvres, d’éditions et de témoins avec lecture parallèle.
+Lecteur de bibliothèque
+Catalogue des œuvres
+Œuvre
+Clé de collection
+Éditions et témoins
+Sections de l’édition
+Lecture parallèle
+Alignements explicites ; correspondance éventuellement partielle ou incertaine.
+Notice bibliographique
+URL de la source
+Citation liée à la révision
+Version de fichier fixée indisponible
+Livre
+Manuscrit
+Article
+Œuvre en plusieurs volumes
+Périodique
+Œuvre audio
+Dictionnaire
+Document associé
+Source originale
+Témoin manuscrit
+Fac-similé
+Transcription
+Translittération
+Édition traduite
+Édition commentée
+Édition savante
+Section choisie
+Correspondance exacte
+Correspondance partielle
+Correspondance incertaine
+Opération de bibliothèque refusée.
+Notice de bibliothèque enregistrée.
+Publier d’abord les matériaux sources et téléverser les fichiers avec l’éditeur CMS. Indiquer les identifiants et révisions exacts. Parent 0 pour la racine ; laisser le matériau vide pour les titres de structure. Vérifier les droits avant publication.
+Enregistrer une œuvre
+Créer un brouillon d’édition
+Ajouter une section
+ID du matériau source
+Révision du matériau source
+Type bibliographique
+Auteur de l’œuvre
+ISBN, ISSN, DOI ou cotes d’archives
+ID de l’édition précédente (0 = aucune)
+Éditeur, traducteur ou copiste
+Bibliographie et provenance
+Datation et incertitude
+Licence de l’édition
+Attribution obligatoire
+Justificatif privé des droits
+ID de la section parente (0 = racine)
+Position parmi les sections sœurs
+Repère dans l’édition
+Titre de section
+Droits, attribution et sources fixées vérifiés.
+Les éditions publiées sont immuables. Créer une nouvelle édition pour corriger.
+Retirer cette édition de la lecture publique.
+Retirer l’édition
+Aligner une autre section publiée
+ID de l’autre section
+Révision de l’autre section
+Relation d’alignement
+Édition retirée
+Brouillon d’édition
+Édition publiée
+Publier l’édition
+Importer la structure de l’édition
+Importer un tableau JSON de sections liées aux matériaux CMS existants et à leurs révisions. Clés locales et parents ; parent vide pour la racine. Import vérifié en une transaction, conservé en brouillon.
+Manifeste des sections (JSON)

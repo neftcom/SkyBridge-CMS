@@ -42,7 +42,7 @@ Catalogue public modifié ; rapport partiel
 Origine devenue indisponible ; rapport partiel
 Ressources des pages
 Adresses de ressources vérifiées
-Images
+
 Autres ressources
 Taille déclarée des images en octets (HEAD)
 Tailles connues
@@ -89,16 +89,16 @@ Affectation de chaîne autorisée
 API indisponible
 API présente ; enregistrement et droits non vérifiés
 API absente
-Indisponible
+Mesure navigateur indisponible
 Pour les contrôles réels CSP et Trusted Types, lancer browser-diagnostics sur un hôte isolé non root puis importer le JSON.
 Import Lighthouse
 API PageSpeed
 Import Chromium
 Type de résultat
-Page
+
 Robots.txt
-Plan du site
-Image
+
+
 Ressource
 Lien
 Exporter la page sélectionnée

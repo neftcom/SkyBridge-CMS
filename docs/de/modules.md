@@ -8,9 +8,10 @@
 | `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
 | `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX-Veröffentlichung und Zustellung über gemeinsame Verbindung. |
 | `news-digest` | `0.1.0-dev.6` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
-| `site-diagnostics` | `0.2.0-dev.7` | `none` | 1 | `analytics` | Fortsetzbare Diagnose, geplantes PageSpeed, Chromium/Lighthouse-Import, KI-Übersetzung, Meldungen, gefilterte Berichte und Verlauf. |
+| `site-diagnostics` | `0.2.0-dev.8` | `none` | 1 | `analytics` | Fortsetzbare Diagnose, geplantes PageSpeed, Chromium/Lighthouse-Import, KI-Übersetzung, Meldungen, gefilterte Berichte und Verlauf. |
 | `sitemap` | `0.2.0-dev.8` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
 | `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |
+| `text-library` | `0.1.0-dev.1` | `sql` | 1 | `materials` | Werke, Handschriften, Abschnittsbäume, Editionen und Parallellektüre. |
 
 ## Installation und Bedienung
 

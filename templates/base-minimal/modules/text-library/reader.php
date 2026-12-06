@@ -1,0 +1,27 @@
+<?php
+$m=$block['data'];$tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h='cms_h';$id=(int)$block['id'];
+?>
+<nav aria-label="<?=$tr('reader')?>"><a href="<?=$h($m['catalog_url'])?>"><?=$tr('catalog')?></a>
+<?php if($m['work']): ?> · <a href="<?=$h($m['work_url'])?>"><?=$h($m['work']['title'])?></a><?php endif; ?>
+<?php if($m['edition']): ?> · <a href="<?=$h($m['edition_url'])?>"><?=$h($m['edition']['title'])?></a><?php endif; ?>
+<?php foreach($m['breadcrumbs'] as $crumb): ?> · <a href="<?=$h($crumb['url'])?>"><?=$h($crumb['label'])?></a><?php endforeach; ?></nav>
+<form method="get" action="<?=$h($m['search_path'])?>" class="core-field-form">
+<?php foreach(['tlc'=>$m['collection'],'tlw'=>$m['work']['id']??0,'tle'=>$m['edition']['id']??0] as $k=>$v): ?><input type="hidden" name="<?=$h($k.'_'.$id)?>" value="<?=$h($v)?>"><?php endforeach; ?>
+<input type="hidden" name="lang" value="<?=$h(cms_locale())?>"><label><?=$tr('search')?><input type="search" name="tlq_<?=$id?>" value="<?=$h($m['q'])?>" maxlength="120" required></label><button><?=$tr('search')?></button></form>
+<?php if($m['mode']==='missing'): ?><p><?=$tr('unavailable')?></p>
+<?php elseif($m['mode']==='catalog'): ?>
+<?php if(!$m['works']): ?><p><?=$tr('empty')?></p><?php endif; ?>
+<ul class="base-sections base-sections-cards"><?php foreach($m['works'] as $w): ?><li><a href="<?=$h($w['url'])?>"><?=$h($w['title'])?></a><p><?=$tr('kind_'.$w['kind'])?> · <?=$h($w['author'])?></p><p class="cms-preserve"><?=$h($w['description'])?></p><small><?=$h($w['identifiers'])?></small></li><?php endforeach; ?></ul>
+<?php elseif($m['mode']==='editions'): ?>
+<h3><?=$tr('editions')?></h3><ul class="base-sections base-sections-list"><?php foreach($m['editions'] as $e): ?><li><a href="<?=$h($e['url'])?>"><?=$h($e['title'])?></a> · <?=$tr('kind_'.$e['kind'])?> · <?=$h($e['language'])?> · <?=$h($e['date_note'])?></li><?php endforeach; ?></ul>
+<?php elseif($m['mode']==='search'): ?>
+<?php if(!$m['hits']): ?><p><?=$tr('empty')?></p><?php endif; ?><ol><?php foreach($m['hits'] as $hit): ?><li><a href="<?=$h($hit['url'])?>"><?=$h($hit['work_title'].' · '.$hit['section']['label'])?></a><p class="cms-preserve"><?=$h($hit['excerpt'])?></p></li><?php endforeach; ?></ol>
+<?php else: ?>
+<?php if($m['sections']): ?><h3><?=$tr('sections')?></h3><ul class="base-sections base-sections-list"><?php foreach($m['sections'] as $s): ?><li><a href="<?=$h($s['url'])?>"><?=$h($s['reference'].' · '.$s['label'])?></a></li><?php endforeach; ?></ul><?php endif; ?>
+<?php if($m['readings']): ?><h3><?=$tr('compare')?></h3><p><small><?=$tr('parallel_notice')?></small></p><div class="base-sections base-sections-cards">
+<?php foreach($m['readings'] as $r): $e=$r['edition']; ?><article><h4><a href="<?=$h($r['url'])?>"><?=$h($e['title'])?></a></h4><p><small><?=$tr('kind_'.$e['kind'])?> · <?=$h($e['language'])?> · <?=$tr('relation_'.$r['relation'])?></small></p><h5><?=$h($r['section']['label'])?></h5>
+<?php if($r['text']!==''): ?><div class="cms-preserve" lang="<?=$h($e['language'])?>"><?=$h($r['text'])?></div><?php endif; ?>
+<?php foreach($r['files'] as $f): ?><figure><?php if(str_starts_with($f['mime'],'image/')): ?><a href="<?=$h($f['url'])?>"><img loading="lazy" src="<?=$h($f['url'])?>" alt="<?=$h($f['name'])?>"></a><?php elseif($f['mime']==='video/mp4'): ?><video controls preload="none" src="<?=$h($f['url'])?>"></video><?php elseif(str_starts_with($f['mime'],'audio/')): ?><audio controls preload="none" src="<?=$h($f['url'])?>"></audio><?php endif; ?><figcaption><a href="<?=$h($f['url'])?>"><?=$h($f['name'])?></a> · v<?=$h($f['version'])?> · <?=$h($f['mime'])?></figcaption></figure><?php endforeach; ?>
+<?php if($r['unavailable_files']): ?><p><?=$tr('file_unavailable')?> (<?=$h($r['unavailable_files'])?>)</p><?php endif; ?>
+<details><summary><?=$tr('source')?></summary><p class="cms-preserve"><?=$h($e['bibliography'])?></p><p><?=$h($e['date_note'].' · '.$e['contributor'].' · '.$e['license'])?></p><p class="cms-preserve"><?=$h($e['attribution'])?></p><?php if($e['source_url']!==''): ?><a href="<?=$h($e['source_url'])?>" rel="noreferrer"><?=$tr('source_url')?></a><?php endif; ?></details><p><small><?=$tr('citation')?>: <?=$h($r['citation'])?></small></p></article><?php endforeach; ?></div>
+<nav aria-label="<?=$tr('compare')?>"><?php foreach(['compare_previous'=>'previous','compare_next'=>'next'] as $k=>$label): if($m[$k]): ?><a href="<?=$h($m[$k])?>"><?=$tr($label)?></a> <?php endif; endforeach; ?></nav><?php endif; endif; ?>
