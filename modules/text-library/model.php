@@ -101,6 +101,19 @@ function mod_text_library__files(PDO $db,array $section,array $source): array {
     }
     return ['files'=>$out,'unavailable_files'=>count($pins)-count($out)];
 }
+// Owner administration only: resolve the exact historical file pin even
+// after replacement, without republishing it or changing the public reader.
+function mod_text_library__owner_files(PDO $db,array $section): array {
+    mod_text_library__transaction($db);
+    $out=[];
+    foreach(json_decode($section['files_json'],true,32,JSON_THROW_ON_ERROR) as $p) {
+        $row=cms_media_record_version($db,$p['address'],$p['version'],$p['sha256']);
+        $out[]=['name'=>$row['name']??$p['address'],'version'=>$p['version'],
+            'historical'=>$row!==null&&(int)$row['head_version']!==$p['version'],
+            'url'=>$row?'media-preview.php?'.http_build_query(['path'=>cms_media_url($p['address']),'file_version'=>$p['version'],'file_sha256'=>$p['sha256']],'','&',PHP_QUERY_RFC3986):null];
+    }
+    return $out;
+}
 // Import a hierarchy of existing, revision-bound CMS materials. The manifest
 // uses local keys only; the transaction resolves them to new stable section IDs.
 // A malformed or cyclic manifest cannot partially import an edition.
@@ -117,7 +130,7 @@ function mod_text_library__import_sections(PDO $db,int $edition,int $revision,st
         if(!is_string($key)||!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D',$key)||isset($pending[$key])||!is_string($parent)||($parent!==''&&!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D',$parent))) throw new InvalidArgumentException('Invalid local section key.');
         $ref=cms_plain_text($row['reference']??null,256);
         if(isset($refs[$ref])) throw new InvalidArgumentException('Duplicate edition locator.');
-        $refs[$ref]=true;$pending[$key]=$row;$children[$parent][]=$key;
+        $refs[$ref]=true;$row['reference']=$ref;$pending[$key]=$row;$children[$parent][]=$key;
     }
     foreach($children as $parent=>$keys) if((string)$parent!==''&&!isset($pending[$parent])) throw new InvalidArgumentException('Unknown section parent.');
     $queue=$children['']??[];$ids=[];

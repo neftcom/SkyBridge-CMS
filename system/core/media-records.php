@@ -68,6 +68,19 @@ function cms_media_records_by_addresses(PDO $db,array $addresses): array {
 function cms_media_record_by_address(PDO $db,string $address): ?array {
     return cms_media_records_by_addresses($db,[$address])[$address]??null;
 }
+// Resolve a retained logical version of an active site media node. This
+// is a storage primitive, NOT a permission grant; the caller must authorize
+// historical access separately from permission to read the current file.
+function cms_media_record_version(PDO $db,string $address,int $version,string $sha256): ?array {
+    cms_file_record_transaction($db);
+    if($version<1||!preg_match('/^[a-f0-9]{64}$/D',$sha256)) return null;
+    $head=cms_media_record_by_address($db,$address);
+    if(!$head||$version>(int)$head['head_version']) return null;
+    $row=cms_query($db,'SELECT * FROM core_workspace_versions WHERE workspace_id=? AND node_id=? AND version=? AND sha256=?',
+        [CMS_MEDIA_WORKSPACE,$head['node_id'],$version,$sha256])->fetch();
+    if(!$row||$row['mime']!==$head['mime']) return null;
+    return $row+['name'=>$head['name'],'head_version'=>(int)$head['head_version']];
+}
 function cms_media_record_path(PDO $db,string $id,bool $deleted=false): string {
     return $id===''?'':implode('/',array_column(cms_media_record_lineage($db,$id,$deleted),'name'));
 }

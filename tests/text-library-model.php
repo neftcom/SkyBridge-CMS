@@ -77,6 +77,15 @@ $ids=$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$witness,1,json_enco
 ck((int)mod_text_library__row($db,'section',$ids['leaf'])['parent_id']===$ids['volume'],'out-of-order parent keys imported');
 reject(fn()=>$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$witness,3,json_encode($manifest,JSON_THROW_ON_ERROR))));
 ck((int)mod_text_library__row($db,'edition',$witness)['revision']===3,'duplicate import rolls back');
+$draft=$tx(fn(PDO $db)=>mod_text_library__save_edition($db,array_replace($fields,['title'=>'Draft text import'])));
+$import=[['key'=>'text','position'=>1,'reference'=>'T1','label'=>'Imported section','material'=>['type_key'=>'fixture','type_revision'=>1,'title'=>'Imported text','locale'=>'en','paragraphs'=>['Plain text paragraph.']]]];
+$importIds=$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$draft,1,json_encode($import,JSON_THROW_ON_ERROR)));
+$imported=mod_text_library__row($db,'section',$importIds['text']);$entry=cms_content_entry($db,$imported['entry_id']);
+ck($entry['state']==='draft'&&str_contains($entry['body'],'Plain text paragraph.'),'canonical draft created');
+ck(cms_content_import_for_entry($db,$entry['entry_id'])['source_key']==='text-library','shared import receipt');
+reject(fn()=>$tx(fn(PDO $db)=>mod_text_library__publish($db,$draft,2,'1')));
+reject(fn()=>$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$draft,2,json_encode($import,JSON_THROW_ON_ERROR))));
+ck((int)mod_text_library__row($db,'edition',$draft)['revision']===2,'duplicate draft import rollback');
 $bad=[['key'=>'root','position'=>2,'reference'=>'II','label'=>'Would be inserted'],['key'=>'cycle-a','parent'=>'cycle-b','position'=>1,'reference'=>'C1','label'=>'Cycle A'],['key'=>'cycle-b','parent'=>'cycle-a','position'=>1,'reference'=>'C2','label'=>'Cycle B']];
 reject(fn()=>$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$witness,3,json_encode($bad,JSON_THROW_ON_ERROR))));
 ck((int)cms_query($db,'SELECT count(*) FROM mod_text_library__sections WHERE edition_id=?',[$witness])->fetchColumn()===2,'cyclic manifest rolls back valid siblings');
@@ -90,6 +99,15 @@ ck(cms_media_expected_head($head,['file_version'=>(string)$head['head_version'],
 ck(!cms_media_expected_head($head,['file_version'=>'1']),'incomplete media precondition');
 fixture_media_replace($db,$f1,$png.'fixture');
 ck(!cms_media_expected_head(cms_media_record_by_address($db,$f1),['file_version'=>(string)$head['head_version'],'file_sha256'=>$head['sha256']]),'changed file head blocked');
+$tx(function(PDO $db)use($f1,$head,$png,$leaf){
+    $old=cms_media_record_version($db,$f1,(int)$head['head_version'],$head['sha256']);
+    ck($old!==null&&(int)$old['head_version']>1,'owner resolves retained exact version');
+    $open=cms_file_record_open($db,$old);try{ck(stream_get_contents($open['stream'])===$png,'historical payload verified');}finally{fclose($open['stream']);}
+    ck(cms_media_record_version($db,$f1,1,str_repeat('0',64))===null,'wrong historical hash rejected');
+    ck(cms_media_record_version($db,$f1,999,$head['sha256'])===null,'missing historical version rejected');
+    $pins=mod_text_library__owner_files($db,mod_text_library__row($db,'section',$leaf));
+    ck(count($pins)===2&&$pins[0]['url']!==null&&count(array_filter($pins,static fn($p)=>$p['historical']))===1,'owner preview links pin the exact version');
+});
 $r=$browse($sel);ck(count($r['readings'][0]['files'])===1&&$r['readings'][0]['unavailable_files']===1,'replacement does not silently alter source');
 $tx(fn(PDO $db)=>mod_text_library__withdraw($db,$tr,3,'1'));
 ck(count($browse($sel)['readings'])===1,'withdrawn translation hidden');

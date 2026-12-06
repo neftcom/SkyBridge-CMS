@@ -29,6 +29,15 @@ function sps_serve_media(string $site,string $url,bool $adminPreview=false): voi
         if (!$adminPreview) $readLocks=sps_public_content_read_locks($site);
         $file=cms_media_snapshot($site,static function(PDO $db) use($site,$rel,$adminPreview,$preset) {
             if ($adminPreview) {
+                // Only the authenticated owner preview endpoint enters this branch.
+                // A public pin remains a current-head precondition, not a grant.
+                if(array_key_exists('file_version',$_GET)||array_key_exists('file_sha256',$_GET)) {
+                    $v=$_GET['file_version']??null;$hash=$_GET['file_sha256']??null;
+                    if(!is_string($v)||!preg_match('/^[1-9][0-9]*$/D',$v)||(string)(int)$v!==$v||!is_string($hash)) return null;
+                    $historical=cms_media_record_version($db,$rel,(int)$v,$hash);
+                    if(!$historical) return null;
+                    return cms_file_record_open($db,$historical)+['modified'=>(int)$historical['created_at'],'controlled'=>true,'variant'=>false];
+                }
                 $row=cms_media_record_by_address($db,$rel);$controlled=true;
             } else {
                 $access=sps_media_access_records($site,[$rel],true,$db)[$rel];

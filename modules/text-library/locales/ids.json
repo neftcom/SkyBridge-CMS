@@ -80,5 +80,7 @@
   "import_help": 70,
   "import_manifest": 71,
   "reindex": 72,
-  "import_material_help": 73
+  "import_material_help": 73,
+  "historical_files": 74,
+  "historical": 75
 }

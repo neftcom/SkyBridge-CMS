@@ -71,3 +71,5 @@ JSON-Abschnittsliste mit bestehenden CMS-Materialien und Revisionen importieren.
 Abschnittsmanifest (JSON)
 Suchindex neu aufbauen
 Ein Abschnitt kann stattdessen ein material-Objekt mit type_key, type_revision, title, locale und paragraphs (Liste von Klartextabsätzen) enthalten. CMS-Entwurf prüfen, veröffentlichen und die Materialrevision vor der Freigabe aktualisieren.
+Gebundene Dateiversionen
+Historische Version

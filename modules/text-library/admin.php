@@ -40,13 +40,13 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 try {
     $db=cms_module_db('text-library');if(!cms_module_owner_session($db)) throw new DomainException('Owner required.');
     $w=mod_text_library__integer($_GET['work']??0);$e=mod_text_library__integer($_GET['edition']??0);$s=mod_text_library__integer($_GET['section']??0);$n=mod_text_library__integer($_GET['p']??1,1);
-    [$work,$edition,$section,$slice]=cms_transaction($db,static function(PDO $db)use($w,$e,$s,$n) {
+    [$work,$edition,$section,$slice,$pinned]=cms_transaction($db,static function(PDO $db)use($w,$e,$s,$n) {
         $work=$w?mod_text_library__row($db,'work',$w):null;$edition=$e?mod_text_library__row($db,'edition',$e):null;$section=$s?mod_text_library__row($db,'section',$s):null;
         if(($w&&!$work)||($e&&(!$work||!$edition||(int)$edition['work_id']!==$w))||($s&&(!$edition||!$section||(int)$section['edition_id']!==$e))) throw new DomainException('Selection unavailable.');
         if($edition) {$from=' FROM mod_text_library__sections WHERE edition_id=? AND parent_id IS ?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,label,reference,position,revision'.$from.' ORDER BY position,id LIMIT ? OFFSET ?',[$e,$s?:null],$n,30);}
         elseif($work) {$from=' FROM mod_text_library__editions WHERE work_id=?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,title,kind,state,revision'.$from.' ORDER BY id LIMIT ? OFFSET ?',[$w],$n,30);}
         else {$from=' FROM mod_text_library__works w LEFT JOIN core_content_entries e ON e.entry_id=w.entry_id';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT w.id,coalesce(e.title,\'\') AS title,w.kind,w.revision'.$from.' ORDER BY e.title,w.id LIMIT ? OFFSET ?',[],$n,30);}
-        return [$work,$edition,$section,$slice];
+        return [$work,$edition,$section,$slice,$section?mod_text_library__owner_files($db,$section):[]];
     });
 } catch(Throwable $e) {http_response_code(404);echo '<p role="alert">'.$tr('unavailable').'</p>';return;}
 if(!$error&&($_GET['saved']??null)==='1') $notice=$tr('saved');
@@ -66,6 +66,7 @@ $sectionFields=static function(array $row,int $e,int $ev,int $parent)use($input,
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$notice?></p><?php endif; ?>
 <p><?=$tr('owner_help')?></p>
 <nav><a href="<?=$h($url)?>"><?=$tr('catalog')?></a><?php if($work): ?> · <a href="<?=$h($link(['work'=>$w]))?>"><?=$tr('work')?> #<?=$w?></a><?php endif; ?><?php if($edition): ?> · <a href="<?=$h($link(['work'=>$w,'edition'=>$e]))?>"><?=$h($edition['title'])?></a><?php endif; ?><?php if($section): ?> · <a href="<?=$h($link(['work'=>$w,'edition'=>$e,'section'=>(int)($section['parent_id']??0)]))?>"><?=$tr('parent_id')?></a> · <?=$h($section['label'])?> #<?=$s?><?php endif; ?></nav>
+<?php if($pinned): ?><details open><summary><?=$tr('historical_files')?></summary><ul><?php foreach($pinned as $f): ?><li><?php if($f['url']!==null): ?><a href="<?=$h($f['url'])?>" target="_blank" rel="noopener noreferrer"><?=$h($f['name'])?></a><?php else: ?><?=$h($f['name'])?> · <?=$tr('file_unavailable')?><?php endif; ?> · v<?=$h($f['version'])?><?php if($f['historical']): ?> · <?=$tr('historical')?><?php endif; ?></li><?php endforeach; ?></ul></details><?php endif; ?>
 <?php if(!$edition): ?>
 <details<?=!$work?' open':''?>><summary><?=$tr($work?'edit':'create_work')?></summary><?php $form('save_work',$w,(int)($work['revision']??0));$input('entry_id',$work??[],true);$input('entry_revision',$work??[],true);$select('kind',mod_text_library__work_kinds(),$work['kind']??'book','kind_');foreach(['collection','author','identifiers'] as $k)$input($k,$work??[]);$save(); ?></details>
 <?php if($work): ?><details><summary><?=$tr('create_edition')?></summary><?php $form('save_edition',0,0); ?><input type="hidden" name="work_id" value="<?=$w?>"><?php $editionFields([]);$save(); ?></details><?php endif; ?>

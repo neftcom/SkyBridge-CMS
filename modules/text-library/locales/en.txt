@@ -71,3 +71,5 @@ Import a JSON array of sections referencing existing CMS materials and revisions
 Section manifest (JSON)
 Rebuild search index
 A section may instead include a material object with type_key, type_revision, title, locale and paragraphs (array of plain text). It creates a separate CMS draft; review, publish it through CMS and update the section revision before release.
+Pinned file versions
+Historical version
