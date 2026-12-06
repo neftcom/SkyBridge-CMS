@@ -41,7 +41,7 @@ cms_transaction($db,static function(PDO $db) use($uid,$id,$chat,$guest,$origin) 
 cms_core_verify_schema($db,CMS_DB_SCHEMA);
 $before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
 $p=cms_module_package('ai-chat');
-ck(cms_module_schema_base($p)===5&&$p['schema_version']===5);
+ck(cms_module_schema_base($p)===6&&$p['schema_version']===6);
 ck(cms_module_pending_steps($p,5)===[]);
 ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[5]);
 foreach([1,2,3,4] as $v) {

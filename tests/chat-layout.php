@@ -33,4 +33,13 @@ $s=render_chat(array_replace($m,['selected'=>['chat_id'=>$id,'title'=>'Visitor',
 ck(str_contains($s,'cms-chat-three')&&str_contains($s,'support_send')&&str_contains($s,'support_read')&&!str_contains($s,'chat_invite'));
 $s=render_chat(array_replace($guest,['form'=>['allowed'=>false],'login'=>'/account.php']));
 ck(!str_contains($s,'guest_chat_send')&&str_contains($s,'signin_required'));
-echo "PASS: $n messenger layout, accessible actions and output isolation checks.\n";
+$card=['version'=>1,'kind'=>'details','source'=>'content.placement.read','origin'=>'https://example.test','partial'=>true,'items'=>[['title'=>'<service>','url'=>'https://example.test/service','summary'=>'<script>bad</script>','fields'=>[['label'=>'Price','value'=>'<100>']]]]];
+$private=array_replace($m,['origin'=>'https://example.test','selected'=>array_replace($m['selected'],['kind'=>'ai']),'ready'=>true,'items'=>[array_replace($message,['kind'=>'assistant','blocks'=>[$card]])]]);
+$s=render_chat($private);
+ck(str_contains($s,'cms-chat-card')&&str_contains($s,'reference_details')&&str_contains($s,'https://example.test/service')&&str_contains($s,'reference_partial'));
+ck(str_contains($s,'&lt;service&gt;')&&str_contains($s,'&lt;script&gt;bad&lt;/script&gt;')&&!str_contains($s,'<script>bad</script>')&&str_contains($s,'&lt;100&gt;'));
+ck(!str_contains(render_chat(array_replace($private,['origin'=>'https://other.test'])),'class="cms-chat-card"'));
+ck(!str_contains(render_chat(array_replace($private,['selected'=>$m['selected']])),'class="cms-chat-card"'));
+ck(str_contains($s,'data-chat-uncertain=')&&str_contains($s,'aria-live="polite"'));
+if (($argv[1]??'')==='--browser-fixture') {echo render_chat($private);exit;}
+echo "PASS: $n messenger layout, cards, accessible actions and output isolation checks.\n";

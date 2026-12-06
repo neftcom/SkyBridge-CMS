@@ -157,7 +157,7 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
         };
         $rate=hash('sha256',IP);$session=cms_chat_guest_binding($ctx['block'],$token,'session');$c=$ctx['block']['config'];
         if (!cms_rate_reserve('chat-guest-ip',$rate,12,60)||!cms_rate_reserve('chat-guest-browser',$session,12,60)) {
-            header('Location: '.cms_block_return($ctx,'limit'),true,303);exit;
+            cms_block_chat_respond($ctx,$post,['result'=>'limit']);
         }
         if ($post['act']==='guest_chat_clear') {
             if (($post['confirm']??null)!=='1') throw new InvalidArgumentException('Confirm deletion.');
@@ -173,15 +173,15 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
         $ai=$ctx['mode']==='ai';$job=null;
         if ($ai) {
             if (($post['consent']??null)!=='1') throw new InvalidArgumentException('Consent required.');
-            if (!cms_ai_allowed('ai-chat','guest-chat')) {header('Location: '.cms_block_return($ctx,'unavailable'),true,303);exit;}
+            if (!cms_ai_allowed('ai-chat','guest-chat')) {cms_block_chat_respond($ctx,$post,['result'=>'unavailable']);}
             if (!cms_rate_reserve('chat-guest-ai-ip',$rate,(int)$c['per_minute'],60)||
                 !cms_rate_reserve('chat-ai-block',(string)$id,(int)$c['daily_limit'],86400)) {
-                header('Location: '.cms_block_return($ctx,'limit'),true,303);exit;
+                cms_block_chat_respond($ctx,$post,['result'=>'limit']);
             }
             $lang=cms_language($post['language']??null);
             $job=['stamp'=>cms_ai_permission_stamp('ai-chat','guest-chat'),'prompt'=>sps_ai_prompt('chat',$lang)];
         } elseif (!cms_rate_reserve('chat-guest-duty-block',(string)$id,200,60)) {
-            header('Location: '.cms_block_return($ctx,'limit'),true,303);exit;
+            cms_block_chat_respond($ctx,$post,['result'=>'limit']);
         }
         [$thread,$r]=cms_transaction($db,static function() use($db,$current,$token,$post,$ai,$job) {
             $ctx=$current();
@@ -218,7 +218,7 @@ function cms_chat_guest_http(array $post,object $user,object $config): never {
                 error_log('CMS: guest AI reply failed: '.get_class($e));$result='error';
             }
         }
-        header('Location: '.cms_block_return($ctx,$result),true,303);exit;
+        cms_block_chat_respond($ctx,$post,cms_chat_message_receipt($r,[],$result));
     } catch(InvalidArgumentException $e) {http_response_code(422);exit(cms_t('j0061'));}
     catch(DomainException $e) {http_response_code(403);exit(cms_t('j0397'));}
     catch(Throwable $e) {error_log('CMS: guest chat failed: '.get_class($e));http_response_code(503);exit(cms_t('j0397'));}
@@ -228,13 +228,15 @@ function cms_chat_duty_action(PDO $db,array $block,object $user,string $action,a
     if (!in_array($block['config']['mode']??'all',['all','users'],true)||!cms_block_actor_current($db,$block,$user))
         throw new DomainException('Duty chat unavailable.');
     if (!cms_rate_reserve('chat-duty-user',(string)$actor,120,60)) return ['result'=>'limit','params'=>['ch_'.$id=>$chat]];
-    cms_transaction($db,static function() use($db,$actor,$block,$user,$chat,$action,$post) {
+    $receipt=cms_transaction($db,static function() use($db,$actor,$block,$user,$chat,$action,$post) {
         if (!cms_block_actor_current($db,$block,$user)) throw new DomainException('Chat placement changed.');
         $r=cms_chat_duty_thread($db,$chat,$actor)??throw new DomainException('Conversation unavailable.');
         if ($action==='support_read') {
             $through=cms_input_integer($post['through']??null,1);
             cms_chat_store_read_inside($db,true,$chat,$actor,$through);
-        } else cms_chat_guest_message($db,$r,'duty',$post);
+            return null;
+        }
+        return cms_chat_guest_message($db,$r,'duty',$post);
     });
-    return ['result'=>'saved','params'=>['ch_'.$id=>$chat]];
+    return $receipt===null?['result'=>'saved','params'=>['ch_'.$id=>$chat]]:cms_chat_message_receipt($receipt,['ch_'.$id=>$chat]);
 }

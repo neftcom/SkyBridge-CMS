@@ -162,14 +162,14 @@ function cms_chat_history(PDO $db,string $chat,int $actor,int $page,int $size): 
     $read=static function(PDO $db) use($chat,$actor,$page,$size): array {
         $m=cms_chat_require_member($db,$chat,$actor);$after=(int)$m['visible_after'];
         return cms_chat_history_page($db,'SELECT count(*) FROM mod_ai_chat__messages WHERE chat_id=? AND id>?',
-            "SELECT x.id,x.kind,x.body,x.locale,x.sender_id,a.login AS author,x.reply_to,x.created_at,
+            "SELECT x.id,x.kind,x.body,x.blocks_json,x.locale,x.sender_id,a.login AS author,x.reply_to,x.created_at,
             quote.body AS quote_body,quote.kind AS quote_kind,qa.login AS quote_author,
             j.status AS job_status,j.created_at AS job_created
             FROM mod_ai_chat__messages x LEFT JOIN core_accounts a ON a.id=x.sender_id
             LEFT JOIN mod_ai_chat__messages quote ON quote.chat_id=x.chat_id AND quote.id=x.reply_to AND quote.id>?
             LEFT JOIN core_accounts qa ON qa.id=quote.sender_id LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
             WHERE x.chat_id=? AND x.id>? ORDER BY x.id DESC LIMIT ? OFFSET ?",
-            [$chat,$after],$page,$size,'job_created',[$after,$chat,$after]);
+            [$chat,$after],$page,$size,'job_created',[$after,$chat,$after],$m['kind']==='ai'&&(int)$m['private_account']===$actor);
     };
     return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }
@@ -204,10 +204,10 @@ function cms_chat_ai_history(PDO $db,string $chat,int $actor,int $before,int $tu
         WHERE x.chat_id=? AND x.id<? AND x.id>? AND (x.kind='assistant' OR (x.sender_id=? AND j.status='complete'))
         ORDER BY x.id DESC LIMIT ?",[$chat,$before,(int)$m['visible_after'],$actor,$turns*2]);
 }
-function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $answer,string $locale): void {
+function cms_chat_finish(PDO $db,string $chat,int $actor,int $message,string $answer,string $locale,array $blocks=[]): void {
     cms_chat_write_required($db);$m=cms_chat_require_member($db,$chat,$actor);
     if (!in_array($m['kind'],['ai','mixed'],true)||$message<=(int)$m['visible_after']) throw new DomainException('Conversation unavailable.');
-    cms_chat_store_finish_inside($db,false,$chat,$actor,$message,$answer,$locale);
+    cms_chat_store_finish_inside($db,false,$chat,$actor,$message,$answer,$locale,$blocks);
 }
 
 function cms_chat_member_stamp(PDO $db,string $chat): string {

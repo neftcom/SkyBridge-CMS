@@ -52,6 +52,8 @@ try {
     if (!in_array($result,['saved','pending','error','limit','busy','unavailable'],true)) $result='error';
     $params=$response['params']??[];
 } catch(Throwable $e) {
-    error_log('CMS: block action failed: '.get_class($e));$result='error';$params=[];
+    error_log('CMS: block action failed: '.get_class($e));$result='error';$params=[];$response=[];
 }
+if($ctx['block']['module_id']==='ai-chat'&&cms_block_chat_response_requested($_POST))
+    cms_block_chat_respond($ctx,$_POST,['result'=>$result,'params'=>$params,'message_id'=>$response['message_id']??null]);
 header('Location: '.cms_block_return($ctx,$result,$params),true,303);exit;

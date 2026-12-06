@@ -57,3 +57,12 @@ Allow AI to read and receive my accessible site structures for this request (the
 Allow AI to read and receive my scheduled job metadata for this request (the reply may remain in history)
 Allow AI to read my accessible material placements for this request
 Allow AI to read my accessible published materials and their visible fields for this request (the reply may remain in history)
+Verified reference block
+Search results
+Public site catalogue
+References from this answer; current access is checked when opening.
+Material information
+Some long or unavailable fields are omitted; open the source for full details.
+Sending message…
+Message not confirmed as saved. Your text remains here; check the conversation and retry if needed.
+Connection interrupted or response unconfirmed. Keep the same request and check the conversation before retrying.

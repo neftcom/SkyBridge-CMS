@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__,2).'/system/core/external-receipts.php';
+require_once dirname(__DIR__,2).'/system/core/conversation-blocks.php';
 // Internal persistence: callers establish the live member or guest/duty
 // scope, sender, mode, permissions and transaction before entering the store.
 function cms_chat_write_required(PDO $db): void {
@@ -13,6 +14,12 @@ function cms_chat_request_input($body,$locale,$nonce): array {
 function cms_chat_request_post(array $post): array {
     return [...cms_chat_request_input($post['question']??null,$post['language']??null,$post['request_key']??null),
         ($post['reply_to']??'')===''?null:cms_input_integer($post['reply_to'],1)];
+}
+function cms_chat_message_receipt(array $append,array $params=[],?string $result=null): array {
+    $id=$append['id']??null;
+    if(!is_int($id)||$id<0) throw new LogicException('Invalid message receipt.');
+    $result??=match($append['status']??null){'complete'=>'saved','pending'=>'busy','error'=>'error',default=>throw new LogicException('Invalid message status.')};
+    return ['result'=>$result,'params'=>$params,'message_id'=>$id>0?$id:null];
 }
 function cms_chat_store_domain(bool $guest): string {return $guest?'guest':'member';}
 function cms_chat_store_actor(bool $guest,int $actor): ?int {
@@ -108,12 +115,15 @@ function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|strin
     }
     return ['id'=>$id,'new'=>true,'status'=>$status]+($guest?['body'=>$body,'locale'=>$locale]:[]);
 }
-function cms_chat_store_finish_inside(PDO $db,bool $guest,string $chat,int $actor,int $message,string $answer,string $locale): void {
+function cms_chat_store_finish_inside(PDO $db,bool $guest,string $chat,int $actor,int $message,string $answer,string $locale,array $blocks=[]): void {
     cms_chat_write_required($db);$answer=cms_plain_text($answer,65536);$locale=cms_language($locale);$now=time();
     $domain=cms_chat_store_domain($guest);$principal=cms_chat_store_actor($guest,$actor);
     cms_chat_store_require_pending($db,$guest,$chat,$actor,$message);
-    cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,domain,kind,body,locale,reply_to,created_at) VALUES(?,?,'assistant',?,?,?,?)",
-        [$chat,$domain,$answer,$locale,$message,$now]);
+    if($blocks&&($guest||cms_query($db,"SELECT kind FROM mod_ai_chat__conversations WHERE chat_id=? AND domain='member'",[$chat])->fetchColumn()!=='ai'))
+        throw new DomainException('Conversation block scope unavailable.');
+    $encoded=json_encode(cms_conversation_blocks_validate($blocks),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,domain,kind,body,blocks_json,locale,reply_to,created_at) VALUES(?,?,'assistant',?,?,?,?,?)",
+        [$chat,$domain,$answer,$encoded,$locale,$message,$now]);
     $id=(int)$db->lastInsertId();
     if (cms_query($db,"UPDATE mod_ai_chat__jobs SET status='complete',reply_id=?,finished_at=?
         WHERE message_id=? AND chat_id=? AND domain=? AND actor_id IS ? AND status='pending'",

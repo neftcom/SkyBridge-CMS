@@ -50,3 +50,23 @@ function cms_block_return(array $ctx,string $result,array $params=[]): string {
     $query['lang']=$locale;
     return $ctx['path'].'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986).'#block-'.$id;
 }
+
+// Closed receipt transport shared by the account, guest and duty adapters.
+// A positive ID means the append committed, not that AI generation succeeded.
+function cms_block_chat_response_requested(array $post): bool {
+    return ($post['chat_response']??null)==='json'&&in_array($post['act']??null,['chat_send','support_send','guest_chat_send'],true);
+}
+function cms_block_chat_response_model(array $response,string $return): array {
+    $result=$response['result']??'error';
+    if(!in_array($result,['saved','pending','error','limit','busy','unavailable'],true)) $result='error';
+    $id=$response['message_id']??null;
+    return ['result'=>$result,'accepted'=>is_int($id)&&$id>0,'message_id'=>is_int($id)&&$id>0?$id:null,'return_url'=>$return];
+}
+function cms_block_chat_respond(array $ctx,array $post,array $response): never {
+    $return=cms_block_return($ctx,$response['result']??'error',$response['params']??[]);
+    if(cms_block_chat_response_requested($post)) {
+        header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
+        echo json_encode(cms_block_chat_response_model($response,$return),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);exit;
+    }
+    header('Location: '.$return,true,303);exit;
+}

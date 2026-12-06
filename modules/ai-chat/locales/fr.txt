@@ -57,3 +57,12 @@ Autoriser l’IA à lire et recevoir les structures du site auxquelles j’ai ac
 Autoriser l’IA à lire et recevoir les métadonnées de mes tâches planifiées pour cette demande (réponse conservable dans l’historique)
 Autoriser l’IA à lire mes emplacements de contenus accessibles pour cette demande
 Autoriser l’IA à lire les contenus publiés auxquels j’ai accès et leurs champs visibles pour cette demande (réponse conservable dans l’historique)
+Bloc de références vérifiées
+Résultats de recherche
+Catalogue public du site
+Références au moment de la réponse ; accès vérifié à l’ouverture.
+Informations sur le contenu
+Certains champs longs ou indisponibles sont omis ; ouvrez la source pour les détails.
+Envoi du message…
+Enregistrement non confirmé. Votre texte est conservé ici ; vérifiez la conversation avant de réessayer.
+Connexion interrompue ou réponse non confirmée. Gardez la même demande et vérifiez la conversation.

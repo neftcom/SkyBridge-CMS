@@ -5,11 +5,11 @@ Own-core PHP CMS with a shared SQLite model, independent modules and replaceable
 | Current source | Value |
 |---|---|
 | Application version | [VERSION](../VERSION): 0.2a.3-dev |
-| Build | [system/build-id.txt](../system/build-id.txt): 2026120606 |
+| Build | [system/build-id.txt](../system/build-id.txt): 2026120607 |
 | Core schema | **60** |
 | Core migration base | **60** |
 | New installation schema | **60** |
-| AI Chat schema | **5** |
+| AI Chat schema | **6** |
 | Module and vendor API | 1 |
 | SQLite | 3.54.1+ |
 | PHP | 8.4; qualification target 8.4.28+ |

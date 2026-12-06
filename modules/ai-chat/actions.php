@@ -86,7 +86,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             if ($job!==null) $r['members']=cms_chat_member_stamp($db,$chat);
             return $r;
         });
-        if (!$r['new']||!$ask) return ['result'=>match($r['status']){'complete'=>'saved','pending'=>'busy',default=>'error'},'params'=>$params];
+        if (!$r['new']||!$ask) return cms_chat_message_receipt($r,$params);
         try {
             $members=$r['members'];$message=(int)$r['id'];
             // Both private and mixed calls reauthorize the current session,
@@ -107,21 +107,26 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                     $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$message,(int)$c['context_turns']):[];
                     return cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);
                 },
-                static function(array $messages) use($task,$job,$contracts,$guard,$actor,$delegated): string {
+                static function(array $messages) use($task,$job,$contracts,$guard,$actor,$delegated): array {
+                    $blocks=[];
                     if ($task==='private-chat') {
                         require_once dirname(__DIR__,2).'/system/ai/core-api.php';
                         $stamp=$job['stamp'];$origin=cms_current_origin();
                         $raw=cms_ai_core_dialogue($messages,$contracts,
                             static fn(array $input)=>cms_ai_model('ai-chat','private-chat',$input,$stamp),
-                            static fn(array $requests)=>cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated),$guard);
+                            static function(array $requests)use($stamp,$origin,$guard,$actor,$delegated,&$blocks): array {
+                                $result=cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated);
+                                $blocks=cms_conversation_blocks_from_reads($requests,$result['results'],$origin,$delegated);
+                                return $result;
+                            },$guard);
                     } else $raw=cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']);
-                    return cms_chat_reply($raw);
+                    return ['answer'=>cms_chat_reply($raw),'blocks'=>$blocks];
                 },
-                static fn(string $answer)=>cms_chat_finish($db,$chat,$actor,$message,$answer,$locale),
+                static fn(array $answer)=>cms_chat_finish($db,$chat,$actor,$message,$answer['answer'],$locale,$answer['blocks']),
                 static fn()=>cms_chat_store_fail($db,false,$chat,$actor,$message));
-            return ['result'=>'saved','params'=>$params];
+            return cms_chat_message_receipt($r,$params,'saved');
         } catch(Throwable $e) {
-            error_log('CMS: AI conversation failed: '.get_class($e));return ['result'=>'error','params'=>$params];
+            error_log('CMS: AI conversation failed: '.get_class($e));return cms_chat_message_receipt($r,$params,'error');
         }
     } finally {if (is_resource($lock)) fclose($lock);}
 }

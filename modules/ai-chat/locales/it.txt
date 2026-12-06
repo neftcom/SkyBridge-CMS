@@ -57,3 +57,12 @@ Consenti all’IA di leggere e ricevere le strutture del sito a cui ho accesso p
 Consenti all’IA di leggere e ricevere i metadati delle mie attività pianificate per questa richiesta (la risposta può rimanere nella cronologia)
 Consenti all’IA di leggere i posizionamenti dei contenuti a cui ho accesso per questa richiesta
 Consenti all’IA di leggere i contenuti pubblicati accessibili e i loro campi visibili per questa richiesta (la risposta può rimanere nella cronologia)
+Blocco di riferimenti verificati
+Risultati della ricerca
+Catalogo pubblico del sito
+Riferimenti al momento della risposta; accesso verificato all’apertura.
+Informazioni sul materiale
+Alcuni campi lunghi o non disponibili sono omessi; aprire la fonte per i dettagli.
+Invio del messaggio…
+Salvataggio non confermato. Il testo resta qui; verificare la conversazione prima di riprovare.
+Connessione interrotta o risposta non confermata. Conservare la stessa richiesta e verificare la conversazione.

@@ -59,7 +59,16 @@
       "ai_read_structures",
       "ai_read_jobs",
       "ai_read_placements",
-      "ai_read_materials"
+      "ai_read_materials",
+      "reference_block",
+      "reference_search",
+      "reference_catalog",
+      "reference_snapshot",
+      "reference_details",
+      "reference_partial",
+      "sending",
+      "send_unsaved",
+      "send_uncertain"
     ],
     "shared": {
       "title": -391,

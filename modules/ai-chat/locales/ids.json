@@ -60,5 +60,14 @@
   "ai_read_materials": 59,
   "title": -391,
   "accept": -1351,
-  "decline": -1352
+  "decline": -1352,
+  "reference_block": 60,
+  "reference_search": 61,
+  "reference_catalog": 62,
+  "reference_snapshot": 63,
+  "reference_details": 64,
+  "reference_partial": 65,
+  "sending": 66,
+  "send_unsaved": 67,
+  "send_uncertain": 68
 }

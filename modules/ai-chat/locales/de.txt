@@ -57,3 +57,12 @@ KI darf meine zugänglichen Website-Strukturen für diese Anfrage lesen und erha
 KI darf die Metadaten meiner geplanten Aufgaben für diese Anfrage lesen und erhalten (Antwort kann im Verlauf bleiben)
 KI darf meine zugänglichen Materialplatzierungen für diese Anfrage lesen
 KI darf die mir zugänglichen veröffentlichten Inhalte und sichtbaren Felder für diese Anfrage lesen (Antwort kann im Verlauf bleiben)
+Geprüfter Verweisblock
+Suchergebnisse
+Öffentlicher Website-Katalog
+Verweise zum Antwortzeitpunkt; Zugriff wird beim Öffnen geprüft.
+Materialinformationen
+Einige lange oder nicht verfügbare Felder fehlen; öffnen Sie die Quelle für alle Details.
+Nachricht wird gesendet…
+Speicherung nicht bestätigt. Ihr Text bleibt hier; prüfen Sie den Dialog vor einem erneuten Versuch.
+Verbindung unterbrochen oder Antwort unbestätigt. Behalten Sie dieselbe Anfrage bei und prüfen Sie den Dialog.

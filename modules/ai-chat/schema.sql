@@ -40,6 +40,7 @@ CREATE TABLE mod_ai_chat__messages (
  sender_id INTEGER REFERENCES core_accounts(id) ON DELETE SET NULL,
  kind TEXT NOT NULL CHECK(kind IN ('user','guest','assistant','duty')),
  body TEXT NOT NULL CHECK(length(body)>0),
+ blocks_json TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(blocks_json) AND json_type(blocks_json)='array' AND (kind='assistant' OR blocks_json='[]')),
  locale TEXT NOT NULL CHECK(instr(locale,char(0))=0 AND locale NOT GLOB '*[^a-z0-9-]*' AND (locale GLOB '[a-z][a-z]' OR locale GLOB '[a-z][a-z][a-z]' OR locale GLOB '[a-z][a-z]-*' OR locale GLOB '[a-z][a-z][a-z]-*') AND substr(locale,-1)<>'-' AND locale NOT GLOB '*--*' AND locale NOT GLOB '*-?-*' AND locale NOT GLOB '*-?' AND locale NOT GLOB '*-[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]*'),
  reply_to INTEGER,
  request_key TEXT,

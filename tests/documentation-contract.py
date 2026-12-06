@@ -22,7 +22,7 @@ for title, number in [('Core schema',schema),('Core migration base',base),('New 
 assert base == schema == 60
 assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':base,'target':schema,'steps':{},'objects':{}}
 assert not list((root/'install/update').rglob('*.sql'))
-assert chat['schema_base'] == chat['schema_version'] == 5
+assert chat['schema_base'] == chat['schema_version'] == 6
 assert (root/'install/demo/site.json').is_file()
 assert not (root/'demo').exists() and not (root/'update').exists()
 assert (root/'install/update/manifest.json').is_file()
@@ -35,7 +35,7 @@ assert 'core_scoped_roles' in read('docs/architecture.md')
 assert len(re.findall(r'^\| D\d\d /',read('docs/architecture.md'),re.M)) == 16
 plan = read('docs/development-plan.md')
 rows = re.findall(r'^\| (P[0-6]) \| ([A-Z0-9][A-Z0-9./_-]+) \| (0[1-9]|10) \| (.+) \| ([^|]+) \|$',plan,re.M)
-assert len(rows) == len({row[1] for row in rows}) == 185
+assert len(rows) == len({row[1] for row in rows}) == 186
 assert [row[0] for row in rows] == sorted(row[0] for row in rows)
 assert {row[0] for row in rows} == {f'P{i}' for i in range(7)}
 assert {row[-1] for row in rows if row[1]!='MOD-CODE-RUNNER-01'} <= {'IMPLEMENTED / ACCEPTANCE OPEN','PARTIAL / OPEN','OPEN'}
