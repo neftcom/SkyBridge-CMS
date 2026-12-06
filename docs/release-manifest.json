@@ -1,10 +1,10 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "0.2a.3-dev-contact-inbox-recipients",
-  "base_code_commit": "943b8580fd1a5d9eed50ab0bd5761a5e81d3239b",
-  "local_candidate": "Development source candidate, not a signed release. Build 2026120640, core schema 65, Contact Inbox 0.1.0-dev.4. PHP 8.4.24: 44 isolated recipient-policy/revision checks passed with both test and implementation blob hashes verified. The preceding News Digest candidate's 34 isolated source-revision checks were also executed and both blob hashes verified, with an isolated identical source-identity function. PDO SQLite is unavailable in this execution environment; the updated intake/receipt integration tests and native, browser, HTTPS, real-provider, concurrent-write and recovery acceptance remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "e3f950b83a4f16ae4ffdb2d3021a92f982ee5d7c8ac0ad2d742f42ffcfcf6f08",
+  "release": "0.2a.3-dev-feeds-protocol",
+  "base_code_commit": "be15f577efeca56ac30afe633d70b66dd9e6a369",
+  "local_candidate": "Development source candidate, not a signed release. Build 2026120641, core schema 65, Feeds 0.2.0-dev.4. PHP 8.4.24: 55 isolated protocol, metadata, stream and route fixture checks passed; PHP lint passed for all five tested module/test blobs, whose Git SHA-1 hashes match this tree. The isolated run used extracted identical core format helper bodies and a content projection fixture, not the entire core. Python parsed generated RSS and verified three cross-format consistency assertions. PDO SQLite and direct repository access are unavailable in the test container; native SQL, full core acceptance, real HTTPS/browser, cache/revocation, many-source optimization and reader interoperability remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "7db0b50387ede5f0c9070904b0c1526c74ad932d29e2b4430f86ff6000b88e2d",
   "files": [
     {
       "path": ".gitignore",
@@ -129,7 +129,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4351,
-      "git_blob_sha1": "5197218fac04e8d6fd6ee7fbad1a27d7392cbb07"
+      "git_blob_sha1": "eef334653434985fa5c67626018dde105760b047"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -164,7 +164,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 5252,
-      "git_blob_sha1": "fef1fb9b6efb751ed1a7f29367951f41f015bfba"
+      "git_blob_sha1": "9d75a8a83e70cf2c3fd57046922fee7b232458de"
     },
     {
       "path": "docs/be/templates.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 3830,
-      "git_blob_sha1": "08fbce17e36c494eccb22323a19b4f2e02f3f564"
+      "git_blob_sha1": "54647992ba7db6dc47abf489ab16040dca4d5168"
     },
     {
       "path": "docs/de/templates.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 98163,
-      "git_blob_sha1": "be81279ab4bbd3bf9767b182b97d2da798de0570"
+      "bytes": 99257,
+      "git_blob_sha1": "93d4509057650f98076a4900975e400a6c53fbdf"
     },
     {
       "path": "docs/en/README.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/en/modules.md",
-      "bytes": 9719,
-      "git_blob_sha1": "2b10f29d5017366b9bb3ccc4d1e4076c458af20d"
+      "bytes": 10053,
+      "git_blob_sha1": "7daea7aa65e8ef6dcc4f745990a20b492cd6f735"
     },
     {
       "path": "docs/en/templates.md",
@@ -264,7 +264,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 3808,
-      "git_blob_sha1": "0d9622979061260821a8b419588b13e4b6a0282f"
+      "git_blob_sha1": "cfd4aa38bc4ba1799863b1ef29585cb6690798e5"
     },
     {
       "path": "docs/fr/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 3652,
-      "git_blob_sha1": "67ce4e1b2c65b4e6b206d0231114a2647dfa1416"
+      "git_blob_sha1": "1e2c9af5e6945cda70c3d8b05b038675f1c5b6db"
     },
     {
       "path": "docs/it/templates.md",
@@ -349,7 +349,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 11454,
-      "git_blob_sha1": "6851d6f41b7c3d28e9cbfcca5d49bf1a865a83dd"
+      "git_blob_sha1": "e2c2e4aba5375bfde4f0eb5be9a4455c55c84e49"
     },
     {
       "path": "docs/ru/templates.md",
@@ -763,13 +763,18 @@
     },
     {
       "path": "modules/feeds/document.php",
-      "bytes": 439,
-      "git_blob_sha1": "ea2e3527eaa3b857d5e7b371a532e12913c8809a"
+      "bytes": 547,
+      "git_blob_sha1": "9a36234ee3ed80a62466c37ca98eef97a52c518f"
+    },
+    {
+      "path": "modules/feeds/format.php",
+      "bytes": 2474,
+      "git_blob_sha1": "5ab199de24bbe17fde52632c47fe4e0e7b88a283"
     },
     {
       "path": "modules/feeds/json.php",
-      "bytes": 1165,
-      "git_blob_sha1": "7e34b23d3c608d2345c3733c7f85d8ddaa770e4a"
+      "bytes": 1135,
+      "git_blob_sha1": "ded4f3d67fa7afef62445737dda076a0a81213b1"
     },
     {
       "path": "modules/feeds/locales/be.txt",
@@ -808,8 +813,8 @@
     },
     {
       "path": "modules/feeds/module.json",
-      "bytes": 488,
-      "git_blob_sha1": "1a0c8e75255d8e01e194ef54c91e78244794afa7"
+      "bytes": 501,
+      "git_blob_sha1": "83783e35c4d156106202ba2c3110775373358cbb"
     },
     {
       "path": "modules/feeds/routes.php",
@@ -818,8 +823,8 @@
     },
     {
       "path": "modules/feeds/rss.php",
-      "bytes": 1397,
-      "git_blob_sha1": "6c5c254e6fae1dcc90de4f301602645078da3df8"
+      "bytes": 1628,
+      "git_blob_sha1": "d043593b1ec5c97c529db9142303bfc6353d268f"
     },
     {
       "path": "modules/max/README.md",
@@ -1649,7 +1654,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "974bb6354fe0e37dbe3d8da654e2fd99ac863999"
+      "git_blob_sha1": "e460c2304bfcc396ee024f7e8432d6cab9e15b91"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -4638,8 +4643,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 32475,
-      "git_blob_sha1": "0a6d590cd897c7e328e0757a9d48e7cca79c65a7"
+      "bytes": 32560,
+      "git_blob_sha1": "1ee86dde71a5537811cf609d914fb5ec051c5ca9"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -5675,6 +5680,11 @@
       "path": "tests/feed-source-browser.py",
       "bytes": 2380,
       "git_blob_sha1": "0940b01dd0d47b3b12631527ac45ac17afe8bd0f"
+    },
+    {
+      "path": "tests/feeds-protocol.php",
+      "bytes": 6149,
+      "git_blob_sha1": "172e1609922636d95fa8a5971e23cb616fdd8553"
     },
     {
       "path": "tests/file-identity-disk.php",
