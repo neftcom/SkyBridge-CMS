@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-06",
-  "base_code_commit": "b3afaa308fd52a69cb7e27d4471483b042a91b39",
+  "base_code_commit": "fa6043b540523604e70f81b195c2ba414540bb5f",
   "files": [
     {
       "path": ".gitignore",
@@ -201,8 +201,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 59595,
-      "git_blob_sha1": "9e228656a9772f8462ccb50f6fb02ca0eb67fb49"
+      "bytes": 62361,
+      "git_blob_sha1": "375721080c5e96f613e6fa3784f0dee695dbd602"
     },
     {
       "path": "docs/en/README.md",
@@ -5157,7 +5157,7 @@
     {
       "path": "tests/documentation-contract.py",
       "bytes": 8633,
-      "git_blob_sha1": "a622078756ea12d48cffadd7f06e82358ceac39e"
+      "git_blob_sha1": "bedb21e301260d307ed5f41cc24be5e28ce2c5bc"
     },
     {
       "path": "tests/editor-drafts.php",
