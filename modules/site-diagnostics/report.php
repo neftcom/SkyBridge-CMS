@@ -4,10 +4,36 @@
 require_once dirname(__DIR__,2).'/system/core/diagnostics/browser-translation.php';
 require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
+function mod_site_diagnostics_rows(array $crawl,string $state,string $kind,int $page,int $size=25): array {
+    if(!in_array($state,['all','ok','warning','error','unavailable'],true)||!in_array($kind,['all','page','robots','sitemap','image','asset','link'],true)) throw new InvalidArgumentException('Invalid diagnostic result filter.');
+    if($size<1) throw new InvalidArgumentException('Invalid report page size.');
+    $matches=static fn(array $r):bool=>($state==='all'||$r['status']===$state)&&($kind==='all'||($r['kind']??null)===$kind);
+    $total=0;foreach(['pages','links'] as $group) foreach($crawl[$group] as $r) if($matches($r)) ++$total;
+    $window=cms_page_window($total,$page,$size);$i=0;$items=[];
+    foreach(['pages','links'] as $group) foreach($crawl[$group] as $r) {
+        if(!$matches($r)) continue;
+        if($i++<$window['offset']) continue;
+        $items[]=$r;if(count($items)===$size) break 2;
+    }
+    return ['items'=>$items,'number'=>$window['number'],'pages'=>$window['pages'],'total'=>$total];
+}
+function mod_site_diagnostics_selection(array $report,string $state,string $kind,int $page): array {
+    $crawl=$report['snapshot']['facts']['site_crawl']['value']??null;
+    if(!is_array($crawl)) throw new InvalidArgumentException('A crawl report is required for filtered export.');
+    $pg=mod_site_diagnostics_rows($crawl,$state,$kind,$page);
+    // Keep global counts explicitly marked as full-crawl coverage, but do
+    // not imply the selected rows include all findings.
+    $report['selection']=['state'=>$state,'kind'=>$kind,'page'=>$pg['number'],'pages'=>$pg['pages'],'matched'=>$pg['total'],'returned'=>count($pg['items']),'coverage'=>'selected-page'];
+    $report['snapshot']['facts']['site_crawl']['value']['pages']=[];
+    $report['snapshot']['facts']['site_crawl']['value']['links']=[];
+    foreach($pg['items'] as $r) $report['snapshot']['facts']['site_crawl']['value'][in_array($r['kind'],['page','robots','sitemap'],true)?'pages':'links'][]=$r;
+    foreach(['broken_links','unverified_links','duplicates'] as $key) $report['snapshot']['facts']['site_crawl']['value'][$key]=[];
+    return $report;
+}
 function mod_site_diagnostics_history(string $origin,?string $kind=null): array {
-    $ids=[];foreach(cms_diag_history_ids($kind) as $id) {
+    $ids=[];foreach(cms_diag_history_ids() as $id) {
         try {$r=cms_diag_snapshot($id);$kindOfSnapshot=cms_diag_snapshot_kind($r);
-            if ($kindOfSnapshot==='monitor'||cms_diag_snapshot_origin($r)===$origin) $ids[]=$id;
+            if (($kind===null||$kind===$kindOfSnapshot)&&($kindOfSnapshot==='monitor'||cms_diag_snapshot_origin($r)===$origin)) $ids[]=$id;
         } catch(Throwable) {} // corrupted snapshot is not silently healthy
     }
     return $ids;
@@ -41,6 +67,7 @@ function mod_site_diagnostics_csv(array $report): string {
         $write(['section','origin','observed_at_utc','subject','check','state','value']);
         $origin=$report['origin'];$snapshot=$report['snapshot'];$at=gmdate('c',$snapshot['checked_at']);
         $write(['report',$origin,gmdate('c',$report['generated_at']),$snapshot['snapshot'],'schema','',$report['schema'].'/'.$report['version']]);
+        if(isset($report['selection'])) $write(['report',$origin,$at,$snapshot['snapshot'],'selection','selected-page',$report['selection']]);
         foreach([$snapshot,$report['kernel_snapshot']] as $s) if ($s!==null) {
             $write(['analysis',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],'ai_summary',$s['ai_status'],$s['ai_summary']]);
             foreach($s['facts'] as $key=>$fact) {

@@ -4,6 +4,7 @@ define('DR',dirname(__DIR__));
 require_once DR.'/system/core/locale.php';
 require_once DR.'/system/core/query-page.php';
 require_once DR.'/system/core/diagnostics/format.php';
+require_once DR.'/modules/site-diagnostics/report.php';
 $status='admin';$h='cms_h';$origin='https://example.test';$origins=[$origin=>[], 'https://other.example.test'=>[]];
 $ids=['20261206000000-0000000000000000','20261205000000-0000000000000000'];$id=$ids[0];$sourcePage=1;$secure=true;$notice='';$failure=false;
 $profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'alerts'=>false,'browser_mode'=>'off','browser_job'=>null,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];

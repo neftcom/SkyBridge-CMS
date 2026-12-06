@@ -106,6 +106,28 @@ function cms_diag_text_fingerprint(string $value): array {
 }
 // Use a real HTML parser. No regex pseudo-browser, no execution, no loading
 // referenced assets/DTD. The result contains only counts and safe URLs.
+function cms_diag_srcset(string $text): array {
+    $out=[];$invalid=0;$i=0;$n=strlen($text);
+    $space=" \t\n\r\f";
+    while($i<$n) {
+        while($i<$n&&str_contains($space.',',$text[$i])) ++$i;
+        if($i===$n) break;
+        $start=$i;while($i<$n&&!str_contains($space,$text[$i])) ++$i;
+        $url=substr($text,$start,$i-$start);
+        if(str_ends_with($url,',')) {
+            $url=rtrim($url,',');
+            if($url!=='') $out[]=$url;else ++$invalid;
+            continue;
+        }
+        $start=$i;while($i<$n&&$text[$i]!==',') ++$i;
+        $desc=trim(substr($text,$start,$i-$start),$space);
+        if($i<$n) ++$i;
+        if($url===''||($desc!==''&&!preg_match('/^(?:[1-9][0-9]*w|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)x)$/D',$desc))||
+            (str_ends_with($desc,'x')&&(float)substr($desc,0,-1)<=0)) {++$invalid;continue;}
+        $out[]=$url;
+    }
+    return ['urls'=>$out,'invalid'=>$invalid];
+}
 function cms_diag_html_facts(string $body,string $url,array|callable $known,bool $external): ?array {
     if (!class_exists('DOMDocument')||$body==='') return null;
     $old=libxml_use_internal_errors(true);
@@ -131,12 +153,11 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
         $ld=0;$ldInvalid=0;foreach($dom->getElementsByTagName('script') as $s) if (strtolower(trim($s->getAttribute('type')))==='application/ld+json') {
             ++$ld;try {$j=json_decode($s->textContent,true,128,JSON_THROW_ON_ERROR);if(!is_array($j)||!$j) ++$ldInvalid;}catch(Throwable){++$ldInvalid;}
         }
-        $links=[];$assets=[];$resourceCounts=['script'=>0,'stylesheet'=>0,'icon'=>0,'preload'=>0,'media'=>0,'poster'=>0];$responsiveImages=0;$missingDimensions=0;$skipped=0;$skipReasons=['outside_policy'=>0,'external_disabled'=>0,'unknown_query'=>0];$linkCount=0;$images=0;$missingAlt=0;$externalCount=0;
+        $links=[];$assets=[];$resourceCounts=['script'=>0,'stylesheet'=>0,'icon'=>0,'preload'=>0,'media'=>0,'poster'=>0];$responsiveImages=0;$responsiveUnverified=0;$missingDimensions=0;$skipped=0;$skipReasons=['outside_policy'=>0,'external_disabled'=>0,'unknown_query'=>0];$linkCount=0;$images=0;$missingAlt=0;$externalCount=0;
         foreach(['a'=>['href'],'img'=>['src'],'script'=>['src'],'link'=>['href'],'source'=>['src'],'video'=>['src','poster'],'audio'=>['src'],'track'=>['src']] as $tag=>$attrs) foreach($dom->getElementsByTagName($tag) as $el) foreach($attrs as $attr) {
             $raw=$el->getAttribute($attr);$resource=null;$image=$tag==='img'||$attr==='poster';
-            if ($tag==='img') {++$images;if(!$el->hasAttribute('alt')) ++$missingAlt;if($el->hasAttribute('srcset')) ++$responsiveImages;if(!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('width'))||!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('height'))) ++$missingDimensions;}
+            if ($tag==='img') {++$images;if(!$el->hasAttribute('alt')) ++$missingAlt;if(!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('width'))||!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('height'))) ++$missingDimensions;}
             elseif ($tag==='a') ++$linkCount;
-            elseif ($tag==='source'&&$el->hasAttribute('srcset')) ++$responsiveImages;
             if ($tag==='script') $resource='script';
             elseif ($tag==='link') { $rels=preg_split('/\s+/',strtolower(trim($el->getAttribute('rel'))));foreach(['stylesheet','icon','preload','modulepreload'] as $rel) if(in_array($rel,$rels,true)) {$resource=$rel==='modulepreload'?'preload':$rel;break;}if($resource===null) continue; }
             elseif ($attr==='poster') $resource='poster';
@@ -154,6 +175,17 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
             $links[$target]=($links[$target]??false)||$image;
             if ($resource!==null) $assets[$target]=true;
         }
+        foreach(['img','source'] as $tag) foreach($dom->getElementsByTagName($tag) as $el) {
+            if(!$el->hasAttribute('srcset')) continue;
+            $set=cms_diag_srcset($el->getAttribute('srcset'));
+            $responsiveImages+=count($set['urls'])+$set['invalid'];$responsiveUnverified+=$set['invalid'];
+            foreach($set['urls'] as $raw) {
+                $candidate=$baseInvalid&&!preg_match('~^https://~i',$raw)?null:cms_diag_url($raw,$base,true);
+                $target=$candidate===null?null:cms_diag_crawl_target($candidate,$base,$known,$external);
+                if($target===null) {++$responsiveUnverified;continue;}
+                $links[$target]=true;
+            }
+        }
         foreach(['script','style','template','noscript'] as $tag) { $nodes=$dom->getElementsByTagName($tag);while($nodes->length) {$node=$nodes->item(0);$node->parentNode->removeChild($node);} }
         $text=cms_diag_text_fingerprint($dom->getElementsByTagName('body')->item(0)?->textContent??'');
         return ['title_count'=>$titles->length,'title'=>cms_diag_text_fingerprint($titles->item(0)?->textContent??''),
@@ -161,7 +193,7 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
             'canonical_count'=>count($canonical),'canonical_matches'=>count($canonical)===1&&$canonical[0]===$url,'canonical_invalid'=>in_array(null,$canonical,true),
             'noindex'=>$noindex,'hreflang_count'=>$langLinks,'hreflang_invalid'=>$invalidLang,'jsonld_count'=>$ld,'jsonld_invalid'=>$ldInvalid,
             'body'=>$text,'images'=>$images,'missing_alt'=>$missingAlt,'links_count'=>$linkCount,'external_links'=>$externalCount,'skipped_links'=>$skipped,'skipped_reasons'=>$skipReasons,
-            'base_unverified'=>$baseInvalid,'resource_counts'=>$resourceCounts,'responsive_source_candidates'=>$responsiveImages,'images_without_dimensions'=>$missingDimensions,'links'=>$links,'assets'=>$assets];
+            'base_unverified'=>$baseInvalid,'resource_counts'=>$resourceCounts,'responsive_source_candidates'=>$responsiveImages,'responsive_sources_unverified'=>$responsiveUnverified,'images_without_dimensions'=>$missingDimensions,'links'=>$links,'assets'=>$assets];
     } catch(Throwable){return null;} finally {libxml_clear_errors();libxml_use_internal_errors($old);}
 }
 function cms_diag_document_facts(array $probe,string $kind,array|callable $known,bool $external): array {

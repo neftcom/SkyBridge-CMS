@@ -63,7 +63,7 @@ function cms_diag_crawl_public($value): ?array {
     if(!is_array($value)) return null;
     $out=[];
     if(in_array($value['outcome']??null,['complete','cancelled','catalog-changed','origin-unavailable'],true)) $out['outcome']=$value['outcome'];
-    foreach(['counts'=>['ok','warning','error','unavailable'],'coverage'=>['catalog_pages','pages_planned','pages_attempted','links_planned','links_attempted','html_parsed','link_references','omitted','unverified_links'],'resources'=>['targets','images','other_assets','image_sizes_known','image_sizes_unknown','responsive_source_candidates','images_without_dimensions','broken']] as $group=>$keys) foreach($keys as $key) if(is_int($value[$group][$key]??null)&&$value[$group][$key]>=0) $out[$group][$key]=$value[$group][$key];
+    foreach(['counts'=>['ok','warning','error','unavailable'],'coverage'=>['catalog_pages','pages_planned','pages_attempted','links_planned','links_attempted','html_parsed','link_references','omitted','unverified_links'],'resources'=>['targets','images','other_assets','image_sizes_known','image_sizes_unknown','responsive_source_candidates','responsive_sources_unverified','images_without_dimensions','broken']] as $group=>$keys) foreach($keys as $key) if(is_int($value[$group][$key]??null)&&$value[$group][$key]>=0) $out[$group][$key]=$value[$group][$key];
     if(is_bool($value['coverage']['complete']??null)) $out['coverage']['complete']=$value['coverage']['complete'];
     if(in_array($value['browser']['status']??null,['ok','warning','error','unavailable'],true)) $out['browser_status']=$value['browser']['status'];
     foreach(['broken_links','unverified_links'] as $key) if(is_array($value[$key]??null)) $out[$key]=count($value[$key]);

@@ -42,12 +42,14 @@ $notImage=cms_diag_document_facts(cms_diag_http_probe($o.'/image.png','HEAD',[],
 ck($notImage['status']==='warning'&&$notImage['reason']==='image-type-mismatch','image MIME mismatch');
 $r=cms_diag_document_facts(cms_diag_http_probe($o.'/robots.txt','GET',[],static fn()=>$reply(200,['type'=>'text/plain','body'=>"User-agent: *\nDisallow: /\nSitemap: https://example.test/sitemap.xml\n"])), 'robots',[],false);
 ck($r['document']['sitemap_directives']===1&&$r['document']['blanket_disallow_candidate']&&$r['status']==='warning'&&!isset($r['body']),'robots evidence only');
+ck(cms_diag_srcset('/a.png 1x, /b.png 2x, data:image/png;base64,abc 3x')['urls']===['/a.png','/b.png','data:image/png;base64,abc'],'srcset URL token parsing');
+ck(cms_diag_srcset('/bad.png 0x, /also.png 2w 3x')['invalid']===2,'invalid descriptors not fetched');
 $html='<html><head><title>Fixture title</title><meta name="description" content="Description"><link rel="canonical" href="'.$a.'"><script type="application/ld+json">{"@type":"WebPage"}</script></head><body><h1>Heading</h1><a href="'.$bad.'">Link</a><img src="/image.png" srcset="/large.png 2x"><script src="/site.js"></script><link rel="stylesheet" href="/site.css"><a href="https://outside.test/a">External</a><a href="?token=SECRET">Skip</a></body></html>';
 $r=cms_diag_document_facts(cms_diag_http_probe($a,'GET',[],static fn()=>$reply(200,['body'=>$html])), 'page',[],false);
 if (class_exists('DOMDocument')) {
     ck($r['html']['title_count']===1&&$r['html']['canonical_matches']&&$r['html']['missing_alt']===1&&$r['html']['jsonld_invalid']===0,'real DOM HTML facts');
     ck(isset($r['html']['links'][$bad])&&!isset($r['html']['links'][$ext])&&$r['html']['skipped_reasons']['unknown_query']===1,'safe discovered targets');
-    ck(isset($r['html']['assets'][$o.'/site.js'],$r['html']['assets'][$o.'/site.css'])&&isset($r['html']['links'][$o.'/image.png'])&&$r['html']['responsive_source_candidates']===1&&$r['html']['images_without_dimensions']===1,'embedded resource evidence');
+    ck(isset($r['html']['assets'][$o.'/site.js'],$r['html']['assets'][$o.'/site.css'])&&isset($r['html']['links'][$o.'/image.png'])&&isset($r['html']['links'][$o.'/large.png'])&&$r['html']['responsive_source_candidates']===1&&$r['html']['responsive_sources_unverified']===0&&$r['html']['images_without_dimensions']===1,'embedded resource evidence');
     $xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'.$a.'</loc></url></urlset>';
     $xmlResult=cms_diag_document_facts(cms_diag_http_probe($o.'/sitemap.xml','GET',[],static fn()=>$reply(200,['body'=>$xml,'type'=>'application/xml'])),'sitemap',[],false);
     ck($xmlResult['document']['xml']===true&&$xmlResult['document']['entries']===1,'real XML parser');
@@ -125,6 +127,8 @@ $runtimeId=cms_diag_browser_import($id,$runtime);$runtimeFact=cms_diag_snapshot(
 ck($runtimeFact['status']==='unavailable'&&$runtimeFact['value']['trusted_types']==='blocked-string-sink'&&$runtimeFact['value']['field_url']===null&&!str_contains(json_encode($runtimeFact),'PRIVATE'),'runtime evidence distinct from field and Lighthouse');
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['final_url'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['runtime'=>array_replace($runtime['runtime'],['trusted_types'=>'invented'])])));
+$page=mod_site_diagnostics_rows($v,'all','page',1,1);ck($page['total']===2&&count($page['items'])===1&&$page['pages']===2,'bounded report page');
+$selected=mod_site_diagnostics_selection(['snapshot'=>cms_diag_export_model($id,$snap)],'all','page',1);ck($selected['selection']['returned']===2&&$selected['snapshot']['facts']['site_crawl']['value']['links']===[],'explicit filtered export');
 $catalog=cms_diag_browser_text_catalog();$translated=cms_diag_browser_translation_decode(json_encode($catalog,JSON_THROW_ON_ERROR));ck($translated===$catalog,'exact translation keys and plain text');
 reject(fn()=>cms_diag_browser_translation_decode(json_encode($catalog+['unexpected'=>'untrusted'])));
 reject(fn()=>cms_diag_browser_translation_decode(json_encode(array_replace($catalog,['metric.cls'=>'<script>bad</script>']))));

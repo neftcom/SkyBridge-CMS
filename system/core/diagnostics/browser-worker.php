@@ -19,11 +19,18 @@ function cms_diag_psi_endpoint(string $url,string $device): string {
     if(cms_diag_url($url,$url)!==$url||!in_array($device,['mobile','desktop'],true)) throw new InvalidArgumentException('Invalid PageSpeed target.');
     return 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url='.rawurlencode($url).'&strategy='.$device.'&category=performance&category=accessibility&category=best-practices&category=seo&locale=en';
 }
+class CmsDiagPsiBackoff extends RuntimeException {
+    public function __construct(public readonly int $seconds) {parent::__construct('PageSpeed rate limited.');}
+}
 function cms_diag_psi_request(string $url,string $device): array {
     $endpoint=cms_diag_psi_endpoint($url,$device);
     $r=cms_net_attempt($endpoint,'GET',['Accept: application/json'],null,[
         'trust'=>'public-dns','ips'=>cms_net_public_dns($endpoint),'connect_ms'=>4000,'timeout_ms'=>40000,
-        'limit'=>16*1024*1024,'decode'=>true]);
+        'limit'=>16*1024*1024,'decode'=>true,'capture'=>['retry-after']]);
+    if(in_array($r['http']??null,[429,503],true)) {
+        $after=$r['headers']['retry-after']??null;$delay=is_string($after)&&ctype_digit($after)?(int)$after:3600;
+        throw new CmsDiagPsiBackoff(max(60,min(86400,$delay)));
+    }
     if(!$r['ok']||$r['http']!==200) throw new RuntimeException('PageSpeed unavailable.');
     $raw=json_decode($r['body'],true,128,JSON_THROW_ON_ERROR);
     if(!is_array($raw)) throw new RuntimeException('Invalid PageSpeed result.');
@@ -42,7 +49,8 @@ function cms_diag_psi_measure(string $snapshot,array $crawl,array $target,?calla
         $fact=cms_diag_browser_lighthouse($raw,$snapshot,$crawl,time());
         if($fact['value']['url']!==$target['url']||$fact['value']['device']!==$target['device']) throw new RuntimeException('PageSpeed target mismatch.');
         $fact['value']['source']='pagespeed-api';return $fact;
-    } catch(Throwable) {return cms_diag_psi_unavailable($snapshot,$crawl,$target,'provider-unavailable');}
+    } catch(CmsDiagPsiBackoff $e) {throw $e;}
+    catch(Throwable) {return cms_diag_psi_unavailable($snapshot,$crawl,$target,'provider-unavailable');}
 }
 // Caller holds monitor and module-state locks; select one target without
 // a duplicated list or a separate queue. Cursor changes only after publish.
@@ -60,10 +68,14 @@ function cms_diag_psi_step(array $p,array $crawl,?callable $request=null): array
         if(!$found) cms_diag_browser_store(cms_diag_psi_unavailable($job['snapshot'],$crawl,$target,'interrupted-request'),$job['pending']);
     } else {
         $job['pending']=bin2hex(random_bytes(16));$p['browser_job']=$job;cms_diag_crawl_save($p);
-        $fact=cms_diag_psi_measure($job['snapshot'],$crawl,$target,$request);
+        try {$fact=cms_diag_psi_measure($job['snapshot'],$crawl,$target,$request);}
+        catch(CmsDiagPsiBackoff $e) {
+            $job['pending']=null;$job['not_before']=time()+$e->seconds;$job['touched']=time();$p['browser_job']=$job;cms_diag_crawl_save($p);
+            return ['more'=>false,'result'=>['outcome'=>'browser-backoff','attempted'=>$job['cursor'],'total'=>$job['total']]];
+        }
         cms_diag_browser_store($fact,$job['pending']);
     }
-    ++$job['cursor'];$job['pending']=null;$p['browser_job']=$job;cms_diag_crawl_save($p);
+    ++$job['cursor'];$job['pending']=null;$job['touched']=time();$p['browser_job']=$job;cms_diag_crawl_save($p);
     return ['more'=>$job['cursor']<$job['total'],'result'=>['outcome'=>'browser-progress','attempted'=>$job['cursor'],'total'=>$job['total']]];
 }
 function cms_diag_psi_poll(PDO $db,?callable $request=null): array {
@@ -74,14 +86,18 @@ function cms_diag_psi_poll(PDO $db,?callable $request=null): array {
     try {
         if(!Module::enabled('site-diagnostics')) return ['more'=>false,'result'=>['outcome'=>'disabled']];
         $lock=cms_diag_lock();$profiles=cms_diag_crawl_profiles();
+        uasort($profiles,static fn($a,$b)=>($a['browser_job']['touched']??0)<=>($b['browser_job']['touched']??0)?:strcmp($a['origin'],$b['origin']));
         foreach($profiles as $p) {
             if($p['browser_mode']==='off'||$p['last_snapshot']===null) continue;
-            $id=$p['last_snapshot'];$crawl=cms_diag_snapshot($id)['facts']['site_crawl']['value']??null;
-            if(!is_array($crawl)||$crawl['origin']!==$p['origin']||$crawl['scope']!==$p['scope']||$crawl['outcome']!=='complete'||empty($crawl['coverage']['complete'])) continue;
             $job=$p['browser_job'];
+            $active=$job!==null&&$job['mode']===$p['browser_mode']&&$job['cursor']<$job['total'];
+            $id=$active?$job['snapshot']:$p['last_snapshot'];$crawl=cms_diag_snapshot($id)['facts']['site_crawl']['value']??null;
+            if(!is_array($crawl)||$crawl['origin']!==$p['origin']||$crawl['scope']!==$p['scope']||$crawl['outcome']!=='complete'||empty($crawl['coverage']['complete'])) continue;
             if($job!==null&&$job['snapshot']===$id&&$job['mode']===$p['browser_mode']&&$job['cursor']===$job['total']) continue;
             $stamp=cms_transaction($db,static fn(PDO $db)=>cms_diag_crawl_stamp($db,$p['origin']));
-            if($stamp===null||!hash_equals($crawl['catalog_stamp'],$stamp)) continue;
+            if($stamp===null||!hash_equals($crawl['catalog_stamp'],$stamp)) {
+                if($active) {$p['browser_job']=null;cms_diag_crawl_save($p);}continue;
+            }
             if($job===null||$job['snapshot']!==$id||$job['mode']!==$p['browser_mode']) {
                 $total=iterator_count(cms_diag_psi_targets($crawl,$p['browser_mode']));
                 $p['browser_job']=['snapshot'=>$id,'mode'=>$p['browser_mode'],'cursor'=>0,'total'=>$total,'pending'=>null];
@@ -89,6 +105,7 @@ function cms_diag_psi_poll(PDO $db,?callable $request=null): array {
             }
             // Yield after a single provider operation. The existing recurrence
             // controls pacing; the scheduler is not a second browser queue.
+            if(($p['browser_job']['not_before']??0)>time()) continue;
             $result=cms_diag_psi_step($p,$crawl,$request);$result['more']=false;return $result;
         }
         return ['more'=>false,'result'=>['outcome'=>'idle']];

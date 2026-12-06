@@ -12,5 +12,11 @@ return static function(PDO $db,array $query): array {
     // The origin of a historical crawl may have since been deregistered.
     // It is still owner-readable; current provider observations then remain unavailable.
     require_once DR.'/system/core/diagnostics/http.php';cms_diag_origin_url($origin);
-    return mod_site_diagnostics_download(mod_site_diagnostics_report($db,$id,$origin,$number,25,$language),$format);
+    $report=mod_site_diagnostics_report($db,$id,$origin,$number,25,$language);
+    if(($query['selection']??null)==='page') {
+        $state=$query['result']??'all';$kind=$query['kind']??'all';$page=filter_var($query['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!is_string($state)||!is_string($kind)||$page===false) throw new InvalidArgumentException('Invalid result selection.');
+        $report=mod_site_diagnostics_selection($report,$state,$kind,$page);
+    }
+    return mod_site_diagnostics_download($report,$format);
 };

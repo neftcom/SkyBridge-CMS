@@ -33,6 +33,8 @@ function cms_diag_crawl_profile(string $origin): array {
         if(!is_array($job)||!preg_match('/^[0-9]{14}-[a-f0-9]{16}$/D',is_string($job['snapshot']??null)?$job['snapshot']:'')||
             !in_array($job['mode']??null,['mobile','desktop','both'],true)||!is_int($job['cursor']??null)||$job['cursor']<0||
             !is_int($job['total']??null)||$job['total']<$job['cursor']||!array_key_exists('pending',$job)||
+            (isset($job['touched'])&&(!is_int($job['touched'])||$job['touched']<0))||
+            (isset($job['not_before'])&&(!is_int($job['not_before'])||$job['not_before']<0))||
             ($job['pending']!==null&&(!is_string($job['pending'])||!preg_match('/^[a-f0-9]{32}$/D',$job['pending']))))
             throw new RuntimeException('Invalid browser checkpoint.');
     }
@@ -180,7 +182,7 @@ function cms_diag_crawl_link_plan(string $dir,int $done): int {
 function cms_diag_crawl_report(array $p): array {
     $r=$p['run'];$dir=cms_diag_crawl_work($r['id']);$pages=iterator_to_array(cms_diag_crawl_results($dir,'pages',$r['page_done']),false);
     $links=iterator_to_array(cms_diag_crawl_results($dir,'links',$r['link_done']),false);
-    $targets=[];$duplicates=['title'=>[],'description'=>[],'body'=>[]];$counts=['ok'=>0,'warning'=>0,'error'=>0,'unavailable'=>0];$html=0;$skipped=$r['omitted'];$resources=['targets'=>0,'images'=>0,'other_assets'=>0,'image_bytes_declared'=>0,'image_sizes_known'=>0,'image_sizes_unknown'=>0,'responsive_source_candidates'=>0,'images_without_dimensions'=>0,'broken'=>0];
+    $targets=[];$duplicates=['title'=>[],'description'=>[],'body'=>[]];$counts=['ok'=>0,'warning'=>0,'error'=>0,'unavailable'=>0];$html=0;$skipped=$r['omitted'];$resources=['targets'=>0,'images'=>0,'other_assets'=>0,'image_bytes_declared'=>0,'image_sizes_known'=>0,'image_sizes_unknown'=>0,'responsive_source_candidates'=>0,'responsive_sources_unverified'=>0,'images_without_dimensions'=>0,'broken'=>0];
     foreach($links as $row) if(in_array($row['kind'],['image','asset'],true)) {
         ++$resources['targets'];if(in_array($row['http']??null,[404,410],true)) ++$resources['broken'];
         if($row['kind']==='image') {++$resources['images'];if(is_int($row['declared_bytes']??null)&&$row['declared_bytes']>=0&&($row['document']['image_mime']??null)===true) {++$resources['image_sizes_known'];$resources['image_bytes_declared']+=$row['declared_bytes'];}else ++$resources['image_sizes_unknown'];}else ++$resources['other_assets'];
@@ -190,7 +192,7 @@ function cms_diag_crawl_report(array $p): array {
     foreach($pages as &$row) {
         if (!is_array($row['html']??null)) continue;
         ++$html;$h=$row['html'];$skipped+=$h['skipped_links'];
-        $resources['responsive_source_candidates']+=$h['responsive_source_candidates']??0;$resources['images_without_dimensions']+=$h['images_without_dimensions']??0;
+        $resources['responsive_source_candidates']+=$h['responsive_source_candidates']??0;$resources['responsive_sources_unverified']+=$h['responsive_sources_unverified']??0;$resources['images_without_dimensions']+=$h['images_without_dimensions']??0;
         foreach($duplicates as $k=>&$group) if (($hash=$h[$k]['hash'])!==null) $group[$hash][]=$row['url'];unset($group);
         foreach($h['links'] as $url=>$image) {
             ++$linkRefs;$observed=$targets[$url]??null;
@@ -208,7 +210,7 @@ function cms_diag_crawl_report(array $p): array {
         'links_planned'=>$r['link_total'],'links_attempted'=>$r['link_done'],'html_parsed'=>$html,'link_references'=>$linkRefs,'omitted'=>$skipped,
         'unverified_links'=>count($unverified)],'counts'=>$counts,'pages'=>$pages,'links'=>$links,'duplicates'=>$duplicates,'broken_links'=>$broken,'unverified_links'=>$unverified,
         'resources'=>$resources,'browser'=>['status'=>'unavailable','reason'=>'no-browser-measurement']];
-    $status=$counts['error']||$broken?'error':(!$complete||!$r['catalog_pages']||$counts['unavailable']||$skipped||$unverified||$resources['responsive_source_candidates']?'unavailable':($counts['warning']||array_filter($duplicates)?'warning':'ok'));
+    $status=$counts['error']||$broken?'error':(!$complete||!$r['catalog_pages']||$counts['unavailable']||$skipped||$unverified||$resources['responsive_sources_unverified']?'unavailable':($counts['warning']||array_filter($duplicates)?'warning':'ok'));
     return cms_diag_fact($status,$value);
 }
 function cms_diag_crawl_alert_signature(array $fact): ?string {
