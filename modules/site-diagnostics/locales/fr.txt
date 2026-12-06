@@ -40,3 +40,13 @@ Exploration terminée (voir la couverture des mesures)
 Exploration annulée ; mesures partielles
 Catalogue public modifié ; rapport partiel
 Origine devenue indisponible ; rapport partiel
+Ressources des pages
+Adresses de ressources vérifiées
+Images
+Autres ressources
+Taille déclarée des images en octets (HEAD)
+Tailles connues
+Tailles inconnues
+Sources d’images adaptatives (non vérifiées)
+Images sans dimensions explicites
+Ressources avec réponse 404/410

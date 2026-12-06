@@ -39,13 +39,16 @@ function mod_site_diagnostics_csv(array $report): string {
         $write(['section','origin','observed_at_utc','subject','check','state','value']);
         $origin=$report['origin'];$snapshot=$report['snapshot'];$at=gmdate('c',$snapshot['checked_at']);
         $write(['report',$origin,gmdate('c',$report['generated_at']),$snapshot['snapshot'],'schema','',$report['schema'].'/'.$report['version']]);
-        foreach([$snapshot,$report['kernel_snapshot']] as $s) if ($s!==null) foreach($s['facts'] as $key=>$fact) {
+        foreach([$snapshot,$report['kernel_snapshot']] as $s) if ($s!==null) {
+            $write(['analysis',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],'ai_summary',$s['ai_status'],$s['ai_summary']]);
+            foreach($s['facts'] as $key=>$fact) {
             if ($key==='site_crawl') continue;
             $write(['kernel',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],$key,$fact['status'],$fact['value']]);
-        }
+        }}
         $crawl=$snapshot['facts']['site_crawl']['value']??null;
         if ($crawl!==null) {
             $write(['crawl',$origin,$at,$crawl['run_id'],'coverage',$crawl['outcome'],$crawl['coverage']]);
+            foreach($crawl['resources']??[] as $key=>$value) $write(['resources',$origin,$at,$crawl['run_id'],$key,'',$value]);
             foreach(['pages','links'] as $group) foreach($crawl[$group] as $row) {
                 $when=gmdate('c',$row['checked_at']);$detail=array_diff_key($row,array_fill_keys(['url','checked_at','status','html','document'],true));
                 $write([$group,$origin,$when,$row['url'],'http',$row['status'],$detail]);

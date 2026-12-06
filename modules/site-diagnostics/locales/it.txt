@@ -40,3 +40,13 @@ Scansione terminata (vedere la copertura delle misure)
 Scansione annullata; misure parziali
 Catalogo pubblico modificato; rapporto parziale
 Origine non più disponibile; rapporto parziale
+Risorse delle pagine
+Indirizzi delle risorse verificati
+Immagini
+Altre risorse
+Byte dichiarati delle immagini (HEAD)
+Dimensioni note
+Dimensioni sconosciute
+Sorgenti responsive delle immagini (non verificate)
+Immagini senza dimensioni esplicite
+Risorse con risposta 404/410

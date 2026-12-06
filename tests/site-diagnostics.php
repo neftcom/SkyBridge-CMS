@@ -34,13 +34,18 @@ ck(cms_diag_http_probe($a,'GET',[],static fn()=>$reply(0,['ok'=>false,'errno'=>6
 ck(cms_diag_http_probe($a,'GET',[],static fn()=>$reply(0,['ok'=>false,'errno'=>28]))['reason']==='timeout','timeout');
 ck(cms_diag_http_probe($a,'GET',[],static fn()=>$reply(200,['ok'=>false,'errno'=>23,'oversize'=>true]))['reason']==='response-budget','response budget not success');
 ck(cms_diag_http_probe($a,'GET',[],static fn()=>throw new RuntimeException('fixture secret'))['reason']==='transport','transport failure redacted');
+$image=cms_diag_document_facts(cms_diag_http_probe($o.'/image.png','HEAD',[],static fn()=>$reply(200,['type'=>'image/png','headers'=>['content-length'=>'2048']])), 'image',[],false);
+ck($image['document']===['image_mime'=>true,'declared_size_bytes'=>2048]&&$image['bytes']===null,'image declared size is not measured transfer');
+$notImage=cms_diag_document_facts(cms_diag_http_probe($o.'/image.png','HEAD',[],static fn()=>$reply(200,['type'=>'text/html'])), 'image',[],false);
+ck($notImage['status']==='warning'&&$notImage['reason']==='image-type-mismatch','image MIME mismatch');
 $r=cms_diag_document_facts(cms_diag_http_probe($o.'/robots.txt','GET',[],static fn()=>$reply(200,['type'=>'text/plain','body'=>"User-agent: *\nDisallow: /\nSitemap: https://example.test/sitemap.xml\n"])), 'robots',[],false);
 ck($r['document']['sitemap_directives']===1&&$r['document']['blanket_disallow_candidate']&&$r['status']==='warning'&&!isset($r['body']),'robots evidence only');
-$html='<html><head><title>Fixture title</title><meta name="description" content="Description"><link rel="canonical" href="'.$a.'"><script type="application/ld+json">{"@type":"WebPage"}</script></head><body><h1>Heading</h1><a href="'.$bad.'">Link</a><img src="/image.png"><a href="https://outside.test/a">External</a><a href="?token=SECRET">Skip</a></body></html>';
+$html='<html><head><title>Fixture title</title><meta name="description" content="Description"><link rel="canonical" href="'.$a.'"><script type="application/ld+json">{"@type":"WebPage"}</script></head><body><h1>Heading</h1><a href="'.$bad.'">Link</a><img src="/image.png" srcset="/large.png 2x"><script src="/site.js"></script><link rel="stylesheet" href="/site.css"><link rel="canonical" href="?secret=hidden"><a href="https://outside.test/a">External</a><a href="?token=SECRET">Skip</a></body></html>';
 $r=cms_diag_document_facts(cms_diag_http_probe($a,'GET',[],static fn()=>$reply(200,['body'=>$html])), 'page',[],false);
 if (class_exists('DOMDocument')) {
     ck($r['html']['title_count']===1&&$r['html']['canonical_matches']&&$r['html']['missing_alt']===1&&$r['html']['jsonld_invalid']===0,'real DOM HTML facts');
     ck(isset($r['html']['links'][$bad])&&!isset($r['html']['links'][$ext])&&$r['html']['skipped_reasons']['unknown_query']===1,'safe discovered targets');
+    ck(isset($r['html']['assets'][$o.'/site.js'],$r['html']['assets'][$o.'/site.css'])&&isset($r['html']['links'][$o.'/image.png'])&&$r['html']['responsive_source_candidates']===1&&$r['html']['images_without_dimensions']===1,'embedded resource evidence');
     $xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'.$a.'</loc></url></urlset>';
     $xmlResult=cms_diag_document_facts(cms_diag_http_probe($o.'/sitemap.xml','GET',[],static fn()=>$reply(200,['body'=>$xml,'type'=>'application/xml'])),'sitemap',[],false);
     ck($xmlResult['document']['xml']===true&&$xmlResult['document']['entries']===1,'real XML parser');
@@ -67,6 +72,7 @@ $r=cms_diag_crawl_step($p,false,$probe);ck($r['result']['links']===1&&$sent===1,
 $p=cms_diag_crawl_profile($o);ck($p['run']['link_total']===1,'known pages not fetched again');
 $fact=cms_diag_crawl_report($p);$v=$fact['value'];ck($fact['status']==='error'&&$v['coverage']['complete']&&count($v['broken_links'])===2,'broken relations and exact coverage');
 ck(count($v['duplicates']['title'])===1&&count($v['duplicates']['description'])===1&&count($v['duplicates']['body'])===1,'duplicate fingerprints');
+ck(isset($v['resources'])&&$v['resources']['targets']===0,'resource summary included');
 ck(!isset($v['pages'][0]['html']['links'])&&$v['browser']['status']==='unavailable','no copied success links or fake browser metrics');
 // Simulate failure after immutable publish but before clearing the checkpoint.
 $id=cms_diag_next_id(time(),null);$p['run']['snapshot']=$id;$p['run']['phase']='finish';cms_diag_crawl_save($p);
@@ -77,6 +83,8 @@ reject(fn()=>cms_diag_publish_snapshot($id,$snapshot));
 ck(mod_site_diagnostics_history($o,'crawl')===[$id]&&mod_site_diagnostics_history('https://other.test','crawl')===[]&&mod_site_diagnostics_history($o,'monitor')===[],'crawl history scoped to origin and type');
 ck(!cms_diag_crawl_due($p,time()),'automatic scans disabled');$p['interval']=60;$p['last_finished']=time()-3600;ck(cms_diag_crawl_due($p,time()),'periodic scan due');
 fclose($lock);
+$public=cms_diag_crawl_public($v+['raw'=>'PRIVATE']);ck(!str_contains(json_encode($public),'example.test')&&!str_contains(json_encode($public),'PRIVATE')&&$public['broken_links']===2,'allowlisted crawl analysis');
+$messages=cms_diag_ai_messages(['site_crawl'=>$fact],'cli');ck(!str_contains($messages[1]['content'],'example.test')&&str_contains($messages[1]['content'],'site_crawl'),'crawl AI uses redacted common payload');
 $report=['schema'=>'cms.site-diagnostics.report','version'=>1,'origin'=>$o,'generated_at'=>time(),'snapshot'=>cms_diag_export_model($id,$snapshot),'kernel_snapshot'=>null,'current_source_page'=>['read_at'=>time(),'sources'=>[],'state'=>'unavailable']];
 $csv=mod_site_diagnostics_download($report,'csv');$json=mod_site_diagnostics_download($report,'json');
 ck(str_contains($csv['body'],'broken_links')&&str_contains($csv['body'],'no-browser-measurement')&&str_contains($csv['body'],'registered_sources'),'CSV includes coverage and unavailable evidence');

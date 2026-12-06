@@ -52,5 +52,15 @@
   "disabled": -694,
   "links": -382,
   "download_report": -126,
-  "documents": -275
+  "documents": -275,
+  "resources": 43,
+  "resource.targets": 44,
+  "resource.images": 45,
+  "resource.other_assets": 46,
+  "resource.image_bytes_declared": 47,
+  "resource.image_sizes_known": 48,
+  "resource.image_sizes_unknown": 49,
+  "resource.responsive_source_candidates": 50,
+  "resource.images_without_dimensions": 51,
+  "resource.broken": 52
 }

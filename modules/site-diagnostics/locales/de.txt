@@ -40,3 +40,13 @@ Crawl abgeschlossen (Messabdeckung beachten)
 Crawl abgebrochen; Teilmessungen
 Öffentlicher Katalog geändert; Teilbericht
 Origin wurde unverfügbar; Teilbericht
+Seitenressourcen
+Geprüfte Ressourcenadressen
+Bilder
+Weitere Ressourcen
+Deklarierte Bildgröße in Byte (HEAD)
+Bekannte Bildgrößen
+Unbekannte Bildgrößen
+Responsive Bildquellen (ungeprüft)
+Bilder ohne explizite Abmessungen
+Ressourcen mit 404/410

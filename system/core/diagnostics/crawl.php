@@ -108,7 +108,7 @@ function cms_diag_crawl_read_plan(string $dir,string $phase,int $offset): array 
     try {
         if (fseek($fp,$offset)!==0||($line=fgets($fp,65536))===false||!str_ends_with($line,"\n")) throw new RuntimeException('Invalid diagnostic plan cursor.');
         $item=json_decode($line,true,8,JSON_THROW_ON_ERROR);
-        if (!is_array($item)||!in_array($item['kind']??null,['page','robots','sitemap','link','image'],true)||!is_string($item['url']??null)||cms_diag_url($item['url'],$item['url'],true)!==$item['url']) throw new RuntimeException('Invalid diagnostic target.');
+        if (!is_array($item)||!in_array($item['kind']??null,['page','robots','sitemap','link','image','asset'],true)||!is_string($item['url']??null)||cms_diag_url($item['url'],$item['url'],true)!==$item['url']) throw new RuntimeException('Invalid diagnostic target.');
         return [$item,ftell($fp)];
     } finally {fclose($fp);}
 }
@@ -157,7 +157,9 @@ function cms_diag_crawl_link_plan(string $dir,int $done): int {
     foreach(cms_diag_crawl_results($dir,'pages',$done) as $row) {
         $known[$row['url']]=true;
         foreach($row['html']['links']??[] as $url=>$image) {
-            $links[$url]=['url'=>$url,'kind'=>$image||($links[$url]['kind']??null)==='image'?'image':'link'];
+            $previous=$links[$url]['kind']??null;
+            $kind=$image||$previous==='image'?'image':(isset($row['html']['assets'][$url])||$previous==='asset'?'asset':'link');
+            $links[$url]=['url'=>$url,'kind'=>$kind];
         }
         foreach($row['document']['parts']??[] as $url) $links[$url]=['url'=>$url,'kind'=>'sitemap'];
     }
@@ -168,12 +170,17 @@ function cms_diag_crawl_link_plan(string $dir,int $done): int {
 function cms_diag_crawl_report(array $p): array {
     $r=$p['run'];$dir=cms_diag_crawl_work($r['id']);$pages=iterator_to_array(cms_diag_crawl_results($dir,'pages',$r['page_done']),false);
     $links=iterator_to_array(cms_diag_crawl_results($dir,'links',$r['link_done']),false);
-    $targets=[];$duplicates=['title'=>[],'description'=>[],'body'=>[]];$counts=['ok'=>0,'warning'=>0,'error'=>0,'unavailable'=>0];$html=0;$skipped=$r['omitted'];
+    $targets=[];$duplicates=['title'=>[],'description'=>[],'body'=>[]];$counts=['ok'=>0,'warning'=>0,'error'=>0,'unavailable'=>0];$html=0;$skipped=$r['omitted'];$resources=['targets'=>0,'images'=>0,'other_assets'=>0,'image_bytes_declared'=>0,'image_sizes_known'=>0,'image_sizes_unknown'=>0,'responsive_source_candidates'=>0,'images_without_dimensions'=>0,'broken'=>0];
+    foreach($links as $row) if(in_array($row['kind'],['image','asset'],true)) {
+        ++$resources['targets'];if(in_array($row['http']??null,[404,410],true)) ++$resources['broken'];
+        if($row['kind']==='image') {++$resources['images'];if(is_int($row['declared_bytes']??null)&&$row['declared_bytes']>=0&&($row['document']['image_mime']??null)===true) {++$resources['image_sizes_known'];$resources['image_bytes_declared']+=$row['declared_bytes'];}else ++$resources['image_sizes_unknown'];}else ++$resources['other_assets'];
+    }
     foreach([$pages,$links] as $group) foreach($group as $row) {$targets[$row['url']]=array_intersect_key($row,['http'=>true,'status'=>true,'reason'=>true]); ++$counts[$row['status']];}
     $broken=[];$unverified=[];$linkRefs=0;
     foreach($pages as &$row) {
         if (!is_array($row['html']??null)) continue;
         ++$html;$h=$row['html'];$skipped+=$h['skipped_links'];
+        $resources['responsive_source_candidates']+=$h['responsive_source_candidates']??0;$resources['images_without_dimensions']+=$h['images_without_dimensions']??0;
         foreach($duplicates as $k=>&$group) if (($hash=$h[$k]['hash'])!==null) $group[$hash][]=$row['url'];unset($group);
         foreach($h['links'] as $url=>$image) {
             ++$linkRefs;$observed=$targets[$url]??null;
@@ -182,7 +189,7 @@ function cms_diag_crawl_report(array $p): array {
         }
         // The link evidence is kept once in the target projection and the
         // explicit broken/unverified relationship list; omit successful hrefs.
-        unset($row['html']['links']);
+        unset($row['html']['links'],$row['html']['assets']);
     }unset($row);
     foreach($duplicates as &$g) $g=array_values(array_filter($g,static fn($urls)=>count($urls)>1));unset($g);
     $complete=$r['outcome']==='complete'&&$r['page_done']===$r['page_total']&&$r['link_done']===$r['link_total'];
@@ -190,8 +197,8 @@ function cms_diag_crawl_report(array $p): array {
         'catalog_stamp'=>$r['stamp'],'outcome'=>$r['outcome'],'coverage'=>['complete'=>$complete,'catalog_pages'=>$r['catalog_pages'],'pages_planned'=>$r['page_total'],'pages_attempted'=>$r['page_done'],
         'links_planned'=>$r['link_total'],'links_attempted'=>$r['link_done'],'html_parsed'=>$html,'link_references'=>$linkRefs,'omitted'=>$skipped,
         'unverified_links'=>count($unverified)],'counts'=>$counts,'pages'=>$pages,'links'=>$links,'duplicates'=>$duplicates,'broken_links'=>$broken,'unverified_links'=>$unverified,
-        'browser'=>['status'=>'unavailable','reason'=>'no-browser-measurement']];
-    $status=$counts['error']||$broken?'error':(!$complete||!$r['catalog_pages']||$counts['unavailable']||$skipped||$unverified?'unavailable':($counts['warning']||array_filter($duplicates)?'warning':'ok'));
+        'resources'=>$resources,'browser'=>['status'=>'unavailable','reason'=>'no-browser-measurement']];
+    $status=$counts['error']||$broken?'error':(!$complete||!$r['catalog_pages']||$counts['unavailable']||$skipped||$unverified||$resources['responsive_source_candidates']?'unavailable':($counts['warning']||array_filter($duplicates)?'warning':'ok'));
     return cms_diag_fact($status,$value);
 }
 function cms_diag_crawl_finish(array $p): array {
@@ -203,6 +210,13 @@ function cms_diag_crawl_finish(array $p): array {
     if ($saved===null) {
         $now=time();$id=cms_diag_next_id($now,cms_diag_latest_id());$p['run']['snapshot']=$id;cms_diag_crawl_save($p);
         $saved=['schema'=>1,'checked_at'=>$now,'scope'=>PHP_SAPI==='cli'?'cli':'web','facts'=>['site_crawl'=>cms_diag_crawl_report($p)],'ai_status'=>'disabled','ai_summary'=>null];
+        // Same opt-in, permission and redaction as kernel monitoring. Do not send a
+        // cancelled or stale crawl to an external model.
+        if ($r['outcome']==='complete') {
+            $last=null;
+            if($p['last_snapshot']!==null) try {$candidate=cms_diag_snapshot($p['last_snapshot']);$v=$candidate['facts']['site_crawl']['value']??null;if(($v['origin']??null)===$p['origin']&&($v['scope']??null)===$p['scope']) $last=$candidate;}catch(Throwable){}
+            cms_diag_analyze($saved,cms_diag_settings(),$last,false);
+        }
         cms_diag_publish_snapshot($id,$saved);
     }
     $p['last_finished']=$saved['checked_at'];$p['last_snapshot']=$id;$p['run']=null;$p['revision']=bin2hex(random_bytes(16));cms_diag_crawl_save($p);
@@ -289,9 +303,9 @@ function cms_diag_crawl_step(array $p,bool $otherDue,?callable $request=null): a
         if (($row['url']??null)!==$item['url']||($row['kind']??null)!==$item['kind']) throw new RuntimeException('Diagnostic checkpoint mismatch.');
     } else {
         $kind=$item['kind'];$url=$item['url'];
-        if (!in_array($kind,['link','image'],true)&&cms_security_origin($url,true)!==$origin) throw new RuntimeException('Foreign document target.');
+        if (!in_array($kind,['link','image','asset'],true)&&cms_security_origin($url,true)!==$origin) throw new RuntimeException('Foreign document target.');
         if (cms_security_origin($url,true)!==$origin&&!$p['external']) throw new RuntimeException('External link check not enabled.');
-        $probe=cms_diag_http_probe($url,in_array($kind,['link','image'],true)?'HEAD':'GET',$known,$request);
+        $probe=cms_diag_http_probe($url,in_array($kind,['link','image','asset'],true)?'HEAD':'GET',$known,$request);
         $row=cms_diag_document_facts($probe,$kind,$known,$p['external'])+['checked_at'=>time()];sps_storage_json_write($path,$row);
     }
     ++$r[$key];$r['offset']=$next;$r['touched']=time();$p['run']=$r;cms_diag_crawl_save($p);

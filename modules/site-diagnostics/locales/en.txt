@@ -40,3 +40,13 @@ Crawl finished (see measurement coverage)
 Crawl cancelled; partial measurements
 Public catalogue changed; partial report
 Origin became unavailable; partial report
+Page resources
+Checked resource targets
+Images
+Other resources
+Declared image bytes (HEAD)
+Known image sizes
+Unknown image sizes
+Responsive image source candidates (not checked)
+Images without explicit dimensions
+Resources returning 404/410

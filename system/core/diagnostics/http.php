@@ -131,9 +131,17 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
         $ld=0;$ldInvalid=0;foreach($dom->getElementsByTagName('script') as $s) if (strtolower(trim($s->getAttribute('type')))==='application/ld+json') {
             ++$ld;try {$j=json_decode($s->textContent,true,128,JSON_THROW_ON_ERROR);if(!is_array($j)||!$j) ++$ldInvalid;}catch(Throwable){++$ldInvalid;}
         }
-        $links=[];$skipped=0;$skipReasons=['outside_policy'=>0,'external_disabled'=>0,'unknown_query'=>0];$linkCount=0;$images=0;$missingAlt=0;$externalCount=0;
-        foreach(['a'=>'href','img'=>'src'] as $tag=>$attr) foreach($dom->getElementsByTagName($tag) as $el) {
-            $raw=$el->getAttribute($attr);if ($tag==='img') {++$images;if(!$el->hasAttribute('alt')) ++$missingAlt;} else ++$linkCount;
+        $links=[];$assets=[];$resourceCounts=['script'=>0,'stylesheet'=>0,'icon'=>0,'preload'=>0,'media'=>0,'poster'=>0];$responsiveImages=0;$missingDimensions=0;$skipped=0;$skipReasons=['outside_policy'=>0,'external_disabled'=>0,'unknown_query'=>0];$linkCount=0;$images=0;$missingAlt=0;$externalCount=0;
+        foreach(['a'=>['href'],'img'=>['src'],'script'=>['src'],'link'=>['href'],'source'=>['src'],'video'=>['src','poster'],'audio'=>['src'],'track'=>['src']] as $tag=>$attrs) foreach($dom->getElementsByTagName($tag) as $el) foreach($attrs as $attr) {
+            $raw=$el->getAttribute($attr);$resource=null;$image=$tag==='img'||$attr==='poster';
+            if ($tag==='img') {++$images;if(!$el->hasAttribute('alt')) ++$missingAlt;if($el->hasAttribute('srcset')) ++$responsiveImages;if(!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('width'))||!preg_match('/^[1-9][0-9]*$/D',$el->getAttribute('height'))) ++$missingDimensions;}
+            elseif ($tag==='a') ++$linkCount;
+            elseif ($tag==='source'&&$el->hasAttribute('srcset')) ++$responsiveImages;
+            if ($tag==='script') $resource='script';
+            elseif ($tag==='link') { $rels=preg_split('/\s+/',strtolower(trim($el->getAttribute('rel'))));foreach(['stylesheet','icon','preload','modulepreload'] as $rel) if(in_array($rel,$rels,true)) {$resource=$rel==='modulepreload'?'preload':$rel;break;}if($resource===null) continue; }
+            elseif ($attr==='poster') $resource='poster';
+            elseif (in_array($tag,['source','video','audio','track'],true)) $resource='media';
+            if ($resource!==null&&$raw!=='') ++$resourceCounts[$resource];
             if ($raw===''||str_starts_with($raw,'#')) continue;
             $candidate=$baseInvalid&&!preg_match('~^https://~i',$raw)?null:cms_diag_url($raw,$base,true);
             if ($candidate!==null&&cms_security_origin($candidate,true)!==cms_security_origin($url,true)) ++$externalCount;
@@ -143,7 +151,8 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
                 ++$skipReasons[$reason];continue;}
 
             // One target per page, image flag preserved even for linked images.
-            $links[$target]=($links[$target]??false)||$tag==='img';
+            $links[$target]=($links[$target]??false)||$image;
+            if ($resource!==null) $assets[$target]=true;
         }
         foreach(['script','style','template','noscript'] as $tag) { $nodes=$dom->getElementsByTagName($tag);while($nodes->length) {$node=$nodes->item(0);$node->parentNode->removeChild($node);} }
         $text=cms_diag_text_fingerprint($dom->getElementsByTagName('body')->item(0)?->textContent??'');
@@ -152,12 +161,19 @@ function cms_diag_html_facts(string $body,string $url,array|callable $known,bool
             'canonical_count'=>count($canonical),'canonical_matches'=>count($canonical)===1&&$canonical[0]===$url,'canonical_invalid'=>in_array(null,$canonical,true),
             'noindex'=>$noindex,'hreflang_count'=>$langLinks,'hreflang_invalid'=>$invalidLang,'jsonld_count'=>$ld,'jsonld_invalid'=>$ldInvalid,
             'body'=>$text,'images'=>$images,'missing_alt'=>$missingAlt,'links_count'=>$linkCount,'external_links'=>$externalCount,'skipped_links'=>$skipped,'skipped_reasons'=>$skipReasons,
-            'base_unverified'=>$baseInvalid,'links'=>$links];
+            'base_unverified'=>$baseInvalid,'resource_counts'=>$resourceCounts,'responsive_source_candidates'=>$responsiveImages,'images_without_dimensions'=>$missingDimensions,'links'=>$links,'assets'=>$assets];
     } catch(Throwable){return null;} finally {libxml_clear_errors();libxml_use_internal_errors($old);}
 }
 function cms_diag_document_facts(array $probe,string $kind,array|callable $known,bool $external): array {
     $body=$probe['body'];$type=$probe['type'];unset($probe['body']);
     $probe['kind']=$kind;$probe['html']=null;$probe['document']=null;
+    // HEAD evidence: declared length and media type, never decoded pixels or transfer size.
+    if ($kind==='image'&&$probe['status']==='ok') {
+        $mime=$type===''?null:str_starts_with($type,'image/');
+        $probe['document']=['image_mime'=>$mime,'declared_size_bytes'=>$probe['declared_bytes']];
+        if ($mime===false) {$probe['status']='warning';$probe['reason']='image-type-mismatch';}
+        elseif ($mime===null) {$probe['status']='unavailable';$probe['reason']='image-type-unavailable';}
+    }
     if ($probe['status']!=='ok'||!is_string($body)) return $probe;
     if ($kind==='page'&&in_array($type,['text/html','application/xhtml+xml'],true)) {
         $probe['html']=cms_diag_html_facts($body,$probe['final_url'],$known,$external);

@@ -80,11 +80,13 @@ $pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1)
 <?php foreach(array_slice($list,0,50) as $item): ?><p><?=$h($scalar($item))?></p><?php endforeach; ?>
 <?php if(count($list)>50): ?><p><?=$h($t('full_export'))?></p><?php endif; ?></details>
 <?php endforeach; ?>
+<?php if(isset($crawl['resources'])): ?><details><summary><?=$h($t('resources'))?></summary><div class="table-scroll"><table class="tables"><tbody><?php foreach($crawl['resources'] as $k=>$v): ?><tr><th><?=$h($t('resource.'.$k))?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?></tbody></table></div></details><?php endif; ?>
 <?php else: ?>
 <div class="table-scroll"><table class="tables"><thead><tr><th><?=$h($t('check'))?></th><th><?=$h($t('state'))?></th><th><?=$h($t('value'))?></th></tr></thead><tbody>
 <?php foreach($report['facts'] as $key=>$fact): ?><tr><td><?=$h($labels[$key]??$key)?></td><td><?=$h($stateLabels[$fact['status']])?></td><td><?=$h($scalar($fact['value']))?></td></tr><?php endforeach; ?>
-</tbody></table></div><p><?=$h($report['ai_status'])?></p><?php if(is_string($report['ai_summary'])): ?><p><?=$h($report['ai_summary'])?></p><?php endif; ?>
-<?php endif; endif; ?>
+</tbody></table></div>
+<?php endif; ?><p><?=$h($report['ai_status'])?></p><?php if(is_string($report['ai_summary'])): ?><p><?=$h($report['ai_summary'])?></p><?php endif; ?>
+<?php endif; ?>
 <?php if($view==='history'): $history=cms_array_page($ids,max(1,filter_var($_GET['history_page']??1,FILTER_VALIDATE_INT)?:1),20); ?>
 <h3><?=$h($t('history'))?> (<?=$h(count($ids))?>)</h3>
 <?php foreach($history['items'] as $item): ?><p><a href="<?=$h($base.'&snapshot='.$item.'&history_page='.$history['number'])?>" <?=$id===$item?'aria-current="page"':''?>><?=$h($item)?></a></p><?php endforeach; ?>
