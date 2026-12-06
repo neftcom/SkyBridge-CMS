@@ -70,6 +70,12 @@ foreach([null,['connection'=>$deep,'stamp'=>str_repeat('f',64)],['connection'=>a
     reject(fn()=>cms_ai_exchange([],$resolver,$sendBlank));ck($attempts===1);
 }
 $attempts=0;reject(fn()=>cms_ai_exchange([],static fn()=>$bind($g,$decl),$sendBlank));ck($attempts===1);
+// A source revocation between a confirmed blank response and its retry
+// prevents the second transmission, even while the provider grant stays live.
+$attempts=0;$guardChecks=0;
+$sourceGuard=static function()use(&$guardChecks): void {if(++$guardChecks===3) throw new DomainException('Source revoked.');};
+reject(fn()=>cms_ai_exchange([],static fn()=>$deepBinding,$sendBlank,$deepBinding['stamp'],$sourceGuard));
+ck($attempts===1&&$guardChecks===3);
 // One verified provider can serve the entire explicitly reviewed catalog.
 $catalog=['ai-chat'=>['private-chat'=>$decl],'news-digest'=>['draft'=>['data'=>'editorial','description'=>'Draft']]];
 $verified=array_replace($c,['verified'=>true]);

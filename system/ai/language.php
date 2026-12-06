@@ -10,7 +10,7 @@ function cms_ai_language(string $task,$explicit=null): string {
     return match($task) {
         'article','summary'=>'auto',
         'digest','digest-draft'=>cms_language_settings()['digest'],
-        'assistant','chat','moderation'=>cms_ui_locale(),
+        'assistant','chat','moderation','library-reading'=>cms_ui_locale(),
         'translation'=>cms_locale(),
         default=>throw new InvalidArgumentException('Unknown AI language task.')
     };

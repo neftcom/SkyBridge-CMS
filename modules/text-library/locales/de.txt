@@ -76,3 +76,21 @@ Historische Version
 Private Notiz
 Nur Sie sehen diese Notiz. Sie ist an die genaue Abschnittsversion gebunden, wird nicht veröffentlicht oder an KI gesendet.
 Notiz löschen
+KI-Verarbeitungsrechte
+Externe Textverarbeitung ist für diese Ausgabe erlaubt.
+Externe Textverarbeitung ist für diese Ausgabe gesperrt.
+Ich bestätige die Rechte zur Übermittlung an den konfigurierten KI-Anbieter.
+Ich bestätige den Widerruf dieser Berechtigung.
+Erlauben
+Berechtigung widerrufen
+KI-gestützte Lektüre
+Wählen Sie freigegebene Textquellen des aktuellen Vergleichs. Eine Anfrage verarbeitet ein Textfenster (etwa 8 KB) je Quelle. Scans, Dateien und private Notizen werden nicht gesendet.
+Quellen
+Textfenster:
+Nummer des Textfensters
+Frage zum Text
+Ich stimme der Übermittlung der Frage und ausgewählten Textfenster an den konfigurierten KI-Anbieter zu.
+Fragen
+Anfrage angenommen; dieselbe Anfrage wird nicht erneut gesendet.
+Die Anfrage wurde nicht erfolgreich abgeschlossen.
+Die ausgewählten Abschnitte enthalten nicht genügend Belege.

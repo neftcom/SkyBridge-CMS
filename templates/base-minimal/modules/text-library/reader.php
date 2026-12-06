@@ -32,4 +32,22 @@ $m=$block['data'];$tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h=
 <label><?=$tr('private_note')?><textarea name="body" rows="5" maxlength="16384" required><?=$h($note['body']??'')?></textarea></label>
 <button name="act" value="library_note_save"><?=cms_h(cms_t('save'))?></button><?php if($note): ?><button name="act" value="library_note_delete" formnovalidate><?=$tr('note_delete')?></button><?php endif; ?></form></details>
 <?php endif; ?>
+<?php if(!empty($m['ai_reading'])): $ai=$m['ai_reading'];$af=$ai['form']; ?>
+<details><summary><?=$tr('ai_reading')?></summary><p><small><?=$tr('ai_scope_help')?></small></p>
+<form method="post" action="/block-action.php" class="core-field-form">
+<input type="hidden" name="act" value="library_ai_ask"><input type="hidden" name="block_id" value="<?=$h($af['id'])?>"><input type="hidden" name="block_revision" value="<?=$h($af['revision'])?>"><input type="hidden" name="csrf" value="<?=$h($af['csrf'])?>"><input type="hidden" name="ui_language" value="<?=$h($af['lang'])?>">
+<?php foreach($ai['target'] as $k=>$v): ?><input type="hidden" name="<?=$h($k)?>" value="<?=$h($v)?>"><?php endforeach; ?>
+<?php foreach(['comparison','offer','request_key'] as $k): ?><input type="hidden" name="<?=$h($k)?>" value="<?=$h($ai[$k])?>"><?php endforeach; ?>
+<fieldset><legend><?=$tr('ai_sources')?></legend><?php foreach($ai['options'] as $o): ?><label><input type="checkbox" name="source_ids[]" value="<?=$h($o['id'])?>"> <?=$h($o['title'])?> · <?=$tr('relation_'.$o['relation'])?> · <?=$tr('ai_text_pages')?> <?=$h($o['pages'])?></label><?php endforeach; ?></fieldset>
+<label><?=$tr('ai_text_page')?><input type="number" name="text_page" min="1" value="1" required></label>
+<label><?=$tr('ai_question')?><textarea name="question" rows="4" maxlength="8192" required></textarea></label>
+<label><input type="checkbox" name="ai_consent" value="1" required> <?=$tr('ai_consent')?></label>
+<button type="submit"><?=$tr('ai_ask')?></button></form></details>
+<?php endif; ?>
+<?php if(isset($m['ai_result'])): $ar=$m['ai_result']; ?>
+<section><h3><?=$tr('ai_reading')?></h3><p class="cms-preserve"><?=$h($ar['question'])?></p>
+<?php if($ar['result']===null): ?><p><?=$tr(in_array($ar['phase'],['started','claimed'],true)?'ai_pending':'ai_failed')?></p>
+<?php elseif(!$ar['result']['supported']): ?><p><?=$tr('ai_insufficient')?></p>
+<?php else: ?><p class="cms-preserve"><?=$h($ar['result']['answer'])?></p><h4><?=$tr('ai_sources')?></h4><ol><?php foreach($ar['result']['sources'] as $source): ?><li><a href="<?=$h($source['url'])?>"><?=$h($source['citation'])?></a> · <?=$tr('ai_text_page')?> <?=$h($source['page'])?>/<?=$h($source['pages'])?> · <?=$h($source['quote_start'])?>–<?=$h($source['quote_end'])?><blockquote class="cms-preserve"><?=$h($source['evidence'])?></blockquote></li><?php endforeach; ?></ol><?php endif; ?></section>
+<?php endif; ?>
 <nav aria-label="<?=$tr('compare')?>"><?php foreach(['compare_previous'=>'previous','compare_next'=>'next'] as $k=>$label): if($m[$k]): ?><a href="<?=$h($m[$k])?>"><?=$tr($label)?></a> <?php endif; endforeach; ?></nav><?php endif; endif; ?>

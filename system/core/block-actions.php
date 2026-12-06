@@ -46,7 +46,7 @@ function cms_block_return(array $ctx,string $result,array $params=[]): string {
     if ($ctx['block']['module_id']==='@content'&&($params['own_'.$id]??null)==='1') $query['own_'.$id]='1';
     if ($ctx['block']['module_id']==='@content'&&isset($params['mc_'.$id])) $query['mc_'.$id]=cms_content_key($params['mc_'.$id]);
     if ($ctx['block']['module_id']==='ai-chat'&&isset($params['ch_'.$id])&&is_string($params['ch_'.$id])&&preg_match('/^[a-f0-9]{32}$/D',$params['ch_'.$id])) $query['ch_'.$id]=$params['ch_'.$id];
-    if ($ctx['block']['module_id']==='text-library') foreach(['tlw_','tle_','tls_'] as $prefix) {
+    if ($ctx['block']['module_id']==='text-library') foreach(['tlw_','tle_','tls_','tlp_','tlai_'] as $prefix) {
         $key=$prefix.$id;$v=$params[$key]??null;if(is_int($v)&&$v>0) $query[$key]=$v;
     }
     $locale=isset($_POST['ui_language'])&&is_string($_POST['ui_language'])&&isset(cms_languages()[$_POST['ui_language']])?$_POST['ui_language']:cms_locale();

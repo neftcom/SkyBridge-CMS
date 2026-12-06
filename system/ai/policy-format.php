@@ -126,7 +126,7 @@ function cms_ai_authorized_call(callable $resolve,callable $call,?string $expect
         throw new DomainException(cms_t('ai_permission_changed'));
     return $result;
 }
-function cms_ai_exchange(array $messages,callable $resolve,callable $send,?string $expected=null): string {
+function cms_ai_exchange(array $messages,callable $resolve,callable $send,?string $expected=null,?callable $guard=null): string {
     if ($expected!==null&&!cms_ai_hex($expected,64)) throw new DomainException(cms_t('ai_permission_changed'));
     // Freeze the original live grant across the one possible blank JSON retry.
     $initial=null;
@@ -137,8 +137,13 @@ function cms_ai_exchange(array $messages,callable $resolve,callable $send,?strin
         return hash_equals($initial['stamp'],$binding['stamp'])&&
             hash_equals(sps_ai_fingerprint($initial['connection']),sps_ai_fingerprint($binding['connection']))?$binding:null;
     };
-    $call=static function($c) use($messages,$send) {
-        $payload=cms_ai_payload($c,$messages);$reply=$send($c,$c['url'],$payload);
+    $call=static function($c) use($messages,$send,$guard) {
+        $payload=cms_ai_payload($c,$messages);
+        // Optional trusted source guard: reauthorize before every attempt,
+        // including a provider's explicitly permitted blank completion retry.
+        if($guard!==null) $guard();
+        $reply=$send($c,$c['url'],$payload);
+        if($guard!==null) $guard();
         $content=cms_ai_response_content($c,$reply);
         $retry=$c['provider']==='deepseek'&&($payload['response_format']['type']??null)==='json_object'&&
             ($reply['choices'][0]['finish_reason']??null)==='stop'&&is_string($content)&&trim($content)==='';

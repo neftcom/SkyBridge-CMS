@@ -32,5 +32,5 @@ for folder in ("modules","system","vid","templates"):
             declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"]
             assert task in declaration,(owner,task)
             calls.append((owner,task))
-assert {("site-editor","article-format"),("site-editor","web-search"),("site-editor","web-fetch"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis")} <= set(calls)
+assert {("site-editor","article-format"),("site-editor","web-search"),("site-editor","web-fetch"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis"),("text-library","library-reading")} <= set(calls)
 print(f"PASS: {len(calls)} deployed inference callsites have scoped manifest owners.")

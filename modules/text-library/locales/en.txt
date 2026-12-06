@@ -76,3 +76,21 @@ Historical version
 Private note
 Only you can see this note. It is bound to the exact selected section revision, not published or sent to AI.
 Delete note
+AI processing rights
+External text processing is allowed for this edition.
+External text processing is denied for this edition.
+I have reviewed the rights to send this edition's text to the configured AI provider.
+I confirm revocation of this text-processing permission.
+Allow
+Revoke permission
+AI-assisted reading
+Choose approved text sources from the current comparison. Each request processes one text window (about 8 KB) per selected source. Scans, files and private notes are not sent.
+Sources
+Text windows:
+Text window number
+Question about the text
+I consent to sending the question and selected text windows to the configured AI provider.
+Ask
+Request accepted; the same request will not be sent again.
+The request did not complete successfully.
+The selected passages do not contain enough evidence for an answer.

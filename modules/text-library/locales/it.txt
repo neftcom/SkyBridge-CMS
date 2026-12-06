@@ -76,3 +76,21 @@ Versione storica
 Nota privata
 Solo tu puoi vedere questa nota, legata alla revisione esatta della sezione. Non viene pubblicata né inviata all’IA.
 Elimina nota
+Diritti di elaborazione IA
+L’elaborazione esterna del testo di questa edizione è consentita.
+L’elaborazione esterna del testo di questa edizione è vietata.
+Confermo i diritti di invio al fornitore IA configurato.
+Confermo la revoca dell’autorizzazione.
+Consenti
+Revoca autorizzazione
+Lettura assistita da IA
+Scegli le fonti testuali autorizzate nel confronto corrente. Una richiesta elabora un frammento (circa 8 KB) per fonte. Scansioni, file e note private non vengono inviati.
+Fonti
+Frammenti:
+Numero del frammento di testo
+Domanda sul testo
+Acconsento a inviare la domanda e i frammenti scelti al fornitore IA configurato.
+Chiedi
+Richiesta accettata; non verrà inviata di nuovo.
+La richiesta non è stata completata con successo.
+I passaggi selezionati non contengono prove sufficienti per rispondere.

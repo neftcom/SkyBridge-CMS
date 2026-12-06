@@ -113,11 +113,11 @@ function sps_ai_check($c,?callable $request=null) {
 // Every supported inference call has an owner and a declared task. The
 // module never receives a connection object or API key. Call these entrypoints
 // directly from a reviewed file in the declaring package, not a shared wrapper.
-function cms_ai_model(string $module,string $task,array $messages,?string $expected=null): string {
+function cms_ai_model(string $module,string $task,array $messages,?string $expected=null,?callable $guard=null): string {
     if (in_array($task,['web-search','web-fetch'],true)) throw new DomainException(cms_t('access_denied'));
     $file=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     cms_ai_check_caller($module,$file);
-    return cms_ai_exchange($messages,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$expected);
+    return cms_ai_exchange($messages,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$expected,$guard);
 }
 
 // A tool uses the same reviewed profile and grant, never a separate secret.

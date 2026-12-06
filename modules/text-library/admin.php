@@ -1,6 +1,6 @@
 <?php
 if(!defined('DR')||($status??'')!=='admin'||!Module::enabled('text-library')) {http_response_code(403);return;}
-require_once __DIR__.'/model.php';
+require_once __DIR__.'/ai.php';
 require_once DR.'/system/core/blocks.php';
 $tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h='cms_h';$url=sps_admin_module_url('text-library');
 $link=static fn(array $p=[])=>$url.($p?'&'.http_build_query($p,'','&',PHP_QUERY_RFC3986):'');
@@ -24,6 +24,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 } elseif($act==='align') {
                     $s=mod_text_library__integer($_POST['id']??null,1);$r=mod_text_library__integer($_POST['revision']??null,1);
                     mod_text_library__align($db,$s,mod_text_library__integer($_POST['other']??null,1),$r,mod_text_library__integer($_POST['other_revision']??null,1),$_POST['relation']??'');$e=(int)mod_text_library__row($db,'section',$s)['edition_id'];
+                } elseif($act==='ai_grant') {
+                    $e=mod_text_library__integer($_POST['id']??null,1);
+                    $mode=$_POST['mode']??null;$expected=$_POST['expected_generation']??null;if(!is_string($mode)||!is_string($expected)) throw new InvalidArgumentException('Invalid AI rights selection.');
+                    mod_text_library__ai_grant($db,$e,mod_text_library__integer($_POST['revision']??null,1),$mode,$_POST['confirm']??null,$expected);
                 } elseif($act==='reindex') {
                     $e=mod_text_library__integer($_POST['id']??null,1);mod_text_library__index_edition($db,$e,mod_text_library__integer($_POST['revision']??null,1));
                 } elseif(in_array($act,['publish','withdraw'],true)) {
@@ -40,13 +44,13 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 try {
     $db=cms_module_db('text-library');if(!cms_module_owner_session($db)) throw new DomainException('Owner required.');
     $w=mod_text_library__integer($_GET['work']??0);$e=mod_text_library__integer($_GET['edition']??0);$s=mod_text_library__integer($_GET['section']??0);$n=mod_text_library__integer($_GET['p']??1,1);
-    [$work,$edition,$section,$slice,$pinned]=cms_transaction($db,static function(PDO $db)use($w,$e,$s,$n) {
+    [$work,$edition,$section,$slice,$pinned,$aiGrant]=cms_transaction($db,static function(PDO $db)use($w,$e,$s,$n) {
         $work=$w?mod_text_library__row($db,'work',$w):null;$edition=$e?mod_text_library__row($db,'edition',$e):null;$section=$s?mod_text_library__row($db,'section',$s):null;
         if(($w&&!$work)||($e&&(!$work||!$edition||(int)$edition['work_id']!==$w))||($s&&(!$edition||!$section||(int)$section['edition_id']!==$e))) throw new DomainException('Selection unavailable.');
         if($edition) {$from=' FROM mod_text_library__sections WHERE edition_id=? AND parent_id IS ?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,label,reference,position,revision'.$from.' ORDER BY position,id LIMIT ? OFFSET ?',[$e,$s?:null],$n,30);}
         elseif($work) {$from=' FROM mod_text_library__editions WHERE work_id=?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,title,kind,state,revision'.$from.' ORDER BY id LIMIT ? OFFSET ?',[$w],$n,30);}
         else {$from=' FROM mod_text_library__works w LEFT JOIN core_content_entries e ON e.entry_id=w.entry_id';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT w.id,coalesce(e.title,\'\') AS title,w.kind,w.revision'.$from.' ORDER BY e.title,w.id LIMIT ? OFFSET ?',[],$n,30);}
-        return [$work,$edition,$section,$slice,$section?mod_text_library__owner_files($db,$section):[]];
+        return [$work,$edition,$section,$slice,$section?mod_text_library__owner_files($db,$section):[], $edition?(mod_text_library__ai_grants($db,$w)[$e]??null):null];
     });
 } catch(Throwable $e) {http_response_code(404);echo '<p role="alert">'.$tr('unavailable').'</p>';return;}
 if(!$error&&($_GET['saved']??null)==='1') $notice=$tr('saved');
@@ -78,7 +82,9 @@ $sectionFields=static function(array $row,int $e,int $ev,int $parent)use($input,
 <details><summary><?=$tr('create_section')?></summary><?php $form('save_section',0,0);$sectionFields([],$e,(int)$edition['revision'],$s);$save(); ?></details>
 <details><summary><?=$tr('import_sections')?></summary><p><?=$tr('import_help')?></p><p><?=$tr('import_material_help')?></p><?php $form('import_sections',$e,(int)$edition['revision']); ?><label><?=$tr('import_manifest')?><textarea name="manifest" rows="8" required placeholder="<?=cms_h('[{"key":"volume-1","parent":"","position":1,"reference":"I","label":"Volume I"}]')?>"></textarea></label><?php $save(); ?></details>
 <?php $form('publish',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('review_confirm')?></label><button><?=$tr('publish')?></button></form>
-<?php elseif($edition['state']==='published'): ?><p><?=$tr('immutable')?></p><?php $form('reindex',$e,(int)$edition['revision']); ?><button type="submit"><?=$tr('reindex')?></button></form><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
+<?php elseif($edition['state']==='published'): ?><p><?=$tr('immutable')?></p>
+<?php $aiGranted=$aiGrant!==null; ?><details><summary><?=$tr('ai_rights')?></summary><p><?=$tr($aiGranted?'ai_allowed':'ai_denied')?></p><?php $form('ai_grant',$e,(int)$edition['revision']); ?><input type="hidden" name="mode" value="<?=$aiGranted?'deny':'allow'?>"><input type="hidden" name="expected_generation" value="<?=$h($aiGrant['generation']??'none')?>"><label><input type="checkbox" name="confirm" value="1" required> <?=$tr($aiGranted?'ai_revoke_confirm':'ai_rights_confirm')?></label><button type="submit"><?=$tr($aiGranted?'ai_revoke':'ai_allow')?></button></form></details>
+<?php $form('reindex',$e,(int)$edition['revision']); ?><button type="submit"><?=$tr('reindex')?></button></form><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
 <?php if($section): ?><details><summary><?=$tr('align')?></summary><?php $form('align',$s,(int)$section['revision']);$input('other',[],true);$input('other_revision',[],true);$select('relation',['exact','partial','uncertain'],'uncertain','relation_');$save(); ?></details><?php endif; endif; ?>
 <?php endif; ?>
 <h2><?=$tr($edition?'sections':($work?'editions':'catalog'))?></h2>

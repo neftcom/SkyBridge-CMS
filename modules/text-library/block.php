@@ -35,6 +35,31 @@ return [
         foreach(['sections','breadcrumbs'] as $key) {foreach($m[$key] as &$row) $row['url']=$link($w,$e,$row['id']);unset($row);}
         foreach($m['hits'] as &$row) $row['url']=$link($row['work_id'],$row['section']['edition_id'],$row['section']['id']);unset($row);
         foreach($m['readings'] as &$row) $row['url']=$link($w,$row['edition']['id'],$row['section']['id']);unset($row);
+        // Combine the typed public reader with the private placement result.
+        // Never put note or AI request rows into the public browse API.
+        if($m['mode']==='reader'&&!empty($m['private_note']['form']['allowed'])&&$m['readings']) {
+            $private=$m['private_note'];$target=mod_text_library__ai_target($m);
+            if($private['target']===$target) {
+                $options=mod_text_library__ai_options($m['readings'],$private['ai_grants']??[]);
+                if(!empty($private['ai_stamp'])&&$options) {
+                    $m['ai_reading']=['form'=>$private['form'],'target'=>$target,'comparison'=>$m['comparison'],
+                        'offer'=>mod_text_library__ai_offer($target,$m['comparison'],$options,$private['ai_stamp']),'request_key'=>bin2hex(random_bytes(16)),
+                        'options'=>array_values(array_map(static fn($o)=>array_intersect_key($o,array_flip(['id','title','citation','pages','relation'])),$options))];
+                }
+                if(isset($private['ai_row'])) {
+                    $r=mod_text_library__ai_result_model($private['ai_row'],$target,$m['comparison'],$options,$m['readings']);
+                    if($r!==null) {
+                        $r['phase']=$private['ai_row']['phase'];
+                        if($r['result']!==null) {
+                            foreach($r['result']['sources'] as &$source) $source['url']=$link($w,$source['edition'],$source['section']);
+                            unset($source);
+                        }
+                        $m['ai_result']=$r;
+                    }
+                }
+            }
+        }
+        unset($m['private_note']['ai_grants'],$m['private_note']['ai_row'],$m['private_note']['ai_stamp']);
         $url=static fn(int $n)=>$link($w,$e,$s,$m['q'],$n,$m['comparison']);$n=$m['number'];$pages=$m['pages'];$p=$m['comparison'];
         return $m+['page_links'=>cms_block_page_links($n,$pages,$url),'previous'=>$n>1?$url($n-1):null,'next'=>$n<$pages?$url($n+1):null,
             'compare_previous'=>$p>1?$link($w,$e,$s,'',$n,$p-1):null,'compare_next'=>$p<$m['comparison_pages']?$link($w,$e,$s,'',$n,$p+1):null];

@@ -107,6 +107,24 @@ reject(fn()=>$tx(fn(PDO $db)=>mod_text_library__import_sections($db,$witness,3,j
 ck((int)cms_query($db,'SELECT count(*) FROM mod_text_library__sections WHERE edition_id=?',[$witness])->fetchColumn()===2,'cyclic manifest rolls back valid siblings');
 $tx(fn(PDO $db)=>mod_text_library__publish($db,$witness,3,'1'));
 $tx(fn(PDO $db)=>mod_text_library__align($db,$leaf,$ids['leaf'],1,1,'uncertain'));
+$tx(function(PDO $db)use($work,$ed,$tr,$leaf,$trLeaf,$sel){
+    ck(mod_text_library__ai_grants($db,$work)===[],'AI source rights default deny');
+    mod_text_library__ai_grant($db,$ed,36,'allow','1','none');
+    mod_text_library__ai_grant($db,$tr,3,'allow','1','none');
+    reject(fn()=>mod_text_library__ai_grant($db,$tr,3,'allow','1','none'));
+    $m=mod_text_library__browse($db,$sel);
+    $target=mod_text_library__ai_target($m);$grants=mod_text_library__ai_grants($db,$work);
+    $options=mod_text_library__ai_options($m['readings'],$grants);
+    ck(array_keys($options)===[$trLeaf],'scan-only source not sent and witness lacks grant');
+    $context=mod_text_library__ai_context($target,1,$options,[$trLeaf],1,$m['readings']);
+    ck(count($context['materials'])===1&&!str_contains(json_encode($context['materials']),'PRIVATE'),'only selected public text projected');
+    $v=mod_text_library__ai_validate(['supported'=>true,'answer'=>'Translation','sources'=>[['id'=>$trLeaf,'evidence'=>'Перевод рукописи']]],$context);
+    ck($v['sources'][0]['edition']===$tr&&$v['sources'][0]['quote_start']===0,'verified exact revision citation');
+    reject(fn()=>mod_text_library__ai_validate(['supported'=>true,'answer'=>'Invented','sources'=>[['id'=>$trLeaf,'evidence'=>'NOT PRESENT']]],$context));
+    reject(fn()=>mod_text_library__ai_context($target,1,$options,[$leaf],1,$m['readings']));
+    mod_text_library__ai_grant($db,$tr,3,'deny','1',$grants[$tr]['generation']);
+    ck(mod_text_library__ai_options($m['readings'],mod_text_library__ai_grants($db,$work))===[],'revoked AI permission excludes source');
+});
 $r=$browse($sel);ck(count($r['readings'])===3&&$r['readings'][2]['edition']['kind']==='witness'&&$r['readings'][2]['text']===''&&count($r['readings'][2]['files'])===2,'parallel independent scan-only witness');
 ck($r['readings'][2]['citation']!==$r['readings'][0]['citation'],'distinct citations for manuscript witnesses');
 $tx(fn(PDO $db)=>mod_text_library__withdraw($db,$witness,4,'1'));
