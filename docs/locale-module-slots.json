@@ -173,7 +173,8 @@
       "body_read_failed",
       "unknown_channel",
       "already_processed",
-      "delete_delivered_failed"
+      "delete_delivered_failed",
+      "recipient_revoked"
     ],
     "shared": {
       "title": -403,

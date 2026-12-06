@@ -21,7 +21,7 @@ Inquiry delivery channels
 Use channel
 Recipient
 Link for visitors
-For a private conversation, the recipient must first message the bot. The email field defaults to the site settings address.
+For a private conversation, the recipient must first message the bot. Enter an explicit email recipient. All channels may be disabled.
 
 Back to inbox
 Delivery settings
@@ -55,3 +55,4 @@ Could not read inquiry text.
 Unknown delivery channel.
 This delivery has already been processed.
 Could not delete delivered inquiry.
+The pinned recipient is disabled or changed. Delivery is blocked; the inquiry is retained.

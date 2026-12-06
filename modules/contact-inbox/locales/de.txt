@@ -21,7 +21,7 @@ Zustellkanäle für Anfragen
 Kanal verwenden
 Empfänger
 Link für Besucher
-Für einen privaten Dialog muss der Empfänger zuerst dem Bot schreiben. Standardmäßig wird die E-Mail-Adresse aus den Website-Einstellungen verwendet.
+Für einen privaten Dialog muss der Empfänger zuerst dem Bot schreiben. Geben Sie eine ausdrückliche E-Mail-Empfängeradresse an. Alle Kanäle können deaktiviert werden.
 
 Zurück zum Posteingang
 Zustelleinstellungen
@@ -55,3 +55,4 @@ Anfragetext konnte nicht gelesen werden.
 Unbekannter Zustellkanal.
 Diese Zustellung wurde bereits verarbeitet.
 Zugestellte Anfrage konnte nicht gelöscht werden.
+Der ursprünglich festgelegte Empfänger wurde deaktiviert oder geändert. Die Zustellung ist gesperrt; die Anfrage bleibt erhalten.

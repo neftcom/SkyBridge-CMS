@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.6` | `sql` | 6 | `ai` | Gast-/Kontochat, Zitate, Verlauf, KI/Betreuer mit Freigabe. |
 | `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |
-| `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |
+| `contact-inbox` | `0.1.0-dev.4` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |
 | `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
 | `max` | `0.2.0-dev.2` | `records` | 1 | `services` | MAX-Publikation und Synchronisierung öffentlicher Diskussionen über gemeinsame Dienste; Live-Abnahme offen. |
 | `news-digest` | `0.1.0-dev.8` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |

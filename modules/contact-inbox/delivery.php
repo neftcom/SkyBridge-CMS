@@ -14,33 +14,32 @@ function sps_contact_dir() {
 function sps_contact_settings() {
     $file = sps_contact_dir().'/settings.dat';
     if (cms_record_exists($file) && !cms_record_is_file($file)) throw new RuntimeException(cms_mt('contact-inbox','settings_unavailable'));
-    return sps_storage_json_read($file,['mail'=>['enabled'=>true,'to'=>''],'telegram'=>['enabled'=>false,'to'=>''],'max'=>['enabled'=>false,'to'=>'']]);
+    return sps_contact_public_settings();
 }
 
 function sps_contact_configure($post,$defaultEmail,$tg='sps_tg_api',$max='sps_max_api') {
     // The same lock protects verifying and binding recipients against token rotation.
-    sps_bot_lock(static function() use($post,$defaultEmail,$tg,$max) {
+    $expected=sps_contact_settings_revision_input($post['settings_revision']??null);
+    if (!is_array($post['enabled']??[])||!is_array($post['to']??null)) throw new InvalidArgumentException(cms_mt('contact-inbox','settings_unavailable'));
+    sps_bot_lock(static function() use($post,$tg,$max,$expected) {
     $settings=[];
     foreach (['mail','telegram','max'] as $key) {
         $enabled=isset($post['enabled'][$key]);
-        $to=trim($post['to'][$key] ?? '');
-        if ($enabled && $key==='mail' && !filter_var($to ?: $defaultEmail,FILTER_VALIDATE_EMAIL))
+        $raw=$post['to'][$key]??'';
+        if (!is_string($raw)) throw new InvalidArgumentException(cms_mt('contact-inbox','settings_unavailable'));
+        $to=trim($raw);
+        if ($enabled && $key==='mail' && !sps_contact_recipient_valid($key,$to))
             throw new InvalidArgumentException(cms_mt('contact-inbox','recipient_email'));
         if ($enabled&&$key!=='mail') {
-            if ($key==='telegram'&&!preg_match('/^-?[1-9]\d{0,18}$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','telegram_id'));
-            if ($key==='max'&&!preg_match('/^(?:user:[1-9]\d{0,18}|-?[1-9]\d{0,18})$/D',$to)) throw new InvalidArgumentException(cms_mt('contact-inbox','max_id'));
+            if (!sps_contact_recipient_valid($key,$to)) throw new InvalidArgumentException(cms_mt('contact-inbox',$key.'_id'));
             if (!cms_messaging_private_recipient($key,$to,$key==='telegram'?$tg:$max))
                 throw new RuntimeException(cms_mt('contact-inbox',$key==='max'&&str_starts_with($to,'user:')?'max_token':$key.'_access'));
         }
         $settings[$key]=['enabled'=>$enabled,'to'=>$to];
 
     }
-    if (!array_filter(array_column($settings,'enabled'))) throw new RuntimeException(cms_mt('contact-inbox','choose_delivery'));
-    // Compatibility with a delivery form opened before the tabs were separated.
-    if (array_key_exists('public_url',$post)) {
-        foreach(sps_contact_validate_links($post['public_url']) as $key=>$url) $settings[$key]['public_url']=$url;
-    }
-    sps_contact_merge_settings($settings);
+    // All channels may be disabled deliberately; no default or fallback is selected.
+    sps_contact_merge_settings($settings,$expected);
     });
 }
 
@@ -55,16 +54,26 @@ function sps_contact_validate_links($input): array {
     return $links;
 }
 
-function sps_contact_save_public_links($input): void {
+function sps_contact_save_public_links($input,int $expectedRevision): void {
     $settings=[];
     foreach(sps_contact_validate_links($input) as $key=>$url) $settings[$key]=['public_url'=>$url];
-    sps_contact_merge_settings($settings);
+    sps_contact_merge_settings($settings,$expectedRevision);
 }
 
-function sps_contact_merge_settings(array $changes): void {
-    cms_transaction(cms_db(),static function() use($changes) {
+function sps_contact_settings_address(): array {
+    return cms_store_address(sps_contact_dir().'/settings.dat')??throw new LogicException('Missing contact settings namespace.');
+}
+function sps_contact_settings_snapshot(): array {
+    $db=cms_db();
+    return cms_transaction($db,static fn(PDO $db)=>[sps_contact_settings(),cms_store_record_revision($db,sps_contact_settings_address())]);
+}
+function sps_contact_merge_settings(array $changes,int $expectedRevision): void {
+    $a=sps_contact_settings_address();
+    cms_store_mutate_module(cms_db(),$a,static function(?string $raw,PDO $db) use($a,$changes,$expectedRevision): array {
+        if (cms_store_record_revision($db,$a)!==$expectedRevision)
+            throw new DomainException(cms_mt('contact-inbox','state_conflict'));
         $settings=array_replace_recursive(sps_contact_settings(),$changes);
-        sps_storage_json_write(sps_contact_dir().'/settings.dat',$settings);
+        return [json_encode($settings,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),null];
     });
 }
 
@@ -74,6 +83,7 @@ function cms_contact_enqueue_inside(PDO $db,string $id,array $record): void {
     if (!$db->inTransaction()||!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new LogicException('Invalid delivery transaction.');
     $path=sps_contact_dir().'/'.$id.'.dat';
     $a=cms_store_address($path)??throw new LogicException('Missing delivery namespace.');
+    cms_store_reserve_inside($db);
     [$table]=cms_store_tables($db,$a,true);
     $stats=cms_query($db,"SELECT count(*) AS total,coalesce(sum(length(CAST(payload AS BLOB))),0) AS bytes
         FROM ".$table." WHERE space=? AND length(record_key)=36 AND substr(record_key,33)='.dat'
@@ -93,10 +103,13 @@ function sps_contact_enqueue($dir,$id,$record) {
 }
 function sps_contact_record($body,$reply,$settings,$defaultEmail) {
     $targets=[];
-    foreach ($settings as $key=>$cfg) if ($cfg['enabled']) {
-        $to=$key==='mail' && $cfg['to']==='' ? $defaultEmail : $cfg['to'];
+    foreach (['mail','telegram','max'] as $key) {
+        if (($settings[$key]['enabled']??false)!==true) continue;
+        $to=sps_contact_recipient($settings,$key);
+        if ($to===null) throw new DomainException(cms_mt('contact-inbox','settings_unavailable'));
         $targets[$key]=['to'=>$to,'state'=>'ready','next'=>0];
     }
+    if (!$targets) throw new DomainException(cms_mt('contact-inbox','choose_delivery'));
     return ['version'=>1,'body'=>$body,'reply'=>$reply,'targets'=>$targets];
 }
 
@@ -114,7 +127,7 @@ function sps_contact_read($file,$defaultEmail,?string &$revision=null) {
     foreach ($record['targets'] as $key=>$target) {
         $total=$key==='mail'?1:$parts;
         if (!in_array($key,['mail','max','telegram'],true) || !is_array($target)
-            || !is_string($target['to'] ?? null) || !is_int($target['next'] ?? null)
+            || !sps_contact_recipient_valid($key,$target['to']??null) || !is_int($target['next'] ?? null)
             || $target['next']<0 || $target['next']>$total
             || !in_array($target['state'] ?? null,['ready','sending','failed','sent'],true)
             || ($target['state']==='sending'&&!isset($target['attempt']))
@@ -126,14 +139,15 @@ function sps_contact_read($file,$defaultEmail,?string &$revision=null) {
     return $record;
 }
 
-function sps_contact_send($key,$to,$text,$reply) {
+// Called only by the dispatch closure while the common connection lock is held.
+function sps_contact_send($key,$to,$text,$reply,array $state) {
     if ($key==='mail') {
         if (!filter_var($to,FILTER_VALIDATE_EMAIL)) return false;
         $headers=['Content-Type'=>'text/plain; charset=UTF-8','From'=>$to];
         if (filter_var($reply,FILTER_VALIDATE_EMAIL)) $headers['Reply-To']=$reply;
         return mail($to,cms_mt('contact-inbox','mail_subject','',cms_language_settings()['default']),$text,$headers);
     }
-    return sps_bot_lock(static fn(array $state)=>cms_messaging_send_private($key,$to,$text,sps_bot_token($key,$state))['ok']);
+    return cms_messaging_send_private($key,$to,$text,sps_bot_token($key,$state))['ok'];
 }
 
 // A contact part uses the same durable attempt protocol as a publication.
@@ -161,10 +175,14 @@ function cms_contact_abandon(string $file,string $id,array $record): void {
 function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send='sps_contact_send',$expectedRevision=null) {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException(cms_mt('contact-inbox','inquiry_invalid'));
     if (cms_db()->inTransaction()) throw new LogicException('Contact transport requires an idle database.');
+    if (!in_array($action,['retry','handled','found','missing'],true)) throw new InvalidArgumentException(cms_t('request_rejected'));
     $dir=sps_contact_dir(); $file="$dir/$id.dat";
     $lock=sps_storage_lock($dir.'/dispatch-'.substr($id,0,1).'.lock',true);
     try {
-        if (!cms_record_exists($file) && !is_link($file)) return true;
+        if (!cms_record_exists($file) && !is_link($file)) {
+            if ($action!=='retry'||$expectedRevision!==null) throw new DomainException(cms_mt('contact-inbox','state_conflict'));
+            return true;
+        }
         $record=sps_contact_read($file,$defaultEmail,$revision);
         // A confirmation belongs to the exact state shown to the operator.
         // It must never confirm the next uncertain part in another window.
@@ -190,6 +208,8 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
             if ($action!=='retry' && $key!==$channel) continue;
             $parts=$key==='mail' ? [$record['body']] : $chunks[0];
             while ($target['next']<count($parts)) {
+                // Preserve pending data, never switch to a different recipient.
+                if (!Module::enabled('contact-inbox')||!sps_contact_recipient_allowed(sps_contact_settings(),$key,$target['to'])) break;
                 $target['state']='sending';
                 // A second attempt can have the same part number and state as
                 // the first one. Give every attempt a fresh revision identity.
@@ -199,8 +219,13 @@ function sps_contact_process($id,$defaultEmail,$action='retry',$channel='',$send
                     $next=cms_external_run_reserved(cms_db(),'contact-inbox.delivery',$id,$target['attempt'],null,
                         static fn()=>null,static fn()=>null,
                         static function() use($send,$key,$target,$parts,$record) {
-                            try {return $send($key,$target['to'],$parts[$target['next']],$record['reply']);}
-                            catch (InvalidArgumentException $e) {return false;}
+                            // The same lock serializes recipient changes and bot credential rotation.
+                            // Recheck immediately before the external mutation, including each part.
+                            return sps_bot_lock(static function(array $state) use($send,$key,$target,$parts,$record): bool {
+                                if (!Module::enabled('contact-inbox')||!sps_contact_recipient_allowed(sps_contact_settings(),$key,$target['to'])) return false;
+                                try {return $send($key,$target['to'],$parts[$target['next']],$record['reply'],$state);}
+                                catch (InvalidArgumentException $e) {return false;}
+                            });
                         },
                         static function($ok) use($record,$target,$key,$parts,$file,$id): array {
                             $next=$target;

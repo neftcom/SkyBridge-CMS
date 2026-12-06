@@ -13,6 +13,7 @@ copy($source.'/system/core/contact-intake.php',$root.'/system/core/contact-intak
 copy($source.'/system/core/module-api.php',$root.'/system/core/module-api.php');
 copy($source.'/modules/contact-inbox/intake.php',$root.'/modules/receiver/intake.php');
 copy($source.'/modules/contact-inbox/public.php',$root.'/modules/receiver/public.php');
+copy($source.'/modules/contact-inbox/recipient-policy.php',$root.'/modules/receiver/recipient-policy.php');
 foreach(['system/core/module-catalog.php','system/storage-atomic.php','system/messaging/service.php','system/site-templates.php'] as $file) file_put_contents($root.'/'.$file,'<?php');
 file_put_contents($root.'/modules/receiver/delivery.php',"<?php require_once __DIR__.'/public.php';");
 class Module {public static array $state=[];public static function enabled($id): bool {return self::$state[$id]??false;}}

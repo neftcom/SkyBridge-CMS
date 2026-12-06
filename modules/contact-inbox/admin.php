@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             sps_contact_configure($_POST,sps_contact_default_email($Config));
             $message=cms_mt('contact-inbox','delivery_saved');
         } elseif ($act==='public-contacts') {
-            sps_contact_save_public_links($_POST['public_url']??null);
+            sps_contact_save_public_links($_POST['public_url']??null,sps_contact_settings_revision_input($_POST['settings_revision']??null));
             $message=cms_t('saved');
         } elseif ($act==='index') {
             $action=isset($_POST['handled'])?'handled':($_POST['action'] ?? '');
@@ -27,9 +27,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $message=$e instanceof RuntimeException || $e instanceof InvalidArgumentException || $e instanceof DomainException?$e->getMessage():cms_mt('contact-inbox','handle_failed');
     }
 }
-$cfg=sps_contact_settings();
+[$cfg,$settingsRevision]=sps_contact_settings_snapshot();
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
-$hints=['mail'=>sps_contact_default_email($Config),'telegram'=>cms_mt('contact-inbox','telegram_hint'),'max'=>cms_mt('contact-inbox','max_hint')];
+$hints=['mail'=>'contact@example.com','telegram'=>cms_mt('contact-inbox','telegram_hint'),'max'=>cms_mt('contact-inbox','max_hint')];
 ?>
 <div class="content">
 <?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
@@ -48,7 +48,9 @@ foreach ($files as $file) {
         .'<input type="hidden" name="delivery_revision" value="'.$h($revision).'">';
     echo '<section><pre>'.$h($r['body']).'</pre>';
     foreach ($r['targets'] as $key=>$target) {
+        $blocked=$target['state']!=='sent'&&!sps_contact_recipient_allowed($cfg,$key,$target['to']);
         echo '<p>'.$h($labels[$key]).' · '.$h($target['to']).' · '.$h($states[$target['state']]).'</p>';
+        if ($blocked) echo '<p role="status">'.$h(cms_mt('contact-inbox','recipient_revoked')).'</p>';
         if ($target['state']==='sending') echo '<form method="post">'.$hidden.'<input type="hidden" name="channel" value="'.$h($key).'">
             <p>'.$h(sprintf(cms_mt('contact-inbox','reconcile_part'),1+$target['next'])).'</p>
             <button name="action" value="found">'.$h(cms_mt('contact-inbox','received')).'</button> <button name="action" value="missing">'.$h(cms_mt('contact-inbox','resend_missing')).'</button></form>';

@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.6` | `sql` | 6 | `ai` | Guest/account chat, quotes, history, operator/AI modes; explicit model grants. |
 | `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Optional grayscale avatars; own upload takes precedence; neutral fallback. |
-| `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Receive form inquiries and manage delivery attempts; explicit uncertainty resolution. |
+| `contact-inbox` | `0.1.0-dev.4` | `records` | 1 | `services` | Receive form inquiries and manage delivery attempts; explicit recipients, versioned settings and uncertainty resolution. Changed or disabled recipients block delivery without rerouting or deleting inquiries. |
 | `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS and JSON Feed for public placements, independent format settings. |
 | `max` | `0.2.0-dev.2` | `records` | 1 | `services` | MAX publication and public discussion synchronization via common services; live acceptance remains open. |
 | `news-digest` | `0.1.0-dev.8` | `records` | 1 | `materials` | Collect sources, filter, prepare reviewed drafts and publish explicitly. |

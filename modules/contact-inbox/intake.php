@@ -17,11 +17,9 @@ return [
     'dispatch'=>static fn(string $id): bool=>sps_contact_process($id,''),
     'private_target'=>static function(string $service): ?string {
         $settings=sps_contact_public_settings();
-        if (isset($settings[$service])&&(!is_array($settings[$service])||!is_bool($settings[$service]['enabled']??null)))
+        if (!is_array($settings[$service]??null)||!is_bool($settings[$service]['enabled']??null))
             throw new RuntimeException('Invalid intake configuration.');
-        if (($settings[$service]['enabled']??false)!==true) return null;
-        $target=$settings[$service]['to']??null;
-        if (!is_string($target)||$target==='') throw new RuntimeException('Invalid intake target.');
-        return $target;
+        if ($settings[$service]['enabled']===false) return null;
+        return sps_contact_recipient($settings,$service)??throw new RuntimeException('Invalid intake target.');
     }
 ];

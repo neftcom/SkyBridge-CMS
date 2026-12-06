@@ -21,7 +21,7 @@ Canaux de transmission des demandes
 Utiliser le canal
 Destinataire
 Lien pour les visiteurs
-Pour une conversation privée, le destinataire doit d’abord écrire au bot. Le champ e-mail utilise par défaut l’adresse des réglages du site.
+Pour une conversation privée, le destinataire doit d’abord écrire au bot. Indiquez une adresse e-mail explicite du destinataire. Tous les canaux peuvent être désactivés.
 
 Retour aux demandes reçues
 Réglages de transmission
@@ -55,3 +55,4 @@ Impossible de lire le texte de la demande.
 Canal de transmission inconnu.
 Cet envoi a déjà été traité.
 Impossible de supprimer la demande transmise.
+Le destinataire initial a été désactivé ou modifié. L’envoi est bloqué ; la demande est conservée.

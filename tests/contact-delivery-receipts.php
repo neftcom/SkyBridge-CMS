@@ -21,6 +21,11 @@ require_once dirname(__DIR__).'/system/core/db.php';
 require_once dirname(__DIR__).'/modules/contact-inbox/delivery.php';
 sps_storage_assert_layout();
 $db=cms_db();$dir=sps_contact_dir();$email='recipient@example.test';$n=0;
+$settings=['mail'=>['enabled'=>true,'to'=>$email],'telegram'=>['enabled'=>false,'to'=>''],'max'=>['enabled'=>false,'to'=>'']];
+$set=static function(array $changes): void {
+    [, $revision]=sps_contact_settings_snapshot();sps_contact_merge_settings($changes,$revision);
+};
+$set($settings);
 function ck(bool $ok): void {global $n;if (!$ok) throw new LogicException('Contact receipt check '.($n+1));++$n;}
 $enqueue=static function() use($db,$dir,$email): string {
     $id=bin2hex(random_bytes(16));
@@ -58,6 +63,25 @@ ck(!sps_contact_process($id,$email,'retry','',static function(){throw new Runtim
 $r=sps_contact_read($file,$email,$revision);$attempt=$r['targets']['mail']['attempt'];
 ck(sps_contact_process($id,$email,'handled','mail',static fn()=>false,$revision));
 ck(!cms_record_exists($file)&&$phases($id,$attempt)===['external.started','external.claimed','external.abandoned']);
+// An old pending record is never sent to a changed or disabled target.
+$id=$enqueue();$file=$dir.'/'.$id.'.dat';$sent=0;
+$sender=static function($key,$to)use(&$sent,$email): bool {ck($to===$email);++$sent;return true;};
+$set(['mail'=>['to'=>'other@example.test']]);
+ck(!sps_contact_process($id,$email,'retry','',$sender)&&$sent===0);
+ck(sps_contact_read($file,$email)['targets']['mail']['state']==='ready');
+$set(['mail'=>['enabled'=>false,'to'=>$email]]);
+ck(!sps_contact_process($id,$email,'retry','',$sender)&&$sent===0);
+$set(['mail'=>['enabled'=>true]]);
+ck(sps_contact_process($id,$email,'retry','',$sender)&&$sent===1);
+// Concurrent settings pages use the common configuration revision.
+[, $oldRevision]=sps_contact_settings_snapshot();
+$set(['mail'=>['to'=>'other@example.test']]);
+try {sps_contact_merge_settings(['mail'=>['to'=>$email]],$oldRevision);throw new LogicException('Stale settings accepted');}
+catch(DomainException $e) {ck(sps_contact_settings()['mail']['to']==='other@example.test');}
+$set($settings);
+// Reconciliation of a removed entry may not claim success from a stale UI.
+try {sps_contact_process($id,$email,'handled','',$sender,str_repeat('a',64));throw new LogicException('Missing entry confirmed');}
+catch(DomainException $e) {ck(true);}
 ck(cms_core_event_generation($db,'public.catalog.changed')===$generation);
 foreach(cms_query($db,"SELECT subject,detail_json FROM core_operation_events WHERE kind GLOB 'external.*'") as $event)
     ck(strlen($event['subject'])===64&&$event['detail_json']==='{}');
