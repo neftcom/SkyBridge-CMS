@@ -48,6 +48,7 @@ with sync_playwright() as pw:
                 assert not page.locator('input[name=external]').is_checked()
                 assert not page.locator('input[name=alerts]').is_checked()
                 assert page.locator('input[name=interval]').input_value()=='60'
+                assert page.locator('select[name=browser_mode]').input_value()=='off'
                 assert page.locator('form[method=post] button').is_disabled()
             count+=1
         page.close()

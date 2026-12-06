@@ -6,7 +6,7 @@ require_once DR.'/system/core/query-page.php';
 require_once DR.'/system/core/diagnostics/format.php';
 $status='admin';$h='cms_h';$origin='https://example.test';$origins=[$origin=>[], 'https://other.example.test'=>[]];
 $ids=['20261206000000-0000000000000000','20261205000000-0000000000000000'];$id=$ids[0];$sourcePage=1;$secure=true;$notice='';$failure=false;
-$profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'alerts'=>false,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];
+$profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'alerts'=>false,'browser_mode'=>'off','browser_job'=>null,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];
 $rows=[];for($i=0;$i<30;++$i) $rows[]=['url'=>$origin.'/news/'.str_repeat('long-url-',15).$i,'kind'=>'page','status'=>$i===0?'error':'ok','http'=>$i===0?404:200,'elapsed_ms'=>12,'reason'=>'response','checked_at'=>1760000000,'html'=>null,'document'=>null,'headers'=>['csp_present'=>true]];
 $crawl=['scope'=>'/news','outcome'=>'complete','counts'=>['ok'=>29,'warning'=>0,'error'=>1,'unavailable'=>0],'coverage'=>['pages_attempted'=>30,'pages_planned'=>30,'links_attempted'=>0,'links_planned'=>0,'omitted'=>1],'pages'=>$rows,'links'=>[],'broken_links'=>[['source'=>$origin,'target'=>$rows[0]['url'],'http'=>404]],'unverified_links'=>[],'duplicates'=>['title'=>[],'description'=>[],'body'=>[]]];
 $report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_crawl'=>cms_diag_fact('error',$crawl)],'ai_status'=>'disabled','ai_summary'=>null];

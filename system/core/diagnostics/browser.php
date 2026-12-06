@@ -104,6 +104,42 @@ function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int
         $bad=$bad||($metrics['lcp_ms']??0)>2500||($metrics['cls']??0)>0.1||($metrics['inp_ms']??0)>200;
     return cms_diag_fact($bad?'warning':($value['lab_coverage']==='complete'?'ok':'unavailable'),$value);
 }
+// A separately collected Chromium runtime observation. The source is not
+// an attestation; retain only a bounded typed projection of the probe.
+function cms_diag_browser_runtime(array $raw,string $crawlId,array $crawl,int $now): array {
+    $origin=$crawl['origin'];$url=$raw['url']??null;$final=$raw['final_url']??null;
+    $device=$raw['device']??null;$version=cms_diag_version($raw['browser_version']??null);
+    if(($raw['schema']??null)!=='cms.browser.runtime/1'||!is_string($url)||!is_string($final)||
+        cms_diag_url($url,$origin)!==$url||cms_diag_url($final,$origin)!==$final||
+        cms_security_origin($url,true)!==$origin||cms_security_origin($final,true)!==$origin||
+        !in_array($device,['mobile','desktop'],true)||$version===null)
+        throw new InvalidArgumentException('Invalid browser runtime observation.');
+    $known=[];foreach($crawl['pages'] as $row) if(($row['kind']??null)==='page') $known[$row['url']]=true;
+    if(!isset($known[$url],$known[$final])) throw new InvalidArgumentException('Browser page is outside the crawl evidence.');
+    $at=cms_diag_browser_time($raw['observed_at']??null,$now);$runtime=$raw['runtime']??null;
+    if(!is_array($runtime)) throw new InvalidArgumentException('Missing runtime evidence.');
+    $tt=$runtime['trusted_types']??null;$csp=$runtime['inline_script']??null;$webmcp=$runtime['webmcp']??null;
+    if(!in_array($tt,['blocked-string-sink','allowed-string-sink','api-unavailable','unavailable'],true)||
+        !in_array($csp,['blocked-inline','allowed-inline','unavailable'],true)||
+        !in_array($webmcp,['api-present','api-absent','unavailable'],true)) throw new InvalidArgumentException('Invalid runtime evidence.');
+    $security=['inline_script'=>$csp];
+    foreach(['csp_enforced_violations','csp_report_only_violations','trusted_types_violations','blocked_requests'] as $key) {
+        $n=$runtime[$key]??null;
+        if(!is_int($n)||$n<0) throw new InvalidArgumentException('Invalid runtime counter.');
+        $security[$key]=$n;
+    }
+    $lab=[];
+    foreach(['navigation_ttfb_ms','navigation_dom_ms','navigation_load_ms'] as $key) {
+        $value=cms_diag_browser_number($runtime[$key]??null,600000);
+        if($value!==null) $lab[$key]=$value;
+    }
+    $bad=$tt==='allowed-string-sink'||$csp==='allowed-inline'||$security['csp_enforced_violations']>0||$security['csp_report_only_violations']>0;
+    $status=$bad?'warning':($tt==='blocked-string-sink'&&$csp==='blocked-inline'?'ok':'unavailable');
+    return cms_diag_fact($status,['version'=>1,'source'=>'owner-imported-chromium','origin'=>$origin,'crawl_snapshot'=>$crawlId,
+        'url'=>$url,'final_url'=>$final,'observed_at'=>$at,'device'=>$device,'lighthouse_version'=>null,'browser_version'=>$version,
+        'lab'=>$lab,'lab_coverage'=>'partial','field_url'=>null,'field_origin'=>null,'security'=>$security,'audits'=>[],
+        'trusted_types'=>$tt,'webmcp'=>$webmcp]);
+}
 // Independent immutable snapshot; the original crawl is never rewritten.
 function cms_diag_browser_store(array $fact,?string $attempt=null): string {
     $digest=hash('sha256',json_encode($fact,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
@@ -123,7 +159,7 @@ function cms_diag_browser_import(string $crawlId,array $raw): string {
     try {
         $snapshot=cms_diag_snapshot($crawlId);$crawl=$snapshot['facts']['site_crawl']['value']??null;
         if(!is_array($crawl)) throw new InvalidArgumentException('A crawl snapshot is required.');
-        $now=time();$fact=cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
+        $now=time();$fact=($raw['schema']??null)==='cms.browser.runtime/1'?cms_diag_browser_runtime($raw,$crawlId,$crawl,$now):cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
         return cms_diag_browser_store($fact);
     } finally {fclose($lock);}
 }

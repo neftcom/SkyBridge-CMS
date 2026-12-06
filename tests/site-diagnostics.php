@@ -119,6 +119,12 @@ $step=cms_diag_psi_step($p,$v,static fn()=>$psi);$p=cms_diag_crawl_profile($o);c
 $p['browser_job']['pending']=str_repeat('f',32);cms_diag_crawl_save($p);
 $step=cms_diag_psi_step($p,$v,static fn()=>throw new LogicException('interrupted request must not replay'));
 ck($step['result']['attempted']===2&&cms_diag_crawl_profile($o)['browser_job']['pending']===null,'interrupted browser request recorded without replay');
+$runtime=['schema'=>'cms.browser.runtime/1','url'=>$a,'final_url'=>$a,'device'=>'desktop','browser_version'=>'142.0.0','observed_at'=>gmdate('Y-m-d\\TH:i:s\\Z'),
+    'runtime'=>['trusted_types'=>'blocked-string-sink','inline_script'=>'unavailable','webmcp'=>'api-absent','csp_enforced_violations'=>0,'csp_report_only_violations'=>0,'trusted_types_violations'=>0,'blocked_requests'=>2,'navigation_ttfb_ms'=>123,'secret'=>'PRIVATE']];
+$runtimeId=cms_diag_browser_import($id,$runtime);$runtimeFact=cms_diag_snapshot($runtimeId)['facts']['site_browser'];
+ck($runtimeFact['status']==='unavailable'&&$runtimeFact['value']['trusted_types']==='blocked-string-sink'&&$runtimeFact['value']['field_url']===null&&!str_contains(json_encode($runtimeFact),'PRIVATE'),'runtime evidence distinct from field and Lighthouse');
+reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['final_url'=>'https://other.test/'])));
+reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['runtime'=>array_replace($runtime['runtime'],['trusted_types'=>'invented'])])));
 $catalog=cms_diag_browser_text_catalog();$translated=cms_diag_browser_translation_decode(json_encode($catalog,JSON_THROW_ON_ERROR));ck($translated===$catalog,'exact translation keys and plain text');
 reject(fn()=>cms_diag_browser_translation_decode(json_encode($catalog+['unexpected'=>'untrusted'])));
 reject(fn()=>cms_diag_browser_translation_decode(json_encode(array_replace($catalog,['metric.cls'=>'<script>bad</script>']))));
