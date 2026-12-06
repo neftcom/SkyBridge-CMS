@@ -9,6 +9,7 @@ register_shutdown_function(static function() use($tmp) {
 require $source.'/system/core/diagnostics/crawl.php';
 require $source.'/modules/site-diagnostics/report.php';
 require_once $source.'/system/core/diagnostics/browser.php';
+require_once $source.'/system/core/diagnostics/browser-worker.php';
 require $source.'/system/core/module-admin-download.php';
 require $source.'/system/core/scheduler-system.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
@@ -105,6 +106,19 @@ reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['requestedUrl'=>$o.
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['finalDisplayedUrl'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['runtimeError'=>['code'=>'failure']])));
 ck($browserValue['audits']['unused-javascript']===['state'=>'warning','score'=>0.42]&&!str_contains(json_encode($browserValue),'PRIVATE'),'typed audit with no raw prose');
+$targets=iterator_to_array(cms_diag_psi_targets($v,'both'),false);
+ck(count($targets)===4&&$targets[0]===['url'=>$a,'device'=>'mobile'],'automatic browser targets');
+ck(str_starts_with(cms_diag_psi_endpoint($a,'mobile'),'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?'),'fixed PSI endpoint');
+reject(fn()=>cms_diag_psi_endpoint($a.'?token=x','mobile'));
+$auto=cms_diag_psi_measure($id,$v,$targets[0],static fn()=>$psi);
+ck($auto['value']['source']==='pagespeed-api'&&$auto['value']['lab']['lcp_ms']===1234.0,'automated PSI typed observation');
+$failed=cms_diag_psi_measure($id,$v,$targets[1],static fn()=>$psi);
+ck($failed['status']==='unavailable'&&$failed['value']['reason']==='provider-unavailable','wrong strategy rejected');
+$p=cms_diag_crawl_profile($o);$p['browser_mode']='both';$p['browser_job']=['snapshot'=>$id,'mode'=>'both','cursor'=>0,'total'=>4,'pending'=>null];cms_diag_crawl_save($p);
+$step=cms_diag_psi_step($p,$v,static fn()=>$psi);$p=cms_diag_crawl_profile($o);ck($step['result']['attempted']===1&&$p['browser_job']['pending']===null,'browser checkpoint advances after publish');
+$p['browser_job']['pending']=str_repeat('f',32);cms_diag_crawl_save($p);
+$step=cms_diag_psi_step($p,$v,static fn()=>throw new LogicException('interrupted request must not replay'));
+ck($step['result']['attempted']===2&&cms_diag_crawl_profile($o)['browser_job']['pending']===null,'interrupted browser request recorded without replay');
 $catalog=cms_diag_browser_text_catalog();$translated=cms_diag_browser_translation_decode(json_encode($catalog,JSON_THROW_ON_ERROR));ck($translated===$catalog,'exact translation keys and plain text');
 reject(fn()=>cms_diag_browser_translation_decode(json_encode($catalog+['unexpected'=>'untrusted'])));
 reject(fn()=>cms_diag_browser_translation_decode(json_encode(array_replace($catalog,['metric.cls'=>'<script>bad</script>']))));
@@ -132,5 +146,5 @@ $other=$package;$other['provides_operations']['summary']['result']['api_token']=
 $other=$package;$other['provides_operations']['summary']['access']='public';reject(fn()=>cms_diag_exports_validate($other,['summary']));
 reject(fn()=>cms_diag_exports_validate($package,['foreign']));
 ck(count(cms_diag_source_catalogue(['sitemap'=>$package]))===2&&cms_diag_source_catalogue([])===[],'core source discovery without mandatory package');
-ck(cms_scheduler_system_definition('system.diagnostics.crawl')['module']==='site-diagnostics','common scheduler registration');
+ck(cms_scheduler_system_definition('system.diagnostics.crawl')['module']==='site-diagnostics'&&cms_scheduler_system_definition('system.diagnostics.browser')['module']==='site-diagnostics','common scheduler registration');
 echo "PASS: $n diagnostic URL, transport, report, checkpoint, source and export scenarios (mock transport; DOM ".(class_exists('DOMDocument')?'available':'unavailable').").\n";

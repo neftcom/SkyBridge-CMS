@@ -69,7 +69,7 @@ function cms_diag_browser_audit_facts(array $audits): array {
 function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int $now): array {
     $lhr=$raw['lighthouseResult']??$raw;
     if(!is_array($lhr)||!empty($lhr['runtimeError'])) throw new InvalidArgumentException('Lighthouse run failed.');
-    $origin=$crawl['origin']??null;$url=$lhr['requestedUrl']??null;$final=$lhr['finalDisplayedUrl']??null;
+    $origin=$crawl['origin']??null;$url=$lhr['requestedUrl']??null;$final=$lhr['finalDisplayedUrl']??$lhr['finalUrl']??null;
     if(!is_string($origin)||!is_string($url)||!is_string($final)||cms_diag_url($url,$origin,true)!==$url||cms_diag_url($final,$origin,true)!==$final||
        cms_security_origin($url,true)!==$origin||cms_security_origin($final,true)!==$origin) throw new InvalidArgumentException('Browser origin mismatch.');
     // Only public pages in the selected crawl, not arbitrary supplied URLs.
@@ -105,6 +105,18 @@ function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int
     return cms_diag_fact($bad?'warning':($value['lab_coverage']==='complete'?'ok':'unavailable'),$value);
 }
 // Independent immutable snapshot; the original crawl is never rewritten.
+function cms_diag_browser_store(array $fact,?string $attempt=null): string {
+    $digest=hash('sha256',json_encode($fact,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
+    if($attempt===null) foreach(cms_diag_history_ids('browser') as $id) {
+        $saved=cms_diag_snapshot($id);
+        if(($saved['browser_digest']??null)===$digest) return $id;
+    }
+    $id=cms_diag_next_id(time(),cms_diag_latest_id());
+    $r=['schema'=>1,'checked_at'=>$fact['value']['observed_at'],'scope'=>'cli','facts'=>['site_browser'=>$fact],
+        'ai_status'=>'disabled','ai_summary'=>null,'browser_digest'=>$digest];
+    if($attempt!==null) $r['browser_attempt']=$attempt;
+    cms_diag_publish_snapshot($id,$r);return $id;
+}
 function cms_diag_browser_import(string $crawlId,array $raw): string {
     if(PHP_SAPI!=='cli') throw new DomainException('CLI owner import required.');
     $lock=cms_diag_lock();
@@ -112,14 +124,6 @@ function cms_diag_browser_import(string $crawlId,array $raw): string {
         $snapshot=cms_diag_snapshot($crawlId);$crawl=$snapshot['facts']['site_crawl']['value']??null;
         if(!is_array($crawl)) throw new InvalidArgumentException('A crawl snapshot is required.');
         $now=time();$fact=cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
-        $digest=hash('sha256',json_encode($fact,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
-        foreach(cms_diag_history_ids('browser') as $id) {
-            $saved=cms_diag_snapshot($id);
-            if(($saved['browser_digest']??null)===$digest) return $id;
-        }
-        $id=cms_diag_next_id($now,cms_diag_latest_id());
-        cms_diag_publish_snapshot($id,['schema'=>1,'checked_at'=>$fact['value']['observed_at'],'scope'=>'cli','facts'=>['site_browser'=>$fact],
-            'ai_status'=>'disabled','ai_summary'=>null,'browser_digest'=>$digest]);
-        return $id;
+        return cms_diag_browser_store($fact);
     } finally {fclose($lock);}
 }
