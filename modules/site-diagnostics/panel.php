@@ -37,7 +37,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <?php endif; ?>
 <?php if($view==='sources'): ?>
 <h3><?=$h($t('technical.sources'))?></h3><p><?=$h($t('sources_help'))?></p>
-<?php if($id!==null&&$report!==null): ?><p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&source_page='.$sourcePage)?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p><?php endif; ?>
+<?php if($id!==null&&$report!==null): ?><p><?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id)  .'&download='.$format.'&source_page='.$sourcePage.'&report_language='.rawurlencode($reportLanguage??'en').'&report_language='.rawurlencode($reportLanguage??'en'))?>"><?=$h($t('download_report').' '.strtoupper($format))?></a> <?php endforeach; ?></p><?php endif; ?>
 <?php if(!$sources||!$sources['sources']): ?><p><?=$h($stateLabels['unavailable'])?></p><?php else: $maxPages=1; ?>
 <p><?=$h(gmdate('c',$sources['read_at']))?></p>
 <?php foreach($sources['sources'] as $source): $data=$source['data']; ?>
@@ -85,12 +85,16 @@ $pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1)
 <?php elseif(isset($browser)): ?>
 <h3><?=$h($t('browser_evidence'))?></h3><p><?=$h($t('browser_import_notice'))?></p><p><a href="<?=$h($actionUrl('history').'&origin='.rawurlencode($origin).'&snapshot='.rawurlencode($browser['crawl_snapshot']))?>"><?=$h($t('technical.crawl'))?> · <?=$h($browser['crawl_snapshot'])?></a></p>
 <p><?=$h($browser['url'])?> · <?=$h($browser['device'])?> · Lighthouse <?=$h($browser['lighthouse_version'])?></p>
+<?php if(isset($browserText)): ?><p><?=$h($t('translation.'.$browserText['state']))?> (<?=$h($browserText['language'])?>)</p>
+<?php if($browserText['state']==='unavailable'): ?><form method="post" action="<?=$h($actionUrl('translate_import'))?>" class="settings-fields"><?=sps_admin_csrf_input()?><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="snapshot" value="<?=$h($id)?>"><input type="hidden" name="return_view" value="history"><button <?=$secure?'':'disabled'?>><?=$h($t('translate_import'))?></button></form><?php endif; ?>
+<?php endif; ?>
 <?php foreach(['lab','field_url','field_origin','security'] as $section): $data=$browser[$section]; ?>
 <h4><?=$h($t('browser.'.$section))?></h4>
 <?php if(!$data): ?><p><?=$h($t('unavailable'))?></p><?php else: ?>
 <?php if(isset($data['metrics'])): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$data['coverage']))?></p><?php $data=$data['metrics']; elseif($section==='lab'): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$browser['lab_coverage']))?></p><?php endif; ?>
-<div class="table-scroll"><table class="tables"><tbody><?php foreach($data as $k=>$value): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
-<?php endforeach; ?><p>Trusted Types / WebMCP: <?=$h($t('unavailable'))?></p>
+<div class="table-scroll"><table class="tables"><tbody><?php foreach($data as $k=>$value): ?><tr><th><?php if(isset($browserText['text']['metric.'.$k])): ?><?=$h($browserText['text']['metric.'.$k])?> <small><?=$h($k)?></small><?php else: ?><?=$h($k)?><?php endif; ?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<?php endforeach; ?>
+<?php if(!empty($browser['audits'])): ?><h4><?=$h($t('browser_audits'))?></h4><div class="table-scroll"><table class="tables"><tbody><?php foreach($browser['audits'] as $key=>$audit): ?><tr><th><?=$h($browserText['text']['finding.'.$key]??$key)?> <small><?=$h($key)?></small></th><td><?=$h($browserText['text']['audit.'.$audit['state']]??$audit['state'])?></td><td><?=$h($scalar($audit['score']))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?><p>Trusted Types / WebMCP: <?=$h($t('unavailable'))?></p>
 <?php else: ?>
 <div class="table-scroll"><table class="tables"><thead><tr><th><?=$h($t('check'))?></th><th><?=$h($t('state'))?></th><th><?=$h($t('value'))?></th></tr></thead><tbody>
 <?php foreach($report['facts'] as $key=>$fact): ?><tr><td><?=$h($labels[$key]??$key)?></td><td><?=$h($stateLabels[$fact['status']])?></td><td><?=$h($scalar($fact['value']))?></td></tr><?php endforeach; ?>

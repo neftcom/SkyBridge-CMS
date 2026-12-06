@@ -25,9 +25,10 @@ foreach(['ru','en','de','fr','it','be'] as $lang) {
         ob_start();require DR.'/modules/site-diagnostics/panel.php';$fixtures[$lang.'/'.$view]=ob_get_clean();
         if($view==='history') {
             $saved=$report;$savedCrawl=$crawl;$crawl=null;$browser=['url'=>$origin.'/news','device'=>'mobile','lighthouse_version'=>'13.0.0','crawl_snapshot'=>$ids[1],'lab'=>['lcp_ms'=>1234,'cls'=>0.02,'tbt_ms'=>15],'lab_coverage'=>'complete','field_url'=>['metrics'=>['inp_ms'=>220],'coverage'=>'partial'],'field_origin'=>null,'security'=>[]];
+            $browser['audits']=['unused-javascript'=>['state'=>'warning','score'=>0.42]];$browserText=['state'=>'unavailable','language'=>'en','text'=>['finding.unused-javascript'=>'Unused JavaScript','audit.warning'=>'Audit needs review']];
             $report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_browser'=>cms_diag_fact('warning',$browser)],'ai_status'=>'disabled','ai_summary'=>null];
             ob_start();require DR.'/modules/site-diagnostics/panel.php';$fixtures[$lang.'/browser']=ob_get_clean();
-            $report=$saved;$crawl=$savedCrawl;unset($browser);
+            $report=$saved;$crawl=$savedCrawl;unset($browser,$browserText);
         }
     }
 }

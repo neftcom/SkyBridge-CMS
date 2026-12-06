@@ -94,7 +94,7 @@ fclose($lock);
 $public=cms_diag_crawl_public($v+['raw'=>'PRIVATE']);ck(!str_contains(json_encode($public),'example.test')&&!str_contains(json_encode($public),'PRIVATE')&&$public['broken_links']===2,'allowlisted crawl analysis');
 $messages=cms_diag_ai_messages(['site_crawl'=>$fact],'cli');ck(!str_contains($messages[1]['content'],'example.test')&&str_contains($messages[1]['content'],'site_crawl'),'crawl AI uses redacted common payload');
 $lhr=['requestedUrl'=>$a,'finalDisplayedUrl'=>$a,'lighthouseVersion'=>'13.0.0','configSettings'=>['formFactor'=>'mobile'],'fetchTime'=>gmdate('Y-m-d\\TH:i:s\\Z'),
-    'audits'=>['largest-contentful-paint'=>['numericUnit'=>'millisecond','numericValue'=>1234,'scoreDisplayMode'=>'numeric'],'cumulative-layout-shift'=>['numericUnit'=>'unitless','numericValue'=>0.02,'scoreDisplayMode'=>'numeric'],'total-blocking-time'=>['numericUnit'=>'millisecond','numericValue'=>12,'scoreDisplayMode'=>'numeric'],'ignored'=>['raw'=>'PRIVATE']], 'categories'=>['performance'=>['score'=>0.91]]];
+    'audits'=>['largest-contentful-paint'=>['numericUnit'=>'millisecond','numericValue'=>1234,'scoreDisplayMode'=>'numeric'],'cumulative-layout-shift'=>['numericUnit'=>'unitless','numericValue'=>0.02,'scoreDisplayMode'=>'numeric'],'total-blocking-time'=>['numericUnit'=>'millisecond','numericValue'=>12,'scoreDisplayMode'=>'numeric'],'unused-javascript'=>['scoreDisplayMode'=>'numeric','score'=>0.42,'description'=>'PRIVATE untrusted source'], 'ignored'=>['raw'=>'PRIVATE']], 'categories'=>['performance'=>['score'=>0.91]]];
 $psi=['lighthouseResult'=>$lhr,'loadingExperience'=>['id'=>$a,'metrics'=>['CUMULATIVE_LAYOUT_SHIFT_SCORE'=>['percentile'=>12],'INTERACTION_TO_NEXT_PAINT'=>['percentile'=>220],'LARGEST_CONTENTFUL_PAINT_MS'=>['percentile'=>3100]]],'originLoadingExperience'=>['id'=>'https://other.test','metrics'=>['INTERACTION_TO_NEXT_PAINT'=>['percentile'=>1]]]];
 $browserId=cms_diag_browser_import($id,$psi);
 $browserSnapshot=cms_diag_snapshot($browserId);$browserValue=$browserSnapshot['facts']['site_browser']['value'];
@@ -104,6 +104,15 @@ ck(cms_diag_latest_monitor_id()===null&&cms_diag_history_ids('crawl')===[$id]&&m
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['requestedUrl'=>$o.'/not-crawled'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['finalDisplayedUrl'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['runtimeError'=>['code'=>'failure']])));
+ck($browserValue['audits']['unused-javascript']===['state'=>'warning','score'=>0.42]&&!str_contains(json_encode($browserValue),'PRIVATE'),'typed audit with no raw prose');
+$catalog=cms_diag_browser_text_catalog();$translated=cms_diag_browser_translation_decode(json_encode($catalog,JSON_THROW_ON_ERROR));ck($translated===$catalog,'exact translation keys and plain text');
+reject(fn()=>cms_diag_browser_translation_decode(json_encode($catalog+['unexpected'=>'untrusted'])));
+reject(fn()=>cms_diag_browser_translation_decode(json_encode(array_replace($catalog,['metric.cls'=>'<script>bad</script>']))));
+$msg=cms_diag_browser_translation_messages('ru');ck(!str_contains($msg[1]['content'],'PRIVATE')&&!str_contains($msg[1]['content'],'example.test')&&str_contains($msg[1]['content'],'metric.cls'),'translation only uses public fixed catalogue');
+$projection=cms_diag_browser_translation_projection($browserValue,'en');ck($projection['state']==='source'&&isset($projection['text']['finding.unused-javascript'])&&!isset($projection['text']['finding.image-alt']),'only present audit labels exported');
+$missing=cms_diag_browser_translation_read('ru');ck($missing['state']==='unavailable'&&$missing['text']===$catalog,'offline source fallback');
+sps_storage_json_write(cms_diag_browser_translation_path('ru'),['schema'=>1,'language'=>'ru','text'=>$catalog]);
+ck(cms_diag_browser_translation_read('ru')['state']==='ok'&&cms_diag_browser_translate('ru')['state']==='ok','cache hit needs no AI call');
 // Exercise the real common journal receipt without creating another log.
 require_once $source.'/system/classes/System.dat';require_once $source.'/system/core/runtime-utilities.php';
 if(!is_dir(sps_data_path('logs'))) mkdir(sps_data_path('logs'),0700,true);
@@ -114,8 +123,8 @@ $csv=mod_site_diagnostics_download($report,'csv');$json=mod_site_diagnostics_dow
 ck(str_contains($csv['body'],'broken_links')&&str_contains($csv['body'],'no-browser-measurement')&&str_contains($csv['body'],'registered_sources'),'CSV includes coverage and unavailable evidence');
 ck(json_decode($json['body'],true,512,JSON_THROW_ON_ERROR)===$report,'JSON exact report');
 foreach(['=1+1','  +CMD','-1','@SUM(1)',"\u{FEFF}=1","\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
-$browserReport=array_replace($report,['snapshot'=>cms_diag_export_model($browserId,$browserSnapshot)]);
-$browserCsv=mod_site_diagnostics_csv($browserReport);ck(str_contains($browserCsv,'browser_lab')&&str_contains($browserCsv,'field_url')&&!str_contains($browserCsv,'PRIVATE'),'browser CSV projection');
+$browserReport=array_replace($report,['snapshot'=>cms_diag_export_model($browserId,$browserSnapshot),'browser_translation'=>$projection]);
+$browserCsv=mod_site_diagnostics_csv($browserReport);ck(str_contains($browserCsv,'browser_lab')&&str_contains($browserCsv,'field_url')&&str_contains($browserCsv,'browser_translation')&&str_contains($browserCsv,'browser_audit')&&!str_contains($browserCsv,'PRIVATE'),'browser CSV projection');
 ck(cms_module_admin_download_result($json)===$json,'typed attachment');reject(fn()=>cms_module_admin_download_result(array_replace($json,['filename'=>"bad\r\n.json"])));reject(fn()=>cms_module_admin_download_result(array_replace($json,['content_type'=>'text/html'])));
 $package=json_decode(file_get_contents($source.'/modules/sitemap/module.json'),true,32,JSON_THROW_ON_ERROR);
 ck(cms_diag_exports_validate($package,$package['diagnostic_exports'])===['summary','observations'],'declared source operations');

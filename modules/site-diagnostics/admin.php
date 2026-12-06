@@ -14,10 +14,21 @@ if (!is_string($origin)||!isset($origins[$origin])) {http_response_code(400);ech
 $base=sps_admin_module_url('site-diagnostics',$view).'&origin='.rawurlencode($origin);
 $actionUrl=static fn(string $name): string=>sps_admin_module_url('site-diagnostics',$name);
 $sourcePage=max(1,filter_var($_GET['source_page']??1,FILTER_VALIDATE_INT)?:1);
+$reportLanguage=cms_ui_locale();if(!in_array($reportLanguage,['en','ru','de','fr','it','be'],true)) $reportLanguage=cms_diag_language();
+$translatedId=null;
 try {
     if ($method==='POST') {
         sps_admin_post();if (!$secure||!cms_module_owner_session($db)) throw new DomainException('Owner HTTPS required.');
-        if ($act==='run_kernel') {cms_diag_run(true);$notice=cms_t('saved');}
+        if ($act==='translate_import') {
+            $candidate=$_POST['snapshot']??null;
+            if(!is_string($candidate)) throw new InvalidArgumentException('Invalid browser snapshot.');
+            $saved=cms_diag_snapshot($candidate);
+            if(cms_diag_snapshot_kind($saved)!=='browser'||cms_diag_snapshot_origin($saved)!==$origin) throw new DomainException('Browser snapshot origin mismatch.');
+            $translatedId=$candidate;$view='history';
+            $translation=cms_diag_browser_translate($reportLanguage);
+            $notice=$t('translation.'.$translation['state']);$failure=!in_array($translation['state'],['ok','source'],true);
+        }
+        elseif ($act==='run_kernel') {cms_diag_run(true);$notice=cms_t('saved');}
         else {
             $revision=$_POST['revision']??null;if (!is_string($revision)) throw new InvalidArgumentException('Invalid profile revision.');
             if ($act==='step') cms_diag_crawl_poll($db,$origin,$revision);
@@ -27,7 +38,7 @@ try {
     }
     $profile=cms_diag_crawl_profile($origin);$ids=mod_site_diagnostics_history($origin,$view==='crawl'?'crawl':null);
     $id=$_GET['snapshot']??($view==='history'?($ids[0]??null):(($profile['last_snapshot']!==null&&in_array($profile['last_snapshot'],$ids,true))?$profile['last_snapshot']:($ids[0]??null)));
-    if ($method==='POST') $id=$act==='run_kernel'&&$view!=='crawl'?cms_diag_latest_monitor_id():((isset($profile['last_snapshot'])&&in_array($profile['last_snapshot'],$ids,true))?$profile['last_snapshot']:($ids[0]??null));
+    if ($method==='POST') $id=$translatedId??($act==='run_kernel'&&$view!=='crawl'?cms_diag_latest_monitor_id():((isset($profile['last_snapshot'])&&in_array($profile['last_snapshot'],$ids,true))?$profile['last_snapshot']:($ids[0]??null)));
     if ($id!==null) {
         if (!is_string($id)||!in_array($id,$ids,true)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
         $report=cms_diag_snapshot($id);
@@ -52,4 +63,5 @@ $controls=static function(string $action,string $label) use($h,$actionUrl,$origi
         '<button'.($secure?'':' disabled').'>'.$h($label).'</button></form>';
 };
 $crawl=$report['facts']['site_crawl']['value']??null;$browser=$report['facts']['site_browser']['value']??null;
+$browserText=$browser===null?null:cms_diag_browser_translation_projection($browser,$reportLanguage);
 require __DIR__.'/panel.php';

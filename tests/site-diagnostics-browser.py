@@ -39,6 +39,8 @@ with sync_playwright() as pw:
             if view=='browser':
                 assert page.get_by_text('lcp_ms',exact=True).count()==1
                 assert page.get_by_text('inp_ms',exact=True).count()==1
+                assert page.get_by_text('unused-javascript',exact=True).count()==1
+                assert page.locator('form[action*="translate_import"]').count()==1
                 assert page.locator('a[href*="download=csv"]').count()==1
                 assert page.locator('a[href*="snapshot=20261205000000"]').count()>=1
             if view=='settings':

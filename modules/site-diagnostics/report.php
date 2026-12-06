@@ -1,7 +1,7 @@
 <?php
 // This module composes reports from the kernel's existing evidence, never
 // collects network data while exporting or copies another provider's journal.
-require_once dirname(__DIR__,2).'/system/core/diagnostics/monitor.php';
+require_once dirname(__DIR__,2).'/system/core/diagnostics/browser-translation.php';
 require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
 function mod_site_diagnostics_history(string $origin,?string $kind=null): array {
@@ -12,7 +12,7 @@ function mod_site_diagnostics_history(string $origin,?string $kind=null): array 
     }
     return $ids;
 }
-function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $number=1,int $size=25): array {
+function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $number=1,int $size=25,?string $language=null): array {
     $r=cms_diag_snapshot($id);$isSite=cms_diag_snapshot_kind($r)!=='monitor';
     if ($isSite&&cms_diag_snapshot_origin($r)!==$origin) throw new DomainException('Snapshot origin mismatch.');
     $kernel=null;
@@ -22,8 +22,10 @@ function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $numb
     }
     try {$sources=cms_diag_module_observations($db,$origin,$number,$size);}
     catch(Throwable) {$sources=['origin'=>$origin,'read_at'=>time(),'requested_page'=>$number,'page_size'=>$size,'sources'=>[],'state'=>'unavailable'];}
-    return ['schema'=>'cms.site-diagnostics.report','version'=>1,'generated_at'=>time(),'origin'=>$origin,
+    $result=['schema'=>'cms.site-diagnostics.report','version'=>1,'generated_at'=>time(),'origin'=>$origin,
         'snapshot'=>cms_diag_export_model($id,$r),'kernel_snapshot'=>$isSite?$kernel:null,'current_source_page'=>$sources];
+    if(isset($r['facts']['site_browser'])) $result['browser_translation']=cms_diag_browser_translation_projection($r['facts']['site_browser']['value'],$language??cms_diag_language());
+    return $result;
 }
 function mod_site_diagnostics_csv_cell($v): string {
     $s=$v===null?'':(is_bool($v)?($v?'true':'false'):(is_scalar($v)?(string)$v:json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)));
@@ -61,7 +63,7 @@ function mod_site_diagnostics_csv(array $report): string {
         $browser=$snapshot['facts']['site_browser']['value']??null;
         if($browser!==null) {
             $when=gmdate('c',$browser['observed_at']);$url=$browser['url'];
-            foreach(array_diff_key($browser,array_fill_keys(['lab','field_url','field_origin','security'],true)) as $key=>$value) $write(['browser',$origin,$when,$url,$key,'',$value]);
+            foreach(array_diff_key($browser,array_fill_keys(['lab','field_url','field_origin','security','audits'],true)) as $key=>$value) $write(['browser',$origin,$when,$url,$key,'',$value]);
             foreach($browser['lab'] as $key=>$value) $write(['browser_lab',$origin,$when,$url,$key,'',$value]);
             foreach(['field_url','field_origin'] as $kind) {
                 $field=$browser[$kind];if($field===null) {$write([$kind,$origin,$when,$url,'coverage','unavailable',null]);continue;}
@@ -69,6 +71,12 @@ function mod_site_diagnostics_csv(array $report): string {
                 foreach($field['metrics'] as $key=>$value) $write([$kind,$origin,$when,$kind==='field_origin'?$origin:$url,$key,'',$value]);
             }
             foreach($browser['security'] as $key=>$value) $write(['browser_security',$origin,$when,$url,$key,'',$value]);
+            foreach($browser['audits']??[] as $key=>$audit) $write(['browser_audit',$origin,$when,$url,$key,$audit['state'],$audit['score']]);
+            $translated=$report['browser_translation']??null;
+            if($translated!==null) {
+                $write(['browser_translation',$origin,$when,$url,'language',$translated['state'],$translated['language']]);
+                foreach($translated['text'] as $key=>$text) $write(['browser_translation',$origin,$when,$url,$key,$translated['state'],$text]);
+            }
         }
         $sources=$report['current_source_page'];$read=gmdate('c',$sources['read_at']);
         if (!$sources['sources']) $write(['sources',$origin,$read,'','registered_sources',$sources['state']??'unavailable',null]);

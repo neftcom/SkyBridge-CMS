@@ -27,6 +27,45 @@ function cms_diag_browser_field($raw,string $expected,bool $origin): ?array {
     }
     return $out?['scope'=>$origin?'origin':'url','percentile'=>75,'metrics'=>$out,'coverage'=>count($out)===3?'complete':'partial']:null;
 }
+// Known Lighthouse audit IDs with canonical CMS-owned, public text. Do not
+// copy arbitrary title/description/details strings supplied by a report.
+function cms_diag_browser_audit_catalog(): array {
+    return [
+        'csp-xss'=>'Content Security Policy assessment; this audit does not prove browser enforcement.',
+        'render-blocking-resources'=>'Resources that delay the initial rendering of the page.',
+        'render-blocking-insight'=>'Requests that block initial rendering.',
+        'unused-javascript'=>'JavaScript delivered but not used during the measured navigation.',
+        'unused-css-rules'=>'CSS rules not used during the measured navigation.',
+        'uses-responsive-images'=>'Image sizes relative to the rendered dimensions.',
+        'image-delivery-insight'=>'Potential improvements to image delivery.',
+        'image-size-responsive'=>'Image intrinsic size relative to display size.',
+        'modern-image-formats'=>'Potential savings from modern image formats.',
+        'document-title'=>'Presence of a document title.',
+        'meta-description'=>'Presence of a meta description.',
+        'is-crawlable'=>'Potential restrictions on search engine crawling.',
+        'image-alt'=>'Alternative text for images.',
+        'link-text'=>'Descriptive text for links.',
+        'errors-in-console'=>'Browser console errors observed during the audit.',
+        'uses-https'=>'Use of HTTPS for page resources.',
+        'network-dependency-tree-insight'=>'Dependencies in the network request chain.'
+    ];
+}
+function cms_diag_browser_audit_facts(array $audits): array {
+    $out=[];
+    foreach(cms_diag_browser_audit_catalog() as $key=>$unused) {
+        $row=$audits[$key]??null;
+        if(!is_array($row)) continue;
+        $mode=$row['scoreDisplayMode']??null;
+        $score=cms_diag_browser_number($row['score']??null,1);
+        $state=match($mode) {
+            'notApplicable'=>'not-applicable','manual'=>'manual','error'=>'unavailable','informative'=>'informative',
+            'binary','numeric'=>$score===null?'unavailable':($score>=0.9?'ok':'warning'),
+            default=>'unavailable'
+        };
+        $out[$key]=['state'=>$state,'score'=>in_array($mode,['numeric','binary'],true)?$score:null];
+    }
+    return $out;
+}
 function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int $now): array {
     $lhr=$raw['lighthouseResult']??$raw;
     if(!is_array($lhr)||!empty($lhr['runtimeError'])) throw new InvalidArgumentException('Lighthouse run failed.');
@@ -58,8 +97,9 @@ function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int
     $value=['version'=>1,'source'=>'owner-imported-lighthouse','origin'=>$origin,'crawl_snapshot'=>$crawlId,'url'=>$url,'final_url'=>$final,
         'observed_at'=>$at,'device'=>$device,'lighthouse_version'=>$version,'lab'=>$lab,'lab_coverage'=>isset($lab['lcp_ms'],$lab['cls'],$lab['tbt_ms'])?'complete':'partial',
         'field_url'=>cms_diag_browser_field($raw['loadingExperience']??null,$url,false),'field_origin'=>cms_diag_browser_field($raw['originLoadingExperience']??null,$origin,true),
-        'security'=>$security,'trusted_types'=>'unavailable','webmcp'=>'unavailable'];
+        'security'=>$security,'audits'=>cms_diag_browser_audit_facts($lhr['audits']),'trusted_types'=>'unavailable','webmcp'=>'unavailable'];
     $bad=($security['csp_audit_passed']??null)===false;
+    foreach($value['audits'] as $audit) if($audit['state']==='warning') $bad=true;
     foreach([$lab,$value['field_url']['metrics']??[],$value['field_origin']['metrics']??[]] as $metrics)
         $bad=$bad||($metrics['lcp_ms']??0)>2500||($metrics['cls']??0)>0.1||($metrics['inp_ms']??0)>200;
     return cms_diag_fact($bad?'warning':($value['lab_coverage']==='complete'?'ok':'unavailable'),$value);
