@@ -8,7 +8,7 @@
 | `feeds` | `0.2.0-dev.2` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
 | `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX-Veröffentlichung und Zustellung über gemeinsame Verbindung. |
 | `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
-| `site-diagnostics` | `0.2.0-dev.2` | `none` | 1 | `analytics` | Fortsetzbarer Crawl, HTTP/HTML/XML/SEO, HEAD-Ressourcenprüfung, redigierte KI-Analyse über den Kern, Beobachtungen, Verlauf, JSON/CSV-Berichte. |
+| `site-diagnostics` | `0.2.0-dev.3` | `none` | 1 | `analytics` | Fortsetzbarer Crawl, HTTP/HTML/XML/SEO, HEAD-Ressourcenprüfung, redigierte KI-Analyse über den Kern, Beobachtungen, Verlauf, JSON/CSV-Berichte. |
 | `sitemap` | `0.2.0-dev.7` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
 | `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |
 

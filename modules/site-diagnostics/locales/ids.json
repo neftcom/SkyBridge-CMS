@@ -62,5 +62,14 @@
   "resource.image_sizes_unknown": 49,
   "resource.responsive_source_candidates": 50,
   "resource.images_without_dimensions": 51,
-  "resource.broken": 52
+  "resource.broken": 52,
+  "browser_import_help": 53,
+  "browser_evidence": 54,
+  "browser_import_notice": 55,
+  "browser.lab": 56,
+  "browser.field_url": 57,
+  "browser.field_origin": 58,
+  "browser.security": 59,
+  "browser.complete": 60,
+  "browser.partial": 61
 }

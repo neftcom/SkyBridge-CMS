@@ -50,3 +50,12 @@ Tailles inconnues
 Sources d’images adaptatives (non vérifiées)
 Images sans dimensions explicites
 Ressources avec réponse 404/410
+Importer un JSON Lighthouse ou PageSpeed Insights fiable via la CLI du propriétaire. Observation distincte dans l’historique.
+Observation navigateur
+Import du propriétaire, sans attestation ni mesure automatique. Mesures de laboratoire et de terrain distinctes.
+Mesures de laboratoire (Lighthouse)
+Mesures terrain (URL, p75)
+Mesures terrain (origine, p75)
+Audit de politique Lighthouse
+Mesures principales disponibles
+Mesures partielles

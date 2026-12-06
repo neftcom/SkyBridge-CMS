@@ -62,7 +62,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <p><?=$h($t('scope'))?>: <code><?=$h($crawl['scope'])?></code> · <?=$h($t('outcome.'.$crawl['outcome']))?></p>
 <div class="core-grid"><?php foreach($crawl['counts'] as $state=>$count): ?><p><strong><?=$h($count)?></strong> · <?=$h($stateLabels[$state])?></p><?php endforeach; ?></div>
 <p><?=$h($t('documents'))?>: <?=$h($crawl['coverage']['pages_attempted'])?> / <?=$h($crawl['coverage']['pages_planned'])?> · <?=$h($t('links'))?>: <?=$h($crawl['coverage']['links_attempted'])?> / <?=$h($crawl['coverage']['links_planned'])?> · <?=$h($t('omitted'))?>: <?=$h($crawl['coverage']['omitted'])?> · <?=$h($t('broken'))?>: <?=$h(count($crawl['broken_links']))?></p>
-<p><?=$h($t('browser_help'))?></p>
+<p><?=$h($t('browser_help'))?></p><p><?=$h($t('browser_import_help'))?> <code>php system/cli/diagnostics.php browser-import <?=$h($id)?> report.json</code></p>
 <?php $filter=$_GET['result']??'all';if(!in_array($filter,['all','ok','warning','error','unavailable'],true))$filter='all';$rows=[...$crawl['pages'],...$crawl['links']];
 if($filter!=='all')$rows=array_values(array_filter($rows,static fn($r)=>$r['status']===$filter));
 $pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1),25); ?>
@@ -81,6 +81,15 @@ $pg=cms_array_page($rows,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1)
 <?php if(count($list)>50): ?><p><?=$h($t('full_export'))?></p><?php endif; ?></details>
 <?php endforeach; ?>
 <?php if(isset($crawl['resources'])): ?><details><summary><?=$h($t('resources'))?></summary><div class="table-scroll"><table class="tables"><tbody><?php foreach($crawl['resources'] as $k=>$v): ?><tr><th><?=$h($t('resource.'.$k))?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?></tbody></table></div></details><?php endif; ?>
+<?php elseif(isset($browser)): ?>
+<h3><?=$h($t('browser_evidence'))?></h3><p><?=$h($t('browser_import_notice'))?></p><p><a href="<?=$h($actionUrl('history').'&origin='.rawurlencode($origin).'&snapshot='.rawurlencode($browser['crawl_snapshot']))?>"><?=$h($t('technical.crawl'))?> · <?=$h($browser['crawl_snapshot'])?></a></p>
+<p><?=$h($browser['url'])?> · <?=$h($browser['device'])?> · Lighthouse <?=$h($browser['lighthouse_version'])?></p>
+<?php foreach(['lab','field_url','field_origin','security'] as $section): $data=$browser[$section]; ?>
+<h4><?=$h($t('browser.'.$section))?></h4>
+<?php if(!$data): ?><p><?=$h($t('unavailable'))?></p><?php else: ?>
+<?php if(isset($data['metrics'])): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$data['coverage']))?></p><?php $data=$data['metrics']; elseif($section==='lab'): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$browser['lab_coverage']))?></p><?php endif; ?>
+<div class="table-scroll"><table class="tables"><tbody><?php foreach($data as $k=>$value): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+<?php endforeach; ?><p>Trusted Types / WebMCP: <?=$h($t('unavailable'))?></p>
 <?php else: ?>
 <div class="table-scroll"><table class="tables"><thead><tr><th><?=$h($t('check'))?></th><th><?=$h($t('state'))?></th><th><?=$h($t('value'))?></th></tr></thead><tbody>
 <?php foreach($report['facts'] as $key=>$fact): ?><tr><td><?=$h($labels[$key]??$key)?></td><td><?=$h($stateLabels[$fact['status']])?></td><td><?=$h($scalar($fact['value']))?></td></tr><?php endforeach; ?>

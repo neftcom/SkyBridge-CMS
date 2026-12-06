@@ -50,3 +50,12 @@ Dimensioni sconosciute
 Sorgenti responsive delle immagini (non verificate)
 Immagini senza dimensioni esplicite
 Risorse con risposta 404/410
+Importare un JSON Lighthouse o PageSpeed Insights attendibile tramite CLI del proprietario. Osservazione separata nella cronologia.
+Osservazione browser
+Importazione del proprietario, senza attestazione o misura automatica. Dati di laboratorio e sul campo distinti.
+Metriche di laboratorio (Lighthouse)
+Metriche sul campo (URL, p75)
+Metriche sul campo (origine, p75)
+Audit delle policy Lighthouse
+Metriche principali disponibili
+Metriche parziali

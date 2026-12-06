@@ -50,3 +50,12 @@ Unknown image sizes
 Responsive image source candidates (not checked)
 Images without explicit dimensions
 Resources returning 404/410
+Import a trusted Lighthouse or PageSpeed Insights JSON report using the owner CLI. See History for the separate observation.
+Browser observation
+Owner-imported evidence; not an attested or automatic measurement. Lab and field data have different coverage.
+Lab metrics (Lighthouse)
+Field metrics (URL, p75)
+Field metrics (origin, p75)
+Lighthouse policy audit
+Required metrics present
+Partial metrics

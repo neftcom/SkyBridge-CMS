@@ -1284,7 +1284,16 @@
       "resource.image_sizes_unknown",
       "resource.responsive_source_candidates",
       "resource.images_without_dimensions",
-      "resource.broken"
+      "resource.broken",
+      "browser_import_help",
+      "browser_evidence",
+      "browser_import_notice",
+      "browser.lab",
+      "browser.field_url",
+      "browser.field_origin",
+      "browser.security",
+      "browser.complete",
+      "browser.partial"
     ],
     "shared": {
       "value": -1491,

@@ -50,3 +50,12 @@ Unbekannte Bildgrößen
 Responsive Bildquellen (ungeprüft)
 Bilder ohne explizite Abmessungen
 Ressourcen mit 404/410
+Vertrauenswürdigen Lighthouse- oder PageSpeed-Insights-Bericht per Besitzer-CLI importieren. Separater Eintrag im Verlauf.
+Browserbeobachtung
+Import durch den Besitzer, keine attestierte oder automatische Messung. Labor- und Felddaten sind getrennt.
+Labormetriken (Lighthouse)
+Feldmetriken (URL, p75)
+Feldmetriken (Origin, p75)
+Lighthouse-Richtlinienprüfung
+Erforderliche Metriken vorhanden
+Teilmetriken
