@@ -277,7 +277,7 @@ function cms_diag_crawl_change(PDO $db,string $origin,string $action,string $rev
             if ($p['run']!==null) throw new DomainException('Finish or cancel the current diagnostic run before changing its scope.');
             $scope=$input['scope']??null;$period=filter_var($input['interval']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>intdiv(PHP_INT_MAX,60)]]);
             if (!is_string($scope)||$period===false||!in_array($input['external']??'0',['0','1'],true)||!in_array($input['alerts']??'0',['0','1'],true)||!in_array($input['browser_mode']??'off',['off','mobile','desktop','both'],true)) throw new InvalidArgumentException('Invalid diagnostic profile settings.');
-            $p['scope']=cms_diag_crawl_scope($scope);$p['interval']=$period;$p['external']=($input['external']??'0')==='1';$p['alerts']=($input['alerts']??'0')==='1';
+            $scope=cms_diag_crawl_scope($scope);if($p['scope']!==$scope) $p['browser_job']=null;$p['scope']=$scope;$p['interval']=$period;$p['external']=($input['external']??'0')==='1';$p['alerts']=($input['alerts']??'0')==='1';
             $mode=$input['browser_mode']??'off';if($mode!==$p['browser_mode']) $p['browser_job']=null;$p['browser_mode']=$mode;
         } else {
             if ($p['run']===null) throw new DomainException('No active diagnostic run.');

@@ -35,7 +35,7 @@ assert 'core_scoped_roles' in read('docs/architecture.md')
 assert len(re.findall(r'^\| D\d\d /',read('docs/architecture.md'),re.M)) == 16
 plan = read('docs/development-plan.md')
 rows = re.findall(r'^\| (P[0-6]) \| ([A-Z0-9][A-Z0-9./_-]+) \| (0[1-9]|10) \| (.+) \| ([^|]+) \|$',plan,re.M)
-assert len(rows) == len({row[1] for row in rows}) == 177
+assert len(rows) == len({row[1] for row in rows}) == 179
 assert [row[0] for row in rows] == sorted(row[0] for row in rows)
 assert {row[0] for row in rows} == {f'P{i}' for i in range(7)}
 assert {row[-1] for row in rows if row[1]!='MOD-CODE-RUNNER-01'} <= {'IMPLEMENTED / ACCEPTANCE OPEN','PARTIAL / OPEN','OPEN'}

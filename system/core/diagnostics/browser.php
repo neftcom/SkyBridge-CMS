@@ -151,6 +151,7 @@ function cms_diag_browser_store(array $fact,?string $attempt=null): string {
     $r=['schema'=>1,'checked_at'=>$fact['value']['observed_at'],'scope'=>'cli','facts'=>['site_browser'=>$fact],
         'ai_status'=>'disabled','ai_summary'=>null,'browser_digest'=>$digest];
     if($attempt!==null) $r['browser_attempt']=$attempt;
+    else try {cms_diag_analyze($r,cms_diag_settings(),null,true);}catch(Throwable){$r['ai_status']='failed';$r['ai_summary']=null;}
     cms_diag_publish_snapshot($id,$r);return $id;
 }
 function cms_diag_browser_import(string $crawlId,array $raw): string {

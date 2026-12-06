@@ -69,6 +69,20 @@ function cms_diag_crawl_public($value): ?array {
     foreach(['broken_links','unverified_links'] as $key) if(is_array($value[$key]??null)) $out[$key]=count($value[$key]);
     return $out;
 }
+function cms_diag_browser_public($value): ?array {
+    if(!is_array($value)) return null;
+    $out=[];
+    foreach(['lab','field_url','field_origin'] as $group) {
+        $raw=$group==='lab'?($value[$group]??[]):($value[$group]['metrics']??[]);
+        foreach(['lcp_ms','fcp_ms','cls','tbt_ms','inp_ms','speed_index_ms','performance_score','navigation_ttfb_ms','navigation_dom_ms','navigation_load_ms'] as $key) {
+            $n=$raw[$key]??null;if((is_int($n)||is_float($n))&&is_finite((float)$n)&&$n>=0) $out[$group][$key]=$n;
+        }
+    }
+    foreach(['csp_enforced_violations','csp_report_only_violations','trusted_types_violations','blocked_requests'] as $key) if(is_int($value['security'][$key]??null)&&$value['security'][$key]>=0) $out['security'][$key]=$value['security'][$key];
+    if(is_bool($value['security']['csp_audit_passed']??null)) $out['security']['csp_audit_passed']=$value['security']['csp_audit_passed'];
+    foreach(['lab_coverage'=>['complete','partial'],'trusted_types'=>['blocked-string-sink','allowed-string-sink','api-unavailable','unavailable'],'webmcp'=>['api-present','api-absent','unavailable']] as $key=>$allowed) if(in_array($value[$key]??null,$allowed,true)) $out[$key]=$value[$key];
+    return $out;
+}
 function cms_diag_issue_signature(array $facts): string {
     $issues=[];
     foreach($facts as $id=>$row) if ($row['status']!=='ok') $issues[$id]=$row['status'];
@@ -76,6 +90,7 @@ function cms_diag_issue_signature(array $facts): string {
     if (isset($facts['source_integrity']['value'])) $issues['source_counts']=cms_diag_source_counts($facts['source_integrity']['value']);
     if (isset($facts['php_error_sample']['value'])) $issues['log_counts']=$facts['php_error_sample']['value'];
     if (isset($facts['site_crawl']['value'])) $issues['crawl_counts']=cms_diag_crawl_public($facts['site_crawl']['value']);
+    if (isset($facts['site_browser']['value'])) $issues['browser_metrics']=cms_diag_browser_public($facts['site_browser']['value']);
     ksort($issues,SORT_STRING);
     return hash('sha256',json_encode($issues,JSON_THROW_ON_ERROR));
 }
@@ -87,7 +102,7 @@ function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'):
     $numeric=['disk_free_percent','host_load_1m','host_memory_used_percent','backup_age_hours','module_manifest_errors','theme_manifest_errors','db_bytes','db_reusable_bytes'];
     $versions=['php_version','sqlite_version'];
     $boolean=['db_quick_check','db_full_check','db_foreign_keys','db_schema','db_private_mode','data_guard_present','php_display_errors','backup_integrity'];
-    foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','source_integrity','previous_snapshot','site_crawl'] as $id) {
+    foreach([...$numeric,...$versions,...$boolean,'php_error_sample','advisory_feed','http_probe','source_integrity','previous_snapshot','site_crawl','site_browser'] as $id) {
         $r=$facts[$id]??null;
         if (!is_array($r)||!in_array($r['status']??null,['ok','warning','error','unavailable'],true)) continue;
         $v=$r['value']??null;
@@ -101,6 +116,7 @@ function cms_diag_ai_messages(array $facts,string $scope,string $language='ru'):
         } elseif ($id==='advisory_feed') $v=cms_diag_nvd_public($v);
         elseif ($id==='source_integrity') $v=cms_diag_source_counts($v);
         elseif ($id==='site_crawl') $v=cms_diag_crawl_public($v);
+        elseif ($id==='site_browser') $v=cms_diag_browser_public($v);
         else $v=null;
         $out[$id]=cms_diag_fact($r['status'],$v);
     }

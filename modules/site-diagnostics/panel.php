@@ -22,7 +22,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <?php endif; ?>
 <p><?=$h($t('scheduler_help'))?> <code>php system/cli/scheduler.php run 30</code></p>
 <p><?=$h($t('coverage_help'))?></p>
-<?php if(($profile['browser_mode']??'off')!=='off'): ?><p><?=$h($t('browser_mode'))?>: <?=$h($t('browser.mode.'.$profile['browser_mode']))?><?php if(isset($profile['browser_job'])): ?> · <?=$h($t('browser_progress'))?>: <?=$h($profile['browser_job']['cursor'])?> / <?=$h($profile['browser_job']['total'])?><?php endif; ?></p><?php endif; ?>
+<?php if(($profile['browser_mode']??'off')!=='off'): ?><p><?=$h($t('browser_mode'))?>: <?=$h($t('browser.mode.'.$profile['browser_mode']))?><?php if(isset($profile['browser_job'])): ?> · <?=$h($t('browser_progress'))?>: <?=$h($profile['browser_job']['cursor'])?> / <?=$h($profile['browser_job']['total'])?><?php if(($profile['browser_job']['not_before']??0)>time()): ?> · <?=$h($t('browser_backoff'))?>: <?=$h(gmdate('c',$profile['browser_job']['not_before']))?><?php endif; ?><?php endif; ?></p><?php endif; ?>
 <?php endif; ?>
 <?php if($view==='settings'&&$profile!==null): ?>
 <h3><?=$h($t('technical.settings'))?></h3>
@@ -87,7 +87,7 @@ $pg=mod_site_diagnostics_rows($crawl,$filter,$kindFilter,max(1,filter_var($_GET[
 <?php if(isset($crawl['resources'])): ?><details><summary><?=$h($t('resources'))?></summary><div class="table-scroll"><table class="tables"><tbody><?php foreach($crawl['resources'] as $k=>$v): ?><tr><th><?=$h($t('resource.'.$k))?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?></tbody></table></div></details><?php endif; ?>
 <?php elseif(isset($browser)): ?>
 <h3><?=$h($t('browser_evidence'))?></h3><p><?=$h($t(match($browser['source']??'') {'pagespeed-api'=>'browser_api_notice','owner-imported-chromium'=>'browser_runtime_notice',default=>'browser_import_notice'}))?></p><p><a href="<?=$h($actionUrl('history').'&origin='.rawurlencode($origin).'&snapshot='.rawurlencode($browser['crawl_snapshot']))?>"><?=$h($t('technical.crawl'))?> · <?=$h($browser['crawl_snapshot'])?></a></p>
-<p><?=$h($browser['url'])?> · <?=$h($browser['device'])?> · <?=$h($browser['source']??'Lighthouse')?> <?=$h($browser['lighthouse_version']??$browser['browser_version']??'')?> </p>
+<p><?=$h($browser['url'])?> · <?=$h($browser['device'])?> · <?=$h($t('browser.source.'.($browser['source']??'owner-imported-lighthouse')))?> <?=$h($browser['lighthouse_version']??$browser['browser_version']??'')?> </p>
 <?php if(isset($browser['reason'])): ?><p><?=$h($t('browser.reason.'.$browser['reason']))?></p><?php endif; ?>
 <?php if(isset($browserText)): ?><p><?=$h($t('translation.'.$browserText['state']))?> (<?=$h($browserText['language'])?>)</p>
 <?php if($browserText['state']==='unavailable'): ?><form method="post" action="<?=$h($actionUrl('translate_import'))?>" class="settings-fields"><?=sps_admin_csrf_input()?><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="snapshot" value="<?=$h($id)?>"><input type="hidden" name="return_view" value="history"><button <?=$secure?'':'disabled'?>><?=$h($t('translate_import'))?></button></form><?php endif; ?>
