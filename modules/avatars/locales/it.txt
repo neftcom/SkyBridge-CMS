@@ -28,3 +28,12 @@ Sagittario
 Capricorno
 Acquario
 Pesci
+Per pianeta del giorno di nascita
+I sette dominatori tradizionali dei giorni della settimana civile. La scelta usa solo la data di nascita gregoriana, senza ora o luogo di nascita. È un’immagine simbolica, non il calcolo di un oroscopo. L’avatar indica il giorno della settimana, non la data completa.
+Luna — lunedì
+Marte — martedì
+Mercurio — mercoledì
+Giove — giovedì
+Venere — venerdì
+Saturno — sabato
+Sole — domenica

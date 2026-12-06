@@ -28,3 +28,12 @@ Sagittaire
 Capricorne
 Verseau
 Poissons
+Selon la planète du jour de naissance
+Les sept maîtres traditionnels des jours de la semaine civile. Le choix utilise uniquement la date de naissance du calendrier grégorien, sans heure ni lieu de naissance. Il s’agit d’une illustration symbolique, non d’un calcul de thème astrologique. L’avatar indique le jour de la semaine, pas la date complète.
+Lune — lundi
+Mars — mardi
+Mercure — mercredi
+Jupiter — jeudi
+Vénus — vendredi
+Saturne — samedi
+Soleil — dimanche

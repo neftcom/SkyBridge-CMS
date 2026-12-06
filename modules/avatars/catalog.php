@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Original, static monochrome artwork. No profile text, external resources,
 // fonts, user markup or remotely supplied SVG enters the glyph catalog.
+require_once __DIR__.'/planets.php';
 function cms_avatars_glyphs(): array {
     return [
         'male'=>'<path fill="currentColor" stroke="none" d="M16 5c-5 0-7 3-7 7l1 3 2-4c3 2 6 1 8-1l2 5 1-3c0-4-2-7-7-7zM5 26c0-5 5-9 11-9s11 4 11 9v1H5z"/><path d="M11 12v2a5 5 0 0 0 10 0v-2"/>',
@@ -38,7 +39,7 @@ function cms_avatars_glyphs(): array {
         'capricorn'=>'<path d="M5 8c5-2 5 4 5 8v9M10 10c6-7 9-2 8 6s5 12 9 6c5-8-8-12-8-2 0 6-5 8-9 7"/>',
         'aquarius'=>'<path d="m4 12 4-4 4 4 4-4 4 4 4-4 4 4M4 22l4-4 4 4 4-4 4 4 4-4 4 4"/>',
         'pisces'=>'<path d="M8 5c8 7 8 15 0 22M24 5c-8 7-8 15 0 22M6 16h20"/>'
-    ];
+    ]+array_column(cms_avatars_planets(),'glyph','key');
 }
 function cms_avatars_svg(string $key): ?string {
     $glyph=cms_avatars_glyphs()[$key]??null;

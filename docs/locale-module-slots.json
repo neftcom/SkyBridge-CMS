@@ -107,7 +107,16 @@
       "sagittarius",
       "capricorn",
       "aquarius",
-      "pisces"
+      "pisces",
+      "mode_planet",
+      "planet_help",
+      "planet_moon",
+      "planet_mars",
+      "planet_mercury",
+      "planet_jupiter",
+      "planet_venus",
+      "planet_saturn",
+      "planet_sun"
     ],
     "shared": {
       "male": -1239,

@@ -8,7 +8,7 @@ foreach(['male','female'] as $gender) foreach(['','invalid',null,[],'2000-02-29'
     av(cms_avatars_key('gender',$gender,$date)===$gender,'gender does not require birthday');
 foreach(['','unknown',null,[]] as $gender) foreach(['','2000-02-29'] as $date)
     av(cms_avatars_image('gender',$gender,$date)===null,'missing gender uses core neutral');
-foreach(['decade'=>'1980','generation'=>'gen-x','zodiac'=>'aries'] as $mode=>$key) {
+foreach(['decade'=>'1980','generation'=>'gen-x','zodiac'=>'aries','planet'=>'planet_venus'] as $mode=>$key) {
     foreach(['','male','female',null,[]] as $gender)
         av(cms_avatars_key($mode,$gender,'1980-03-21')===$key,'birth mode does not require gender');
     foreach(['','1980','2001-02-29','0000-01-01','2999-01-01','1980-3-21','<svg>',null,[]] as $date)
@@ -37,6 +37,7 @@ foreach(['{}','{"mode":"invalid","revision":1}','{"mode":"gender","revision":0}'
 }
 $p=cms_module_package('avatars');$d=cms_module_extension_definition($p);
 av($p['storage']==='records'&&$d['optional']&&$d['purpose']==='component'&&$d['writes']===['index'],'optional settings module');
+av(!array_diff(['model.php','catalog.php','planets.php'],cms_module_required_members($p)),'all executable members declared');
 av(!cms_module_requested_state($d,[],'avatars')&&cms_module_requested_state($d,['avatars'=>true],'avatars'),'module default off');
 // Render the actual administration template, using only an isolated GET
 // fixture. The real database activation and POST are covered by module-lifecycle.php.
@@ -47,6 +48,7 @@ $status='admin';$_SERVER['REQUEST_METHOD']='GET';$_COOKIE=[];
 foreach (['ru','en','de','fr','it','be'] as $lang) {
     $_GET=['lang'=>$lang];ob_start();require DR.'/modules/avatars/admin.php';$html=ob_get_clean();
     av(str_contains($html,cms_h(cms_mt('avatars','help','',$lang)))&&str_contains($html,cms_h(cms_mt('avatars','fallback','',$lang))),'localized module settings');
+    av(str_contains($html,cms_h(cms_mt('avatars','planet_help','',$lang)))&&str_contains($html,cms_h(cms_mt('avatars','planet_moon','',$lang))),'localized planet help and preview');
     av(substr_count($html,'class="admin-avatar-sample"')===count($images)+1&&substr_count($html,'class="admin-avatar-small"')===count($images),'all previews and small-size checks');
     av(str_contains($html,'name="csrf"')&&str_contains($html,'name="revision"')&&str_contains($html,'name="mode"'),'guarded settings form');
 }

@@ -28,3 +28,12 @@ Schütze
 Steinbock
 Wassermann
 Fische
+Nach Planet des Geburtswochentags
+Die sieben traditionellen Herrscher der kalendarischen Wochentage. Die Auswahl nutzt nur das gregorianische Geburtsdatum, ohne Geburtszeit oder Geburtsort. Dies ist eine symbolische Darstellung, keine Horoskopberechnung. Das Avatarbild zeigt den Wochentag, nicht das vollständige Datum.
+Mond — Montag
+Mars — Dienstag
+Merkur — Mittwoch
+Jupiter — Donnerstag
+Venus — Freitag
+Saturn — Samstag
+Sonne — Sonntag

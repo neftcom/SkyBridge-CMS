@@ -331,6 +331,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-unificatio
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "operation-journal.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "derived-cache.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "avatars.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "avatar-planets.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-appearance.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-history-view.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])

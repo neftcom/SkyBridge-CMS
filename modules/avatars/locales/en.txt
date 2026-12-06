@@ -28,3 +28,12 @@ Sagittarius
 Capricorn
 Aquarius
 Pisces
+By birthday weekday planet
+The seven traditional rulers of civil weekdays. The choice uses only the Gregorian birth date, without time or place of birth. This is symbolic artwork, not a horoscope calculation. The avatar indicates the weekday, not the complete date.
+Moon — Monday
+Mars — Tuesday
+Mercury — Wednesday
+Jupiter — Thursday
+Venus — Friday
+Saturn — Saturday
+Sun — Sunday
