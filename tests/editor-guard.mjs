@@ -34,7 +34,8 @@ const tabForm=handlers();
 const rows=handlers();rows.children=[{id:'retained'}];rows.replaceChildren=()=>{rows.children=[];};
 const source={value:'Original'};
 const mode={value:'simple',form:tabForm};
-const tabs={querySelector:s=>s==='[data-tab-rows]'?rows:{}};
+const merge=handlers(),add=handlers();
+const tabs={querySelector:s=>({'[data-tab-rows]':rows,'[data-merge-tabs]':merge,'[data-add]':add}[s]??null)};
 const plain={querySelector:()=>source};
 const doc={
   getElementById:id=>({'page-view':mode,'page-tabs-editor':tabs,'plain-page-body':plain}[id]||null)
@@ -51,7 +52,7 @@ assert.equal(payload().size,7);
 source.value='Edited';
 tabForm.emit('submit',event({target:tabForm,defaultPrevented:true}));
 assert.equal(rows.children.length,1);
-assert.deepEqual([...payload()],[['editor','Edited']]);
+assert.deepEqual([...payload()],[...names.map(name=>[name,'retained']),['editor','Edited']]);
 assert.equal(rows.children.length,1);
 source.value='Original';
 assert.equal(payload().size,7);

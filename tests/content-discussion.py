@@ -98,6 +98,13 @@ for number,thread in [(hidden,ids['a']),(hidden+1,ids['a']),(pending+1,ids['a'])
     check(db.execute(q['parent'],(number,thread,thread)).fetchone()[0]==0,'hidden, pending, foreign or missing parent rejected')
 admin=db.execute(q['admin'],(ids['a'],30,0)).fetchall()
 check(len(admin)==6 and {x[0]:x[3] for x in admin}[hidden]=='hidden','admin sees all moderation states')
+# The unified document table has a unique subject; a LEFT JOIN preserves
+# scalar lookup semantics even if a document or author is absent.
+reference=q['admin'].replace('d.body','(SELECT body FROM core_content_documents WHERE subject=c.entry_id)').replace(' LEFT JOIN core_content_documents d ON d.subject=c.entry_id','')
+for thread in (*ids.values(),'c-'+'f'*32):
+    for size,offset in ((1,0),(2,1),(30,0),(3,99)):
+        args=(thread,size,offset)
+        check(db.execute(q['admin'],args).fetchall()==db.execute(reference,args).fetchall(),'admin reply join preserves rows, state, body, order and pagination')
 stats=db.execute(q['stats'],(ids['a'],ids['b'])).fetchall()
 check([r[:4] for r in stats]==[(ids['a'],2,None,2),(ids['b'],2,None,1)],'batched counts stay thread-scoped')
 check(stats[0][4:]==(b,2) and stats[1][5]==1,'latest reply includes its visible page position')

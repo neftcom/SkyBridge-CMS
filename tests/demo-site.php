@@ -165,7 +165,9 @@ foreach($widgets as $i=>$row) {
     foreach($model['items'] as $item) demo_check(str_starts_with($item['href'],$expectedRoutes[$i].'?'),'widget points to the original collection');
     if ($config['record_kind']==='images') {
         demo_check(count(cms_selection_source_ids($config['selection_sources']))===2,'gallery sources intentionally overlap');
-        demo_check(str_starts_with($model['items'][0]['image'],'/files/demo-'),'authorized image and original material address');
+        $image=cms_file_url_relative($model['items'][0]['image'],'/files/','media-public');
+        $imageRecord=cms_media_record_by_address($db,$image);
+        demo_check($imageRecord!==null&&str_starts_with($imageRecord['mime'],'image/')&&cms_media_marks(DR,[$image])===[$model['items'][0]['image']=>true],'authorized stable image and original material address');
         $randomConfig=array_replace($config,['size'=>100]);$randomItems=cms_selection_model($db,$randomConfig,'ru',null)['items'];
         demo_check(count($randomItems)===8&&count(array_unique(array_column($randomItems,'href')))===8,'random union deduplicates all eight gallery entries');
         demo_check(count(array_unique(array_column($randomItems,'image')))===4,'random gallery uses distinct image files');

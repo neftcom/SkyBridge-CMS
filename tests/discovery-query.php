@@ -10,7 +10,7 @@ register_shutdown_function(static function() {
 });
 require $root.'/system/core/db.php';
 require $root.'/system/core/public-addresses.php';
-require $root.'/system/core/query-page.php';
+require_once $root.'/system/core/query-page.php';
 require $root.'/modules/ai-chat/search.php';
 require $root.'/system/core/account-directory.php';
 $bridge=($argv[1]??'')==='--bridge';

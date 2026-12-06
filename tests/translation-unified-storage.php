@@ -1,7 +1,13 @@
 <?php
 require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
-$root=dirname(__DIR__);define('DR',$root);
+$root=dirname(__DIR__);define('DR',sys_get_temp_dir().'/cms-history-fixture-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/temp',0700,true);
+register_shutdown_function(static function(): void {
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $e)
+        $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
+    rmdir(DR);
+});
 require_once $root.'/system/core/db.php';
 require_once $root.'/system/core/content-language.php';
 require_once $root.'/system/core/content-pages.php';

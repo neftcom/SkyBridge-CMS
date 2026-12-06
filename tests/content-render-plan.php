@@ -1,6 +1,10 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require_once dirname(__DIR__).'/system/core/content-render-plan.php';
+// These tests deliberately exercise rejected providers. Verify the exact
+// sanitized diagnostics without weakening the gate's strict stderr policy.
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: content render unavailable: DomainException','CMS: content render unavailable: RuntimeException']);
 $n=0;
 function plan_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function plan_job(array $ids,array $entries,string $order,bool $second=false): Generator {
@@ -67,4 +71,5 @@ $failure=cms_content_render_demands([['page'=>$p],['discussion'=>$d]],static fun
     if ($kind==='page') throw new RuntimeException('fixture');return ['items'=>[]];
 });
 plan_check(isset($failure['failed'][0])&&!isset($failure['failed'][1])&&$failure['results'][1]['discussion']===['items'=>[]],'primary read failure isolated');
+$assertDiagnostics();
 echo "PASS: $n dependent content render plan checks.\n";

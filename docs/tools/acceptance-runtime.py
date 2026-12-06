@@ -52,6 +52,14 @@ def env_for(prefix=None):
         env.pop('PHPRC', None)
         env.pop('PHP_INI_SCAN_DIR', None)
         env['PATH'] = str(prefix/'bin') + os.pathsep + env.get('PATH', os.defpath)
+    selected = env.get('CMS_TEST_SQLITE_LIB_DIR')
+    if not selected and prefix is not None and (prefix/'lib/libsqlite3.so.0').is_file():
+        selected = str(prefix/'lib')
+    if selected:
+        directory = Path(selected).resolve(strict=True)
+        if not directory.is_dir() or not (directory/'libsqlite3.so.0').is_file():
+            raise ValueError('Invalid target SQLite library directory')
+        env['LD_LIBRARY_PATH'] = str(directory)
     return env
 
 
@@ -67,6 +75,14 @@ def check_runtime(prefix=None):
         raise RuntimeError('Runtime probe failed: ' + result.stderr)
     report = json.loads(result.stdout)
     extra = []
+    # Check the library used by the same interpreter and environment as the gate.
+    # The operator may select a private SQLite library without replacing system libraries.
+    probe = subprocess.run([sys.executable, '-c', 'import sqlite3; print(sqlite3.sqlite_version)'],
+                           env=env, text=True, capture_output=True, check=True)
+    python_sqlite = probe.stdout.strip()
+    parts = python_sqlite.split('.')
+    if probe.stderr.strip() or len(parts)!=3 or not all(v.isdigit() for v in parts) or tuple(map(int,parts)) < (3,54,1):
+        extra.append('Python SQLite >=3.54.1 (actual '+python_sqlite+')')
     # The acceptance suite uses PCNTL even though the web runtime does not.
     pcntl = subprocess.run([php, '-r', 'echo function_exists("pcntl_fork")&&function_exists("pcntl_waitpid")?"yes":"no";'],
                            env=env, text=True, capture_output=True, check=True)
@@ -85,7 +101,7 @@ def check_runtime(prefix=None):
             extra.append('Node.js >=22 (stable File API and module tests)')
     if not hasattr(os, 'geteuid') or os.geteuid() == 0:
         extra.append('non-root Linux account')
-    print(json.dumps({'php_runtime': report, 'additional_missing': extra}, ensure_ascii=False, indent=2), flush=True)
+    print(json.dumps({'php_runtime': report, 'python_sqlite': python_sqlite, 'additional_missing': extra}, ensure_ascii=False, indent=2), flush=True)
     return result.returncode == 0 and report['ready'] is True and not extra
 
 

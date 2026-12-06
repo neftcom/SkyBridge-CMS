@@ -27,7 +27,7 @@ with sync_playwright() as pw:
             birthday=page.locator('input[name=birthday]')
             assert birthday.get_attribute('type')=='date'
             assert birthday.get_attribute('max')==page.evaluate("new Date().toISOString().slice(0,10)")
-            assert page.locator('nav.panel-tabs a[aria-current=page]').inner_text()=='management'
+            assert page.locator('nav.panel-tabs a[aria-current=page]').inner_text()=='Management'
             for form in a['data']:
                 for field in form['controls']:
                     if ['name','birthday'] in field['attrs']:
@@ -53,7 +53,7 @@ assert any(dict(f['data']).get('act')=='save_view' and dict(f['data']).get('sect
 # The old global digest included a retired backup screen, obsolete placement
 # identity and obsolete selected-block list. Assert the current per-form
 # semantics instead of accepting an unreviewed new snapshot hash.
-assert set(out)=={'builder-0','builder-1','builder-policy','access','access-empty','navigation','section-navigation','core-accounts','core-account-create','core-hosts','core-translations','core-widgets','core-blocks-0','core-blocks-1'}
+assert set(out)=={'builder-0','builder-1','builder-policy','access','access-empty','access-placement','access-inherited','navigation','section-navigation','core-accounts','core-account-create','core-hosts','core-translations','core-widgets','core-blocks-0','core-blocks-1'}
 def actions(name):
     return [dict(f['data']).get('act') for f in out[name]['data']]
 assert actions('core-widgets')==['save_widgets']
@@ -75,6 +75,8 @@ assert sorted(x for x in actions('core-translations') if x)==['delete_translatio
 assert sorted(x for x in actions('core-accounts') if x)==['assign_access','delete_account','individual_mode','save_account']
 assert actions('core-account-create')==['save_account']
 assert {'save_default','save_scope_role','assign_account','assign_group'}<=set(actions('access'))
+assert 'assign_group' in actions('access-placement') and 'assign_group' not in actions('access-inherited')
+assert all(dict(f['data']).get('placement_id')=='7' for f in out['access-placement']['data'] if dict(f['data']).get('act') in ('save_default','assign_group','assign_account','save_scope_role'))
 # Every live POST form has a CSRF and all hidden identities survive changes
 # to visible choices; the three isolated builder fixtures have no controller.
 for name,view in out.items():

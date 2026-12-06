@@ -32,23 +32,25 @@ scope_check(cms_content_access_allowed($db,$alice,$a['type'],'settings')&&!cms_c
 scope_check(!cms_content_access_can_read($db,$a['type'],$bob)&&cms_content_access_can_read($db,$b['type'],$bob),'registered vs assigned');
 scope_check(array_keys(cms_content_manage_types($db,$alice))===[$a['type']],'only own management area');
 scope_reject(fn()=>cms_content_manage_model($db,$alice,['manage_type'=>$b['type']]));
-file_put_contents(DR.'/data/media/closed.txt','private fixture');
+require_once __DIR__.'/media-record-fixture.php';
+$fixtureAddress=fixture_media($db,'closed.txt','private fixture')['address'];
+$fixtureUrl=cms_media_url($fixtureAddress);
 function scope_topic(PDO $db,array $section,string $title,string $body): string {
     return cms_content_save($db,['type_key'=>$section['type'],'type_revision'=>cms_content_type($db,$section['type'])['revision'],
         'entry_id'=>'','revision'=>0,'title'=>$title,'body'=>$body,'summary'=>'','locale'=>'en','state'=>'published','values'=>[],'sets'=>[$section['set']]]);
 }
-$one=scope_topic($db,$a,'A','<p>AssignedNeedle <a href="/files/closed.txt">File</a></p>');
+$one=scope_topic($db,$a,'A','<p>AssignedNeedle <a href="'.$fixtureUrl.'">File</a></p>');
 $two=scope_topic($db,$b,'B','<p>RegisteredNeedle</p>');
 scope_check(cms_content_public_entry($db,[],$one)===null&&cms_content_public_entry($db,[],$one,$alice)!==null,'anonymous and authorized data query');
 scope_check(cms_content_page($db,[],1,20,true,null,'en',$bob)['total']===1,'mixed catalog cannot bypass permission');
-scope_check(cms_media_marks(DR,['closed.txt'])===['/files/closed.txt'=>false],'anonymous original protected');
+scope_check(cms_media_marks(DR,[$fixtureAddress])===[$fixtureUrl=>false],'anonymous original protected');
 $token=str_repeat('a',64);
 $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true];
 $_COOKIE['__Host-cms_user']=$token;
 cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',[hash('sha256',$token),$alice,'https://example.test',time()+300]);
-scope_check(cms_media_marks(DR,['closed.txt'],$db,true)===['/files/closed.txt'=>true],'authorized media delivery');
+scope_check(cms_media_marks(DR,[$fixtureAddress],$db,true)===[$fixtureUrl=>true],'authorized media delivery');
 $GLOBALS['cms_host']['origin']='https://different.test';
-scope_check(cms_media_marks(DR,['closed.txt'],$db,true)===['/files/closed.txt'=>false],'session cannot cross origins');
+scope_check(cms_media_marks(DR,[$fixtureAddress],$db,true)===[$fixtureUrl=>false],'session cannot cross origins');
 $GLOBALS['cms_host']['origin']='https://example.test';
 // The HTTP view must use the current session, not a caller-supplied ID.
 function scope_search(string $query,string $kind): array {
@@ -113,7 +115,7 @@ scope_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_content_manage_ac
 $moderate['entry_id']=$one;
 cms_transaction($db,static fn(PDO $db)=>cms_content_manage_action_inside($db,$alice,$a['type'],'scope_moderate_entry',$moderate));
 scope_check(cms_content_entry($db,$one)['state']==='archived'&&cms_content_entry($db,$two)['state']==='published','moderation cannot cross structure');
-scope_check(cms_media_marks(DR,['closed.txt'],$db,true)===['/files/closed.txt'=>false],'archive revokes file access');
+scope_check(cms_media_marks(DR,[$fixtureAddress],$db,true)===[$fixtureUrl=>false],'archive revokes file access');
 cms_query($db,"DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND type_key=? AND account_id=?",[$a['type'],$alice]);
 scope_check(!cms_content_access_can_read($db,$a['type'],$alice)&&cms_content_manage_types($db,$alice)===[],'revocation immediate');
 scope_check(scope_search('TypedNeedle','all')===[]&&scope_search('NestedNeedle','all')===[],'search revocation immediate');

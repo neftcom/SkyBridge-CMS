@@ -213,7 +213,9 @@ echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 with tempfile.TemporaryDirectory() as work:
     p = Path(work)
     shutil.copyfile(root/'system/core/scheduler.php', p/'scheduler.php')
-    shutil.copyfile(root/'system/core/operation-events.php', p/'operation-events.php')
+    for name in ('operation-events.php','scheduler-system.php','external-receipts.php','delivery-scheduler.php'):
+        shutil.copyfile(root/'system/core'/name,p/name)
+    (p/'module-catalog.php').write_text('<?php\n')
     (p/'api.php').write_text(api)
     for name in ('login-policy.php','content-management.php','access.php'):
         (p/name).write_text('<?php\n')
@@ -225,7 +227,7 @@ with tempfile.TemporaryDirectory() as work:
         CREATE TABLE fixture_entries(entry_id TEXT PRIMARY KEY,type_key TEXT,state TEXT,revision INTEGER,discussion_closed INTEGER,author_id INTEGER,publish_at INTEGER NOT NULL DEFAULT 0);''')
     db.execute('INSERT INTO fixture_entries VALUES(?,?,?,?,?,?,?)',('c-'+'a'*32,'forum','published',1,1,1,0))
     db.executescript(sql)
-    proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     result=None
     try:
         for line in proc.stdout:
@@ -239,7 +241,11 @@ with tempfile.TemporaryDirectory() as work:
             except sqlite3.Error as error:
                 reply={'error':str(error)}
             proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
-        assert proc.wait(timeout=10)==0 and result is not None, 'fixture failed'
+        stderr=proc.stderr.read().splitlines()
+        assert proc.wait(timeout=10)==0 and result is not None, stderr or 'fixture failed'
+        assert stderr==['CMS: scheduled operation failed: '+kind for kind in (
+            'RuntimeException','DomainException','DomainException','DomainException',
+            'RuntimeException','DomainException','PDOException','DomainException')], stderr
         assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
     finally:
         if proc.poll() is None: proc.kill();proc.wait()

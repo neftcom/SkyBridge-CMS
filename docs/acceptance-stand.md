@@ -31,10 +31,14 @@ php system/cli/runtime-check.php --release
 ```sh
 export PATH="/opt/skybridge-cms/php-8.4.28/bin:$PATH"
 export CMS_TEST_CHROMIUM=managed
+# Только если оператор подтвердил наличие этой библиотеки на стенде:
+export CMS_TEST_SQLITE_LIB_DIR=/opt/skybridge-cms/sqlite-3.54.1/lib
 python3 -B docs/tools/acceptance-runtime.py check
 python3 -B tests/browser_runtime.py
 python3 -B docs/tools/run-native-gate.py --sha "$(git rev-parse HEAD)" --output /private/new-result
 ```
+
+Python должен использовать SQLite не ниже 3.54.1, независимо от версии PDO. На trunk-twin установлена частная библиотека по указанному пути; Python 3.12 из испытательной venv без выбора библиотеки использовал 3.45.1. `check` показывает фактический `python_sqlite`, а `run` передаёт `LD_LIBRARY_PATH` дочерним процессам при явном выборе `CMS_TEST_SQLITE_LIB_DIR`. Не заменять системные библиотеки. В командном блоке использовать Python из проверенной venv Playwright (на данном стенде `/opt/skybridge-cms/acceptance-tools/playwright-1.65.3/bin/python`); Node.js выбирается через PATH. При systemd-run передать те же переменные окружения, что и при проверке.
 
 Последний аргумент — новый каталог вне исходников; родитель должен существовать и принадлежать испытательной учётной записи. Для systemd-run передавать Python и имя launcher напрямую, без оболочки с PIPESTATUS. В новом каталоге сохраняются gate.log, report.json (если gate успел его записать), receipt.json с source_sha/build/exit/log_sha256/report_sha256. Прежние отчёты не перезаписываются. Не принимать выход 0 при противоречивом/отсутствующем отчёте. Команда является gate разработки, HTTPS и живые интеграции остаются отдельными.
 
@@ -69,7 +73,7 @@ python3 -B docs/tools/acceptance-runtime.py check \
   --prefix "$HOME/cms-acceptance-build/runtime"
 ```
 
-Проверяются фактические версии PHP и SQLite, с которой связан PDO. Ошибка компиляции, хеша, версии или предпосылки останавливает сборку. Не подменяйте системный SQLite и не ослабляйте минимум версии. Безопасные границы инструмента и фактическую серверную среду проверять перед запуском. Приведённые пути сборки — воспроизводимый пример, а не утверждение о фактическом пути на trunk-twin.
+Проверяются фактические версии PHP, SQLite в PDO и SQLite в испытательном интерпретаторе Python. Ошибка компиляции, хеша, версии или предпосылки останавливает сборку. Не подменяйте системный SQLite и не ослабляйте минимум версии. Безопасные границы инструмента и фактическую серверную среду проверять перед запуском. Приведённые пути сборки — воспроизводимый пример, а не утверждение о фактическом пути на trunk-twin.
 
 ## Повторное испытание
 

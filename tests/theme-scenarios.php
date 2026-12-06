@@ -35,9 +35,11 @@ foreach([['picture','image',true],['number','number',true],['starts_on','date',t
 $revision=cms_content_type($db,$type)['revision'];
 $set=cms_content_set_save($db,['set_key'=>'theme-catalog','title'=>'Fixture catalog','revision'=>0,'kind'=>'catalog']);
 $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==',true);
-file_put_contents(DR.'/data/media/fixture.png',$png);
+require_once __DIR__.'/media-record-fixture.php';
+$fixtureAddress=fixture_media($db,'fixture.png',$png)['address'];
+$fixtureUrl=cms_media_url($fixtureAddress);
 $post=['type_key'=>$type,'type_revision'=>$revision,'entry_id'=>'','revision'=>0,'title'=>'Visible & item','summary'=>'Public summary',
-    'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>'/files/fixture.png','number'=>'42','starts_on'=>'2026-12-03','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];
+    'body'=>'<p>Published fixture body</p>','locale'=>'en','state'=>'published','values'=>['picture'=>$fixtureUrl,'number'=>'42','starts_on'=>'2026-12-03','private_note'=>'SECRET-FIXTURE'],'sets'=>[$set]];
 $id=cms_content_save($db,$post);
 cms_content_save($db,array_replace($post,['title'=>'Draft fixture','state'=>'draft']));
 cms_content_save($db,array_replace($post,['title'=>'Outside fixture','sets'=>[]]));
@@ -58,7 +60,7 @@ foreach($models as $m) {
     if ($m['data']['mode']==='agenda') scenario(str_contains($html,'datetime="2026-12-03"'),'event date from authorized field');
     scenario(str_contains($html,'Visible &amp; item')&&!str_contains($html,'SECRET-FIXTURE')&&!str_contains($html,'Draft fixture')&&!str_contains($html,'Outside fixture'),'publication and field access');
 }
-scenario(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>true],'public image through actual placement');
+scenario(cms_media_marks(DR,[$fixtureAddress])===[$fixtureUrl=>true],'public image through actual placement');
 scenario(count(iterator_to_array(cms_search_block_items('core-content'),false))===1,'search deduplicates common identity');
 foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     $_GET=['pi_'.$ids[$mode]=>$id];
@@ -115,7 +117,7 @@ cms_content_save($db,array_replace($post,['entry_id'=>$other,'revision'=>1,'stat
 $_GET=[];
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key=?",[$type]);
 scenario(cms_block_models($page)===[],'guest cannot render restricted structure');
-scenario(cms_media_marks(DR,['fixture.png'])===['/files/fixture.png'=>false],'restriction revokes file access');
+scenario(cms_media_marks(DR,[$fixtureAddress])===[$fixtureUrl=>false],'restriction revokes file access');
 scenario(iterator_to_array(cms_search_block_items('core-content'),false)===[],'restriction revokes discovery');
 cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key=?",[$type]);
 cms_content_save($db,array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']));

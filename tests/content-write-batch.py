@@ -256,15 +256,20 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             db.execute("INSERT INTO core_media_claims(path) VALUES('/files/current.png'),('/files/translated.pdf'),('/files/field.png'),('/files/old.pdf')")
             db.executemany("INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES('@content','catalog',?,?,?,1)",[(root,p,p) for p in ('/files/current.png','/files/translated.pdf','/files/field.png','/files/old.pdf')])
             result,q=call('append')
-            check(result.get('result') is True and len(q)==4,'history capture: three reads and one insert')
-            print('Snapshot append:',len(q),'SQL statements')
+            check(result.get('result') is True and len(q)==5,'history capture: three reads, history insert and private event')
+            check(q[-1].startswith('INSERT INTO core_operation_events('),'private receipt is the only additional statement')
+            def revisions():
+                return [tuple(r) for r in db.execute("SELECT revision,actor_id,detail_json FROM core_operation_events WHERE kind='document.material.finalized' AND subject=? ORDER BY event_id",(root,))]
+            check(revisions()==[(20,None,'{}')],'one private system receipt for immutable history')
+            print('Snapshot append:',len(q),'SQL statements (three reads, two inserts)')
             original=json.loads(db.execute("SELECT snapshot FROM core_history_snapshots WHERE kind='material' AND subject=? AND version=20",(root,)).fetchone()[0])
             check(original['sets']==groups[801:] and original['values']['archived']=='Retain' and original['values']['links']=='\n'.join(targets),'snapshot contains groups, archived values and complete ordered links')
             check(original['translations']['de']['values']['f000']=='Übersetzung' and original['translations']['de']['body']=='<a href="/files/translated.pdf">File</a>','snapshot contains translation fields and body')
             db.execute('UPDATE core_content_entries SET revision=21 WHERE entry_id=?',(root,))
             result,q=call('finalize')
-            check(result.get('result') is True and len(q)==6,'combined media and history: four reads and two writes with one historical media demotion')
-            print('Combined media/history finalizer (one demotion):',len(q),'SQL statements')
+            check(result.get('result') is True and len(q)==7,'combined media and history: four reads and three writes with one historical media demotion and private event')
+            check(q[-1].startswith('INSERT INTO core_operation_events(') and revisions()==[(20,None,'{}'),(21,None,'{}')],'one additional private receipt for combined finalization')
+            print('Combined media/history finalizer (one demotion):',len(q),'SQL statements (four reads, three writes)')
             snapshot=json.loads(db.execute("SELECT snapshot FROM core_history_snapshots WHERE kind='material' AND subject=? AND version=21",(root,)).fetchone()[0])
             check(snapshot==dict(original,entry=dict(original['entry'],revision=21)),'combined finalizer preserves exact snapshot')
             flags=dict(db.execute("SELECT path,public FROM core_media_references WHERE module_id='@content' AND record_key=?",(root,)))
@@ -272,7 +277,7 @@ with tempfile.TemporaryDirectory(prefix='cms-value-write-') as tmp:
             # A duplicate revision fails the entire finalizer, including media writes.
             db.execute("UPDATE core_media_references SET public=1 WHERE record_key=? AND path='/files/old.pdf'",(root,))
             result,_=call('finalize')
-            check(result.get('rejected') and db.execute("SELECT public FROM core_media_references WHERE record_key=? AND path='/files/old.pdf'",(root,)).fetchone()[0]==1,'failed history insert rolls back media changes')
+            check(result.get('rejected') and db.execute("SELECT public FROM core_media_references WHERE record_key=? AND path='/files/old.pdf'",(root,)).fetchone()[0]==1 and revisions()==[(20,None,'{}'),(21,None,'{}')],'failed history insert rolls back media changes and adds no receipt')
             # Generic owner replacement: actual common writer, same reference set before/after.
             refs={f'f{i:03}':{'path':f'/files/batch/{i:03}.png','public':True} for i in range(200)}
             result,q=call('media',references=refs)

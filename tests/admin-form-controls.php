@@ -2,8 +2,8 @@
 // Isolated view-model fixtures. No SQL, authentication or write handlers run.
 if (PHP_SAPI!=='cli') exit;
 define('DR',dirname(__DIR__));
-function cms_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function cms_t(string $v): string {return $v;}
+$_GET['lang']='en';
+require_once DR.'/system/core/locale.php';
 function cms_content_type_title(array $v): string {return $v['title'];}
 function sps_admin_csrf_input(): string {return '<input type="hidden" name="csrf" value="'.str_repeat('a',64).'">';}
 function cms_content_order_modes(): array {return ['new'=>'newest','old'=>'oldest'];}

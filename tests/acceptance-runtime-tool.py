@@ -52,6 +52,12 @@ with tempfile.TemporaryDirectory() as tmp:
         check(env['PATH']==str(directory/'bin')+os.pathsep+'/usr/bin')
         check('PHPRC' not in env and 'PHP_INI_SCAN_DIR' not in env)
         check(env['PYTHONDONTWRITEBYTECODE']=='1' and os.environ['PHPRC']=='other.ini')
+    library=directory/'sqlite-lib';library.mkdir();(library/'libsqlite3.so.0').write_bytes(b'fixture')
+    with patch.dict(os.environ, {'CMS_TEST_SQLITE_LIB_DIR':str(library),'LD_LIBRARY_PATH':'original'}):
+        check(api['env_for']()['LD_LIBRARY_PATH']==str(library))
+        check(os.environ['LD_LIBRARY_PATH']=='original')
+    with patch.dict(os.environ, {'CMS_TEST_SQLITE_LIB_DIR':str(directory)}):
+        denied(api['env_for'])
     with patch.object(os, 'geteuid', return_value=0, create=True):
         denied(api['require_site_user'])
     with patch.object(os, 'geteuid', return_value=1000, create=True):

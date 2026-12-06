@@ -5,11 +5,11 @@ require DR.'/system/core/theme-contract.php';
 require_once DR.'/system/core/content-choices.php';
 // The test exercises the actual presentation code without SQL or web sessions.
 // Model-provider, ACL and persistence scenarios run in the full generic gate.
-function cms_h($v): string {return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function cms_t($k): string {return $k;}
-function cms_mt($module,$key): string {return $key;}
-function cms_content_locale(): string {return 'en';}
-function cms_text_version($title,$translations,$locale,$max): string {return $title;}
+// Exercise the real positional dictionaries and text helpers, not global
+// function stubs that collide with the runtime's lazy includes.
+$_GET['lang']='en';
+require_once DR.'/system/core/locale.php';
+require_once DR.'/system/core/localized-text.php';
 class Module {
     public static bool $sitemap=true;
     public static function registry(): array {
@@ -52,8 +52,8 @@ foreach(cms_theme_collection_contracts() as $mode=>[$label,$detailView]) {
     theme_check(str_contains($html,'bp_7=2#block-7'),'pagination '.$mode);
     if ($mode==='table') theme_check(str_contains($html,'<table>')&&str_contains($html,'42')&&!str_contains($html,'photo.png'),'table fields');
     if ($mode==='gallery'||$mode==='cards') theme_check(str_contains($html,'cms-content-cards')&&str_contains($html,'photo.png'),'image grid '.$mode);
-    if ($mode==='forum') theme_check(str_contains($html,'cms-forum-index')&&str_contains($html,'class="cms-topic-count"')&&str_contains($html,'</span>3</td>')&&str_contains($html,'Latest member')&&str_contains($html,'content_closed')&&!str_contains($html,'photo.png'),'forum table, visible activity and locked topic');
-    if ($mode==='blog') theme_check(str_contains($html,'cms-blog-preview')&&str_contains($html,'content_read'),'blog preview');
+    if ($mode==='forum') theme_check(str_contains($html,'cms-forum-index')&&str_contains($html,'class="cms-topic-count"')&&str_contains($html,'</span>3</td>')&&str_contains($html,'Latest member')&&str_contains($html,cms_h(cms_t('content_closed')))&&!str_contains($html,'photo.png'),'forum table, visible activity and locked topic');
+    if ($mode==='blog') theme_check(str_contains($html,'cms-blog-preview')&&str_contains($html,cms_h(cms_t('content_read'))),'blog preview');
     if ($mode==='documents') theme_check(str_contains($html,'cms-document-fields')&&str_contains($html,'href="/files/document.pdf"'),'document metadata and file');
     if ($mode==='directory') theme_check(str_contains($html,'cms-directory-entry'),'directory');
     if ($mode==='catalog') theme_check(str_contains($html,'cms-object-card'),'catalog');
@@ -67,10 +67,10 @@ $board=['title'=>'Support','kind'=>'catalog','parent'=>false,'href'=>'/forum/sup
     'topics'=>1,'posts'=>2,'last'=>['title'=>'Question','href'=>'/forum/thread#reply','author'=>'Author','date'=>'2026-12-01']];
 $group=array_replace($board,['title'=>'Questions','kind'=>'category','href'=>'/forum/questions','last'=>null]);
 $index=theme_render(array_replace($model,['mode'=>'forum','items'=>[],'subforums'=>[$board,$group]]),'core-content',['heading_visible'=>false]);
-theme_check(str_contains($index,'forum_subforums')&&str_contains($index,'forum_topic_groups')&&str_contains($index,'href="/forum/thread#reply"'),'independent subforums and groups with a link to the latest post');
-theme_check(!str_contains($index,'<h2>')&&!str_contains($index,'<table>')&&!str_contains($index,'forum_no_topics'),'no repeated heading or empty topic table above populated branches');
+theme_check(str_contains($index,cms_h(cms_t('forum_subforums')))&&str_contains($index,cms_h(cms_t('forum_topic_groups')))&&str_contains($index,'href="/forum/thread#reply"'),'independent subforums and groups with a link to the latest post');
+theme_check(!str_contains($index,'<h2>')&&!str_contains($index,'<table>')&&!str_contains($index,cms_h(cms_t('forum_no_topics'))),'no repeated heading or empty topic table above populated branches');
 $emptyForum=theme_render(array_replace($model,['mode'=>'forum','items'=>[]]));
-theme_check(str_contains($emptyForum,'forum_no_topics')&&!str_contains($emptyForum,'<table>'),'empty leaf offers a forum-specific empty state');
+theme_check(str_contains($emptyForum,cms_h(cms_t('forum_no_topics')))&&!str_contains($emptyForum,'<table>'),'empty leaf offers a forum-specific empty state');
 $oneFeed=theme_render(array_replace($model,['feeds'=>['json'=>'/feeds/test.json']]));
 theme_check(str_contains($oneFeed,'channels.svg#json')&&str_contains($oneFeed,'aria-label="JSON Feed"')&&!str_contains($oneFeed,'channels.svg#rss'),'only the selected feed has a theme icon');
 $browse=['categories'=>['parent'=>'<Category>'],'fields'=>['number'=>'Number'],'input'=>['category'=>'parent','field'=>'number','value'=>'42"&'],
@@ -84,7 +84,7 @@ $choiceBrowse=array_replace($browse,['fields'=>['status'=>'Status'],'input'=>['c
 $html=theme_render(array_replace($model,['mode'=>'catalog','browse'=>$choiceBrowse]));
 theme_check(str_contains($html,'&lt;Ready&gt;')&&str_contains($html,'/fixture?mf_7=status&amp;mv_7=ready#block-7')&&str_contains($html,'aria-current="true"'),'localized choice link uses stable key and escaped label');
 $html=theme_render(array_replace($model,['mode'=>'list','browse'=>array_replace($browse,['invalid'=>true]),'items'=>[]]));
-theme_check(str_contains($html,'role="alert"')&&str_contains($html,'material_filter_invalid'),'invalid filter is visible');
+theme_check(str_contains($html,'role="alert"')&&str_contains($html,cms_h(cms_t('material_filter_invalid'))),'invalid filter is visible');
 $news=array_replace($model,['mode'=>'feed','items'=>[$item,$item]]);
 theme_check(substr_count(theme_render($news),'cms-news-lead')===1&&!str_contains(theme_render(array_replace($news,['number'=>2])),'cms-news-lead'),'one lead story on the first page only');
 $photo=array_replace($item,['image_original'=>'','summary_locale'=>'de']);
@@ -93,10 +93,10 @@ theme_check(str_contains(theme_render(array_replace($model,['mode'=>'gallery','i
 $linked=array_replace($item,['last_reply_href'=>'/forum?ft_7=2#block-7-comment-11','comments_href'=>'/blog?pi_7=fixture#block-7-comments','comment_count'=>4]);
 theme_check(str_contains(theme_render(array_replace($model,['mode'=>'forum','items'=>[$linked]])), 'href="/forum?ft_7=2#block-7-comment-11"'),'topic activity links to the visible reply');
 $blog=array_replace($model,['mode'=>'blog','items'=>[$linked]]);
-theme_check(str_contains(theme_render($blog),'content_comments (4)')&&!str_contains(theme_render(array_replace($blog,['layout'=>array_replace($blog['layout'],['display_discussion'=>'0'])])),'cms-blog-comments'),'blog discussion link follows the display setting');
+theme_check(str_contains(theme_render($blog),cms_h(cms_t('content_comments')).' (4)')&&!str_contains(theme_render(array_replace($blog,['layout'=>array_replace($blog['layout'],['display_discussion'=>'0'])])),'cms-blog-comments'),'blog discussion link follows the display setting');
 $withoutDate=$item;unset($withoutDate['event_date']);
 $undated=theme_render(array_replace($model,['mode'=>'agenda','items'=>[$withoutDate],'flags'=>['type'=>false,'date'=>false,'author'=>false,'summary'=>true]]));
-theme_check(str_contains($undated,'content_undated')&&!str_contains($undated,'2026-11-28'),'publication date is not event date');
+theme_check(str_contains($undated,cms_h(cms_t('content_undated')))&&!str_contains($undated,'2026-11-28'),'publication date is not event date');
 $html=theme_render(array_replace($model,['mode'=>'feed','feeds'=>['rss'=>'/feeds/block-7/rss.xml','json'=>'/feeds/block-7/feed.json']]));
 theme_check(str_contains($html,'application/rss+xml')&&str_contains($html,'application/feed+json'),'feed links');
 require_once DR.'/system/core/content-input.php';
@@ -114,7 +114,7 @@ theme_check(str_contains($html,'name="act" value="content_comment"')&&str_contai
 theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="type_revision" value="9"')&&str_contains($html,'&lt;Reply value&gt;'),'reply uses common input and output controls');
 theme_check(!str_contains($html,'bp_7=2#block-7'),'no collection pagination in detail');
 $html=theme_render(array_replace($detail,['closed'=>true]));
-theme_check(str_contains($html,'content_closed')&&!str_contains($html,'value="content_comment"'),'closed discussion');
+theme_check(str_contains($html,cms_h(cms_t('content_closed')))&&!str_contains($html,'value="content_comment"'),'closed discussion');
 $html=theme_render(array_replace($detail,['form'=>['allowed'=>false],'login'=>'/account.php']));
 theme_check(str_contains($html,'/account.php')&&!str_contains($html,'value="content_comment"'),'guest discussion');
 require_once DR.'/system/core/content-input.php';
@@ -126,7 +126,7 @@ $sub=['system'=>cms_content_input_fields(),'fields'=>['note'=>['title'=>'Note','
 $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(str_contains($html,'value="content_submit"')&&str_contains($html,'name="type_revision" value="9"'),'submission revision');
 theme_check(str_contains($html,'name="values[note]"')&&str_contains($html,'name="values[flag]"')&&str_contains($html,'name="values[date]"')&&str_contains($html,'name="values[choice][]"'),'typed input partials');
-theme_check(str_contains($html,'content_pending'),'moderation notice');
+theme_check(str_contains($html,cms_h(cms_t('content_pending'))),'moderation notice');
 $sub['system']=cms_content_input_fields(CMS_CONTENT_REPLY_PROFILE);
 $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(str_contains($html,'name="body"')&&!str_contains($html,'name="title"')&&!str_contains($html,'name="summary"'),'configured author system parameters only');
@@ -135,7 +135,7 @@ $html=theme_render(array_replace($model,['submission'=>$sub]));
 theme_check(preg_match('/<input name="title"[^>]*>/', $html,$titleControl)===1&&!str_contains($titleControl[0],' required'),'optional title has no required attribute');
 theme_check(preg_match('/<textarea name="summary"[^>]* required[^>]*>/', $html)===1&&!str_contains($html,'name="body"'),'required summary and hidden body');
 $html=theme_render(array_replace($model,['items'=>[],'login_submit'=>true,'login'=>'/account.php','form'=>['allowed'=>false]]));
-theme_check(str_contains($html,'empty')&&str_contains($html,'/account.php')&&!str_contains($html,'content_submit'),'empty guest collection');
+theme_check(str_contains($html,cms_h(cms_t('empty')))&&str_contains($html,'/account.php')&&!str_contains($html,'content_submit'),'empty guest collection');
 $component=['title'=>'Component','component'=>['direction'=>'row','align'=>'start','gap'=>'normal','nodes'=>[
     ['role'=>'button','variant'=>'solid','size'=>'normal','color'=>'','contrast'=>'','href'=>'/target','action'=>'new_tab','icon'=>'none','text'=>'Go <now>'],
     ['role'=>'image','size'=>'normal','href'=>'/files/photo.png','label'=>'Photo'],
@@ -160,11 +160,11 @@ theme_check(str_contains(theme_render(['title'=>'Sitemap','items'=>[['url'=>'/ot
 Module::$sitemap=false;
 theme_check(cms_theme_block_file($root,'ext-sitemap')===null,'disabled module template not executable');
 Module::$sitemap=true;
-theme_check(str_contains(theme_render(['title'=>'Chat','notice'=>'','form'=>['allowed'=>false],'login'=>'/account.php'],'chat'),'signin_required'),'guest chat');
+theme_check(str_contains(theme_render(['title'=>'Chat','notice'=>'','form'=>['allowed'=>false],'login'=>'/account.php'],'chat'),cms_h(cms_t('signin_required'))),'guest chat');
 foreach(['../page','/etc/passwd','component','unknown','ext-missing',null,[]] as $bad)
     theme_check(cms_theme_block_file($root,$bad)===null,'unsafe or missing view');
-theme_check(str_contains(theme_render(['title'=>'Bad'],'../page'),'unavailable'),'unknown view fallback');
-theme_check(str_contains(theme_render(array_replace($model,['mode'=>'../../page'])),'unavailable'),'unknown mode fallback');
+theme_check(str_contains(theme_render(['title'=>'Bad'],'../page'),cms_h(cms_t('unavailable'))),'unknown view fallback');
+theme_check(str_contains(theme_render(array_replace($model,['mode'=>'../../page'])),cms_h(cms_t('unavailable'))),'unknown mode fallback');
 $formModel=['mode'=>'form','title'=>'<Write only>','notice'=>'','login'=>null,'form_input'=>[
     'fields'=>['email'=>['type'=>'email','label'=>'Email','required'=>true],
         'tags'=>['type'=>'choices','label'=>'Tags','required'=>false,'options'=>['a'=>'<A>']]],
@@ -197,7 +197,7 @@ foreach(['blog','directory','catalog','feed','list','cards','table','documents',
     }
 $pagerHtml=theme_render($model);
 theme_check(str_contains($pagerHtml,'aria-current="page">1</strong>')&&str_contains($pagerHtml,'href="/fixture?bp_7=2#block-7">2</a>'),'direct page links retain the block anchor');
-theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='65309fc0de869a9ea4d09fa82ec475b3b30da1cf1d813f2e30fa740b7ae9d758','88 reviewed collection and detail snapshots');
+theme_check(count($golden)===88&&hash('sha256',implode('', $golden))==='d59461a4bfe22a2365d1cfd35df55de02f1ebeec2be55d945053e2c6c4d81ecd','88 English-localized collection and detail snapshots');
 $compact=theme_render(array_replace($model,['browse'=>$browse]),'core-content',['display_variant'=>'compact','pagination_variant'=>'compact']);
 theme_check(str_contains($compact,'cms-density-compact')&&str_contains($compact,'class="cms-filter-panel" open'),'compact collection exposes active filters');
 theme_check(str_contains($compact,'aria-current="page">1 / 2')&&!str_contains($compact,'>2</a>')&&str_contains($compact,'?bp_7=2#block-7'),'compact pager keeps next link and anchor');
@@ -214,7 +214,7 @@ $slots=cms_theme_slots('blocks/common/collection.php','blog',$cfg,$schema);
 theme_check(isset($slots['title'],$slots['field:number'])&&!isset($slots['body'],$slots['author'],$slots['summary'],$slots['image'],$slots['field:private'],$slots['field:retired']),'only selected public slots in collection');
 theme_check(isset(cms_theme_slots('blocks/common/collection.php','blog',array_replace($cfg,['preview_fields'=>'photo','image_field'=>'photo']),['photo'=>['title'=>'Photo','public'=>1,'field_type'=>'image']])['image']),'selected public image only');
 theme_check(cms_theme_slots('blocks/forum/forum.php','blog',$cfg,$schema)===[],'file context enforced');
-theme_check(cms_theme_slots('blocks/common/detail.php','article-detail',$cfg,$schema)['body']==='body','detail body available');
+theme_check(cms_theme_slots('blocks/common/detail.php','article-detail',$cfg,$schema)['body']===cms_t('body'),'detail body available');
 $slots=cms_theme_feature_slots('blocks/core-content.php','blog',$cfg,['comments'=>1,'allow_create'=>1]);
 theme_check(isset($slots['pagination'])&&!isset($slots['filters'],$slots['submission'],$slots['feed_links'],$slots['neighbors']),'only configured collection operations');
 $slots=cms_theme_feature_slots('blocks/core-content.php','article-detail',$cfg,['comments'=>0]);

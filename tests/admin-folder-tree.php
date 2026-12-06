@@ -6,8 +6,17 @@ require dirname(__DIR__).'/system/media-admin.php';require dirname(__DIR__).'/te
 $n=0;function ck($ok,$msg): void {global $n;if(!$ok)throw new LogicException($msg);++$n;}
 try {
     $base=sps_media_root();$dir=$base.'/parent/current';
-    for($i=1;$i<=19;++$i)mkdir($dir.'/Folder '.$i);
-    mkdir($dir.'/.hidden');mkdir($dir.'/internal.lock');mkdir($dir.'/bad&name');symlink($base,$dir.'/alias');file_put_contents($dir.'/report.txt','example');mkdir($base.'/sibling');
+    require_once __DIR__.'/media-record-fixture.php';
+    $db=fixture_media_database(DR);
+    cms_transaction($db,static function(PDO $db): void {
+        cms_media_record_folder_inside($db,'','parent');
+        cms_media_record_folder_inside($db,'parent','current');
+        for($i=1;$i<=19;++$i)cms_media_record_folder_inside($db,'parent/current','Folder '.$i);
+        cms_media_record_folder_inside($db,'','sibling');
+    });
+    fixture_media($db,'parent/current/report.txt','example');
+    // Unregistered filesystem debris must not become media records.
+    mkdir($dir.'/.hidden');mkdir($dir.'/internal.lock');mkdir($dir.'/bad&name');symlink($base,$dir.'/alias');
     $query=['q'=>'report','page'=>'2','type'=>'documents','order'=>'size-desc','size'=>'25','ext'=>'txt','tree_p'=>'2','token'=>'private'];
     $tree=sps_admin_media_tree($dir,$query);
     ck(array_column($tree['trail'],'title')===[cms_t('files'),'parent','current'],'root and active ancestors');

@@ -3,6 +3,8 @@
 // A fixture adapter stands in for PDO, package activation and the core
 // dispatcher. Native integration is covered in module-lifecycle.php.
 if (PHP_SAPI!=='cli') exit;
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: optional avatar provider unavailable','CMS: optional avatar provider unavailable']);
 $source=dirname(__DIR__);
 $root=sys_get_temp_dir().'/cms-module-api-'.bin2hex(random_bytes(12));
 mkdir($root.'/core',0700,true);mkdir($root.'/avatars',0700);
@@ -148,4 +150,5 @@ rename($root.'/removed',$root.'/avatars');
 unset($packages['avatars']);ck(cms_account_avatar_display($db,7,false)===$neutral,'absent declaration restores neutral');
 $packages['avatars']=$p;
 unlink($root.'/avatars/api.php');ck(cms_account_avatar_display($db,7,false)===$neutral,'missing provider after loading restores neutral');
+$assertDiagnostics();
 echo "PASS: $n isolated module API, authorization, batch and avatar fallback checks.\n";

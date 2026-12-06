@@ -1,6 +1,10 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require_once dirname(__DIR__).'/system/core/module-render-plan.php';
+// These tests deliberately exercise rejected providers. Verify the exact
+// sanitized diagnostics without weakening the gate's strict stderr policy.
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: module render unavailable: bad LogicException','CMS: module render unavailable: chat RuntimeException']);
 $n=0;
 function module_plan_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $row=static fn(int $id,string $module,int $revision=1,int $enabled=1): array=>['id'=>$id,'module_id'=>$module,'revision'=>$revision,'enabled'=>$enabled];
@@ -24,4 +28,5 @@ $out=cms_module_render_plan(array_slice($inputs,0,3),$rows,static fn($module)=>s
     return [['model'=>['owner'=>'notes'],'failed'=>0]];
 });
 module_plan_check($out[0]['failed']===1&&$out[2]['failed']===1&&$out[1]['model']===['owner'=>'notes'],'one provider failure does not suppress other providers');
+$assertDiagnostics();
 echo "PASS: $n private module render plan checks.\n";

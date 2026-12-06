@@ -1,11 +1,18 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
-define('DR',dirname(__DIR__));
-require_once DR.'/system/core/backup-selection.php';
-require_once DR.'/system/core/backup-restore-plan.php';
-require_once DR.'/system/core/content-pages.php';
-require_once DR.'/system/core/page-document.php';
-require_once DR.'/system/core/workspace-storage.php';
+$source=dirname(__DIR__);
+define('DR',sys_get_temp_dir().'/cms-backup-media-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/temp',0700,true);
+register_shutdown_function(static function(): void {
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry)
+        $entry->isDir()&&!$entry->isLink()?rmdir($entry->getPathname()):unlink($entry->getPathname());
+    rmdir(DR);
+});
+require_once $source.'/system/core/backup-selection.php';
+require_once $source.'/system/core/backup-restore-plan.php';
+require_once $source.'/system/core/content-pages.php';
+require_once $source.'/system/core/page-document.php';
+require_once $source.'/system/core/workspace-storage.php';
 if (($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$db->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF');foreach(cms_core_base_sql() as $sql)$db->exec($sql);}
 $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);

@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix='cms-module-query-') as tmp:
     root = Path(tmp)/'site'
     shutil.copytree(ROOT/'system', root/'system')
     (root/'modules').mkdir()
-    ids = ['fixture-common'] + [f'fixture-m{i:03}' for i in range(100)]
+    ids = ['fixture-independent'] + [f'fixture-m{i:03}' for i in range(100)]
     path = Path(tmp)/'fixture.sqlite3'
     db = sqlite3.connect(path, isolation_level=None)
     db.row_factory = sqlite3.Row
@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix='cms-module-query-') as tmp:
         folder.mkdir()
         prefix = 'mod_'+name.replace('-', '_')+'__'
         sql = f'CREATE TABLE {prefix}items(id INTEGER PRIMARY KEY);\n'
-        (folder/'module.json').write_text(json.dumps(dict(id=name, api=1, schema_version=1, storage='sql', requires=[] if name==ids[0] else [ids[0]])))
+        (folder/'module.json').write_text(json.dumps(dict(id=name, api=1, schema_version=1, storage='sql', requires=[], group='other', purpose='library', title=name, description='Independent readiness fixture')))
         (folder/'schema.sql').write_text(sql)
         db.executescript(sql)
         obj = db.execute('SELECT sql FROM sqlite_schema WHERE name=?', (prefix+'items',)).fetchone()[0]
@@ -155,17 +155,19 @@ with tempfile.TemporaryDirectory(prefix='cms-module-query-') as tmp:
         old, old_sql = once(targets,state,False)
         new, new_sql = once(targets,state,True)
         check(old==new==dict.fromkeys(targets,True),'same effective module readiness')
-        check(len(new_sql)==4 and len(old_sql)>len(new_sql),'one four-query schema projection')
+        check(len(new_sql)==4 and len(old_sql)>=len(new_sql) and (count==1 or len(old_sql)>len(new_sql)),'one four-query schema projection')
         inside, inside_sql = once(targets,state,True,True)
         check(inside==new and len(inside_sql)==4,'existing transaction preserved')
-        print(f'{count} providers + shared dependency: {len(old_sql)} -> {len(new_sql)} SQL reads')
+        print(f'{count} independent providers: {len(old_sql)} -> {len(new_sql)} SQL reads')
     targets = ids[1:4]
     check(once([],state,True)[1]==[],'empty list reads nothing')
-    check(once(targets,dict.fromkeys(ids,False),True)[1]==[],'disabled dependencies require no SQL')
+    check(once(targets,dict.fromkeys(ids,False),True)[1]==[],'disabled providers require no SQL')
     with process() as call:
         check(all(call(targets,state,True)[0].values()),'initial state')
         disabled = dict(state, **{ids[0]:False})
-        check(not any(call(targets,disabled,True)[0].values()),'dependency revoked on next call')
+        check(all(call(targets,disabled,True)[0].values()),'unrelated disabled package has no effect')
+        disabled = dict(state, **{targets[0]:False})
+        check(call(targets,disabled,True)[0]=={targets[0]:False,targets[1]:True,targets[2]:True},'own activation revoked without affecting peers')
         name = targets[0]
         db.execute('UPDATE core_module_migrations SET sha256=? WHERE module_id=?', ('0'*64,name))
         result, _ = call(targets,state,True)

@@ -76,8 +76,8 @@ function cms_content_parent_visible_sql(): string {
         ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors";
 }
 function cms_content_admin_replies_sql(): string {
-    return "SELECT c.reply_no AS id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
-        FROM core_content_entries c LEFT JOIN core_accounts a ON a.id=c.author_id WHERE c.thread_id=? ORDER BY c.reply_no DESC LIMIT ? OFFSET ?";
+    return "SELECT c.reply_no AS id,d.body AS body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
+        FROM core_content_entries c LEFT JOIN core_accounts a ON a.id=c.author_id LEFT JOIN core_content_documents d ON d.subject=c.entry_id WHERE c.thread_id=? ORDER BY c.reply_no DESC LIMIT ? OFFSET ?";
 }
 function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bool $public): array {
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');

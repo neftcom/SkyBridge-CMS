@@ -3,6 +3,8 @@
 // a host database. Activation, the locale predicate and public-address
 // data are fixtures; native lifecycle/HTTP acceptance remains separate.
 if (PHP_SAPI!=='cli') exit;
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: public module route unavailable: RuntimeException','CMS: public module route unavailable: RuntimeException','CMS: public module route unavailable: RuntimeException','CMS: public module route unavailable: RuntimeException','CMS: public module route unavailable: RuntimeException']);
 $source=dirname(__DIR__);
 $root=sys_get_temp_dir().'/cms-document-routes-'.bin2hex(random_bytes(12));
 mkdir($root.'/system/core',0700,true);mkdir($root.'/modules/sitemap',0700,true);
@@ -123,4 +125,5 @@ ck(cms_module_public_route_response('/feeds/block-9/feed.json',[],'GET',$activeD
 Module::$enabled=false;
 ck(cms_module_public_route_response('/feeds/block-9/rss.xml',[],'GET',$activeDb)===['status'=>404,'body'=>''],'typed disabled provider');
 unset($activeDb);
+$assertDiagnostics();
 echo "PASS: $n document route, activation, method, XML and snapshot guard checks (fixture).\n";

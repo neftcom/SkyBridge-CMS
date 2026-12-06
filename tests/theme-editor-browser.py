@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ck(page.evaluate('window.copiedSnippet')=='<?= author ?>','exact fragment copied')
     ck(source.input_value()==before and source.evaluate('(e)=>[e.selectionStart,e.selectionEnd]')==selection,'copy preserves source and cursor selection')
     ck(restore.is_enabled(),'copy does not mark draft changed')
-    page.evaluate("""navigator.clipboard.writeText=async()=>{throw Error('clipboard denied')}""")
+    page.evaluate("""() => { navigator.clipboard.writeText=async()=>{throw Error('clipboard denied')}; }""")
     page.locator('.cms-theme-snippet:visible button').click()
     page.wait_for_function("document.querySelector('[data-theme-copy-status]').textContent==='Copy selected code'")
     ck(page.evaluate('window.getSelection().toString()')=='<?= author ?>' and source.input_value()==before,'clipboard denial selects only snippet for manual copy')

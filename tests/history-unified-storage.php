@@ -1,7 +1,13 @@
 <?php
 require_once __DIR__.'/document-fixture.php';
 if (PHP_SAPI!=='cli') exit;
-$root=dirname(__DIR__);define('DR',$root);
+$root=dirname(__DIR__);define('DR',sys_get_temp_dir().'/cms-history-fixture-'.bin2hex(random_bytes(12)));
+mkdir(DR.'/data/temp',0700,true);
+register_shutdown_function(static function(): void {
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DR,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $e)
+        $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
+    rmdir(DR);
+});
 require_once $root.'/system/core/backup-selection.php';
 require_once $root.'/system/core/backup-restore-plan.php';
 if (($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
@@ -83,7 +89,8 @@ cms_query($db,'INSERT INTO backup_page_history VALUES(?)',[$a]);
 $specs=cms_backup_table_specs();$table='core_history_snapshots';
 hu_check(!array_intersect(['core_records','core_record_rows','core_content_history'],array_keys($specs))&&!in_array('core_records',cms_backup_core_tables(),true),'no general record export');
 $plan=implode(' ',array_column($db->query('EXPLAIN QUERY PLAN SELECT * FROM core_history_snapshots AS t WHERE '.$specs[$table])->fetchAll(),'detail'));
-hu_check(substr_count($plan,'PRIMARY KEY (kind=? AND subject=?)')===2&&!str_contains($plan,'SCAN t'),'both selected history branches use subject keys');
+hu_check(substr_count($plan,'SEARCH t USING PRIMARY KEY (kind=? AND subject=?)')>=2&&!str_contains($plan,'SCAN t'),'material/page scope uses subject keys: '.$plan);
+hu_check(str_contains($plan,'SEARCH h USING PRIMARY KEY (kind=? AND subject=?)'),'latest translation revision uses subject key: '.$plan);
 $stream=fopen('php://temp','w+b');
 try {
     $spec=cms_backup_emit_table($db,$stream,$table,$specs[$table],[],'@content');

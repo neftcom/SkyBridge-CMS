@@ -1,6 +1,8 @@
 <?php
 // Exercise the real delivery worker and locking; transports are fixtures.
 if (PHP_SAPI!=='cli') exit;
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: delivery provider failed: alpha RuntimeException']);
 $source=dirname(__DIR__);$root=sys_get_temp_dir().'/cms-delivery-worker-'.bin2hex(random_bytes(12));
 mkdir($root.'/system/core',0700,true);mkdir($root.'/system/storage',0700,true);mkdir($root.'/data/config',0700,true);mkdir($root.'/private',0700);
 register_shutdown_function(static function() use($root) {
@@ -64,4 +66,5 @@ Module::$state['alpha']=false;ck(cms_delivery_worker_next('alpha')===null&&$call
 Module::$state['alpha']=true;file_put_contents(cms_package_directory('alpha').'/delivery.php','<?php return "not a callback";');reject(fn()=>cms_delivery_worker_next('alpha'));
 file_put_contents(cms_package_directory('alpha').'/delivery.php','<?php return static fn()=>"invalid";');reject(fn()=>cms_delivery_worker_next('alpha'));
 unlink(cms_package_directory('alpha').'/delivery.php');reject(fn()=>cms_delivery_worker_next('alpha'));
+$assertDiagnostics();
 echo "PASS: $n delivery provider discovery, locking, fairness, failure isolation and deadline checks.\n";

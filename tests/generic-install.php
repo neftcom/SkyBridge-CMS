@@ -78,9 +78,10 @@ $db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sectio
 $expectedRoutes=['index',...array_column($sections,'slug')];
 sort($expectedRoutes,SORT_STRING);
 generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'only explicitly selected empty sections and neutral home');
-foreach (['core_content_entries','core_content_values','core_content_links','core_content_choice_values','core_content_choice_options','core_content_members','core_history_snapshots',
+foreach (['core_content_entries','core_content_values','core_content_links','core_content_choice_values','core_content_choice_options','core_content_members',
           'core_content_translations','core_content_value_translations','core_content_pages'] as $table)
     generic_check((int)$db->query('SELECT count(*) FROM '.$table)->fetchColumn()===0,'no seeded business records: '.$table);
+generic_check((int)$db->query("SELECT count(*) FROM core_history_snapshots h WHERE h.kind<>'page' OR NOT EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.subject)")->fetchColumn()===0,'only initial revisions of selected pages may be retained');
 generic_check((int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn()===3,'only explicitly selected section catalogs');
 generic_check((int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()===1,'only installed owner account');
 generic_check((int)$db->query('SELECT count(*) FROM core_page_blocks')->fetchColumn()===3,'only explicitly selected section placements');

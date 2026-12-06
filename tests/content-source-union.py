@@ -30,8 +30,8 @@ def call(mode,sources,kind='both',order='newest',size=19,policy=None,measure=Fal
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'fixture.sqlite3'
             with closing(sqlite3.connect(path)) as target: db.backup(target)
-            result=subprocess.run(command,input=json.dumps(req|{'native_db':str(path)})+'\n',capture_output=True,text=True,check=True)
-            assert not result.stderr,result.stderr
+            result=subprocess.run(command,input=json.dumps(req|{'native_db':str(path)})+'\n',capture_output=True,text=True,check=False)
+            assert result.returncode==0 and not result.stderr,result.stderr or result.stdout
             message=json.loads(result.stdout)
             return message['result'],len(message['queries']),None
     def tick():

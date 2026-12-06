@@ -7,9 +7,15 @@ register_shutdown_function(static function()use($root){
     foreach($it as $e) $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
     rmdir($root);
 });
-mkdir($root.'/templates/base-minimal/blocks',0700,true);
-copy($source.'/templates/base-minimal/blocks/language.php',$root.'/templates/base-minimal/blocks/language.php');
-foreach(['theme-contract.php','presentation-functions.php','function-policy.php','dictionary.php','locale.php','services.php'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
+mkdir($root.'/templates/base-minimal',0700,true);
+copy($source.'/templates/themes.json',$root.'/templates/themes.json');
+foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/templates/base-minimal',FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+    $target=$root.substr($entry->getPathname(),strlen($source));
+    if ($entry->isLink()) throw new LogicException('Unexpected fixture link.');
+    if ($entry->isDir()) mkdir($target,0700);else copy($entry->getPathname(),$target);
+}
+copy($source.'/system/site-templates.php',$root.'/system/site-templates.php');
+foreach(['theme-contract.php','presentation-functions.php','function-policy.php','dictionary.php','locale.php','services.php','project-api.php','workspace-api.php','presentation-functions.json'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
 file_put_contents($root.'/system/storage/paths.php',<<<'STUB'
 <?php
 function sps_data_path($path,$site=null): string {return ($site??'fixture').'/'.$path;}

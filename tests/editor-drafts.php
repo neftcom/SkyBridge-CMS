@@ -1,5 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['SPS: published record retained an unremoved editor draft']);
 $root=sys_get_temp_dir().'/sps-drafts-'.bin2hex(random_bytes(8));define('DR',$root);
 require dirname(__DIR__).'/system/editor-drafts.php';
 $count=0;
@@ -86,5 +88,6 @@ try {
     draft_reject(fn()=>sps_editor_draft_read($missing));
     rmdir($bad);
     draft_check(sps_editor_draft_read($new)['revision']===$saved['revision'],'Other draft preserved after bad lock and path');
+    $assertDiagnostics();
     echo "PASS: $count draft storage, conflicts, recovery, field restrictions and cleanup checks.\n";
 } finally {draft_cleanup($root);}

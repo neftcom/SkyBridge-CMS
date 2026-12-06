@@ -90,7 +90,12 @@ function sps_digest_ai_next(string $stage,?callable $transport=null,?string $tar
     };
     $send=static function(array $messages) use($transport,$job,&$dispatched): string {
         sps_digest_ai_require(sps_digest_read(),$job);$dispatched=true;
-        return $transport===null?cms_ai_model('news-digest',$job['stage'],$messages,$job['stamp']):$transport($messages);
+        if ($transport!==null) return $transport($messages);
+        return match($job['stage']) {
+            'selection'=>cms_ai_model('news-digest','selection',$messages,$job['stamp']),
+            'draft'=>cms_ai_model('news-digest','draft',$messages,$job['stamp']),
+            default=>throw new LogicException('Unknown digest AI task.')
+        };
     };
     return cms_external_run_reserved($db,$adapter,$id,$attempt,null,$guard,static fn()=>null,
         static function() use($job,$send,&$returned) {

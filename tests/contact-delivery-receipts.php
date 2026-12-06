@@ -17,6 +17,7 @@ class Module {
     public static function registry(): array {return require dirname(__DIR__).'/system/module-registry.php';}
     public static function enabled($id): bool {return $id==='contact-inbox';}
 }
+require_once dirname(__DIR__).'/system/core/db.php';
 require_once dirname(__DIR__).'/modules/contact-inbox/delivery.php';
 sps_storage_assert_layout();
 $db=cms_db();$dir=sps_contact_dir();$email='recipient@example.test';$n=0;

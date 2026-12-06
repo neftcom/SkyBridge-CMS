@@ -26,6 +26,10 @@ class HealthNativePDO extends PDO {
     public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false {$this->queries[]=$query;return parent::query($query,$fetchMode,...$args);}
 }
 $db=$argv[2]!==''?new HealthNativePDO('sqlite:'.$argv[2],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]):new CmsFixturePDO();
+if ($db instanceof HealthNativePDO) {
+    $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000');
+    if ((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1) throw new LogicException('Fixture foreign keys unavailable.');
+}
 require $root.'/system/core/content-management.php';
 require_once $root.'/system/core/site-section-routes.php';
 require_once $root.'/system/core/access-admin.php';

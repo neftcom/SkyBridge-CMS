@@ -1,5 +1,7 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
+require_once __DIR__.'/diagnostic-log-fixture.php';
+$assertDiagnostics=fixture_diagnostic_log(['CMS: account confirmation delivery unavailable']);
 $source=dirname(__DIR__);
 define('DR',sys_get_temp_dir().'/cms-account-'.bin2hex(random_bytes(12)));
 mkdir(DR.'/data/config',0700,true);
@@ -145,4 +147,5 @@ if (extension_loaded('gd')) {
     ac(cms_account_avatar_read($db,$ownerId,true)===null&&cms_account_avatar_display($db,$ownerId,true)===$neutral,'avatar removed and neutral restored even when uploads disabled');
     echo "PASS: avatar resize, private storage and removal.\n";
 } else echo "SKIP: GD required for avatar resize check.\n";
+$assertDiagnostics();
 echo "PASS: registration, mail proof, owner isolation, reset, replay, expiry, sessions, backups, contacts and email replacement.\n";
