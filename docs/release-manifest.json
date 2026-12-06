@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-06",
-  "base_code_commit": "7dcee701d88f730c368ae2b15a9471afa58123ad",
+  "base_code_commit": "06d5f955eab3fbba68edfc7b27989ffda38dd64d",
   "files": [
     {
       "path": ".gitignore",
@@ -201,8 +201,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 72948,
-      "git_blob_sha1": "4021cc3b32966e5e1dbf8e5ba1ffaf5a4e666508"
+      "bytes": 73399,
+      "git_blob_sha1": "3214498f924b5102c0aacc033fd1fe21acd0c1d8"
     },
     {
       "path": "docs/en/README.md",
@@ -5421,8 +5421,8 @@
     },
     {
       "path": "tests/locale-schema.php",
-      "bytes": 7144,
-      "git_blob_sha1": "f7552e20667db661e76d463cf6b6246298df4c17"
+      "bytes": 7146,
+      "git_blob_sha1": "fdf249b619ead876e109f4e0f397041126a7d14a"
     },
     {
       "path": "tests/locale-translate-browser.py",
@@ -6260,5 +6260,5 @@
       "git_blob_sha1": "629ed74e2637fa236e2348b3b86a4e0837f2dc1b"
     }
   ],
-  "local_candidate": "AI Chat structured references and send receipts; Universal Library including scan-only manuscript witnesses planned; native/live acceptance open, not release"
+  "local_candidate": "AI Chat build 2026120607; manuscript witness planning and schema-6 acceptance fixtures; source candidate, native/live acceptance open, not release"
 }
