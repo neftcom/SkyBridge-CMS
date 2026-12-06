@@ -1,6 +1,15 @@
 <?php
 // Pure protocol for one resumable research step. The server supplies the
 // study identity; model arguments cannot grant a scope, account or placement.
+function mod_text_library__research_reservation(?string $currentKey,?string $currentPhase,string $key,?string $priorPhase,int $storedRevision,int $wantedRevision,bool $finished): bool {
+    if($currentKey===$key) {
+        if($currentPhase===null||$currentPhase!==$priorPhase) throw new DomainException('Research receipt unavailable.');
+        return false;
+    }
+    if($priorPhase!==null||$storedRevision!==$wantedRevision||$finished||in_array($currentPhase,['started','claimed'],true))
+        throw new DomainException('Study changed, busy or request already used.');
+    return true;
+}
 function mod_text_library__research_contracts(array $contracts): array {
     $out=[];
     foreach($contracts as $op=>$c) {

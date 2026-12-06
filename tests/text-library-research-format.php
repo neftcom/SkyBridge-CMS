@@ -21,4 +21,16 @@ foreach([['evidence'=>'выдумка','observation'=>'x'],['evidence'=>'','obse
 reject(fn()=>mod_text_library__research_findings([$good,$good],$last));reject(fn()=>mod_text_library__research_findings(array_fill(0,9,$good),$last));reject(fn()=>mod_text_library__research_findings([$good],null));reject(fn()=>mod_text_library__research_findings([$good],['operation'=>$prefix.'catalog','result'=>[]]));
 reject(fn()=>mod_text_library__research_plan(['next'=>null,'findings'=>[],'answer'=>'x'],$c,42,null));
 ck(mod_text_library__research_plan(['next'=>null,'findings'=>[]],$c,42,null)===['next'=>null,'findings'=>[]]);
-echo "PASS: $n research protocol checks.\n";
+// Current nonce is idempotent; an old nonce cannot be reused with a new CAS.
+ck(mod_text_library__research_reservation(null,null,'a',null,1,1,false));
+foreach(['started','claimed','completed','failed','abandoned','expired','cancelled'] as $phase) {
+    ck(!mod_text_library__research_reservation('a',$phase,'a',$phase,7,6,false));
+    reject(fn()=>mod_text_library__research_reservation('b','completed','a',$phase,7,7,false));
+}
+reject(fn()=>mod_text_library__research_reservation('a',null,'a',null,2,2,false));
+reject(fn()=>mod_text_library__research_reservation('a','claimed','b',null,2,2,false));
+reject(fn()=>mod_text_library__research_reservation('a','started','b',null,2,2,false));
+reject(fn()=>mod_text_library__research_reservation('a','completed','b',null,2,1,false));
+reject(fn()=>mod_text_library__research_reservation('a','completed','b',null,2,2,true));
+ck(mod_text_library__research_reservation('a','completed','b',null,2,2,false));
+echo "PASS: $n research protocol and reservation checks.\n";

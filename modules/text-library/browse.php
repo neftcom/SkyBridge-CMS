@@ -19,7 +19,7 @@ function mod_text_library__visible_path(PDO $db,array $s,array &$cache): ?array 
     while($id!==0) {
         if(!isset($by[$id])||isset($seen[$id])) return null;
         $seen[$id]=true;$r=$by[$id];
-        if($r['entry_revision']!==null) {
+        if($r['entry_id']!==null||$r['entry_revision']!==null) {
             $key=serialize([$r['entry_id'],$r['entry_revision']]);
             if(!array_key_exists($key,$cache)) $cache[$key]=mod_text_library__public_source($db,$r)!==null;
             if(!$cache[$key]) return null;

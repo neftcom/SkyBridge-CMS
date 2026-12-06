@@ -93,7 +93,10 @@ function mod_text_library__ai_action(array $block,object $user,array $post): arr
                 [$actor,$bid,$target['section'],$key,$context['hash'],$selection,$page,$comparison,$question,time()])->rowCount()===1;
             $row=cms_query($db,'SELECT * FROM mod_text_library__ai_requests WHERE account_id=? AND request_key=?',[$actor,$key])->fetch();
             if(!$row||(int)$row['block_id']!==$bid||(int)$row['section_id']!==$target['section']||!hash_equals($row['context_sha256'],$context['hash'])||$row['question']!==$question||$row['selection_json']!==$selection) throw new DomainException('Request identity changed.');
-            if($new) cms_external_receipt_inside($db,$adapter,$scope,$key,$actor,'started',time());
+            if($new) {
+                if(cms_external_attempt_phase($db,$adapter,$scope,$key)!==null) throw new DomainException('Reading request already used.');
+                cms_external_receipt_inside($db,$adapter,$scope,$key,$actor,'started',time());
+            }
             return ['id'=>(int)$row['id'],'new'=>$new,'context'=>$context,'phase'=>cms_external_attempt_phase($db,$adapter,$scope,$key)];
         });
         $params['tlai_'.$bid]=$job['id'];

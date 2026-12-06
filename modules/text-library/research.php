@@ -65,6 +65,7 @@ function mod_text_library__study_finish_action(PDO $db,array $block,object $user
     $row=mod_text_library__study_row($db,$user->id,mod_text_library__integer($post['study']??null,1));
     if(!$row||(int)$row['block_id']!==(int)$block['id']||$row['origin']!==cms_current_origin()||(int)$row['revision']!==mod_text_library__integer($post['study_revision']??null,1)||($post['confirm']??null)!=='1') throw new DomainException('Study changed.');
     $phase=mod_text_library__study_phase($db,$row);
+    if($action==='library_research_abandon'&&!in_array($phase,['started','claimed'],true)) throw new DomainException('No pending research step.');
     if(in_array($phase,['started','claimed'],true)) cms_external_receipt_inside($db,'text-library.research',mod_text_library__study_receipt_scope($row),$row['attempt_key'],$user->id,'abandoned',time());
     if($action==='library_research_delete') {
         cms_query($db,'DELETE FROM mod_text_library__studies WHERE id=? AND account_id=?',[$row['id'],$user->id]);return 0;
@@ -80,8 +81,11 @@ function mod_text_library__study_step(PDO $db,array $block,object $user,array $p
         $row=mod_text_library__research_scope($db,$actor,$id);
         if((int)$row['block_id']!==(int)$block['id']) throw new DomainException('Study placement changed.');
         $phase=mod_text_library__study_phase($db,$row);
-        if($row['attempt_key']===$key) return ['new'=>false,'phase'=>$phase];
-        if((int)$row['revision']!==$rev||(int)$row['finished']===1||in_array($phase,['started','claimed'],true)) throw new DomainException('Study changed or busy.');
+        // Earlier keys remain reserved by the common journal, even if the
+        // latest checkpoint now refers to a different attempt.
+        $prior=$row['attempt_key']===$key?$phase:cms_external_attempt_phase($db,'text-library.research',mod_text_library__study_receipt_scope($row),$key);
+        if(!mod_text_library__research_reservation($row['attempt_key'],$phase,$key,$prior,(int)$row['revision'],$rev,(int)$row['finished']===1))
+            return ['new'=>false,'phase'=>$phase];
         // Recompute previous read and recent approved findings before reserving.
         $context=mod_text_library__study_messages($db,$row);
         if(cms_query($db,'UPDATE mod_text_library__studies SET revision=revision+1,attempt_key=?,updated_at=max(updated_at,?) WHERE id=? AND account_id=? AND revision=?',[$key,time(),$id,$actor,$rev])->rowCount()!==1) throw new DomainException('Study changed.');

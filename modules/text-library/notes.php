@@ -66,12 +66,13 @@ function mod_text_library__note_action(array $block,object $user,string $action,
     if($action==='library_ai_ask') return mod_text_library__ai_action($block,$user,$post);
     require_once DR.'/system/core/block-actor.php';
     require_once DR.'/system/content-backup.php';
+    require_once DR.'/system/core/site-section-routes.php';
     if(!in_array($action,['library_note_save','library_note_delete'],true)) throw new DomainException('Unknown library action.');
     $lock=sps_backup_lock(false);
     try {
         $db=cms_module_db('text-library');
         return cms_transaction($db,static function(PDO $db)use($block,$user,$action,$post): array {
-            if(!cms_block_actor_current($db,$block,$user)) throw new DomainException('Placement changed.');
+            if(!cms_block_actor_current($db,$block,$user)||!cms_content_page_scope_allowed($db,$block['page_uid'],$user->id,cms_site_section_host_key())) throw new DomainException('Placement changed.');
             $work=mod_text_library__integer($post['work']??null,1);$edition=mod_text_library__integer($post['edition']??null,1);$section=mod_text_library__integer($post['section']??null,1);
             $target=mod_text_library__note_target($db,mod_text_library__collection($block['config']['collection']??''),$work,$edition,$section);
             if(!$target) throw new DomainException('Source unavailable.');

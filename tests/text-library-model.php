@@ -10,8 +10,9 @@ require_once DR.'/tests/media-record-fixture.php';
 if(($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=cms_db_connect(':memory:');foreach(cms_core_base_sql() as $sql)$db->exec($sql);}
 $m=cms_module_manifest_validate(json_decode(file_get_contents(DR.'/modules/text-library/module.json'),true,32,JSON_THROW_ON_ERROR),'text-library');
-foreach(cms_module_ddl(file_get_contents(DR.'/modules/text-library/schema-current.sql'),'mod_text_library__') as $sql)$db->exec($sql);
+foreach(cms_module_ddl(file_get_contents(DR.'/modules/text-library/schema.sql'),'mod_text_library__') as $sql)$db->exec($sql);
 $n=0;function ck($v,string $why): void {global $n;if(!$v)throw new LogicException($why);++$n;}
+ck($m['schema_base']===5&&$m['schema_version']===5&&empty($m['schema_steps']),'one current library baseline');
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|PDOException $e){ck(true,'reject');return;}throw new LogicException('Expected rejection');}
 $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=>null,'home_uid'=>''];
 function material(PDO $db,string $title,string $body): string {

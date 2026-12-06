@@ -4,7 +4,7 @@ SkyBridge CMS is a PHP application with its own core, SQLite data model and opti
 
 ## Core contracts
 
-The current schema is defined by `system/core/schema-contract.json`, `db.php`, `db-migrations.php` and the complete SQL files loaded by `cms_core_install_inside`. Base and target are 60. A new database is initialized directly; incompatible development databases are refused without automatic deletion or conversion. Only supported published transitions have migrations. Module schemas have independent versions; AI Chat installs schema 6 directly.
+The current schema is defined by `system/core/schema-contract.json`, `db.php`, `db-migrations.php` and the complete SQL files loaded by `cms_core_install_inside`. Base and target are 60. A new database is initialized directly; incompatible development databases are refused without automatic deletion or conversion. Only supported published transitions have migrations. Module schemas have independent versions; AI Chat installs schema 6 and Universal Library schema 5 directly. Development approaches target one application module at a time, with only necessary shared core changes; all remaining requirements stay in the single development plan.
 
 | Concept | Authority |
 |---|---|
