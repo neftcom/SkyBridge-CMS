@@ -5,6 +5,8 @@ require_once dirname(__DIR__,2).'/system/core/content-query.php';
 require_once dirname(__DIR__,2).'/system/core/content-media.php';
 require_once dirname(__DIR__,2).'/system/core/plain-text.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
+require_once dirname(__DIR__,2).'/system/core/content-import.php';
+require_once __DIR__.'/search-index.php';
 function mod_text_library__integer($v,int $min=0): int {
     if ((!is_string($v)&&!is_int($v))||!preg_match('/^(?:0|[1-9][0-9]*)$/D',(string)$v)) throw new InvalidArgumentException('Invalid identifier.');
     $n=filter_var($v,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
@@ -49,7 +51,8 @@ function mod_text_library__save_work(PDO $db,array $p): int {
     [$entry,$entryRev]=mod_text_library__source_input($db,$p,false);
     $fields=[$entry,$entryRev,mod_text_library__enum($p['kind']??null,mod_text_library__work_kinds()),mod_text_library__collection($p['collection']??''),cms_plain_text($p['author']??'',4096,true),cms_plain_text($p['identifiers']??'',8192,true)];
     if($id===0&&$rev===0) {cms_query($db,'INSERT INTO mod_text_library__works(entry_id,entry_revision,kind,collection,author,identifiers) VALUES(?,?,?,?,?,?)',$fields);return (int)$db->lastInsertId();}
-    if($id<1||$rev<1||cms_query($db,'UPDATE mod_text_library__works SET entry_revision=?,kind=?,collection=?,author=?,identifiers=?,revision=revision+1 WHERE id=? AND revision=? AND entry_id=?',[$entryRev,...array_slice($fields,2),$id,$rev,$entry])->rowCount()!==1) throw new DomainException('Work changed or unavailable.');return $id;
+    if($id<1||$rev<1||cms_query($db,'UPDATE mod_text_library__works SET entry_revision=?,kind=?,collection=?,author=?,identifiers=?,revision=revision+1 WHERE id=? AND revision=? AND entry_id=?',[$entryRev,...array_slice($fields,2),$id,$rev,$entry])->rowCount()!==1) throw new DomainException('Work changed or unavailable.');
+    mod_text_library__index_work($db,$id);return $id;
 }
 function mod_text_library__save_edition(PDO $db,array $p): int {
     mod_text_library__transaction($db);$id=mod_text_library__integer($p['id']??0);$rev=mod_text_library__integer($p['revision']??0);$work=mod_text_library__integer($p['work_id']??null,1);
@@ -108,7 +111,8 @@ function mod_text_library__import_sections(PDO $db,int $edition,int $revision,st
     if(!is_array($rows)||!array_is_list($rows)||!$rows) throw new InvalidArgumentException('Expected a nonempty section manifest.');
     $pending=[];$children=[];$refs=[];
     foreach($rows as $row) {
-        if(!is_array($row)||array_diff(array_keys($row),['key','parent','position','reference','label','entry_id','entry_revision'])) throw new InvalidArgumentException('Unknown section field.');
+        if(!is_array($row)||array_diff(array_keys($row),['key','parent','position','reference','label','entry_id','entry_revision','material'])) throw new InvalidArgumentException('Unknown section field.');
+        if(array_key_exists('material',$row)&&(!is_array($row['material'])||array_key_exists('entry_id',$row)||array_key_exists('entry_revision',$row))) throw new InvalidArgumentException('Choose an existing material or a new draft, not both.');
         $key=$row['key']??null;$parent=$row['parent']??'';
         if(!is_string($key)||!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D',$key)||isset($pending[$key])||!is_string($parent)||($parent!==''&&!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D',$parent))) throw new InvalidArgumentException('Invalid local section key.');
         $ref=cms_plain_text($row['reference']??null,256);
@@ -119,6 +123,18 @@ function mod_text_library__import_sections(PDO $db,int $edition,int $revision,st
     $queue=$children['']??[];$ids=[];
     for($i=0;$i<count($queue);++$i) {
         $key=$queue[$i];$row=$pending[$key];$parent=$row['parent']??'';
+        if(array_key_exists('material',$row)) {
+            // Trusted shared importer validates paragraphs, fields, type and
+            // creates a canonical draft with an immutable receipt; no publish.
+            $material=$row['material'];
+            $identity=hash('sha256','edition:'.$edition.':'.$row['reference']);
+            $evidence=hash('sha256',json_encode($material,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+            $receipt=cms_content_import_draft($db,'text-library',$identity,$evidence,$material);
+            if(!$receipt['created']) throw new DomainException('Section material already imported; review its receipt.');
+            $entry=cms_content_entry($db,$receipt['entry_id']);
+            if(!$entry||$entry['state']!=='draft') throw new DomainException('Imported draft unavailable.');
+            $row['entry_id']=$receipt['entry_id'];$row['entry_revision']=(int)$entry['revision'];
+        }
         $ids[$key]=mod_text_library__save_section($db,['edition_id'=>$edition,'edition_revision'=>$revision++,'parent_id'=>$parent===''?0:$ids[$parent]]+array_intersect_key($row,array_flip(['position','reference','label','entry_id','entry_revision'])));
         foreach($children[$key]??[] as $child) $queue[]=$child;
     }
@@ -137,9 +153,11 @@ function mod_text_library__publish(PDO $db,int $id,int $revision,$confirmed): vo
     }
     if(!$usable) throw new DomainException('No readable text or file evidence.');
     if(cms_query($db,"UPDATE mod_text_library__editions SET state='published',reviewed_at=?,revision=revision+1 WHERE id=? AND revision=? AND state='draft'",[time(),$id,$revision])->rowCount()!==1) throw new DomainException('Edition changed.');
+    mod_text_library__index_edition($db,$id,$revision+1);
 }
 function mod_text_library__withdraw(PDO $db,int $id,int $revision,$confirmed): void {
     mod_text_library__transaction($db);if($confirmed!=='1'||cms_query($db,"UPDATE mod_text_library__editions SET state='withdrawn',revision=revision+1 WHERE id=? AND revision=? AND state='published'",[$id,$revision])->rowCount()!==1) throw new DomainException('Edition changed or withdrawal not confirmed.');
+    mod_text_library__index_clear($db,$id);
 }
 function mod_text_library__align(PDO $db,int $a,int $b,int $ar,int $br,string $relation): void {
     mod_text_library__transaction($db);$relation=mod_text_library__enum($relation,['exact','partial','uncertain']);$left=mod_text_library__row($db,'section',$a);$right=mod_text_library__row($db,'section',$b);

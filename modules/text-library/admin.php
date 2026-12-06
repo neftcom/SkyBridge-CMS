@@ -24,6 +24,8 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 } elseif($act==='align') {
                     $s=mod_text_library__integer($_POST['id']??null,1);$r=mod_text_library__integer($_POST['revision']??null,1);
                     mod_text_library__align($db,$s,mod_text_library__integer($_POST['other']??null,1),$r,mod_text_library__integer($_POST['other_revision']??null,1),$_POST['relation']??'');$e=(int)mod_text_library__row($db,'section',$s)['edition_id'];
+                } elseif($act==='reindex') {
+                    $e=mod_text_library__integer($_POST['id']??null,1);mod_text_library__index_edition($db,$e,mod_text_library__integer($_POST['revision']??null,1));
                 } elseif(in_array($act,['publish','withdraw'],true)) {
                     $e=mod_text_library__integer($_POST['id']??null,1);$rev=mod_text_library__integer($_POST['revision']??null,1);
                     if($act==='publish') mod_text_library__publish($db,$e,$rev,$_POST['confirm']??null);
@@ -73,9 +75,9 @@ $sectionFields=static function(array $row,int $e,int $ev,int $parent)use($input,
 <details><summary><?=$tr('edit')?> · <?=$tr('source')?></summary><?php $form('save_edition',$e,(int)$edition['revision']); ?><input type="hidden" name="work_id" value="<?=$w?>"><?php $editionFields($edition);$save(); ?></details>
 <?php if($section): ?><details><summary><?=$tr('edit')?> · <?=$h($section['label'])?></summary><?php $form('save_section',$s,(int)$section['revision']);$sectionFields(array_replace($section,['parent_id'=>(int)($section['parent_id']??0)]),$e,(int)$edition['revision'],0);$save(); ?></details><?php endif; ?>
 <details><summary><?=$tr('create_section')?></summary><?php $form('save_section',0,0);$sectionFields([],$e,(int)$edition['revision'],$s);$save(); ?></details>
-<details><summary><?=$tr('import_sections')?></summary><p><?=$tr('import_help')?></p><?php $form('import_sections',$e,(int)$edition['revision']); ?><label><?=$tr('import_manifest')?><textarea name="manifest" rows="8" required placeholder="<?=cms_h('[{"key":"volume-1","parent":"","position":1,"reference":"I","label":"Volume I"}]')?>"></textarea></label><?php $save(); ?></details>
+<details><summary><?=$tr('import_sections')?></summary><p><?=$tr('import_help')?></p><p><?=$tr('import_material_help')?></p><?php $form('import_sections',$e,(int)$edition['revision']); ?><label><?=$tr('import_manifest')?><textarea name="manifest" rows="8" required placeholder="<?=cms_h('[{"key":"volume-1","parent":"","position":1,"reference":"I","label":"Volume I"}]')?>"></textarea></label><?php $save(); ?></details>
 <?php $form('publish',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('review_confirm')?></label><button><?=$tr('publish')?></button></form>
-<?php elseif($edition['state']==='published'): ?><p><?=$tr('immutable')?></p><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
+<?php elseif($edition['state']==='published'): ?><p><?=$tr('immutable')?></p><?php $form('reindex',$e,(int)$edition['revision']); ?><button type="submit"><?=$tr('reindex')?></button></form><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
 <?php if($section): ?><details><summary><?=$tr('align')?></summary><?php $form('align',$s,(int)$section['revision']);$input('other',[],true);$input('other_revision',[],true);$select('relation',['exact','partial','uncertain'],'uncertain','relation_');$save(); ?></details><?php endif; endif; ?>
 <?php endif; ?>
 <h2><?=$tr($edition?'sections':($work?'editions':'catalog'))?></h2>

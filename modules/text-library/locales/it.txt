@@ -69,3 +69,5 @@ Rilasciare edizione
 Importa la struttura dell’edizione
 Importa un array JSON di sezioni riferite a materiali CMS esistenti e revisioni. Chiavi locali e genitori; padre vuoto per la radice. Importazione verificata in una transazione e mantenuta in bozza.
 Manifesto delle sezioni (JSON)
+Ricostruisci l’indice di ricerca
+Una sezione può contenere un oggetto material con type_key, type_revision, title, locale e paragraphs (elenco di testi semplici). Verificare e pubblicare la bozza CMS, quindi aggiornare la revisione del contenuto prima del rilascio.

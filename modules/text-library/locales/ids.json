@@ -78,5 +78,7 @@
   "publish": 68,
   "import_sections": 69,
   "import_help": 70,
-  "import_manifest": 71
+  "import_manifest": 71,
+  "reindex": 72,
+  "import_material_help": 73
 }

@@ -69,3 +69,5 @@ Release edition
 Import edition structure
 Import a JSON array of sections referencing existing CMS materials and revisions. Use local keys and parent keys; empty parent means root. The entire import is checked in one transaction and remains a draft.
 Section manifest (JSON)
+Rebuild search index
+A section may instead include a material object with type_key, type_revision, title, locale and paragraphs (array of plain text). It creates a separate CMS draft; review, publish it through CMS and update the section revision before release.

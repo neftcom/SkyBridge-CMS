@@ -63,21 +63,24 @@ function mod_text_library__browse(PDO $db,array $in): array {
         $blank['section']=mod_text_library__section_model($s);$blank['breadcrumbs']=$path;
     }
     if($terms) {
-        // First slice uses common normalization/excerpts and live sources;
-        // no duplicate full-text index. Indexed corpus search is a follow-up.
+        // Indexed candidates are never trusted for visibility or snippets.
+        // Exact matching and all ACL checks still run in this read snapshot.
         $rows=(static function()use($db,$collection,$work,$edition,$terms,&$cache): iterable {
-            $sql="SELECT s.*,e.work_id FROM mod_text_library__sections s JOIN mod_text_library__editions e ON e.id=s.edition_id JOIN mod_text_library__works w ON w.id=e.work_id WHERE e.state='published'";$args=[];
-            if($collection!=='') {$sql.=' AND w.collection=?';$args[]=$collection;}
-            if($work) {$sql.=' AND e.work_id=?';$args[]=$work;}
-            if($edition) {$sql.=' AND e.id=?';$args[]=$edition;}
-            $works=[];
-            foreach(cms_query($db,$sql.' ORDER BY e.work_id,e.id,s.id',$args) as $row) {
-                $wid=(int)$row['work_id'];if(!array_key_exists($wid,$works)) $works[$wid]=mod_text_library__work_model($db,mod_text_library__row($db,'work',$wid));
-                if(!$works[$wid]||mod_text_library__visible_path($db,$row,$cache)===null) continue;
-                $src=$row['entry_id']===null?null:mod_text_library__public_source($db,$row);$body=$src===null?'':cms_html_plain_text($src['source']['body']);
-                $text=$row['label']."\n".$row['reference']."\n".$body;$fold=sps_search_fold($text);
+            $works=[];$editions=[];
+            foreach(mod_text_library__index_candidates($db,$collection,$work,$edition,$terms) as $row) {
+                $wid=(int)$row['work_id'];$eid=(int)$row['edition_id'];
+                if(!array_key_exists($wid,$works)) {
+                    $w=mod_text_library__row($db,'work',$wid);
+                    $works[$wid]=[$w,mod_text_library__work_model($db,$w)];
+                }
+                [$w,$wm]=$works[$wid];
+                if(!$wm||mod_text_library__visible_path($db,$row,$cache)===null) continue;
+                $editions[$eid]??=mod_text_library__row($db,'edition',$eid);
+                $src=$row['entry_id']===null?null:mod_text_library__public_source($db,$row);
+                $text=mod_text_library__index_text($row,$w,$editions[$eid],$src['source']??null,['title'=>$wm['title']]);
+                $fold=sps_search_fold($text);
                 foreach($terms as $term) if(!str_contains($fold,$term)) continue 2;
-                yield ['work_id'=>$wid,'work_title'=>$works[$wid]['title'],'section'=>mod_text_library__section_model($row),'excerpt'=>sps_search_excerpt($text,$terms)];
+                yield ['work_id'=>$wid,'work_title'=>$wm['title'],'section'=>mod_text_library__section_model($row),'excerpt'=>sps_search_excerpt($text,$terms)];
             }
         })();$page=mod_text_library__page($rows,$number,$size);
         return array_replace($blank,['mode'=>'search','hits'=>$page['items'],'number'=>$page['number'],'pages'=>$page['pages']]);

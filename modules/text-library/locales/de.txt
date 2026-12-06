@@ -69,3 +69,5 @@ Edition freigeben
 Editionsstruktur importieren
 JSON-Abschnittsliste mit bestehenden CMS-Materialien und Revisionen importieren. Lokale Schlüssel und Elternschlüssel; leerer Elternschlüssel bedeutet Wurzel. Der Import wird in einer Transaktion geprüft und bleibt Entwurf.
 Abschnittsmanifest (JSON)
+Suchindex neu aufbauen
+Ein Abschnitt kann stattdessen ein material-Objekt mit type_key, type_revision, title, locale und paragraphs (Liste von Klartextabsätzen) enthalten. CMS-Entwurf prüfen, veröffentlichen und die Materialrevision vor der Freigabe aktualisieren.

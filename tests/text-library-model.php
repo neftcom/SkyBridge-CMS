@@ -10,7 +10,7 @@ require_once DR.'/tests/media-record-fixture.php';
 if(($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
 else {$db=cms_db_connect(':memory:');foreach(cms_core_base_sql() as $sql)$db->exec($sql);}
 $m=cms_module_manifest_validate(json_decode(file_get_contents(DR.'/modules/text-library/module.json'),true,32,JSON_THROW_ON_ERROR),'text-library');
-foreach(cms_module_ddl(file_get_contents(DR.'/modules/text-library/schema.sql'),'mod_text_library__') as $sql)$db->exec($sql);
+foreach(cms_module_ddl(file_get_contents(DR.'/modules/text-library/schema-current.sql'),'mod_text_library__') as $sql)$db->exec($sql);
 $n=0;function ck($v,string $why): void {global $n;if(!$v)throw new LogicException($why);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|PDOException $e){ck(true,'reject');return;}throw new LogicException('Expected rejection');}
 $GLOBALS['cms_host']=['origin'=>'https://example.test','primary'=>true,'locale'=>null,'home_uid'=>''];
@@ -59,7 +59,14 @@ ck(!str_contains(json_encode($r),'PRIVATE'),'rights evidence excluded');
 reject(fn()=>$add($ed,36,0,2,'Locked'));
 $tx(fn(PDO $db)=>mod_text_library__align($db,$leaf,$trLeaf,1,1,'partial'));
 $r=$browse($sel);ck(count($r['readings'])===2&&$r['readings'][1]['relation']==='partial'&&$r['readings'][1]['text']==='Перевод рукописи','parallel explicit translation');
-ck(count($browse(['q'=>'рукописи'])['hits'])===1,'Cyrillic text search');
+ck(count($browse(['q'=>'рукописи'])['hits'])===1,'Cyrillic indexed text search');
+ck(count($browse(['q'=>'КОПИ'])['hits'])===1,'case-folded substring');
+ck(count($browse(['q'=>'ру'])['hits'])===1,'short term');
+ck(count($browse(['q'=>'рукописи translation'])['hits'])===1,'bibliographic and body terms');
+ck(count($browse(['q'=>'PRIVATE'])['hits'])===0,'rights evidence not indexed');
+ck(cms_query($db,'SELECT count(*) FROM mod_text_library__search_ready')->fetchColumn()==2,'index ready at release');
+$tx(fn(PDO $db)=>mod_text_library__index_edition($db,$tr,3));
+ck(count($browse(['q'=>'рукописи'])['hits'])===1,'rebuild idempotent');
 $api=require DR.'/modules/text-library/api.php';$input=$sel+['collection'=>'','number'=>1,'size'=>20,'comparison'=>1,'q'=>''];$projected=$tx(fn(PDO $db)=>$api['browse']($db,[$input],null))[0];
 require_once DR.'/system/core/api.php';
 ck(cms_core_api_type($projected,$m['provides_operations']['browse']['result']),'typed API result');
@@ -86,7 +93,9 @@ ck(!cms_media_expected_head(cms_media_record_by_address($db,$f1),['file_version'
 $r=$browse($sel);ck(count($r['readings'][0]['files'])===1&&$r['readings'][0]['unavailable_files']===1,'replacement does not silently alter source');
 $tx(fn(PDO $db)=>mod_text_library__withdraw($db,$tr,3,'1'));
 ck(count($browse($sel)['readings'])===1,'withdrawn translation hidden');
+ck(count($browse(['q'=>'рукописи'])['hits'])===0,'withdrawn search posting hidden');
 $tx(fn(PDO $db)=>cms_query($db,'UPDATE core_content_entries SET revision=revision+1 WHERE entry_id=?',[$a]));
 ck($browse($sel)['mode']==='missing','changed material revision hidden');
+ck(!in_array($leaf,array_column(array_column($browse(['q'=>'Folio'])['hits'],'section'),'id'),true),'stale source excluded from search');
 ck($db->query('PRAGMA foreign_key_check')->fetch()===false,'FK integrity');
 echo "PASS: $n library domain and source integrity checks.\n";

@@ -42,3 +42,29 @@ function cms_search_word_spacing(string $folded): string {
 function cms_search_title_fold(string $text): string {
     return sps_search_fold(function_exists('mb_convert_case')?mb_convert_case($text,MB_CASE_FOLD,'UTF-8'):$text);
 }
+
+// Reusable, lossless candidate selection for the common substring matcher.
+// Store only distinct 1/2/3-character grams within search words. Prefix keys
+// so numeric grams never become PHP integer array keys.
+function cms_search_index_grams(string $text,int $width=3,bool $all=true): array {
+    if($width<1||$width>3) throw new InvalidArgumentException('Invalid index gram width.');
+    $fold=sps_search_fold($text);$previous=[];$end=0;$offset=0;$out=[];
+    while(preg_match('/[\p{L}\p{N}]/u',$fold,$m,PREG_OFFSET_CAPTURE,$offset)===1) {
+        [$char,$at]=$m[0];
+        if($at!==$end) $previous=[];
+        $previous[]=$char;if(count($previous)>$width) array_shift($previous);
+        $offset=$end=$at+strlen($char);
+        if($all) for($n=1;$n<=count($previous);++$n) $out['g:'.implode('',array_slice($previous,-$n))]=true;
+        elseif(count($previous)===$width) $out['g:'.implode('',$previous)]=true;
+    }
+    return array_keys($out);
+}
+function cms_search_index_query_grams(array $terms): array {
+    $out=[];
+    foreach($terms as $term) {
+        $length=preg_match_all('/./us',$term);
+        if(!$length) throw new InvalidArgumentException('Empty index term.');
+        foreach(cms_search_index_grams($term,min($length,3),false) as $gram) $out[$gram]=true;
+    }
+    return array_keys($out);
+}
