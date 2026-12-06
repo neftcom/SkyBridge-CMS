@@ -218,12 +218,15 @@ foreach(['/blog','/gallery'] as $path) {
     $section=$sections[$path];$config=json_decode($section['config_json'],true,32,JSON_THROW_ON_ERROR);
     $one=cms_query($db,'SELECT entry_id FROM core_content_entries WHERE type_key=? AND thread_id IS NULL ORDER BY entry_id LIMIT 1',[$section['type_key']])->fetchColumn();
     cms_query($db,'UPDATE core_content_entries SET author_id=? WHERE entry_id=?',[$alice,$one]);
-    $selection=$config+['author_only'=>true];
+    $block=array_column(cms_block_rows($section['page_uid'],true),null,'id')[(int)$section['block_id']];
+    $selection=cms_content_placed_selection($block)+['author_only'=>true];
     $mine=cms_content_page($db,$selection,1,20,true,null,'ru',$alice);
     demo_check($mine['total']===1&&$mine['items'][0]['entry_id']===$one,'personal selection is exactly one authored material '.$path);
     demo_check(cms_content_page($db,$selection,1,20,true,null,'ru',$bob)['total']===0&&cms_content_page($db,$selection,1,20,true,null,'ru',null)['total']===0,'personal selection never widens '.$path);
-    $block=['id'=>(int)$section['block_id'],'module_id'=>'@content','page_uid'=>$section['page_uid'],'config'=>$config];
     demo_check(cms_content_personal_kind($db,$block,$alice)===$section['preset']&&cms_content_personal_kind($db,$block,null)===null,'personal route requires scoped account '.$path);
+    $incomplete=$block;unset($incomplete['revision'],$incomplete['scope_key']);
+    demo_check(cms_content_personal_kind($db,$incomplete,$alice)===null,'incomplete placement fails closed '.$path);
+    demo_check(cms_content_personal_kind($db,array_replace($block,['revision'=>(int)$block['revision']+1]),$alice)===null,'stale placement fails closed '.$path);
 }
 // The shared address must survive the primary forum's independent state.
 $uid=$forumPage->uid;$primary=$sections['/forum2'];$first=(int)$primary['block_id'];

@@ -16,6 +16,10 @@ function cms_db_stateless_module_plan(PDO $db,string $id,array $row,?array $p,ar
 // Plan every installed module in dependency order. Missing stateful packages
 // and dependencies remain blockers; verified empty detached receipts do not.
 function cms_db_update_plan(PDO $db): array {
+    return cms_db_update_plan_for_packages($db,cms_module_scan_packages()['packages']);
+}
+// The snapshot is built by the core scanner, never from a submitted manifest.
+function cms_db_update_plan_for_packages(PDO $db,array $packages): array {
     $pending=glob(sps_data_path('private/module-packages').'/*.pending.json')?:[];
     if ($pending) throw new DomainException('Recover pending module packages before database maintenance.');
     $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
@@ -23,7 +27,7 @@ function cms_db_update_plan(PDO $db): array {
     cms_db_integrity($db,true);
     $core=cms_core_migration_hashes($from);
     $installed=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
-    $packages=cms_module_discovery()['packages'];$ordered=[];$special=[];
+    $ordered=[];$special=[];
     $objects=$installed?cms_module_schema_objects($db):[];
     foreach($installed as $id=>$row) {
         $step=cms_db_stateless_module_plan($db,$id,$row,$packages[$id]??null,$objects);
@@ -126,7 +130,8 @@ function cms_db_apply_update(PDO $db,string $expected): array {
     try {
         $dataVersion=(int)$db->query('PRAGMA data_version')->fetchColumn();
         cms_db_integrity($db,true);
-        $plan=cms_db_update_plan($db);
+        $packages=cms_module_scan_packages()['packages'];
+        $plan=cms_db_update_plan_for_packages($db,$packages);
         if (!hash_equals($plan['id'],$expected)) throw new DomainException('Update plan changed. Inspect a new plan.');
         if (!$plan['changed']) return ['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null];
         $checkpoint=cms_db_checkpoint_create($db,$plan);
@@ -134,19 +139,20 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         // intervening commit; reserve the SQLite writer before rechecking.
         $rebuild=false;
         foreach($plan['modules'] as $id=>$step) {
-            if (isset($step['detached'])) continue;
-            foreach(cms_module_pending_steps(cms_module_package($id),$step['from']) as $migration)
+            if (!$step['steps']) continue;
+            foreach(cms_module_pending_steps($packages[$id],$step['from']) as $migration)
                 if (in_array('expand-locale',array_column($migration['operations'],'op'),true)) $rebuild=true;
         }
         $transaction=$rebuild?'cms_schema_rebuild_transaction':'cms_transaction';
         $transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
             $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');
+            $packages=cms_module_scan_packages()['packages'];
             if ((int)$db->query('PRAGMA data_version')->fetchColumn()!==$dataVersion||
-                !hash_equals($plan['id'],cms_db_update_plan($db)['id']))
+                !hash_equals($plan['id'],cms_db_update_plan_for_packages($db,$packages)['id']))
                 throw new DomainException('Database changed after planning or checkpoint; retry offline.');
             cms_core_migrate_inside($db,$plan['from'],$checkpoint['id']);
             foreach($plan['modules'] as $id=>$step) {
-                if ($step['from']<$step['target']) cms_module_prepare_one($db,cms_module_package($id),true);
+                if ($step['from']<$step['target']) cms_module_prepare_one($db,$packages[$id],true);
             }
             $after=cms_db_update_plan($db);
             if ($after['changed']) throw new RuntimeException('Incomplete schema update.');

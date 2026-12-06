@@ -122,7 +122,7 @@ generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
 $layoutSources=$catalog['editor']['layout_sources'];
-generic_check(count($layoutSources)===count(cms_site_builder_rows($db))-1&&!array_filter(array_keys($layoutSources),static fn($k)=>str_starts_with($k,$created['block_id'].':')),'layout sources exclude the selected placement and unsaved draft');
+generic_check(count($layoutSources)===count(cms_site_builder_rows($db))-1&&!array_filter(array_keys($layoutSources),static fn($k)=>str_starts_with($k,$uid.':')||!preg_match('/^[a-f0-9]{32}:[a-f0-9]{64}$/D',$k)),'layout sources are persisted page UIDs and exclude the selected page and unsaved draft');
 $matrix=cms_structure_catalog($db,$primary,'@functions');
 generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display_neighbors'],$matrix['functions']['input_title'],$matrix['functions']['pagination']),'one column per persisted section and catalog-owned features');
 generic_check(cms_content_feed_local_modes($matrix['columns'][$uid])===['rss'=>'auto','json'=>'auto'],'new structure inherits independent site feed defaults');
@@ -190,7 +190,9 @@ generic_check(!(int)cms_site_builder_rows($db,$uid)[$uid]['sitemap']&&(int)cms_s
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 $settings=$catalog['selected'];$settings['title']='Third forum renamed';$settings['active']=1;$settings['view']='table';$settings['address']='/community/third-forum/topics';
 $peerId=$gallery['page_uid'];$peers=cms_site_builder_model($db,$primary)['rows'];$peer=$peers[$peerId];
-$copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$peerId.':'.$peer['token']];
+$layoutKey=$peerId.':'.$peer['token'];
+generic_check(isset($catalog['editor']['layout_sources'][$layoutKey]),'review source is the actual option emitted by the editor');
+$copy=['section_uid'=>$uid,'sections'=>[$uid=>$settings],'review'=>'layout','layout_source'=>$layoutKey];
 $prior=cms_site_builder_rows($db);$borrowed=cms_structure_review($db,$copy,$primary);
 generic_check($borrowed['display_variant']==='compact'&&$borrowed['pagination_variant']==='compact'&&$settings['display_variant']===''&&$settings['pagination_variant']==='','copy block and pager appearance into preview only');
 generic_check($borrowed['view']===$peer['view']&&$borrowed['title']===$settings['title']&&$borrowed['visibility']===$settings['visibility']&&$borrowed['type_key']===$settings['type_key']&&cms_site_builder_rows($db)===$prior,'borrow presentation across sections without modifying identity, content or publication');

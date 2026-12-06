@@ -89,8 +89,8 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     $editor['sources']=$sources;
     $editor['layout_sources']=[];
     if ($selected) foreach($model['rows'] as $peer) {
-        if ($peer['token']!==''&&(int)$peer['block_id']!==(int)$selected['block_id'])
-            $editor['layout_sources'][$peer['block_id'].':'.$peer['token']]=$peer['title'].' · '.$peer['address'];
+        if ($peer['token']!==''&&$peer['id']!==$selected['id'])
+            $editor['layout_sources'][$peer['id'].':'.$peer['token']]=$peer['title'].' · '.$peer['address'];
     }
     $editor['rows']=$selected===null?[]:[$selected['id']=>$selected];
     $editor['presets']=$tabs;

@@ -199,6 +199,7 @@ try {
         'place-route-reference'=>fixture_previous_route_allowed($db,...$request['args']),
         'place-gate-reference'=>fixture_previous_route_allowed($db,$request['args'][0],$request['args'][2])&&cms_content_page_scope_allowed($db,$request['args'][0],$request['args'][1]),
         'place-mask'=>cms_content_access_block($db,...$request['args']),
+        'personal-kind'=>cms_content_personal_kind($db,...$request['args']),
         'place-mask-reference'=>fixture_previous_access($db,...$request['args']),
         'place-definitions'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return array_keys(cms_site_builder_definitions($db));})(),
         'place-builder-rows'=>(static function()use($db){require_once dirname(__DIR__).'/system/core/site-builder.php';return cms_site_builder_rows($db);})(),

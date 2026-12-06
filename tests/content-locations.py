@@ -629,5 +629,28 @@ ck(read(pa,1)['available'] and not read(pa,2)['available'],'shared-source API ho
 db.execute('BEGIN');db.execute('DELETE FROM core_site_sections WHERE page_uid=?',(a,));db.execute('DELETE FROM core_pages WHERE uid=?',(a,));db.commit()
 ck(call('place-scope',[b,None,''])[0] and db.execute("SELECT count(*) FROM core_content_types WHERE type_key='shared'").fetchone()[0]==1,'removal preserves common source and sibling route')
 ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'shared route integrity')
+# Personal views use an actual, revision-bound managed placement, not a
+# synthetic block containing only type and catalog. The current ACL still
+# revokes the route even if the personal view was previously authorized.
+for number,preset,view in ((4,'blog','feed'),(5,'gallery','cards')):
+    uid=page(number,'personal-'+preset,number)
+    ident=place(uid,0,'shared','shared',view)
+    scope,_=call('scope',[bound_row(ident)['config']])
+    db.execute('UPDATE core_page_blocks SET scope_key=? WHERE id=?',(scope,ident))
+    db.execute("INSERT INTO core_site_sections VALUES(?,?,?,'shared','shared',NULL,?)",(uid,ident,preset,'/personal-'+preset))
+    row=bound_row(ident)
+    ck(call('personal-kind',[row,1])[0]==preset,'actual managed personal route '+preset)
+    ck(call('personal-kind',[row,None])[0] is None,'anonymous personal route denied')
+    incomplete={k:v for k,v in row.items() if k not in ('revision','scope_key')}
+    ck(call('personal-kind',[incomplete,1])[0] is None,'incomplete placement denied')
+    ck(call('personal-kind',[row|{'revision':row['revision']+1},1])[0] is None,'stale placement denied')
+    db.execute('INSERT INTO core_placement_access(block_id) VALUES(?)',(ident,))
+    ck(call('personal-kind',[row,1])[0] is None,'local access revocation denies personal route')
+    db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('placement',?,'account',1,'reader')",(ident,))
+    ck(call('personal-kind',[row,1])[0]==preset and call('personal-kind',[row,2])[0] is None,'restored scoped reader, other actor denied')
+    db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(ident,))
+    ck(call('personal-kind',[row,1])[0] is None,'disabled placement denied')
+    db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(ident,))
+ck(db.execute('PRAGMA foreign_key_check').fetchall()==[],'personal route fixture integrity')
 environment=f'native PDO SQLite {native_version}' if native else f'SQLite {sqlite3.sqlite_version}, PHP PDO test adapter'
 print(f'PASS: {n} batched location, final URLs, UID routing, ACL and query-count checks; {environment}.')

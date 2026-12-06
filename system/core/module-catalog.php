@@ -309,9 +309,15 @@ function cms_tool_registry(string $tool): array {
 function cms_tool_label(string $id,string $key,string $fallback='',?string $locale=null): string {
     return $id==='@content'?cms_t($key==='title'?'content_records':$key,$locale):cms_mt($id,$key,$fallback,$locale);
 }
+// Runtime dispatch retains one request snapshot. Offline schema maintenance
+// uses the very same manifest scanner against the current deployed tree;
+// it must not confuse a newly attached package with an invalid/detached one.
 function cms_module_discovery(): array {
     static $result=null;
-    if ($result!==null) return $result;
+    return $result??=cms_module_scan_packages();
+}
+function cms_module_scan_packages(): array {
+    clearstatcache(true);
     $root=cms_module_code_root();$packages=[];$errors=[];$prefixes=[];
     require_once __DIR__.'/services.php';
     $paths=array_map(static fn(string $id)=>cms_package_directory($id).'/module.json',cms_core_packages());
@@ -351,7 +357,7 @@ function cms_module_discovery(): array {
     foreach(cms_module_public_route_owners($packages)['conflicts'] as $id) {
         unset($packages[$id]);$errors[$id]='Conflicting public module route.';
     }
-    return $result=['packages'=>$packages,'errors'=>$errors];
+    return ['packages'=>$packages,'errors'=>$errors];
 }
 function cms_module_schema_base(array $package): int {return $package['schema_base']??1;}
 function cms_module_schema_member(array $package,int $version): string {

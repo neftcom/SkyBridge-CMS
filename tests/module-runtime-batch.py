@@ -184,5 +184,32 @@ with tempfile.TemporaryDirectory(prefix='cms-module-query-') as tmp:
         check(all(call(targets,state,True)[0].values()),'current metadata restored')
         db.execute('DELETE FROM core_module_schema WHERE module_id=?',(name,))
         check(call(targets,state,True)[0][name], 'uninitialized requested package keeps first-write behavior')
+    # Metadata discovery for offline maintenance must not rely on an earlier
+    # HTTP/dispatch snapshot. Exercise real manifests without executing PHP
+    # from a newly attached module. All mutations stay in this fixture tree.
+    scanner = r'''
+    require $argv[1].'/system/core/module-catalog.php';
+    $cached=cms_module_discovery();$id='fixture-new';$dir=cms_module_code_root().'/'.$id;
+    function check($ok): void {if (!$ok) throw new LogicException('Current package scan mismatch.');}
+    check(!isset($cached['packages'][$id]));
+    mkdir($dir,0700);
+    $manifest=['id'=>$id,'api'=>1,'schema_version'=>1,'storage'=>'none','requires'=>[],
+        'title'=>'Fixture','description'=>'Fixture','group'=>'other','admin'=>true,'version'=>'1.0.0'];
+    $path=$dir.'/module.json';file_put_contents($path,json_encode($manifest,JSON_THROW_ON_ERROR));
+    file_put_contents($dir.'/admin.php','<?php throw new LogicException("Executable module was loaded during discovery");');
+    $live=cms_module_scan_packages();check($live['packages'][$id]['version']==='1.0.0');
+    check(cms_module_discovery()===$cached);
+    $manifest['version']='1.1.0';file_put_contents($path,json_encode($manifest,JSON_THROW_ON_ERROR));
+    check(cms_module_scan_packages()['packages'][$id]['version']==='1.1.0');
+    file_put_contents($path,'{}');$bad=cms_module_scan_packages();
+    check(!isset($bad['packages'][$id])&&isset($bad['errors'][$id]));
+    unlink($path);unlink($dir.'/admin.php');rmdir($dir);
+    $absent=cms_module_scan_packages();check(!isset($absent['packages'][$id],$absent['errors'][$id]));
+    check(cms_module_discovery()===$cached);
+    echo "PASS: 7 independent fresh package scan and request snapshot checks.\n";
+    '''
+    result=subprocess.run(['php','-d','error_reporting=-1','-r',scanner,str(root)],capture_output=True,text=True,check=True)
+    assert result.stderr=='' and result.stdout.startswith('PASS:'),(result.stdout,result.stderr)
+    print(result.stdout.strip())
     print(f'PASS: {n} batch readiness, query count, revocation and schema checks; '+('native PDO' if NATIVE else 'PHP bridge / Python SQLite '+sqlite3.sqlite_version))
     db.close()

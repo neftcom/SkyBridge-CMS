@@ -205,7 +205,19 @@ life_reject(fn()=>Module::setEnabled('fixture-notes',true,false));
 $preview=cms_module_pending_steps($p,1);
 life_check(array_keys($preview)===[2]&&$preview[2]['operations']&&$preview[2]['sha256']===hash('sha256',cms_module_migration_sql($p,2)),'review reads the actual pending migration');
 life_check(cms_module_schema_status('fixture-notes')['installed']===1,'activation does not bypass maintenance');
-$upgrade=cms_db_apply_update($db,cms_db_update_plan($db)['id']);
+// ZIP publication happened after the request discovery snapshot was built.
+// A schema plan must use the current manifest data without loading module PHP.
+$plan=cms_db_update_plan($db);
+life_check(isset($plan['modules']['zip-demo'])&&!isset($plan['modules']['zip-demo']['detached'])&&$plan['modules']['zip-demo']['storage']==='none','newly attached stateless package appears in the live plan');
+$zipManifest=DR.'/modules/zip-demo/module.json';$rawZipManifest=file_get_contents($zipManifest);
+file_put_contents($zipManifest,'{}');
+try {life_reject(fn()=>cms_db_update_plan($db));} finally {file_put_contents($zipManifest,$rawZipManifest);}
+$zipAbsent=DR.'/zip-demo-absent';
+if (!rename(DR.'/modules/zip-demo',$zipAbsent)) throw new RuntimeException('Cannot stage detached fixture.');
+try {life_check(cms_db_update_plan($db)['modules']['zip-demo']['detached']===true,'physically detached empty receipt accepted');}
+finally {if (!rename($zipAbsent,DR.'/modules/zip-demo')) throw new RuntimeException('Cannot restore attached fixture.');}
+life_check(cms_db_update_plan($db)['id']===$plan['id'],'restored package returns to exact reviewed plan');
+$upgrade=cms_db_apply_update($db,$plan['id']);
 life_check($upgrade['status']==='UPDATED'&&cms_db_checkpoint_verify($upgrade['checkpoint'])['database']['schema']===CMS_DB_SCHEMA,'module-only update has independent checkpoint');
 Module::setEnabled('fixture-notes',true,false);
 life_check(Module::enabled('fixture-notes')&&cms_module_schema_status('fixture-notes')['installed']===2,'ordered schema upgrade');
