@@ -1274,7 +1274,17 @@
       "outcome.complete",
       "outcome.cancelled",
       "outcome.catalog-changed",
-      "outcome.origin-unavailable"
+      "outcome.origin-unavailable",
+      "resources",
+      "resource.targets",
+      "resource.images",
+      "resource.other_assets",
+      "resource.image_bytes_declared",
+      "resource.image_sizes_known",
+      "resource.image_sizes_unknown",
+      "resource.responsive_source_candidates",
+      "resource.images_without_dimensions",
+      "resource.broken"
     ],
     "shared": {
       "value": -1491,

@@ -8,7 +8,7 @@
 | `feeds` | `0.2.0-dev.2` | `none` | 1 | `materials` | RSS і JSON Feed публічных размяшчэнняў, асобныя налады фарматаў. |
 | `max` | `0.2.0-dev.1` | `records` | 1 | `services` | Публікацыі і дастаўка MAX праз агульнае падключэнне. |
 | `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Крыніцы, фільтры, правераныя чарнавікі і відавочная публікацыя. |
-| `site-diagnostics` | `0.2.0-dev.1` | `none` | 1 | `analytics` | Аднаўляльны абыход, HTTP/HTML/XML/SEO, назіранні, гісторыя, JSON/CSV-справаздачы. |
+| `site-diagnostics` | `0.2.0-dev.2` | `none` | 1 | `analytics` | Аднаўляльны абыход, HTTP/HTML/XML/SEO, HEAD-праверкі рэсурсаў, абязлічаны аналіз ШІ праз ядро, назіранні, гісторыя, JSON/CSV-справаздачы. |
 | `sitemap` | `0.2.0-dev.7` | `sql` | 1 | `indexing` | HTML/XML-карта, адпраўка і маніторынг, назіранні URL і IndexNow; без зводных справаздач. |
 | `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Дастаўка Telegram і памочнік праз агульныя падключэнні і квітанцыі. |
 

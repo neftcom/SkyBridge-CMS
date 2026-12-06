@@ -34,6 +34,10 @@ The source candidate is not a signed release. Use the [download catalogue](../do
 
 The English manuals are the reference for detailed technical application. Localized guides use the same current commands and shared contracts. General technical specifications and the single requirement register are English. Git and external acceptance receipts retain development evidence; operator guides contain current capabilities, how to use them and clearly identified planned work, not past progress logs. Machine-readable manifests, locale slot ledgers and license inventories remain authoritative for their respective purposes.
 
+## Development tools
+
+[`docs/tools/`](tools/) contains development-only acceptance, version checks, package preparation, signing and theme review tools. These scripts are not part of the installed CMS runtime: `system/cli/package-site.py` excludes `docs/` from the installation inventory. Runtime CLI commands live in `system/cli/`. Preserve these distinct roles when reorganizing the source tree.
+
 ## Licensing and distribution
 
 [MIT license](../LICENSE-MIT.txt) · [Required notices](../NOTICE.md) · [Technical provenance audit](license-audit.json). The technical provenance audit is not a legal determination. The signed release channel, published package inventory and exact source manifest are distinct authoritative machine-readable records; do not rewrite them as narrative release history.
