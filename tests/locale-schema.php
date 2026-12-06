@@ -42,9 +42,9 @@ cms_core_verify_schema($db,CMS_DB_SCHEMA);
 $before=$db->query('SELECT * FROM mod_ai_chat__messages ORDER BY id')->fetchAll();
 $p=cms_module_package('ai-chat');
 ck(cms_module_schema_base($p)===6&&$p['schema_version']===6);
-ck(cms_module_pending_steps($p,5)===[]);
-ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[5]);
-foreach([1,2,3,4] as $v) {
+ck(cms_module_pending_steps($p,6)===[]);
+ck($db->query("SELECT version FROM core_module_migrations WHERE module_id='ai-chat'")->fetchAll(PDO::FETCH_COLUMN)===[6]);
+foreach([1,2,3,4,5] as $v) {
     try {cms_module_pending_steps($p,$v);throw new LogicException('Obsolete schema accepted.');}
     catch(DomainException) {ck(true);}
 }
@@ -77,4 +77,4 @@ $number=(int)$db->query('UPDATE core_content_reply_counter SET last_no=last_no+1
 cms_fixture_document_insert($db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no) VALUES(?,'fixture','','New','es','published',0,1,1,?,?)",['c-'.str_repeat('f',32),$id,$number]);
 ck($number>90);
 cms_db_integrity($db,true);
-echo "PASS: $n direct schema-5 installation, existing data, regional codes and invalid-code scenarios.\n";
+echo "PASS: $n direct schema-6 installation, existing data, regional codes and invalid-code scenarios.\n";
