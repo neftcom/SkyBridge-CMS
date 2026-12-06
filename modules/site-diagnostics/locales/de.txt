@@ -47,7 +47,7 @@ Weitere Ressourcen
 Deklarierte Bildgröße in Byte (HEAD)
 Bekannte Bildgrößen
 Unbekannte Bildgrößen
-Responsive Bildquellen (ungeprüft)
+Responsive Bildkandidaten
 Bilder ohne explizite Abmessungen
 Ressourcen mit 404/410
 Vertrauenswürdigen Lighthouse- oder PageSpeed-Insights-Bericht per Besitzer-CLI importieren. Separater Eintrag im Verlauf.
@@ -68,3 +68,37 @@ Zentrale KI-Aufgabe translate-import vor der Übersetzung freigeben.
 Übersetzung fehlgeschlagen; importierte Messwerte bleiben erhalten.
 Bericht mit KI übersetzen
 Browser-Auditbefunde
+Ungeprüfte responsive Bildkandidaten
+Automatische PageSpeed-Prüfungen
+Aus
+Mobil
+Desktop
+Beide
+Fortschritt der Browsermessung
+Bei Aktivierung werden zulässige öffentliche Katalog-URLs ohne Query an Google PageSpeed Insights gesendet. Der gemeinsame CLI-Planer prüft jeweils ein Ziel; fehlende Felddaten sind keine erfolgreiche Feldmessung.
+Anbieter pausiert bis
+Automatische PageSpeed-Beobachtung; Labor- und Felddaten haben unterschiedliche Abdeckung.
+Importierte eingeschränkte Chromium-Beobachtung; kein Nachweis vollständiger Richtlinienkonformität.
+Navigationsmetriken im eingeschränkten Browser
+Anbieter nicht verfügbar
+Anfrage unterbrochen; Ergebnis unbekannt
+Inline-Skript durch aktive CSP blockiert
+Inline-Skript ausgeführt
+String-Zuweisung blockiert
+String-Zuweisung erlaubt
+API nicht verfügbar
+API vorhanden; Registrierung und Rechte ungeprüft
+API fehlt
+Nicht verfügbar
+Für tatsächliche CSP- und Trusted-Types-Prüfungen browser-diagnostics auf einem separaten isolierten Nicht-Root-Host ausführen und JSON importieren.
+Lighthouse-Import
+PageSpeed API
+Chromium-Import
+Ergebnistyp
+Seite
+Robots.txt
+Sitemap
+Bild
+Ressource
+Link
+Ausgewählte Seite exportieren

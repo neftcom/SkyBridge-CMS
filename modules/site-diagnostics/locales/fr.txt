@@ -47,7 +47,7 @@ Autres ressources
 Taille déclarée des images en octets (HEAD)
 Tailles connues
 Tailles inconnues
-Sources d’images adaptatives (non vérifiées)
+Candidats d’images adaptatives
 Images sans dimensions explicites
 Ressources avec réponse 404/410
 Importer un JSON Lighthouse ou PageSpeed Insights fiable via la CLI du propriétaire. Observation distincte dans l’historique.
@@ -68,3 +68,37 @@ Autoriser la tâche IA centrale translate-import avant de traduire.
 Échec de traduction ; mesures importées conservées.
 Traduire le rapport avec l’IA
 Constats des audits du navigateur
+Candidats d’images adaptatives non vérifiés
+Contrôles PageSpeed automatiques
+Désactivés
+Mobile
+Ordinateur
+Les deux
+Progression des mesures navigateur
+Sur activation, les URL publiques admissibles sans paramètres sont transmises à Google PageSpeed Insights. Le planificateur CLI commun traite une cible à la fois ; une donnée terrain absente ne constitue pas une mesure réussie.
+Service suspendu jusqu’au
+Observation PageSpeed automatique ; couvertures laboratoire et terrain distinctes.
+Observation Chromium restreinte importée ; ne certifie pas la conformité complète aux politiques.
+Métriques de navigation du navigateur restreint
+Service indisponible
+Requête interrompue ; résultat inconnu
+Script inline bloqué par la CSP appliquée
+Script inline exécuté
+Affectation de chaîne bloquée
+Affectation de chaîne autorisée
+API indisponible
+API présente ; enregistrement et droits non vérifiés
+API absente
+Indisponible
+Pour les contrôles réels CSP et Trusted Types, lancer browser-diagnostics sur un hôte isolé non root puis importer le JSON.
+Import Lighthouse
+API PageSpeed
+Import Chromium
+Type de résultat
+Page
+Robots.txt
+Plan du site
+Image
+Ressource
+Lien
+Exporter la page sélectionnée
