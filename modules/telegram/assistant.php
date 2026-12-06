@@ -79,7 +79,10 @@ function sps_assistant_run_reserved(array $message,array $claim,array $cfg,?call
                 if (!$fresh['ai']||!sps_assistant_consent_current($message,$fresh))
                     throw new DomainException('Assistant AI consent revoked.');
                 $aiStamp=cms_ai_permission_stamp('telegram','assistant');
-                return cms_ai_model('telegram','assistant',$messages,$aiStamp);
+                return cms_ai_model('telegram','assistant',$messages,$aiStamp,static function()use($message,$current,$guard,$aiStamp): void {
+                    $guard();$fresh=$current();cms_ai_assert_stamp('telegram','assistant',$aiStamp);
+                    if(!$fresh['ai']||!sps_assistant_consent_current($message,$fresh)) throw new DomainException('Assistant AI consent revoked.');
+                });
             };
             try {$text=$answer===null?sps_assistant_answer($message,$claim,$live,null,$model):$answer($message,$claim,$live,$model);}
             catch(Throwable $e) {$text='Не удалось обработать запрос. Попробуйте позже или воспользуйтесь контактами сайта: '.$live['origin'].'/contacts';}

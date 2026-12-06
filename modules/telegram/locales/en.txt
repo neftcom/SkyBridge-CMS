@@ -75,3 +75,35 @@ Connect and save assistant
 Stop receiving messages locally
 Commands: /start, /search query, /ai (AI consent), /stop (withdraw consent), /contact inquiry text.
 Inquiry delivery channels to specialists
+Forum
+Forum synchronization
+Connect a public CMS topic to one dedicated Telegram forum topic. Only new plain-text replies are exchanged; the website remains authoritative. Previous messages, edits, deletions and attachments are not synchronized. Verify the exact remote topic ID yourself. The bot must be a supergroup administrator.
+First enable the shared Telegram webhook on the site's primary HTTPS origin.
+Forum setting saved.
+Operation refused or unavailable. Check the current connection, identities, source and permissions.
+Privately give this single-use command to the verified account holder. It expires in 15 minutes; the matching Telegram user must send it directly to the bot. Never post it in a group.
+Connect topic
+Supergroup ID
+Topic ID (not General)
+Forum placement ID
+CMS topic material ID
+I have checked the exact destination, public discussion, rights and informed participants of external mirroring.
+Topic mappings
+Refresh or reactivate mapping
+I confirm this action.
+Disable mapping
+Unresolved deliveries
+Delivery uncertain; verify before retrying.
+Delivery rejected
+Confirmed Telegram message ID
+I verified this exact message in the mapped topic.
+Mark delivered
+I verified that the message is absent in the mapped topic and authorize a fresh attempt.
+Allow new attempt
+Issue pairing code
+Pairing requires owner verification of the CMS account holder's consent and the specified Telegram user's private confirmation. A profile name alone is not proof.
+CMS account ID
+Telegram user ID
+I verified the local account holder's identity and consent to link the specified Telegram user.
+Verified account links
+Revoke link

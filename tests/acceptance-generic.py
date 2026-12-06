@@ -158,6 +158,8 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-source-netw
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-scan-worker.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-scaled-queue.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "messaging-service.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "telegram-forum-format.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "discussion-bridge-model.php")])
 check(["python3", str(root / "tests/retired-catalogs.py")])
 check([sys.executable, "-B", str(root / "tests/documentation-contract.py")])
 check([sys.executable, "-B", str(root / "tests/versioning-contract.py")])

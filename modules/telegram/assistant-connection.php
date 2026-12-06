@@ -13,7 +13,7 @@ function sps_assistant_connection(string $action,array $post=[],?callable $trans
         $old=sps_bot_assistant_config($state);$token=$old['token'];
         if ($action==='disable-local') {
             $cfg=$old;unset($cfg['token']);$cfg['accept']=false;$cfg['ai']=false;$cfg['secret']='';
-            $state['telegram']=['token'=>$token,'assistant'=>$cfg];$save($state);
+            $state['telegram']=array_replace($state['telegram']??[],['token'=>$token,'assistant'=>$cfg]);$save($state);
             return ['bot'=>'','connected'=>false,'other_webhook'=>false,'pending'=>0,'local_only'=>true];
         }
         if ($token==='') throw new RuntimeException('Сначала сохраните токен Telegram-бота.');
@@ -39,7 +39,7 @@ function sps_assistant_connection(string $action,array $post=[],?callable $trans
             if ($per>$daily) throw new InvalidArgumentException('Лимит посетителя не может превышать общий лимит.');
             $cfg=['origin'=>$origin,'secret'=>$old['accept'] && $old['origin']===$origin?$old['secret']:bin2hex(random_bytes(32)),
                 'accept'=>true,'ai'=>isset($post['assistant_ai']),'daily'=>$daily,'per_chat'=>$per];
-            $state['telegram']=['token'=>$token,'assistant'=>$cfg];$save($state);
+            $state['telegram']=array_replace($state['telegram']??[],['token'=>$token,'assistant'=>$cfg]);$save($state);
             if (sps_tg_bot_checked($api,$token,'setWebhook',['url'=>$webhook,'secret_token'=>$cfg['secret'],
                 'allowed_updates'=>['message'],'max_connections'=>4,'drop_pending_updates'=>false])!==true)
                 throw new RuntimeException('Telegram не подтвердил регистрацию помощника.');
@@ -53,7 +53,7 @@ function sps_assistant_connection(string $action,array $post=[],?callable $trans
         if ($action==='disconnect') {
             if ($status['connected'] || $status['other_webhook']) throw new RuntimeException('Отключение не подтверждено.');
             $cfg['accept']=false;$cfg['ai']=false;$cfg['secret']='';
-            $state['telegram']=['token'=>$token,'assistant'=>$cfg];$save($state);
+            $state['telegram']=array_replace($state['telegram']??[],['token'=>$token,'assistant'=>$cfg]);$save($state);
         }
         return $status;
     });

@@ -75,3 +75,35 @@ Connetti e salva assistente
 Interrompi ricezione locale dei messaggi
 Comandi: /start, /search ricerca, /ai (consenso IA), /stop (revoca consenso), /contact testo richiesta.
 Canali di consegna richieste agli specialisti
+Forum
+Sincronizzazione del forum
+Collega un argomento pubblico del CMS a un argomento dedicato del forum Telegram. Si scambiano solo nuove risposte testuali; il sito resta la fonte autorevole. Cronologia, modifiche, eliminazioni e allegati non sono sincronizzati. Verifica l’ID esatto dell’argomento. Il bot deve amministrare il supergruppo.
+Attiva prima il webhook Telegram comune sull’indirizzo HTTPS principale del sito.
+Impostazione del forum salvata.
+Operazione rifiutata o non disponibile. Verifica connessione, identità, fonte e permessi.
+Consegna in privato questo comando monouso al titolare verificato del conto. Scade dopo 15 minuti; l’utente Telegram indicato deve inviarlo direttamente al bot. Non pubblicarlo in un gruppo.
+Collega argomento
+ID supergruppo
+ID argomento (non General)
+ID del posizionamento forum
+ID del materiale dell’argomento CMS
+Ho verificato destinazione, discussione pubblica e diritti e informato i partecipanti della sincronizzazione esterna.
+Associazioni degli argomenti
+Aggiorna o riattiva
+Confermo questa azione.
+Disattiva associazione
+Invii non risolti
+Invio incerto; verificare prima di riprovare.
+Invio rifiutato
+ID messaggio Telegram confermato
+Ho verificato questo messaggio nell’argomento associato.
+Segna come consegnato
+Ho verificato l’assenza del messaggio e autorizzo un nuovo tentativo.
+Consenti nuovo tentativo
+Genera codice di associazione
+Il gestore verifica il consenso del titolare del conto CMS; l’utente Telegram indicato conferma in privato. Il nome del profilo non prova l’identità.
+ID conto CMS
+ID utente Telegram
+Ho verificato l’identità e il consenso del titolare del conto per l’associazione.
+Associazioni dei conti verificate
+Revoca associazione

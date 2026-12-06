@@ -19,6 +19,7 @@ The current schema is defined by `system/core/schema-contract.json`, `db.php`, `
 | Configuration and localization | Typed logical records in `module-store.php`; core, module and theme positional dictionaries (`system/locales`, own `locales/ids.json` and language TXT), stable IDs and dynamic data translations. Immutable core/module locale catalogs may use verified gzip; editable theme catalogs are text. |
 | Rendering | `presentation-functions.json`, `presentation-functions.php`, `content-render-plan.php`, `module-render-plan.php`, `ui-surfaces.php`, `theme-contract.php`, `page-dispatch.php`. One effective function policy, common typed models and controls. `templates/themes.json` registers themes, not modules. |
 | Module contracts | `module-catalog.php`, `module-api.php`, `services.php`, `api.php`, `api-read-plan.php`. Declarative uses, typed versions and input/output schemas, read plans and standard write handlers; no peer imports, shared-table ownership or implicit grants. |
+| Discussion bridge | `discussion-bridge.php`, `discussion-bridge-format.php`: indexed per-identity private core records, live public placement and account policy, canonical reply writer and common external execution journal. Independent provider adapters translate verified transport events; no peer module imports. |
 
 ## Unification acceptance invariants
 

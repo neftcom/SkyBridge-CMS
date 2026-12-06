@@ -12,7 +12,7 @@ $registry=[
     'content-blocks'=>['group'=>'Устройство сайта','hooks'=>[],'core'=>true,'internal'=>true],
     'news-digest'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
-    'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant'],'writes'=>['index','addcfg','saveassistant']],
+    'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant','forum'],'writes'=>['index','addcfg','saveassistant','saveforum']],
     'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -37,7 +37,7 @@ foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
     'avatars'=>['index'],
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
-    'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant'],'max'=>['cfg'],
+    'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant','forum'],'max'=>['cfg'],
     'file_manager'=>['storage','upload','text-files','backups'],
     'site-editor'=>['ai','permissions','prompts'],
 ];
@@ -66,7 +66,7 @@ $health=[
     'ai-chat'=>['modules/ai-chat/model.php','modules/ai-chat/actions.php','modules/ai-chat/format.php','modules/ai-chat/schema.sql','modules/ai-chat/guest.php','modules/ai-chat/block.php','templates/base-minimal/blocks/chat.php','system/ai/client.php','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php'],
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['system/telegram-webhook.php','system/messaging/telegram.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
-    'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','system/messaging/telegram.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
+    'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','system/messaging/telegram.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','system/core/discussion-bridge.php','system/core/discussion-bridge-format.php','modules/telegram/forum.php','modules/telegram/forum-panel.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
     'max'=>['system/bot-credentials.php','system/bot-network.php','system/messaging/max.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','system/messaging/service.php','system/messaging/max.php','system/messaging/telegram.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],

@@ -10,7 +10,7 @@
 | `news-digest` | `0.1.0-dev.6` | `records` | 1 | `materials` | Raccogliere fonti, filtrare, preparare e verificare bozze prima di pubblicare. |
 | `site-diagnostics` | `0.2.0-dev.8` | `none` | 1 | `analytics` | Diagnostica riprendibile, PageSpeed pianificato, import Chromium/Lighthouse, traduzione IA, avvisi, report filtrati e cronologia. |
 | `sitemap` | `0.2.0-dev.8` | `sql` | 1 | `indexing` | Mappa HTML/XML, invio e monitoraggio, osservazioni URL e IndexNow; niente report aggregati. |
-| `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
+| `telegram` | `0.2.0-dev.3` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
 | `text-library` | `0.1.0-dev.7` | `sql` | 5 | `materials` | Opere, testimoni manoscritti, sezioni annidate, edizioni e lettura parallela. |
 
 ## Installazione e utilizzo

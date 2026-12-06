@@ -75,3 +75,35 @@ Assistent verbinden und speichern
 Nachrichtenempfang lokal stoppen
 Befehle: /start, /search Anfrage, /ai (KI-Einwilligung), /stop (Einwilligung widerrufen), /contact Anfragetext.
 Zustellkanäle für Anfragen an Fachkräfte
+Forum
+Forumsynchronisierung
+Verbinden Sie ein öffentliches CMS-Thema mit einem eigenen Telegram-Forumsthema. Nur neue Textantworten werden ausgetauscht; die Website bleibt maßgeblich. Verlauf, Änderungen, Löschungen und Anhänge werden nicht synchronisiert. Prüfen Sie die genaue Themen-ID selbst. Der Bot muss Administrator der Supergruppe sein.
+Aktivieren Sie zuerst den gemeinsamen Telegram-Webhook auf der primären HTTPS-Adresse der Website.
+Forumseinstellung gespeichert.
+Vorgang abgelehnt oder nicht verfügbar. Prüfen Sie Verbindung, Identitäten, Quelle und Rechte.
+Geben Sie diesen einmaligen Befehl vertraulich an den verifizierten Kontoinhaber weiter. Er gilt 15 Minuten; der angegebene Telegram-Nutzer muss ihn direkt an den Bot senden. Nicht in Gruppen veröffentlichen.
+Thema verbinden
+Supergruppen-ID
+Themen-ID (nicht General)
+ID der Forumsplatzierung
+Material-ID des CMS-Themas
+Ich habe Ziel, öffentliche Diskussion und Rechte geprüft und die Teilnehmer über die externe Spiegelung informiert.
+Themenzuordnungen
+Zuordnung aktualisieren oder aktivieren
+Ich bestätige diese Aktion.
+Zuordnung deaktivieren
+Ungeklärte Zustellungen
+Zustellung unklar; vor erneutem Versuch prüfen.
+Zustellung abgelehnt
+Bestätigte Telegram-Nachrichten-ID
+Ich habe diese Nachricht im zugeordneten Thema geprüft.
+Als zugestellt markieren
+Ich habe geprüft, dass die Nachricht fehlt, und genehmige einen neuen Versuch.
+Neuen Versuch erlauben
+Verknüpfungscode ausgeben
+Der Betreiber prüft die Zustimmung des CMS-Kontoinhabers; der angegebene Telegram-Nutzer bestätigt im privaten Chat. Ein Profilname ist kein Identitätsnachweis.
+CMS-Konto-ID
+Telegram-Nutzer-ID
+Ich habe die Identität und Zustimmung des Kontoinhabers zur Verknüpfung geprüft.
+Verifizierte Kontoverknüpfungen
+Verknüpfung widerrufen

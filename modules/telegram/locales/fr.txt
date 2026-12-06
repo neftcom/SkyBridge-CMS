@@ -75,3 +75,35 @@ Connecter et enregistrer l’assistant
 Arrêter la réception locale des messages
 Commandes : /start, /search requête, /ai (consentement IA), /stop (retrait du consentement), /contact texte de la demande.
 Canaux de transmission des demandes aux spécialistes
+Forum
+Synchronisation du forum
+Reliez un sujet public du CMS à un sujet dédié du forum Telegram. Seules les nouvelles réponses textuelles sont échangées ; le site reste la source de référence. Historique, modifications, suppressions et pièces jointes ne sont pas synchronisés. Vérifiez l’identifiant exact du sujet. Le bot doit administrer le supergroupe.
+Activez d’abord le webhook Telegram commun sur l’adresse HTTPS principale du site.
+Paramètre du forum enregistré.
+Opération refusée ou indisponible. Vérifiez la connexion, les identifiants, la source et les droits.
+Transmettez cette commande à usage unique en privé au titulaire vérifié du compte. Elle expire après 15 minutes ; l’utilisateur Telegram indiqué doit l’envoyer directement au bot. Ne la publiez pas dans un groupe.
+Relier le sujet
+ID du supergroupe
+ID du sujet (hors General)
+ID de placement du forum
+ID du contenu du sujet CMS
+J’ai vérifié la destination, le caractère public de la discussion et les droits, et informé les participants de la synchronisation externe.
+Correspondances de sujets
+Actualiser ou réactiver
+Je confirme cette action.
+Désactiver la correspondance
+Envois non résolus
+Envoi incertain ; vérifier avant de réessayer.
+Envoi refusé
+ID du message Telegram confirmé
+J’ai vérifié ce message dans le sujet associé.
+Marquer comme livré
+J’ai vérifié l’absence du message et j’autorise une nouvelle tentative.
+Autoriser une nouvelle tentative
+Émettre un code d’association
+Le responsable vérifie le consentement du titulaire du compte CMS ; l’utilisateur Telegram indiqué confirme en privé. Un nom de profil ne prouve pas l’identité.
+ID du compte CMS
+ID de l’utilisateur Telegram
+J’ai vérifié l’identité et le consentement du titulaire du compte pour cette association.
+Associations de comptes vérifiées
+Révoquer l’association

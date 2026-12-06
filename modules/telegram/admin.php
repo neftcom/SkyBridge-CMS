@@ -2,6 +2,11 @@
 if (!defined('DR')||($status??'')!=='admin'||($MODULE??'')!=='telegram'||!Module::enabled('telegram')) {http_response_code(403);return;}
 require_once DR.'/system/messaging/service.php';
 function tg_h($s) {return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+if(in_array($act,['forum','saveforum'],true)) {
+    require_once __DIR__.'/forum-panel.php';
+    sps_tg_forum_panel($act);
+    return;
+}
 $assistantView=in_array($act,['assistant','saveassistant'],true);
 if ($assistantView) {
     require_once __DIR__.'/assistant-panel.php';$result=null;

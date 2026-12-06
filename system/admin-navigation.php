@@ -16,7 +16,7 @@ function sps_admin_module_request_context(string $id): array {
 }
 function sps_admin_view_for_action(string $act): string {
     return match($act) {
-        'addcfg'=>'cfg','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','addsettings'=>'settings','adddop'=>'dop',
+        'addcfg'=>'cfg','save_sources'=>'sources','save_filters'=>'filters','save_prompts'=>'prompts','save_bot'=>'bot','saveassistant'=>'assistant','saveforum'=>'forum','addsettings'=>'settings','adddop'=>'dop',
         'addblock'=>'add_block','add2'=>'add','settings'=>'settings',default=>$act
     };
 }
