@@ -1,10 +1,10 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "0.2a.3-dev-feeds-protocol",
-  "base_code_commit": "be15f577efeca56ac30afe633d70b66dd9e6a369",
-  "local_candidate": "Development source candidate, not a signed release. Build 2026120641, core schema 65, Feeds 0.2.0-dev.4. PHP 8.4.24: 55 isolated protocol, metadata, stream and route fixture checks passed; PHP lint passed for all five tested module/test blobs, whose Git SHA-1 hashes match this tree. The isolated run used extracted identical core format helper bodies and a content projection fixture, not the entire core. Python parsed generated RSS and verified three cross-format consistency assertions. PDO SQLite and direct repository access are unavailable in the test container; native SQL, full core acceptance, real HTTPS/browser, cache/revocation, many-source optimization and reader interoperability remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "7db0b50387ede5f0c9070904b0c1526c74ad932d29e2b4430f86ff6000b88e2d",
+  "release": "0.2a.3-dev-avatars-planets",
+  "base_code_commit": "d4b429f519520bf5c9c48e099030ad9057f4508d",
+  "local_candidate": "Development source candidate, not a signed release. Build 2026120642, core schema 65, Avatars 0.1.0-dev.3. PHP 8.4.24: 201 isolated birthday selection, timezone, neutral fallback and vector checks passed using exact four tested blobs (catalog.php, model.php, planets.php, avatar-planets.php); lint passed for those four files. The isolated fixture includes the identical core birthday validator and an unused storage stub, not native database acceptance. Seven actual SVGs parsed and rendered at 32, 64 and 128 pixels. PDO SQLite and direct repository access unavailable in the test container; full core, six-language admin/browser, native settings CAS, account lifecycle, restoration and HTTPS acceptance remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "c99b0f4f47bafb3b75279222291f9476ec7805b72a4ea33da859b8e8655dd5d3",
   "files": [
     {
       "path": ".gitignore",
@@ -129,7 +129,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4351,
-      "git_blob_sha1": "eef334653434985fa5c67626018dde105760b047"
+      "git_blob_sha1": "49ef46ccd12f82d516ad5113a1dd8fbd11002786"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -164,7 +164,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 5252,
-      "git_blob_sha1": "9d75a8a83e70cf2c3fd57046922fee7b232458de"
+      "git_blob_sha1": "73f2eb72af615388fea98d7d88677677ac1a3479"
     },
     {
       "path": "docs/be/templates.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 3830,
-      "git_blob_sha1": "54647992ba7db6dc47abf489ab16040dca4d5168"
+      "git_blob_sha1": "bba3766d77738f6e84e5a4da5ce9904608311b79"
     },
     {
       "path": "docs/de/templates.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 99257,
-      "git_blob_sha1": "93d4509057650f98076a4900975e400a6c53fbdf"
+      "bytes": 100137,
+      "git_blob_sha1": "57752b4734e3328668e445246a903585a1a5ec86"
     },
     {
       "path": "docs/en/README.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/en/modules.md",
-      "bytes": 10053,
-      "git_blob_sha1": "7daea7aa65e8ef6dcc4f745990a20b492cd6f735"
+      "bytes": 10562,
+      "git_blob_sha1": "bc4fa7d34c5675fe7289d5a15a3556b8db119e2e"
     },
     {
       "path": "docs/en/templates.md",
@@ -264,7 +264,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 3808,
-      "git_blob_sha1": "cfd4aa38bc4ba1799863b1ef29585cb6690798e5"
+      "git_blob_sha1": "1337f90273b6c4dbb90915a2673f450111d9fb4b"
     },
     {
       "path": "docs/fr/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 3652,
-      "git_blob_sha1": "1e2c9af5e6945cda70c3d8b05b038675f1c5b6db"
+      "git_blob_sha1": "69a67702479919a2958956848fbabceccbf202d0"
     },
     {
       "path": "docs/it/templates.md",
@@ -308,8 +308,8 @@
     },
     {
       "path": "docs/locale-module-slots.json",
-      "bytes": 39096,
-      "git_blob_sha1": "ff0da4c02a741f3ff268815a532db83dac190da8"
+      "bytes": 39293,
+      "git_blob_sha1": "de9c2bcd3a1f02449742cba2f3ef54a7f8757303"
     },
     {
       "path": "docs/mobile-api.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/ru/modules.md",
-      "bytes": 11454,
-      "git_blob_sha1": "e2c2e4aba5375bfde4f0eb5be9a4455c55c84e49"
+      "bytes": 11637,
+      "git_blob_sha1": "ff2fafea83c195b8d34489625c3f9985aa34da5e"
     },
     {
       "path": "docs/ru/templates.md",
@@ -638,63 +638,68 @@
     },
     {
       "path": "modules/avatars/admin.php",
-      "bytes": 2620,
-      "git_blob_sha1": "9a5c27ee2ce59e43f436b15cae325a3d7271651b"
+      "bytes": 2695,
+      "git_blob_sha1": "60a2093fb6368eb5d63b15730e6921b8e6df3989"
     },
     {
       "path": "modules/avatars/api.php",
-      "bytes": 451,
-      "git_blob_sha1": "b43640b32887cdda5926a26cf01e6b8e726bfe20"
+      "bytes": 454,
+      "git_blob_sha1": "07d2b46b3cebde92823c946ac8399f0c4f7dbfd7"
     },
     {
       "path": "modules/avatars/catalog.php",
-      "bytes": 5358,
-      "git_blob_sha1": "8db231dc1854ba2002d15e9f9680c7f9d157a757"
+      "bytes": 5445,
+      "git_blob_sha1": "1042725c0a846fd8c58a47ffc61f391065136b23"
     },
     {
       "path": "modules/avatars/locales/be.txt",
-      "bytes": 1089,
-      "git_blob_sha1": "f2e5ebc1a1fac2c5fab184f38de5b394983cb406"
+      "bytes": 1820,
+      "git_blob_sha1": "4cfd63f897b135195c0391c7068f7641e33cd4bc"
     },
     {
       "path": "modules/avatars/locales/de.txt",
-      "bytes": 643,
-      "git_blob_sha1": "53c04379bb99e45e84dd7147b478965517bd9ccc"
+      "bytes": 1097,
+      "git_blob_sha1": "cc7985400449182ed54693a44a8de6ed22857bc1"
     },
     {
       "path": "modules/avatars/locales/en.txt",
-      "bytes": 611,
-      "git_blob_sha1": "5e4a2bbc7ece2fc14c4dd2e6fc7d0478d5ff3d5e"
+      "bytes": 1005,
+      "git_blob_sha1": "5ac8d5bd3d90a2f3b74aff02f72643b26c5ac61b"
     },
     {
       "path": "modules/avatars/locales/fr.txt",
-      "bytes": 717,
-      "git_blob_sha1": "f4f0fe042db4f3a56338a241fe7f13521e52a247"
+      "bytes": 1208,
+      "git_blob_sha1": "808b2f6ac81976a0bd5bafd42ae52690aa999afe"
     },
     {
       "path": "modules/avatars/locales/ids.json",
-      "bytes": 446,
-      "git_blob_sha1": "bb469283dd80f7aba411a7ce3f89add924adedd4"
+      "bytes": 607,
+      "git_blob_sha1": "b83ffd6b05b8ed1cc664c837ee9fea17fcf5ca1a"
     },
     {
       "path": "modules/avatars/locales/it.txt",
-      "bytes": 684,
-      "git_blob_sha1": "accde2c93c82af3a211905377414b0e2929f6008"
+      "bytes": 1127,
+      "git_blob_sha1": "12030ffa79f9999015d3649fd9a9bcedb58b8d32"
     },
     {
       "path": "modules/avatars/locales/ru.txt",
-      "bytes": 1117,
-      "git_blob_sha1": "1cff388fdff02654001e2f8039180d14dc2a58ee"
+      "bytes": 1854,
+      "git_blob_sha1": "6472f7422e085a301683e8fd1556beb9a687b1e8"
     },
     {
       "path": "modules/avatars/model.php",
-      "bytes": 3880,
-      "git_blob_sha1": "ee06b3323a064d45ae7f4a4f210b638b4c1f6a22"
+      "bytes": 4195,
+      "git_blob_sha1": "541d3862cf9590838a2cc21fa4b8e9b38f0c0ef4"
     },
     {
       "path": "modules/avatars/module.json",
-      "bytes": 615,
-      "git_blob_sha1": "de641d455d729466cfea67db538b4cdb34429034"
+      "bytes": 673,
+      "git_blob_sha1": "3c5da146026226855e9f63d20cd5c60cad979eda"
+    },
+    {
+      "path": "modules/avatars/planets.php",
+      "bytes": 1532,
+      "git_blob_sha1": "9657194acbedfa36a861ef0ade91b702a794f56f"
     },
     {
       "path": "modules/contact-inbox/admin.php",
@@ -1654,7 +1659,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "e460c2304bfcc396ee024f7e8432d6cab9e15b91"
+      "git_blob_sha1": "ed44f23d7db4816b2f9d30554fdd34d74a623b7f"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -4643,8 +4648,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 32560,
-      "git_blob_sha1": "1ee86dde71a5537811cf609d914fb5ec051c5ca9"
+      "bytes": 32645,
+      "git_blob_sha1": "5b79ec14aae204a766cc60f9f407dabffe9fe03e"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -4907,9 +4912,14 @@
       "git_blob_sha1": "98c27e17ca0ab1e2f2286e61134f4440a2c3faba"
     },
     {
+      "path": "tests/avatar-planets.php",
+      "bytes": 2488,
+      "git_blob_sha1": "e8bdcfeef8c1a57549161823be213b3123e22f58"
+    },
+    {
       "path": "tests/avatars.php",
-      "bytes": 5077,
-      "git_blob_sha1": "8fbde46cf6467d99026284b917e16b9ae01a7ddf"
+      "bytes": 5410,
+      "git_blob_sha1": "ed3152be26b471d66d78f3f676fcfe6c8dab1424"
     },
     {
       "path": "tests/backup-archive.php",
