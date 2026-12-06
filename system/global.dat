@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 if (!headers_sent()) header_remove('X-Powered-By');
 
 require_once __DIR__.'/site-maintenance.php';
-sps_maintenance_gate();
+sps_maintenance_gate(($cmsMachineRequest??false)===true?static fn()=>cms_mobile_emit($mobileId,null,null,503,'site_maintenance'):null);
 require_once __DIR__.'/request-core.php';
 $cmsRequest=sps_request_target($_SERVER['REQUEST_URI']??null);
 if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
@@ -14,6 +14,7 @@ if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store
 $versionFile=dirname(__DIR__).'/VERSION';
 $version=is_file($versionFile)&&is_readable($versionFile)?trim((string)file_get_contents($versionFile)):'';
 if (!preg_match('/^[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/D',$version)) {
+    if(($cmsMachineRequest??false)===true) {cms_mobile_emit($mobileId,null,null,503,'site_unavailable');exit;}
     if (($cmsHtmlErrors??false)===true) {cms_error_page(503);exit;}
     http_response_code(503);header('Cache-Control: no-store');exit('Invalid application version.');
 }
@@ -43,17 +44,25 @@ require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/core/locale.php';
 try {
     sps_storage_assert_layout();
-    cms_request_host();
+    cms_request_host(($cmsMachineRequest??false)===true?static fn()=>cms_mobile_emit($mobileId,null,null,421,'unknown_site_host'):null);
     if (in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) CmsLanguageView::begin();
-    cms_locale_http();
+    if(($cmsMachineRequest??false)!==true) cms_locale_http();
     $Config=System::getConfig();
 } catch(Throwable $failure) {
     error_log('CMS: bootstrap failed: '.get_class($failure));
+    if(($cmsMachineRequest??false)===true) {cms_mobile_emit($mobileId,null,null,503,'site_unavailable');exit;}
     if (($cmsHtmlErrors??false)===true) {cms_error_page(503);exit;}
     header('Cache-Control: no-store');http_response_code(503);exit('Site configuration unavailable.');
 }
 if (!$Config->errorReporting) error_reporting(E_ALL & ~E_NOTICE);
 
+// Trusted machine router uses only shared configuration and host bootstrap.
+// No session cookies, redirects, browser actions or integration hooks.
+if(($cmsMachineRequest??false)===true) {
+    $GLOBALS['cms_host']['primary_home_slug']=(string)$Config->indexPage;
+    if($Config->timeZone!=='default') date_default_timezone_set($Config->timeZone);
+    return;
+}
 $cmsSuffix=$cmsRequest['path'].($cmsRequest['query']!==''?'?'.$cmsRequest['query']:'');
 if (!HTTPS&&$Config->httpsRule) {
     $cmsOrigin=cms_current_origin();

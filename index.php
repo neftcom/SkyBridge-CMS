@@ -6,6 +6,22 @@ require_once __DIR__.'/system/request-core.php';
 $target=sps_request_target($_SERVER['REQUEST_URI']??'/');
 if ($target===null) {cms_error_page(400);return;}
 $publicPath=$target['path'];
+// The machine API owns its namespace before any HTML, login, module
+// integration hook or ordinary page dispatch is allowed to run.
+require_once __DIR__.'/system/core/mobile-api-format.php';
+if(cms_mobile_namespace($publicPath)) {
+    ini_set('display_errors','0');
+    require_once __DIR__.'/system/core/mobile-api.php';
+    $mobileId=bin2hex(random_bytes(16));
+    try {$mobileRequest=cms_mobile_request($target,$_SERVER);}
+    catch(CmsMobileHttpError $e) {cms_mobile_emit($mobileId,null,null,$e->status,$e->reason);return;}
+    // No browser/admin credential or UI preference is a native grant.
+    $_COOKIE=[];$_GET=$mobileRequest['lang']===null?[]:['lang'=>$mobileRequest['lang']];
+    $cmsMachineRequest=true;$cmsHtmlErrors=false;
+    try {require __DIR__.'/system/global.dat';}
+    catch(Throwable $e) {error_log('CMS: mobile bootstrap unavailable: '.get_class($e));cms_mobile_emit($mobileId,null,null,503,'site_unavailable');return;}
+    cms_mobile_serve($mobileId,$mobileRequest,$Config);return;
+}
 require_once __DIR__.'/system/core/hosts.php';
 try {cms_request_host();}
 catch(Throwable) {cms_error_page(503);return;}

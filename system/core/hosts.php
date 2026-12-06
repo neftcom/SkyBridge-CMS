@@ -78,7 +78,7 @@ function cms_with_public_host(PDO $db,string $origin,callable $read): mixed {
         if ($langSet) $_GET['lang']=$lang;else unset($_GET['lang']);
     }
 }
-function cms_request_host(): void {
+function cms_request_host(?callable $denied=null): void {
     if (isset($GLOBALS['cms_host'])) return;
     $https=strcasecmp((string)($_SERVER['HTTPS'] ?? ''),'on')===0 || (string)($_SERVER['SERVER_PORT'] ?? '')==='443';
     $scheme=$https?'https':'http';
@@ -95,7 +95,7 @@ function cms_request_host(): void {
         $aliases=cms_active_host_rows(cms_db(),$candidate);
     }
     $row=cms_host_resolve($candidate,$primary,$aliases);
-    if ($row===null) {http_response_code(421);header('Cache-Control: no-store');exit('Unknown site host.');}
+    if ($row===null) {if($denied!==null) {$denied();exit;}http_response_code(421);header('Cache-Control: no-store');exit('Unknown site host.');}
     if ($row['locale']!==null) $row['locale']=cms_language($row['locale']);
     $GLOBALS['cms_host']=$row+['primary_origin'=>$primary];
 }

@@ -85,6 +85,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-author-pic
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "audit-refactor.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-cleanup.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-public-api.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "mobile-api-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "api-read-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-render-plan.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-render-plan.php")])
@@ -365,6 +366,7 @@ else:
     gate.record("browser", "Chromium fixture suite", "NOT_RUN", "Use --browser during development.")
 if args.https_origin:
     gate.run("deployment", "initialized HTTPS boundary", [sys.executable, "-B", str(root / "tests/deployment-http.py"), args.https_origin])
+    gate.run("deployment", "public mobile JSON API", [sys.executable, "-B", str(root / "tests/mobile-api-http.py"), args.https_origin])
 else:
     gate.record("deployment", "initialized HTTPS boundary", "NOT_RUN" if args.development else "BLOCKED", "Supply --https-origin for an isolated initialized test deployment.")
 gate.record("external", "authenticated end-to-end flows, real vendor editors and live API acceptance", "NOT_RUN", "Separate mandatory release evidence; the read-only boundary and fixture tests cannot replace it.")

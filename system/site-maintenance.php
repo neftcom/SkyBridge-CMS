@@ -32,7 +32,7 @@ function sps_folder_offline(): bool {
     $held=fstat($lock);
     return $entry&&$held&&$held['dev']===$entry['dev']&&$held['ino']===$entry['ino']&&flock($lock,LOCK_EX|LOCK_NB);
 }
-function sps_maintenance_gate(): void {
+function sps_maintenance_gate(?callable $unavailable=null): void {
     // Persistent, deployment-owner fence; the service guard prevents startup
     // before code and SQLite are consistent. The direct FPM probe is read-only.
     $site=dirname(__DIR__);
@@ -43,6 +43,7 @@ function sps_maintenance_gate(): void {
         if (!$offline&&!$probe) {
             if (PHP_SAPI==='cli') throw new RuntimeException('Protected update in progress.');
             http_response_code(503);header('Cache-Control: no-store');header('Retry-After: 5');
+            if($unavailable!==null) {$unavailable();exit;}
             header('Content-Type: text/plain; charset=UTF-8');exit('Site maintenance in progress.');
         }
     }
@@ -58,6 +59,7 @@ function sps_maintenance_gate(): void {
         &&($install||!in_array(sps_maintenance_read($dir,'update')['phase']??'', ['switching','trial','reverting','accepting'],true))) return;
     if (PHP_SAPI==='cli') throw new RuntimeException('Site maintenance in progress.');
     http_response_code(503);header('Retry-After: 5');header('Cache-Control: no-store');
+    if($unavailable!==null) {$unavailable();exit;}
     $panel=realpath($_SERVER['SCRIPT_FILENAME']??'')===dirname(__DIR__).'/vid/update.php';
     if ($panel&&in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
         $job=sps_maintenance_read($dir,'folder-job');$secret=$_COOKIE['__Host-cms_folder_job']??null;
