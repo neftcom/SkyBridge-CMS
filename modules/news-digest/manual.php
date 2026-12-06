@@ -82,14 +82,14 @@ function sps_digest_manual_import(array $post,?callable $fetch=null): string {
         'excerpt'=>sps_digest_manual_text($text,2400,true),'source_text'=>$text,'editor_confirmed'=>true];
     return sps_digest_change(static function (&$state) use($entry,$id) {
         $old=$state['items'][$id] ?? null;
-        if (isset(sps_digest_receipts()[$id])||sps_digest_alias_receipt($entry,sps_digest_receipt_aliases()))
+        if (isset(sps_digest_receipts(null,[$id])[$id])||sps_digest_alias_receipt($entry,sps_digest_receipt_aliases(null,sps_digest_alias_hashes([$entry]))))
             throw new RuntimeException('Из этого источника уже опубликована новость.');
         if ($old && !sps_digest_ai_allowed($old,$state)) throw new RuntimeException('Источник имеет ограничения на обработку.');
-        if (!$old && count($state['items'])>=5000) throw new RuntimeException('Очередь заполнена.');
         if ($old && !array_diff_assoc($entry,array_intersect_key($old,$entry))) {
-            $state['items'][$id]['dismissed']=false;return $id;
+            if(!empty($old['dismissed'])) {$state['items'][$id]['dismissed']=false;$state['items'][$id]['ai_generation']=bin2hex(random_bytes(16));$state['items'][$id]['edited']=time();}
+            return $id;
         }
         $state['items'][$id]=$entry+['added'=>$old['added'] ?? time(),'dismissed'=>false,'review'=>null,'edited'=>time()];
         return $id;
-    });
+    },null,[$id]);
 }

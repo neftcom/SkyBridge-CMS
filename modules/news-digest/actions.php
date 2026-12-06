@@ -97,7 +97,7 @@ function sps_digest_settings($post) {
             $state['telegram_ai_permissions']=$permissions;
         }
         sps_digest_telegram_purge($state);
-    });
+    },null,'sps_digest_telegram_items');
 }
 function sps_digest_refresh($source,$fetch='sps_digest_fetch_document') {
     return sps_digest_scan_source($source,null,$fetch)['added'];
@@ -109,7 +109,7 @@ function sps_digest_moderate($id,$action): void {
     if (!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)||!in_array($action,['dismiss','return'],true))
         throw new InvalidArgumentException('Недопустимое действие.');
     sps_digest_change(static function(&$s) use($id,$action) {
-        if (!isset($s['items'][$id])||isset(sps_digest_receipts()[$id])) throw new DomainException('Материал недоступен. Управляйте импортом в конструкторе.');
+        if (!isset($s['items'][$id])||isset(sps_digest_receipts(null,[$id])[$id])) throw new DomainException('Материал недоступен. Управляйте импортом в конструкторе.');
         $dismissed=$action==='dismiss';
         if ((bool)$s['items'][$id]['dismissed']!==$dismissed) {
             $s['items'][$id]['dismissed']=$dismissed;
@@ -117,7 +117,7 @@ function sps_digest_moderate($id,$action): void {
             $s['items'][$id]['ai_generation']=bin2hex(random_bytes(16));
             $s['items'][$id]['edited']=time();
         }
-    });
+    },null,[$id]);
 }
 
 function sps_digest_toggle_source($source,$enabled): void {
@@ -127,9 +127,9 @@ function sps_digest_toggle_source($source,$enabled): void {
             throw new InvalidArgumentException('Источник отсутствует в настройках.');
         $s['disabled_sources']=array_values(array_diff($s['disabled_sources'],[$source]));
         if ($enabled==='0') $s['disabled_sources'][]=$source;
-    });
+    },null,[]);
 }
 function sps_digest_save_policy(array $post): void {
     $policy=sps_digest_policy_input($post);
-    sps_digest_change(static function(&$s) use($policy) {$s['search_policy']=$policy;});
+    sps_digest_change(static function(&$s) use($policy) {$s['search_policy']=$policy;},null,[]);
 }

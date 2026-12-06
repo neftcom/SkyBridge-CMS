@@ -5,20 +5,20 @@ require_once __DIR__.'/scan-checkpoint.php';
 // Each call is limited to one configured source. Network failures remain visible;
 // no failed request can be interpreted as an empty successful check.
 function sps_digest_probe_source($source,$fetch='sps_digest_fetch_document'): array {
-    $state=sps_digest_read();
+    $state=sps_digest_header();
     if (!is_string($source) || !in_array($source,$state['sources'],true))
         throw new InvalidArgumentException('Источник отсутствует в настройках.');
     $type=$state['source_types'][$source] ?? 'auto';
     $read=sps_digest_read_source($source,$type,10,$fetch,$state);
     $selected=sps_digest_scan_select(sps_digest_merge_listings($read['lists']),10);
-    $live=sps_digest_read();
+    $live=sps_digest_header();
     if (sps_digest_scan_stamp($live,$source,$type)!==sps_digest_scan_stamp($state,$source,$type))
         throw new RuntimeException('Source settings changed during probe.');
     return ['source'=>$source,'found'=>$selected['found'],'type'=>$type,
         'fallback'=>$read['fallback'],'errors'=>$read['errors'],'warnings'=>$read['warnings'],'disabled'=>$read['disabled'] ?? false];
 }
 function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_document'): array {
-    $state=sps_digest_read();
+    $state=sps_digest_header();
     if (!is_string($source) || !in_array($source,$state['sources'],true))
         throw new RuntimeException('Источник отсутствует в настройках.');
     $type=$state['source_types'][$source] ?? 'auto';
@@ -29,10 +29,10 @@ function sps_digest_scan_source($source,?int $limit,$fetch='sps_digest_fetch_doc
         sps_digest_change(static function(array &$live) use($source,$type,$stamp,$started): void {
             sps_digest_require_source($live,$source,$type,$stamp);
             sps_digest_record_scan($live,$source,$type,$stamp,$started,'unavailable',[]);
-        });
+        },null,[]);
         throw $e;
     }
-    return sps_digest_change(static fn(array &$live,PDO $db)=>sps_digest_scan_apply($live,$source,$type,$stamp,$started,$collected,$db));
+    return sps_digest_change(static fn(array &$live,PDO $db)=>sps_digest_scan_apply($live,$source,$type,$stamp,$started,$collected,$db),null,sps_digest_import_selection($collected['entries']));
 }
 function sps_digest_scan_disabled(string $type): array {
     return ['found'=>0,'selected'=>0,'added'=>0,'known'=>0,'updated'=>0,'transferred'=>0,'past'=>0,'ids'=>[],
@@ -69,11 +69,13 @@ function sps_digest_scan_apply(array &$state,string $source,string $type,string 
     return $result;
 }
 function sps_digest_scan_telegram(?int $limit): array {
-    $s=sps_digest_read();$groups=[];$ids=[];$found=0;
-    $receipts=sps_digest_receipts();$blocked=sps_digest_blocked($s,$receipts);
-    foreach ($s['items'] as $id=>$item) {
+    $db=cms_db();
+    return cms_transaction($db,static function(PDO $db)use($limit): array {
+    $s=sps_digest_header($db);$groups=[];$ids=[];$found=0;
+    $context=sps_digest_queue_context($db,$s);$receipts=$context['receipts'];$blocked=$context['blocked'];
+    foreach (sps_digest_items($db,$s) as $id=>$item) {
         if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($receipts[$id]) || isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='') continue;
-        $groups[$item['telegram_channel_id'] ?? $item['source']][]=$item+['scan_id'=>$id];
+        $groups[$item['telegram_channel_id'] ?? $item['source']][]=['telegram_message_id'=>$item['telegram_message_id']??0,'date'=>$item['date'],'scan_id'=>$id];
     }
     foreach ($groups as $items) {
         usort($items,static fn($a,$b)=>(($b['telegram_message_id'] ?? 0)<=>($a['telegram_message_id'] ?? 0)) ?: strcmp($b['date'],$a['date']));
@@ -82,14 +84,15 @@ function sps_digest_scan_telegram(?int $limit): array {
     }
     return ['found'=>$found,'selected'=>count($ids),'added'=>0,'known'=>count($ids),
         'transferred'=>0,'past'=>0,'ids'=>$ids,'order'=>'stored','errors'=>[],'type'=>'telegram'];
+    });
 }
 function sps_digest_scan_item_status(string $id): array {
-    $s=sps_digest_read();$item=$s['items'][$id] ?? null;
+    $snapshot=sps_digest_candidate_snapshot(cms_db(),$id);$s=$snapshot['state'];$item=$s['items'][$id]??null;
     if (!$item) return ['status'=>'missing'];
-    $receipts=sps_digest_receipts();
+    $receipts=$snapshot['context']['receipts'];
     if (isset($receipts[$id])) return ['status'=>'transferred'];
     if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
-    if (isset(sps_digest_blocked($s,$receipts)[$id])) return ['status'=>'duplicate'];
+    if (isset($snapshot['context']['blocked'][$id])) return ['status'=>'duplicate'];
     if (($item['kind'] ?? '')==='event') {
         if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
         $today=date('Y-m-d');

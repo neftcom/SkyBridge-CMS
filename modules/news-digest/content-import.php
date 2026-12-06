@@ -32,13 +32,13 @@ function sps_digest_transfer_to_core($id,$revision,$typeKey,$typeRevision,string
             if ($existing['type_key']!==$key) throw new DomainException('Материал уже импортирован в другую структуру.');
             return ['entry_id'=>$existing['entry_id'],'type_key'=>$key,'created'=>false,'source_changed'=>!hash_equals($existing['evidence_sha256'],$revision)];
         }
-        $state=sps_digest_read();
+        $snapshot=sps_digest_candidate_snapshot($db,$id);$state=$snapshot['state'];
         $item=$state['items'][$id]??null;
-        if (!$item||isset(sps_digest_blocked($state,sps_digest_receipts())[$id])||
+        if (!$item||isset($snapshot['context']['blocked'][$id])||
             !hash_equals(sps_digest_candidate_revision($item,$mode),$revision))
             throw new DomainException('Источник или черновик изменился. Обновите редакционную очередь.');
         if ($mode==='ai') {
-            $item=sps_digest_ready_candidate($id,$state);$draft=$item['draft'];
+            $item=sps_digest_ready_candidate($id,$state,$snapshot['context']);$draft=$item['draft'];
             $locale=cms_language_settings()['digest'];
         } else {
             if (!sps_digest_source_ready($item,$state)) throw new DomainException('Источник недоступен для переноса.');

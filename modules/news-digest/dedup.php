@@ -35,28 +35,48 @@ function sps_digest_fingerprints(array $item): array {
         $keys[]='text:'.hash('sha256',$title."\0".$body."\0".$date);
     return $keys;
 }
-function sps_digest_duplicate_ids(array $items,array $published,array $archive=[],?array $state=null): array {
-    $ids=array_keys($items);$ranks=[];
-    foreach ($items as $id=>$item) $ranks[$id]=isset($published[$id])?0:
-        (!empty($item['dismissed'])?1:($state!==null && sps_digest_filter_reason($item,$state)!==''?3:2));
-    usort($ids,static function($a,$b) use($items,$ranks) {
-        return ($ranks[$a]<=>$ranks[$b]) ?: (($items[$a]['added'] ?? 0)<=>($items[$b]['added'] ?? 0)) ?: strcmp($a,$b);
-    });
+// Rank/identity calculation is shared by the small in-memory fixture and
+// the paged storage reader. Body text is never kept in the duplicate index.
+function sps_digest_duplicate_key(array $item,bool $published,?array $state=null): array {
+    return ['rank'=>$published?0:(!empty($item['dismissed'])?1:($state!==null&&sps_digest_filter_reason($item,$state)!==''?3:2)),
+        'added'=>(int)($item['added']??0),'keys'=>sps_digest_import_keys($item)];
+}
+function sps_digest_duplicate_map(array $index,array $archive=[]): array {
+    $ids=array_keys($index);
+    usort($ids,static fn($a,$b)=>($index[$a]['rank']<=>$index[$b]['rank'])?:($index[$a]['added']<=>$index[$b]['added'])?:strcmp($a,$b));
     $seen=[];$out=[];
-    foreach ($ids as $id) {
-        $item=$items[$id];
-        $keys=sps_digest_import_keys($item);
-        if (!isset($published[$id])) {
-            foreach ($keys as $key) if (isset($archive[$key]) || isset($seen[$key])) {$out[$id]=true;break;}
-        }
-        foreach ($keys as $key) $seen[$key]=true;
+    foreach($ids as $id) {
+        $row=$index[$id];
+        if($row['rank']!==0) foreach($row['keys'] as $key) if(isset($archive[$key])||isset($seen[$key])) {$out[$id]=true;break;}
+        foreach($row['keys'] as $key) $seen[$key]=true;
     }
     return $out;
 }
+function sps_digest_duplicate_ids(array $items,array $published,array $archive=[],?array $state=null): array {
+    $index=[];foreach($items as $id=>$item) $index[$id]=sps_digest_duplicate_key($item,isset($published[$id]),$state);
+    return sps_digest_duplicate_map($index,$archive);
+}
 function sps_digest_blocked(array $state,array $receipts): array {
     $blocked=sps_digest_duplicate_ids($state['items'],$receipts,[],$state);
-    $aliases=sps_digest_receipt_aliases();
+    $aliases=sps_digest_receipt_aliases(null,sps_digest_alias_hashes($state['items']));
     foreach($state['items'] as $id=>$item)
         if (!isset($receipts[$id])&&sps_digest_alias_receipt($item,$aliases)) $blocked[$id]=true;
     return $blocked;
+}
+// Caller holds one coherent read/write snapshot. Batch exact receipt/alias
+// reads using their existing primary keys, not a second index or ledger.
+function sps_digest_queue_context(PDO $db,array $head): array {
+    $index=[];$published=[];$aliased=[];$batch=[];
+    $collect=static function()use($db,$head,&$batch,&$index,&$published,&$aliased): void {
+        $receipts=sps_digest_receipts($db,array_keys($batch));$aliases=sps_digest_receipt_aliases($db,sps_digest_alias_hashes($batch));
+        foreach($batch as $id=>$item) {
+            $done=isset($receipts[$id]);if($done) $published[$id]=true;
+            $index[$id]=sps_digest_duplicate_key($item,$done,$head);
+            if(!$done&&sps_digest_alias_receipt($item,$aliases)) $aliased[$id]=true;
+        }
+        $batch=[];
+    };
+    foreach(sps_digest_items($db,$head) as $id=>$item) {$batch[$id]=$item;if(count($batch)>=128) $collect();}
+    if($batch) $collect();
+    return ['receipts'=>$published,'blocked'=>sps_digest_duplicate_map($index)+$aliased];
 }

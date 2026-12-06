@@ -63,7 +63,7 @@ function sps_module_connections(array $report): array {
     });
     $add('Источники новостей','news-digest','sources',static function() {
         require_once DR.'/modules/news-digest/model.php';
-        $state=sps_digest_read();
+        $state=sps_digest_header();
         return 'Включено источников: '.count(sps_digest_active_source_lines($state));
     });
     $add('Доставка обращений','contact-inbox','cfg',static function() {

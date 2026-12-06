@@ -76,10 +76,10 @@ function sps_digest_telegram_update(array $update): int {
         }
         if (isset($state['items'][$key]) && isset($state['items'][$key]['telegram_channel_id']) && $state['items'][$key]['telegram_channel_id']!==$channelId)
             $key=hash('sha256','telegram:'.$channelId.':'.$message);
-        if (isset(sps_digest_receipts()[$key])||sps_digest_alias_receipt($entry,sps_digest_receipt_aliases())) return 0;
+        if (isset(sps_digest_receipts(null,[$key])[$key])||sps_digest_alias_receipt($entry,sps_digest_receipt_aliases(null,sps_digest_alias_hashes([$entry])))) return 0;
         if (isset($state['items'][$key])) {
             $old=$state['items'][$key];
-            if ($old['dismissed'] || isset(sps_digest_receipts()[$key])) return 0;
+            if ($old['dismissed'] || isset(sps_digest_receipts(null,[$key])[$key])) return 0;
             // Don't replace an authorized article with a reference from another context.
             if ($entry['kind']!=='telegram-news') return 0;
             $upgrade=!sps_digest_ai_allowed($old,$state);
@@ -91,8 +91,11 @@ function sps_digest_telegram_update(array $update): int {
             }
             return 0;
         }
-        if (count($state['items'])>=5000) throw new RuntimeException('Очередь заполнена.');
         $state['items'][$key]=$entry+['added'=>time(),'dismissed'=>false,'review'=>null,'edited'=>0];
         return 1;
+    },null,static function(PDO $db,array $head)use($id,$channelId,$message): array {
+        $ids=[$id,hash('sha256','telegram:'.$channelId.':'.$message)];
+        foreach(sps_digest_items($db,$head) as $key=>$item) if(($item['telegram_channel_id']??'')===$channelId&&($item['telegram_message_id']??0)===$message) $ids[]=$key;
+        return array_values(array_unique($ids));
     });
 }

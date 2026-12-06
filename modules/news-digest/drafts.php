@@ -30,7 +30,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
     return $draft;
 }
 function sps_digest_draft_current(array $item,?array $state=null,?string $scoreProfile=null,?string $draftRevision=null): bool {
-    $state ??= sps_digest_read();
+    $state ??= sps_digest_header();
     if (sps_digest_filter_reason($item,$state)!=='' || !sps_digest_ai_allowed($item,$state) || empty($item['draft'])
         || !is_string($item['draft']['evidence'] ?? null)
         || !hash_equals($item['draft']['evidence'],sps_digest_evidence($item))
@@ -55,19 +55,18 @@ function sps_digest_source_ready(array $item,array $state): bool {
 function sps_digest_draft_next($transport=null,?string $target=null): ?string {
     return sps_digest_ai_next('draft',$transport,$target);
 }
-function sps_digest_ready_candidate($id,$state=null): array {
+function sps_digest_ready_candidate($id,$state=null,?array $context=null): array {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D',$id)) throw new RuntimeException('Неизвестный материал.');
-    $state ??= sps_digest_read();
-    $item=$state['items'][$id] ?? null;
-    if (!$item || $item['dismissed'] || isset(sps_digest_receipts()[$id])
-        || isset(sps_digest_blocked($state,sps_digest_receipts())[$id]) || !sps_digest_draft_current($item,$state))
+    if($state===null) {$snapshot=sps_digest_candidate_snapshot(cms_db(),$id);$state=$snapshot['state'];$context=$snapshot['context'];}
+    $item=$state['items'][$id]??null;$context??=sps_digest_queue_context(cms_db(),$state);
+    if (!$item || $item['dismissed'] || isset($context['receipts'][$id])
+        || isset($context['blocked'][$id]) || !sps_digest_draft_current($item,$state))
         throw new RuntimeException('Черновик отсутствует или устарел. Подготовьте его заново.');
     return $item;
 }
 function sps_digest_manual_draft(string $id,$transport=null): array {
-    $state=sps_digest_read();
-    if (!preg_match('/^[a-f0-9]{64}$/D',$id) || !isset($state['items'][$id]) || !sps_digest_manual($state['items'][$id])
-        || isset(sps_digest_receipts()[$id])) throw new RuntimeException('Материал редактора недоступен.');
+    cms_content_import_hash($id);$snapshot=sps_digest_candidate_snapshot(cms_db(),$id);$state=$snapshot['state'];
+    if (!isset($state['items'][$id])||!sps_digest_manual($state['items'][$id])||isset($snapshot['context']['receipts'][$id])) throw new RuntimeException('Материал редактора недоступен.');
     sps_digest_draft_next($transport,$id);
     return sps_digest_ready_candidate($id);
 }

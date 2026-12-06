@@ -19,6 +19,16 @@ function cms_content_import_body($paragraphs): string {
     }
     return $body;
 }
+function cms_content_import_receipts(PDO $db,string $source,?array $identities=null): array {
+    $source=cms_content_key($source);$out=[];
+    $batches=$identities===null?[null]:array_chunk(array_values(array_unique(array_map('cms_content_import_hash',$identities))),400);
+    foreach($batches as $batch) {
+        $sql='SELECT r.*,e.type_key,e.state,e.revision,e.publish_at FROM core_content_import_receipts r LEFT JOIN core_content_entries e ON e.entry_id=r.entry_id WHERE r.source_key=?';
+        if($batch!==null) $sql.=' AND r.source_identity IN ('.implode(',',array_fill(0,count($batch),'?')).')';
+        foreach(cms_query($db,$sql,[$source,...($batch??[])]) as $r) $out[$r['source_identity']]=$r;
+    }
+    return $out;
+}
 function cms_content_import_lookup(PDO $db,string $source,string $identity): ?array {
     return cms_query($db,'SELECT r.*,e.type_key,e.state,e.revision FROM core_content_import_receipts r
         LEFT JOIN core_content_entries e ON e.entry_id=r.entry_id WHERE r.source_key=? AND r.source_identity=?',
@@ -27,10 +37,14 @@ function cms_content_import_lookup(PDO $db,string $source,string $identity): ?ar
 function cms_content_import_alias_hash(string $alias): string {
     return hash('sha256',$alias);
 }
-function cms_content_import_alias_map(PDO $db,string $source): array {
-    $out=[];
-    foreach(cms_query($db,'SELECT alias_hash,source_identity FROM core_content_import_aliases WHERE source_key=?',[cms_content_key($source)]) as $r)
-        $out[$r['alias_hash']]=$r['source_identity'];
+function cms_content_import_alias_map(PDO $db,string $source,?array $hashes=null): array {
+    $source=cms_content_key($source);$out=[];
+    $batches=$hashes===null?[null]:array_chunk(array_values(array_unique(array_map('cms_content_import_hash',$hashes))),400);
+    foreach($batches as $batch) {
+        $sql='SELECT alias_hash,source_identity FROM core_content_import_aliases WHERE source_key=?';
+        if($batch!==null) $sql.=' AND alias_hash IN ('.implode(',',array_fill(0,count($batch),'?')).')';
+        foreach(cms_query($db,$sql,[$source,...($batch??[])]) as $r) $out[$r['alias_hash']]=$r['source_identity'];
+    }
     return $out;
 }
 function cms_content_import_for_entry(PDO $db,string $id): ?array {

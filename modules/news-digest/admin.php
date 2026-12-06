@@ -69,22 +69,12 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         if ($message==='' && $botResult===null) {header('Location: '.($settingsView?sps_admin_module_url('news-digest',$settingsTab):sps_admin_digest_url($filter)),true,303);exit;}
     } catch(Throwable $e){http_response_code($e instanceof InvalidArgumentException?422:409);$message=$e->getMessage();}
 }
-$s=sps_digest_read(); $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
-if ($settingsView) {require __DIR__.'/settings-panel.php';return;}
-$receipts=sps_digest_receipts();
-$scoreProfile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
-$blocked=sps_digest_blocked($s,$receipts);
-$queues=sps_digest_queue_partition($s['items'],$receipts,static fn($item)=>($item['kind']??'')==='event'?sps_digest_source_ready($item,$s):sps_digest_draft_current($item,$s,$scoreProfile),
-    static function($item,$id) use($s,$blocked,$scoreProfile) {
-        if (isset($blocked[$id])) return cms_mt('news-digest','duplicate_item');
-        if (($reason=sps_digest_filter_reason($item,$s))!=='') return $reason;
-        if (($item['kind']??'')==='event') return sps_digest_event_inactive($item,date('Y-m-d'))?cms_mt('news-digest','event_inactive'):'';
-        if (!sps_digest_ai_allowed($item,$s)) return cms_mt('news-digest','manual_no_ai');
-        if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')===$scoreProfile && !sps_digest_review_supported($item))
-            return cms_mt('news-digest','no_match');
-        return '';
-    });
-$items=sps_digest_sort_queue($queues[$filter],$s['sort_order']);
+$csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
+if ($settingsView) {$s=sps_digest_header();require __DIR__.'/settings-panel.php';return;}
+require_once __DIR__.'/queue-view.php';
+$number=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+$q=sps_digest_queue_page(cms_db(),$filter,$number);$s=$q['head'];$items=$q['items'];$counts=$q['counts'];
+$receipts=$q['receipts'];$blocked=$q['blocked'];$scoreProfile=$q['profile'];$draftRevision=$q['draft_revision'];$pageNum=$q['number'];
 $importDb=cms_db();$importTypes=cms_content_types($importDb,true);$importSets=cms_content_sets($importDb);
 $importFields=cms_content_fields_many($importDb,array_keys($importTypes));
 $description=match($filter) {
@@ -99,7 +89,7 @@ $description=match($filter) {
 <?php $cardTitle='';$settingsLabel=cms_mt('news-digest','selection_link');$settingsUrl=sps_admin_module_url('news-digest','cfg').'#digest-sorting';require DR.'/templates/admin/components/card-settings.php'; ?>
 <?php if($message): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <input type="hidden" data-digest-csrf value="<?=$h($_SESSION['csrf'])?>">
-<p id="digest-description"><?=$h($description)?> <strong><?=cms_h(sprintf(cms_mt('news-digest','queue_summary'),count($items),count($queues['pending']),count($queues['excluded'])))?></strong></p>
+<p id="digest-description"><?=$h($description)?> <strong><?=cms_h(sprintf(cms_mt('news-digest','queue_summary'),$counts[$filter],$counts['pending'],$counts['excluded']))?></strong></p>
 <div class="digest-toolbar"><button type="button" id="digest-scan"><?=cms_h(cms_mt('news-digest','scan_prepare'))?></button> <label><?=cms_h(cms_mt('news-digest','limit_source'))?> <select id="digest-limit" aria-label="<?=cms_h(cms_mt('news-digest','limit_source'))?>"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all"><?=cms_h(cms_mt('news-digest','all_received'))?></option></select></label> <button type="button" id="digest-fetch"><?=cms_h(cms_mt('news-digest','fetch_without_ai'))?></button> <button type="button" id="digest-ai"><?=cms_h(cms_mt('news-digest','process_pending'))?></button> <button type="button" id="digest-stop" hidden><?=cms_h(cms_mt('news-digest','stop'))?></button></div>
 <div role="status" id="digest-progress"></div>
 <details id="digest-report-panel" hidden><summary><?=cms_h(cms_mt('news-digest','report'))?></summary><div id="digest-report" aria-live="polite"></div></details>
@@ -114,10 +104,9 @@ $description=match($filter) {
 <button type="submit" name="action" value="manual-add"><?=cms_h(cms_mt('news-digest','prepare_draft'))?></button>
 </form></details>
 
-<div id="digest-results" data-filter="<?=$h($filter)?>" data-count="<?=count($items)?>">
-<?php $pageNum=max(1,min(max(1,(int)ceil(count($items)/20)),(int)($_GET['page'] ?? 1)));
-foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
-    $transfer=$receipts[$id]??null;$aiReady=!$transfer&&sps_digest_draft_current($i,$s,$scoreProfile);
+<div id="digest-results" data-filter="<?=$h($filter)?>" data-count="<?=$counts[$filter]?>">
+<?php foreach($items as $id=>$i):
+    $transfer=$receipts[$id]??null;$aiReady=!$transfer&&sps_digest_draft_current($i,$s,$scoreProfile,$draftRevision);
     $rawReady=!$transfer&&!isset($blocked[$id])&&sps_digest_source_ready($i,$s)&&in_array($filter,['pending','ready'],true); ?>
 <article class="digest-entry"><h3><?php if($filter==='ready'&&$aiReady): ?><?=$h($i['draft']['title'])?><?php elseif ($i['url']!==''): ?><a href="<?=$h($i['url'])?>" target="_blank" rel="noopener"><?=$h($i['title'])?></a><?php else: ?><?=$h($i['title'])?><?php endif;?></h3>
 <p><?=$h(strtoupper($i['kind'] ?? 'rss'))?> · <?=$h(parse_url($i['url'],PHP_URL_HOST))?> · <?=$h($i['date'])?></p>
@@ -178,5 +167,5 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 <?php else: ?><p><?=cms_h(cms_mt('news-digest','draft_pending'))?></p><?php endif; ?>
 </article><?php endforeach; ?>
 <?php if(!$items): ?><p><?=cms_h(cms_mt('news-digest','empty_queue'))?></p><?php endif; ?>
-<?php foreach ([-1=>cms_t('previous'),1=>cms_t('next')] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
+<?php foreach ([-1=>cms_t('previous'),1=>cms_t('next')] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=$q['pages']): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
 </div></div><script src="/modules/news-digest/admin.js?v=11" type="module"></script>

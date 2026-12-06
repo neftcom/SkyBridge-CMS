@@ -30,12 +30,12 @@ function sps_digest_scan_poll(PDO $db,?callable $fetch=null): array {
         $state['scan_cycle']['pending']=$job;
         cms_external_receipt_inside($db,$adapter,hash('sha256',$job['source']),$job['attempt'],null,'started',$now);
         return ['job'=>$job,'settings'=>array_diff_key($state,['items'=>true])];
-    },$db);
+    },$db,[]);
     if (isset($reserved['out'])) return $reserved['out'];
     $job=$reserved['job'];$source=$job['source'];$type=$job['type'];$stamp=$job['stamp'];$id=$job['attempt'];$scope=hash('sha256',$source);
     $guard=static function()use($db,$job,$source,$type,$stamp): void {
         if (!Module::enabled('news-digest')) throw new DomainException('Digest module disabled.');
-        $raw=null;$state=sps_digest_read($raw,$db);sps_digest_require_source($state,$source,$type,$stamp);
+        $state=sps_digest_header($db);sps_digest_require_source($state,$source,$type,$stamp);
         if (($state['scan_cycle']['pending']??null)!==$job) throw new DomainException('Source attempt changed.');
     };
     $failure=null;
@@ -53,7 +53,7 @@ function sps_digest_scan_poll(PDO $db,?callable $fetch=null): array {
             $out=sps_digest_scan_advance($state,$job,$failed);
             if (!$failed||isset($result)) $out['result']['added']=$result['added'];
             return $out;
-        },$db);
+        },$db,$collected===null?[]:sps_digest_import_selection($collected['entries']));
     };
     try {
         return cms_external_run_reserved($db,$adapter,$scope,$id,null,$guard,static fn()=>null,

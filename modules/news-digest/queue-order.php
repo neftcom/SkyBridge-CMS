@@ -12,6 +12,9 @@ function sps_digest_sort_input($value): string {
         throw new InvalidArgumentException('Выберите допустимый порядок сортировки новостей.');
     return $value;
 }
+function sps_digest_queue_sort_key(array $item): array {
+    return ['added'=>(int)($item['added']??0),'review'=>['matches'=>[['score'=>max(array_merge([0],array_column($item['review']['matches']??[],'score')))]]]];
+}
 function sps_digest_sort_queue(array $items,string $order): array {
     $order=sps_digest_sort_order($order);
     $best=static fn($item)=>max(array_merge([0],array_column($item['review']['matches'] ?? [],'score')));

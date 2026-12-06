@@ -23,8 +23,10 @@ function sps_digest_address(): array {
     return $a;
 }
 function sps_digest_decode(?string $raw): array {
-    if ($raw!==null) {
-        $state=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+    return sps_digest_normalize($raw===null?null:json_decode($raw,true,64,JSON_THROW_ON_ERROR));
+}
+function sps_digest_normalize($state): array {
+    if ($state!==null) {
         if (!is_array($state) || !is_array($state['sources'] ?? null)
             || !is_array($state['topics'] ?? null) || !is_array($state['items'] ?? null))
             throw new RuntimeException('Поврежден каталог подбора.');
@@ -47,22 +49,70 @@ function sps_digest_read(?string &$raw=null,?PDO $db=null): array {
     $raw=$db->inTransaction()?$read($db):cms_transaction($db,$read);
     return sps_digest_decode($raw);
 }
+function sps_digest_header(?PDO $db=null): array {
+    if ($db===null&&!cms_db_exists()) return sps_digest_decode(null);
+    $db??=cms_db();$read=static fn(PDO $db)=>sps_digest_normalize(cms_store_digest_parts($db,sps_digest_address(),[])['head']);
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
+function sps_digest_items(PDO $db,array $head,?array $ids=null): iterable {
+    foreach(cms_store_digest_items($db,sps_digest_address(),$ids) as $id=>$item) {
+        if (($item['kind']??'')==='telegram-news') {
+            $copy=$head;$copy['items']=[$id=>$item];sps_digest_telegram_purge($copy);$item=$copy['items'][$id];
+        }
+        yield $id=>$item;
+    }
+}
+function sps_digest_candidate_snapshot(PDO $db,string $id): array {
+    $read=static function(PDO $db)use($id): array {
+        $head=sps_digest_header($db);$head['items']=iterator_to_array(sps_digest_items($db,$head,[$id]),true);
+        return ['state'=>$head,'context'=>sps_digest_queue_context($db,$head)];
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
 function sps_digest_prepare() {
     $dir=sps_digest_dir();
     if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) throw new RuntimeException('Не удалось создать каталог подбора.');
     return $dir;
 }
-function sps_digest_change(callable $change,?PDO $db=null): mixed {
-    return cms_store_mutate_module($db??cms_db(),sps_digest_address(),static function(?string $raw, PDO $db) use($change): array {
-        $data=sps_digest_decode($raw);$previous=sps_digest_settings_fingerprint($data);$epoch=$data['settings_epoch'];
+// A null selection is reserved for operations needing the complete queue;
+// [] reads settings only; explicit IDs or a trusted selector read a slice.
+function sps_digest_change(callable $change,?PDO $db=null,array|callable|null $selection=null): mixed {
+    $db??=cms_db();$a=sps_digest_address();
+    $write=static function(PDO $db) use($a,$change,$selection): mixed {
+        cms_store_reserve_inside($db);
+        $parts=cms_store_digest_parts($db,$a,[]);$head=sps_digest_normalize($parts['head']);
+        $ids=is_callable($selection)?$selection($db,$head):$selection;
+        $old=$ids===[]?[]:iterator_to_array(cms_store_digest_items($db,$a,$ids),true);
+        $data=$head;$data['items']=$old;sps_digest_telegram_purge($data);
+        $previous=sps_digest_settings_fingerprint($data);$epoch=$data['settings_epoch'];
         $result=$change($data,$db);
         $data['settings_epoch']=$previous===sps_digest_settings_fingerprint($data)?$epoch:bin2hex(random_bytes(16));
-        // A removed source must not retain an orphan operational observation.
         $data['source_observations']=array_intersect_key($data['source_observations']??[],array_fill_keys($data['sources'],true));
-        $bytes=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
-        if (strlen($bytes)>64*1024*1024) throw new RuntimeException('Хранилище новостей заполнено.');
-        return [$bytes,$result];
-    });
+        $next=$data['items'];$data['items']=[];
+        // Preserve the full logical writer's explicit order for trusted bulk
+        // replacements. Ordinary delta writes never renumber unaffected rows.
+        if($ids===null&&array_keys($next)!==array_keys(array_intersect_key($old,$next)+array_diff_key($next,$old))) {
+            $data['items']=$next;cms_store_write_inside($db,$a,json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        } else cms_store_digest_delta($db,$a,$parts['head'],$data,$old,$next);
+        return $result;
+    };
+    return $db->inTransaction()?$write($db):cms_transaction($db,$write);
+}
+function sps_digest_telegram_items(PDO $db,array $head): array {
+    $ids=[];foreach(cms_store_digest_items($db,sps_digest_address()) as $id=>$item) if(($item['kind']??'')==='telegram-news') $ids[]=$id;
+    return $ids;
+}
+function sps_digest_import_selection(array $entries): Closure {
+    return static function(PDO $db,array $head) use($entries): array {
+        $ids=[];$keys=[];
+        foreach($entries as $entry) {$ids[hash('sha256',$entry['url'])]=true;foreach(sps_digest_import_keys($entry) as $k)$keys[$k]=true;}
+        if(!$entries) return [];
+        foreach(sps_digest_items($db,$head) as $id=>$item) {
+            if(isset($ids[$id])) continue;
+            foreach(sps_digest_import_keys($item) as $k) if(isset($keys[$k])) {$ids[$id]=true;break;}
+        }
+        return array_keys($ids);
+    };
 }
 function sps_digest_text($value,$length) {
     if (!is_string($value)) return '';
@@ -87,16 +137,15 @@ function sps_digest_strong_keys(array $entry): array {
 function sps_digest_import_keys(array $entry): array {
     return array_values(array_unique(array_merge(sps_digest_strong_keys($entry),sps_digest_fingerprints($entry))));
 }
-function sps_digest_receipts(?PDO $db=null): array {
-    if ($db===null&&!cms_db_exists()) return [];
-    $out=[];
-    foreach(cms_query($db??cms_db(),"SELECT r.*,e.type_key,e.state,e.revision,e.publish_at
-        FROM core_content_import_receipts r LEFT JOIN core_content_entries e ON e.entry_id=r.entry_id WHERE r.source_key=?",['news-digest']) as $row)
-        $out[$row['source_identity']]=$row;
-    return $out;
+function sps_digest_receipts(?PDO $db=null,?array $ids=null): array {
+    return $db!==null||cms_db_exists()?cms_content_import_receipts($db??cms_db(),'news-digest',$ids):[];
 }
-function sps_digest_receipt_aliases(?PDO $db=null): array {
-    return $db!==null||cms_db_exists()?cms_content_import_alias_map($db??cms_db(),'news-digest'):[];
+function sps_digest_receipt_aliases(?PDO $db=null,?array $hashes=null): array {
+    return $db!==null||cms_db_exists()?cms_content_import_alias_map($db??cms_db(),'news-digest',$hashes):[];
+}
+function sps_digest_alias_hashes(iterable $entries): array {
+    $out=[];foreach($entries as $entry) foreach(sps_digest_strong_keys($entry) as $key) $out[cms_content_import_alias_hash($key)]=true;
+    return array_keys($out);
 }
 function sps_digest_alias_receipt(array $entry,array $aliases): bool {
     foreach(sps_digest_strong_keys($entry) as $key)
@@ -107,8 +156,8 @@ function sps_digest_url($value): string {
     try {return cms_material_value('url',$value);}
     catch(InvalidArgumentException $e) {return '';}
 }
-function sps_digest_import_result(array $entries,?array $sourceSnapshot=null): array {
-    return sps_digest_change(static fn(array &$data,PDO $db)=>sps_digest_import_inside($data,$entries,$sourceSnapshot,$db));
+function sps_digest_import_result(array $entries,?array $sourceSnapshot=null,?PDO $db=null): array {
+    return sps_digest_change(static fn(array &$data,PDO $db)=>sps_digest_import_inside($data,$entries,$sourceSnapshot,$db),$db,sps_digest_import_selection($entries));
 }
 // Caller owns the existing catalogue writer transaction. The scan result and
 // its operational checkpoint can be committed together with imported rows.
@@ -116,7 +165,8 @@ function sps_digest_import_inside(array &$data,array $entries,?array $sourceSnap
         if ($sourceSnapshot!==null) sps_digest_require_source($data,$sourceSnapshot[0],$sourceSnapshot[1],$sourceSnapshot[2]??null);
         $new=0;$updated=0;$inactive=0;$ids=[];$aliases=[];$skipped=0;$newIds=[];$filtered=0;$duplicates=0;
         $today=date('Y-m-d');
-        $receipts=sps_digest_receipts($db);$receiptAliases=sps_digest_receipt_aliases($db);
+        $receiptIds=array_keys($data['items']);foreach($entries as $entry) $receiptIds[]=hash('sha256',$entry['url']);
+        $receipts=sps_digest_receipts($db,$receiptIds);$receiptAliases=sps_digest_receipt_aliases($db,sps_digest_alias_hashes($entries));
         foreach ($data['items'] as $key=>$item) foreach (sps_digest_import_keys($item) as $alias) {
             if (!array_key_exists($alias,$aliases)) $aliases[$alias]=$key;
             elseif ($aliases[$alias]!==$key) $aliases[$alias]=null;
@@ -153,7 +203,6 @@ function sps_digest_import_inside(array &$data,array $entries,?array $sourceSnap
             $inactiveEntry=sps_digest_event_inactive($entry,$today);
             if (!isset($data['items'][$id]) && $inactiveEntry) {++$inactive;continue;}
             if (!isset($data['items'][$id])) {
-                if (count($data['items'])>=5000) throw new RuntimeException('Очередь источников заполнена. Разберите очередь и освободите место в хранилище.');
                 $data['items'][$id]=$entry+['added'=>time(),'dismissed'=>false,'review'=>null,'edited'=>0];
                 ++$new;$newIds[$id]=true;
             } else {
@@ -215,7 +264,7 @@ function sps_digest_ai_allowed(array $item,?array $state=null): bool {
     if (($item['kind'] ?? '')==='event') return false;
     if (str_starts_with((string)($item['kind'] ?? ''),'telegram')) {
         if (($item['kind'] ?? '')!=='telegram-news' || !is_string($item['source_text'] ?? null) || trim($item['source_text'])==='') return false;
-        $state ??= sps_digest_read();
+        $state ??= sps_digest_header();
         $channel=$item['telegram_channel_id'] ?? '';$context=$item['telegram_context'] ?? '';
         if (!is_string($channel) || !is_string($context)) return false;
         $permission=sps_digest_telegram_permission($state,$channel,$context);
