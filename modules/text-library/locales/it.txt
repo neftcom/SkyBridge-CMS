@@ -73,3 +73,6 @@ Ricostruisci l’indice di ricerca
 Una sezione può contenere un oggetto material con type_key, type_revision, title, locale e paragraphs (elenco di testi semplici). Verificare e pubblicare la bozza CMS, quindi aggiornare la revisione del contenuto prima del rilascio.
 Versioni dei file fissate
 Versione storica
+Nota privata
+Solo tu puoi vedere questa nota, legata alla revisione esatta della sezione. Non viene pubblicata né inviata all’IA.
+Elimina nota

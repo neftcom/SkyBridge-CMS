@@ -73,3 +73,6 @@ Suchindex neu aufbauen
 Ein Abschnitt kann stattdessen ein material-Objekt mit type_key, type_revision, title, locale und paragraphs (Liste von Klartextabsätzen) enthalten. CMS-Entwurf prüfen, veröffentlichen und die Materialrevision vor der Freigabe aktualisieren.
 Gebundene Dateiversionen
 Historische Version
+Private Notiz
+Nur Sie sehen diese Notiz. Sie ist an die genaue Abschnittsversion gebunden, wird nicht veröffentlicht oder an KI gesendet.
+Notiz löschen

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/model.php';
+require_once __DIR__.'/notes.php';
 function mod_text_library__url(string $path,int $id,string $collection,int $work=0,int $edition=0,int $section=0,string $q='',int $number=1,int $comparison=1): string {
     $base=cms_block_url($path,$id,$number);$params=[];
     foreach(['tlc'=>$collection,'tlw'=>$work,'tle'=>$edition,'tls'=>$section,'tlq'=>$q,'tlp'=>$comparison>1?$comparison:0] as $k=>$v) if($v!==''&&$v!==0) $params[$k.'_'.$id]=$v;
@@ -21,8 +21,10 @@ return [
             'work'=>mod_text_library__integer($_GET['tlw_'.$id]??0),'edition'=>mod_text_library__integer($_GET['tle_'.$id]??0),'section'=>mod_text_library__integer($_GET['tls_'.$id]??0),
             'q'=>cms_plain_text($_GET['tlq_'.$id]??'',480,true),'number'=>cms_block_number($id),'comparison'=>cms_block_number($id,'tlp_'),'size'=>cms_block_bounded_int($block['config']['size']??null,1,50,20)]]];
     },
+    'read_models'=>'mod_text_library__notes_render',
+    'action'=>'mod_text_library__note_action',
     'model'=>static function(array $block,object $page,array $data): array {
-        $id=(int)$block['id'];$m=$data['library'];$path=sps_site_page_path($page->id);$c=$m['collection'];
+        $id=(int)$block['id'];$m=$data['library'];$m['private_note']=$data['placement']['model']??null;$path=sps_site_page_path($page->id);$c=$m['collection'];
         foreach(['work','edition','section'] as $k) $m[$k]=$m[$k][0]??null;
         $w=$m['work']['id']??0;$e=$m['edition']['id']??0;$s=$m['section']['id']??0;
         $link=static fn(int $w=0,int $e=0,int $s=0,string $q='',int $n=1,int $p=1)=>mod_text_library__url($path,$id,$c,$w,$e,$s,$q,$n,$p);

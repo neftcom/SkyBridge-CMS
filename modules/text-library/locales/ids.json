@@ -82,5 +82,8 @@
   "reindex": 72,
   "import_material_help": 73,
   "historical_files": 74,
-  "historical": 75
+  "historical": 75,
+  "private_note": 76,
+  "note_help": 77,
+  "note_delete": 78
 }

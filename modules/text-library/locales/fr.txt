@@ -73,3 +73,6 @@ Reconstruire l’index de recherche
 Une section peut contenir un objet material avec type_key, type_revision, title, locale et paragraphs (liste de textes bruts). Vérifiez et publiez le brouillon CMS, puis actualisez la révision du contenu avant la publication de l’édition.
 Versions de fichiers épinglées
 Version historique
+Note privée
+Vous seul voyez cette note, liée à la révision exacte de la section. Elle n’est ni publiée ni envoyée à une IA.
+Supprimer la note

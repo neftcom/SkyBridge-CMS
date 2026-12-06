@@ -73,3 +73,6 @@ Rebuild search index
 A section may instead include a material object with type_key, type_revision, title, locale and paragraphs (array of plain text). It creates a separate CMS draft; review, publish it through CMS and update the section revision before release.
 Pinned file versions
 Historical version
+Private note
+Only you can see this note. It is bound to the exact selected section revision, not published or sent to AI.
+Delete note
