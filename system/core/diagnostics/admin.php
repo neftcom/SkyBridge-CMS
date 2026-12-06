@@ -22,7 +22,7 @@ try {
     $pages=max(1,(int)ceil(count($ids)/20));
     $page=min($pages,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));
     $id=$_GET['snapshot']??($ids[0]??null);
-    if ($id!==null) $report=cms_diag_snapshot($id);
+    if ($id!==null) {if(!is_string($id)||!in_array($id,$ids,true)) throw new InvalidArgumentException('Invalid monitor snapshot.');$report=cms_diag_snapshot($id);}
 } catch(Throwable $e) {$error=true;$notice='Часть данных диагностики недоступна.';}
 $labels=[
     'php_version'=>'Версия PHP','sqlite_version'=>'Версия SQLite','disk_free_percent'=>'Свободное место на разделе данных, %',

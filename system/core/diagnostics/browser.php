@@ -1,0 +1,85 @@
+<?php
+// Owner-imported measurements, not attested by CMS. No browser process, HTTP,
+// raw Lighthouse report, screenshots, traces, audit text or secrets stored.
+require_once __DIR__.'/monitor.php';
+require_once __DIR__.'/http.php';
+
+function cms_diag_browser_number($value,float $max): ?float {
+    return (is_int($value)||is_float($value))&&is_finite((float)$value)&&$value>=0&&$value<=$max ? (float)$value : null;
+}
+function cms_diag_browser_time($value,int $now): int {
+    if(!is_string($value)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z$/D',$value)) throw new InvalidArgumentException('Invalid browser observation time.');
+    $dt=new DateTimeImmutable($value);$errors=DateTimeImmutable::getLastErrors();
+    if($errors!==false&&($errors['warning_count']||$errors['error_count'])) throw new InvalidArgumentException('Invalid browser observation time.');
+    $at=$dt->getTimestamp();
+    if($at<1||$at>$now+60) throw new InvalidArgumentException('Future browser observation.');
+    return $at;
+}
+function cms_diag_browser_field($raw,string $expected,bool $origin): ?array {
+    if(!is_array($raw)||!is_string($raw['id']??null)||!is_array($raw['metrics']??null)) return null;
+    if($raw['id']!==$expected&&(!$origin||$raw['id']!==$expected.'/')) return null;
+    $out=[];
+    foreach(['LARGEST_CONTENTFUL_PAINT_MS'=>['lcp_ms',1,600000],
+        'INTERACTION_TO_NEXT_PAINT'=>['inp_ms',1,600000],
+        'CUMULATIVE_LAYOUT_SHIFT_SCORE'=>['cls',100,10000]] as $key=>[$name,$divisor,$limit]) {
+        $p=cms_diag_browser_number($raw['metrics'][$key]['percentile']??null,$limit);
+        if($p!==null) $out[$name]=$p/$divisor;
+    }
+    return $out?['scope'=>$origin?'origin':'url','percentile'=>75,'metrics'=>$out,'coverage'=>count($out)===3?'complete':'partial']:null;
+}
+function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int $now): array {
+    $lhr=$raw['lighthouseResult']??$raw;
+    if(!is_array($lhr)||!empty($lhr['runtimeError'])) throw new InvalidArgumentException('Lighthouse run failed.');
+    $origin=$crawl['origin']??null;$url=$lhr['requestedUrl']??null;$final=$lhr['finalDisplayedUrl']??null;
+    if(!is_string($origin)||!is_string($url)||!is_string($final)||cms_diag_url($url,$origin,true)!==$url||cms_diag_url($final,$origin,true)!==$final||
+       cms_security_origin($url,true)!==$origin||cms_security_origin($final,true)!==$origin) throw new InvalidArgumentException('Browser origin mismatch.');
+    // Only public pages in the selected crawl, not arbitrary supplied URLs.
+    $known=[];foreach($crawl['pages'] as $row) if(($row['kind']??null)==='page') $known[$row['url']]=true;
+    if(!isset($known[$url],$known[$final])) throw new InvalidArgumentException('Browser page is outside the crawl evidence.');
+    $version=cms_diag_version($lhr['lighthouseVersion']??null);$device=$lhr['configSettings']['formFactor']??null;
+    if($version===null||!in_array($device,['mobile','desktop'],true)||!is_array($lhr['audits']??null)) throw new InvalidArgumentException('Invalid Lighthouse report.');
+    $at=cms_diag_browser_time($lhr['fetchTime']??null,$now);$lab=[];
+    foreach(['largest-contentful-paint'=>['lcp_ms','millisecond',600000],
+        'first-contentful-paint'=>['fcp_ms','millisecond',600000],
+        'total-blocking-time'=>['tbt_ms','millisecond',600000],
+        'speed-index'=>['speed_index_ms','millisecond',600000],
+        'cumulative-layout-shift'=>['cls','unitless',100]] as $key=>[$name,$unit,$limit]) {
+        $audit=$lhr['audits'][$key]??null;
+        if(!is_array($audit)||($audit['numericUnit']??null)!==$unit||!in_array($audit['scoreDisplayMode']??null,['numeric','binary'],true)) continue;
+        $n=cms_diag_browser_number($audit['numericValue']??null,$limit);
+        if($n!==null) $lab[$name]=$n;
+    }
+    $score=cms_diag_browser_number($lhr['categories']['performance']['score']??null,1);
+    if($score!==null) $lab['performance_score']=$score;
+    if(!$lab) throw new InvalidArgumentException('No usable Lighthouse metrics.');
+    $security=[];$csp=$lhr['audits']['csp-xss']??null;
+    if(is_array($csp)&&($csp['scoreDisplayMode']??null)==='binary'&&in_array($csp['score']??null,[0,0.0,1,1.0],true))
+        $security['csp_audit_passed']=(float)$csp['score']===1.0;
+    $value=['version'=>1,'source'=>'owner-imported-lighthouse','origin'=>$origin,'crawl_snapshot'=>$crawlId,'url'=>$url,'final_url'=>$final,
+        'observed_at'=>$at,'device'=>$device,'lighthouse_version'=>$version,'lab'=>$lab,'lab_coverage'=>isset($lab['lcp_ms'],$lab['cls'],$lab['tbt_ms'])?'complete':'partial',
+        'field_url'=>cms_diag_browser_field($raw['loadingExperience']??null,$url,false),'field_origin'=>cms_diag_browser_field($raw['originLoadingExperience']??null,$origin,true),
+        'security'=>$security,'trusted_types'=>'unavailable','webmcp'=>'unavailable'];
+    $bad=($security['csp_audit_passed']??null)===false;
+    foreach([$lab,$value['field_url']['metrics']??[],$value['field_origin']['metrics']??[]] as $metrics)
+        $bad=$bad||($metrics['lcp_ms']??0)>2500||($metrics['cls']??0)>0.1||($metrics['inp_ms']??0)>200;
+    return cms_diag_fact($bad?'warning':($value['lab_coverage']==='complete'?'ok':'unavailable'),$value);
+}
+// Independent immutable snapshot; the original crawl is never rewritten.
+function cms_diag_browser_import(string $crawlId,array $raw): string {
+    if(PHP_SAPI!=='cli') throw new DomainException('CLI owner import required.');
+    $lock=cms_diag_lock();
+    try {
+        $snapshot=cms_diag_snapshot($crawlId);$crawl=$snapshot['facts']['site_crawl']['value']??null;
+        if(!is_array($crawl)) throw new InvalidArgumentException('A crawl snapshot is required.');
+        $now=time();$fact=cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
+        $digest=hash('sha256',json_encode($fact,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
+        foreach(cms_diag_history_ids('browser') as $id) {
+            $saved=cms_diag_snapshot($id);
+            if(($saved['browser_digest']??null)===$digest) return $id;
+        }
+        $id=cms_diag_next_id($now,cms_diag_latest_id());
+        cms_diag_publish_snapshot($id,['schema'=>1,'checked_at'=>$fact['value']['observed_at'],'scope'=>'cli','facts'=>['site_browser'=>$fact],
+            'ai_status'=>'disabled','ai_summary'=>null,'browser_digest'=>$digest]);
+        return $id;
+    } finally {fclose($lock);}
+}

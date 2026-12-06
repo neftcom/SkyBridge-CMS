@@ -8,6 +8,7 @@ register_shutdown_function(static function() use($tmp) {
 });
 require $source.'/system/core/diagnostics/crawl.php';
 require $source.'/modules/site-diagnostics/report.php';
+require $source.'/system/core/diagnostics/browser.php';
 require $source.'/system/core/module-admin-download.php';
 require $source.'/system/core/scheduler-system.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
@@ -85,11 +86,24 @@ ck(!cms_diag_crawl_due($p,time()),'automatic scans disabled');$p['interval']=60;
 fclose($lock);
 $public=cms_diag_crawl_public($v+['raw'=>'PRIVATE']);ck(!str_contains(json_encode($public),'example.test')&&!str_contains(json_encode($public),'PRIVATE')&&$public['broken_links']===2,'allowlisted crawl analysis');
 $messages=cms_diag_ai_messages(['site_crawl'=>$fact],'cli');ck(!str_contains($messages[1]['content'],'example.test')&&str_contains($messages[1]['content'],'site_crawl'),'crawl AI uses redacted common payload');
+$lhr=['requestedUrl'=>$a,'finalDisplayedUrl'=>$a,'lighthouseVersion'=>'13.0.0','configSettings'=>['formFactor'=>'mobile'],'fetchTime'=>gmdate('Y-m-d\\TH:i:s\\Z'),
+    'audits'=>['largest-contentful-paint'=>['numericUnit'=>'millisecond','numericValue'=>1234,'scoreDisplayMode'=>'numeric'],'cumulative-layout-shift'=>['numericUnit'=>'unitless','numericValue'=>0.02,'scoreDisplayMode'=>'numeric'],'total-blocking-time'=>['numericUnit'=>'millisecond','numericValue'=>12,'scoreDisplayMode'=>'numeric'],'ignored'=>['raw'=>'PRIVATE']], 'categories'=>['performance'=>['score'=>0.91]]];
+$psi=['lighthouseResult'=>$lhr,'loadingExperience'=>['id'=>$a,'metrics'=>['CUMULATIVE_LAYOUT_SHIFT_SCORE'=>['percentile'=>12],'INTERACTION_TO_NEXT_PAINT'=>['percentile'=>220],'LARGEST_CONTENTFUL_PAINT_MS'=>['percentile'=>3100]]],'originLoadingExperience'=>['id'=>'https://other.test','metrics'=>['INTERACTION_TO_NEXT_PAINT'=>['percentile'=>1]]]];
+$browserId=cms_diag_browser_import($id,$psi);
+$browserSnapshot=cms_diag_snapshot($browserId);$browserValue=$browserSnapshot['facts']['site_browser']['value'];
+ck($browserId!==$id&&cms_diag_browser_import($id,$psi)===$browserId&&cms_diag_history_ids('browser')===[$browserId],'immutable deduplicated browser import');
+ck($browserValue['field_url']['metrics']['cls']===0.12&&$browserValue['field_origin']===null&&!isset($browserValue['lab']['inp_ms'])&&!str_contains(json_encode($browserValue),'PRIVATE'),'separate lab, field, origin, redacted data');
+ck(cms_diag_latest_monitor_id()===null&&cms_diag_history_ids('crawl')===[$id]&&mod_site_diagnostics_history('https://other.test')===[],'browser history scoped and not monitor');
+reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['requestedUrl'=>$o.'/not-crawled'])));
+reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['finalDisplayedUrl'=>'https://other.test/'])));
+reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['runtimeError'=>['code'=>'failure']])));
 $report=['schema'=>'cms.site-diagnostics.report','version'=>1,'origin'=>$o,'generated_at'=>time(),'snapshot'=>cms_diag_export_model($id,$snapshot),'kernel_snapshot'=>null,'current_source_page'=>['read_at'=>time(),'sources'=>[],'state'=>'unavailable']];
 $csv=mod_site_diagnostics_download($report,'csv');$json=mod_site_diagnostics_download($report,'json');
 ck(str_contains($csv['body'],'broken_links')&&str_contains($csv['body'],'no-browser-measurement')&&str_contains($csv['body'],'registered_sources'),'CSV includes coverage and unavailable evidence');
 ck(json_decode($json['body'],true,512,JSON_THROW_ON_ERROR)===$report,'JSON exact report');
 foreach(['=1+1','  +CMD','-1','@SUM(1)',"\u{FEFF}=1","\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
+$browserReport=array_replace($report,['snapshot'=>cms_diag_export_model($browserId,$browserSnapshot)]);
+$browserCsv=mod_site_diagnostics_csv($browserReport);ck(str_contains($browserCsv,'browser_lab')&&str_contains($browserCsv,'field_url')&&!str_contains($browserCsv,'PRIVATE'),'browser CSV projection');
 ck(cms_module_admin_download_result($json)===$json,'typed attachment');reject(fn()=>cms_module_admin_download_result(array_replace($json,['filename'=>"bad\r\n.json"])));reject(fn()=>cms_module_admin_download_result(array_replace($json,['content_type'=>'text/html'])));
 $package=json_decode(file_get_contents($source.'/modules/sitemap/module.json'),true,32,JSON_THROW_ON_ERROR);
 ck(cms_diag_exports_validate($package,$package['diagnostic_exports'])===['summary','observations'],'declared source operations');

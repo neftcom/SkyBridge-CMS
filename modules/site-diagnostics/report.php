@@ -6,24 +6,24 @@ require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
 function mod_site_diagnostics_history(string $origin,?string $kind=null): array {
     $ids=[];foreach(cms_diag_history_ids($kind) as $id) {
-        try {$r=cms_diag_snapshot($id);$crawl=$r['facts']['site_crawl']['value']??null;
-            if ($crawl===null||($crawl['origin']??null)===$origin) $ids[]=$id;
+        try {$r=cms_diag_snapshot($id);$kindOfSnapshot=cms_diag_snapshot_kind($r);
+            if ($kindOfSnapshot==='monitor'||cms_diag_snapshot_origin($r)===$origin) $ids[]=$id;
         } catch(Throwable) {} // corrupted snapshot is not silently healthy
     }
     return $ids;
 }
 function mod_site_diagnostics_report(PDO $db,string $id,string $origin,int $number=1,int $size=25): array {
-    $r=cms_diag_snapshot($id);$crawl=$r['facts']['site_crawl']['value']??null;
-    if ($crawl!==null&&($crawl['origin']??null)!==$origin) throw new DomainException('Snapshot origin mismatch.');
+    $r=cms_diag_snapshot($id);$isSite=cms_diag_snapshot_kind($r)!=='monitor';
+    if ($isSite&&cms_diag_snapshot_origin($r)!==$origin) throw new DomainException('Snapshot origin mismatch.');
     $kernel=null;
-    if ($crawl===null) $kernel=cms_diag_export_model($id,$r);
+    if (!$isSite) $kernel=cms_diag_export_model($id,$r);
     else foreach(cms_diag_history_ids('monitor') as $other) {
         try {$candidate=cms_diag_snapshot($other);if ($candidate['checked_at']>$r['checked_at']) continue;$kernel=cms_diag_export_model($other,$candidate);break;}catch(Throwable){}
     }
     try {$sources=cms_diag_module_observations($db,$origin,$number,$size);}
     catch(Throwable) {$sources=['origin'=>$origin,'read_at'=>time(),'requested_page'=>$number,'page_size'=>$size,'sources'=>[],'state'=>'unavailable'];}
     return ['schema'=>'cms.site-diagnostics.report','version'=>1,'generated_at'=>time(),'origin'=>$origin,
-        'snapshot'=>cms_diag_export_model($id,$r),'kernel_snapshot'=>$crawl===null?null:$kernel,'current_source_page'=>$sources];
+        'snapshot'=>cms_diag_export_model($id,$r),'kernel_snapshot'=>$isSite?$kernel:null,'current_source_page'=>$sources];
 }
 function mod_site_diagnostics_csv_cell($v): string {
     $s=$v===null?'':(is_bool($v)?($v?'true':'false'):(is_scalar($v)?(string)$v:json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)));
@@ -42,7 +42,7 @@ function mod_site_diagnostics_csv(array $report): string {
         foreach([$snapshot,$report['kernel_snapshot']] as $s) if ($s!==null) {
             $write(['analysis',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],'ai_summary',$s['ai_status'],$s['ai_summary']]);
             foreach($s['facts'] as $key=>$fact) {
-            if ($key==='site_crawl') continue;
+            if (in_array($key,['site_crawl','site_browser'],true)) continue;
             $write(['kernel',$origin,gmdate('c',$s['checked_at']),$s['snapshot'],$key,$fact['status'],$fact['value']]);
         }}
         $crawl=$snapshot['facts']['site_crawl']['value']??null;
@@ -57,6 +57,18 @@ function mod_site_diagnostics_csv(array $report): string {
             foreach($crawl['duplicates'] as $kind=>$groups) foreach($groups as $urls) $write(['duplicates',$origin,$at,$kind,'duplicate','warning',$urls]);
             foreach(['broken_links','unverified_links'] as $kind) foreach($crawl[$kind] as $row) $write([$kind,$origin,$at,$row['source'],$row['target'],$kind==='broken_links'?'error':'unavailable',array_diff_key($row,['source'=>true,'target'=>true])]);
             $write(['browser',$origin,$at,'','browser_measurement',$crawl['browser']['status'],$crawl['browser']['reason']]);
+        }
+        $browser=$snapshot['facts']['site_browser']['value']??null;
+        if($browser!==null) {
+            $when=gmdate('c',$browser['observed_at']);$url=$browser['url'];
+            foreach(array_diff_key($browser,array_fill_keys(['lab','field_url','field_origin','security'],true)) as $key=>$value) $write(['browser',$origin,$when,$url,$key,'',$value]);
+            foreach($browser['lab'] as $key=>$value) $write(['browser_lab',$origin,$when,$url,$key,'',$value]);
+            foreach(['field_url','field_origin'] as $kind) {
+                $field=$browser[$kind];if($field===null) {$write([$kind,$origin,$when,$url,'coverage','unavailable',null]);continue;}
+                $write([$kind,$origin,$when,$kind==='field_origin'?$origin:$url,'coverage',$field['coverage'],'p75']);
+                foreach($field['metrics'] as $key=>$value) $write([$kind,$origin,$when,$kind==='field_origin'?$origin:$url,$key,'',$value]);
+            }
+            foreach($browser['security'] as $key=>$value) $write(['browser_security',$origin,$when,$url,$key,'',$value]);
         }
         $sources=$report['current_source_page'];$read=gmdate('c',$sources['read_at']);
         if (!$sources['sources']) $write(['sources',$origin,$read,'','registered_sources',$sources['state']??'unavailable',null]);

@@ -58,18 +58,27 @@ function cms_diag_history_iter(): iterable {
         }
     }
 }
+function cms_diag_snapshot_kind(array $r): string {
+    if(isset($r['facts']['site_crawl'])) return 'crawl';
+    if(isset($r['facts']['site_browser'])) return 'browser';
+    return 'monitor';
+}
+function cms_diag_snapshot_origin(array $r): ?string {
+    $v=$r['facts']['site_crawl']['value']??$r['facts']['site_browser']['value']??null;
+    return is_string($v['origin']??null)?$v['origin']:null;
+}
 function cms_diag_history_ids(?string $kind=null): array {
     $ids=iterator_to_array(cms_diag_history_iter(),false);rsort($ids,SORT_STRING);
     if ($kind===null) return $ids;
-    if (!in_array($kind,['monitor','crawl'],true)) throw new InvalidArgumentException('Invalid diagnostic history kind.');
+    if (!in_array($kind,['monitor','crawl','browser'],true)) throw new InvalidArgumentException('Invalid diagnostic history kind.');
     return array_values(array_filter($ids,static function(string $id) use($kind): bool {
-        try {return (isset(cms_diag_snapshot($id)['facts']['site_crawl'])?'crawl':'monitor')===$kind;}
+        try {return cms_diag_snapshot_kind(cms_diag_snapshot($id))===$kind;}
         catch(Throwable) {return $kind==='monitor';}
     }));
 }
 function cms_diag_latest_monitor_id(): ?string {
     foreach(cms_diag_history_ids() as $id) {
-        try {if (!isset(cms_diag_snapshot($id)['facts']['site_crawl'])) return $id;}
+        try {if (cms_diag_snapshot_kind(cms_diag_snapshot($id))==='monitor') return $id;}
         catch(Throwable) {return $id;}
     }
     return null;
