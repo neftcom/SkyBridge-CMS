@@ -6,7 +6,7 @@ require_once DR.'/system/core/query-page.php';
 require_once DR.'/system/core/diagnostics/format.php';
 $status='admin';$h='cms_h';$origin='https://example.test';$origins=[$origin=>[], 'https://other.example.test'=>[]];
 $ids=['20261206000000-0000000000000000','20261205000000-0000000000000000'];$id=$ids[0];$sourcePage=1;$secure=true;$notice='';$failure=false;
-$profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];
+$profile=['origin'=>$origin,'scope'=>'/news','external'=>false,'alerts'=>false,'interval'=>60,'revision'=>str_repeat('a',32),'run'=>['paused'=>false,'started'=>1760000000,'page_done'=>1,'page_total'=>3,'link_done'=>0,'link_total'=>0]];
 $rows=[];for($i=0;$i<30;++$i) $rows[]=['url'=>$origin.'/news/'.str_repeat('long-url-',15).$i,'kind'=>'page','status'=>$i===0?'error':'ok','http'=>$i===0?404:200,'elapsed_ms'=>12,'reason'=>'response','checked_at'=>1760000000,'html'=>null,'document'=>null,'headers'=>['csp_present'=>true]];
 $crawl=['scope'=>'/news','outcome'=>'complete','counts'=>['ok'=>29,'warning'=>0,'error'=>1,'unavailable'=>0],'coverage'=>['pages_attempted'=>30,'pages_planned'=>30,'links_attempted'=>0,'links_planned'=>0,'omitted'=>1],'pages'=>$rows,'links'=>[],'broken_links'=>[['source'=>$origin,'target'=>$rows[0]['url'],'http'=>404]],'unverified_links'=>[],'duplicates'=>['title'=>[],'description'=>[],'body'=>[]]];
 $report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_crawl'=>cms_diag_fact('error',$crawl)],'ai_status'=>'disabled','ai_summary'=>null];
@@ -23,6 +23,12 @@ foreach(['ru','en','de','fr','it','be'] as $lang) {
             echo '<form method="post" action="'.$h($actionUrl($action)).'">'.sps_admin_csrf_input().'<input type="hidden" name="origin" value="'.$h($origin).'"><input type="hidden" name="revision" value="'.$h($profile['revision']).'"><input type="hidden" name="return_view" value="'.$h($view).'"><button>'.$h($label).'</button></form>';
         };
         ob_start();require DR.'/modules/site-diagnostics/panel.php';$fixtures[$lang.'/'.$view]=ob_get_clean();
+        if($view==='history') {
+            $saved=$report;$savedCrawl=$crawl;$crawl=null;$browser=['url'=>$origin.'/news','device'=>'mobile','lighthouse_version'=>'13.0.0','crawl_snapshot'=>$ids[1],'lab'=>['lcp_ms'=>1234,'cls'=>0.02,'tbt_ms'=>15],'lab_coverage'=>'complete','field_url'=>['metrics'=>['inp_ms'=>220],'coverage'=>'partial'],'field_origin'=>null,'security'=>[]];
+            $report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_browser'=>cms_diag_fact('warning',$browser)],'ai_status'=>'disabled','ai_summary'=>null];
+            ob_start();require DR.'/modules/site-diagnostics/panel.php';$fixtures[$lang.'/browser']=ob_get_clean();
+            $report=$saved;$crawl=$savedCrawl;unset($browser);
+        }
     }
 }
 echo json_encode($fixtures,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

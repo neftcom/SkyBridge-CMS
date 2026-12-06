@@ -30,7 +30,8 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 <label><?=$h($t('scope'))?> <input name="scope" value="<?=$h($profile['scope'])?>" placeholder="/news" required></label>
 <label><?=$h($t('interval'))?> <input name="interval" type="number" min="0" value="<?=$h($profile['interval'])?>" required></label>
 <label><input name="external" type="checkbox" value="1" <?=$profile['external']?'checked':''?>> <?=$h($t('external'))?></label>
-<p><?=$h($t('external_help'))?></p><button <?=$secure&&$profile['run']===null?'':'disabled'?>><?=cms_h(cms_t('save'))?></button></form>
+<p><?=$h($t('external_help'))?></p>
+<label><input name="alerts" type="checkbox" value="1" <?=!empty($profile['alerts'])?'checked':''?>> <?=$h($t('alerts'))?></label><p><?=$h($t('alerts_help'))?></p><button <?=$secure&&$profile['run']===null?'':'disabled'?>><?=cms_h(cms_t('save'))?></button></form>
 <p><a href="core.php?view=diagnostics"><?=$h($t('kernel_monitor'))?></a></p>
 <p><?=cms_h(cms_mt('diagnostics','source_checks_help'))?> <code>php system/cli/diagnostics.php source-checks</code></p>
 <?php endif; ?>

@@ -36,9 +36,15 @@ with sync_playwright() as pw:
             if view=='sources':
                 assert page.locator('a[href*="source_page=2"]').count()==1
                 assert page.locator('script').count()==0
+            if view=='browser':
+                assert page.get_by_text('lcp_ms',exact=True).count()==1
+                assert page.get_by_text('inp_ms',exact=True).count()==1
+                assert page.locator('a[href*="download=csv"]').count()==1
+                assert page.locator('a[href*="snapshot=20261205000000"]').count()>=1
             if view=='settings':
                 assert page.locator('input[name=scope]').input_value()=='/news'
                 assert not page.locator('input[name=external]').is_checked()
+                assert not page.locator('input[name=alerts]').is_checked()
                 assert page.locator('input[name=interval]').input_value()=='60'
                 assert page.locator('form[method=post] button').is_disabled()
             count+=1

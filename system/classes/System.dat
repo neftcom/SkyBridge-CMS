@@ -59,7 +59,7 @@ class System {
         finally {if (is_resource($guard)) fclose($guard);}
     }
     public static function getTimeZones(): array {return DateTimeZone::listIdentifiers(DateTimeZone::ALL);}
-    public static function notification($text,$color='g'): bool {
+    public static function notification($text,$color='g',bool $once=false): bool {
         $lock=null;
         try {
             $palette=['g'=>'#009900','r'=>'#ff0000','y'=>'#cc9900'];
@@ -67,6 +67,15 @@ class System {
             $lock=sps_storage_lock($path.'.lock',true);
             if (is_link($path)) return false;
             $label=htmlspecialchars(specfilter(substr((string)$text,0,5000)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+            // A stable, caller-supplied receipt label can be retried after a
+            // crash. Compare under the same journal lock before append.
+            if ($once&&is_file($path)) {
+                $fp=fopen($path,'rb');if(!$fp) return false;
+                try {while(($row=fgets($fp))!==false) {
+                    $parts=explode('|',rtrim($row,"\r\n"),3);
+                    if(count($parts)===3&&$parts[2]===$label) return true;
+                }} finally {fclose($fp);}
+            }
             $line=implode('|',[$palette[$color]??'#333333',date('d.m.Y H:i'),$label])."\n";
             if (is_file($path)&&filesize($path)>102400) {
                 $lines=file($path);

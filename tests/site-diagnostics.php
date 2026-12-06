@@ -53,7 +53,7 @@ if (class_exists('DOMDocument')) {
 } else ck($r['status']==='unavailable'&&$r['reason']==='html-parser-unavailable','missing parser not a healthy check');
 ck(!str_contains(json_encode($r),'SECRET'),'no raw body or unknown query saved');
 // Exercise the exact production step on a durable, already validated plan.
-$lock=cms_diag_lock();$p=cms_diag_crawl_profile($o);ck($p['interval']===0&&$p['run']===null,'opt-in default');
+$lock=cms_diag_lock();$p=cms_diag_crawl_profile($o);ck($p['interval']===0&&$p['run']===null&&!$p['alerts'],'opt-in default');
 $p['revision']=str_repeat('a',32);$run=str_repeat('b',32);$dir=cms_diag_crawl_work($run);mkdir($dir,0700);
 $items=[['url'=>$a,'kind'=>'page'],['url'=>$b,'kind'=>'page']];
 foreach($items as $item) sps_storage_atomic($dir.'/known-'.hash('sha256',$item['url']),$item['url']);
@@ -78,6 +78,13 @@ ck(!isset($v['pages'][0]['html']['links'])&&$v['browser']['status']==='unavailab
 // Simulate failure after immutable publish but before clearing the checkpoint.
 $id=cms_diag_next_id(time(),null);$p['run']['snapshot']=$id;$p['run']['phase']='finish';cms_diag_crawl_save($p);
 $snapshot=['schema'=>1,'checked_at'=>time(),'scope'=>'cli','facts'=>['site_crawl'=>$fact],'ai_status'=>'disabled','ai_summary'=>null];cms_diag_publish_snapshot($id,$snapshot);
+$p['alerts']=true;
+$notices=[];$notify=static function(string $message,string $color)use(&$notices):bool {$notices[]=[$message,$color];return true;};
+cms_diag_crawl_notify($p,$id,$snapshot,$notify);ck(count($notices)===1&&$notices[0][1]==='r'&&!str_contains($notices[0][0],'/missing'),'redacted diagnostic alert');
+$same=array_replace($p,['last_snapshot'=>$id]);cms_diag_crawl_notify($same,$id,$snapshot,$notify);ck(count($notices)===1,'unchanged issues suppressed');
+$off=array_replace($p,['alerts'=>false]);cms_diag_crawl_notify($off,$id,$snapshot,$notify);ck(count($notices)===1,'alerts disabled');
+reject(fn()=>cms_diag_crawl_notify($p,$id,$snapshot,static fn()=>false));
+$p['alerts']=false;
 $p=cms_diag_crawl_finish($p);ck($p['run']===null&&$p['last_snapshot']===$id&&!is_dir($dir)&&cms_diag_history_ids()===[$id],'finish recovery does not duplicate report');
 ck(cms_diag_latest_monitor_id()===null&&cms_diag_history_ids('crawl')===[$id],'monitor and crawl history separated');
 reject(fn()=>cms_diag_publish_snapshot($id,$snapshot));
@@ -97,6 +104,11 @@ ck(cms_diag_latest_monitor_id()===null&&cms_diag_history_ids('crawl')===[$id]&&m
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['requestedUrl'=>$o.'/not-crawled'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['finalDisplayedUrl'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($lhr,['runtimeError'=>['code'=>'failure']])));
+// Exercise the real common journal receipt without creating another log.
+require_once $source.'/system/classes/System.dat';require_once $source.'/system/core/runtime-utilities.php';
+if(!is_dir(sps_data_path('logs'))) mkdir(sps_data_path('logs'),0700,true);
+ck(System::notification('Site Diagnostics: fixture receipt','r',true)&&System::notification('Site Diagnostics: fixture receipt','r',true),'common journal retry');
+ck(substr_count(file_get_contents(sps_data_path('logs/notifications.dat')),'Site Diagnostics: fixture receipt')===1,'single journal receipt');
 $report=['schema'=>'cms.site-diagnostics.report','version'=>1,'origin'=>$o,'generated_at'=>time(),'snapshot'=>cms_diag_export_model($id,$snapshot),'kernel_snapshot'=>null,'current_source_page'=>['read_at'=>time(),'sources'=>[],'state'=>'unavailable']];
 $csv=mod_site_diagnostics_download($report,'csv');$json=mod_site_diagnostics_download($report,'json');
 ck(str_contains($csv['body'],'broken_links')&&str_contains($csv['body'],'no-browser-measurement')&&str_contains($csv['body'],'registered_sources'),'CSV includes coverage and unavailable evidence');

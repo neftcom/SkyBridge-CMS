@@ -19,10 +19,11 @@ function cms_diag_crawl_in_scope(string $url,string $scope): bool {
     $path=parse_url($url,PHP_URL_PATH)??'/';return $scope==='/'||$path===$scope||str_starts_with($path,$scope.'/');
 }
 function cms_diag_crawl_profile(string $origin): array {
-    $p=sps_storage_json_read(cms_diag_crawl_profile_path($origin),['schema'=>1,'origin'=>$origin,'scope'=>'/','external'=>false,'interval'=>0,
+    $p=sps_storage_json_read(cms_diag_crawl_profile_path($origin),['schema'=>1,'origin'=>$origin,'scope'=>'/','external'=>false,'interval'=>0,'alerts'=>false,
         'revision'=>'','last_finished'=>null,'last_snapshot'=>null,'run'=>null]);
+    $p+=['alerts'=>false];
     if (($p['schema']??null)!==1||($p['origin']??null)!==$origin||!is_string($p['scope']??null)||cms_diag_crawl_scope($p['scope'])!==$p['scope']||
-        !is_bool($p['external']??null)||!is_int($p['interval']??null)||$p['interval']<0||$p['interval']>intdiv(PHP_INT_MAX,60)||
+        !is_bool($p['external']??null)||!is_bool($p['alerts'])||!is_int($p['interval']??null)||$p['interval']<0||$p['interval']>intdiv(PHP_INT_MAX,60)||
         !is_string($p['revision']??null)||($p['revision']!==''&&!preg_match('/^[a-f0-9]{32}$/D',$p['revision']))||
         !array_key_exists('last_finished',$p)||($p['last_finished']!==null&&(!is_int($p['last_finished'])||$p['last_finished']<0))||
         !array_key_exists('last_snapshot',$p)||($p['last_snapshot']!==null&&(!is_string($p['last_snapshot'])||!preg_match('/^[0-9]{14}-[a-f0-9]{16}$/D',$p['last_snapshot'])))||!array_key_exists('run',$p)) throw new RuntimeException('Invalid crawl profile.');
@@ -201,6 +202,35 @@ function cms_diag_crawl_report(array $p): array {
     $status=$counts['error']||$broken?'error':(!$complete||!$r['catalog_pages']||$counts['unavailable']||$skipped||$unverified||$resources['responsive_source_candidates']?'unavailable':($counts['warning']||array_filter($duplicates)?'warning':'ok'));
     return cms_diag_fact($status,$value);
 }
+function cms_diag_crawl_alert_signature(array $fact): ?string {
+    if(!in_array($fact['status']??null,['error','warning','unavailable'],true)) return null;
+    $v=$fact['value'];$items=[];
+    foreach(['pages','links'] as $group) foreach($v[$group]??[] as $row)
+        if(($row['status']??'ok')!=='ok') $items[] = hash('sha256',json_encode([$row['url'],$row['kind'],$row['status'],$row['http']??null,$row['reason']??null],JSON_THROW_ON_ERROR));
+    sort($items,SORT_STRING);
+    return hash('sha256',json_encode([$fact['status'],$v['outcome'],$v['coverage']['complete']??false,$v['coverage']['omitted']??0,$v['coverage']['unverified_links']??0,$v['duplicates']??[], $items],JSON_THROW_ON_ERROR));
+}
+// Notification uses the existing common journal; no module-specific log.
+// Repeat after interrupted publication without creating a duplicate receipt.
+function cms_diag_crawl_notify(array $p,string $id,array $snapshot,?callable $notify=null): void {
+    if(empty($p['alerts'])) return;
+    $fact=$snapshot['facts']['site_crawl'];$v=$fact['value'];
+    if($v['outcome']==='cancelled') return;
+    $signature=cms_diag_crawl_alert_signature($fact);
+    if($signature===null) return;
+    if($p['last_snapshot']!==null) try {
+        $old=cms_diag_snapshot($p['last_snapshot'])['facts']['site_crawl']??null;
+        if(($old['value']['scope']??null)===$v['scope']&&($old['value']['origin']??null)===$v['origin']&&cms_diag_crawl_alert_signature($old)===$signature) return;
+    } catch(Throwable){}
+    $notify??=static function(string $message,string $color): bool {
+        require_once dirname(__DIR__).'/runtime-utilities.php';
+        require_once dirname(__DIR__,2).'/classes/System.dat';
+        return System::notification($message,$color,true);
+    };
+    // Only fixed codes, origin and counts; no page URL/query or remote text.
+    $message='Site Diagnostics: '.$v['origin'].' — '.$fact['status'].'; errors: '.$v['counts']['error'].'; warnings: '.$v['counts']['warning'].'; unavailable: '.$v['counts']['unavailable'].'; snapshot: '.$id;
+    if(!$notify($message,$fact['status']==='error'?'r':'y')) throw new RuntimeException('Diagnostic notification not recorded.');
+}
 function cms_diag_crawl_finish(array $p): array {
     $r=$p['run'];$dir=cms_diag_crawl_work($r['id']);$id=$r['snapshot'];$saved=null;
     if ($id!==null&&is_file(cms_diag_path('snapshot-'.$id.'.json'))) {
@@ -215,10 +245,11 @@ function cms_diag_crawl_finish(array $p): array {
         if ($r['outcome']==='complete') {
             $last=null;
             if($p['last_snapshot']!==null) try {$candidate=cms_diag_snapshot($p['last_snapshot']);$v=$candidate['facts']['site_crawl']['value']??null;if(($v['origin']??null)===$p['origin']&&($v['scope']??null)===$p['scope']) $last=$candidate;}catch(Throwable){}
-            cms_diag_analyze($saved,cms_diag_settings(),$last,false);
+            try {cms_diag_analyze($saved,cms_diag_settings(),$last,false);}catch(Throwable){$saved['ai_status']='failed';$saved['ai_summary']=null;}
         }
         cms_diag_publish_snapshot($id,$saved);
     }
+    cms_diag_crawl_notify($p,$id,$saved);
     $p['last_finished']=$saved['checked_at'];$p['last_snapshot']=$id;$p['run']=null;$p['revision']=bin2hex(random_bytes(16));cms_diag_crawl_save($p);
     cms_diag_crawl_work_remove($dir);return $p;
 }
@@ -234,8 +265,8 @@ function cms_diag_crawl_change(PDO $db,string $origin,string $action,string $rev
         if ($action==='settings') {
             if ($p['run']!==null) throw new DomainException('Finish or cancel the current diagnostic run before changing its scope.');
             $scope=$input['scope']??null;$period=filter_var($input['interval']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>intdiv(PHP_INT_MAX,60)]]);
-            if (!is_string($scope)||$period===false||!in_array($input['external']??'0',['0','1'],true)) throw new InvalidArgumentException('Invalid diagnostic profile settings.');
-            $p['scope']=cms_diag_crawl_scope($scope);$p['interval']=$period;$p['external']=($input['external']??'0')==='1';
+            if (!is_string($scope)||$period===false||!in_array($input['external']??'0',['0','1'],true)||!in_array($input['alerts']??'0',['0','1'],true)) throw new InvalidArgumentException('Invalid diagnostic profile settings.');
+            $p['scope']=cms_diag_crawl_scope($scope);$p['interval']=$period;$p['external']=($input['external']??'0')==='1';$p['alerts']=($input['alerts']??'0')==='1';
         } else {
             if ($p['run']===null) throw new DomainException('No active diagnostic run.');
             if ($action==='pause') $p['run']['paused']=true;
