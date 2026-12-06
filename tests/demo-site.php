@@ -197,7 +197,18 @@ cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key
 demo_check(count(cms_selection_model($db,$galleryConfig,'ru',null)['items'])===1,'next read restores permitted images');
 demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NULL')->fetchColumn()===38,'no duplicated root materials');
 demo_check((int)$db->query('SELECT count(*) FROM core_content_entries WHERE thread_id IS NOT NULL')->fetchColumn()===19,'nineteen replies');
-demo_check(count(glob($root.'/data/media/demo-*.png'))===4,'four shared library images');
+$demoImages=array_values(array_filter(cms_media_record_children($db,''),static fn(array $r)=>$r['kind']==='file'&&$r['mime']==='image/png'&&str_starts_with($r['name'],'demo-')));
+demo_check(count($demoImages)===4,'four shared library image records');
+$expectedHashes=array_map(static fn(string $png)=>hash('sha256',$png),$demo['images']);
+$actualHashes=array_column($demoImages,'sha256');sort($expectedHashes);sort($actualHashes);
+demo_check($actualHashes===$expectedHashes,'all four installed image payloads match the demo source');
+foreach($demoImages as $r) {
+    $hash=cms_transaction($db,static function(PDO $db) use($r): string {
+        $f=cms_media_record_open($db,cms_media_record_address($r));
+        try {return hash('sha256',stream_get_contents($f['stream']));} finally {fclose($f['stream']);}
+    });
+    demo_check($hash===$r['sha256'],'current image bytes are readable through common storage');
+}
 demo_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 // Personal collections use the existing material author, not a second store.
 require_once $source.'/system/core/account-lifecycle.php';

@@ -27,7 +27,7 @@ function life_fixture(string $id,string $storage,int $version,array $deps,string
     file_put_contents($dir.'/admin.php','<?php /* fixture */');
     if($storage==='sql') file_put_contents($dir.'/schema.sql',$sql);
     if($upgrade!==null){
-        $update=DR.'/update';$part='modules/'.$id.'/000002.sql';
+        $update=DR.'/install/update';$part='modules/'.$id.'/000002.sql';
         mkdir(dirname($update.'/'.$part),0700,true);file_put_contents($update.'/'.$part,$upgrade);
         $manifest=is_file($update.'/manifest.json')?json_decode(file_get_contents($update.'/manifest.json'),true,32,JSON_THROW_ON_ERROR):['format'=>1,'files'=>[]];
         $manifest['files'][$part]=hash('sha256',$upgrade);

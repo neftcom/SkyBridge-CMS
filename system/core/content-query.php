@@ -226,14 +226,18 @@ function cms_content_source_batch_from(array $groups,string $locale): array {
     return [$from,$args,'wanted.source_index'];
 }
 function cms_content_source_batches(array $plan,string $locale): iterable {
-    $groups=[];$binds=0;
+    $groups=[];$binds=0;$subqueries=0;
     foreach(cms_content_source_groups($plan) as $group) {
         $width=count($group['bind'])+2*count($group['points']);
-        // Bound statement size, not the number of sources or results.
-        if ($groups&&(count($groups)>=16||$binds+$width>798)) {
-            yield cms_content_source_batch_from($groups,$locale);$groups=[];$binds=0;
+        // Each ACL predicate expands several recursive views. A wide compound
+        // SELECT can exceed SQLite's expanded subquery limit even with very
+        // few bind parameters (observed on 3.54.1). Budget repeated SQL shapes
+        // independently of the VALUES batch; do not truncate the source list.
+        $cost=1+preg_match_all('/\bSELECT\b/i',$group['where']);
+        if ($groups&&(count($groups)>=4||$subqueries+$cost>32||$binds+$width>798)) {
+            yield cms_content_source_batch_from($groups,$locale);$groups=[];$binds=0;$subqueries=0;
         }
-        $groups[]=$group;$binds+=$width;
+        $groups[]=$group;$binds+=$width;$subqueries+=$cost;
     }
     if ($groups) yield cms_content_source_batch_from($groups,$locale);
 }

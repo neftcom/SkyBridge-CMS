@@ -1,119 +1,97 @@
 #!/usr/bin/env python3
-"""Exercise the actual page removal writer with an isolated PHP/SQLite bridge.
-
-The fixture implements only PDO transport and the media service boundary.
-The native suite separately exercises the complete schema and media service.
+"""Exercise the shared page removal writer on the current DDL via a test-only PDO bridge.
+Real media-reference cleanup, retained translation tombstones and private receipts
+share the deletion transaction. The native page writer is tested separately.
 """
 from pathlib import Path
+from document_fixture import insert_document
 import json
-import shutil
+import runpy
 import sqlite3
 import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
 fixture = r'''
-class PageRemovalStatement extends PDOStatement {
-    public function __construct(private array $answer) {}
-    public function fetchColumn(int $column=0): mixed {return $this->answer['rows'][0][$column]??false;}
-    public function rowCount(): int {return $this->answer['changed'];}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_column($this->answer['rows'],$args[0]??0):$this->answer['rows'];}
-}
-class PageRemovalPDO extends PDO {
-    private bool $active=false;
-    public function __construct() {}
-    public static function exchange(array $msg): array {
-        echo json_encode($msg,JSON_THROW_ON_ERROR)."\n";flush();
-        $r=json_decode(fgets(STDIN),true,32,JSON_THROW_ON_ERROR);
-        if (isset($r['error'])) throw new PDOException('Fixture SQL rejected.');
-        return $r;
-    }
-    public function exec(string $statement): int|false {return self::exchange(['sql'=>$statement,'args'=>[]])['changed'];}
-    public function beginTransaction(): bool {self::exchange(['tx'=>'BEGIN']);return $this->active=true;}
-    public function commit(): bool {self::exchange(['tx'=>'COMMIT']);$this->active=false;return true;}
-    public function rollBack(): bool {self::exchange(['tx'=>'ROLLBACK']);$this->active=false;return true;}
-    public function inTransaction(): bool {return $this->active;}
-}
-function cms_query(PDO $db,string $sql,array $args=[]): PDOStatement {return new PageRemovalStatement(PageRemovalPDO::exchange(compact('sql','args')));}
-function cms_transaction(PDO $db,callable $fn): mixed {
-    $db->beginTransaction();try {$v=$fn($db);$db->commit();return $v;}
-    catch(Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
-}
-require $argv[1].'/page-write.php';
+$source=$argv[1];define('DR',$argv[2]);
+require_once $source.'/system/core/db.php';
+require_once $source.'/system/core/page-write.php';
+require_once $source.'/tests/sqlite-bridge.php';
+$db=new CmsFixturePDO();
 $n=0;function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function rejected(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|LogicException $e){ck(true,'rejected');return;}throw new RuntimeException('Invalid removal accepted.');}
-$db=new PageRemovalPDO();[$a,$b,$c,$d,$e]=array_map(static fn($v)=>str_repeat($v,32),str_split('abcde'));
+[$a,$b,$c,$d,$e]=array_map(static fn($v)=>str_repeat($v,32),str_split('abcde'));
 $remove=static fn(string $uid,int $revision)=>cms_transaction($db,static fn(PDO $db)=>cms_page_remove_inside($db,$uid,$revision));
 $count=static fn(string $table,string $uid)=>(int)cms_query($db,'SELECT count(*) FROM '.$table.' WHERE page_uid=?',[$uid])->fetchColumn();
+$media=static fn(string $uid)=>(int)cms_query($db,"SELECT count(*) FROM core_media_references WHERE module_id='@page' AND scope_key=? AND record_key=?",[$uid,$uid])->fetchColumn();
+$events=static fn()=>(int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE kind GLOB 'document.*.removed'")->fetchColumn();
 $group=static fn()=>(int)cms_query($db,"SELECT revision FROM core_navigation_groups WHERE group_id='nav'")->fetchColumn();
+$tombstone=static fn(string $uid)=>cms_history_read_raw($db,'translation',cms_history_translation_subject($uid,'de'),2);
 rejected(fn()=>cms_page_remove_inside($db,$a,2));
 rejected(fn()=>$remove('bad',1));rejected(fn()=>$remove($a,0));rejected(fn()=>$remove($a,1));
 foreach([$b,$c,$d] as $uid) rejected(fn()=>$remove($uid,2));
-ck($group()===1&&$count('core_navigation_links',$a)===1&&$count('fixture_media',$a)===1,'rejections leave dependent data untouched');
+ck($group()===1&&$count('core_navigation_links',$a)===1&&$media($a)===1&&$events()===0,'rejections leave dependent data untouched');
 $remove($a,2);
 ck((int)cms_query($db,'SELECT count(*) FROM core_pages WHERE uid=?',[$a])->fetchColumn()===0,'page removed');
-foreach(['core_content_translations','core_navigation_links','fixture_media'] as $table) ck($count($table,$a)===0,'dependent row removed');
+foreach(['core_content_translations','core_navigation_links'] as $table) ck($count($table,$a)===0,'dependent row removed');
+ck($media($a)===0,'actual media reference removed');
 ck($group()===2,'navigation group advances once');
 ck((int)cms_query($db,'SELECT count(*) FROM core_content_pages WHERE page_uid=?',[$b])->fetchColumn()===1,'bound material retained');
-$GLOBALS['fail']=true;
+ck($tombstone($a)!==null&&json_decode($tombstone($a),true,32,JSON_THROW_ON_ERROR)['fields']===null,'translation deletion retains tombstone');
+ck($events()===2,'page and translation receipts in same transaction');
+// Fail the real media cleanup after the translation and navigation writes.
+// A rollback must retain both live data and the previous event sequence.
+$db->exec("CREATE TRIGGER fixture_fail_media BEFORE DELETE ON core_media_references BEGIN SELECT RAISE(ABORT,'Fixture media failure'); END");
 try {$remove($e,2);throw new LogicException('Expected media failure.');}
-catch(RuntimeException $error) {ck($error->getMessage()==='Fixture media failure.','failure propagated');}
-ck($group()===2&&$count('fixture_media',$e)===1&&$count('core_navigation_links',$e)===1,'cleanup rolled back');
+catch(PDOException $error) {ck(true,'failure propagated');}
+ck($group()===2&&$media($e)===1&&$count('core_navigation_links',$e)===1&&$count('core_content_translations',$e)===1,'cleanup rolled back');
 ck((int)cms_query($db,'SELECT count(*) FROM core_pages WHERE uid=?',[$e])->fetchColumn()===1,'page survives rollback');
-$GLOBALS['fail']=false;$remove($e,2);
-ck($group()===3&&$count('fixture_media',$e)===0,'retry works');
+ck($events()===2&&$tombstone($e)===null,'failed removal rolls back history and journal');
+$db->exec('DROP TRIGGER fixture_fail_media');$remove($e,2);
+ck($group()===3&&$media($e)===0&&$events()===4&&$tombstone($e)!==null,'retry works');
 echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 '''
-media = r'''<?php
-function cms_media_owner_replace_inside(PDO $db,string $module,string $scope,string $record,array $references): void {
-    if (!$db->inTransaction()||$module!=='@page'||$scope!==$record||$references!==[]) throw new LogicException('Invalid cleanup contract.');
-    cms_query($db,'DELETE FROM fixture_media WHERE page_uid=?',[$record]);
-    if (!empty($GLOBALS['fail'])) throw new RuntimeException('Fixture media failure.');
-}
-'''
-with tempfile.TemporaryDirectory() as work:
-    p = Path(work)
-    for name in ('page-write.php','revision-records.php','placement-write.php'):
-        shutil.copyfile(root/'system/core'/name, p/name)
-    (p/'media-references.php').write_text(media)
-    db = sqlite3.connect(':memory:', isolation_level=None)
-    db.executescript('''
-    PRAGMA foreign_keys=ON;
-    CREATE TABLE core_pages (uid TEXT PRIMARY KEY, revision INTEGER NOT NULL);
-    CREATE TABLE core_page_blocks (id INTEGER PRIMARY KEY, page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE);
-    CREATE TABLE core_content_pages (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
-    CREATE TABLE core_site_sections (page_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
-    CREATE TABLE core_site_hosts (home_uid TEXT PRIMARY KEY REFERENCES core_pages(uid) ON DELETE RESTRICT);
-    CREATE TABLE core_content_translations (page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE);
-    CREATE TABLE core_navigation_groups (group_id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
-    CREATE TABLE core_navigation_links (page_uid TEXT REFERENCES core_pages(uid) ON DELETE CASCADE, group_id TEXT REFERENCES core_navigation_groups(group_id));
-    CREATE TABLE fixture_media (page_uid TEXT PRIMARY KEY);
-    INSERT INTO core_navigation_groups VALUES('nav',1);
-    ''')
-    a,b,c,d,e = (v*32 for v in 'abcde')
-    db.executemany('INSERT INTO core_pages VALUES(?,2)', [(v,) for v in (a,b,c,d,e)])
-    db.execute('INSERT INTO core_content_pages VALUES(?)',(b,))
-    db.execute('INSERT INTO core_site_sections VALUES(?)',(c,))
-    db.execute('INSERT INTO core_site_hosts VALUES(?)',(d,))
-    for uid in (a,e):
-        db.execute('INSERT INTO core_content_translations VALUES(?)',(uid,))
-        db.execute("INSERT INTO core_navigation_links VALUES(?,'nav')",(uid,))
-        db.execute('INSERT INTO fixture_media VALUES(?)',(uid,))
-    proc = subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(p)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
-    result = None
+
+schema = runpy.run_path(str(root/'tests/content-unified-chain.py'))
+db = schema['fresh'](schema['target'])
+db.row_factory = sqlite3.Row
+a,b,c,d,e = (v*32 for v in 'abcde')
+blank='{"source_html":"","page_view":"simple","layout":[],"page_blocks":[],"summary":""}'
+for i,uid in enumerate((a,b,c,d,e)):
+    insert_document(db,'INSERT INTO core_pages(uid,slug,name,title,access,published,sitemap,position,modified,revision,body_json) VALUES(?,?,?,?,1,1,1,?,1,2,?)',
+                    (uid,'page-'+str(i),'','',i,blank))
+db.execute("INSERT INTO core_content_types(type_key,title) VALUES('fixture','Fixture')")
+db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('fixture','Fixture','catalog')")
+entry='c-'+'f'*32
+insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at) VALUES(?,'fixture','Material','Text','en','published',0,1,1)",(entry,))
+db.execute('INSERT INTO core_content_pages(page_uid,entry_id) VALUES(?,?)',(b,entry))
+block=db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json) VALUES(?,'@content',0,'{\"type\":\"fixture\",\"set\":\"fixture\",\"view\":\"list\"}')",(c,)).lastrowid
+db.execute("INSERT INTO core_site_sections(page_uid,block_id,preset,type_key,set_key,route_path) VALUES(?,?,'forum','fixture','fixture','/section')",(c,block))
+db.execute("INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES('https://fixture.example.test','en',?)",(d,))
+db.execute("INSERT INTO core_navigation_groups(group_id,kind,side,position) VALUES('nav','links','top',0)")
+for i,uid in enumerate((a,e)):
+    db.execute("INSERT INTO core_content_translations(subject,locale,title) VALUES(?,'de','Titel')",(uid,))
+    db.execute("INSERT INTO core_navigation_links(page_uid,group_id,label,position) VALUES(?,'nav','Fixture',?)",(uid,i))
+    path='/files/'+uid+'.txt'
+    db.execute('INSERT INTO core_media_claims(path) VALUES(?)',(path,))
+    db.execute("INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES('@page',?,?,'file',?,1)",(uid,uid,path))
+with tempfile.TemporaryDirectory(prefix='cms-page-removal-') as work:
+    proc=subprocess.Popen(['php','-d','error_reporting=-1','-r',fixture,str(root),work],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    result=None
     try:
         for line in proc.stdout:
             request=json.loads(line)
             if 'passed' in request:
                 result=request['passed'];break
             try:
-                cur=db.execute(request['tx']) if 'tx' in request else db.execute(request['sql'],request['args'])
-                reply={'rows':cur.fetchall() if cur.description else [],'changed':max(0,cur.rowcount)}
+                cur=db.execute(request['transaction']) if 'transaction' in request else db.execute(request['sql'],request['args'])
+                reply={'rows':[dict(row) for row in cur] if cur.description else [],'changed':max(0,cur.rowcount)}
             except sqlite3.Error as error:
                 reply={'error':str(error)}
             proc.stdin.write(json.dumps(reply)+'\n');proc.stdin.flush()
-        assert proc.wait(timeout=10)==0 and result is not None, 'fixture failed'
-        assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
+        err=proc.stderr.read()
+        assert proc.wait(timeout=10)==0 and result is not None and not err,err
+        assert not db.in_transaction and db.execute('PRAGMA foreign_key_check').fetchall()==[]
     finally:
         if proc.poll() is None: proc.kill();proc.wait()
-    print(f'PASS: {result} page removal, dependency, cleanup and rollback checks; PHP fixture API / SQLite {sqlite3.sqlite_version}.')
+print(f'PASS: {result} page removal, dependency, cleanup, history, journal and rollback checks; PHP fixture API / SQLite {sqlite3.sqlite_version}.')

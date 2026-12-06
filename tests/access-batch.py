@@ -17,7 +17,7 @@ if NATIVE:
     require_native_sqlite(ROOT)
 
 PHP = r'''
-$root=$argv[1];define('DR',$root);define('HTTPS',true);$_GET=['lang'=>'en'];$_COOKIE=[];
+$root=$argv[1];define('DR',$argv[3]);define('HTTPS',true);$_GET=['lang'=>'en'];$_COOKIE=[];
 require $root.'/system/core/db.php';
 require $root.'/tests/sqlite-bridge.php';
 class HealthNativePDO extends PDO {
@@ -190,7 +190,7 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
     db.execute("INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',1,'staff'),('site',1,'reviewers'),('site',2,'blocked-users'),('site',4,'staff')")
     db.execute("INSERT INTO core_named_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_id) VALUES('site','','account',2,'visitor')")
     checks=0
-    cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '']
+    cmd=['php','-d','error_reporting=-1','-r',PHP,str(root),str(path) if NATIVE else '',tmp]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) as proc:
         def call(mode,actor=1,key='',transaction=False,**extra):
             queries=[]
@@ -459,4 +459,5 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
         finally:
             proc.stdin.close();err=proc.stderr.read();assert proc.wait()==0,err;assert not err,err
     print(f'PASS: {checks} ACL equivalence, revocation and SQL budget checks; '+('native PDO' if NATIVE else 'PHP bridge / Python SQLite '+sqlite3.sqlite_version))
+    assert (Path(tmp)/'data/temp/content-backup.lock').is_file(), 'writes exercised the isolated backup gate'
     db.close()

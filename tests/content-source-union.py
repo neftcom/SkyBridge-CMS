@@ -127,6 +127,19 @@ interleaved=[source(1,entry=oid(99),type='no-comments'),source(2,set='one')]+[so
 rows,before,after,*_=same(interleaved,'both','newest',200)
 ck(next(x for x in rows if x['identity']==oid(1))['source']['id']==2,'source priority retained across regrouping and batches')
 ck(after<before,'multi-predicate batch reduces SQL')
+print(f'40 interleaved sources: SQL {before} -> {after}; exact first-source identity')
+# Target SQLite 3.54.1 rejected the former 16-way compound query on this
+# data. Exercise many independently compiled predicates, not just point IDs.
+for i in range(35,101):
+    key=f'group-{i}'
+    db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))
+    db.execute('INSERT INTO core_content_members VALUES(?,?)',(key,oid((i%8)+1)))
+wide=[source(i,set=f'group-{i}') for i in range(1,101)]
+wide.insert(45,source(101,entry=oid(1)))
+for order in ('newest','title','random'):
+    rows,before,after,*_=same(wide,'both',order,200)
+    ck(after<before and len(rows)==11,'all distinct predicates retained; bounded compound statements')
+print(f'101 interleaved sources: SQL {before} -> {after}; no truncated source list')
 # Measured load with the old actual per-source SQL, not just a theoretical count.
 for amount in (1,20,100):
     identical=[source(i) for i in range(amount)]

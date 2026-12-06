@@ -35,29 +35,29 @@ $uncertain=static function($key,$to,$body,$reply) use($db,$file,$email,$id,$phas
     ck(!$db->inTransaction()&&$key==='mail'&&$to===$email&&$body==='PRIVATE-BODY'&&$reply==='reply@example.test');
     $target=sps_contact_read($file,$email)['targets']['mail'];
     $attempt=$target['attempt'];
-    ck($target['state']==='sending'&&$phases($id,$attempt)===['external.started']);
+    ck($target['state']==='sending'&&$phases($id,$attempt)===['external.started','external.claimed']);
     ++$calls;throw new RuntimeException('Uncertain fixture result');
 };
 ck(!sps_contact_process($id,$email,'retry','',$uncertain)&&$calls===1);
 ck(!sps_contact_process($id,$email,'retry','',$uncertain)&&$calls===1);
 sps_contact_read($file,$email,$revision);
 ck(sps_contact_process($id,$email,'found','mail',$uncertain,$revision)&&$calls===1);
-ck(!cms_record_exists($file)&&$phases($id,$attempt)===['external.started','external.completed']);
+ck(!cms_record_exists($file)&&$phases($id,$attempt)===['external.started','external.claimed','external.completed']);
 $id=$enqueue();$file=$dir.'/'.$id.'.dat';
 ck(!sps_contact_process($id,$email,'retry','',static fn()=>false));
 $first=sps_contact_read($file,$email)['targets']['mail']['attempt'];
-ck($phases($id,$first)===['external.started','external.failed']);
+ck($phases($id,$first)===['external.started','external.claimed','external.failed']);
 $second='';
 ck(sps_contact_process($id,$email,'retry','',static function() use($db,$file,$email,$id,$phases,&$second): bool {
     $second=sps_contact_read($file,$email)['targets']['mail']['attempt'];
-    ck(!$db->inTransaction()&&$phases($id,$second)===['external.started']);return true;
+    ck(!$db->inTransaction()&&$phases($id,$second)===['external.started','external.claimed']);return true;
 }));
-ck($first!==$second&&$phases($id,$second)===['external.started','external.completed']);
+ck($first!==$second&&$phases($id,$second)===['external.started','external.claimed','external.completed']);
 $id=$enqueue();$file=$dir.'/'.$id.'.dat';
 ck(!sps_contact_process($id,$email,'retry','',static function(){throw new RuntimeException('Uncertain');}));
 $r=sps_contact_read($file,$email,$revision);$attempt=$r['targets']['mail']['attempt'];
 ck(sps_contact_process($id,$email,'handled','mail',static fn()=>false,$revision));
-ck(!cms_record_exists($file)&&$phases($id,$attempt)===['external.started','external.abandoned']);
+ck(!cms_record_exists($file)&&$phases($id,$attempt)===['external.started','external.claimed','external.abandoned']);
 ck(cms_core_event_generation($db,'public.catalog.changed')===$generation);
 foreach(cms_query($db,"SELECT subject,detail_json FROM core_operation_events WHERE kind GLOB 'external.*'") as $event)
     ck(strlen($event['subject'])===64&&$event['detail_json']==='{}');

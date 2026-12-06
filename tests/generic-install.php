@@ -121,6 +121,8 @@ generic_check(!(int)$created['published']&&!(int)$created['enabled']&&(int)$crea
 generic_check(array_intersect_key(cms_site_builder_rows($db),$beforeSections)===$beforeSections,'create preserves other sections');
 $catalog=cms_structure_catalog($db,$primary,'forum',$uid);
 generic_check(count($catalog['rows'])===3&&array_keys($catalog['editor']['rows'])===[$uid],'one instance editor, same-kind table');
+$layoutSources=$catalog['editor']['layout_sources'];
+generic_check(count($layoutSources)===count(cms_site_builder_rows($db))-1&&!array_filter(array_keys($layoutSources),static fn($k)=>str_starts_with($k,$created['block_id'].':')),'layout sources exclude the selected placement and unsaved draft');
 $matrix=cms_structure_catalog($db,$primary,'@functions');
 generic_check(count($matrix['columns'])===5&&isset($matrix['functions']['display_neighbors'],$matrix['functions']['input_title'],$matrix['functions']['pagination']),'one column per persisted section and catalog-owned features');
 generic_check(cms_content_feed_local_modes($matrix['columns'][$uid])===['rss'=>'auto','json'=>'auto'],'new structure inherits independent site feed defaults');

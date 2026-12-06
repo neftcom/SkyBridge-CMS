@@ -89,18 +89,18 @@ fixture_check(cms_content_browse_choices($db,$selection,'ru')===['status'=>['rea
 $filtered=cms_content_browse_selection($db,$selection,['field'=>'status','value'=>'ready'],'ru');
 fixture_check(cms_content_page($db,$filtered,1,20)['total']===1,'choice filter uses stable key');
 fixture_reject(fn()=>cms_content_browse_selection($db,$selection,['field'=>'status','value'=>'Готово'],'ru'));
-$provider=cms_block_contract('@content');$placed=array_column(cms_block_rows($uid,true),null,'id')[$block];
+// Use the actual authorized page-render read plan, not the retired two-argument model hook.
 $page=(object)['id'=>'index','uid'=>$uid];
 $_GET=['mc_'.$block=>'parent','mf_'.$block=>'number','mv_'.$block=>'9007199254740993'];
-$model=($provider['model'])($placed,$page);
+$model=array_column(cms_block_models($page),null,'id')[$block]['data'];
 fixture_check(count($model['items'])===1&&isset($model['browse']['categories']['child']),'public model uses common category and field filter');
 fixture_check(str_contains($model['items'][0]['href'],'mc_'.$block.'=parent')&&str_contains($model['items'][0]['href'],'mv_'.$block.'=9007199254740993'),'detail link retains filter');
 fixture_check(str_contains($model['browse']['choices']['status']['ready']['href'],'mf_'.$block.'=status')&&str_contains($model['browse']['choices']['status']['ready']['href'],'mv_'.$block.'=ready')&&str_contains($model['browse']['choices']['status']['ready']['href'],'mc_'.$block.'=parent'),'choice link replaces field/value and retains category');
-$_GET['mv_'.$block]='1';$model=($provider['model'])($placed,$page);
+$_GET['mv_'.$block]='1';$model=array_column(cms_block_models($page),null,'id')[$block]['data'];
 fixture_check($model['items']===[]&&!$model['browse']['invalid'],'valid nonmatch is empty');
-$_GET['mf_'.$block]='secret';$model=($provider['model'])($placed,$page);
+$_GET['mf_'.$block]='secret';$model=array_column(cms_block_models($page),null,'id')[$block]['data'];
 fixture_check($model['items']===[]&&$model['browse']['invalid'],'private filter rejected without widening');
-$_GET=['mc_'.$block=>[]];$model=($provider['model'])($placed,$page);
+$_GET=['mc_'.$block=>[]];$model=array_column(cms_block_models($page),null,'id')[$block]['data'];
 fixture_check($model['items']===[]&&$model['browse']['invalid'],'malformed query rejected without widening');
 $_GET=[];
 cms_content_set_save($db,['set_key'=>'open','kind'=>'catalog','title'=>'Open','revision'=>1,'public'=>0]);
