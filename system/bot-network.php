@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/network/transport.php';
+require_once __DIR__.'/network/profiles.php';
 // Provider-only HTTPS transport. Never display or log a URL or raw cURL error:
 // Telegram's request URL contains its bot token.
 function sps_bot_network_host(string $service): string {
@@ -29,12 +30,18 @@ function sps_bot_network_error(int $errno): string {
 function sps_bot_network_retry(int $errno,bool $readOnly): bool {
     return cms_net_retryable(0,$errno,$readOnly,false,[28,35,52,55,56],true);
 }
-function sps_bot_network_attempt(string $url,string $method,array $headers,?string $body,string $family,int $timeout=15): array {
+function sps_bot_network_attempt(string $url,string $method,array $headers,?string $body,string $family,int $timeout=15,?array $network=null): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для подключения требуется PHP cURL.');
     $p=cms_net_url_parts($url);
     if (!in_array($p['host'],[sps_bot_network_host('telegram'),sps_bot_network_host('max')],true)||isset($p['port']))
         throw new InvalidArgumentException('Недопустимый адрес API.');
-    $reply=cms_net_attempt($url,$method,$headers,$body,['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>1048576,'family'=>$family]);
+    $target=$p['host']===sps_bot_network_host('telegram')?'telegram':'max';
+    $network??=cms_network_snapshot($target);
+    cms_network_assert($network,$target);
+    $reply=cms_net_attempt($url,$method,$headers,$body,['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>1048576,'family'=>$family,'route'=>$network['route']]);
+    // A changed route must not be used by a transparent retry. A caller
+    // whose send was already attempted treats such a result as uncertain.
+    cms_network_assert($network,$target);
     return ['errno'=>$reply['errno'],'http'=>$reply['http'],
         'value'=>json_decode($reply['body'],true,64,JSON_BIGINT_AS_STRING),'family'=>$family];
 }
@@ -56,14 +63,22 @@ function sps_bot_network_run(callable $attempt,bool $readOnly,string $first='aut
 function sps_bot_http(string $url,string $method,array $headers,?string $body=null,bool $readOnly=false): array {
     if (function_exists('cms_db_exists')&&cms_db_exists()&&cms_db()->inTransaction())
         throw new LogicException('Bot HTTP requires no database transaction.');
-    $first=parse_url($url,PHP_URL_HOST)===sps_bot_network_host('telegram')?'IPv4':'auto';
-    return sps_bot_network_run(static fn($family)=>sps_bot_network_attempt($url,$method,$headers,$body,$family),$readOnly,$first);
+    $host=parse_url($url,PHP_URL_HOST);
+    if($host===sps_bot_network_host('telegram')) $target='telegram';
+    elseif($host===sps_bot_network_host('max')) $target='max';
+    else throw new InvalidArgumentException('Unknown bot API destination.');
+    $network=cms_network_snapshot($target);
+    $first=$target==='telegram'?'IPv4':'auto';
+    return sps_bot_network_run(static fn($family)=>sps_bot_network_attempt($url,$method,$headers,$body,$family,15,$network),$readOnly,$first);
 }
 // Public provider endpoint only: no bot token, no incoming data sent elsewhere.
 // HTTP response, even an error/redirect, proves an HTTPS exchange, not bot access.
 function sps_bot_network_diagnose(string $service,?callable $attempt=null): array {
     $url='https://'.sps_bot_network_host($service).'/';
-    $attempt ??=static fn($family)=>sps_bot_network_attempt($url,'GET',[],null,$family,6);
+    if($attempt===null) {
+        $network=cms_network_snapshot($service==='digest'?'telegram':$service);
+        $attempt=static fn($family)=>sps_bot_network_attempt($url,'GET',[],null,$family,6,$network);
+    }
     $rows=[];
     foreach (['auto','IPv4','IPv6'] as $family) {
         $r=$attempt($family);

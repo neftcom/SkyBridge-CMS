@@ -8,7 +8,7 @@ function cms_core_services(): array {
         'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
         'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','public_addresses'=>'public_addresses','output_format'=>'output_format',
         'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'admin_query_service','content_views'=>'content_view','forms'=>'blocks','components'=>'components','branding'=>'branding','discussions'=>'content_comments','section_access'=>'section_access',
-        'messaging'=>'messaging_connections','delivery'=>'delivery','ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access','diagnostics'=>'diagnostics'
+        'network'=>'network_connections','messaging'=>'messaging_connections','delivery'=>'delivery','ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access','diagnostics'=>'diagnostics'
     ];
 }
 function cms_core_packages(): array {

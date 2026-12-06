@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
 require_once dirname(__DIR__).'/network/transport.php';
+require_once dirname(__DIR__).'/network/profiles.php';
 
 // Only the approved UI-configured destination needs public DNS pinning.
 function cms_ai_public_resolve(string $url,?callable $lookup=null): array {
@@ -48,6 +49,8 @@ function sps_ai_request($connection,$url,$payload=null) {
     $start=hrtime(true);
     $operation=$payload===null?'models':($url===$connection['url']?'completion':'web');
     $deadline=$start+25_000_000_000;
+    // Freeze the selected route across the read-only catalogue retries.
+    $connection['network']??=cms_network_ai_snapshot($connection);
     // Only the read-only catalogue request can be retried automatically.
     // Replaying an ambiguous completion/tool POST can bill twice.
     for($attempt=0;;++$attempt) {
@@ -80,15 +83,23 @@ function cms_ai_request_once(array $connection,string $url,?array $payload,int $
         $headers[]='anthropic-version: 2023-06-01';$headers[]='x-api-key: '.$key;
     } elseif ($key!=='') $headers[]='Authorization: Bearer '.$key;
     $policy=['connect_ms'=>5000,'timeout_ms'=>$timeout*1000,'limit'=>262144,'capture'=>['x-msh-track-id','retry-after']];
-    if (!empty($connection['server_key'])) $policy['trust']='operator';
-    elseif ($connection['provider']==='compatible') {
+    $network=$connection['network']??cms_network_ai_snapshot($connection);
+    if ($connection['provider']==='compatible'&&!empty($connection['server_key'])) {
+        if($network!==null) throw new DomainException('Custom endpoint cannot inherit a provider proxy route.');
+        $policy['trust']='operator';
+    } elseif ($connection['provider']==='compatible') {
+        if($network!==null) throw new DomainException('Custom endpoint cannot inherit a provider proxy route.');
         if (!cms_ai_custom_url($connection['url'])) throw new DomainException(cms_t('ai_endpoint_invalid'));
         $policy['trust']='public-dns';$policy['ips']=cms_ai_public_resolve($url);
+    } elseif($network!==null) {
+        cms_network_assert($network,'ai.'.$connection['provider']);
+        $policy['route']=$network['route'];
     }
     $body=null;
     if ($payload!==null) {$headers[]='Content-Type: application/json';$body=json_encode($payload,JSON_THROW_ON_ERROR);}
     try {$reply=cms_net_attempt($url,$payload===null?'GET':'POST',$headers,$body,$policy);}
     catch(RuntimeException $e) {throw new RuntimeException(cms_t('ai_transport_failed'),0,$e);}
+    if($network!==null) cms_network_assert($network,'ai.'.$connection['provider']);
     $track=cms_ai_track_id($reply['headers']['x-msh-track-id']??null);
     $retryAfter=cms_ai_retry_after($reply['headers']['retry-after']??'');
     return [$reply['http'],$reply['body'],$reply['errno'],$track,$retryAfter];

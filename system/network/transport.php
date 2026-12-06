@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/profile-format.php';
 // Internal HTTP transport. The trusted caller owns endpoint authorization,
 // credentials, operation policy and response parsing. Never pass request
 // parameters or a module manifest as a transport policy. No automatic replay.
@@ -46,7 +47,7 @@ function cms_net_public_dns(string $url,?callable $lookup=null): array {
 // Security classes are independent of provider/module names. Each consumer
 // declares its own timeout, budget, response representation and exact URL.
 function cms_net_plan(string $url,string $method,array $headers,?string $body,array $policy): array {
-    $defaults=['trust'=>'https','family'=>'auto','ips'=>[],'response'=>'body','agent'=>null,'decode'=>false,'capture'=>[]];
+    $defaults=['trust'=>'https','family'=>'auto','ips'=>[],'response'=>'body','agent'=>null,'decode'=>false,'capture'=>[],'route'=>null];
     $keys=['connect_ms','timeout_ms','limit',...array_keys($defaults)];
     if (array_diff(array_keys($policy),$keys)||array_diff(['connect_ms','timeout_ms','limit'],array_keys($policy))) throw new InvalidArgumentException('Invalid transport policy.');
     $p=$policy+$defaults;$trust=$p['trust'];$family=$p['family'];$mode=$p['response'];
@@ -55,6 +56,11 @@ function cms_net_plan(string $url,string $method,array $headers,?string $body,ar
         ($p['limit']===null?$mode!=='discard':(!is_int($p['limit'])||$p['limit']<0))||!is_array($p['ips'])||!array_is_list($p['ips'])||
         !is_bool($p['decode'])||($p['agent']!==null&&(!is_string($p['agent'])||preg_match('/[\x00-\x1f\x7f]/',$p['agent'])))||
         !is_array($p['capture'])||!array_is_list($p['capture'])) throw new InvalidArgumentException('Invalid transport policy.');
+    $route=$p['route'];
+    if($route!==null) {
+        if($trust!=='https'||!is_array($route)) throw new InvalidArgumentException('Proxy route not allowed for this trust class.');
+        $route=cms_network_route($route);
+    }
     $parts=cms_net_url_parts($url,$trust==='operator');
     if (!in_array($method,['GET','HEAD','POST','PUT','PATCH','DELETE'],true)||(in_array($method,['GET','HEAD'],true)&&$body!==null)||!array_is_list($headers)) throw new InvalidArgumentException('Invalid network request.');
     foreach($headers as $header) if (!is_string($header)||!preg_match('/^[A-Za-z0-9!#$%&\x27*+.^_`|~-]+:[\x20-\x7e\x80-\xff]*$/D',$header)||preg_match('/^(?:host|content-length|transfer-encoding|connection|proxy-authorization):/i',$header))
@@ -66,7 +72,7 @@ function cms_net_plan(string $url,string $method,array $headers,?string $body,ar
         $resolve=[];
         if ($parts['scheme']==='http'&&$parts['host']==='localhost') $resolve=['localhost:'.($parts['port']??80).':127.0.0.1,[::1]'];
     }
-    return ['protocol'=>$parts['scheme'],'resolve'=>$resolve,'direct'=>$trust==='public-dns'||$parts['scheme']==='http','family'=>$family,
+    return ['protocol'=>$parts['scheme'],'resolve'=>$resolve,'direct'=>$trust==='public-dns'||$parts['scheme']==='http'||($route['mode']??null)==='direct','family'=>$family,'route'=>$route,
         'connect_ms'=>min($p['connect_ms'],$p['timeout_ms']),'timeout_ms'=>$p['timeout_ms'],'limit'=>$p['limit'],'response'=>$mode,
         'agent'=>$p['agent'],'decode'=>$p['decode'],'capture'=>$p['capture']];
 }
@@ -96,6 +102,26 @@ final class CmsNetResponse {
     }
     public function result(): array {return ['body'=>$this->body,'bytes'=>$this->bytes,'oversize'=>$this->oversize,'headers'=>$this->headers];}
 }
+// Map the closed profile contract to cURL internally. Explicit routes
+// ignore environment proxy bypass lists. TLS to both HTTPS endpoints and
+// HTTPS proxies is mandatory; no arbitrary cURL options are accepted.
+function cms_net_proxy_options(array $raw): array {
+    $r=cms_network_route($raw);$mode=$r['mode'];
+    if($mode==='environment') return [];
+    if($mode==='direct') return [CURLOPT_PROXY=>''];
+    $type=match($mode) {'http'=>'CURLPROXY_HTTP','https'=>'CURLPROXY_HTTPS','socks5'=>'CURLPROXY_SOCKS5','socks5h'=>'CURLPROXY_SOCKS5_HOSTNAME'};
+    $required=['CURLOPT_PROXYTYPE','CURLOPT_NOPROXY',$type];
+    if(in_array($mode,['http','https'],true)) $required[]='CURLOPT_HTTPPROXYTUNNEL';
+    if($mode==='https') array_push($required,'CURLOPT_PROXY_SSL_VERIFYPEER','CURLOPT_PROXY_SSL_VERIFYHOST');
+    if($r['user']!=='') array_push($required,'CURLOPT_PROXYUSERNAME','CURLOPT_PROXYPASSWORD');
+    foreach($required as $name) if(!defined($name)) throw new RuntimeException('Configured proxy mode unavailable in this cURL runtime.');
+    $host=str_contains($r['host'],':')?'['.$r['host'].']':$r['host'];
+    $out=[CURLOPT_PROXY=>$host.':'.$r['port'],CURLOPT_PROXYTYPE=>constant($type),CURLOPT_NOPROXY=>''];
+    if(in_array($mode,['http','https'],true)) $out[CURLOPT_HTTPPROXYTUNNEL]=true;
+    if($mode==='https') {$out[CURLOPT_PROXY_SSL_VERIFYPEER]=true;$out[CURLOPT_PROXY_SSL_VERIFYHOST]=2;}
+    if($r['user']!=='') {$out[CURLOPT_PROXYUSERNAME]=$r['user'];$out[CURLOPT_PROXYPASSWORD]=$r['password'];}
+    return $out;
+}
 function cms_net_attempt(string $url,string $method,array $headers,?string $body,array $policy,?callable $sink=null): array {
     $plan=cms_net_plan($url,$method,$headers,$body,$policy);
     $response=new CmsNetResponse($plan,$sink);
@@ -112,6 +138,7 @@ function cms_net_attempt(string $url,string $method,array $headers,?string $body
         else $options[CURLOPT_PROTOCOLS]=$plan['protocol']==='https'?CURLPROTO_HTTPS:CURLPROTO_HTTP;
         if ($method==='HEAD') $options[CURLOPT_NOBODY]=true;
         if ($plan['direct']) $options[CURLOPT_PROXY]='';
+        if($plan['route']!==null) $options+=cms_net_proxy_options($plan['route']);
         if ($plan['resolve']) $options[CURLOPT_RESOLVE]=$plan['resolve'];
         if ($plan['agent']!==null) $options[CURLOPT_USERAGENT]=$plan['agent'];
         if ($plan['decode']) $options[CURLOPT_ENCODING]='';

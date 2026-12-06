@@ -1492,3 +1492,31 @@ Ergebnis
 Zurück
 Weiter
 Fehler bei der Registrierung von Themes
+Netzwerkverbindungen
+Verwalten Sie wiederverwendbare ausgehende Netzwerkprofile für geprüfte externe Dienste. Die Systemroute umfasst vom Serveradministrator eingerichtete VPNs und Tunnel. Ein ausgehender Test bestätigt keine eingehenden Webhooks.
+Netzwerkprofile
+Netzwerkprofil erstellen
+Netzwerkroute
+Hosting-Umgebung (bestehende Proxy-Einstellungen)
+Direkt über Systemrouting (ohne Anwendungsproxy)
+HTTP-CONNECT-Proxy
+HTTPS-CONNECT-Proxy
+SOCKS5 — lokale DNS-Auflösung
+SOCKS5 — DNS-Auflösung am Proxy
+Proxy-Host (ohne Schema oder Pfad)
+Proxy-Port
+Proxy-Benutzername
+Ein Proxy-Passwort ist gespeichert und wird nicht angezeigt.
+Aktion für das Proxy-Passwort
+Unverändert behalten
+Durch eingegebenes Passwort ersetzen
+Gespeichertes Passwort löschen
+Verwenden Sie einen vertrauenswürdigen Proxy. HTTP- und SOCKS-Zugangsdaten können auf der ersten Strecke unverschlüsselt sein; HTTPS-Proxy-Zertifikate werden geprüft. Für Direkt- oder Systemmodus alle Proxy-Felder und das Passwort löschen.
+Ich bestätige das Löschen dieses ungenutzten Netzwerkprofils.
+Dieses Profil ist einem Dienst zugeordnet. Ändern Sie die Zuordnung vor dem Löschen.
+Routen externer Dienste
+Zugeordnete Route prüfen
+Der Test sendet eine HTTPS-HEAD-Anfrage ohne Token an den festen Anbieterhost. Eine HTTP-Antwort bestätigt den Transport, nicht die Anmeldung, API-Funktion oder eingehende Webhooks.
+HTTPS-Antwort empfangen
+HTTPS-Route nicht bestätigt
+Netzwerkvorgang abgelehnt oder nicht verfügbar. Prüfen Sie Profil, Zugangsdaten, Rechte und Verbindung.

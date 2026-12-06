@@ -1492,3 +1492,31 @@ Résultat
 Précédent
 Suivant
 Erreurs d’enregistrement des thèmes
+Connexions réseau
+Gérez des profils réseau sortants réutilisables et affectez-les aux services externes vérifiés. La route système comprend les VPN ou tunnels administrés par le serveur. Un test sortant ne confirme pas les webhooks entrants.
+Profils réseau
+Créer un profil réseau
+Route réseau
+Environnement d’hébergement (proxy existant)
+Direct via la route système (sans proxy applicatif)
+Proxy HTTP CONNECT
+Proxy HTTPS CONNECT
+SOCKS5 — DNS de destination local
+SOCKS5 — DNS de destination via le proxy
+Hôte du proxy (sans schéma ni chemin)
+Port du proxy
+Identifiant du proxy
+Un mot de passe de proxy est enregistré et n’est pas affiché.
+Action sur le mot de passe du proxy
+Conserver sans modification
+Remplacer par le mot de passe saisi
+Effacer le mot de passe enregistré
+Utilisez un proxy de confiance. Les identifiants HTTP et SOCKS peuvent circuler en clair jusqu’au proxy ; le certificat du proxy HTTPS est vérifié. Pour un mode direct ou système, effacez les champs du proxy et son mot de passe.
+Je confirme la suppression de ce profil réseau inutilisé.
+Ce profil est affecté à un service. Modifiez l’affectation avant de le supprimer.
+Routes des services externes
+Tester la route affectée
+Le test effectue une requête HTTPS HEAD sans jeton vers l’hôte fixe du fournisseur. Une réponse HTTP confirme le transport, pas l’authentification, le fonctionnement de l’API ni les webhooks entrants.
+Réponse HTTPS reçue
+Route HTTPS non confirmée
+Opération réseau refusée ou indisponible. Vérifiez le profil, les identifiants, les droits et la connexion.

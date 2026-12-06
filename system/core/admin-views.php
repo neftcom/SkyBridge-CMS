@@ -13,7 +13,7 @@ function cms_core_admin_catalog(): array {
             'ai_research'=>['site-editor/research.php',true]],
         'core_index_group'=>['search'=>null,'public_addresses'=>null,'feed_catalog'=>null],
         'applications'=>['editors'=>null],
-        'services'=>['runtime'=>null,'services'=>null,'messaging_connections'=>['messaging-connections.php',true],'diagnostics'=>['diagnostics/admin.php',true],'backups'=>['file_manager/database-settings.php',true]]
+        'services'=>['runtime'=>null,'services'=>null,'network_connections'=>['network-connections.php',true],'messaging_connections'=>['messaging-connections.php',true],'diagnostics'=>['diagnostics/admin.php',true],'backups'=>['file_manager/database-settings.php',true]]
     ];
 }
 // One deployment-owned declaration supplies scoped routing and navigation.

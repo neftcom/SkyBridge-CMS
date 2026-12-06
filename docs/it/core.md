@@ -4,6 +4,9 @@
 
 Verificare [l’ambiente](../runtime-dependencies.md) e preparare una radice separata e pulita con HTTPS valido e directory private protette. Usare il pacchetto verificato e `/install/` oppure `init-site.php`: lingua, nome, proprietario, origine e password via stdin. Creare solo le strutture vuote selezionate. Nuovo database: schema 60; non convertire né sovrascrivere database di sviluppo incompatibili. Demo solo su richiesta. Accesso proprietario tramite `/vid/` o percorso configurato, sessione e fattore separati. La panoramica mostra versione, build, schema, strutture e manutenzione. Configurare lingua, domini, homepage, registrazione, password, file, moduli e connessioni.
 
+
+Connessioni di rete (Impostazioni → Servizi): profili in uscita riutilizzabili per Telegram, MAX e fornitori IA integrati. Sono disponibili ambiente, diretto, HTTP CONNECT, HTTPS CONNECT e SOCKS5; il test senza token non conferma i webhook in ingresso. Vedi il [piano API mobile e calcoli sul server](../mobile-api.md).
+
 ## Strutture e contenuti
 
 Nel costruttore scegliere notizie, forum, galleria o blog; riutilizzare o creare tipo e catalogo. Un contenuto può avere più posizionamenti senza duplicare il testo. UID di pagina e ID del blocco indipendenti. Campi e diritti comuni al tipo; selezione, layout e ACL locali al posizionamento. Pubblicare esplicitamente le bozze. La matrice applica politica del sito e modalità locali (`auto` eredita). Disabilitare non elimina valori o contenuti condivisi. Filtri pubblici su campi tipizzati visibili, ordinamento e paginazione nella stessa lettura autorizzata. Risposte rispettano gli antenati. Documento, traduzioni, cronologia e riferimenti ai media usano il writer comune con revisione; ripristino come nuova revisione e anteprima senza pubblicazione.

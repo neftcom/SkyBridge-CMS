@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/profiles.php';
 require_once __DIR__.'/policy-format.php';
 require_once dirname(__DIR__).'/core/module-catalog.php';
+require_once dirname(__DIR__).'/network/profiles.php';
 function cms_ai_requests(): array {
     $out=[];
     foreach(cms_module_capability_registry('ai') as $id=>$cap) $out[$id]=$cap['tasks'];
@@ -28,6 +29,13 @@ function cms_ai_resolve(string $module,string $task): ?array {
         $package=cms_module_package($module);
         $contracts=cms_ai_task_operation_contracts($decl,$package['api_operations']??[],cms_ai_task_definitions($package),$module);
         $binding['stamp']=hash('sha256',$binding['stamp'].':'.cms_ai_epoch($saved).':'.cms_ai_contract_revision($contracts));
+        $network=cms_network_ai_snapshot($binding['connection']);
+        if($network!==null) {
+            $binding['connection']['network']=$network;
+            // Do not change the stamp of existing default-environment
+            // deployments merely because this feature has been added.
+            if($network['stamp']!==null) $binding['stamp']=hash('sha256',$binding['stamp'].':network:'.$network['stamp']);
+        }
     }
     return $binding;
 }

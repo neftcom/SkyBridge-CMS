@@ -4,6 +4,9 @@
 
 Vérifier [l’environnement](../runtime-dependencies.md), préparer une racine de site séparée et propre avec HTTPS valide et répertoires privés protégés. Utiliser le paquet vérifié et `/install/` ou `init-site.php` : langue, nom, propriétaire, origine et mot de passe via stdin. Ne créer que les structures vides choisies. Nouvelle base : schéma 60 ; ne pas convertir ni écraser une base de développement incompatible. Démo uniquement sur demande. Connexion propriétaire par `/vid/` ou route configurée, avec session et facteur distincts. Le tableau de bord affiche version, build, schéma, structures et maintenance. Régler langue, domaines, accueil, inscription, mots de passe, fichiers, modules et connexions.
 
+
+Connexions réseau (Paramètres → Services) : profils sortants réutilisables pour Telegram, MAX et les fournisseurs IA intégrés. Environnement, direct, HTTP CONNECT, HTTPS CONNECT et SOCKS5 sont pris en charge ; le test sans jeton ne confirme pas les webhooks entrants. Voir le [plan d’API mobile et de calculs serveur](../mobile-api.md).
+
 ## Structures et contenus
 
 Choisir actualités, forum, galerie ou blog dans le constructeur ; réutiliser ou créer type et catalogue. Un même contenu peut avoir plusieurs emplacements sans duplication du texte. UID de page et ID de bloc indépendants du contenu. Champs et droits communs au type ; sélection, présentation et ACL locales à l’emplacement. Publier explicitement un brouillon. La matrice applique la politique du site et les modes locaux (`auto` hérite). Désactiver ne supprime ni valeurs ni contenus communs. Filtres publics sur champs typés visibles, tri et pagination dans la même lecture autorisée. Réponses selon visibilité des parents. Document, traductions, historique et références de médias utilisent le même mécanisme de révision ; restaurer comme nouvelle révision, prévisualiser sans publier.

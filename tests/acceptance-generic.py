@@ -153,6 +153,8 @@ gate.run("recovery", "owner credential transaction", [php, "-d", "error_reportin
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "bot-network.php")])
 check([sys.executable, "-B", str(root / "tests" / "network-contract.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "network-transport.php")])
+check([php, "-d", "error_reporting=-1", "-d", "disable_functions=curl_init,curl_setopt_array,curl_exec,curl_getinfo,curl_errno,curl_close", str(root / "tests" / "network-profiles.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "network-profiles-store.php")])
 check([php, "-d", "error_reporting=-1", "-d", "disable_functions=curl_init,curl_setopt_array,curl_exec,curl_getinfo,curl_errno,curl_close", str(root / "tests" / "network-adapters.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-source-network.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-scan-worker.php")])

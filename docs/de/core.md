@@ -4,6 +4,9 @@
 
 Prüfen Sie die [Laufzeit](../runtime-dependencies.md). Verwenden Sie einen sauberen getrennten Site-Stamm mit gültigem HTTPS, geschützten Datenverzeichnissen und geprüftem Installer. Im Assistenten `/install/` oder per `init-site.php` Sprache, Name, Betreiber, Origin und Passwort (stdin) festlegen; nur gewählte leere Strukturen anlegen. Neue Datenbank: Schema 60. Inkompatible Entwicklungsdaten weder überschreiben noch konvertieren. Demo nur ausdrücklich installieren. Eigentümer-Anmeldung standardmäßig `/vid/` oder konfigurierter Pfad mit separater Sitzung/Faktor. Übersicht zeigt Version, Build, Schema, Strukturen und Wartung. Einstellungen für Sprache, Domains, Startseite, Registrierung, Passwort, Dateien, Module und Verbindungen verwenden.
 
+
+Netzwerkverbindungen (Einstellungen → Dienste): wiederverwendbare ausgehende Profile für Telegram, MAX und integrierte KI-Anbieter. Umgebung, Direktverbindung, HTTP CONNECT, HTTPS CONNECT und SOCKS5 werden unterstützt; der tokenfreie Test bestätigt keine eingehenden Webhooks. Siehe [Plan für mobile API und Serverberechnungen](../mobile-api.md).
+
 ## Strukturen und Inhalte
 
 Im Konstruktor Nachrichten, Forum, Galerie oder Blog wählen und Typ/Katalog neu erstellen oder wiederverwenden. Eine Material-ID kann mehrere Platzierungen haben; Seiten-UID und Block-ID bleiben unabhängig. Gemeinsame Felder und Rechte am Typ, Auswahl, Layout und lokale Rechte an der Platzierung. Entwurf erst ausdrücklich veröffentlichen. Die Funktionsmatrix verknüpft Site-Regeln und lokale Einstellungen (`auto` erbt). Sperren oder Abschalten löscht keine Werte oder gemeinsam genutzten Inhalte. Typisierte öffentliche Filter prüfen aktuelle Sichtbarkeit; Seitenzählung und Sortierung erfolgen im selben autorisierten Zugriff. Antworten respektieren Vorfahren. Revision, Dokument, Übersetzung, Verlauf und Medienreferenzen nutzen gemeinsame Writer; Wiederherstellung erzeugt eine neue Revision, Vorschau veröffentlicht nichts.

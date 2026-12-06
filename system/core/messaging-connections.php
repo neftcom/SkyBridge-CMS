@@ -25,6 +25,7 @@ $h=static fn($value)=>cms_h($value);
 ?>
 <section class="content">
 <p><?=$h(cms_t('messaging_connections_help'))?></p>
+<p><a href="core.php?view=network_connections"><?=$h(cms_t('network_connections'))?></a></p>
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
 <?php foreach(['telegram','max'] as $provider):
 try {$model=cms_messaging_connection_model($provider);}catch(Throwable $e){echo '<p role="alert">'.$h(cms_t('messaging_token_read_failed')).'</p>';continue;} ?>

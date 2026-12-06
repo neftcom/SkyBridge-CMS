@@ -19,6 +19,8 @@ The model returns `answer` or one `requests` graph, nodes containing `operation`
 
 Check session, membership, placement, task/grant, prompt revision and stamp before and after each model/read call and before saving. External I/O is outside a DB transaction. A private `ai.api.read.completed` or `ai.api.read.failed` event in `core_operation_events` includes verified subject, version, time and execution ID, not prompt/result/key. A failed or partial graph is not returned to the model. Revocation prevents further use/commit; data already transmitted cannot be recalled. Receipts prove execution, not external delivery.
 
+Network routing: the common core Network Connections section assigns an outbound route per built-in provider. The provider endpoint and grant remain authoritative; an explicitly assigned route generation also participates in the live AI execution stamp. A route change cannot silently switch a retry to another profile. The custom compatible endpoint retains its existing public DNS pinning or operator-only environment policy. Per-connection and per-task route overrides remain planned.
+
 ## Planned contract
 
 Extend this one catalogue with typed domain read/write, independent agent identity, durable delegated grant, live scope intersection, revision and confirmed or approved-policy writes, audit, budget, cancellation, multi-step scheduling and external WebMCP bridge. Reuse common API/ACL/receipts for chat, editor, constructor, diagnostics and integrations; no raw SQL/PHP/shell, credential exposure or privilege escalation. See AI-GATEWAY-02, AI-AGENT-01, AI-WORKFLOW-01 and B07-EXT-08/11 in [development-plan.md](development-plan.md).

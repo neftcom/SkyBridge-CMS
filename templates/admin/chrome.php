@@ -49,7 +49,7 @@ function sps_panel_area_tabs(string $area): array {
             'feed_catalog'=>[cms_t('content_feed_both'),'core.php?view=feed_catalog']],
         'applications'=>['editors'=>[cms_t('applications'),'core.php?view=editors']],
         'setting'=>['index'=>[cms_t('admin_general_short'),'setting.php'],'runtime'=>[cms_t('admin_runtime_short'),'core.php?view=runtime'],
-            'services'=>[cms_t('admin_services_short'),'core.php?view=services'],'messaging_connections'=>[cms_t('messaging_connections'),'core.php?view=messaging_connections'],'diagnostics'=>[cms_t('admin_diagnostics_short'),'core.php?view=diagnostics'],
+            'services'=>[cms_t('admin_services_short'),'core.php?view=services'],'network_connections'=>[cms_t('network_connections'),'core.php?view=network_connections'],'messaging_connections'=>[cms_t('messaging_connections'),'core.php?view=messaging_connections'],'diagnostics'=>[cms_t('admin_diagnostics_short'),'core.php?view=diagnostics'],
             'backups'=>[cms_t('admin_database'),'core.php?view=backups']],
         default=>[]
     };

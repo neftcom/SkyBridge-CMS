@@ -1492,3 +1492,31 @@ Risultato
 Precedente
 Successivo
 Errori di registrazione dei temi
+Connessioni di rete
+Gestisci profili di rete in uscita riutilizzabili e assegnali ai servizi esterni verificati. La route di sistema include VPN o tunnel gestiti dall’amministratore del server. Un test in uscita non conferma i webhook in ingresso.
+Profili di rete
+Crea profilo di rete
+Route di rete
+Ambiente di hosting (proxy esistente)
+Diretto tramite route di sistema (senza proxy applicativo)
+Proxy HTTP CONNECT
+Proxy HTTPS CONNECT
+SOCKS5 — DNS di destinazione locale
+SOCKS5 — DNS di destinazione tramite proxy
+Host del proxy (senza schema o percorso)
+Porta del proxy
+Nome utente del proxy
+La password del proxy è memorizzata e non viene mostrata.
+Azione sulla password del proxy
+Mantieni invariata
+Sostituisci con la password inserita
+Elimina la password memorizzata
+Usa un proxy fidato. Le credenziali HTTP e SOCKS possono attraversare il primo tratto senza cifratura; il certificato del proxy HTTPS viene verificato. Per la modalità diretta o di sistema, svuota i campi del proxy ed elimina la password.
+Confermo l’eliminazione di questo profilo di rete inutilizzato.
+Il profilo è assegnato a un servizio. Cambia l’assegnazione prima di eliminarlo.
+Route dei servizi esterni
+Verifica la route assegnata
+Il test esegue una richiesta HTTPS HEAD senza token verso l’host fisso del fornitore. Una risposta HTTP conferma il trasporto, non l’autenticazione, il funzionamento dell’API o i webhook in ingresso.
+Risposta HTTPS ricevuta
+Route HTTPS non confermata
+Operazione di rete rifiutata o non disponibile. Controlla profilo, credenziali, permessi e connessione.

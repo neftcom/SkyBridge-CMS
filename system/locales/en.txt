@@ -1492,3 +1492,31 @@ Result
 Previous
 Next
 Theme registration errors
+Network connections
+Manage reusable outbound network profiles and assign them to reviewed external providers. The system route includes any administrator-managed VPN or tunnel. An outbound test does not verify inbound webhook access.
+Reusable network profiles
+Create network profile
+Network route
+Hosting environment (existing proxy policy)
+Direct via system routing (no application proxy)
+HTTP CONNECT proxy
+HTTPS CONNECT proxy
+SOCKS5 — local destination DNS
+SOCKS5 — proxy destination DNS
+Proxy host (without scheme or path)
+Proxy port
+Proxy username
+A proxy password is stored; it is never displayed.
+Stored proxy password
+Keep unchanged
+Replace with entered password
+Clear saved password
+Use a trusted proxy. HTTP and SOCKS credentials may cross the first hop without encryption; HTTPS proxies are certificate-verified. To change to direct or environment mode, clear all proxy fields and select clear password.
+I confirm deletion of this unused network profile.
+This profile is assigned to a service. Change the assignment before deleting it.
+Routes for external services
+Test assigned route
+The test performs a token-free HTTPS HEAD request to the fixed provider host. An HTTP response confirms a transport exchange, not authentication, service availability or incoming webhook delivery.
+HTTPS response observed
+HTTPS route not confirmed
+Network operation refused or unavailable. Check the current profile, credentials, permissions and connection.

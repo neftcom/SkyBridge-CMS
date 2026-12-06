@@ -4,8 +4,8 @@ Own-core PHP CMS with a shared SQLite model, independent modules and replaceable
 
 | Current source | Value |
 |---|---|
-| Application version | [VERSION](../VERSION): 0.2a.3-dev |
-| Build | [system/build-id.txt](../system/build-id.txt): 2026120614 |
+| Application version | [VERSION](../VERSION): 0.2a.4-dev |
+| Build | [system/build-id.txt](../system/build-id.txt): 2026120615 |
 | Core schema | **60** |
 | Core migration base | **60** |
 | New installation schema | **60** |
@@ -31,7 +31,7 @@ The source candidate is not a signed release. Use the [download catalogue](../do
 
 ## Shared technical documents (English)
 
-[Architecture](architecture.md) · [Development and acceptance plan](development-plan.md) · [Versioning](versioning.md) · [Runtime dependencies](runtime-dependencies.md) · [Acceptance stand](acceptance-stand.md) · [Database performance](database-scaling.md) · [AI API](ai-core-api.md) · [Project collaboration](project-collaboration.md) · [Module packages](module-package-layout.md) · [Vendor packages](vendor-package-contract.md) · [Protected updates](update-agent.md).
+[Architecture](architecture.md) · [Development and acceptance plan](development-plan.md) · [Versioning](versioning.md) · [Runtime dependencies](runtime-dependencies.md) · [Acceptance stand](acceptance-stand.md) · [Database performance](database-scaling.md) · [AI API](ai-core-api.md) · [Mobile API and server calculations](mobile-api.md) · [Project collaboration](project-collaboration.md) · [Module packages](module-package-layout.md) · [Vendor packages](vendor-package-contract.md) · [Protected updates](update-agent.md).
 
 The English manuals are the reference for detailed technical application. Localized guides use the same current commands and shared contracts. General technical specifications and the single requirement register are English. Git and external acceptance receipts retain development evidence; operator guides contain current capabilities, how to use them and clearly identified planned work, not past progress logs. Machine-readable manifests, locale slot ledgers and license inventories remain authoritative for their respective purposes.
 

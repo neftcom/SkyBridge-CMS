@@ -27,7 +27,7 @@ ck(sps_panel_links()['core'][1]==='core.php?view=site_builder'&&isset(sps_panel_
 ck(isset(sps_panel_area_tabs('publications')['imports'])&&isset(sps_panel_area_tabs('publications')['content_records']),'publication modules and core authoring share a workspace');
 foreach(['index','access','pass'] as $act) {
     $_GET=['act'=>$act];$area=sps_panel_active('setting',null,null,$act);$ctx=sps_panel_context('setting',$act);$layout=sps_panel_layout($area,$ctx);
-    if($act==='index') ck(array_keys($layout['context']['tabs'])===['index','runtime','services','messaging_connections','diagnostics','backups']&&$layout['routes']===[],'settings tabs above content');
+    if($act==='index') ck(array_keys($layout['context']['tabs'])===['index','runtime','services','network_connections','messaging_connections','diagnostics','backups']&&$layout['routes']===[],'settings tabs above content');
     else ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
     if($act==='index')$out['settings']=$render($area,$ctx);
 }
