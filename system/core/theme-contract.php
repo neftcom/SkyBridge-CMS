@@ -33,7 +33,7 @@ function cms_theme_manifest(?string $root=null): array {
     $path=$root.'/template.json';
     if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Template contract unavailable.');
     $manifest=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
-    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files','variants','variant_files'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
+    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files','variants','variant_files','setup'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
     $views=[];$known=cms_theme_content_views();
     foreach($manifest['files'] as $name=>$spec) {
         if (!is_string($name)||str_starts_with($name,'components/')||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||

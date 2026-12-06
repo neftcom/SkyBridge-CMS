@@ -15,6 +15,7 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         if (!is_array($manifest)||!cms_module_id_valid($id)||cms_core_package($id)||!isset($manifest['version'])) throw $invalid();
         if ($member!=='modules/'.$id.'/module.json') throw $invalid();
         $m=cms_module_manifest_validate($manifest,$id);
+        $blocks=cms_core_require_module_blocks($m,array_values(array_intersect(cms_core_site_block_selection($db),cms_core_service_block_selection())));
         $known=cms_module_discovery()['packages'];
         $prospective=[$id=>$m]+$known;
         cms_module_public_route_require_unique($prospective);
@@ -50,6 +51,6 @@ function cms_module_zip_review(PDO $db,string $path,array $registry): array {
         ksort($files,SORT_STRING);
         return ['id'=>$id,'version'=>$m['version'],'current'=>$known[$id]['version']??null,'api'=>$m['api'],
             'schema'=>$m['schema_version'],'installed'=>(int)($installed['version']??0),'requires'=>$deps,
-            'files'=>$files,'roots'=>$roots,'migrations'=>$steps,'sha256'=>hash_file('sha256',$path)];
+            'core_blocks'=>$blocks,'files'=>$files,'roots'=>$roots,'migrations'=>$steps,'sha256'=>hash_file('sha256',$path)];
     } finally {$zip->close();}
 }

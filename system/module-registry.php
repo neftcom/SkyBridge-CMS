@@ -99,9 +99,11 @@ foreach ($registry as $id=>&$definition) {
     $definition['requires']=$package['requires']??[];
     $definition['capabilities']=$package['capabilities']??[];
     $definition['uses']=$package['uses']??[];
+    $definition['core_blocks']=$package['core_blocks']??[];
+    $definition['api_operations']=$package['api_operations']??[];
     if (is_array($package)) {
         foreach(cms_module_required_members($package) as $member) $definition['health_files'][]=cms_package_relative($id).'/'.$member;
-        array_push($definition['health_files'],...cms_module_template_files($package));
+        array_push($definition['health_files'],...cms_module_template_files($package),...cms_core_service_block_members($package['uses']??[]));
     }
     if (($package['capabilities']['media']['source']??null)==='catalog') {
         $definition['health_files'][]='modules/'.$id.'/media.php';

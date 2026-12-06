@@ -3,7 +3,7 @@
 ## Installation and administration
 
 1. Check the [runtime requirements](../runtime-dependencies.md) and prepare a clean, separate site root with HTTPS and a trusted certificate. Serve the protected directories according to the supplied Apache rules; never expose `data/`, private records, code, tests or backups.
-2. Use a reviewed installer ZIP and the `/install/` wizard or the local `init-site.php` command. The source candidate can be built as a development installation ZIP, not a signed release. Choose the site language, site name, owner and public origin; supply the password interactively or via stdin. The quick installer selects only the requested empty profiles; advanced setup uses the same constructor. Initialize a new schema 60 database; do not overwrite or migrate incompatible development data. The independent demo (`install/demo/site.json`) is for explicit testing, never a default content import.
+2. Use a reviewed installer ZIP and the `/install/` wizard or the local `init-site.php` command. The source candidate can be built as a development installation ZIP, not a signed release. Choose the site language, site name, owner and public origin; supply the password interactively or via stdin. The installer offers a theme-owned unified setup manifest or manual base-minimal setup with explicit component and structure selection. Initialize a new schema 65 database; do not overwrite or migrate incompatible development data. The selected theme's `template.json` setup section owns the configuration recipe. A clean installation creates only explicitly selected structures and components, without demonstration content.
 3. Enter the owner administration (`/vid/` by default, or its configured login route); use a separate owner factor/session. Overview identifies version, build, schema, structures and maintenance. Settings cover title, branding, locale, homepage, origin/route policy, registration, password policy, file policy, modules, connections and backups. The owner may delegate only specific ordinary resource actions; a secret login URL does not replace authentication.
 
 
@@ -65,6 +65,13 @@ The following built-in operations are defined by `cms_core_builtin_api_definitio
 | `content.archive` | 1 | `account` | `write` / `background_db` | `type_key`, `entry_id`, `revision` | Archive a material at its expected revision under the current domain moderation grant. |
 | `content.publish` | 1 | `account` | `write` / `background_db` | `type_key`, `entry_id`, `revision` | Publish a material at its expected revision and not-before date under current moderation rights. |
 | `events.observe` | 1 | `account` | `write` / `background_db` | `kind` | Record the current public event generation without acknowledging a module subscription. |
+| `calculation.catalog` | 1 | `account` | `read` | None | List selected registered pure calculation contracts. |
+| `calculation.run` | 1 | `account` | `read` | `operation`, `operation_version`, `inputs` | Execute a bounded synchronous pure batch with provenance. |
+| `calculation.status` | 1 | `account` | `read` | `operation`, `operation_version`, `job_id` | Read owned run status and progress. |
+| `calculation.results` | 1 | `account` | `read` | `operation`, `operation_version`, `job_id`, `after`, `size` | Read owned committed result pages. |
+| `calculation.submit` | 1 | `account` | `write` / `browser_post` | `operation`, `operation_version`, `inputs`, `request_key`, `execute_at` | Schedule a durable pure batch. |
+| `calculation.control` | 1 | `account` | `write` / `browser_post` | `operation`, `operation_version`, `job_id`, `revision`, `action` | Pause, resume, cancel or purge a terminal owned calculation through the scheduler. |
+| `calculation.export` | 1 | `account` | `write` / `browser_post` | `operation`, `operation_version`, `job_id`, `revision`, `workspace_id`, `workspace_revision`, `name` | Export a completed owned calculation as a private JSONL file through the common workspace writer. |
 | `project.groups.mine` | 1 | `account` | `read` | None | List current account memberships and invitations. |
 | `project.group.admin` | 1 | `account` | `read` | `group_id` | Read an authorized group administration model. |
 | `project.group.create` | 1 | `account` | `write` / `browser_post` | `title`, `visibility` | Create a project under an explicit site permission. |
@@ -102,5 +109,10 @@ The following built-in operations are defined by `cms_core_builtin_api_definitio
 | `workspace.policy.audience` | 1 | `account` | `write` / `browser_post` | `workspace_id`, `revision`, `scope_id`, `public_mask`, `registered_mask` | Change default audiences without discarding explicit grants. |
 | `workspace.policy.grant` | 1 | `account` | `write` / `browser_post` | `workspace_id`, `revision`, `scope_id`, `grant`, `remove` | Add, change or remove a scoped explicit grant. |
 | `workspace.policy.grant_login` | 1 | `account` | `write` / `browser_post` | `workspace_id`, `revision`, `scope_id`, `login`, `mask` | Grant to a verified account by exact login. |
+| `block.geometry.normalize` | 1 | `public` | `read` | `degrees` | Normalize unsigned and signed angles. |
+| `block.geometry.separation` | 1 | `public` | `read` | `longitude_a`, `latitude_a`, `longitude_b`, `latitude_b` | Compute angular separation in one frame. |
+| `block.geometry.circle_points` | 1 | `public` | `read` | `angles`, `radius`, `center_x`, `center_y` | Project circle positions into screen coordinates. |
 
 [Commands](commands.md) · [Modules](modules.md) · [Templates](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
+
+Connected applications: an ordinary account approves the code shown by its own native client, reviews requested read scopes and may revoke the grant. Use only the primary HTTPS site. See [mobile API](../mobile-api.md).

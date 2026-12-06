@@ -52,7 +52,7 @@ function cms_store_address(string $path): ?array {
         $space='pages';$key=$a[1];
     } elseif (preg_match('~^navigation/([a-zA-Z0-9._-]+\.dat)$~D',$relative,$a)) {
         $space='navigation';$key=$a[1];
-    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|editors\.json|search\.json|sitemap\.json|structure-functions\.json|file-policy\.json|ui-surfaces\.json)$~D',$relative,$a)) {
+    } elseif (preg_match('~^config/(module-state\.dat|languages\.json|config\.dat|site-profile\.json|block-settings\.json|editors\.json|search\.json|sitemap\.json|structure-functions\.json|file-policy\.json|ui-surfaces\.json)$~D',$relative,$a)) {
         $space='core';$key=$a[1];
     } elseif (preg_match('~^history/((?:material/c-[a-f0-9]{32}/[1-9][0-9]*|translation/[a-f0-9]{64}/[1-9][0-9]*|page/[a-f0-9]{32}/[0-9a-f-]+|template/[a-f0-9]{64}/[a-f0-9]{64})\.dat)$~D',$relative,$a)) {
         $space='history';$key=$a[1];
@@ -124,6 +124,15 @@ function cms_store_tables(PDO $db,array $a,bool $write=false): ?array {
     if ($r['table_prefix']!==$prefix) throw new RuntimeException('Invalid module table ownership.');
     if (!$write&&isset(cms_module_discovery()['packages'][$id])) cms_module_runtime_check($db,cms_module_package($id),$r);
     return [$prefix.'records',$prefix.'record_rows'];
+}
+// Compare-and-set identity for existing logical records; never exposes payload.
+function cms_store_record_revision(PDO $db,array $a): int {
+    if($a['site']!==(defined('DR')?DR:dirname(__DIR__,2))||!in_array($a['space'],['core'],true)&&!str_starts_with($a['space'],'module:'))
+        throw new LogicException('Local configuration record required.');
+    cms_store_assert_clean($a);$tables=cms_store_tables($db,$a);
+    if(!$tables) return 0;
+    $revision=cms_query($db,'SELECT revision FROM '.$tables[0].' WHERE space=? AND record_key=?',[$a['space'],$a['key']])->fetchColumn();
+    return $revision===false?0:(int)$revision;
 }
 function cms_store_read(array $a,?PDO $snapshot=null): ?string {
     if ($snapshot!==null&&($a['site']!==(defined('DR')?DR:dirname(__DIR__,2))||in_array($a['space'],['pages','navigation'],true)))

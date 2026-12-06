@@ -85,7 +85,7 @@ foreach($scopes as [$kind,$args,$where,$bind]) {
         cms_session_revoke($db,'all');cms_insert_batches($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES',$fixtures);
         $expected=array_column(cms_query($db,'SELECT token_hash FROM core_user_sessions WHERE NOT ('.$where.') ORDER BY token_hash',$bind)->fetchAll(),'token_hash');
         $db->writes=0;$deleted=cms_session_revoke($db,$kind,$args);
-        bu_check($db->writes===1&&$deleted===count($fixtures)-count($expected),'session scope SQL');
+        bu_check($db->writes===(in_array($kind,['token','expired'],true)?1:3)&&$deleted===count($fixtures)-count($expected),'session scope SQL');
         bu_check($expected===$db->query('SELECT token_hash FROM core_user_sessions ORDER BY token_hash')->fetchAll(PDO::FETCH_COLUMN),'session scope equivalence');
     });
 }

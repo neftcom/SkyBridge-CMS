@@ -1,15 +1,23 @@
 <?php
 require_once __DIR__.'/project-api.php';
 require_once __DIR__.'/workspace-api.php';
+require_once __DIR__.'/service-blocks.php';
+require_once __DIR__.'/service-block-api.php';
+require_once __DIR__.'/calculation-format.php';
 // The distribution owns these services. Modules consume them, not replace them.
 function cms_core_services(): array {
-    return [
+    $services=[
         'database'=>'admin_database','modules'=>'modules','pages'=>'pages','navigation'=>'navigation',
         'users'=>'accounts','access'=>'access','locale'=>'language','hosts'=>'hosts',
         'files'=>'files','wysiwyg'=>'wysiwyg','search'=>'search','public_addresses'=>'public_addresses','output_format'=>'output_format',
         'site_builder'=>'site_builder','typed_pages'=>'content_page','content'=>'content_records','content_types'=>'content_types','content_queries'=>'admin_query_service','content_views'=>'content_view','forms'=>'blocks','components'=>'components','branding'=>'branding','discussions'=>'content_comments','section_access'=>'section_access',
-        'network'=>'network_connections','messaging'=>'messaging_connections','delivery'=>'delivery','ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access','diagnostics'=>'diagnostics'
+        'network'=>'network_connections','messaging'=>'messaging_connections','delivery'=>'delivery','ai'=>'ai_connections','events'=>'events','scheduler'=>'scheduler','calculations'=>'scheduler','backups'=>'backups','history'=>'history','security'=>'access','diagnostics'=>'diagnostics'
     ];
+    foreach(cms_core_service_blocks() as $id=>$block) {
+        if(isset($services[$id])) throw new RuntimeException('Core service block collision: '.$id);
+        $services[$id]=$id;
+    }
+    return $services;
 }
 function cms_core_packages(): array {
     return ['file_manager','site-editor','content-blocks','diagnostics'];
@@ -109,7 +117,7 @@ function cms_core_builtin_api_definitions(): array {
             'description'=>'Record the current public event generation without acknowledging a module subscription.',
             'required'=>['kind'],'fields'=>['kind'=>'string'],'result'=>['kind'=>'string','generation'=>'integer','observed_at'=>'positive'],
             'authorize'=>'cms_scheduler_observe_authorize','handler'=>'cms_core_api_background_observe']
-    ]+cms_project_api_definitions()+cms_workspace_api_definitions();
+    ]+cms_calculation_api_definitions()+cms_project_api_definitions()+cms_workspace_api_definitions()+cms_core_block_api_definitions();
 }
 function cms_core_api_definitions(): array {
     require_once __DIR__.'/module-catalog.php';
@@ -117,7 +125,7 @@ function cms_core_api_definitions(): array {
     return cms_core_builtin_api_definitions()+cms_module_api_definitions(cms_module_discovery()['packages']);
 }
 function cms_core_api_catalog(): array {
-    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler'],$definition['authorize'],$definition['module_operation']);return $definition;},cms_core_api_definitions());
+    return array_map(static function(array $definition): array {$definition['batch']=isset($definition['batch_handler']);unset($definition['handler'],$definition['batch_handler'],$definition['authorize'],$definition['module_operation'],$definition['block_operation']);if(isset($definition['block_owner'])) $definition['available']=cms_core_service_block_state($definition['block_owner'])==='ready';return $definition;},cms_core_api_definitions());
 }
 // Manifest declares the phase and allowed operations; actual typed arguments
 // depend on the current placement. Only implemented phases are accepted.
@@ -152,3 +160,4 @@ function cms_core_api_requirements(array $uses,$requirements,?array $declaring=n
     }
     return $requirements;
 }
+

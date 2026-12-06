@@ -22,7 +22,7 @@ foreach(['content_types','content_groups','accounts','access','section_access'] 
     if($view==='content_types')$out['materials']=$html;
 }
 ck(sps_panel_links()['theme_editor'][1]==='core.php?view=theme_editor','editor entry opens template files');
-ck(array_keys(sps_panel_area_tabs('theme_editor'))===['theme_editor','branding','theme'],'editor contains only theme tools');
+ck(array_keys(sps_panel_area_tabs('theme_editor'))===['theme_editor','theme_manifest','branding','theme'],'editor contains only theme tools');
 ck(sps_panel_links()['core'][1]==='core.php?view=site_builder'&&isset(sps_panel_area_tabs('core')['content_types']),'constructor owns structure types');
 ck(isset(sps_panel_area_tabs('publications')['imports'])&&isset(sps_panel_area_tabs('publications')['content_records']),'publication modules and core authoring share a workspace');
 foreach(['index','access','pass'] as $act) {

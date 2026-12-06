@@ -20,6 +20,15 @@ if (!is_writable(sps_data_root().'/private')||!is_writable(sps_data_root().'/mod
     $dashboardAlerts[]=['dashboard_storage_write',null,null];
 if ($Config->errorReporting) $dashboardAlerts[]=['dashboard_logging','settings','setting.php'];
 $hasDigest=Module::isAdminPage('news-digest');
+// Optional owner dashboard fragment belongs to the selected, registered
+// theme. The fixed path must be declared in that theme's file contract.
+require_once DR.'/system/site-templates.php';
+$dashboardThemeLinks=null;
+if (sps_site_template_valid($Config->template??'')) {
+    $themeRoot=sps_site_template_root($Config->template);
+    if (isset(cms_theme_manifest($themeRoot)['files']['admin/dashboard-links.php']))
+        $dashboardThemeLinks=cms_theme_file($themeRoot,'admin/dashboard-links.php');
+}
 require DR.'/templates/admin/dashboard.php';
 foreach(System::listModules() as $id)
     if (Module::isIntegrationAdminIndex($id)) require Module::pathRun($id,'integration_admin');

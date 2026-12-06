@@ -8,7 +8,7 @@ function cms_core_admin_catalog(): array {
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
             'text_files'=>['file_manager/text-files.php',true],'backup_files'=>['file_manager/backup-settings.php',true]],
-        'core_editor_group'=>['theme_editor'=>['site-editor/theme-editor.php',true],'branding'=>null],
+        'core_editor_group'=>['theme_editor'=>['site-editor/theme-editor.php',true],'theme_manifest'=>['site-editor/theme-manifest.php',true],'branding'=>null],
         'core_ai_group'=>['ai_connections'=>['site-editor/settings.php',true],'ai_permissions'=>['site-editor/settings.php',true],'ai_prompts'=>['site-editor/settings.php',true],
             'ai_research'=>['site-editor/research.php',true]],
         'core_index_group'=>['search'=>null,'public_addresses'=>null,'feed_catalog'=>null],

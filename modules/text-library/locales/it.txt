@@ -110,3 +110,6 @@ Osservazioni con citazioni verificate
 Confermo l’azione. Una richiesta già trasmessa non può essere annullata presso il fornitore.
 Abbandona il passo in attesa
 Elimina ricerca
+Collections
+All works
+Collection navigation: key|Label per line

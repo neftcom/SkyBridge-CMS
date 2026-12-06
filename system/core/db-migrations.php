@@ -3,7 +3,7 @@
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
 // Before the first 0.2a release, the full installation DDL is the baseline.
 // Consolidate every schema change; do not retain development migrations.
-const CMS_DB_BASE=60;
+const CMS_DB_BASE=65;
 require_once __DIR__.'/schema-locale.php';
 require_once __DIR__.'/schema-update-source.php';
 function cms_core_read_sql(string $relative): string {
@@ -50,8 +50,8 @@ function cms_core_check_receipts(PDO $db,int $version): void {
         if ($step===null||!hash_equals($step,$row['sha256'])) throw new RuntimeException('Core migration receipt mismatch.');
     }
     // The development baseline is consolidated before the first release.
-    // Do not open an older experimental schema 60 as if it were current.
-    try {$db->query('SELECT chat_group_id,chat_private FROM core_group_records LIMIT 0');$db->query('SELECT role,visible_after,read_through FROM core_group_memberships LIMIT 0');$db->query('SELECT translation_page_uid FROM core_history_snapshots LIMIT 0');}
+    // Do not open an incompatible experimental baseline as if it were current.
+    try {$db->query('SELECT chat_group_id,chat_private FROM core_group_records LIMIT 0');$db->query('SELECT role,visible_after,read_through FROM core_group_memberships LIMIT 0');$db->query('SELECT translation_page_uid FROM core_history_snapshots LIMIT 0');$db->query('SELECT device_hash FROM core_native_device_requests LIMIT 0');$db->query('SELECT refresh_hash FROM core_native_grants LIMIT 0');$db->query('SELECT token_hash FROM core_native_refresh_spent LIMIT 0');$db->query('SELECT result_sha256,checkpoint_sha256,steps,payload_bytes FROM core_calculation_items LIMIT 0');}
     catch(PDOException $e) {throw new RuntimeException('Incompatible pre-release schema; initialize a clean current database without modifying this one.',0,$e);}
 }
 function cms_core_objects(PDO $db): array {

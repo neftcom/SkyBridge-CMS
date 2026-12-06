@@ -23,7 +23,7 @@ def base_db(db):
         db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={target}")
     db.commit()
-check(baseline == target == 60)
+check(baseline == target == 65)
 contract=json.loads((root/'schema-contract.json').read_text())
 check(contract=={'format':1,'base':target,'target':target,'steps':{},'objects':{}})
 check(json.loads((root.parent.parent/'install/update/manifest.json').read_text())=={'format':1,'files':{}})
@@ -49,12 +49,17 @@ with tempfile.TemporaryDirectory() as temp:
         ("fixture@example.test","reset","https://example.test","c"*64,1,1,0,"e"*64,1,1801),
         ("changed@example.test","email-change","https://example.test","d"*64,1,1,0,"e"*64,1,1801),
     ])
+    db.execute("INSERT INTO core_native_device_requests VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",("f"*64,"1"*64,"skybridge-android","https://example.test","account.read",1,601,6,5,"pending",None,None))
+    db.execute("INSERT INTO core_native_grants VALUES(?,?,?,?,?,?,?,?,?,?,?)",("2"*32,1,"3"*64,"skybridge-android","https://example.test","account.read","4"*64,"5"*64,1,901,2592001))
+    db.execute("INSERT INTO core_native_refresh_spent VALUES(?,?)",("6"*64,"2"*32))
     db.commit()
     db.execute("VACUUM INTO ?",(str(Path(temp)/"checkpoint.sqlite3"),))
     copy=sqlite3.connect(Path(temp)/"checkpoint.sqlite3")
     copy.execute("PRAGMA foreign_keys=ON")
     copy.execute("DELETE FROM core_account_challenges")
     copy.execute("DELETE FROM core_user_sessions")
+    copy.execute("DELETE FROM core_native_device_requests")
+    copy.execute("DELETE FROM core_native_grants")
     copy.commit()
     copy.execute("VACUUM")
     check(objects(copy)==objects(expected))
@@ -64,6 +69,10 @@ with tempfile.TemporaryDirectory() as temp:
     check(copy.execute("SELECT count(*) FROM core_account_challenges").fetchone()==(0,))
     check(db.execute("SELECT count(*) FROM core_account_challenges").fetchone()==(3,))
     check(all(token.encode() not in (Path(temp)/"checkpoint.sqlite3").read_bytes() for token in ("b"*64,"c"*64,"d"*64)))
+    for table in ("core_native_device_requests","core_native_grants","core_native_refresh_spent"):
+        check(copy.execute(f"SELECT count(*) FROM {table}").fetchone()==(0,))
+        check(db.execute(f"SELECT count(*) FROM {table}").fetchone()==(1,))
+    check(all(token.encode() not in (Path(temp)/"checkpoint.sqlite3").read_bytes() for token in ("f"*64,"1"*64,"2"*32,"3"*64,"4"*64,"5"*64,"6"*64)))
     check(copy.execute("PRAGMA integrity_check").fetchall()==[("ok",)])
     # Exercise generic transactional DDL using an isolated prospective step,
     # never ship a synthetic next migration in the actual package.

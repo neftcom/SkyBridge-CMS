@@ -73,8 +73,13 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
     if (array_key_exists('requires',$m)&&$m['requires']!==[]) throw new InvalidArgumentException('Modules may depend only on core services.');
     $m['requires']=[];
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','admin','block','views','writes','capabilities','uses','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','settings','admin','block','views','writes','capabilities','uses','core_blocks','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
+    if (array_key_exists('settings',$m)) {
+        require_once __DIR__.'/component-settings-format.php';
+        if($m['storage']==='core') throw new InvalidArgumentException('Core settings belong to core services.');
+        $m['settings']=cms_component_settings_contract($m['settings']);
+    }
     if (array_key_exists('package_files',$m)) {
         if (!is_array($m['package_files'])||!array_is_list($m['package_files'])) throw new InvalidArgumentException('Invalid package file list.');
         $members=[];
@@ -120,6 +125,8 @@ function cms_module_manifest_validate(array $m,string $id): array {
     $uses=cms_module_action_names($m['uses']??[]);
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
+    $pins=cms_core_module_block_pins($uses,array_key_exists('core_blocks',$m)?$m['core_blocks']:[]);
+    if($pins||array_key_exists('core_blocks',$m)) $m['core_blocks']=$pins;
     if (isset($m['capabilities']['public_addresses'])&&!in_array('public_addresses',$uses,true))
         throw new InvalidArgumentException('Public address providers must declare the common service.');
     if (array_key_exists('public_routes',$m)) {
@@ -359,6 +366,16 @@ function cms_module_scan_packages(): array {
     }
     return ['packages'=>$packages,'errors'=>$errors];
 }
+// The normal scanner is tolerant for administration/discovery; installation
+// and full deployment must not silently omit an invalid candidate manifest.
+function cms_module_installation_packages(): array {
+    $scan=cms_module_scan_packages();
+    if($scan['errors']) {
+        $id=array_key_first($scan['errors']);
+        throw new DomainException('Installation manifest invalid: '.$id.'; '.$scan['errors'][$id]);
+    }
+    return $scan['packages'];
+}
 function cms_module_schema_base(array $package): int {return $package['schema_base']??1;}
 function cms_module_schema_member(array $package,int $version): string {
     $base=cms_module_schema_base($package);
@@ -375,6 +392,7 @@ function cms_module_required_members(array $m): array {
     if (($m['admin']??false)===true) $files[]='admin.php';
     if (($m['block']??false)===true) $files[]='block.php';
     if (isset($m['provides_operations'])) $files[]='api.php';
+    if (isset($m['settings'])) $files[]='settings.php';
     if (isset($m['public_routes'])) $files[]='routes.php';
     if (isset($m['delivery_provider'])) $files[]='delivery.php';
     if (isset($m['intake_provider'])) $files[]='intake.php';
@@ -395,9 +413,10 @@ function cms_module_extension_definition(array $m): array {
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'purpose'=>$purpose,'hooks'=>$admin?['admin']:[],
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
         'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
-        'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage']];
+        'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage'],
+        'uses'=>$m['uses']??[],'core_blocks'=>$m['core_blocks']??[],'api_operations'=>$m['api_operations']??[]];
     foreach(cms_module_required_members($m) as $member) $def['health_files'][]='modules/'.$id.'/'.$member;
-    array_push($def['health_files'],...cms_module_template_files($m));
+    array_push($def['health_files'],...cms_module_template_files($m),...cms_core_service_block_members($m['uses']??[]));
     if (isset($m['feed_formats'])) $def['work_url']='core.php?view=feed_catalog';
     if ($admin) {
         $def['work_url']='module.php?module='.rawurlencode($id);

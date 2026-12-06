@@ -1,1 +1,62 @@
-{"id":"news-digest","api":1,"version":"0.1.0-dev.6","schema_version":1,"storage":"records","requires":[],"uses":["ai","wysiwyg","files","messaging","scheduler","events"],"capabilities":{"backup":{"api":1,"shared":["imports"]},"ai":{"api":1,"tasks":{"selection":{"data":"licensed-source","description":"Classify source material allowed for AI processing"},"draft":{"data":"licensed-source","description":"Prepare a draft from approved source material"}}}},"group":"materials","package_files":["scan-checkpoint.php","scan-worker.php","source-scan.php","source-catalog.php","source-read.php","network-policy.php","feeds.php","queue-view.php"]}
+{
+  "id": "news-digest",
+  "api": 1,
+  "version": "0.1.0-dev.7",
+  "schema_version": 1,
+  "storage": "records",
+  "requires": [],
+  "uses": [
+    "ai",
+    "wysiwyg",
+    "files",
+    "messaging",
+    "scheduler",
+    "events"
+  ],
+  "capabilities": {
+    "backup": {
+      "api": 1,
+      "shared": [
+        "imports"
+      ]
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "selection": {
+          "data": "licensed-source",
+          "description": "Classify source material allowed for AI processing"
+        },
+        "draft": {
+          "data": "licensed-source",
+          "description": "Prepare a draft from approved source material"
+        }
+      }
+    }
+  },
+  "group": "materials",
+  "package_files": [
+    "scan-checkpoint.php",
+    "scan-worker.php",
+    "source-scan.php",
+    "source-catalog.php",
+    "source-read.php",
+    "network-policy.php",
+    "feeds.php",
+    "queue-view.php"
+  ],
+  "settings": {
+    "version": 1,
+    "fields": {
+      "sort_order": {
+        "type": "enum",
+        "default": "relevance",
+        "values": [
+          "relevance",
+          "newest",
+          "oldest"
+        ]
+      }
+    }
+  }
+}

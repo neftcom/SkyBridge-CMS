@@ -110,3 +110,6 @@ Observations with verified quotations
 I confirm the selected action. A request already transmitted cannot be cancelled at the provider.
 Abandon pending step
 Delete study
+Collections
+All works
+Collection navigation: key|Label per line

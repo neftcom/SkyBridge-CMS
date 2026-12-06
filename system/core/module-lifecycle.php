@@ -131,6 +131,12 @@ function cms_module_check_receipts(PDO $db,array $p,array $installed,?array $act
 }
 function cms_module_prepare_one(PDO $db,array $p,bool $upgrade,?string $stage=null): void {
     if (!$db->inTransaction()) throw new LogicException('Schema transaction required.');
+    // Offline schema maintenance uses the verified distribution; fresh/ZIP
+    // installation uses the site's chosen subset.
+    if(!empty($p['core_blocks'])) {
+        $selection=$upgrade&&$stage===null?cms_core_service_block_selection():array_values(array_intersect(cms_core_site_block_selection($db),cms_core_service_block_selection()));
+        cms_core_require_module_blocks($p,$selection);
+    }
     $id=$p['id'];$prefix=cms_module_prefix($id);$target=$p['schema_version'];$base=cms_module_schema_base($p);
     if ($stage!==null) {
         $area=sps_data_path('private/module-packages');
@@ -218,6 +224,7 @@ function cms_module_runtime_dependency_ready(string $dep,array $registry,array $
     $def=$registry[$dep]??null;
     if (!is_array($def)||!cms_module_requested_state($def,$state,$dep)) return false;
     $p=cms_module_package($dep);$dir=cms_package_directory($dep);
+    if (!empty($p['core_blocks'])&&!cms_core_module_blocks_ready($p,array_values(array_intersect(cms_core_site_block_selection($db),cms_core_service_block_selection())))) return false;
     if (!is_dir($dir)||realpath($dir)!==$dir) return false;
     if ($db) {
         if ($verify!==null) $verify($dep,$p);

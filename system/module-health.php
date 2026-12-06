@@ -38,13 +38,14 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     $missing=$installed?$handlers($id):[];
     foreach (array_unique(($def['health_files'] ?? [])) as $path)
         if (!$file($path)) $missing[]=$path;
+    $blocks=array_map(static fn(array $row)=>$row['state'],cms_core_module_block_report($def));
     $missing=array_values(array_unique($missing));
     $extensions=[];
     foreach ($def['extensions'] ?? [] as $name) if (!$extension($name)) $extensions[]=$name;
-    $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':($missing?'incomplete':($extensions?'degraded':'ready'))));
+    $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':(($missing||in_array(false,array_map(static fn($v)=>$v==='ready',$blocks),true))?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
         'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
-        'purpose'=>$def['purpose']??null,'capabilities'=>$def['capabilities']??[]];
+        'purpose'=>$def['purpose']??null,'capabilities'=>$def['capabilities']??[],'core_blocks'=>$blocks];
 }
 function sps_module_dependency_health(array $registry,array $rows): array {
     foreach ($rows as &$row) {$row['needs']=[];$row['used_by']=[];}

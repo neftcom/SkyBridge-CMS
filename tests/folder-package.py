@@ -14,7 +14,7 @@ builder = runpy.run_path(str(root / 'docs/tools/folder-package.py'))
 with tempfile.TemporaryDirectory() as work:
     private = Path(work)
     bundle = private / 'update.zip'
-    assert (root/'install/update/manifest.json').is_file() and (root/'install/demo/site.json').is_file()
+    assert (root/'install/update/manifest.json').is_file() and (root/'templates/base-minimal/template.json').is_file()
     assert not (root/'update').exists() and not (root/'demo').exists()
     builder['build'](bundle)
     site = private / 'public'

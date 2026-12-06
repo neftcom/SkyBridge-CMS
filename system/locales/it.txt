@@ -1492,6 +1492,31 @@ Risultato
 Precedente
 Successivo
 Errori di registrazione dei temi
+Configurazione manuale
+Componenti del sito
+Blocchi tematici
+Crea una pagina del modulo
+Manifesto del tema
+Piano di verifica. Non modifica tema visivo, contenuti, permessi o segreti e non disattiva componenti. Selezionare le modifiche.
+Confronta con il sito attuale
+Piano non disponibile o modificato. Verificare la compatibilità e ripetere il confronto.
+Conflitti
+Invariato
+Modifiche da selezionare
+Selezionare anche
+Confermare le modifiche e il backup del database
+Applica le modifiche selezionate
+Nessuna modifica disponibile
+Attiva il blocco tematico
+Attiva il modulo
+Crea sezione
+Crea pagina del modulo
+Aggiorna impostazioni del posizionamento
+Modulo richiesto non pronto
+Indirizzo di un'altra sezione
+Indirizzo di una pagina esistente
+Indirizzo di una sezione gestita
+Nessun posizionamento univoco
 Connessioni di rete
 Gestisci profili di rete in uscita riutilizzabili e assegnali ai servizi esterni verificati. La route di sistema include VPN o tunnel gestiti dall’amministratore del server. Un test in uscita non conferma i webhook in ingresso.
 Profili di rete
@@ -1520,3 +1545,20 @@ Il test esegue una richiesta HTTPS HEAD senza token verso l’host fisso del for
 Risposta HTTPS ricevuta
 Route HTTPS non confermata
 Operazione di rete rifiutata o non disponibile. Controlla profilo, credenziali, permessi e connessione.
+Applicazioni connesse
+Apri questa pagina personalmente e inserisci il codice mostrato dall’applicazione da collegare.
+Codice dispositivo
+Esamina richiesta
+Controlla il codice e l’account. Approva solo richieste avviate da te sul tuo dispositivo.
+Conferma questa azione
+Autorizza connessione
+Rifiuta connessione
+Autorizzazioni attive delle applicazioni
+Nessuna autorizzazione attiva.
+Revoca connessione
+Richiesta scaduta, rifiutata o non disponibile. Controlla il codice o riprova più tardi.
+Usa il sito HTTPS principale per gestire le applicazioni.
+Leggi l’identità del tuo account
+Leggi le strutture a cui hai attualmente accesso
+Leggere i calcoli disponibili e i propri risultati salvati
+Eseguire calcoli, creare e gestire le proprie attività di calcolo

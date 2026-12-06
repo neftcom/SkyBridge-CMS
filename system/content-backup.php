@@ -243,7 +243,7 @@ function sps_backup_verify_database(string $path,array $manifest,array $members)
     cms_core_verify_schema($db,$version);cms_db_integrity($db,true);
     require_once __DIR__.'/core/workspace-storage.php';
     cms_workspace_verify_storage($db);
-    foreach(['core_account_challenges','core_user_sessions'] as $table)
+    foreach(['core_account_challenges','core_user_sessions','core_native_device_requests','core_native_grants','core_native_refresh_spent'] as $table)
         if ($db->query('SELECT 1 FROM '.$table.' LIMIT 1')->fetchColumn()!==false) throw new RuntimeException('Archive contains live session credentials.');
     if ($db->query("SELECT 1 FROM sqlite_schema WHERE name='mod_ai_chat__guest_sessions' AND type='table'")->fetchColumn()!==false&&
         $db->query('SELECT 1 FROM mod_ai_chat__guest_sessions LIMIT 1')->fetchColumn()!==false)

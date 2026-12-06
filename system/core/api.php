@@ -2,15 +2,27 @@
 require_once __DIR__.'/services.php';
 require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/api-read-plan.php';
+require_once __DIR__.'/api-types.php';
 require_once __DIR__.'/security.php';
 require_once dirname(__DIR__).'/public-search.php';
 
 // A server adapter chooses anonymous or current browser session. Neither the
 // operation arguments nor a model can construct a principal by account ID.
 final class CmsCoreApiContext {
-    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null,private bool $background=false,private bool $owner=false) {}
+    private function __construct(private ?PDO $db,private ?string $siteOrigin,private ?object $page=null,private ?object $config=null,private bool $background=false,private bool $owner=false,private ?string $nativeToken=null) {}
     public static function anonymous(?string $origin=null): self {return new self(null,$origin);}
     public static function session(PDO $db,?string $origin=null): self {return new self($db,$origin);}
+    public static function native(PDO $db,string $origin,string $token): self {
+        require_once __DIR__.'/native-auth.php';
+        if(cms_native_digest($token,'access')===null) throw new CmsNativeAuthorizationError('invalid_token');
+        return new self($db,cms_native_origin($origin),null,null,false,false,$token);
+    }
+    public function isNative(): bool {return $this->nativeToken!==null;}
+    public function nativeGrant(): array {
+        if(!$this->isNative()||$this->db===null||!$this->db->inTransaction()) throw new LogicException('Native read snapshot required.');
+        if(($GLOBALS['cms_host']['origin']??null)!==$this->origin()||empty($GLOBALS['cms_host']['primary'])) throw new CmsNativeAuthorizationError('invalid_token');
+        return cms_native_grant_lookup($this->db,$this->nativeToken,$this->origin(),time())??throw new CmsNativeAuthorizationError('invalid_token');
+    }
     // Only the server page renderer constructs this context. It is not a
     // module or external API grant: browser models can contain CSRF tokens.
     public static function pageRender(?PDO $db,object $page,?object $config=null): self {return new self($db,null,$page,$config);}
@@ -30,24 +42,10 @@ final class CmsCoreApiContext {
         return $origin;
     }
 }
-function cms_core_api_type(mixed $value,string|array $type): bool {
-    if (is_array($type)) {
-        if (array_keys($type)===['$list']) {
-            if (!is_array($value)||!array_is_list($value)) return false;
-            foreach($value as $item) if (!cms_core_api_type($item,$type['$list'])) return false;
-            return true;
-        }
-        if (!is_array($value)||array_diff_key($value,$type)||array_diff_key($type,$value)) return false;
-        foreach($type as $key=>$field) if (!cms_core_api_type($value[$key],$field)) return false;
-        return true;
-    }
-    return match($type) {'string'=>is_string($value),'integer'=>is_int($value),'array'=>is_array($value),
-        'positive'=>is_int($value)&&$value>0,'boolean'=>is_bool($value),'flag'=>$value===0||$value===1,'nullable_array'=>$value===null||is_array($value),
-        'nullable_string'=>$value===null||is_string($value),'nullable_integer'=>$value===null||is_int($value),
-        'nullable_boolean'=>$value===null||is_bool($value),default=>false};
-}
 function cms_core_api_input(string $operation,array $input): array {
-    $contract=cms_core_api_definitions()[$operation]??null;
+    return cms_core_api_input_definition(cms_core_api_definitions()[$operation]??null,$input);
+}
+function cms_core_api_input_definition(?array $contract,array $input): array {
     if ($contract===null||array_diff(array_keys($input),array_keys($contract['fields']))||array_diff($contract['required'],array_keys($input)))
         throw new InvalidArgumentException('Unknown core operation or invalid arguments.');
     foreach($input as $key=>$value) if (!cms_core_api_type($value,$contract['fields'][$key]))
@@ -58,14 +56,20 @@ function cms_core_api_input(string $operation,array $input): array {
 // trusted browser transport and an owned transaction. No model or module
 // declaration can turn a read or a request parameter into a write grant.
 function cms_core_api_call(string $operation,array $input,?CmsCoreApiContext $context=null,?int $version=null): array {
-    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
+    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,$caller);
+    cms_core_block_api_assert_caller($operation,$caller,$version);
+    cms_calculation_assert_api_caller($operation,$input,$caller);
     $def=cms_core_api_definitions()[$operation]??null;
     if ($version!==null&&($def['version']??null)!==$version) throw new InvalidArgumentException('Operation version unavailable.');
     if (($def['effect']??null)==='read') return cms_core_api_read_many($operation,[$input],$context)[0];
     return cms_core_api_write($operation,$input,$context);
 }
 function cms_core_api_read_many(string $operation,array $inputs,?CmsCoreApiContext $context=null): array {
-    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
+    if (str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,$caller);
+    cms_core_block_api_assert_caller($operation,$caller);
+    foreach($inputs as $input) if(is_array($input)) cms_calculation_assert_api_caller($operation,$input,$caller);
     if ((cms_core_api_definitions()[$operation]['effect']??null)!=='read') throw new InvalidArgumentException('Batch requires a read operation.');
     $plan=cms_core_api_read_plan([$operation=>$inputs],$context);
     if (isset($plan['failed'][$operation])) throw $plan['failed'][$operation];
@@ -78,11 +82,15 @@ function cms_core_api_read_plan(array $groups,?CmsCoreApiContext $context=null):
     $jobs=[];$targets=[];
     $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     foreach($groups as $operation=>$inputs) {
-        if (is_string($operation)&&str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,$caller);
+        if (is_string($operation)) {
+            if(str_starts_with($operation,'module.')) cms_module_api_assert_caller($operation,$caller);
+            cms_core_block_api_assert_caller($operation,$caller);
+        }
         if (!is_string($operation)||!is_array($inputs)||!array_is_list($inputs)||!$inputs)
             throw new InvalidArgumentException('Invalid read plan group.');
         foreach($inputs as $input) {
             if (!is_array($input)) throw new InvalidArgumentException('Invalid operation input.');
+            cms_calculation_assert_api_caller($operation,$input,$caller);
             $targets[$operation][]=count($jobs);
             $jobs[]=['read'=>['operation'=>$operation,'input'=>$input]];
         }
@@ -106,24 +114,40 @@ function cms_core_api_compile_read_job(array $requests): array {
 // receives only the shared guarded database snapshot for its declared read.
 function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): array {
     if (!$jobs) throw new InvalidArgumentException('Empty read plan.');
+    $blockScope=cms_core_block_read_scope();
+    if($blockScope!==null&&$context!==null) throw new DomainException('A technical dependency cannot replace its read context.');
     $context??=CmsCoreApiContext::anonymous();
     if ($context->isBackground()) throw new DomainException('Background context is not a browser read grant.');
-    $sessionDb=$context->database();$db=$sessionDb;
-    $defs=cms_core_api_definitions();$compiled=[];$needsActor=false;
+    $sessionDb=$context->database();$db=$blockScope!==null?$blockScope['db']:$sessionDb;
+    $defs=cms_core_api_definitions();$compiled=[];$needsActor=false;$nativeOps=[];
     $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     foreach($jobs as $id=>$requests) {
         if (!is_array($requests)) throw new InvalidArgumentException('Invalid read job.');
         $compiled[$id]=cms_read_job_compile($requests,$defs,'cms_core_api_type');
-        foreach($requests as $node) if (str_starts_with($node['operation'],'module.')) cms_module_api_assert_caller($node['operation'],$caller);
+        foreach($requests as $node) {
+            if(str_starts_with($node['operation'],'module.')) cms_module_api_assert_caller($node['operation'],$caller);
+            cms_core_block_api_assert_caller($node['operation'],$caller);
+            cms_calculation_assert_api_caller($node['operation'],$node['input'],$caller,$node['bindings']??[]);
+            if($context->isNative()) {
+                $operation=$node['operation'];$def=$defs[$operation];$scope=cms_native_operation_scope($operation);
+                if($scope===null||$def['access']!=='account'||$def['effect']!=='read'||isset($def['transport'])||isset($def['module_owner'])||isset($def['block_owner']))
+                    throw new CmsNativeAuthorizationError('insufficient_scope');
+                $nativeOps[$operation]=$scope;
+            }
+        }
         foreach($requests as $node) $needsActor=$needsActor||$defs[$node['operation']]['access']!=='public';
     }
-    if ($db===null&&defined('DR')) {
+    if ($db===null&&$blockScope===null&&defined('DR')) {
         require_once __DIR__.'/db.php';
         if (cms_db_exists()) $db=cms_db();
     }
-    $read=static function() use($compiled,$defs,$db,$sessionDb,$context,$needsActor): array {
+    $read=static function() use($compiled,$defs,$db,$sessionDb,$context,$needsActor,$nativeOps): array {
         $actor=null;
-        if ($sessionDb!==null&&$needsActor&&!$context->isOwner()) {
+        if($context->isNative()) {
+            $grant=$context->nativeGrant();
+            foreach($nativeOps as $scope) if(!cms_native_scope_has($grant['scope'],$scope)) throw new CmsNativeAuthorizationError('insufficient_scope');
+            $actor=$grant['account_id'];
+        } elseif ($sessionDb!==null&&$needsActor&&!$context->isOwner()) {
             require_once __DIR__.'/content-access.php';
             $actor=cms_account_session_actor($sessionDb);
         }
@@ -133,7 +157,7 @@ function cms_core_api_read_jobs(array $jobs,?CmsCoreApiContext $context=null): a
             if ($def['access']==='owner'&&(!$context->isOwner()||$db===null||$db!==$context->database()))
                 throw new DomainException('Owner API context denied.');
             if (($def['transport']??null)==='page_render'&&$context->renderPage()===null) throw new DomainException('Page render context required.');
-            return cms_core_api_dispatch($def,$inputs,$context,$public&&!isset($def['module_owner'])?null:$db,$public?null:$actor);
+            return cms_core_api_dispatch($def,$inputs,$context,$public&&!isset($def['module_owner'])&&!isset($def['block_owner'])?null:$db,$public?null:$actor);
         },'cms_core_api_input');
     };
     return $db!==null&&!$db->inTransaction()?cms_transaction($db,static fn(PDO $db)=>$read()):$read();
@@ -146,6 +170,8 @@ function cms_core_api_dispatch(array $definition,array $inputs,CmsCoreApiContext
     if (isset($definition['module_owner'])) {
         require_once __DIR__.'/module-api.php';
         $results=cms_module_api_batch($definition,$inputs,$db,$actor,$context->isOwner()&&$context->database()===$db);
+    } elseif (isset($definition['block_owner'])) {
+        $results=cms_core_block_api_batch($definition,$inputs,$db);
     } elseif (isset($definition['batch_handler'])) $results=($definition['batch_handler'])($inputs,$context,$db,$actor);
     else {
         $results=[];$shared=[];
@@ -177,8 +203,9 @@ function cms_core_api_require_context(CmsCoreApiContext $context,?PDO $db,?int $
 // The existing browser write boundary is also used by the trusted multipart
 // adapter. Callables are core code, never manifest or request values.
 function cms_core_api_browser_write_database(CmsCoreApiContext $context): PDO {
+    if(cms_core_service_block_caller(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'')!==null) throw new DomainException('Thematic block cannot acquire a browser write grant.');
     $db=$context->database();
-    if ($context->isBackground()||$db===null||$db->inTransaction()) throw new DomainException('Write context denied.');
+    if ($context->isNative()||$context->isBackground()||$db===null||$db->inTransaction()) throw new DomainException('Write context denied.');
     $origin=$GLOBALS['cms_host']['origin']??'';
     if (!is_string($origin)||$context->origin()!==$origin||!cms_security_user_post($_SERVER,defined('HTTPS')&&HTTPS,$origin,$_COOKIE['__Host-cms_user']??null,$_POST['csrf']??null))
         throw new DomainException('Request denied.');
@@ -189,6 +216,7 @@ function cms_core_api_browser_actor(PDO $db): int {
     return cms_account_session_actor($db)??throw new DomainException('API access denied.');
 }
 function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute): array {
+    if(cms_core_service_block_caller(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'')!==null) throw new DomainException('Thematic block cannot acquire a browser write grant.');
     $db=cms_core_api_browser_write_database($context);
     require_once dirname(__DIR__).'/content-backup.php';
     $lock=sps_backup_lock(false);
@@ -197,6 +225,9 @@ function cms_core_api_browser_write(CmsCoreApiContext $context,callable $execute
     });} finally {fclose($lock);}
 }
 function cms_core_api_write(string $operation,array $input,?CmsCoreApiContext $context): array {
+    $caller=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
+    cms_core_block_api_assert_caller($operation,$caller);
+    cms_calculation_assert_api_caller($operation,$input,$caller);
     $input=cms_core_api_input($operation,$input);
     $definition=cms_core_api_definitions()[$operation];
     if ($definition['effect']!=='write'||$definition['access']!=='account'||($definition['transport']??null)!=='browser_post'||$context===null)
@@ -314,4 +345,49 @@ function cms_core_api_scheduler_resume(array $input,CmsCoreApiContext $context,?
 function cms_core_api_background_observe(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
     require_once __DIR__.'/scheduler.php';
     return cms_scheduler_observe($db,$actor,$input);
+}
+
+function cms_core_api_calculation_catalog(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,false,true);
+    require_once __DIR__.'/calculations.php';
+    return ['operations'=>cms_calculation_catalogue($db,$actor)];
+}
+function cms_core_api_calculation_run(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,false,true);
+    require_once __DIR__.'/calculations.php';
+    return cms_calculation_run($db,$actor,$input['operation'],$input['operation_version'],$input['inputs']);
+}
+function cms_core_api_calculation_submit(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,true,true);
+    require_once __DIR__.'/calculations.php';
+    return cms_calculation_submit_inside($db,$actor,$input['operation'],$input['operation_version'],$input['inputs'],$input['request_key'],$input['execute_at'],time(),$input['executor']??'local');
+}
+function cms_core_api_calculation_status(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,false,true);
+    require_once __DIR__.'/calculations.php';
+    return cms_calculation_status($db,$actor,$input['job_id'],$input['operation'],$input['operation_version']);
+}
+function cms_core_api_calculation_results(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,false,true);
+    require_once __DIR__.'/calculations.php';
+    return cms_calculation_results($db,$actor,$input['job_id'],$input['operation'],$input['operation_version'],$input['after'],$input['size']);
+}
+
+function cms_core_api_calculation_control(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,true,true);
+    require_once __DIR__.'/calculations.php';
+    return cms_calculation_control_inside($db,$actor,$input['job_id'],$input['operation'],$input['operation_version'],$input['revision'],$input['action'],time());
+}
+
+function cms_core_api_calculation_export(array $input,CmsCoreApiContext $context,?PDO $db,?int $actor): array {
+    cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    cms_core_api_require_context($context,$db,$actor,true,true);
+    require_once __DIR__.'/calculation-export.php';
+    return cms_calculation_export_inside($db,$actor,$input);
 }

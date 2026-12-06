@@ -274,24 +274,35 @@ function folder_open_site(string $dir,array $job,bool $success,array $m): void {
     if (is_file($key)&&!@unlink($key)) error_log('CMS folder installer: unused recovery file could not be removed');
 }
 
-function folder_stage_runtime(string $site,string $backup,array $meta): void {
+function folder_stage_runtime(string $site,string $backup,array $meta,array $changes): void {
     $root=$backup.'/target';
-    $files=[];
-    foreach ($meta['files'] as $name=>$hash) {
-        if (str_starts_with($name,'system/')||str_starts_with($name,'modules/')||str_starts_with($name,'update/'))
-            $files[$name]=['old'=>null,'new'=>$hash,'mode'=>0644];
-    }
-    folder_overlay($root,'',$files);
-    // Installed extensions which the distribution does not supply also participate in the database plan.
-    foreach (glob($site.'/modules/*/module.json')?:[] as $manifest) {
-        $module=dirname($manifest);$prefix='modules/'.basename($module).'/';
-        if (isset($meta['files'][$prefix.'module.json'])) continue;
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($module,FilesystemIterator::SKIP_DOTS)) as $file) {
+    // Stage the actual post-update code and templates, including unchanged
+    // locally installed extensions. Do not copy paths scheduled for removal
+    // or replacement. Manifest discovery also checks owned template files.
+    $isRuntime=static fn(string $name): bool=>str_starts_with($name,'system/')||
+        str_starts_with($name,'modules/')||str_starts_with($name,'templates/');
+    foreach(['system','modules','templates'] as $directory) {
+        $live=folder_path($site,$directory);
+        if(!is_dir($live)) continue;
+        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($live,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $file) {
             $name=substr($file->getPathname(),strlen($site)+1);
-            if ($file->isLink()||!$file->isFile()) throw new RuntimeException('files');
-            folder_write(folder_path($root,$name),file_get_contents(folder_path($site,$name)));
+            if($file->isLink()) throw new RuntimeException('files');
+            if($file->isDir()) continue;
+            if(!$file->isFile()) throw new RuntimeException('files');
+            if(isset($changes[$name])) continue;
+            $bytes=file_get_contents(folder_path($site,$name));
+            if(!is_string($bytes)) throw new RuntimeException('files');
+            folder_write(folder_path($root,$name),$bytes);
         }
     }
+    $files=[];
+    foreach($changes as $name=>$item) {
+        if($isRuntime($name)&&$item['new']!==null)
+            $files[$name]=['old'=>null,'new'=>$item['new'],'mode'=>0644];
+    }
+    foreach($meta['files'] as $name=>$hash) if(str_starts_with($name,'update/'))
+        $files[$name]=['old'=>null,'new'=>$hash,'mode'=>0644];
+    folder_overlay($root,'',$files);
 }
 
 function folder_step_runtime(string $site,string $backup): void {
@@ -370,7 +381,7 @@ function folder_work(string $site,string $dir): void {
                         if (!is_string($bytes)||hash('sha256',$bytes)!==$item['old']) throw new DomainException($name);
                         folder_write($backup.'/'.hash('sha256',$name),$bytes,0600);
                     }
-                    folder_stage_runtime($site,$backup,$m);
+                    folder_stage_runtime($site,$backup,$m,$changes);
                     $job['changes']=$changes;$job['phase']='backup';
                     break;
                 case 'backup':

@@ -29,12 +29,53 @@ if (!$User->authorized&&$status!=='admin'&&
     (array_key_exists('manage_type',$_GET)||array_key_exists('manage_block',$_GET)||array_key_exists('p',$_GET))&&
     cms_request_redirect_home('/account.php',$_SERVER)) exit;
 
-$notice='';$error=false;
+$notice='';$error=false;$nativeReview=null;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 try {
     if ($method==='POST') {
         if (!sps_same_origin()) throw new DomainException(cms_t('access_denied'));
-        if ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish','account_avatar','account_avatar_remove'],true)) {
+        if(!$owner&&$User->authorized&&in_array($act,['native_review','native_decide','native_revoke'],true)) {
+            require_once DR.'/system/core/native-auth.php';
+            require_once DR.'/system/content-backup.php';
+            $tab='native';$origin=cms_current_origin();
+            if($origin!==cms_primary_origin()||empty($GLOBALS['cms_host']['primary'])) throw new DomainException(cms_t('access_denied'));
+            cms_user_require_post();
+            $lock=sps_backup_lock(false);
+            try {
+                $out=cms_transaction(cms_db(),static function(PDO $db)use($actor,$origin,$act): array {
+                    cms_user_require_post();$now=time();
+                    if(!cms_rate_reserve_inside($db,'native-browser-review',(string)$actor,12,60,$now)||
+                        !cms_rate_reserve_inside($db,'native-browser-review-ip',hash('sha256',IP),20,60,$now)||
+                        !cms_rate_reserve_inside($db,'native-browser-review-site','site',300,60,$now)) return ['error'=>'rate'];
+                    if($act==='native_revoke') {
+                        if(($_POST['confirm']??null)!=='1'||array_diff(array_keys($_POST),['act','csrf','grant_id','confirm'])) return ['error'=>'invalid'];
+                        try {$ok=cms_native_account_revoke_inside($db,$actor,$origin,$_POST['grant_id']??null,$now);}
+                        catch(InvalidArgumentException $e) {$ok=false;}
+                        return $ok?['saved'=>true]:['error'=>'invalid'];
+                    }
+                    try {$review=cms_native_device_review($db,$actor,$origin,$_POST['user_code']??null,$now);}
+                    catch(InvalidArgumentException $e) {$review=null;}
+                    if($review===null) return ['error'=>'invalid'];
+                    $proof=cms_native_review_proof($review,$actor,$origin,$_COOKIE['__Host-cms_user']??null);
+                    if($act==='native_review') {
+                        if(array_diff(array_keys($_POST),['act','csrf','user_code'])) return ['error'=>'invalid'];
+                        return ['review'=>$review+['proof'=>$proof]];
+                    }
+                    if(array_diff(array_keys($_POST),['act','csrf','user_code','proof','decision','confirm'])||
+                        !is_string($_POST['proof']??null)||!hash_equals($proof,$_POST['proof'])||
+                        !in_array($_POST['decision']??null,['approve','deny'],true)||
+                        ($_POST['confirm']??null)!=='1') return ['error'=>'invalid'];
+                    return cms_native_device_decide_inside($db,$actor,$origin,$review['user_code'],$_POST['decision']==='approve',$now)
+                        ?['saved'=>true]:['error'=>'invalid'];
+                });
+            } finally {fclose($lock);}
+            if(isset($out['error'])) {
+                if($out['error']==='rate') http_response_code(429);
+                throw new DomainException(cms_t('native_request_failed'));
+            }
+            if(isset($out['saved'])) {header('Location: /account.php?tab=native&saved=1',true,303);exit;}
+            $nativeReview=$out['review'];
+        } elseif ($actor>0&&in_array($act,['account_profile','account_preferences','account_password','account_email_request','account_email_finish','account_avatar','account_avatar_remove'],true)) {
             if ($owner) sps_admin_post();else cms_user_require_post();
             require_once DR.'/system/content-backup.php';
             $lock=sps_backup_lock(false);
@@ -151,7 +192,7 @@ try {
             catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('workspace_request_rejected'));}
             header('Location: '.cms_local_path('/account.php?'.http_build_query($params)),true,303);exit;
         } else throw new DomainException(cms_t('access_denied'));
-        if (!in_array($act,['register_request','register_finish','reset_request','reset_finish'],true)) {
+        if (!in_array($act,['register_request','register_finish','reset_request','reset_finish','native_review'],true)) {
             header('Location: '.cms_local_path('/account.php'),true,303);exit;
         }
     }
@@ -171,6 +212,14 @@ $vm=['title'=>cms_t('account'),'login'=>$owner?'owner':($User->authorized?(strin
     'owner_login'=>cms_login_owner_public($Config)&&cms_current_origin()===cms_primary_origin(),
     'register'=>cms_account_challenge_allowed('register',$Config),'reset'=>cms_account_challenge_allowed('reset',$Config),
     'challenge_action'=>$act,'profile'=>null,'management'=>null,'structures'=>[],'chats'=>[],'email_pending'=>null,'avatar_upload'=>false,'creations'=>[],'profile_sections'=>[],'projects'=>null,'workspaces'=>null];
+if (!$owner&&$User->authorized&&$tab==='native') {
+    require_once DR.'/system/core/native-auth.php';
+    $vm['native_review']=$nativeReview;$vm['native_grants']=[];
+    if(cms_current_origin()===cms_primary_origin()&&!empty($GLOBALS['cms_host']['primary'])) {
+        try {$vm['native_grants']=cms_transaction(cms_db(),static fn(PDO $db)=>cms_native_account_grants($db,$actor,cms_current_origin(),time()));}
+        catch(Throwable $e) {http_response_code(503);$vm['notice']=cms_t('native_request_failed');$vm['error']=true;}
+    } else {$vm['notice']=cms_t('native_primary_required');$vm['error']=true;}
+}
 if ($actor>0) {
     try {
         $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);

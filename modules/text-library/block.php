@@ -1,5 +1,18 @@
 <?php
 require_once __DIR__.'/notes.php';
+// Optional generic collection labels are placement settings, not a module taxonomy.
+function mod_text_library__labels($raw): array {
+    $raw=cms_plain_text($raw,32768,true);$out=[];
+    foreach(explode("\n",str_replace(["\r\n","\r"],"\n",$raw)) as $line) {
+        if(trim($line)==='') continue;
+        $parts=explode('|',$line,2);
+        if(count($parts)!==2) throw new InvalidArgumentException('Use collection-key|Label.');
+        $key=mod_text_library__collection(trim($parts[0]));$label=cms_plain_text(trim($parts[1]),512);
+        if($key===''||isset($out[$key])) throw new InvalidArgumentException('Duplicate or empty collection key.');
+        $out[$key]=$label;
+    }
+    return $out;
+}
 function mod_text_library__url(string $path,int $id,string $collection,int $work=0,int $edition=0,int $section=0,string $q='',int $number=1,int $comparison=1): string {
     $base=cms_block_url($path,$id,$number);$params=[];
     foreach(['tlc'=>$collection,'tlw'=>$work,'tle'=>$edition,'tls'=>$section,'tlq'=>$q,'tlp'=>$comparison>1?$comparison:0] as $k=>$v) if($v!==''&&$v!==0) $params[$k.'_'.$id]=$v;
@@ -9,10 +22,13 @@ return [
     'options'=>static fn()=>[],
     'fields'=>static fn(array $o)=>[
         ['key'=>'size','label'=>cms_t('j0478'),'type'=>'number','min'=>1,'max'=>50,'default'=>20,'required'=>true],
-        ['key'=>'collection','label'=>cms_mt('text-library','collection'),'type'=>'text','default'=>'','required'=>false]],
+        ['key'=>'collection','label'=>cms_mt('text-library','collection'),'type'=>'text','default'=>'','required'=>false],
+        ['key'=>'collection_labels','label'=>cms_mt('text-library','collection_labels'),'type'=>'textarea','default'=>'','required'=>false]],
     'validate'=>static function($c): array {
         if(!is_array($c)) throw new InvalidArgumentException('Invalid library block.');
-        return ['title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,50,20),'collection'=>mod_text_library__collection($c['collection']??'')];
+        $labels=mod_text_library__labels($c['collection_labels']??'');
+        return ['title'=>cms_plain_text($c['title']??'',4096,true),'size'=>cms_block_bounded_int($c['size']??null,1,50,20),'collection'=>mod_text_library__collection($c['collection']??''),
+            'collection_labels'=>implode("\n",array_map(static fn($k,$v)=>$k.'|'.$v,array_keys($labels),array_values($labels)))];
     },
     'requests'=>static function(array $block,object $page): array {
         $id=(int)$block['id'];$fixed=mod_text_library__collection($block['config']['collection']??'');
@@ -29,7 +45,10 @@ return [
         $w=$m['work']['id']??0;$e=$m['edition']['id']??0;$s=$m['section']['id']??0;
         $link=static fn(int $w=0,int $e=0,int $s=0,string $q='',int $n=1,int $p=1)=>mod_text_library__url($path,$id,$c,$w,$e,$s,$q,$n,$p);
         $m['title']=$block['config']['title']!==''?$block['config']['title']:cms_mt('text-library','title');
-        $m['catalog_url']=$link();$m['work_url']=$link($w);$m['edition_url']=$link($w,$e);$m['section_url']=$link($w,$e,$s);$m['search_path']=$path;
+        $fixed=$block['config']['collection']??'';$labels=mod_text_library__labels($block['config']['collection_labels']??'');
+        $m['catalog_url']=mod_text_library__url($path,$id,$fixed);$m['collections']=[];
+        if($fixed==='') foreach($labels as $key=>$label) $m['collections'][]=['label'=>$label,'url'=>mod_text_library__url($path,$id,$key),'selected'=>$key===$c];
+        $m['work_url']=$link($w);$m['edition_url']=$link($w,$e);$m['section_url']=$link($w,$e,$s);$m['search_path']=$path;
         if($m['research']!==null) {
             $base=cms_block_url($path,$id,1);
             $studyLink=static function(int $study=0,int $p=1,int $fp=1)use($base,$id): string {
@@ -50,7 +69,7 @@ return [
             }
             unset($research);
         }
-        foreach($m['works'] as &$row) $row['url']=$link($row['id']);unset($row);
+        foreach($m['works'] as &$row) {$row['url']=$link($row['id']);$row['collection_label']=$labels[$row['collection']]??$row['collection'];}unset($row);
         foreach($m['editions'] as &$row) $row['url']=$link($w,$row['id']);unset($row);
         foreach(['sections','breadcrumbs'] as $key) {foreach($m[$key] as &$row) $row['url']=$link($w,$e,$row['id']);unset($row);}
         foreach($m['hits'] as &$row) $row['url']=$link($row['work_id'],$row['section']['edition_id'],$row['section']['id']);unset($row);

@@ -110,3 +110,6 @@ Observations avec citations vérifiées
 Je confirme l’action. Une demande déjà transmise ne peut pas être annulée auprès du fournisseur.
 Abandonner l’étape en attente
 Supprimer la recherche
+Collections
+All works
+Collection navigation: key|Label per line

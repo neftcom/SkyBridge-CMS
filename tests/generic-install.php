@@ -30,7 +30,7 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-$packages=['ai-chat','avatars','contact-inbox','feeds','max','news-digest','site-diagnostics','sitemap','telegram','text-library'];
+$packages=['ai-chat','avatars','contact-inbox','feeds','geometry-consumer-fixture','max','news-digest','site-diagnostics','sitemap','telegram','text-library'];
 $actual=array_map('basename',glob($source.'/modules/*',GLOB_ONLYDIR));sort($actual,SORT_STRING);
 generic_check($actual===$packages,'only declared distribution packages');
 generic_check(!array_diff(array_map('basename',glob($root.'/data/modules/*',GLOB_ONLYDIR)),$packages),'no data of undeclared packages');
@@ -46,18 +46,30 @@ foreach ($routes as $id) {
     $record=sps_storage_json_read($root.'/data/pages/page_'.$id.'.dat');
     generic_check($record['schema']==='sps.article' && $record['composition_version']===1,'current page format');
 }
+
+// The real profile installs a module page. Copy only trusted source code to
+// the isolated root; never copy live records or real owner credentials.
+foreach (['system','templates','modules'] as $dir) {
+    $tree=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/'.$dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);
+    foreach($tree as $file) {
+        if ($file->isLink()) throw new LogicException('Unexpected fixture symlink.');
+        $dest=$root.'/'.substr($file->getPathname(),strlen($source)+1);
+        if ($file->isDir()) {if (!is_dir($dest)) mkdir($dest,0700,true);}
+        else {if (!is_dir(dirname($dest))) mkdir(dirname($dest),0700,true);copy($file->getPathname(),$dest);}
+    }
+}
 $before=cms_site_config();
 try {sps_install_site($root,'Fixture','admin@example.test','http://example.test','invalid-password');throw new LogicException('HTTP accepted');}
 catch (InvalidArgumentException $expected) {generic_check(cms_site_config()===$before,'bad input does not write');}
 $password='fixture-'.bin2hex(random_bytes(12));
 $primary='https://example.test';
-$plan=cms_site_builder_model(null,$primary);
+$plan=cms_site_builder_model(null,$primary);$setup=cms_theme_setup('fixture-theme');$choice=['mode'=>'theme','theme'=>'fixture-theme'];
 generic_check(array_keys($plan['rows'])===['new-news','new-forum','new-gallery','new-blog'],'installer offers exactly four directions');
-$quick=sps_install_profile_plan($plan,['profiles_complete'=>'1','profiles'=>['forum','blog']],'de');
-generic_check(array_keys($quick['sections'])===['new-forum','new-blog']&&$quick['sections']['new-forum']['order']==='activity'&&$quick['sections']['new-blog']['title']===cms_t('ctype_blog','de'),'quick setup resolves only checked localized presets');
-generic_check(sps_install_profile_plan($plan,['profiles_complete'=>'1'],'en')['sections']===[],'explicit empty site');
+$quick=sps_install_profile_plan($plan,['profiles_complete'=>'1','profiles'=>['forum','blog']],'de',$setup);
+generic_check(array_keys($quick['sections'])===['new-forum','new-blog']&&$quick['sections']['new-forum']['order']==='activity'&&$quick['sections']['new-blog']['title']==='Blogs'&&$quick['sections']['new-forum']['address']==='/community'&&$quick['sections']['new-blog']['address']==='/blogs','quick setup resolves only checked localized presets');
+generic_check(sps_install_profile_plan($plan,['profiles_complete'=>'1'],'en',$setup)['sections']===[],'explicit empty site');
 foreach ([[],['profiles_complete'=>'1','profiles'=>['forum','forum']],['profiles_complete'=>'1','profiles'=>['page']]] as $bad) {
-    try {sps_install_profile_plan($plan,$bad,'en');throw new LogicException('Invalid short setup accepted');}
+    try {sps_install_profile_plan($plan,$bad,'en',$setup);throw new LogicException('Invalid short setup accepted');}
     catch (InvalidArgumentException $expected) {generic_check(true,'invalid or truncated setup rejected');}
 }
 $rows=$plan['rows'];
@@ -66,26 +78,26 @@ $rows['new-forum']['visibility']='assigned';
 $rows['new-gallery']=array_replace($rows['new-gallery'],['active'=>1,'address'=>'gallery.example.test','locale'=>'de']);
 $rows['new-news']=array_replace($rows['new-news'],['active'=>1,'address'=>'https://news-example.test','locale'=>'en','view'=>'cards']);
 $broken=$rows;$broken['new-news']['address']='/search';
-try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1','site_language'=>'fr']);throw new LogicException('Invalid section plan accepted');}
+try {sps_install_site($root,'Fixture','admin@example.test',$primary,$password,['sections'=>$broken,'sections_complete'=>'1','site_language'=>'fr'],$choice);throw new LogicException('Invalid section plan accepted');}
 catch (InvalidArgumentException $expected) {
     generic_check(cms_owner_row()===null&&cms_language_settings()['default']==='ru'&&cms_site_builder_rows(cms_db())===[],'failed section plan rolls back owner and pages');
 }
-sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1','site_language'=>'de']);
+sps_install_site($root,'Новый & сайт','admin@example.test','https://example.test/',$password,['sections'=>$rows,'sections_complete'=>'1','site_language'=>'de'],$choice);
 generic_check(cms_db()->query("SELECT title FROM core_pages WHERE slug='index'")->fetchColumn()===cms_t('settings_homepage','de'),'starter homepage in chosen language');
 generic_check(cms_language_settings()===['default'=>'de','digest'=>'de'],'site language committed with owner');
-$db=cms_db();$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
+$db=cms_db();generic_check(cms_site_config($db)['template']==='fixture-theme','Thematic theme selected only after installation');$sections=cms_site_builder_rows($db);$byPreset=array_column($sections,null,'preset');
 // A chosen section is an empty definition and placement, never a seed record.
-$expectedRoutes=['index',...array_column($sections,'slug')];
+$expectedRoutes=['index','library',...array_column($sections,'slug')];
 sort($expectedRoutes,SORT_STRING);
-generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'only explicitly selected empty sections and neutral home');
+generic_check($db->query('SELECT slug FROM core_pages ORDER BY slug')->fetchAll(PDO::FETCH_COLUMN)===$expectedRoutes,'Selected empty sections, library and home');
 foreach (['core_content_entries','core_content_values','core_content_links','core_content_choice_values','core_content_choice_options','core_content_members',
           'core_content_translations','core_content_value_translations','core_content_pages'] as $table)
     generic_check((int)$db->query('SELECT count(*) FROM '.$table)->fetchColumn()===0,'no seeded business records: '.$table);
-generic_check((int)$db->query("SELECT count(*) FROM core_history_snapshots h WHERE h.kind<>'page' OR NOT EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.subject)")->fetchColumn()===0,'only initial revisions of selected pages may be retained');
+generic_check((int)$db->query("SELECT count(*) FROM core_history_snapshots h WHERE h.kind NOT IN ('page','placement') OR (h.kind='page' AND NOT EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.subject))")->fetchColumn()===0,'only initial revisions of selected pages may be retained');
 generic_check((int)$db->query('SELECT count(*) FROM core_content_sets')->fetchColumn()===3,'only explicitly selected section catalogs');
 generic_check((int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()===1,'only installed owner account');
-generic_check((int)$db->query('SELECT count(*) FROM core_page_blocks')->fetchColumn()===3,'only explicitly selected section placements');
-generic_check((int)$db->query('SELECT count(*) FROM core_navigation_links')->fetchColumn()===4,'no imported navigation');
+generic_check((int)$db->query('SELECT count(*) FROM core_page_blocks')->fetchColumn()===4,'Selected sections and library placement');
+generic_check((int)$db->query('SELECT count(*) FROM core_navigation_links')->fetchColumn()===5,'Generated navigation including library');
 generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'installation does not import images or documents');
 generic_check(count($sections)===3&&count(array_unique(array_column($sections,'type_key')))===3&&count(array_unique(array_column($sections,'set_key')))===3,'independent installed sections');
 generic_check((int)$db->query('SELECT count(*) FROM core_content_roles')->fetchColumn()===6*(int)$db->query('SELECT count(*) FROM core_content_types')->fetchColumn(),'each structure receives its own six default roles');

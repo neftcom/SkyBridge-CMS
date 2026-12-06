@@ -1,0 +1,95 @@
+{
+  "format": 2,
+  "blocks": {
+    "geometry": {
+      "api": 1,
+      "version": "0.1.0",
+      "operations": {
+        "normalize": {
+          "version": 1,
+          "description": "Normalize an angle in degrees to the unsigned and signed circle conventions.",
+          "fields": {
+            "degrees": "string"
+          },
+          "required": [
+            "degrees"
+          ],
+          "result": {
+            "unsigned": "string",
+            "signed": "string"
+          },
+          "calculation": {
+            "format": 1,
+            "data_revision": "builtin-geometry-v1",
+            "units": "degrees",
+            "precision": "10 decimal places",
+            "step_items": 64
+          }
+        },
+        "separation": {
+          "version": 1,
+          "description": "Compute angular separation on a unit sphere, in degrees, in one coordinate frame.",
+          "fields": {
+            "longitude_a": "string",
+            "latitude_a": "string",
+            "longitude_b": "string",
+            "latitude_b": "string"
+          },
+          "required": [
+            "longitude_a",
+            "latitude_a",
+            "longitude_b",
+            "latitude_b"
+          ],
+          "result": {
+            "degrees": "string"
+          },
+          "calculation": {
+            "format": 1,
+            "data_revision": "builtin-geometry-v1",
+            "units": "degrees",
+            "precision": "10 decimal places",
+            "step_items": 64
+          }
+        },
+        "circle_points": {
+          "version": 1,
+          "description": "Project multiple circle positions into screen coordinates in a single read.",
+          "fields": {
+            "angles": {
+              "$list": "string"
+            },
+            "radius": "string",
+            "center_x": "string",
+            "center_y": "string"
+          },
+          "required": [
+            "angles",
+            "radius",
+            "center_x",
+            "center_y"
+          ],
+          "result": {
+            "points": {
+              "$list": {
+                "x": "string",
+                "y": "string"
+              }
+            }
+          },
+          "calculation": {
+            "format": 1,
+            "data_revision": "builtin-geometry-v1",
+            "units": "caller coordinate units",
+            "precision": "10 decimal places",
+            "step_items": 4
+          }
+        }
+      },
+      "dependencies": {}
+    }
+  },
+  "selected": [
+    "geometry"
+  ]
+}

@@ -21,7 +21,7 @@ for p, (owner, body) in files.items():
         for fn in re.findall(r'\bfunction\s+&?\s*([a-zA-Z_]\w*)\s*\(', body, re.I):
             functions.setdefault(fn.lower(), set()).add(owner)
 
-internal = re.compile(r'\b(?:cms_core_api_dispatch|cms_module_api_batch|cms_module_api_provider|cms_module_optional_read|cms_intake_provider|cms_intake_private_targets|cms_intake_routes|cms_intake_enqueue_inside|cms_intake_dispatch|cms_module_admin_download|cms_diag_crawl_step)\s*\(', re.I)
+internal = re.compile(r'\b(?:cms_core_api_dispatch|cms_core_api_calculation_\w+|cms_mobile_calculation_write|cms_compute_\w+|cms_calculation_(?:execution_scope|budget_\w+|payload_\w+|purged|continue_\w+|execute\w*|provenance|model|owned_row|prepare_claim|commit_claim|run_claim|authorize_run|submit_inside|control_inside|export_inside|run|status|results|catalogue|available_definitions)|cms_scheduler_snapshot_calculations_inside|cms_scheduler_reserve_inside|cms_core_block_api_batch|cms_core_block_read_scope|cms_component_(?:settings_(?:read|write_inside|install_inside|plan)|block_(?:records|address|values)|module_settings_provider)|cms_module_api_batch|cms_module_api_provider|cms_module_optional_read|cms_intake_provider|cms_intake_private_targets|cms_intake_routes|cms_intake_enqueue_inside|cms_intake_dispatch|cms_module_admin_download|cms_diag_crawl_step)\s*\(', re.I)
 call = re.compile(r'(?<![\w>:$])([a-zA-Z_]\w*)\s*\(')
 module_argument = re.compile(r"\b(?:Module\s*::\s*\w+|cms_mt|sps_module_data|cms_module_package|cms_module_prefix|cms_package_directory|cms_module_requested_state|cms_ai_model|cms_ai_web)\s*\(\s*(['\"])([a-z][a-z0-9._-]*)\1", re.I)
 

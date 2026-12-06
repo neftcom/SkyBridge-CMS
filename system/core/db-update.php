@@ -16,10 +16,12 @@ function cms_db_stateless_module_plan(PDO $db,string $id,array $row,?array $p,ar
 // Plan every installed module in dependency order. Missing stateful packages
 // and dependencies remain blockers; verified empty detached receipts do not.
 function cms_db_update_plan(PDO $db): array {
-    return cms_db_update_plan_for_packages($db,cms_module_scan_packages()['packages']);
+    return cms_db_update_plan_for_packages($db,cms_module_installation_packages());
 }
 // The snapshot is built by the core scanner, never from a submitted manifest.
 function cms_db_update_plan_for_packages(PDO $db,array $packages): array {
+    $blockPlan=cms_core_distribution_block_preflight($packages);
+    $blockPlan['site_selected']=cms_core_site_blocks_preflight($db,$packages);
     $pending=glob(sps_data_path('private/module-packages').'/*.pending.json')?:[];
     if ($pending) throw new DomainException('Recover pending module packages before database maintenance.');
     $from=(int)$db->query('PRAGMA user_version')->fetchColumn();
@@ -52,7 +54,7 @@ function cms_db_update_plan_for_packages(PDO $db,array $packages): array {
             'objects'=>cms_module_owned_objects($db,$id)];
         if ($steps) $changed=true;
     }
-    $plan=['from'=>$from,'target'=>CMS_DB_SCHEMA,'core'=>$core,'modules'=>$modules,'changed'=>$changed];
+    $plan=['from'=>$from,'target'=>CMS_DB_SCHEMA,'core'=>$core,'modules'=>$modules,'core_blocks'=>$blockPlan,'changed'=>$changed];
     $plan['id']=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
     return $plan;
 }
@@ -130,7 +132,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
     try {
         $dataVersion=(int)$db->query('PRAGMA data_version')->fetchColumn();
         cms_db_integrity($db,true);
-        $packages=cms_module_scan_packages()['packages'];
+        $packages=cms_module_installation_packages();
         $plan=cms_db_update_plan_for_packages($db,$packages);
         if (!hash_equals($plan['id'],$expected)) throw new DomainException('Update plan changed. Inspect a new plan.');
         if (!$plan['changed']) return ['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null];
@@ -146,7 +148,7 @@ function cms_db_apply_update(PDO $db,string $expected): array {
         $transaction=$rebuild?'cms_schema_rebuild_transaction':'cms_transaction';
         $transaction($db,static function(PDO $db) use($plan,$checkpoint,$dataVersion) {
             $db->exec('UPDATE core_module_schema SET updated_at=updated_at WHERE 0');
-            $packages=cms_module_scan_packages()['packages'];
+            $packages=cms_module_installation_packages();
             if ((int)$db->query('PRAGMA data_version')->fetchColumn()!==$dataVersion||
                 !hash_equals($plan['id'],cms_db_update_plan_for_packages($db,$packages)['id']))
                 throw new DomainException('Database changed after planning or checkpoint; retry offline.');

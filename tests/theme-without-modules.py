@@ -14,7 +14,8 @@ define('DR',getcwd());
 require_once DR.'/system/site-templates.php';
 function ck($ok,$msg){if (!$ok) throw new LogicException($msg);}
 ck(!class_exists('Module',false),'no module class needed');
-ck(array_keys(sps_site_template_catalog())===['base-minimal'],'theme available with empty modules directory');
+ck(array_keys(sps_site_template_catalog())===['base-minimal'],'neutral theme available with empty modules directory');
+ck(sps_site_template_root('base-minimal')===DR.'/templates/base-minimal','Independent theme available');
 ck(sps_site_template_root('unknown')===DR.'/templates/base-minimal','safe registered fallback');
 require_once DR.'/system/classes/Module.dat';
 require_once DR.'/system/classes/Page.dat';
@@ -40,7 +41,9 @@ $d=sps_site_template_discovery();echo json_encode([array_keys($d['themes']),coun
 '''
     def catalog():
         return json.loads(subprocess.check_output(['php','-r',probe],cwd=site))
-    themes=site/'templates/themes.json';original=themes.read_bytes()
+    themes=site/'templates/themes.json'
+    # Exercise independent synthetic theme registration and invalid-catalog scenarios.
+    themes.write_text(json.dumps({'base-minimal':'Minimal'}));original=themes.read_bytes()
     shutil.copytree(site/'templates/base-minimal',site/'templates/second')
     assert catalog()==[['base-minimal'],0],'undeclared theme hidden'
     themes.write_text(json.dumps({'base-minimal':'Minimal','second':'Second','../system':'Bad','admin':'Bad'}))

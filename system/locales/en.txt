@@ -1492,6 +1492,31 @@ Result
 Previous
 Next
 Theme registration errors
+Manual setup
+Site components
+Thematic blocks
+Create a module page
+Theme manifest
+Review plan. Does not change the visual theme, content, access, secrets or disable components. Select changes individually.
+Compare with current site
+Plan unavailable or changed. Check compatibility and review again.
+Conflicts
+Unchanged
+Changes to select
+Also select
+Confirm selected changes and creation of a database backup
+Apply selected changes
+No available changes
+Enable thematic block
+Activate module
+Create section
+Create module page
+Update placement settings
+Requested module is not ready
+Address belongs to a different section
+Address belongs to an existing page
+Address belongs to a managed section
+No unique matching module placement
 Network connections
 Manage reusable outbound network profiles and assign them to reviewed external providers. The system route includes any administrator-managed VPN or tunnel. An outbound test does not verify inbound webhook access.
 Reusable network profiles
@@ -1520,3 +1545,20 @@ The test performs a token-free HTTPS HEAD request to the fixed provider host. An
 HTTPS response observed
 HTTPS route not confirmed
 Network operation refused or unavailable. Check the current profile, credentials, permissions and connection.
+Connected applications
+Open this page yourself. Enter the code shown by the application you want to connect.
+Device code
+Review request
+Check the code and account. Only approve a request you started on your own device.
+Confirm this action
+Approve connection
+Deny connection
+Active application grants
+No active application grants.
+Revoke connection
+Request expired, denied or unavailable. Check the code or try again later.
+Use the primary HTTPS site to manage applications.
+Read your account identity
+Read structures you are currently allowed to access
+Read available calculations and your saved calculation results
+Run calculations, submit jobs and control your calculation jobs

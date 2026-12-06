@@ -117,7 +117,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         'content.archived','content.published','document.material.finalized'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
         'document.page.finalized','document.page.removed'=>cms_core_event_detail_id($subject),
         'document.translation.finalized','document.translation.removed'=>cms_core_event_detail_id($subject,64),
-        'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.paused','scheduler.resumed','scheduler.recurred','scheduler.yielded','scheduler.configured'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
+        'module.package.committed','scheduler.created','scheduler.claimed','scheduler.retry','scheduler.cancelled','scheduler.completed','scheduler.denied','scheduler.purged','scheduler.paused','scheduler.resumed','scheduler.recurred','scheduler.yielded','scheduler.configured'=>preg_match('/^[a-f0-9]{32}$/D',$subject)===1,
         default=>$fields!==null&&$actor!==null&&preg_match('/^[a-f0-9]{32}$/D',$subject)===1
     };
     if (!$valid||$revision<1||$now<0||($actor!==null&&$actor<1)||!cms_core_event_detail_valid($kind,$detail,$fields))

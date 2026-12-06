@@ -110,3 +110,6 @@ Beobachtungen mit geprüften Zitaten
 Ich bestätige die Aktion. Eine bereits übermittelte Anfrage kann beim Anbieter nicht storniert werden.
 Ausstehenden Schritt abbrechen
 Recherche löschen
+Collections
+All works
+Collection navigation: key|Label per line

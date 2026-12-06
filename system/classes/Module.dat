@@ -75,16 +75,28 @@ class Module {
             return array_replace($out,$ready);
         } catch(Throwable) {return $out;}
     }
-    private static function ready(string $id,array $state): void {
+    private static function ready(string $id,array $state,?array $selected=null): void {
         foreach(cms_module_dependency_order($id) as $dep) {
             $d=self::definition($dep);
             if (cms_module_package_pending($dep)||!$d||!self::exists($dep)||($dep!==$id&&!cms_module_requested_state($d,$state,$dep)))
                 throw new DomainException('Dependency unavailable: '.$dep);
+            cms_core_require_module_blocks(cms_module_package($dep),$selected);
             if (self::missingHandlers($dep)) throw new DomainException('Incomplete package: '.$dep);
-            foreach($d['health_files']??[] as $path) if (self::canonical($path)===false) throw new DomainException('Incomplete package: '.$dep);
+            foreach($d['health_files']??[] as $path) if (self::canonical($path)===false||!is_readable(DR.'/'.$path)) throw new DomainException('Incomplete package: '.$dep);
             foreach($d['extensions']??[] as $name) if (!extension_loaded($name))
                 throw new DomainException('PHP extension required: '.$name);
         }
+    }
+    // Shared activation preparation for ordinary lifecycle and theme recipes.
+    // The core caller owns the transaction and the module-state lock.
+    public static function prepareActivationInside(PDO $db,string $id,array $state): void {
+        if(!$db->inTransaction()) throw new LogicException('Activation transaction required.');
+        $def=self::definition($id);
+        if(!$def||!self::exists($id)||!empty($def['core'])||empty($def['optional']))
+            throw new DomainException('Module cannot be switched.');
+        $selected=array_values(array_intersect(cms_core_site_block_selection($db),cms_core_service_block_selection()));
+        self::ready($id,$state,$selected);
+        cms_module_prepare_inside($db,$id);
     }
     private static function noDependents(string $id,array $state): void {
         foreach(self::registry() as $name=>$def) {
@@ -104,6 +116,7 @@ class Module {
                 if ($expected!==null&&cms_module_requested_state(self::registry()[$id],$state,$id)!==$expected)
                     throw new DomainException('Module state changed. Reload the page.');
                 if ($next===false) self::noDependents($id,$state);
+                elseif ($next===true) self::prepareActivationInside($db,$id,$state);
                 else {self::ready($id,$state);cms_module_prepare_inside($db,$id,false);}
                 if ($next!==null) {
                     $state[$id]=$next;

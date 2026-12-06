@@ -19,11 +19,11 @@ assert f'| Application version | [VERSION](../VERSION): {version} |' in readme
 assert f'| Build | [system/build-id.txt](../system/build-id.txt): {build} |' in readme
 for title, number in [('Core schema',schema),('Core migration base',base),('New installation schema',schema),('AI Chat schema',chat['schema_version'])]:
     assert f'| {title} | **{number}** |' in readme
-assert base == schema == 60
+assert base == schema == 65
 assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':base,'target':schema,'steps':{},'objects':{}}
 assert not list((root/'install/update').rglob('*.sql'))
 assert chat['schema_base'] == chat['schema_version'] == 6
-assert (root/'install/demo/site.json').is_file()
+assert (root/'templates/base-minimal/template.json').is_file() and not (root/'install/demo/site.json').exists()
 assert not (root/'demo').exists() and not (root/'update').exists()
 assert (root/'install/update/manifest.json').is_file()
 assert not (root/'modules/ai-chat/migrations').exists()
@@ -47,13 +47,15 @@ assert not any((docs/p).exists() for p in retired)
 for path in docs.glob('*.md'):
     assert not re.search(r'[\u0400-\u04ff]',path.read_text()), ('Common prose must be English',path)
 # Check all actual local links in the current language guides and shared documents.
-paths=sorted(docs.rglob('*.md'))+[root/'NOTICE.md',root/'downloads/README.md',root/'install/update/README.md',root/'install/demo/README.md']
+paths=sorted(docs.rglob('*.md'))+[root/'NOTICE.md',root/'downloads/README.md',root/'install/update/README.md']
 for path in paths:
     document=path.read_text(encoding='utf-8')
     assert not re.search(r'\b\d+\s+PASS\b|\bPASS\s+\d+|\b(?:PASS|FAIL|BLOCKED)=\d+',document), path
-    assert not any(name in document for name in retired), path
+    assert not any(re.search(r'(?<![\w.-])'+re.escape(name)+r'(?![\w.-])',document) for name in retired), path
     assert 'templates/components/' not in document and 'modules/base-minimal/' not in document, path
-    assert not re.search(r'2 097 152 байта|2 МиБ|2 MiB',document),path
+    # Request and result budgets are legitimate; do not confuse them with a retired installer-size cap.
+    if path.name in ('versioning.md','module-package-layout.md'):
+        assert not re.search(r'2 097 152 байта|2 МиБ|2 MiB',document),path
     # Markdown inline links outside code examples.
     prose=re.sub(r'```.*?```','',document,flags=re.S)
     for link in re.findall(r'\]\(([^)]+)\)',prose):

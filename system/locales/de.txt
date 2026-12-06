@@ -1492,6 +1492,31 @@ Ergebnis
 Zurück
 Weiter
 Fehler bei der Registrierung von Themes
+Manuelle Einrichtung
+Website-Komponenten
+Thematische Blöcke
+Modulseite erstellen
+Vorlagenmanifest
+Prüfplan. Ändert weder Design, Inhalte, Rechte noch Geheimnisse und deaktiviert keine Komponenten. Änderungen einzeln auswählen.
+Mit aktueller Website vergleichen
+Plan nicht verfügbar oder geändert. Kompatibilität prüfen und erneut vergleichen.
+Konflikte
+Unverändert
+Auswählbare Änderungen
+Ebenfalls auswählen
+Ausgewählte Änderungen und Datenbanksicherung bestätigen
+Auswahl anwenden
+Keine verfügbaren Änderungen
+Thematischen Block aktivieren
+Modul aktivieren
+Abschnitt erstellen
+Modulseite erstellen
+Platzierungseinstellungen ändern
+Angefordertes Modul nicht bereit
+Adresse gehört zu anderem Abschnitt
+Adresse gehört zu bestehender Seite
+Adresse gehört zu verwaltetem Abschnitt
+Keine eindeutige Modulplatzierung
 Netzwerkverbindungen
 Verwalten Sie wiederverwendbare ausgehende Netzwerkprofile für geprüfte externe Dienste. Die Systemroute umfasst vom Serveradministrator eingerichtete VPNs und Tunnel. Ein ausgehender Test bestätigt keine eingehenden Webhooks.
 Netzwerkprofile
@@ -1520,3 +1545,20 @@ Der Test sendet eine HTTPS-HEAD-Anfrage ohne Token an den festen Anbieterhost. E
 HTTPS-Antwort empfangen
 HTTPS-Route nicht bestätigt
 Netzwerkvorgang abgelehnt oder nicht verfügbar. Prüfen Sie Profil, Zugangsdaten, Rechte und Verbindung.
+Verbundene Anwendungen
+Öffnen Sie diese Seite selbst und geben Sie den Code der gewünschten Anwendung ein.
+Gerätecode
+Anfrage prüfen
+Prüfen Sie Code und Konto. Bestätigen Sie nur Anfragen, die Sie auf Ihrem eigenen Gerät gestartet haben.
+Aktion bestätigen
+Verbindung erlauben
+Verbindung ablehnen
+Aktive Anwendungsfreigaben
+Keine aktiven Anwendungsfreigaben.
+Verbindung widerrufen
+Anfrage abgelaufen, abgelehnt oder nicht verfügbar. Prüfen Sie den Code oder versuchen Sie es später erneut.
+Verwenden Sie die primäre HTTPS-Website zur Verwaltung von Anwendungen.
+Eigene Kontoidentität lesen
+Strukturen lesen, auf die Sie aktuell Zugriff haben
+Verfügbare Berechnungen und eigene gespeicherte Ergebnisse lesen
+Berechnungen ausführen, Aufträge erstellen und eigene Rechenaufträge steuern

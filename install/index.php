@@ -62,9 +62,14 @@ $method=$_SERVER['REQUEST_METHOD']??'GET';
 if (!in_array($method,['GET','HEAD','POST'],true)) {
     header('Allow: GET, HEAD, POST');http_response_code(405);exit;
 }
-$advanced=($_GET['advanced']??'')==='1'||defined('SPS_SETUP_ADVANCED');
-$vm=['ready'=>$ready,'notice'=>'','origin'=>$origin,'advanced'=>$advanced,'title'=>'SkyBridge CMS','email'=>'',
-    'language'=>cms_ui_locale(),'profiles'=>[],'setup_mode'=>'clean'];
+$themes=cms_theme_setup_catalogue();
+$selectedTheme=$_GET['theme']??null;
+$thematic=is_string($selectedTheme)&&isset($themes[$selectedTheme]);
+$theme=$thematic?$selectedTheme:'base-minimal';
+$setup=$themes[$theme];
+$vm=['ready'=>$ready,'notice'=>'','origin'=>$origin,'theme'=>$theme,'thematic'=>$thematic,
+    'title'=>$setup['product_name'],'product_name'=>$setup['product_name'],'email'=>'','language'=>cms_ui_locale(),
+    'themes'=>sps_site_template_catalog(),'recipes'=>$themes,'setup'=>$setup,'selected_blocks'=>[],'selected_modules'=>[],'placements'=>[]];
 if (!$ready) {
     $vm['new_key']=bin2hex(random_bytes(24));
     $vm['proof']=json_encode(['origin'=>cms_current_origin(),'token_sha256'=>hash('sha256',$vm['new_key'])],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
@@ -73,7 +78,9 @@ if ($ready) {
     require_once DR.'/system/runtime-check.php';
     $runtime=sps_runtime_report();$vm['runtime_ready']=$runtime['core_ready'];
     $vm['runtime_features']=array_values(array_filter($runtime['checks'],static fn($c)=>$c['scope']==='feature'&&$c['status']!=='ok'));
-    $vm['builder']=cms_site_builder_model(null,$origin);
+    $vm['builder']=sps_install_profile_model(cms_site_builder_model(null,$origin),$vm['language'],$thematic,$setup);
+    $vm['available_blocks']=cms_core_service_blocks();
+    $vm['available_modules']=array_filter(cms_module_installation_packages(),static fn($p)=>!cms_core_package($p['id'])&&isset($p['version']));
 }
 if ($method==='POST') {
     $authorized=false;
@@ -93,17 +100,31 @@ if ($method==='POST') {
             sps_login_window($rateDirectory,IP,time(),true);
             foreach (['title','email'] as $name) $vm[$name]=is_string($_POST[$name]??null)?$_POST[$name]:'';
             $vm['language']=cms_ui_language($_POST['site_language']??$vm['language']);
-            $mode=$_POST['setup_mode']??'clean';
-            if (!in_array($mode,['clean','demo'],true)) throw new InvalidArgumentException('Unknown setup mode.');
-            $vm['setup_mode']=$mode;$demo=null;
-            if ($mode==='demo') {
-                require_once DR.'/system/install-demo.php';
-                $demo=sps_install_demo_upload($_FILES['demo_package']??[]);
-                $plan=sps_install_demo_plan($vm['builder'],$demo,$vm['language']);
-            } elseif ($advanced) {
-                if (!is_array($_POST['sections']??null)||array_diff_key($_POST['sections'],$vm['builder']['rows']))
-                    throw new InvalidArgumentException('Unknown installation section.');
-                // Only editable scalar values are redisplayed. Model identity, choices and tokens stay server-owned.
+            if(($_POST['setup_mode']??null)!==($thematic?'theme':'manual')||isset($_FILES['demo_package']))
+                throw new InvalidArgumentException('Installation mode changed.');
+            $vm['builder']=sps_install_profile_model(cms_site_builder_model(null,$origin),$vm['language'],$thematic,$setup);
+            if($thematic) {
+                $choice=['mode'=>'theme','theme'=>$theme];
+                $plan=['sections'=>$vm['builder']['rows'],'sections_complete'=>'1'];
+            } else {
+                if(($_POST['components_complete']??null)!=='1'||!is_array($_POST['sections']??null)||
+                    array_diff_key($_POST['sections'],$vm['builder']['rows']))
+                    throw new InvalidArgumentException('Incomplete manual installation form.');
+                $vm['selected_blocks']=$_POST['core_blocks']??[];$vm['selected_modules']=$_POST['modules']??[];
+                if(!is_array($vm['selected_blocks'])||!is_array($vm['selected_modules'])) throw new InvalidArgumentException('Invalid component selection.');
+                $vm['placements']=$_POST['placements']??[];
+                if(!is_array($vm['placements'])) throw new InvalidArgumentException('Invalid placements.');
+                $pages=[];
+                foreach($vm['placements'] as $id=>$row) {
+                    if(!is_array($row)||!isset($vm['available_modules'][$id])||
+                        ($vm['available_modules'][$id]['block']??null)!==true) throw new InvalidArgumentException('Unknown placement.');
+                    if(($row['place']??null)!=='1') continue;
+                    $raw=$row['config']??'{}';
+                    if(!is_string($raw)||strlen($raw)>65536) throw new InvalidArgumentException('Invalid placement settings.');
+                    $params=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+                    $pages[]=['module'=>$id,'slug'=>$row['slug']??null,'title'=>$row['title']??null,'config'=>$params];
+                }
+                $choice=['mode'=>'manual','blocks'=>$vm['selected_blocks'],'modules'=>$vm['selected_modules'],'module_pages'=>$pages];
                 foreach ($vm['builder']['rows'] as $key=>&$row) {
                     $input=$_POST['sections'][$key]??null;
                     if (is_array($input)) foreach (array_intersect_key($input,$row) as $field=>$value) {
@@ -112,10 +133,9 @@ if ($method==='POST') {
                 }
                 unset($row);
                 $plan=['sections'=>$_POST['sections']??[],'sections_complete'=>$_POST['sections_complete']??null];
-            } else {
-                $plan=sps_install_profile_plan($vm['builder'],$_POST,$vm['language']);
-                $vm['profiles']=array_column($plan['sections'],'preset');
             }
+            try {sps_install_choice($choice);}
+            catch(DomainException|InvalidArgumentException $e) {$vm['component_error']=$e->getMessage();throw $e;}
             $password=$_POST['password']??null;
             if (!$vm['runtime_ready']) {
                 http_response_code(503);$vm['notice']=cms_t('setup_runtime');
@@ -123,7 +143,7 @@ if ($method==='POST') {
                 http_response_code(422);$vm['notice']=cms_t('setup_password_match');
             } else {
                 $plan['site_language']=$vm['language'];
-                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan,$demo);
+                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan,$choice);
                 if (defined('SPS_FOLDER_PACKAGE')) {
                     $dir=folder_dir(DR,true);
                     $control=folder_lock($dir,'control');
@@ -136,7 +156,7 @@ if ($method==='POST') {
                 header('Location: /vid/',true,303);exit;
             }
         }
-    } catch (DomainException|InvalidArgumentException $failure) {
+    } catch (DomainException|InvalidArgumentException|JsonException $failure) {
         http_response_code($authorized?422:403);
         $vm['notice']=cms_t($authorized?'setup_input':'j0489');
     } catch (Throwable $failure) {

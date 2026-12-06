@@ -13,14 +13,28 @@ if(cms_mobile_namespace($publicPath)) {
     ini_set('display_errors','0');
     require_once __DIR__.'/system/core/mobile-api.php';
     $mobileId=bin2hex(random_bytes(16));
-    try {$mobileRequest=cms_mobile_request($target,$_SERVER);}
+    $computeRequest=null;
+    try {
+        if($publicPath==='/api/v1/computestep') {
+            require_once __DIR__.'/system/core/calculation-remote-http.php';
+            $body=($_SERVER['REQUEST_METHOD']??'')==='POST'?file_get_contents('php://input',false,null,0,CMS_COMPUTE_REQUEST_BYTES+1):null;
+            $computeRequest=cms_compute_http_preflight($target,$_SERVER,is_string($body)?$body:null,time());
+            $mobileRequest=['lang'=>null];
+        } else {
+            $mobileBody=($_SERVER['REQUEST_METHOD']??'')==='POST'?file_get_contents('php://input',false,null,0,cms_mobile_body_limit($publicPath)+1):null;
+            $mobileRequest=cms_mobile_request($target,$_SERVER,is_string($mobileBody)?$mobileBody:null);
+        }
+    }
     catch(CmsMobileHttpError $e) {cms_mobile_emit($mobileId,null,null,$e->status,$e->reason);return;}
+    catch(Throwable $e) {error_log('CMS: machine API preflight unavailable: '.get_class($e));cms_mobile_emit($mobileId,null,null,503,'site_unavailable');return;}
     // No browser/admin credential or UI preference is a native grant.
     $_COOKIE=[];$_GET=$mobileRequest['lang']===null?[]:['lang'=>$mobileRequest['lang']];
     $cmsMachineRequest=true;$cmsHtmlErrors=false;
     try {require __DIR__.'/system/global.dat';}
     catch(Throwable $e) {error_log('CMS: mobile bootstrap unavailable: '.get_class($e));cms_mobile_emit($mobileId,null,null,503,'site_unavailable');return;}
-    cms_mobile_serve($mobileId,$mobileRequest,$Config);return;
+    if($computeRequest!==null) cms_compute_http_serve($mobileId,$computeRequest,$Config);
+    else cms_mobile_serve($mobileId,$mobileRequest,$Config);
+    return;
 }
 require_once __DIR__.'/system/core/hosts.php';
 try {cms_request_host();}

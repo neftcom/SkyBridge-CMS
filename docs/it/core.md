@@ -2,7 +2,7 @@
 
 ## Installazione e amministrazione
 
-Verificare [l’ambiente](../runtime-dependencies.md) e preparare una radice separata e pulita con HTTPS valido e directory private protette. Usare il pacchetto verificato e `/install/` oppure `init-site.php`: lingua, nome, proprietario, origine e password via stdin. Creare solo le strutture vuote selezionate. Nuovo database: schema 60; non convertire né sovrascrivere database di sviluppo incompatibili. Demo solo su richiesta. Accesso proprietario tramite `/vid/` o percorso configurato, sessione e fattore separati. La panoramica mostra versione, build, schema, strutture e manutenzione. Configurare lingua, domini, homepage, registrazione, password, file, moduli e connessioni.
+Verificare [l’ambiente](../runtime-dependencies.md) e preparare una radice separata e pulita con HTTPS valido e directory private protette. Usare il pacchetto verificato e `/install/` oppure `init-site.php`: lingua, nome, proprietario, origine e password via stdin. Creare solo le strutture vuote selezionate. Nuovo database: schema 65; non convertire né sovrascrivere database di sviluppo incompatibili. Il tema scelto definisce il profilo nella sezione setup di `template.json`; vengono installati solo i componenti e le strutture selezionati, senza contenuti dimostrativi. Accesso proprietario tramite `/vid/` o percorso configurato, sessione e fattore separati. La panoramica mostra versione, build, schema, strutture e manutenzione. Configurare lingua, domini, homepage, registrazione, password, file, moduli e connessioni.
 
 
 Connessioni di rete (Impostazioni → Servizi): profili in uscita riutilizzabili per Telegram, MAX e fornitori IA integrati. Sono disponibili ambiente, diretto, HTTP CONNECT, HTTPS CONNECT e SOCKS5; il test senza token non conferma i webhook in ingresso. Vedi il [piano API mobile e calcoli sul server](../mobile-api.md).
@@ -26,3 +26,5 @@ Gestire registrazione, conferma email, password e profilo nel conto comune. Diri
 
 
 [Comandi](commands.md) · [Moduli](modules.md) · [Temi](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
+
+Applicazioni connesse: un account ordinario conferma il codice della propria applicazione, verifica i permessi di lettura e può revocare l’autorizzazione. Usare il sito HTTPS principale. Vedi [API mobile](../mobile-api.md).

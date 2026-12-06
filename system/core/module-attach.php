@@ -43,6 +43,8 @@ function cms_module_zip_unpack(string $path,array $files,string $dir): void {
 function cms_module_zip_check_schema(PDO $db,array $review,string $stage): array {
     $rawManifest=json_decode(file_get_contents($stage.'/module.json'),true,32,JSON_THROW_ON_ERROR);
     $m=cms_module_manifest_validate($rawManifest,$review['id']);
+    if(cms_core_require_module_blocks($m,array_values(array_intersect(cms_core_site_block_selection($db),cms_core_service_block_selection())))!==($review['core_blocks']??null))
+        throw new DomainException('Thematic block requirements changed after archive review.');
     $known=cms_module_discovery()['packages'];$prospective=[$m['id']=>$m]+$known;
     cms_module_public_route_require_unique($prospective);
     cms_module_api_check_upgrade($known[$m['id']]??null,$m);

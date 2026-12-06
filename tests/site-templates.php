@@ -2,9 +2,9 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/site-templates.php';
 function template_check($ok,$message) {if (!$ok) throw new LogicException($message);}
-template_check(array_keys(sps_site_template_catalog())===['base-minimal'],'only neutral theme');
+template_check(array_keys(sps_site_template_catalog())===['base-minimal'],'open theme catalogue');
 $themeRoots=array_map('basename',glob(dirname(__DIR__).'/templates/*',GLOB_ONLYDIR));sort($themeRoots,SORT_STRING);
-template_check($themeRoots===['admin','base-minimal'],'only current theme and admin views in distribution');
+template_check($themeRoots===['admin','base-minimal'],'open theme and admin views in distribution');
 require_once dirname(__DIR__).'/system/core/theme-contract.php';
 $root=dirname(__DIR__).'/templates';
 $components=array_map('basename',glob($root.'/base-minimal/components/*.php'));sort($components,SORT_STRING);

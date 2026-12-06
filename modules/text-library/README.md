@@ -1,4 +1,4 @@
-# Universal library — development 0.1.0-dev.7
+# Universal library — development 0.1.0-dev.8
 
 Adapted from the neutral MIT text-library implementation in [SkyBridge-Veda](https://github.com/neftcom/SkyBridge-Veda/tree/cc59c286fe6e4f9f1720830b7035b7d0dfa03cb6/modules/text-library). Copyright (c) 2026 SkyBridge CMS contributors; see the distribution LICENSE-MIT.txt. No Veda-specific data, religious taxonomy or theme is included.
 
@@ -14,7 +14,9 @@ Progressive research: grant the separate `library-research` task in the common A
 
 ## Current installation and verification
 
-The current development cycle is concluded at 0.1.0-dev.7. Fresh installation uses only `schema.sql` (base=target=5). An already installed exact schema-5 baseline with the prior recorded receipt may be verified by the shared lifecycle without data conversion; schemas 1–4 from cancelled development increments are not migrated. Back up before replacing a development installation; do not silently discard existing data. The common external journal prevents replay of a previously used research step or reading request key, including older attempts. Note writes check current page and origin scope.
+The current development cycle is concluded at 0.1.0-dev.7 in CMS; Veda integration 0.1.0-dev.8 retains the same schema and adds neutral collection labels. Fresh installation uses only `schema.sql` (base=target=5). An already installed exact schema-5 baseline with the prior recorded receipt may be verified by the shared lifecycle without data conversion; schemas 1–4 from cancelled development increments are not migrated. Back up before replacing a development installation; do not silently discard existing data. The common external journal prevents replay of a previously used research step or reading request key, including older attempts. Note writes check current page and origin scope.
 
 Run `php tests/text-library-ai-evidence.php`, `php tests/text-library-research-format.php`, `python3 -B tests/text-library-schema.py`, and `php tests/text-library-model.php`; these checks are registered in the generic acceptance gate. The last requires native PDO SQLite. The real browser/HTTP, lifecycle, backup, concurrency, model and large-corpus acceptance remain open. This source is not a signed release. All unimplemented expansions (automatic research scheduling and synthesis, AI alignment proposals, format extraction, private/paid editions, rich anchors, historical public grants, personal export and common search integration) stay in the single [development plan](../../docs/development-plan.md); there is no further immediate library package.
 
+
+Placement configuration may optionally specify `collection_labels` as newline-delimited `key|Label` pairs. The reader shows these links only when the placement is not restricted to a fixed collection. This is presentation metadata, not an access grant, publication rule or a domain taxonomy. Templates own local labels; the module contains no Veda-specific names.

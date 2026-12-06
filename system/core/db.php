@@ -6,7 +6,7 @@ require_once __DIR__.'/session-store.php';
 require_once __DIR__.'/input-number.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=60;
+const CMS_DB_SCHEMA=65;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {
@@ -198,6 +198,11 @@ function cms_db_snapshot_file(PDO $db,string $path): array {
         cms_session_revoke($check,'all');
         if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
             $check->exec("DELETE FROM mod_ai_chat__conversations WHERE domain='guest' AND expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions");
+        // A restored pure calculation must never inherit an outstanding
+        // worker credential from the live database. Requeue only its copied
+        // lease; committed child checkpoints and other domain state survive.
+        require_once __DIR__.'/scheduler.php';
+        cms_transaction($check,static fn(PDO $db)=>cms_scheduler_snapshot_calculations_inside($db,time()));
         // Eliminate deleted credentials from free pages of the snapshot.
         $check->exec('VACUUM');
         if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==$version) throw new RuntimeException('Snapshot schema changed.');

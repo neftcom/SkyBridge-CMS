@@ -43,9 +43,14 @@ def request(path, status, code=None, method='GET', extra=None):
         return obj
 
 cap = request('/api/v1/capabilities', 200)['result']
-assert cap['origin'] == origin and cap['authentication'] == 'anonymous_only'
-assert cap['calculations_available'] is False
-assert [r['path'] for r in cap['operations']] == ['/api/v1/capabilities', '/api/v1/addresses', '/api/v1/search']
+assert cap['origin'] == origin and cap['authentication'] in ('anonymous_only', 'device_code')
+assert type(cap['calculations_available']) is bool
+if cap['authentication'] == 'anonymous_only':
+    assert cap['calculations_available'] is False
+expected = ['/api/v1/capabilities', '/api/v1/addresses', '/api/v1/search']
+if cap['authentication'] == 'device_code':
+    expected += ['/api/v1/device', '/api/v1/token', '/api/v1/revoke', '/api/v1/session', '/api/v1/structures', '/api/v1/calculations', '/api/v1/calculate', '/api/v1/runs', '/api/v1/runstatus', '/api/v1/runresults', '/api/v1/runcontrol']
+assert [r['path'] for r in cap['operations']] == expected
 request('/api/v1/capabilities', 200, method='HEAD')
 addresses = request('/api/v1/addresses?number=1&size=1', 200)['result']
 assert len(addresses['items']) <= 1
@@ -57,8 +62,13 @@ request('/api/v1/search?q=x&size=51', 400, 'invalid_page_size')
 request('/api/v1/search?q=x&q=y', 400, 'invalid_query')
 request('/api/v1/search?q=x&actor=1', 400, 'invalid_argument')
 request('/api/v1/capabilities?operation_version=2', 409, 'operation_version_unavailable')
-request('/api/v1/calculations', 404, 'route_not_found')
+request('/api/v1/calculations', 401, 'invalid_token')
+request('/api/v1/calculate', 401, 'invalid_token', method='POST')
+request('/api/v1/runs', 401, 'invalid_token', method='POST')
 request('/api/v1/unknown', 404, 'route_not_found')
 request('/api/v1/capabilities', 405, 'method_not_allowed', method='POST')
-request('/api/v1/capabilities', 403, 'native_auth_not_available', extra={'Authorization': 'Bearer fixture-invalid'})
+request('/api/v1/capabilities', 403, 'authorization_not_allowed', extra={'Authorization': 'Bearer fixture-invalid'})
+request('/api/v1/session', 401, 'invalid_token')
+request('/api/v1/structures', 401, 'invalid_token', extra={'Cookie': '__Host-cms_user=fixture-invalid'})
+request('/api/v1/device', 405, 'method_not_allowed')
 print('PASS: initialized HTTPS mobile API version, routing, public reads and isolation.')

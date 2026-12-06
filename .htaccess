@@ -30,6 +30,9 @@ ErrorDocument 500 /error.php
 ErrorDocument 503 /error.php
 
 RewriteEngine On
+# Forward native bearer credentials to PHP without making them cookies or query parameters.
+RewriteCond %{HTTP:Authorization} !^$
+RewriteRule ^api(?:/|$) - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},NC]
 # The protected updater owns this persistent fence, outside PHP write access.
 RewriteCond %{DOCUMENT_ROOT}/.cms-update-fence -f
 RewriteRule ^ - [R=503,END]

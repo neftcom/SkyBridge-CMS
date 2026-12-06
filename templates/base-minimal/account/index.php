@@ -10,7 +10,7 @@ base_minimal_surface_layout_start($shell);
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=cms_h($vm['notice'])?></p><?php endif; ?>
 <?php if($vm['authorized']): ?>
 <?php $tabs=['profile'=>'account_profile','preferences'=>'settings','security'=>'account_security','chat'=>'chat'];
-if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups']; ?>
+if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups','native'=>'native_devices']; ?>
 <nav class="sps-tabs base-account-tabs" aria-label="<?=cms_h(cms_t('account'))?>">
 <?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_local_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
 </nav>
@@ -90,6 +90,36 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <?php if($vm['owner']): ?><p><a href="/vid/setting.php?act=factor"><?=cms_h(cms_t('admin_factor'))?></a> · <a href="/vid/newpassword.php"><?=cms_h(cms_t('account_reset'))?></a></p><?php endif; ?>
 </section></div>
 <?php endif; ?>
+</section>
+<?php elseif($vm['tab']==='native'&&!$vm['owner']): ?>
+<section class="base-account-card" aria-label="<?=cms_h(cms_t('native_devices'))?>">
+<h2><?=cms_h(cms_t('native_devices'))?></h2>
+<p><?=cms_h(cms_t('native_device_help'))?></p>
+<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<?=cms_field_hidden(['act'=>'native_review','csrf'=>$vm['csrf']])?>
+<label><?=cms_h(cms_t('native_code'))?><input type="text" name="user_code" maxlength="9" placeholder="ABCD-EFGH" autocomplete="off" required></label>
+<button><?=cms_h(cms_t('native_review'))?></button></form>
+<?php if(!empty($vm['native_review'])): $r=$vm['native_review']; ?>
+<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<?=cms_field_hidden(['act'=>'native_decide','csrf'=>$vm['csrf'],'user_code'=>$r['user_code'],'proof'=>$r['proof']])?>
+<h3><?=cms_h(cms_t('native_review'))?>: <?=cms_h($r['user_code'])?></h3>
+<p><?=cms_h($r['client_id'])?> · <?=cms_h($vm['login'])?></p>
+<ul><?php foreach($r['scope'] as $s): ?><li><?=cms_h(cms_t(cms_native_scope_catalog()[$s]))?></li><?php endforeach; ?></ul>
+<p><?=cms_h(cms_t('native_confirm_help'))?></p>
+<label><input type="checkbox" name="confirm" value="1" required><?=cms_h(cms_t('native_confirm'))?></label>
+<button name="decision" value="approve"><?=cms_h(cms_t('native_approve'))?></button>
+<button name="decision" value="deny"><?=cms_h(cms_t('native_deny'))?></button></form>
+<?php endif; ?>
+<h3><?=cms_h(cms_t('native_authorized'))?></h3>
+<?php if(empty($vm['native_grants'])): ?><p><?=cms_h(cms_t('native_empty'))?></p><?php endif; ?>
+<?php foreach($vm['native_grants']??[] as $g): ?>
+<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<?=cms_field_hidden(['act'=>'native_revoke','csrf'=>$vm['csrf'],'grant_id'=>$g['grant_id']])?>
+<p><?=cms_h($g['client_id'])?> · <?=cms_h(gmdate('Y-m-d H:i',(int)$g['issued_at']))?> UTC</p>
+<ul><?php foreach(explode(' ',$g['scope']) as $s): ?><li><?=cms_h(cms_t(cms_native_scope_catalog()[$s]))?></li><?php endforeach; ?></ul>
+<label><input type="checkbox" name="confirm" value="1" required><?=cms_h(cms_t('native_confirm'))?></label>
+<button><?=cms_h(cms_t('native_revoke'))?></button></form>
+<?php endforeach; ?>
 </section>
 <?php elseif($vm['tab']==='chat'): ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t('chat'))?>">

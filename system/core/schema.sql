@@ -38,6 +38,48 @@ CREATE TABLE core_user_sessions (
  expires_at INTEGER NOT NULL
 ) STRICT;
 
+
+-- Ephemeral native authorization credentials. No browser session token is
+-- accepted here. Requests, grants and spent refresh hashes are never backed up.
+CREATE TABLE core_native_device_requests (
+ device_hash TEXT PRIMARY KEY CHECK(length(device_hash)=64 AND device_hash NOT GLOB '*[^0-9a-f]*'),
+ user_hash TEXT NOT NULL UNIQUE CHECK(length(user_hash)=64 AND user_hash NOT GLOB '*[^0-9a-f]*'),
+ client_id TEXT NOT NULL,
+ origin TEXT NOT NULL,
+ scope TEXT NOT NULL,
+ issued_at INTEGER NOT NULL CHECK(issued_at>=0),
+ expires_at INTEGER NOT NULL CHECK(expires_at>issued_at),
+ next_poll_at INTEGER NOT NULL CHECK(next_poll_at>=issued_at),
+ poll_interval INTEGER NOT NULL CHECK(poll_interval>=5 AND poll_interval<=600),
+ state TEXT NOT NULL CHECK(state IN ('pending','approved','denied')),
+ account_id INTEGER REFERENCES core_accounts(id) ON DELETE CASCADE,
+ credential_stamp TEXT CHECK(length(credential_stamp)=64 AND credential_stamp NOT GLOB '*[^0-9a-f]*'),
+ CHECK((state='approved' AND account_id IS NOT NULL AND credential_stamp IS NOT NULL) OR
+       (state IN ('pending','denied') AND account_id IS NULL AND credential_stamp IS NULL))
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_native_device_expiry ON core_native_device_requests(expires_at);
+CREATE INDEX core_native_device_account ON core_native_device_requests(account_id);
+CREATE TABLE core_native_grants (
+ grant_id TEXT PRIMARY KEY CHECK(length(grant_id)=32 AND grant_id NOT GLOB '*[^0-9a-f]*'),
+ account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
+ credential_stamp TEXT NOT NULL CHECK(length(credential_stamp)=64 AND credential_stamp NOT GLOB '*[^0-9a-f]*'),
+ client_id TEXT NOT NULL,
+ origin TEXT NOT NULL,
+ scope TEXT NOT NULL,
+ access_hash TEXT NOT NULL UNIQUE CHECK(length(access_hash)=64 AND access_hash NOT GLOB '*[^0-9a-f]*'),
+ refresh_hash TEXT NOT NULL UNIQUE CHECK(length(refresh_hash)=64 AND refresh_hash NOT GLOB '*[^0-9a-f]*'),
+ issued_at INTEGER NOT NULL CHECK(issued_at>=0),
+ access_expires_at INTEGER NOT NULL CHECK(access_expires_at>issued_at),
+ refresh_expires_at INTEGER NOT NULL CHECK(refresh_expires_at>=access_expires_at)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_native_grant_account ON core_native_grants(account_id,origin);
+CREATE INDEX core_native_grant_expiry ON core_native_grants(refresh_expires_at);
+CREATE TABLE core_native_refresh_spent (
+ token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
+ grant_id TEXT NOT NULL REFERENCES core_native_grants(grant_id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_native_spent_grant ON core_native_refresh_spent(grant_id);
+
 CREATE TABLE core_pages (
  uid TEXT PRIMARY KEY CHECK(length(uid)=32 AND uid NOT GLOB '*[^0-9a-f]*'),
  slug TEXT NOT NULL UNIQUE,
@@ -249,3 +291,35 @@ CREATE INDEX core_scheduled_operations_actor ON core_scheduled_operations(actor_
 CREATE INDEX core_scheduled_operations_due ON core_scheduled_operations(available_at,created_at,job_id) WHERE state='queued' AND paused=0;
 
 CREATE INDEX core_scheduled_operations_lease ON core_scheduled_operations(lease_until,job_id) WHERE state='leased';
+
+
+-- Pure calculation batch payload and checkpoints. The common scheduler owns
+-- run identity, account, lifecycle, lease and receipt. No second queue.
+CREATE TABLE core_calculation_items (
+ job_id TEXT NOT NULL REFERENCES core_scheduled_operations(job_id) ON DELETE CASCADE,
+ position INTEGER NOT NULL CHECK(position>=0),
+ input_json TEXT NOT NULL CHECK(json_valid(input_json) AND json_type(input_json) IN ('object','array')),
+ result_json TEXT CHECK(result_json IS NULL OR (json_valid(result_json) AND json_type(result_json)='object')),
+ result_sha256 TEXT CHECK(result_sha256 IS NULL OR (length(result_sha256)=64 AND result_sha256 NOT GLOB '*[^0-9a-f]*')),
+ checkpoint_json TEXT CHECK(checkpoint_json IS NULL OR (json_valid(checkpoint_json) AND json_type(checkpoint_json)='object')),
+ checkpoint_sha256 TEXT CHECK(checkpoint_sha256 IS NULL OR (length(checkpoint_sha256)=64 AND checkpoint_sha256 NOT GLOB '*[^0-9a-f]*')),
+ steps INTEGER NOT NULL DEFAULT 0 CHECK(steps>=0),
+ payload_bytes INTEGER GENERATED ALWAYS AS (length(CAST(input_json AS BLOB))+
+     coalesce(length(CAST(result_json AS BLOB)),0)+coalesce(length(CAST(checkpoint_json AS BLOB)),0)) VIRTUAL,
+ PRIMARY KEY(job_id,position),
+ CHECK((checkpoint_json IS NULL AND checkpoint_sha256 IS NULL) OR (checkpoint_json IS NOT NULL AND checkpoint_sha256 IS NOT NULL AND steps>0 AND result_json IS NULL)),
+ CHECK((result_json IS NULL AND result_sha256 IS NULL) OR (result_json IS NOT NULL AND result_sha256 IS NOT NULL))
+) STRICT, WITHOUT ROWID;
+CREATE INDEX core_calculation_pending ON core_calculation_items(job_id,position) WHERE result_json IS NULL;
+CREATE INDEX core_calculation_payload ON core_calculation_items(job_id,payload_bytes);
+CREATE INDEX core_calculation_active ON core_scheduled_operations(actor_id,job_id)
+ WHERE operation='calculation.batch' AND state IN ('queued','leased');
+-- Account deletion already detaches scheduler audit identities; erase only
+-- this account's private calculation inputs/results when that happens.
+CREATE TRIGGER core_calculation_account_removed AFTER UPDATE OF actor_id ON core_scheduled_operations
+ WHEN OLD.actor_id IS NOT NULL AND NEW.actor_id IS NULL AND OLD.operation='calculation.batch'
+ BEGIN
+ DELETE FROM core_calculation_items WHERE job_id=OLD.job_id;
+ UPDATE core_scheduled_operations SET input_json='{}',last_result_json=NULL,state='cancelled',paused=0,
+     failure='cancelled',lease_token=NULL,lease_until=NULL,revision=revision+1 WHERE job_id=OLD.job_id;
+ END;

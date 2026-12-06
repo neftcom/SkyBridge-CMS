@@ -39,10 +39,13 @@ function cms_language_tag($tag): ?string {
     $code=strtolower(str_replace('_','-',$tag));
     return cms_locale_code($code)?cms_accept_language(CMS_LANGUAGES,$code):null;
 }
+function cms_language_settings_decode(array $value): array {
+    return ['default'=>cms_language($value['default']??null),'digest'=>cms_language($value['digest']??null)];
+}
 function cms_language_settings(?string $site=null): array {
     $site ??=defined('DR')?DR:dirname(__DIR__,2);
     $value=sps_storage_json_read(sps_data_path('config/languages.json',$site),['default'=>'ru','digest'=>'ru']);
-    return ['default'=>cms_language($value['default'] ?? null),'digest'=>cms_language($value['digest'] ?? null)];
+    return cms_language_settings_decode($value);
 }
 // Only presentation reads in an explicitly initialized HTTP request reuse
 // this snapshot. Settings forms, writes and background work keep live reads.
@@ -65,16 +68,24 @@ function cms_language_view_settings(): array {return CmsLanguageView::read();}
 function cms_language_revision(array $settings): string {
     return hash('sha256',json_encode($settings,JSON_THROW_ON_ERROR));
 }
-function cms_language_save($default,$digest,$revision,?string $site=null): void {
-    $site ??=defined('DR')?DR:dirname(__DIR__,2);
+function cms_language_settings_snapshot(PDO $db): array {
+    return cms_language_settings_decode(sps_storage_json_read(sps_data_path('config/languages.json'),['default'=>'ru','digest'=>'ru'],$db));
+}
+function cms_language_save_inside(PDO $db,$default,$digest,$revision): void {
+    if(!$db->inTransaction()) throw new LogicException('Language settings transaction required.');
+    require_once __DIR__.'/module-store.php';
     $next=['default'=>cms_ui_language($default),'digest'=>cms_ui_language($digest)];
-    require_once dirname(__DIR__).'/storage-atomic.php';
-    $path=sps_data_path('config/languages.json',$site);$lock=sps_storage_lock($path.'.lock',true);
-    try {
-        if (!is_string($revision) || !hash_equals(cms_language_revision(cms_language_settings($site)),$revision))
-            throw new DomainException('Language settings changed. Reload the page.');
-        sps_storage_json_write($path,$next);
-    } finally {fclose($lock);}
+    cms_store_reserve_inside($db);
+    $current=cms_language_settings_snapshot($db);
+    if(!is_string($revision)||!hash_equals(cms_language_revision($current),$revision))
+        throw new DomainException('Language settings changed. Reload the page.');
+    if($current!==$next) cms_store_write_inside($db,cms_store_address(sps_data_path('config/languages.json')),json_encode($next,JSON_THROW_ON_ERROR));
+}
+function cms_language_save($default,$digest,$revision,?string $site=null): void {
+    $local=defined('DR')?DR:dirname(__DIR__,2);
+    if($site!==null&&$site!==$local) throw new DomainException('Cannot write another site.');
+    require_once __DIR__.'/db.php';
+    cms_transaction(cms_db(),static fn(PDO $db)=>cms_language_save_inside($db,$default,$digest,$revision));
 }
 function cms_language_resolve($explicit,$preference,$host,string $default): string {
     return cms_language_pick(CMS_LANGUAGES,$explicit,$preference)??(cms_locale_code($host)?$host:(cms_locale_code($default)?$default:'ru'));

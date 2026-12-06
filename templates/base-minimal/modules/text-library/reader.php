@@ -1,6 +1,8 @@
 <?php
 $m=$block['data'];$tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h='cms_h';$id=(int)$block['id'];
 ?>
+<?php if(!empty($m['collections'])): ?><nav class="text-library-collections" aria-label="<?=$tr('collections')?>"><a href="<?=$h($m['catalog_url'])?>" <?=$m['collection']===''?'aria-current="page"':''?>><?=$tr('all_works')?></a>
+<?php foreach($m['collections'] as $c): ?><a href="<?=$h($c['url'])?>" <?=$c['selected']?'aria-current="page"':''?>><?=$h($c['label'])?></a><?php endforeach; ?></nav><?php endif; ?>
 <nav aria-label="<?=$tr('reader')?>"><a href="<?=$h($m['catalog_url'])?>"><?=$tr('catalog')?></a>
 <?php if($m['work']): ?> · <a href="<?=$h($m['work_url'])?>"><?=$h($m['work']['title'])?></a><?php endif; ?>
 <?php if($m['edition']): ?> · <a href="<?=$h($m['edition_url'])?>"><?=$h($m['edition']['title'])?></a><?php endif; ?>
@@ -36,7 +38,7 @@ $m=$block['data'];$tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h=
 <?php if($m['mode']==='missing'): ?><p><?=$tr('unavailable')?></p>
 <?php elseif($m['mode']==='catalog'): ?>
 <?php if(!$m['works']): ?><p><?=$tr('empty')?></p><?php endif; ?>
-<ul class="base-sections base-sections-cards"><?php foreach($m['works'] as $w): ?><li><a href="<?=$h($w['url'])?>"><?=$h($w['title'])?></a><p><?=$tr('kind_'.$w['kind'])?> · <?=$h($w['author'])?></p><p class="cms-preserve"><?=$h($w['description'])?></p><small><?=$h($w['identifiers'])?></small></li><?php endforeach; ?></ul>
+<ul class="base-sections base-sections-cards"><?php foreach($m['works'] as $w): ?><li><a href="<?=$h($w['url'])?>"><?=$h($w['title'])?></a><p><?=$tr('kind_'.$w['kind'])?> · <?=$h($w['author'])?></p><?php if(!empty($w['collection_label'])): ?><p><?=$h($w['collection_label'])?></p><?php endif; ?><p class="cms-preserve"><?=$h($w['description'])?></p><small><?=$h($w['identifiers'])?></small></li><?php endforeach; ?></ul>
 <?php elseif($m['mode']==='editions'): ?>
 <h3><?=$tr('editions')?></h3><ul class="base-sections base-sections-list"><?php foreach($m['editions'] as $e): ?><li><a href="<?=$h($e['url'])?>"><?=$h($e['title'])?></a> · <?=$tr('kind_'.$e['kind'])?> · <?=$h($e['language'])?> · <?=$h($e['date_note'])?></li><?php endforeach; ?></ul>
 <?php elseif($m['mode']==='search'): ?>

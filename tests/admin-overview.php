@@ -20,6 +20,9 @@ ck(preg_match('~<strong>Forum</strong>\s*<small class="dash-structure-address">h
 ck(preg_match('~<strong>News &lt;B&gt;</strong>\s*<small class="dash-structure-address">https://example\.test/news</small>~',$html)===1,'other address and title escaped');
 ck(!str_contains($html,'dash_maintenance')&&!str_contains($html,'update-installed')&&!str_contains($html,'dash-grid-with-side'),'no duplicate metadata or maintenance block');
 ck(substr_count($html,'name="section_uid"')===2&&substr_count($html,'name="act" value="toggle_structure"')===2,'settings and toggle actions retained');
+ck(!str_contains($html,'fixture-dashboard-link'),'No optional theme fragment without a registered theme contract');
+$dashboardThemeLinks=null;ob_start();require DR.'/templates/admin/dashboard.php';$withoutTheme=ob_get_clean();
+ck($withoutTheme===$html,'Absent optional fragment leaves common dashboard unchanged');
 $hasDigest=true;ob_start();require DR.'/templates/admin/dashboard.php';$html=ob_get_clean();
 ck(str_contains($html,'dash-grid-with-side')&&str_contains($html,'dashboard_ready_news'),'publication links retained');
 $header=file_get_contents(DR.'/templates/admin/start.php');

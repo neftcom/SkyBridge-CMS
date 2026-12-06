@@ -2,7 +2,7 @@
 
 ## Installation et administration
 
-Vérifier [l’environnement](../runtime-dependencies.md), préparer une racine de site séparée et propre avec HTTPS valide et répertoires privés protégés. Utiliser le paquet vérifié et `/install/` ou `init-site.php` : langue, nom, propriétaire, origine et mot de passe via stdin. Ne créer que les structures vides choisies. Nouvelle base : schéma 60 ; ne pas convertir ni écraser une base de développement incompatible. Démo uniquement sur demande. Connexion propriétaire par `/vid/` ou route configurée, avec session et facteur distincts. Le tableau de bord affiche version, build, schéma, structures et maintenance. Régler langue, domaines, accueil, inscription, mots de passe, fichiers, modules et connexions.
+Vérifier [l’environnement](../runtime-dependencies.md), préparer une racine de site séparée et propre avec HTTPS valide et répertoires privés protégés. Utiliser le paquet vérifié et `/install/` ou `init-site.php` : langue, nom, propriétaire, origine et mot de passe via stdin. Ne créer que les structures vides choisies. Nouvelle base : schéma 65 ; ne pas convertir ni écraser une base de développement incompatible. Le thème choisi définit son profil dans la section setup de `template.json` ; seuls les composants et structures sélectionnés sont installés, sans contenu de démonstration. Connexion propriétaire par `/vid/` ou route configurée, avec session et facteur distincts. Le tableau de bord affiche version, build, schéma, structures et maintenance. Régler langue, domaines, accueil, inscription, mots de passe, fichiers, modules et connexions.
 
 
 Connexions réseau (Paramètres → Services) : profils sortants réutilisables pour Telegram, MAX et les fournisseurs IA intégrés. Environnement, direct, HTTP CONNECT, HTTPS CONNECT et SOCKS5 sont pris en charge ; le test sans jeton ne confirme pas les webhooks entrants. Voir le [plan d’API mobile et de calculs serveur](../mobile-api.md).
@@ -26,3 +26,5 @@ Gérer inscription, confirmation d’adresse, mot de passe et profil via le comp
 
 
 [Commandes](commands.md) · [Modules](modules.md) · [Thèmes](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
+
+Applications connectées : un compte ordinaire confirme le code de sa propre application, vérifie les droits de lecture et peut révoquer l’autorisation. Utilisez le site HTTPS principal. Voir [API mobile](../mobile-api.md).

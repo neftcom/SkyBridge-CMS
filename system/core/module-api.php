@@ -89,6 +89,8 @@ function cms_module_api_assert_caller(string $operation,string $file,?string $ro
 function cms_module_api_assert_internal(string $file,?string $root=null): void {
     if (cms_module_api_caller($file,$root??dirname(__DIR__,2))!==null)
         throw new DomainException('Direct module access to a core dispatcher is forbidden.');
+    if(function_exists('cms_core_service_block_caller')&&cms_core_service_block_caller($file,$root)!==null)
+        throw new DomainException('Direct thematic block access to a core dispatcher is forbidden.');
 }
 function cms_module_api_check_upgrade(?array $old,array $next): void {
     foreach($old['provides_operations']??[] as $name=>$previous) {

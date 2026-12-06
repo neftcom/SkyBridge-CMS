@@ -1,1 +1,489 @@
-{"id":"text-library","api":1,"version":"0.1.0-dev.7","schema_version":5,"storage":"sql","requires":[],"uses":["database","modules","locale","security","backups","pages","content_views","content","content_queries","files","output_format","search","history","users","ai"],"group":"materials","purpose":"output","title":"Universal library","description":"Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials.","admin":true,"block":true,"writes":["save_work","save_edition","save_section","publish","withdraw","align","import_sections","reindex","ai_grant"],"package_files":["model.php","browse.php","search-index.php","notes.php","ai-evidence.php","ai.php","research.php","research-read.php","research-format.php"],"template_files":["templates/base-minimal/modules/text-library/block.php","templates/base-minimal/modules/text-library/reader.php"],"api_operations":{"module.text-library.browse":1,"module.text-library.research_search":1,"module.text-library.research_sections":1,"module.text-library.research_read":1,"module.text-library.research_catalog":1},"data_requests":{"page.render":["module.text-library.browse","module.placement.render"]},"function_settings":{"size":["reader","pagination"],"collection":["reader"]},"capabilities":{"presentation":{"api":1,"partials":["reader"],"functions":{"title":["title","text","title"],"reader":["reader","partial","reader"],"pagination":["pages","partial","pagination"]},"bundled":true},"ai":{"api":1,"tasks":{"library-reading":{"data":"licensed-source","description":"Answer a registered reader's explicit question using only selected, owner-approved released library text windows and verified quotations. No files or private notes."},"library-research":{"data":"licensed-source","description":"Progressive private research of reader-consented, owner-approved library sources. Each step reads only an authorized study scope, with exact citations.","operations":{"module.text-library.research_read":1,"module.text-library.research_search":1,"module.text-library.research_sections":1,"module.text-library.research_catalog":1}}}}},"provides_operations":{"browse":{"version":1,"access":"public","effect":"read","description":"Read current released library works, editions, aligned sections and authorized text and file references.","fields":{"collection":"string","work":"integer","edition":"integer","section":"integer","number":"positive","size":"positive","comparison":"positive","q":"string"},"required":["collection","work","edition","section","number","size","comparison","q"],"result":{"mode":"string","collection":"string","q":"string","number":"positive","pages":"positive","comparison":"positive","comparison_pages":"positive","work":{"$list":{"id":"positive","kind":"string","title":"string","description":"string","collection":"string","author":"string","identifiers":"string"}},"edition":{"$list":{"title":"string","kind":"string","language":"string","contributor":"string","bibliography":"string","date_note":"string","source_url":"string","license":"string","attribution":"string","id":"positive","work_id":"positive","revision":"positive","supersedes":"integer"}},"section":{"$list":{"id":"positive","edition_id":"positive","parent_id":"integer","position":"positive","reference":"string","label":"string","revision":"positive"}},"works":{"$list":{"id":"positive","kind":"string","title":"string","description":"string","collection":"string","author":"string","identifiers":"string"}},"editions":{"$list":{"title":"string","kind":"string","language":"string","contributor":"string","bibliography":"string","date_note":"string","source_url":"string","license":"string","attribution":"string","id":"positive","work_id":"positive","revision":"positive","supersedes":"integer"}},"sections":{"$list":{"id":"positive","edition_id":"positive","parent_id":"integer","position":"positive","reference":"string","label":"string","revision":"positive"}},"readings":{"$list":{"section":{"id":"positive","edition_id":"positive","parent_id":"integer","position":"positive","reference":"string","label":"string","revision":"positive"},"edition":{"title":"string","kind":"string","language":"string","contributor":"string","bibliography":"string","date_note":"string","source_url":"string","license":"string","attribution":"string","id":"positive","work_id":"positive","revision":"positive","supersedes":"integer"},"relation":"string","text":"string","entry_revision":"integer","citation":"string","files":{"$list":{"url":"string","name":"string","mime":"string","version":"positive","sha256":"string","bytes":"integer"}},"unavailable_files":"integer"}},"hits":{"$list":{"work_id":"positive","work_title":"string","section":{"id":"positive","edition_id":"positive","parent_id":"integer","position":"positive","reference":"string","label":"string","revision":"positive"},"excerpt":"string"}},"breadcrumbs":{"$list":{"id":"positive","edition_id":"positive","parent_id":"integer","position":"positive","reference":"string","label":"string","revision":"positive"}}}},"research_search":{"version":1,"access":"account","effect":"read","permission":"interact","ai_licensed":true,"description":"Find approved sources across the selected study scope. Exact words or substrings, all terms required; page through results.","fields":{"study":"positive","query":"string","page":"positive"},"required":["study","query","page"],"result":{"items":{"$list":{"work":"positive","edition":"positive","section":"positive","parent":"integer","position":"positive","edition_revision":"positive","section_revision":"positive","entry_revision":"integer","title":"string","label":"string","reference":"string","language":"string","kind":"string","pages":"positive","has_text":"boolean","source_token":"string"}},"number":"positive","pages":"positive"}},"research_sections":{"version":1,"access":"account","effect":"read","permission":"interact","ai_licensed":true,"description":"List authorized root sections or children of a section in one approved edition; use parent=0 for root.","fields":{"study":"positive","edition":"positive","parent":"integer","page":"positive"},"required":["study","edition","parent","page"],"result":{"items":{"$list":{"work":"positive","edition":"positive","section":"positive","parent":"integer","position":"positive","edition_revision":"positive","section_revision":"positive","entry_revision":"integer","title":"string","label":"string","reference":"string","language":"string","kind":"string","pages":"positive","has_text":"boolean","source_token":"string"}},"number":"positive","pages":"positive"}},"research_read":{"version":1,"access":"account","effect":"read","permission":"interact","ai_licensed":true,"description":"Read one exact text window of a discovered section. Use its source_token and page within the indicated pages.","fields":{"study":"positive","section":"positive","source_token":"string","page":"positive"},"required":["study","section","source_token","page"],"result":{"source":{"work":"positive","edition":"positive","section":"positive","parent":"integer","position":"positive","edition_revision":"positive","section_revision":"positive","entry_revision":"integer","title":"string","label":"string","reference":"string","language":"string","kind":"string","pages":"positive","has_text":"boolean","source_token":"string"},"page":"positive","start":"integer","end":"integer","text":"string"}},"research_catalog":{"version":1,"access":"account","effect":"read","permission":"interact","ai_licensed":true,"description":"List approved editions across the selected study scope without search terms. Page through the catalog, then traverse an edition's root sections.","fields":{"study":"positive","page":"positive"},"required":["study","page"],"result":{"items":{"$list":{"work":"positive","edition":"positive","edition_revision":"positive","title":"string","author":"string","kind":"string","language":"string"}},"number":"positive","pages":"positive"}}},"permissions":["interact"],"function_actions":{"library_note_save":"reader","library_note_delete":"reader","library_ai_ask":"reader","library_research_start":"reader","library_research_step":"reader","library_research_abandon":"reader","library_research_delete":"reader"},"schema_base":5,"schema_equivalent":["f73e064077431d07778337bcb46e6c56ecdbbe5d87fc1b24d7d1ac1cb6a7bc7f"]}
+{
+  "id": "text-library",
+  "api": 1,
+  "version": "0.1.0-dev.8",
+  "schema_version": 5,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "locale",
+    "security",
+    "backups",
+    "pages",
+    "content_views",
+    "content",
+    "content_queries",
+    "files",
+    "output_format",
+    "search",
+    "history",
+    "users",
+    "ai"
+  ],
+  "group": "materials",
+  "purpose": "output",
+  "title": "Universal library",
+  "description": "Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials.",
+  "admin": true,
+  "block": true,
+  "writes": [
+    "save_work",
+    "save_edition",
+    "save_section",
+    "publish",
+    "withdraw",
+    "align",
+    "import_sections",
+    "reindex",
+    "ai_grant"
+  ],
+  "package_files": [
+    "model.php",
+    "browse.php",
+    "search-index.php",
+    "notes.php",
+    "ai-evidence.php",
+    "ai.php",
+    "research.php",
+    "research-read.php",
+    "research-format.php"
+  ],
+  "template_files": [
+    "templates/base-minimal/modules/text-library/block.php",
+    "templates/base-minimal/modules/text-library/reader.php"
+  ],
+  "api_operations": {
+    "module.text-library.browse": 1,
+    "module.text-library.research_search": 1,
+    "module.text-library.research_sections": 1,
+    "module.text-library.research_read": 1,
+    "module.text-library.research_catalog": 1
+  },
+  "data_requests": {
+    "page.render": [
+      "module.text-library.browse",
+      "module.placement.render"
+    ]
+  },
+  "function_settings": {
+    "size": [
+      "reader",
+      "pagination"
+    ],
+    "collection": [
+      "reader"
+    ],
+    "collection_labels": [
+      "reader"
+    ]
+  },
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "reader"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "reader": [
+          "reader",
+          "partial",
+          "reader"
+        ],
+        "pagination": [
+          "pages",
+          "partial",
+          "pagination"
+        ]
+      },
+      "bundled": true
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "library-reading": {
+          "data": "licensed-source",
+          "description": "Answer a registered reader's explicit question using only selected, owner-approved released library text windows and verified quotations. No files or private notes."
+        },
+        "library-research": {
+          "data": "licensed-source",
+          "description": "Progressive private research of reader-consented, owner-approved library sources. Each step reads only an authorized study scope, with exact citations.",
+          "operations": {
+            "module.text-library.research_read": 1,
+            "module.text-library.research_search": 1,
+            "module.text-library.research_sections": 1,
+            "module.text-library.research_catalog": 1
+          }
+        }
+      }
+    }
+  },
+  "provides_operations": {
+    "browse": {
+      "version": 1,
+      "access": "public",
+      "effect": "read",
+      "description": "Read current released library works, editions, aligned sections and authorized text and file references.",
+      "fields": {
+        "collection": "string",
+        "work": "integer",
+        "edition": "integer",
+        "section": "integer",
+        "number": "positive",
+        "size": "positive",
+        "comparison": "positive",
+        "q": "string"
+      },
+      "required": [
+        "collection",
+        "work",
+        "edition",
+        "section",
+        "number",
+        "size",
+        "comparison",
+        "q"
+      ],
+      "result": {
+        "mode": "string",
+        "collection": "string",
+        "q": "string",
+        "number": "positive",
+        "pages": "positive",
+        "comparison": "positive",
+        "comparison_pages": "positive",
+        "work": {
+          "$list": {
+            "id": "positive",
+            "kind": "string",
+            "title": "string",
+            "description": "string",
+            "collection": "string",
+            "author": "string",
+            "identifiers": "string"
+          }
+        },
+        "edition": {
+          "$list": {
+            "title": "string",
+            "kind": "string",
+            "language": "string",
+            "contributor": "string",
+            "bibliography": "string",
+            "date_note": "string",
+            "source_url": "string",
+            "license": "string",
+            "attribution": "string",
+            "id": "positive",
+            "work_id": "positive",
+            "revision": "positive",
+            "supersedes": "integer"
+          }
+        },
+        "section": {
+          "$list": {
+            "id": "positive",
+            "edition_id": "positive",
+            "parent_id": "integer",
+            "position": "positive",
+            "reference": "string",
+            "label": "string",
+            "revision": "positive"
+          }
+        },
+        "works": {
+          "$list": {
+            "id": "positive",
+            "kind": "string",
+            "title": "string",
+            "description": "string",
+            "collection": "string",
+            "author": "string",
+            "identifiers": "string"
+          }
+        },
+        "editions": {
+          "$list": {
+            "title": "string",
+            "kind": "string",
+            "language": "string",
+            "contributor": "string",
+            "bibliography": "string",
+            "date_note": "string",
+            "source_url": "string",
+            "license": "string",
+            "attribution": "string",
+            "id": "positive",
+            "work_id": "positive",
+            "revision": "positive",
+            "supersedes": "integer"
+          }
+        },
+        "sections": {
+          "$list": {
+            "id": "positive",
+            "edition_id": "positive",
+            "parent_id": "integer",
+            "position": "positive",
+            "reference": "string",
+            "label": "string",
+            "revision": "positive"
+          }
+        },
+        "readings": {
+          "$list": {
+            "section": {
+              "id": "positive",
+              "edition_id": "positive",
+              "parent_id": "integer",
+              "position": "positive",
+              "reference": "string",
+              "label": "string",
+              "revision": "positive"
+            },
+            "edition": {
+              "title": "string",
+              "kind": "string",
+              "language": "string",
+              "contributor": "string",
+              "bibliography": "string",
+              "date_note": "string",
+              "source_url": "string",
+              "license": "string",
+              "attribution": "string",
+              "id": "positive",
+              "work_id": "positive",
+              "revision": "positive",
+              "supersedes": "integer"
+            },
+            "relation": "string",
+            "text": "string",
+            "entry_revision": "integer",
+            "citation": "string",
+            "files": {
+              "$list": {
+                "url": "string",
+                "name": "string",
+                "mime": "string",
+                "version": "positive",
+                "sha256": "string",
+                "bytes": "integer"
+              }
+            },
+            "unavailable_files": "integer"
+          }
+        },
+        "hits": {
+          "$list": {
+            "work_id": "positive",
+            "work_title": "string",
+            "section": {
+              "id": "positive",
+              "edition_id": "positive",
+              "parent_id": "integer",
+              "position": "positive",
+              "reference": "string",
+              "label": "string",
+              "revision": "positive"
+            },
+            "excerpt": "string"
+          }
+        },
+        "breadcrumbs": {
+          "$list": {
+            "id": "positive",
+            "edition_id": "positive",
+            "parent_id": "integer",
+            "position": "positive",
+            "reference": "string",
+            "label": "string",
+            "revision": "positive"
+          }
+        }
+      }
+    },
+    "research_search": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "ai_licensed": true,
+      "description": "Find approved sources across the selected study scope. Exact words or substrings, all terms required; page through results.",
+      "fields": {
+        "study": "positive",
+        "query": "string",
+        "page": "positive"
+      },
+      "required": [
+        "study",
+        "query",
+        "page"
+      ],
+      "result": {
+        "items": {
+          "$list": {
+            "work": "positive",
+            "edition": "positive",
+            "section": "positive",
+            "parent": "integer",
+            "position": "positive",
+            "edition_revision": "positive",
+            "section_revision": "positive",
+            "entry_revision": "integer",
+            "title": "string",
+            "label": "string",
+            "reference": "string",
+            "language": "string",
+            "kind": "string",
+            "pages": "positive",
+            "has_text": "boolean",
+            "source_token": "string"
+          }
+        },
+        "number": "positive",
+        "pages": "positive"
+      }
+    },
+    "research_sections": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "ai_licensed": true,
+      "description": "List authorized root sections or children of a section in one approved edition; use parent=0 for root.",
+      "fields": {
+        "study": "positive",
+        "edition": "positive",
+        "parent": "integer",
+        "page": "positive"
+      },
+      "required": [
+        "study",
+        "edition",
+        "parent",
+        "page"
+      ],
+      "result": {
+        "items": {
+          "$list": {
+            "work": "positive",
+            "edition": "positive",
+            "section": "positive",
+            "parent": "integer",
+            "position": "positive",
+            "edition_revision": "positive",
+            "section_revision": "positive",
+            "entry_revision": "integer",
+            "title": "string",
+            "label": "string",
+            "reference": "string",
+            "language": "string",
+            "kind": "string",
+            "pages": "positive",
+            "has_text": "boolean",
+            "source_token": "string"
+          }
+        },
+        "number": "positive",
+        "pages": "positive"
+      }
+    },
+    "research_read": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "ai_licensed": true,
+      "description": "Read one exact text window of a discovered section. Use its source_token and page within the indicated pages.",
+      "fields": {
+        "study": "positive",
+        "section": "positive",
+        "source_token": "string",
+        "page": "positive"
+      },
+      "required": [
+        "study",
+        "section",
+        "source_token",
+        "page"
+      ],
+      "result": {
+        "source": {
+          "work": "positive",
+          "edition": "positive",
+          "section": "positive",
+          "parent": "integer",
+          "position": "positive",
+          "edition_revision": "positive",
+          "section_revision": "positive",
+          "entry_revision": "integer",
+          "title": "string",
+          "label": "string",
+          "reference": "string",
+          "language": "string",
+          "kind": "string",
+          "pages": "positive",
+          "has_text": "boolean",
+          "source_token": "string"
+        },
+        "page": "positive",
+        "start": "integer",
+        "end": "integer",
+        "text": "string"
+      }
+    },
+    "research_catalog": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "ai_licensed": true,
+      "description": "List approved editions across the selected study scope without search terms. Page through the catalog, then traverse an edition's root sections.",
+      "fields": {
+        "study": "positive",
+        "page": "positive"
+      },
+      "required": [
+        "study",
+        "page"
+      ],
+      "result": {
+        "items": {
+          "$list": {
+            "work": "positive",
+            "edition": "positive",
+            "edition_revision": "positive",
+            "title": "string",
+            "author": "string",
+            "kind": "string",
+            "language": "string"
+          }
+        },
+        "number": "positive",
+        "pages": "positive"
+      }
+    }
+  },
+  "permissions": [
+    "interact"
+  ],
+  "function_actions": {
+    "library_note_save": "reader",
+    "library_note_delete": "reader",
+    "library_ai_ask": "reader",
+    "library_research_start": "reader",
+    "library_research_step": "reader",
+    "library_research_abandon": "reader",
+    "library_research_delete": "reader"
+  },
+  "schema_base": 5,
+  "schema_equivalent": [
+    "f73e064077431d07778337bcb46e6c56ecdbbe5d87fc1b24d7d1ac1cb6a7bc7f"
+  ]
+}

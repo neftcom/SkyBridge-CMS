@@ -3,6 +3,7 @@ if (!defined('DR')||($status??'')!=='admin') {http_response_code(403);return;}
 $h='cms_h';$tr='cms_t';
 ?>
 <?php foreach($dashboardAlerts as [$message,$label,$url]): ?><p class="dash-alert" role="alert"><?=$h($tr($message))?> <?php if($url!==null): ?><a href="<?=$h($url)?>"><?=$h($tr($label))?></a><?php endif; ?></p><?php endforeach; ?>
+<?php if (is_string($dashboardThemeLinks??null)) require $dashboardThemeLinks; ?>
 <div class="dash-grid<?=$hasDigest?' dash-grid-with-side':''?>">
 <section class="dash-section" id="sections">
 <header><h2><?=$h($tr('nav_sections'))?></h2></header>

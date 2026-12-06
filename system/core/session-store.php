@@ -17,5 +17,12 @@ function cms_session_revoke(PDO $db,string $scope,array $keys=[]): int {
     };
     if ($where===null) throw new InvalidArgumentException('Invalid session revocation.');
     if ($scope==='role') $keys[]=$keys[0];
+    // Browser logout revokes only the supplied browser token. Account, role,
+    // group, host and site-wide security revocation also terminates native grants.
+    if (!in_array($scope,['token','expired'],true)) {
+        if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_session_revoke($db,$scope,$scope==='role'?[$keys[0]]:$keys));
+        cms_query($db,'DELETE FROM core_native_device_requests WHERE '.$where,$keys);
+        cms_query($db,'DELETE FROM core_native_grants WHERE '.$where,$keys);
+    }
     return cms_query($db,'DELETE FROM core_user_sessions WHERE '.$where,$keys)->rowCount();
 }

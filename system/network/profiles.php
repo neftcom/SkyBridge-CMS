@@ -9,6 +9,12 @@ function cms_network_targets(): array {
     require_once dirname(__DIR__).'/ai/providers.php';
     $out=['telegram'=>['label'=>'Telegram Bot API','host'=>sps_bot_network_host('telegram')],
         'max'=>['label'=>'MAX API','host'=>sps_bot_network_host('max')]];
+    require_once dirname(__DIR__).'/core/calculation-remote-format.php';
+    // Keep this target identity stable even when the deployment endpoint is
+    // disabled, so an old route binding cannot break unrelated services.
+    $computeHost='';
+    try {$computeHost=(string)parse_url(cms_compute_endpoint(cms_compute_environment('SKYBRIDGE_COMPUTE_ENDPOINT')),PHP_URL_HOST);}catch(InvalidArgumentException $e){}
+    $out['compute']=['label'=>'External computation','host'=>$computeHost];
     foreach(sps_ai_profile_providers() as $id=>$provider)
         $out['ai.'.$id]=['label'=>$provider['label'],'host'=>parse_url($provider['url'],PHP_URL_HOST)];
     return $catalog=$out;
@@ -44,6 +50,7 @@ function cms_network_write(PDO $db,string $action,array $post): void {
 function cms_network_probe(string $target,?callable $transport=null): array {
     require_once __DIR__.'/transport.php';
     $spec=cms_network_targets()[$target]??throw new InvalidArgumentException('Unknown network target.');
+    if(($spec['host']??'')==='') throw new DomainException('Network target is not configured.');
     if(function_exists('cms_db_exists')&&cms_db_exists()&&cms_db()->inTransaction()) throw new LogicException('Network probe requires idle database.');
     $snapshot=cms_network_snapshot($target);$start=hrtime(true);
     // No provider API token, question, account or user data is sent.
