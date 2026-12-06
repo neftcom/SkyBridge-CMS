@@ -2,7 +2,7 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "2026-12-06",
-  "base_code_commit": "3c11fe28d79a11844e75a7e135feb658005f3565",
+  "base_code_commit": "295531b7f89ef2e70713a246c79847ae0abcdd2f",
   "files": [
     {
       "path": ".gitignore",
@@ -151,8 +151,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 17451,
-      "git_blob_sha1": "433cdac18bbe49c233acbbd70e26330c4198f823"
+      "bytes": 18717,
+      "git_blob_sha1": "dd012356e25eca36164f67bbb42da6d096ed241e"
     },
     {
       "path": "docs/development-history.md",
@@ -161,8 +161,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 170064,
-      "git_blob_sha1": "4fe4c2a3ee564082631c8aec125758448b4a2fac"
+      "bytes": 170364,
+      "git_blob_sha1": "b6f976bdfc7f7260452604a3705b99f0f849e4d5"
     },
     {
       "path": "docs/license-audit.json",
@@ -1916,8 +1916,8 @@
     },
     {
       "path": "system/core/content-query.php",
-      "bytes": 26396,
-      "git_blob_sha1": "c35a1eea97adc2299fedf03b185fb88c34be3f2c"
+      "bytes": 26773,
+      "git_blob_sha1": "07470483851a908a13bed5a71837e696ae8f3c0e"
     },
     {
       "path": "system/core/content-render-plan.php",
@@ -2596,8 +2596,8 @@
     },
     {
       "path": "system/core/site-builder-admin.php",
-      "bytes": 29317,
-      "git_blob_sha1": "fb90d7c2c3f771077aff5468a92b820301ea786f"
+      "bytes": 29333,
+      "git_blob_sha1": "dafe56de3f1b01ef8961699b76176af90647dd95"
     },
     {
       "path": "system/core/site-builder.php",
@@ -4186,8 +4186,8 @@
     },
     {
       "path": "tests/access-batch.py",
-      "bytes": 40859,
-      "git_blob_sha1": "afb0d7987c8735429051ef4297fdb4fef77ec89e"
+      "bytes": 40976,
+      "git_blob_sha1": "7a30b55a5dcd8c56f86f75489bd874c123aa9760"
     },
     {
       "path": "tests/access-contract.py",
@@ -4596,8 +4596,8 @@
     },
     {
       "path": "tests/contact-delivery-receipts.php",
-      "bytes": 4284,
-      "git_blob_sha1": "64cec854755ff42d3e50de28a0fe4991dc6efec7"
+      "bytes": 4398,
+      "git_blob_sha1": "a296fcb26fc18be4aabefec5b8cc362a42934093"
     },
     {
       "path": "tests/contact-intake.php",
@@ -4796,8 +4796,8 @@
     },
     {
       "path": "tests/content-source-union.py",
-      "bytes": 9863,
-      "git_blob_sha1": "fb533d308dfb83be3ec8be9f7de2ee30d283a131"
+      "bytes": 10707,
+      "git_blob_sha1": "3bce447a1ef855effb82ac3489906d40c8d3a6f2"
     },
     {
       "path": "tests/content-unified-chain.py",
@@ -4901,8 +4901,8 @@
     },
     {
       "path": "tests/demo-site.php",
-      "bytes": 21147,
-      "git_blob_sha1": "8e9be5336e0d78958ce6aa4044b794c5528e9e93"
+      "bytes": 21970,
+      "git_blob_sha1": "5be31de4115e0478f1bdba1b53f58368a3a28e28"
     },
     {
       "path": "tests/deployment-http.py",
@@ -5086,8 +5086,8 @@
     },
     {
       "path": "tests/extension-catalog.php",
-      "bytes": 10409,
-      "git_blob_sha1": "03ad9d9e5674c66bcefe619ef3f20489659b4b56"
+      "bytes": 10506,
+      "git_blob_sha1": "9d2c2ad804b8068a3ce703d9769239bc56c53a31"
     },
     {
       "path": "tests/file-identity-disk.php",
@@ -5181,8 +5181,8 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 43110,
-      "git_blob_sha1": "8c24c6c806f5175a624265cd2882062de145b083"
+      "bytes": 43408,
+      "git_blob_sha1": "2e8f6347619e0cf0fbe6498763ff553fb00a5fdf"
     },
     {
       "path": "tests/group-unification.php",
@@ -5416,8 +5416,8 @@
     },
     {
       "path": "tests/module-lifecycle.php",
-      "bytes": 24621,
-      "git_blob_sha1": "d7056cefca2ff4f8e7f1e727d6d6a811ee531b15"
+      "bytes": 24629,
+      "git_blob_sha1": "3c86f3273a8a42901d330ee014fb6a2b6b0caead"
     },
     {
       "path": "tests/module-migration-plan.php",
@@ -5541,8 +5541,8 @@
     },
     {
       "path": "tests/page-removal-contract.py",
-      "bytes": 7835,
-      "git_blob_sha1": "c51fe2050b7a6268aa86b04284c9fc11c6197d91"
+      "bytes": 7302,
+      "git_blob_sha1": "dd8f3dcf9ed985f98c53054331dd79ee73f9a469"
     },
     {
       "path": "tests/page-routes.php",
@@ -6105,5 +6105,5 @@
       "git_blob_sha1": "629ed74e2637fa236e2348b3b86a4e0837f2dc1b"
     }
   ],
-  "local_candidate": "Native acceptance repairs and reply query optimization; source candidate, not release"
+  "local_candidate": "Bounded SQL source unions and remaining gate repairs; source candidate, not release"
 }
