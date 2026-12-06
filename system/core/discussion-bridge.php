@@ -231,6 +231,8 @@ function cms_discussion_bridge_finish(PDO $db,string $provider,string $connectio
 
 function cms_discussion_bridge_identity_event(PDO $db,string $provider,string $connection,array $event,int $now): bool {
     cms_discussion_bridge_lock($db);
+    // The same message identity must not be interpreted as a different
+    // kind of operation. Provider adapters use a distinct private-event scope.
     $key=cms_discussion_bridge_message($event['actor'],$event['message']);
     if(cms_discussion_bridge_get($db,$provider,$connection,'in',$key)!==null) return false;
     $ok=match($event['kind']) {
@@ -294,4 +296,57 @@ function cms_discussion_bridge_release_unsent(PDO $db,string $provider,string $c
     cms_external_receipt_inside($db,'discussion.bridge',$job['scope'],$job['attempt'],null,'failed',time());
     $a=cms_discussion_bridge_address($provider,$connection,'out',$id);
     cms_query($db,"DELETE FROM core_records WHERE space='private' AND record_key=?",[$a['key']]);
+}
+
+// Provider adapters supply trusted callbacks; the kernel owns the durable
+// claim, live source proof, final receipt and confirmed-unsent recovery.
+function cms_discussion_bridge_deliver_next(PDO $db,string $provider,string $connection,callable $current,callable $prepare,callable $send,callable $confirm): ?string {
+    if($db->inTransaction()) throw new LogicException('Bridge delivery requires idle database.');
+    require_once dirname(__DIR__).'/content-backup.php';
+    $lock=sps_backup_lock(false);
+    try {
+        $job=cms_transaction($db,static function(PDO $db)use($provider,$connection,$current): ?array {
+            $current();
+            foreach(cms_discussion_bridge_records($db,$provider,$connection,'map') as $map) {
+                if($reply=cms_discussion_bridge_candidate($db,$provider,$connection,$map)) {
+                    $job=cms_discussion_bridge_reserve($db,$provider,$connection,$map,$reply);
+                    if($job!==null) return $job;
+                }
+            }
+            return null;
+        });
+        if($job===null) return null;
+        $guard=static function()use($db,$provider,$connection,$current,$job): void {
+            $read=static function(PDO $db)use($provider,$connection,$current,$job): void {
+                $current();
+                $map=cms_discussion_bridge_get($db,$provider,$connection,'map',$job['route']);
+                $fresh=$map?cms_discussion_bridge_projection($db,$provider,$connection,$map,$job['reply']):null;
+                $p=cms_discussion_bridge_get($db,$provider,$connection,'out',$job['root'].'/'.$job['reply']);
+                if(!$fresh||!$p||$p['kind']!=='pending'||$p['attempt']!==$job['attempt']||!hash_equals($fresh['proof'],$job['proof']))
+                    throw new DomainException('Discussion delivery changed.');
+            };
+            if($db->inTransaction()) $read($db);else cms_transaction($db,$read);
+        };
+        $sending=false;
+        try {
+            return cms_external_run_reserved($db,'discussion.bridge',$job['scope'],$job['attempt'],null,$guard,
+                static fn()=>$prepare($job),
+                static function($input)use($send,&$sending) {$sending=true;return $send($input);},
+                static function($response)use($db,$provider,$connection,$job,$confirm): string {
+                    // A null confirmation means definite provider rejection;
+                    // a malformed/ambiguous response must instead throw.
+                    $message=$confirm($job,$response);
+                    if($message!==null) $message=cms_discussion_bridge_external($message);
+                    cms_discussion_bridge_finish($db,$provider,$connection,$job,$message);
+                    return $message===null?'changed':'sent';
+                },
+                static function()use($db,$provider,$connection,$job,&$sending): void {
+                    if($sending) return;
+                    cms_transaction($db,static function(PDO $db)use($provider,$connection,$job): void {
+                        if(cms_external_attempt_phase($db,'discussion.bridge',$job['scope'],$job['attempt'])==='claimed')
+                            cms_discussion_bridge_release_unsent($db,$provider,$connection,$job);
+                    });
+                });
+        } catch(Throwable $e) {error_log('CMS: discussion bridge delivery unresolved: '.get_class($e));return 'changed';}
+    } finally {fclose($lock);}
 }

@@ -3,12 +3,14 @@ require_once dirname(__DIR__).'/bot-credentials.php';
 function sps_max_api($method,$path,$body=null,?string $token=null) {
     $token ??=sps_bot_token('max');
     if (!sps_bot_valid_token('max',$token)) throw new InvalidArgumentException('Подключите MAX-бота в настройках сайта.');
-    if (!in_array($method,['GET','POST'],true) || !is_string($path) || !str_starts_with($path,'/') || str_contains($path,"\r") || str_contains($path,"\n"))
+    if (!in_array($method,['GET','POST','DELETE'],true) || !is_string($path) || !str_starts_with($path,'/') || str_contains($path,"\r") || str_contains($path,"\n"))
         throw new InvalidArgumentException('Некорректная операция MAX.');
+    if($method==='DELETE'&&(!str_starts_with($path,'/subscriptions?url=')||!preg_match('/^[A-Za-z0-9%._~-]+$/D',substr($path,19)))) throw new InvalidArgumentException('Invalid MAX unsubscribe operation.');
     [$code,$value]=sps_bot_http('https://platform-api2.max.ru'.$path,$method,
         ['Authorization: '.$token,'Content-Type: application/json'],$body===null?null:json_encode($body,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),$method==='GET');
-    if ($code>=400 && $code<500 && $code!==408) return ['ok'=>false];
+    if ($code>=400 && $code<500 && !in_array($code,[408,429],true)) return ['ok'=>false];
     if ($code<200 || $code>=300 || !is_array($value)) throw new RuntimeException('MAX не подтвердил результат запроса.');
+    if(($value['success']??null)===false) return ['ok'=>false];
     return ['ok'=>true,'result'=>$value];
 }
 function sps_max_connected($id,$api='sps_max_api') {

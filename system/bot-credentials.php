@@ -27,6 +27,7 @@ function sps_bot_saved(?string $site=null): array {
             || ($entry['token']!=='' && !sps_bot_valid_token($service,$entry['token'])))
             throw new RuntimeException('Повреждены настройки ботов.');
         if ($service==='telegram' && isset($entry['assistant'])) sps_bot_assistant_validate($entry['assistant']);
+        if ($service==='max' && isset($entry['forum'])) sps_bot_max_forum_validate($entry['forum']);
         if ($service==='digest' && (!is_string($entry['origin'] ?? null)
             || !is_string($entry['secret'] ?? null)
             || ($entry['secret']!=='' && !preg_match('/^[A-Za-z0-9_-]{32,256}$/D',$entry['secret']))
@@ -71,6 +72,8 @@ function sps_bot_save_token(string $service,$input,callable $verify): void {
         if ($assistant!==null && $assistant['accept'] && $previous!=='' &&
             explode(':',$previous,2)[0]!==explode(':',$token,2)[0])
             throw new RuntimeException('Сначала отключите прием сообщений помощника прежнего бота.');
+        if ($service==='max' && !empty($state['max']['forum']['accept']) && !hash_equals($previous,$token))
+            throw new DomainException('Disable the MAX forum receiver before replacing its token.');
         $verify($token); // Failed verification does not replace the previous token.
         $state[$service]=array_replace($state[$service] ?? [],['token'=>$token]);$save($state);
     });
@@ -80,6 +83,7 @@ function sps_bot_remove_token(string $service,callable $check): void {
     sps_bot_lock(static function(array $state,callable $save) use($service,$check) {
         if ($service==='telegram' && sps_bot_assistant_config($state)['accept'])
             throw new RuntimeException('Сначала отключите Telegram-помощника.');
+        if ($service==='max' && !empty($state['max']['forum']['accept'])) throw new DomainException('Disable the MAX forum receiver first.');
         $check();
         $state[$service]=['token'=>''];$save($state);
     });
@@ -140,4 +144,30 @@ function sps_bot_assistant_config(?array $saved=null,?string $site=null): array 
 function sps_bot_assistant_authorized(string $provided,?string $site=null): bool {
     $c=sps_bot_assistant_config(null,$site);
     return $c['accept'] && $c['token']!=='' && hash_equals($c['secret'],$provided);
+}
+
+
+// The MAX receiver is configured in the same protected credential record.
+// The hash binds it to the verified bot token even if deployment env changes.
+function sps_bot_max_forum_validate($cfg): void {
+    if(!is_array($cfg)||count($cfg)!==5||array_diff(array_keys($cfg),['accept','origin','secret','bot_id','token_sha256'])||
+        !is_bool($cfg['accept']??null)||!is_string($cfg['origin']??null)||!is_string($cfg['secret']??null)||
+        !is_string($cfg['bot_id']??null)||!is_string($cfg['token_sha256']??null)) throw new RuntimeException('Invalid MAX forum settings.');
+    if($cfg['origin']!==''&&($cfg['origin']!==sps_bot_origin($cfg['origin'])||parse_url($cfg['origin'],PHP_URL_PORT)!==null)) throw new RuntimeException('MAX requires HTTPS port 443.');
+    if($cfg['accept']&&($cfg['origin']===''||!preg_match('/^[a-f0-9]{64}$/D',$cfg['secret'])||
+        !preg_match('/^[1-9][0-9]{0,18}$/D',$cfg['bot_id'])||(string)(int)$cfg['bot_id']!==$cfg['bot_id']||!preg_match('/^[a-f0-9]{64}$/D',$cfg['token_sha256'])))
+        throw new RuntimeException('Invalid active MAX receiver.');
+    if(!$cfg['accept']&&$cfg['secret']!=='') throw new RuntimeException('Disabled MAX receiver has a secret.');
+}
+function sps_bot_max_forum_config(?array $saved=null,?string $site=null): array {
+    $saved??=sps_bot_saved($site);
+    $cfg=$saved['max']['forum']??['accept'=>false,'origin'=>'','secret'=>'','bot_id'=>'','token_sha256'=>''];
+    sps_bot_max_forum_validate($cfg);$token=sps_bot_token('max',$saved);
+    // Never inherit a new or removed token as an authenticated receiver.
+    if($token===''||!hash_equals($cfg['token_sha256'],hash('sha256',$token))) $cfg['accept']=false;
+    return $cfg+['token'=>$token];
+}
+function sps_bot_max_forum_authorized(string $provided,?string $site=null): bool {
+    $cfg=sps_bot_max_forum_config(null,$site);
+    return $cfg['accept']&&preg_match('/^[a-f0-9]{64}$/D',$provided)===1&&hash_equals($cfg['secret'],$provided);
 }

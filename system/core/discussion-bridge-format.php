@@ -5,7 +5,7 @@ function cms_discussion_bridge_digest(array $value): string {
     return hash('sha256',json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
 function cms_discussion_bridge_external($value): string {
-    if((!is_string($value)&&!is_int($value))||!preg_match('/^[A-Za-z0-9_-]{1,128}$/D',(string)$value)) throw new InvalidArgumentException('Invalid external identifier.');
+    if((!is_string($value)&&!is_int($value))||!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,255}$/D',(string)$value)) throw new InvalidArgumentException('Invalid external identifier.');
     return (string)$value;
 }
 function cms_discussion_bridge_route(string $chat,string $thread): string {
