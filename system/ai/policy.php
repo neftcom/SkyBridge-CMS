@@ -26,7 +26,7 @@ function cms_ai_resolve(string $module,string $task): ?array {
     $binding=cms_ai_binding($module,$task,$decl,$grant,cms_ai_connections($saved),cms_ai_master_enabled($saved));
     if ($binding!==null) {
         $package=cms_module_package($module);
-        $contracts=cms_ai_task_operation_contracts($decl,$package['api_operations']??[],cms_core_builtin_api_definitions());
+        $contracts=cms_ai_task_operation_contracts($decl,$package['api_operations']??[],cms_ai_task_definitions($package),$module);
         $binding['stamp']=hash('sha256',$binding['stamp'].':'.cms_ai_epoch($saved).':'.cms_ai_contract_revision($contracts));
     }
     return $binding;

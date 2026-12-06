@@ -94,3 +94,19 @@ Fragen
 Anfrage angenommen; dieselbe Anfrage wird nicht erneut gesendet.
 Die Anfrage wurde nicht erfolgreich abgeschlossen.
 Die ausgewählten Abschnitte enthalten nicht genügend Belege.
+KI-Recherche
+Die KI wählt den nächsten Such- oder Leseschritt. Jeder Schritt startet auf Ihren Befehl; Beobachtungen mit exakten Zitaten bleiben erhalten. Ein Stopp bestätigt keine vollständige Abdeckung.
+Recherchebereich
+Alle freigegebenen Werke
+Ich stimme der Übermittlung der Frage, freigegebener Textausschnitte und zugehöriger Beobachtungen an den konfigurierten KI-Anbieter im Rahmen dieser Recherche zu.
+Recherche erstellen
+Die Rechercheverbindung ist nicht freigegeben oder nicht verfügbar.
+Meine Recherchen
+KI hat die Recherche beendet
+Bereit zur Fortsetzung
+Der Kontext wurde geändert oder der Zugriff widerrufen. Starten Sie eine neue Recherche.
+Nächsten Schritt ausführen
+Beobachtungen mit geprüften Zitaten
+Ich bestätige die Aktion. Eine bereits übermittelte Anfrage kann beim Anbieter nicht storniert werden.
+Ausstehenden Schritt abbrechen
+Recherche löschen

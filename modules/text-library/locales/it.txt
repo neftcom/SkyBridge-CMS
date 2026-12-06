@@ -94,3 +94,19 @@ Chiedi
 Richiesta accettata; non verrà inviata di nuovo.
 La richiesta non è stata completata con successo.
 I passaggi selezionati non contengono prove sufficienti per rispondere.
+Ricerca con IA
+L’IA sceglie la prossima operazione di ricerca o lettura. Ogni passo viene avviato su comando; osservazioni e citazioni esatte vengono conservate. L’arresto non garantisce una copertura completa.
+Ambito di ricerca
+Tutte le opere autorizzate
+Acconsento alla trasmissione della domanda, dei frammenti autorizzati e delle osservazioni associate al fornitore IA configurato nell’ambito dello studio.
+Crea ricerca
+La connessione di ricerca non è autorizzata o disponibile.
+Le mie ricerche
+L’IA ha interrotto la ricerca
+Pronto per continuare
+Il contesto è cambiato o l’accesso è stato revocato. Avvia una nuova ricerca.
+Esegui il passo successivo
+Osservazioni con citazioni verificate
+Confermo l’azione. Una richiesta già trasmessa non può essere annullata presso il fornitore.
+Abbandona il passo in attesa
+Elimina ricerca

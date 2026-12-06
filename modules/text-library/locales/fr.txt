@@ -94,3 +94,19 @@ Poser la question
 Demande acceptée ; elle ne sera pas envoyée une seconde fois.
 La demande n’a pas abouti.
 Les passages sélectionnés ne contiennent pas assez d’éléments pour répondre.
+Recherche avec IA
+L’IA choisit la prochaine opération de recherche ou de lecture. Chaque étape est lancée sur votre commande ; les observations et citations exactes sont conservées. L’arrêt ne garantit pas une couverture exhaustive.
+Périmètre de recherche
+Toutes les œuvres autorisées
+J’accepte la transmission de la question, des fragments autorisés et des observations associées au fournisseur d’IA configuré dans le cadre de cette étude.
+Créer une recherche
+La connexion de recherche n’est pas autorisée ou disponible.
+Mes recherches
+L’IA a arrêté la recherche
+Prêt à continuer
+Le contexte a changé ou l’accès a été révoqué. Créez une nouvelle recherche.
+Exécuter l’étape suivante
+Observations avec citations vérifiées
+Je confirme l’action. Une demande déjà transmise ne peut pas être annulée auprès du fournisseur.
+Abandonner l’étape en attente
+Supprimer la recherche

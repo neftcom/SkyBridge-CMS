@@ -94,3 +94,19 @@ Ask
 Request accepted; the same request will not be sent again.
 The request did not complete successfully.
 The selected passages do not contain enough evidence for an answer.
+AI research
+AI chooses the next search or reading operation. Each step runs on your command; observations with exact quotations are retained. Stopping does not certify exhaustive coverage.
+Research scope
+All approved works
+I consent to sending the question, approved retrieved text windows and associated observations to the configured AI provider within this study.
+Create study
+The research connection is not approved or is unavailable.
+My studies
+AI stopped the study
+Ready to continue
+The context changed or access was revoked. Start a new study.
+Run next step
+Observations with verified quotations
+I confirm the selected action. A request already transmitted cannot be cancelled at the provider.
+Abandon pending step
+Delete study

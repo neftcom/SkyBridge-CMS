@@ -172,7 +172,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (in_array('ai',$uses,true)!==isset($m['capabilities']['ai']))
         throw new InvalidArgumentException('AI use requires an explicit task request.');
     foreach($m['capabilities']['ai']['tasks']??[] as $task)
-        if (isset($task['operations'])) cms_ai_task_operation_contracts($task,$m['api_operations']??[],cms_core_builtin_api_definitions());
+        if (isset($task['operations'])) cms_ai_task_operation_contracts($task,$m['api_operations']??[],cms_ai_task_definitions($m),$id);
     if (isset($m['capabilities']['media'])&&(!in_array('files',$uses,true)||!in_array($m['storage'],['sql','records'],true)
         ||($m['capabilities']['media']['source']==='catalog'&&$m['storage']!=='records')))
         throw new InvalidArgumentException('Media references require the common file service and matching module storage.');

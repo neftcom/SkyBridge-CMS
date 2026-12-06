@@ -13,7 +13,7 @@ function cms_ai_core_contracts(string $module,string $task,string $stamp): array
     cms_ai_assert_stamp($module,$task,$stamp);
     $p=cms_module_package($module);
     $decl=$p['capabilities']['ai']['tasks'][$task]??throw new DomainException('Unknown AI task.');
-    $contracts=cms_ai_task_operation_contracts($decl,$p['api_operations']??[],cms_core_builtin_api_definitions());
+    $contracts=cms_ai_task_operation_contracts($decl,$p['api_operations']??[],cms_ai_task_definitions($p),$module);
     cms_ai_assert_stamp($module,$task,$stamp);
     return $contracts;
 }

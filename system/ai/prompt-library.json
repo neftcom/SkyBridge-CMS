@@ -178,5 +178,25 @@
       "fr": "Réponds à partir des passages sélectionnés. Distingue les éditions et les langues, indique les incertitudes et cite mot pour mot. Ne présente pas des extraits comme une œuvre complète.",
       "it": "Rispondi usando i passaggi selezionati. Distingui edizioni e lingue, indica l’incertezza e cita testualmente. Non presentare estratti come un’opera completa."
     }
+  },
+  "library-research": {
+    "module": "text-library",
+    "contract": "library-research",
+    "title": {
+      "ru": "Последовательное исследование библиотеки",
+      "en": "Progressive library research",
+      "be": "Паслядоўнае даследаванне бібліятэкі",
+      "de": "Schrittweise Bibliotheksrecherche",
+      "fr": "Recherche progressive en bibliothèque",
+      "it": "Ricerca progressiva in biblioteca"
+    },
+    "text": {
+      "ru": "Планируй исследование шаг за шагом. Выбирай релевантные редакции, последовательно читай разделы и сохраняй проверяемые наблюдения с дословными цитатами. Отмечай противоречия и неопределённость.",
+      "en": "Plan research step by step. Select relevant editions, read sections progressively, and record verifiable observations with verbatim quotations. Note contradictions and uncertainty.",
+      "be": "Плануй даследаванне крок за крокам. Выбірай адпаведныя рэдакцыі, чытай раздзелы паслядоўна і захоўвай правяральныя назіранні з даслоўнымі цытатамі. Адзначай супярэчнасці.",
+      "de": "Plane die Recherche schrittweise. Wähle relevante Ausgaben, lies Abschnitte nacheinander und halte überprüfbare Beobachtungen mit wörtlichen Zitaten fest. Kennzeichne Widersprüche und Unsicherheit.",
+      "fr": "Planifie la recherche étape par étape. Choisis les éditions pertinentes, lis progressivement les sections et consigne des observations vérifiables avec des citations exactes. Signale les contradictions et incertitudes.",
+      "it": "Pianifica la ricerca passo dopo passo. Scegli le edizioni pertinenti, leggi progressivamente le sezioni e registra osservazioni verificabili con citazioni testuali. Indica contraddizioni e incertezze."
+    }
   }
 }

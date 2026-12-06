@@ -29,6 +29,18 @@ $invalid=$definitions;$invalid['search.evidence']['ai_public']=false;
 reject(fn()=>cms_ai_task_operation_contracts($decl,$p['api_operations'],$invalid));
 $invalid=$definitions;$invalid['search.evidence']['module_owner']='ai-chat';
 reject(fn()=>cms_ai_task_operation_contracts($decl,$p['api_operations'],$invalid));
+// Licensed AI operations belong to the same module and require explicit
+// account delegation, never public or cross-module tool discovery.
+$library=cms_module_package('text-library');$lt=$library['capabilities']['ai']['tasks']['library-research'];
+$ld=cms_ai_task_definitions($library);$lc=cms_ai_task_operation_contracts($lt,$library['api_operations'],$ld,'text-library');
+ck(count($lc)===4&&cms_ai_read_scope($lc,[])===[]);
+ck(count(cms_ai_read_scope($lc,array_keys($lt['operations'])))===4);
+reject(fn()=>cms_ai_task_operation_contracts($lt,$library['api_operations'],$ld,'ai-chat'));
+reject(fn()=>cms_ai_task_operation_contracts(array_replace($lt,['data'=>'private-own']),$library['api_operations'],$ld,'text-library'));
+$ld2=$ld;$ld2['module.text-library.research_read']['ai_licensed']=false;
+reject(fn()=>cms_ai_task_operation_contracts($lt,$library['api_operations'],$ld2,'text-library'));
+$foreign=['data'=>'licensed-source','operations'=>['search.evidence'=>1]];
+reject(fn()=>cms_ai_task_operation_contracts($foreign,['search.evidence'=>1],$ld,'text-library'));
 $old=$decl;unset($old['operations']);ck(cms_ai_declaration_hash('ai-chat','private-chat',$old)!==cms_ai_declaration_hash('ai-chat','private-chat',$decl));
 $node=['operation'=>'search.evidence','version'=>1,'input'=>['question'=>'***']];$requests=['lookup'=>$node];
 ck(cms_ai_core_nodes($requests,$contracts)===['lookup'=>['operation'=>'search.evidence','input'=>['question'=>'***']]]);

@@ -27,10 +27,10 @@ function cms_ai_declaration($raw): array {
             $ops=$task['operations'];
             // The input data class and accessible API results are separate.
             // Account-scoped reads also require a separate user-selected scope.
-            if (!in_array($task['data'],['public-source','private-own'],true)||!is_array($ops)||!$ops||array_is_list($ops))
+            if (!in_array($task['data'],['public-source','private-own','licensed-source'],true)||!is_array($ops)||!$ops||array_is_list($ops))
                 throw new InvalidArgumentException(cms_t('ai_request_invalid'));
             foreach($ops as $name=>$version)
-                if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D',$name)||!is_int($version)||$version<1)
+                if (!is_string($name)||!preg_match('/^(?:[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+|module\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\.[a-z][a-z0-9_]*)$/D',$name)||!is_int($version)||$version<1)
                     throw new InvalidArgumentException(cms_t('ai_request_invalid'));
             ksort($ops,SORT_STRING);$tasks[$key]['operations']=$ops;
         }
@@ -39,19 +39,28 @@ function cms_ai_declaration($raw): array {
 }
 // Only explicitly reviewed public or account-scoped reads are eligible.
 // A module dependency is not permission; account reads also need user consent.
-function cms_ai_task_operation_contracts(array $task,array $requires,array $definitions): array {
+// Licensed reads are explicitly marked exports of the declaring module.
+ // Do not expand the registry to other modules or permit generic public
+ // operations under a licensed-source task.
+function cms_ai_task_definitions(array $package): array {
+    $defs=cms_core_builtin_api_definitions();
+    if(!empty($package['provides_operations'])) $defs+=cms_module_api_definitions([$package['id']=>$package]);
+    return $defs;
+}
+function cms_ai_task_operation_contracts(array $task,array $requires,array $definitions,?string $owner=null): array {
     $out=[];
     foreach($task['operations']??[] as $name=>$version) {
         $def=$definitions[$name]??null;
-        $public=($def['ai_public']??false)===true&&($def['access']??null)==='public';
-        $account=($def['ai_account']??false)===true&&($def['access']??null)==='account'&&($task['data']??null)==='private-own';
-        if (!in_array($task['data']??null,['public-source','private-own'],true)||($requires[$name]??null)!==$version||
-            ($def['version']??null)!==$version||(!$public&&!$account)||
-            ($def['effect']??null)!=='read'||isset($def['transport'])||isset($def['module_owner']))
+        $own=isset($def['module_owner'])&&$owner!==null&&$def['module_owner']===$owner&&$name==='module.'.$owner.'.'.($def['module_operation']??'');
+        $licensed=$own&&($def['ai_licensed']??false)===true&&($def['access']??null)==='account'&&($task['data']??null)==='licensed-source';
+        $public=!isset($def['module_owner'])&&($def['ai_public']??false)===true&&($def['access']??null)==='public'&&in_array($task['data']??null,['public-source','private-own'],true);
+        $account=!isset($def['module_owner'])&&($def['ai_account']??false)===true&&($def['access']??null)==='account'&&($task['data']??null)==='private-own';
+        if (($requires[$name]??null)!==$version||($def['version']??null)!==$version||(!$public&&!$account&&!$licensed)||
+            ($def['effect']??null)!=='read'||isset($def['transport']))
             throw new InvalidArgumentException('Operation is not available to the declared AI task.');
         // Never expose handlers, connection data, or internal execution flags.
         $out[$name]=array_intersect_key($def,array_fill_keys(['version','description','fields','required','result'],true));
-        if ($account) $out[$name]['scope']='account';
+        if ($account||$licensed) $out[$name]['scope']='account';
     }
     return $out;
 }

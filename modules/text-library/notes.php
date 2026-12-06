@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/ai.php';
+require_once __DIR__.'/research.php';
 
 // Notes never enter public browse, search, shared source text or AI context.
 // All web callers establish the account/placement ACL through the core.
@@ -39,10 +39,14 @@ function mod_text_library__notes_render(PDO $db,array $blocks,object $page,?int 
         if($actor!==null) {
             $id=(int)$block['id'];$fixed=mod_text_library__collection($block['config']['collection']??'');
             $form=cms_block_form($block,$actor);
+            if($form['allowed']) {
+                try {$model=['research'=>mod_text_library__research_model($db,$block,$form,$actor)];}
+                catch(Throwable $e) {error_log('CMS: private research model unavailable: '.get_class($e));}
+            }
             if($form['allowed']&&($_GET['tlq_'.$id]??'')==='') {
                 $target=mod_text_library__note_target($db,$fixed!==''?$fixed:mod_text_library__collection($_GET['tlc_'.$id]??''),mod_text_library__integer($_GET['tlw_'.$id]??0),mod_text_library__integer($_GET['tle_'.$id]??0),mod_text_library__integer($_GET['tls_'.$id]??0));
                 if($target!==null) {
-                    $model=['form'=>$form,'target'=>$target,'note'=>mod_text_library__note($db,$actor,$target)];
+                    $model=['form'=>$form,'target'=>$target,'note'=>mod_text_library__note($db,$actor,$target)]+($model??[]);
                     try {$model['ai_stamp']=cms_ai_permission_stamp('text-library','library-reading');} catch(Throwable $e) {$model['ai_stamp']=null;}
                     $model['ai_grants']=mod_text_library__ai_grants($db,$target['work']);
                     $request=mod_text_library__integer($_GET['tlai_'.$id]??0);
@@ -58,6 +62,7 @@ function mod_text_library__notes_render(PDO $db,array $blocks,object $page,?int 
     return $out;
 }
 function mod_text_library__note_action(array $block,object $user,string $action,array $post): array {
+    if(in_array($action,['library_research_start','library_research_step','library_research_abandon','library_research_delete'],true)) return mod_text_library__research_action($block,$user,$action,$post);
     if($action==='library_ai_ask') return mod_text_library__ai_action($block,$user,$post);
     require_once DR.'/system/core/block-actor.php';
     require_once DR.'/system/content-backup.php';

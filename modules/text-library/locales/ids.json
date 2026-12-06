@@ -103,5 +103,21 @@
   "ai_ask": 93,
   "ai_pending": 94,
   "ai_failed": 95,
-  "ai_insufficient": 96
+  "ai_insufficient": 96,
+  "research_title": 97,
+  "research_help": 98,
+  "research_scope": 99,
+  "research_all": 100,
+  "research_consent": 101,
+  "research_start": 102,
+  "research_unavailable": 103,
+  "research_history": 104,
+  "research_finished": 105,
+  "research_open": 106,
+  "research_stale": 107,
+  "research_step": 108,
+  "research_findings": 109,
+  "research_delete_confirm": 110,
+  "research_abandon": 111,
+  "research_delete": 112
 }

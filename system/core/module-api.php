@@ -25,10 +25,12 @@ function cms_module_api_exports(array $package,$exports): array {
         throw new InvalidArgumentException('Module operations require the modules service.');
     foreach($exports as $name=>$spec) {
         if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($spec)||
-            array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result'])||
+            array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result','ai_licensed'])||
             !is_int($spec['version']??null)||$spec['version']<1||($spec['effect']??null)!=='read'||
             !in_array($spec['access']??null,['public','account','owner'],true)||!is_string($spec['description']??null)||trim($spec['description'])==='')
             throw new InvalidArgumentException('Invalid module operation declaration.');
+        if (array_key_exists('ai_licensed',$spec)&&($spec['ai_licensed']!==true||$spec['access']!=='account'||!in_array('ai',$package['uses'],true)))
+            throw new InvalidArgumentException('Licensed AI export requires account access and the shared AI service.');
         if (isset(cms_core_builtin_api_definitions()['module.'.$package['id'].'.'.$name]))
             throw new InvalidArgumentException('Reserved core operation identity.');
         $fields=cms_module_api_fields($spec['fields']??null);$result=cms_module_api_fields($spec['result']??null);

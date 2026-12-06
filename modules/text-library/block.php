@@ -24,12 +24,32 @@ return [
     'read_models'=>'mod_text_library__notes_render',
     'action'=>'mod_text_library__note_action',
     'model'=>static function(array $block,object $page,array $data): array {
-        $id=(int)$block['id'];$m=$data['library'];$m['private_note']=$data['placement']['model']??null;$path=sps_site_page_path($page->id);$c=$m['collection'];
+        $id=(int)$block['id'];$m=$data['library'];$private=$data['placement']['model']??null;$m['private_note']=isset($private['target'])?$private:null;$m['research']=$private['research']??null;unset($m['private_note']['research']);$path=sps_site_page_path($page->id);$c=$m['collection'];
         foreach(['work','edition','section'] as $k) $m[$k]=$m[$k][0]??null;
         $w=$m['work']['id']??0;$e=$m['edition']['id']??0;$s=$m['section']['id']??0;
         $link=static fn(int $w=0,int $e=0,int $s=0,string $q='',int $n=1,int $p=1)=>mod_text_library__url($path,$id,$c,$w,$e,$s,$q,$n,$p);
         $m['title']=$block['config']['title']!==''?$block['config']['title']:cms_mt('text-library','title');
         $m['catalog_url']=$link();$m['work_url']=$link($w);$m['edition_url']=$link($w,$e);$m['section_url']=$link($w,$e,$s);$m['search_path']=$path;
+        if($m['research']!==null) {
+            $base=cms_block_url($path,$id,1);
+            $studyLink=static function(int $study=0,int $p=1,int $fp=1)use($base,$id): string {
+                $params=[];if($study) $params['tlstudy_'.$id]=$study;if($p>1) $params['tlsp_'.$id]=$p;if($fp>1) $params['tlfp_'.$id]=$fp;
+                return $base.($params?(str_contains($base,'?')?'&':'?').http_build_query($params,'','&',PHP_QUERY_RFC3986):'').'#block-'.$id;
+            };
+            $research=&$m['research'];$research['collection']=$c;$research['work']=$w;$research['work_title']=$m['work']['title']??'';
+            $list=&$research['studies'];
+            foreach($list['items'] as &$row) $row['url']=$studyLink((int)$row['id'],$list['number']);unset($row);
+            $list['links']=cms_block_page_links($list['number'],$list['pages'],static fn(int $p)=>$studyLink(0,$p));unset($list);
+            if($research['selected']!==null) {
+                $selected=&$research['selected'];$findings=&$selected['findings'];
+                foreach($findings['items'] as &$finding) {
+                    $src=$finding['source'];$finding['url']=mod_text_library__url($path,$id,$selected['collection'],$src['work'],$src['edition'],$src['section']);
+                }unset($finding);
+                $findings['links']=cms_block_page_links($findings['number'],$findings['pages'],static fn(int $p)=>$studyLink($selected['id'],1,$p));
+                unset($selected,$findings);
+            }
+            unset($research);
+        }
         foreach($m['works'] as &$row) $row['url']=$link($row['id']);unset($row);
         foreach($m['editions'] as &$row) $row['url']=$link($w,$row['id']);unset($row);
         foreach(['sections','breadcrumbs'] as $key) {foreach($m[$key] as &$row) $row['url']=$link($w,$e,$row['id']);unset($row);}

@@ -36,12 +36,14 @@ function mod_text_library__index_work(PDO $db,int $work): void {
 }
 // Require a completed rebuild instead of silently returning incomplete
 // results after schema maintenance. Only the authenticated owner rebuilds.
-function mod_text_library__index_candidates(PDO $db,string $collection,int $work,int $edition,array $terms): iterable {
+function mod_text_library__index_candidates(PDO $db,string $collection,int $work,int $edition,array $terms,bool $licensed=false): iterable {
     $where="e.state='published'";$args=[];
     if($collection!=='') {$where.=' AND w.collection=?';$args[]=$collection;}
     if($work) {$where.=' AND e.work_id=?';$args[]=$work;}
     if($edition) {$where.=' AND e.id=?';$args[]=$edition;}
     $from=' FROM mod_text_library__editions e JOIN mod_text_library__works w ON w.id=e.work_id';
+    $grant=$licensed?' JOIN mod_text_library__ai_grants g ON g.edition_id=e.id AND g.edition_revision=e.revision':'';
+    $from.=$grant;
     // No count or result is exposed before the readiness and live ACL checks.
     if(cms_query($db,'SELECT 1'.$from.' LEFT JOIN mod_text_library__search_ready ready ON ready.edition_id=e.id WHERE '.$where.' AND ready.edition_id IS NULL LIMIT 1',$args)->fetchColumn()!==false)
         throw new RuntimeException('Library search index requires owner rebuild.');
@@ -50,6 +52,6 @@ function mod_text_library__index_candidates(PDO $db,string $collection,int $work
     $in=implode(',',array_fill(0,count($grams),'?'));
     $sql='SELECT s.*,e.work_id FROM (SELECT section_id FROM mod_text_library__search_postings WHERE gram IN ('.$in.') GROUP BY section_id HAVING count(*)=?) candidate
         JOIN mod_text_library__sections s ON s.id=candidate.section_id JOIN mod_text_library__editions e ON e.id=s.edition_id
-        JOIN mod_text_library__works w ON w.id=e.work_id WHERE '.$where.' ORDER BY e.work_id,e.id,s.id';
+        JOIN mod_text_library__works w ON w.id=e.work_id'.$grant.' WHERE '.$where.' ORDER BY e.work_id,e.id,s.id';
     yield from cms_query($db,$sql,[...$grams,count($grams),...$args]);
 }

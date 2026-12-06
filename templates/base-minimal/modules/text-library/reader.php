@@ -8,6 +8,31 @@ $m=$block['data'];$tr=static fn(string $k)=>cms_h(cms_mt('text-library',$k));$h=
 <form method="get" action="<?=$h($m['search_path'])?>" class="core-field-form">
 <?php foreach(['tlc'=>$m['collection'],'tlw'=>$m['work']['id']??0,'tle'=>$m['edition']['id']??0] as $k=>$v): ?><input type="hidden" name="<?=$h($k.'_'.$id)?>" value="<?=$h($v)?>"><?php endforeach; ?>
 <input type="hidden" name="lang" value="<?=$h(cms_locale())?>"><label><?=$tr('search')?><input type="search" name="tlq_<?=$id?>" value="<?=$h($m['q'])?>" maxlength="120" required></label><button><?=$tr('search')?></button></form>
+<?php if(!empty($m['research'])): $study=$m['research'];$sf=$study['form'];$sel=$study['selected']; ?>
+<section class="base-sections">
+<details<?=$sel!==null?' open':''?>><summary><?=$tr('research_title')?></summary><p><small><?=$tr('research_help')?></small></p>
+<?php if($study['ready']): ?>
+<form method="post" action="/block-action.php" class="core-field-form">
+<input type="hidden" name="act" value="library_research_start"><input type="hidden" name="block_id" value="<?=$h($sf['id'])?>"><input type="hidden" name="block_revision" value="<?=$h($sf['revision'])?>"><input type="hidden" name="csrf" value="<?=$h($sf['csrf'])?>"><input type="hidden" name="ui_language" value="<?=$h($sf['lang'])?>">
+<input type="hidden" name="collection" value="<?=$h($study['collection'])?>"><input type="hidden" name="offer" value="<?=$h($study['offer'])?>"><input type="hidden" name="request_key" value="<?=$h($study['request_key'])?>">
+<label><?=$tr('research_scope')?><select name="scope_work"><?php if($study['work']): ?><option value="<?=$h($study['work'])?>"><?=$h($study['work_title'])?></option><?php endif; ?><option value="0"><?=$tr('research_all')?><?php if($study['collection']!==''): ?> · <?=$h($study['collection'])?><?php endif; ?></option></select></label>
+<label><?=$tr('ai_question')?><textarea name="question" rows="4" maxlength="8192" required></textarea></label>
+<label><input type="checkbox" name="research_consent" value="1" required> <?=$tr('research_consent')?></label><button type="submit"><?=$tr('research_start')?></button>
+</form><?php else: ?><p><?=$tr('research_unavailable')?></p><?php endif; ?>
+<?php if($study['studies']['items']): ?><h3><?=$tr('research_history')?></h3><ul><?php foreach($study['studies']['items'] as $item): ?><li><a href="<?=$h($item['url'])?>"><?=$h($item['question'])?></a> · <?=$tr((int)$item['finished']===1?'research_finished':'research_open')?></li><?php endforeach; ?></ul>
+<nav><?php foreach($study['studies']['links'] as $number=>$url): ?><a href="<?=$h($url)?>"><?=$h($number)?></a> <?php endforeach; ?></nav><?php endif; ?>
+<?php if($sel!==null): ?>
+<h3><?=$h($sel['question'])?></h3><p><?=$tr('research_scope')?>: <?=$sel['work']?'#'.$h($sel['work']):$tr('research_all')?><?php if($sel['collection']!==''): ?> · <?=$h($sel['collection'])?><?php endif; ?></p>
+<p><?=$tr($sel['finished']?'research_finished':(in_array($sel['phase'],['started','claimed'],true)?'ai_pending':($sel['can_step']?'research_open':'research_stale')))?></p>
+<?php if($sel['can_step']): ?><form method="post" action="/block-action.php">
+<input type="hidden" name="act" value="library_research_step"><input type="hidden" name="block_id" value="<?=$h($sf['id'])?>"><input type="hidden" name="block_revision" value="<?=$h($sf['revision'])?>"><input type="hidden" name="csrf" value="<?=$h($sf['csrf'])?>"><input type="hidden" name="study" value="<?=$h($sel['id'])?>"><input type="hidden" name="study_revision" value="<?=$h($sel['revision'])?>"><input type="hidden" name="request_key" value="<?=$h(bin2hex(random_bytes(16)))?>"><input type="hidden" name="ui_language" value="<?=$h($sf['lang'])?>"><button type="submit"><?=$tr('research_step')?></button></form><?php endif; ?>
+<?php if($sel['findings']['items']): ?><h3><?=$tr('research_findings')?></h3><ol><?php foreach($sel['findings']['items'] as $f): $source=$f['source']; ?><li><p class="cms-preserve"><?=$h($f['observation'])?></p><blockquote class="cms-preserve"><?=$h($f['evidence'])?></blockquote><a href="<?=$h($f['url'])?>"><?=$h($source['title'].' · '.$source['reference'].' [E'.$source['edition'].':'.$source['edition_revision'].' / S'.$source['section'].':'.$source['section_revision'].' / M'.$source['entry_revision'].']')?></a> · <?=$tr('ai_text_page')?> <?=$h($f['page'])?>/<?=$h($source['pages'])?> · <?=$h($f['start'])?>–<?=$h($f['end'])?></li><?php endforeach; ?></ol>
+<nav><?php foreach($sel['findings']['links'] as $number=>$url): ?><a href="<?=$h($url)?>"><?=$h($number)?></a> <?php endforeach; ?></nav><?php endif; ?>
+<form method="post" action="/block-action.php" class="core-field-form">
+<input type="hidden" name="block_id" value="<?=$h($sf['id'])?>"><input type="hidden" name="block_revision" value="<?=$h($sf['revision'])?>"><input type="hidden" name="csrf" value="<?=$h($sf['csrf'])?>"><input type="hidden" name="study" value="<?=$h($sel['id'])?>"><input type="hidden" name="study_revision" value="<?=$h($sel['revision'])?>"><input type="hidden" name="ui_language" value="<?=$h($sf['lang'])?>">
+<label><input type="checkbox" name="confirm" value="1" required> <?=$tr('research_delete_confirm')?></label>
+<?php if(in_array($sel['phase'],['started','claimed'],true)): ?><button name="act" value="library_research_abandon"><?=$tr('research_abandon')?></button><?php endif; ?><button name="act" value="library_research_delete"><?=$tr('research_delete')?></button></form>
+<?php endif; ?></details></section><?php endif; ?>
 <?php if($m['mode']==='missing'): ?><p><?=$tr('unavailable')?></p>
 <?php elseif($m['mode']==='catalog'): ?>
 <?php if(!$m['works']): ?><p><?=$tr('empty')?></p><?php endif; ?>
