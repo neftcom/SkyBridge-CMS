@@ -1,2 +1,3 @@
 Feed dei contenuti
 RSS e JSON Feed da una selezione comune di contenuti pubblici.
+Seleziona e ordina le raccolte esistenti. Si esportano solo le collocazioni pubbliche attive di questa origine. Un elenco vuoto indica la collocazione corrente.

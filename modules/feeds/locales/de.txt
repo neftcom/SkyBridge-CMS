@@ -1,2 +1,3 @@
 Inhaltsfeeds
 RSS und JSON Feed aus einer gemeinsamen Auswahl öffentlicher Inhalte.
+Vorhandene Sammlungen auswählen und sortieren. Nur aktive öffentliche Platzierungen dieses Ursprungs werden exportiert. Eine leere Liste bedeutet die aktuelle Platzierung.

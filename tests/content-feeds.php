@@ -53,6 +53,9 @@ cms_query($db,'UPDATE core_pages SET access=1 WHERE uid=?',[$uid]);
 cms_query($db,"UPDATE core_content_access SET visibility='registered' WHERE type_key='news'");
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null,'private content type denied');
 cms_query($db,"UPDATE core_content_access SET visibility='public' WHERE type_key='news'");
+cms_query($db,"UPDATE core_content_types SET enabled=0 WHERE type_key='news'");
+feed_contract_check(cms_content_feed_model($db,$block,'rss','en')===null&&cms_content_feed_links($db,$block,'en')===[],'disabled type does not expose feed metadata');
+cms_query($db,"UPDATE core_content_types SET enabled=1 WHERE type_key='news'");
 cms_content_save($db,array_replace($post,['entry_id'=>$id,'revision'=>1,'state'=>'archived']));
 feed_contract_check(cms_content_feed_model($db,$block,'rss','en')['items']===[],'revoked publication disappears');
 // The same entry may be in two collections. A pin changes order, not membership.
@@ -87,6 +90,7 @@ $p2=$place(3,$base+['set'=>$sets[1]]);
 $rootConfig=$base+['feed_format'=>'both','feed_sources'=>$p1."\n".$p2."\n".$p1,'feed_text'=>'full','feed_attachments'=>1,
     'feed_title'=>'Combined','feed_description'=>'Two collections','feed_size'=>10,'order'=>'field_asc','sort_field'=>'date','pin'=>$draft];
 $root=$place(4,$rootConfig);
+feed_contract_check(array_keys(cms_content_collection_catalog($db,[$p1,$p2]))===[$p1,$p2],'same catalogue resolves visual and saved source choices');
 $m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','de'));
 feed_contract_check($m['title']==='Combined'&&$m['description']==='Two collections','custom channel metadata');
 feed_contract_check(array_column($m['items'],'title')===['B','A Deutsch'],'union de-duplicates and applies date order; draft pin excluded');
@@ -96,6 +100,13 @@ feed_contract_check($m['items'][0]['language']==='en','untranslated body reports
 $attachments=array_column($m['items'][1]['attachments'],'url');sort($attachments);
 $expected=['https://example.test'.$urls['body'],'https://example.test'.$urls['visible']];sort($expected);
 feed_contract_check($attachments===$expected,'only displayed, public, existing attachments');
+cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$policyAddress,'{"feed_attachments":"deny"}'));
+foreach(['rss','json'] as $format) {
+    $restricted=cms_content_feed_model($db,$root,$format,'de');
+    feed_contract_check(count($restricted['items'])===2&&!isset($restricted['items'][1]['attachments']),'global prohibition suppresses attachments in both formats');
+}
+cms_transaction($db,static fn(PDO $db)=>cms_store_write_inside($db,$policyAddress,'{}'));
+feed_contract_check(cms_content_feed_model($db,$root,'json','de')['items'][1]['attachments']===$m['items'][1]['attachments'],'removing prohibition restores saved preference');
 $projected=glob(DR.'/data/temp/media-projection/*')?:[];
 feed_contract_check($projected===[],'feed and field validation release all verified projections');
 $metadata=array_column($m['items'][1]['attachments'],null,'url');

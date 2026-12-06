@@ -51,3 +51,35 @@ for (const tools of document.querySelectorAll('[data-typical-settings]')) {
         status.textContent=status.dataset.applied;
     });
 }
+
+// A single ordered feed-source editor shared by discovery, structure and block forms.
+for (const editor of document.querySelectorAll('[data-feed-sources]')) {
+    const input=editor.querySelector('[data-feed-source-order]');
+    const select=editor.querySelector('[data-feed-source-choice]');
+    const tools=editor.querySelector('[data-feed-source-tools]');
+    const buttons=[...tools.querySelectorAll('[data-feed-source-action]')];
+    function read() {
+        const ids=input.value.trim().split(/[\s,]+/).filter(Boolean);
+        return ids.every(id=>/^[1-9][0-9]*$/.test(id))?[...new Set(ids)]:null;
+    }
+    function refresh() {
+        const ids=read(), key=select.value, i=ids?.indexOf(key)??-1;
+        for(const button of buttons) {
+            const action=button.dataset.feedSourceAction;
+            button.disabled=!ids||!key||(action==='add'?i>=0:action==='up'?i<1:action==='down'?i<0||i===ids.length-1:i<0);
+        }
+    }
+    for(const button of buttons) button.addEventListener('click',()=>{
+        const ids=read(), key=select.value, action=button.dataset.feedSourceAction;
+        if(!ids||!key) return;
+        const i=ids.indexOf(key);
+        if(action==='add'&&i<0) ids.push(key);
+        else if(action==='remove'&&i>=0) ids.splice(i,1);
+        else if(action==='up'&&i>0) [ids[i-1],ids[i]]=[ids[i],ids[i-1]];
+        else if(action==='down'&&i>=0&&i<ids.length-1) [ids[i],ids[i+1]]=[ids[i+1],ids[i]];
+        else return;
+        input.value=ids.join('\n');input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    input.addEventListener('input',refresh);select.addEventListener('change',refresh);
+    tools.hidden=false;refresh();
+}

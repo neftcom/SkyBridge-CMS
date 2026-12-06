@@ -37,10 +37,12 @@ $selected=$_GET['feed_block']??$_POST['block_id']??null; ?>
 <label><?=cms_h(cms_t('content_feed_description'))?><textarea name="feed[feed_description]" rows="2"><?=cms_h($c['feed_description'])?></textarea></label>
 <label><?=cms_h(cms_t('content_feed_size'))?><input type="number" min="1" max="200" name="feed[feed_size]" value="<?=$c['feed_size']?>" required></label>
 <label><?=cms_h(cms_t('content_feed_text'))?><?=cms_field_select('feed[feed_text]',['summary'=>cms_t('description'),'full'=>cms_t('content_feed_full')],$c['feed_text'])?></label>
-<label><?=cms_h(cms_t('content_feed_attachments'))?><?=cms_field_select('feed[feed_attachments]',['0'=>cms_t('no'),'1'=>cms_t('yes')],(string)$c['feed_attachments'])?></label>
+<label><?=cms_h(cms_t('content_feed_attachments'))?><?=cms_field_select('feed[feed_attachments]',cms_function_local_options('feed_attachments',(string)$c['feed_attachments'],['0'=>cms_t('no'),'1'=>cms_t('yes')],$d['policy']),(string)$c['feed_attachments'])?></label>
 <label><?=cms_h(cms_t('content_feed_order'))?><?=cms_field_select('feed[feed_order]',array_map('cms_t',cms_content_feed_orders()),$c['feed_order'])?></label>
-<label><?=cms_h(cms_t('content_feed_sources'))?><textarea name="feed[feed_sources]" rows="2"><?=cms_h($c['feed_sources'])?></textarea></label>
+<?php $feedSourceName='feed[feed_sources]';$feedSourceValue=$c['feed_sources'];$feedSourceChoices=$d['feedSourceChoices'];require __DIR__.'/feed-source-controls.php'; ?>
 <button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button>
 </form></details>
 <?php endforeach; ?>
 </div>
+
+<script type="module" src="/templates/admin/assets/content-layout.js?v=3"></script>

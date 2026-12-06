@@ -1,2 +1,3 @@
 Content feeds
 RSS and JSON Feed from a shared public content projection.
+Choose and order existing collections. Only live public placements on this origin are exported. An empty list means the current placement.

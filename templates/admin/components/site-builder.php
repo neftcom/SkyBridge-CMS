@@ -83,9 +83,9 @@ $origin=$publicPlacement['host_origin']??cms_primary_origin(); ?>
 <label><?=$h($tr('content_feed_description'))?><textarea name="<?=$h($n.'[feed_description]')?>" rows="2"><?=$h($r['feed_description'])?></textarea></label>
 <label><?=$h($tr('content_feed_size'))?><input type="number" min="1" max="200" name="<?=$h($n.'[feed_size]')?>" value="<?=$h($r['feed_size'])?>" required></label>
 <label><?=$h($tr('content_feed_text'))?><?=cms_field_select($n.'[feed_text]',array_map($tr,['summary'=>'description','full'=>'content_feed_full']),(string)$r['feed_text'])?></label>
-<label><?=$h($tr('content_feed_attachments'))?><?=cms_field_select($n.'[feed_attachments]',$yesNo,$r['feed_attachments']?'1':'0')?></label>
+<label><?=$h($tr('content_feed_attachments'))?><?=cms_field_select($n.'[feed_attachments]',cms_function_local_options('feed_attachments',(string)$r['feed_attachments'],$yesNo,$policy),(string)$r['feed_attachments'])?></label>
 <label><?=$h($tr('content_feed_order'))?><?=cms_field_select($n.'[feed_order]',array_map($tr,cms_content_feed_orders()),(string)$r['feed_order'])?></label>
-<label><?=$h($tr('content_feed_sources'))?><textarea name="<?=$h($n.'[feed_sources]')?>" rows="2"><?=$h($r['feed_sources'])?></textarea></label>
+<?php $feedSourceName=$n.'[feed_sources]';$feedSourceValue=$r['feed_sources'];$feedSourceChoices=$builder['feedSourceChoices']??[];require __DIR__.'/feed-source-controls.php'; ?>
 <?php elseif($tab==='access'): ?>
 <?php if(!empty($r['shared_type'])): ?><p class="comment"><?=$h($tr('structure_shared_type'))?> <a href="<?=$h('core.php?view=section_access&ctype='.rawurlencode($r['type_key']))?>"><?=$h($tr('section_access'))?></a> · <a href="<?=$h('core.php?view=section_access&placement_id='.(int)$r['block_id'])?>"><?=$h($tr('placement_access_own'))?></a></p><?=cms_field_hidden([$n.'[visibility]'=>$r['visibility'],$n.'[default_role]'=>$r['default_role']])?>
 <?php else: ?>
@@ -103,4 +103,4 @@ $origin=$publicPlacement['host_origin']??cms_primary_origin(); ?>
 <input type="hidden" name="sections_complete" value="1">
 </section>
 <script type="module" src="/templates/admin/assets/site-builder.js?v=7"></script>
-<?php if(!empty($vm['builder_single'])): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
+<script type="module" src="/templates/admin/assets/content-layout.js?v=3"></script>

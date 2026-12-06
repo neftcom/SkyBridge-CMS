@@ -1,2 +1,3 @@
 Flux de contenus
 RSS et JSON Feed à partir d’une sélection commune de contenus publics.
+Choisissez et ordonnez les collections existantes. Seuls les emplacements publics actifs de cette origine sont exportés. Une liste vide désigne l’emplacement actuel.

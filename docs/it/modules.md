@@ -5,7 +5,7 @@
 | `ai-chat` | `0.2.0-dev.5` | `sql` | 5 | `ai` | Chat ospite/account, citazioni, cronologia, IA/operatore autorizzato. |
 | `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
 | `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
-| `feeds` | `0.2.0-dev.2` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
+| `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
 | `max` | `0.2.0-dev.1` | `records` | 1 | `services` | Pubblicazione e consegna MAX tramite connessione comune. |
 | `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Raccogliere fonti, filtrare, preparare e verificare bozze prima di pubblicare. |
 | `site-diagnostics` | `0.2.0-dev.7` | `none` | 1 | `analytics` | Diagnostica riprendibile, PageSpeed pianificato, import Chromium/Lighthouse, traduzione IA, avvisi, report filtrati e cronologia. |

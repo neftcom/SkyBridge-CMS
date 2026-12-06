@@ -1,5 +1,6 @@
 <?php $name='config['.$field['key'].']'; ?>
 <?php if(isset($field['feed_controls'])): $feedControls=$field['feed_controls'];$feedName='config[feed_modes]';require __DIR__.'/feed-mode-controls.php'; ?>
+<?php elseif(isset($field['feed_source_choices'])): $feedSourceName=$name;$feedSourceValue=(string)$field['value'];$feedSourceChoices=$field['feed_source_choices'];require __DIR__.'/feed-source-controls.php'; ?>
 <?php elseif(isset($field['source_choices'])):
 $selected=cms_selection_source_ids((string)$field['value']);$choices=$field['source_choices'];
 foreach($selected as $id) $choices[$id]??='#'.$id.' · '.cms_t('unavailable'); ?>

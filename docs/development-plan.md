@@ -165,7 +165,7 @@ One common mechanism per operation. Preserve data, authorization, behavior and v
 | P5 | CORE-DB-03 | 01 | Common typed SQL reader/writer and direct indexed queries, batch fields/catalogues/ACL/relations, diff writes and paging. Audit all N+1, backup, search memory and read-only open; preserve access and results. | PARTIAL / OPEN |
 | P5 | CORE-DELIVERY-01 | 05 | One durable delivery scheduler, Telegram/MAX providers, shared receipts and explicit unknown-result reconciliation; add email/webhook, recipients and individual scheduling, real delivery. | PARTIAL / OPEN |
 | P5 | CORE-DISCUSSION-QUOTE-01 | 08 | Authorized parent quote, arbitrary/multiple quotes and nested forum UI. Support safe code and spoiler presentation, without bypassing ancestor visibility. | PARTIAL / OPEN |
-| P5 | CORE-FEEDS-02 | 06 | Combined placements, full safe text and public attachments; visual selection and acceptance. | PARTIAL / OPEN |
+| P5 | CORE-FEEDS-02 | 06 | Combined placements, full safe text, public attachments with site-wide prohibition, shared ordered visual source controls and batched source validation; native/HTTP acceptance remains. | PARTIAL / OPEN |
 | P5 | CORE-FILE-03 | 07 | Author picker for authorized published file/reference; complete new author uploads, private chat attachments, orphan cleanup and coherent restore. | PARTIAL / OPEN |
 | P5 | CORE-IMPORT-02 | 09 | Source aliases, explicit target field/group mapping, large queues, visual mapping and no artificial total limits. | PARTIAL / OPEN |
 | P5 | CORE-MOD-01 | 08 | Common forum/gallery/chat/moderation with correct queue and access; verify current revision. | IMPLEMENTED / ACCEPTANCE OPEN |

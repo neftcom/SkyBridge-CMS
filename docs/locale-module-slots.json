@@ -1099,7 +1099,8 @@
   "modules/feeds": {
     "slots": [
       "title",
-      "description"
+      "description",
+      "source_help"
     ],
     "shared": {}
   },

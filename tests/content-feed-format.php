@@ -14,6 +14,9 @@ foreach ([['feed_format'=>'bad'],['feed_size'=>0],['feed_size'=>201],['feed_size
     try {cms_content_feed_config($bad);throw new LogicException('Invalid feed accepted');}
     catch(InvalidArgumentException $expected) {feed_check(true);}
 }
+foreach([0,1,'0','1'] as $local) foreach(['auto','deny'] as $global)
+    feed_check(cms_content_feed_attachments_enabled(['feed_attachments'=>$local],['feed_attachments'=>$global])===((string)$local==='1'&&$global!=='deny'));
+feed_check(!cms_content_feed_attachments_enabled([],[])&&!cms_content_feed_attachments_enabled(['feed_attachments'=>true],[]));
 feed_check(cms_content_feed_route('/feeds/block-123/rss.xml')===[123,'rss']);
 feed_check(cms_content_feed_route('/feeds/block-123/feed.json')===[123,'json']);
 foreach (['/feeds/block-0/rss.xml','/feeds/block-01/rss.xml','/feeds/block-999999999999999999999999/rss.xml','/feeds/block-1/../rss.xml','/feeds/block-1/rss.xml/','/feeds/block-1/rss.xml?lang=en'] as $bad)

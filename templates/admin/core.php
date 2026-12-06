@@ -36,12 +36,12 @@ endif; ?>
 <?php if(!empty($vm['selected_block'])): ?><button type="submit"<?=cms_admin_icon_control('check',$tr('save'))?>><?=cms_admin_icon('check')?></button><?php else: ?><button><?=$h($tr('save'))?></button><?php endif; ?></form>
 <?php endif; ?>
 <?php if($b['id']&&empty($vm['selected_block'])&&(int)$b['id']!==($settingsScope['block_id']??null)): ?><form method="post" action="<?=$h($base)?>"><?=cms_field_hidden(['csrf'=>$vm['csrf'],'act'=>'delete_block','page_uid'=>$vm['page_uid'],'block_id'=>$b['id'],'revision'=>$b['revision']])?><button><?=$h($tr('delete'))?></button></form><?php endif; ?>
-</details><?php endforeach; ?></div><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script>
+</details><?php endforeach; ?></div><script type="module" src="/templates/admin/assets/content-layout.js?v=3"></script>
 <?php elseif($v==='components'): require __DIR__.'/components/component-library.php'; ?>
 <?php elseif($v==='branding'): require __DIR__.'/components/branding.php'; ?>
 <?php elseif($v==='site_builder'): require __DIR__.'/components/structures.php'; ?>
 <?php elseif(in_array($v,['content_types','content_groups','content_records'],true)): require __DIR__.'/components/content-admin.php'; ?>
-<?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=2"></script><?php endif; ?>
+<?php if($v==='content_types'): ?><script type="module" src="/templates/admin/assets/content-layout.js?v=3"></script><?php endif; ?>
 <?php elseif($v==='services'): require __DIR__.'/components/core-services.php'; ?>
 <?php elseif($v==='runtime'): require __DIR__.'/components/runtime-settings.php'; ?>
 <?php elseif($v==='feed_catalog'): require __DIR__.'/components/discovery-feeds.php'; ?>

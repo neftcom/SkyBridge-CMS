@@ -41,6 +41,7 @@ function cms_structure_function_catalog(): array {
         };
         $spec['site_modes']=match($spec['kind']) {
             'layout','module','provider','discovery','feed'=>['auto','0','1','deny'],
+            'attachments'=>['auto','deny'],
             default=>[]
         };
     }
@@ -62,7 +63,8 @@ function cms_structure_function_states(array $row,array $catalog,bool $typical=f
     $feeds=cms_content_feed_formats($settings,$policy,$feedProviders);
     foreach ($catalog as $key=>$spec) $states[$key]=match($spec['kind']) {
         'input'=>$inputs[$spec['field']],
-        'rule','attributes','attachments','placement'=>(bool)($settings[$key]??0),
+        'rule','attributes','placement'=>(bool)($settings[$key]??0),
+        'attachments'=>cms_content_feed_attachments_enabled($settings,$policy),
         'layout'=>cms_content_layout_flag($settings,$key,cms_presentation_default($spec['default'],$mode),$policy),
         'feed'=>in_array($key,$feeds,true),
         'field'=>cms_theme_slot_context($spec['field'],$mode,$mode,false,$settings,$policy)||cms_theme_slot_context($spec['field'],$detail,$mode,true,$settings,$policy),

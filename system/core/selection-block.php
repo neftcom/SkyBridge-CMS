@@ -30,19 +30,6 @@ function cms_selection_scope(array $input): string {
     $c=cms_selection_config($input);
     return hash('sha256',json_encode(array_intersect_key($c,array_flip(['source_scope','selection_sources','record_kind'])),JSON_THROW_ON_ERROR));
 }
-function cms_selection_source_catalog(PDO $db): array {
-    $rows=[];
-    foreach($db->query("SELECT b.id,b.config_json,p.title FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
-        WHERE b.module_id='@content' ORDER BY p.position,b.position,b.id") as $row) {
-        try {
-            $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-            if (!isset(cms_theme_collection_contracts()[$c['view']??''])) continue;
-            $name=($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
-            $rows[(int)$row['id']]=$name.' · #'.$row['id'];
-        } catch(JsonException|InvalidArgumentException $e) {continue;}
-    }
-    return $rows;
-}
 // Public sources use the same live placement resolver as RSS/JSON. Additional
 // authenticated sources are confined to the current origin and current ACL.
 // A foreign origin must not receive the current origin's private projection.
@@ -265,7 +252,7 @@ function cms_selection_models(PDO $db,array $configs,string $locale,?int $actor)
 }
 function cms_selection_block_contract(): array {
     return [
-        'view'=>'selection','options'=>static fn()=>cms_db_exists()?cms_selection_source_catalog(cms_db()):[],
+        'view'=>'selection','options'=>static fn()=>cms_db_exists()?cms_content_collection_catalog(cms_db()):[],
         'fields'=>static fn(array $o)=>[
             ['key'=>'source_scope','label'=>cms_t('selection_scope'),'type'=>'select','options'=>['all'=>cms_t('selection_all'),'selected'=>cms_t('selection_selected')],'default'=>'all','required'=>true],
             ['key'=>'selection_sources','label'=>cms_t('selection_sources'),'type'=>'textarea','source_choices'=>$o,'default'=>''],

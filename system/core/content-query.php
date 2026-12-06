@@ -241,6 +241,26 @@ function cms_content_source_batches(array $plan,string $locale): iterable {
     }
     if ($groups) yield cms_content_source_batch_from($groups,$locale);
 }
+// Owner-side collection choices and validation share one catalogue. A retained
+// private/disabled source is a configuration reference, never a public grant.
+function cms_content_collection_catalog(PDO $db,?array $ids=null): array {
+    $out=[];
+    $batches=$ids===null?[null]:array_chunk(array_values(array_unique($ids)),400);
+    foreach($batches as $batch) {
+        $sql="SELECT b.id,b.config_json,p.title FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+            WHERE b.module_id='@content'";
+        if($batch!==null) $sql.=' AND b.id IN ('.implode(',',array_fill(0,count($batch),'?')).')';
+        foreach(cms_query($db,$sql.' ORDER BY p.position,b.position,b.id',$batch??[]) as $row) {
+            try {
+                $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+                if(!is_array($c)||!isset(cms_presentation_catalog()['collections'][$c['view']??''])) continue;
+                $name=($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
+                $out[(int)$row['id']]=$name.' · #'.$row['id'];
+            } catch(JsonException|InvalidArgumentException $e) {continue;}
+        }
+    }
+    return $out;
+}
 // A public collection source is shared by feeds and distribution. Scope and
 // visibility are evaluated against the current placement, not a stored URL.
 function cms_content_public_placement_sql(bool $localOnly,int $count=1): string {
@@ -269,7 +289,7 @@ function cms_content_public_placements(PDO $db,array $ids,bool $localOnly): arra
             } catch (InvalidArgumentException|JsonException $e) {continue;}
         }
         $visibleTypes=$visibleGroups=[];
-        if ($types) $visibleTypes=array_fill_keys(cms_query($db,"SELECT type_key FROM core_content_access WHERE visibility='public' AND type_key IN (".implode(',',array_fill(0,count($types),'?')).')',array_keys($types))->fetchAll(PDO::FETCH_COLUMN),true);
+        if ($types) $visibleTypes=array_fill_keys(cms_query($db,"SELECT a.type_key FROM core_content_access a JOIN core_content_types t ON t.type_key=a.type_key WHERE a.visibility='public' AND t.enabled=1 AND a.type_key IN (".implode(',',array_fill(0,count($types),'?')).')',array_keys($types))->fetchAll(PDO::FETCH_COLUMN),true);
         if ($groups) $visibleGroups=array_fill_keys(cms_query($db,'WITH RECURSIVE '.cms_content_public_sets_sql().' SELECT set_key FROM visible_groups WHERE set_key IN ('.implode(',',array_fill(0,count($groups),'?')).')',array_keys($groups))->fetchAll(PDO::FETCH_COLUMN),true);
         foreach($batch as $id) {
             if (!isset($candidates[$id])) continue;

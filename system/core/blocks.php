@@ -210,7 +210,7 @@ function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): i
         // block of a managed structure. Inheritance is server-owned storage.
         foreach (array_keys($policy,'deny',true) as $key) {
             if (!isset($config[$key])||!is_scalar($config[$key])) continue;
-            if (!cms_function_local_edit_allowed($key,(string)($saved[$key]??'auto'),(string)$config[$key],$policy))
+            if (!cms_function_local_edit_allowed($key,(string)($saved[$key]??($key==='feed_attachments'?'0':'auto')),(string)$config[$key],$policy))
                 throw new InvalidArgumentException(cms_t('request_rejected'));
         }
         if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];

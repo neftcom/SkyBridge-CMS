@@ -9,12 +9,16 @@ function matrix_reject(callable $fn): void {try {$fn();} catch(InvalidArgumentEx
 // Real core catalog; only the availability of the declared test provider is simulated.
 $catalog=cms_structure_function_catalog();$provider='provider:ai-chat';$child=cms_module_output_key('ai-chat','compose');$other=cms_module_output_key('ai-chat','history');
 foreach($catalog as &$spec) if (($spec['owner']??'')==='ai-chat') $spec['ready']=true;unset($spec);
+matrix_check($catalog['feed_attachments']['site_modes']===['auto','deny'],'attachments support a global prohibition');
 $config=['view'=>'table','type'=>'forum-a','set'=>'set-a','accept_entries'=>1,'feed_format'=>'both','feed_inherit'=>['rss'],'display_discussion'=>'0','display_neighbors'=>'1',
     'module_output'=>[$provider=>'0',$child=>'0',$other=>'1'],'feed_title'=>'Keep','size'=>37,'show_fields'=>0];
 $rules=cms_structure_rule_defaults('forum');$profile=cms_content_typical_input('forum');
 $plan=static fn(array $changes,array $policy=[],?array $base=null)=>cms_structure_function_plan($base??$config,$rules,$profile,0,$catalog,$changes,$policy);
 $row=$config+$rules+['author_profile'=>$profile,'sitemap'=>0,'preset'=>'forum','address'=>'/a','visibility'=>'assigned'];
 $local=cms_structure_function_modes($row,$catalog);
+$attachmentRow=$row+['feed_attachments'=>1];
+$attachmentProjection=cms_structure_function_projection($attachmentRow,$catalog,false,['feed_attachments'=>'deny']);
+matrix_check(!$attachmentProjection['states']['feed_attachments']&&$attachmentProjection['modes']['feed_attachments']==='1','global prohibition retains stored preference but suppresses effective attachments');
 matrix_check($local['rss']==='auto'&&$local['json']==='1'&&$local[$child]==='0'&&$local[$provider]==='0','local choices distinct from effective state');
 $open=$plan([$child=>'1',$provider=>'1']);
 matrix_check($open===$plan([$provider=>'1',$child=>'1']),'dependency result independent of request order');
@@ -74,6 +78,9 @@ $fields=[['key'=>'feed_format','type'=>'select','label'=>'Feeds','value'=>'both'
 $projected=cms_admin_content_block_fields($fields,$config,['json'=>'deny','display_neighbors'=>'deny']);
 matrix_check($projected[0]['feed_controls']===cms_content_feed_controls($config,['json'=>'deny','display_neighbors'=>'deny']),'block form and matrix use identical feed projection');
 matrix_check(array_keys($projected[1]['options'])===[1],'block form preserves denied layout choice');
+$field=['key'=>'feed_sources','type'=>'textarea','label'=>'Feed sources','value'=>"2\n1",'feed_source_choices'=>[1=>'First',2=>'Second']];
+$h='cms_h';ob_start();require dirname(__DIR__).'/templates/admin/components/block-field.php';$sourceHtml=ob_get_clean();
+matrix_check(str_contains($sourceHtml,'data-feed-sources')&&str_contains($sourceHtml,'name="config[feed_sources]"')&&str_contains($sourceHtml,'data-feed-source-action="up"')&&str_contains($sourceHtml,"2\n1"),'native feed source editor retains ordered no-JS value');
 $h='cms_h';$field=$projected[0];ob_start();require dirname(__DIR__).'/templates/admin/components/block-field.php';$html=ob_get_clean();
 matrix_check(str_contains($html,'name="config[feed_modes][rss]"')&&!str_contains($html,'name="config[feed_modes][json]"')&&!str_contains($html,'name="config[feed_format]"'),'actual block template omits prohibited input');
 // Four independent creation combinations and shared type edit guards.

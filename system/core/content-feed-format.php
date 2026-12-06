@@ -35,6 +35,9 @@ function cms_content_feed_config(array $config): array {
         'feed_title'=>cms_plain_text($config['feed_title']??'',4096,true),'feed_description'=>cms_plain_text($config['feed_description']??'',16384,true),
         'feed_order'=>$order,'feed_sources'=>implode("\n",cms_content_feed_source_ids($config['feed_sources']??''))];
 }
+function cms_content_feed_attachments_enabled(array $config,array $policy): bool {
+    return in_array($config['feed_attachments']??0,[1,'1'],true)&&($policy['feed_attachments']??'auto')!=='deny';
+}
 function cms_content_feed_mode(bool $rss,bool $json): string {
     if ($rss) return $json?'both':'rss';
     return $json?'json':'off';
@@ -110,7 +113,7 @@ function cms_content_feed_controls(array $config,array $policy): array {
 function cms_content_feed_route(string $path): ?array {
     require_once __DIR__.'/module-public-routes.php';
     $match=cms_module_public_route_match($path);
-    if ($match===null||!$match[1]) return null;
+    if ($match===null||!in_array($match[0],['/feeds/block-{id}/rss.xml','/feeds/block-{id}/feed.json'],true)||!is_int($match[1]['id']??null)) return null;
     return [$match[1]['id'],$match[0]==='/feeds/block-{id}/rss.xml'?'rss':'json'];
 }
 function cms_content_feed_path(int $id,string $format,string $locale): string {

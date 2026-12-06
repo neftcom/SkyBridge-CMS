@@ -17,8 +17,9 @@ function cms_admin_discovery_model(PDO $db,string $view): array {
         foreach($structures as &$row) $row['matrix']=cms_structure_function_projection($row,$catalog,false,$policy);
         unset($row);
         $origins=array_values(array_unique([$primary,...$db->query('SELECT origin FROM core_site_hosts ORDER BY origin')->fetchAll(PDO::FETCH_COLUMN)]));
-        $feeds=[];
+        $feeds=[];$feedSourceChoices=[];
         if ($view==='feed_catalog') {
+            $feedSourceChoices=cms_content_collection_catalog($db);
             $candidates=cms_query($db,"SELECT b.id,b.page_uid,b.position,b.revision,b.enabled,b.config_json,p.title,s.host_origin,h.locale AS host_locale
                 FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
                 LEFT JOIN core_site_sections s ON s.page_uid=p.uid LEFT JOIN core_site_hosts h ON h.origin=s.host_origin
@@ -42,7 +43,7 @@ function cms_admin_discovery_model(PDO $db,string $view): array {
                 } catch(InvalidArgumentException|JsonException) {continue;}
             }
         }
-        return compact('view','policy','specs','structures','origins','feeds')+['catalog_token'=>cms_function_policy_token($catalog,$policy)];
+        return compact('view','policy','specs','structures','origins','feeds','feedSourceChoices')+['catalog_token'=>cms_function_policy_token($catalog,$policy)];
     };
     return $db->inTransaction()?$read($db):cms_transaction($db,$read);
 }

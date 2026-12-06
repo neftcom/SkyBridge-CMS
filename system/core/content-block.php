@@ -47,14 +47,15 @@ function cms_content_block_contract(): array {
     return [
         'view'=>'core-content',
         'options'=>static function(): array {
-            $types=[];$sets=[];$fieldOptions=[''=>[]];$formFieldOptions=[''=>[]];
+            $types=[];$sets=[];$fieldOptions=[''=>[]];$formFieldOptions=[''=>[]];$feedSourceChoices=[];
             if (cms_db_exists()) {
                 $db=cms_db();
+                $feedSourceChoices=cms_content_collection_catalog($db);
                 [$fieldOptions,$formFieldOptions]=cms_content_field_options($db->query('SELECT f.type_key,f.field_key,f.field_type,f.public,f.title,f.title_i18n,f.parameter_key,p.title AS parameter_title,p.title_i18n AS parameter_i18n FROM core_content_fields f JOIN core_content_types t USING(type_key) JOIN core_content_parameters p USING(parameter_key) WHERE t.enabled=1 AND f.archived=0 ORDER BY f.type_key,f.position,f.field_key'),cms_locale());
                 foreach(cms_content_types($db,true) as $key=>$row) $types[$key]=cms_content_type_title($row);
                 foreach(cms_content_sets($db) as $key=>$row) $sets[$key]=cms_t($row['kind']==='catalog'?'catalog':'material_category').' · '.cms_text_version($row['title'],$row['title_i18n'],cms_locale(),4096);
             } else foreach([...cms_content_preset_keys(),...cms_content_page_type_keys()] as $key) $types[$key]=cms_t('ctype_'.$key);
-            return compact('types','sets','fieldOptions','formFieldOptions');
+            return compact('types','sets','fieldOptions','formFieldOptions','feedSourceChoices');
         },
         'fields'=>static fn(array $o)=>[
             ['key'=>'type','label'=>cms_t('content_types'),'type'=>'select','options'=>$o['types'],'default'=>''],
@@ -95,9 +96,9 @@ function cms_content_block_contract(): array {
             ['key'=>'feed_description','label'=>cms_t('content_feed_description'),'type'=>'textarea','default'=>''],
             ['key'=>'feed_size','label'=>cms_t('content_feed_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>20,'required'=>true],
             ['key'=>'feed_text','label'=>cms_t('content_feed_text'),'type'=>'select','options'=>['summary'=>cms_t('description'),'full'=>cms_t('content_feed_full')],'default'=>'summary','required'=>true],
-            ['key'=>'feed_attachments','label'=>cms_t('content_feed_attachments'),'type'=>'checkbox','default'=>0],
+            ['key'=>'feed_attachments','label'=>cms_t('content_feed_attachments'),'type'=>'select','options'=>['0'=>cms_t('no'),'1'=>cms_t('yes')],'default'=>0,'required'=>true],
             ['key'=>'feed_order','label'=>cms_t('content_feed_order'),'type'=>'select','options'=>array_map('cms_t',cms_content_feed_orders()),'default'=>'placement','required'=>true],
-            ['key'=>'feed_sources','label'=>cms_t('content_feed_sources'),'type'=>'textarea','default'=>''],
+            ['key'=>'feed_sources','label'=>cms_t('content_feed_sources'),'type'=>'textarea','feed_source_choices'=>$o['feedSourceChoices']??[],'default'=>''],
             ['key'=>'accept_entries','label'=>cms_t('content_submit_here'),'type'=>'checkbox','default'=>0],
             ['key'=>'size','label'=>cms_t('records_per_page'),'type'=>'number','min'=>1,'max'=>200,'default'=>cms_collection_defaults()['size'],'required'=>true],
             ['key'=>'comment_size','label'=>cms_t('content_comment_page_size'),'type'=>'number','min'=>1,'max'=>200,'default'=>cms_collection_defaults()['comment_size'],'required'=>true]
@@ -140,11 +141,9 @@ function cms_content_block_contract(): array {
             $config+=cms_content_layout_config($c,cms_content_layout_known($db,$s['type']))+cms_content_feed_config($c)+cms_component_overrides($c);
             if (cms_presentation_has($view,'nested_groups')) $config+=cms_forum_order_config($c);
             if ($view==='component'&&$config['feed_format']!=='off') throw new InvalidArgumentException('Use a collection view for feeds.');
-            foreach(cms_content_feed_source_ids($config['feed_sources']) as $sourceId) {
-                $source=cms_query($db,"SELECT config_json FROM core_page_blocks WHERE id=? AND module_id='@content'",[$sourceId])->fetchColumn();
-                if ($source===false||in_array(json_decode($source,true,32,JSON_THROW_ON_ERROR)['view']??'',['component','form'],true))
-                    throw new DomainException('Choose existing collection placements for the feed.');
-            }
+            $sourceIds=cms_content_feed_source_ids($config['feed_sources']);
+            if(count(cms_content_collection_catalog($db,$sourceIds))!==count($sourceIds))
+                throw new DomainException('Choose existing collection placements for the feed.');
             if ($accept&&!cms_content_submission_definition($db,$config)) throw new DomainException('Select a type that permits user submissions.');
             return $config;
         },
