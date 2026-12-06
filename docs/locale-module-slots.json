@@ -389,7 +389,15 @@
       "draft_pending",
       "empty_queue",
       "ai_retry_notice",
-      "ai_retry"
+      "ai_retry",
+      "scan_last",
+      "scan_schedule_help",
+      "scan_progress",
+      "scan_state_ok",
+      "scan_state_partial",
+      "scan_state_unavailable",
+      "scan_state_interrupted",
+      "scan_stale"
     ],
     "shared": {
       "technical.cfg": -408,

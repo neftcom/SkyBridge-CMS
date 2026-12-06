@@ -197,3 +197,11 @@ En attente de préparation du brouillon.
 Cette liste ne contient encore aucun contenu.
 Je confirme la relance : la demande précédente a pu être exécutée ou facturée. Son résultat ne sera plus accepté.
 Autoriser une nouvelle tentative
+Dernière vérification de la source
+Le planificateur CLI commun traite une source par étape. Consultez la récurrence configurée avec la commande suivante.
+Progression de la vérification planifiée
+Vérification de la source réussie
+Source partiellement vérifiée
+Vérification de la source indisponible
+Vérification de la source interrompue
+Paramètres modifiés depuis la vérification

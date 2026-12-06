@@ -179,4 +179,4 @@ foreach(array_slice($items,($pageNum-1)*20,20,true) as $id=>$i):
 </article><?php endforeach; ?>
 <?php if(!$items): ?><p><?=cms_h(cms_mt('news-digest','empty_queue'))?></p><?php endif; ?>
 <?php foreach ([-1=>cms_t('previous'),1=>cms_t('next')] as $d=>$label): $next=$pageNum+$d;if($next>0&&$next<=ceil(count($items)/20)): ?><a href="?module=news-digest&amp;filter=<?=$h($filter)?>&amp;page=<?=$next?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
-</div></div><script src="/modules/news-digest/admin.js?v=10" type="module"></script>
+</div></div><script src="/modules/news-digest/admin.js?v=11" type="module"></script>

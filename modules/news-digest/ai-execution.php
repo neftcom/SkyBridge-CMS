@@ -22,7 +22,7 @@ function sps_digest_ai_context(array $state,string $id,string $stage,array $meta
             sps_digest_draft_current($item,$state,$meta['profile'],$meta['prompt']['revision'])) return null;
     } else throw new InvalidArgumentException('Invalid digest stage.');
     return hash('sha256',json_encode([$stage,$id,sps_digest_source_revision($item),sps_digest_evidence($item),
-        $meta['profile'],$meta['prompt']['revision'],$stamp,$item['ai_generation']??null],JSON_THROW_ON_ERROR));
+        $meta['profile'],$meta['prompt']['revision'],$stamp,$state['settings_epoch']??'',$item['ai_generation']??null],JSON_THROW_ON_ERROR));
 }
 function sps_digest_ai_pointer(array $item,string $stage): ?array {
     $p=$item['ai_attempts'][$stage]??null;

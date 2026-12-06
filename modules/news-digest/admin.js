@@ -53,7 +53,7 @@ import {digestQueueUrl,digestRefreshQueue} from './queue-refresh.js?v=3';
     }
     try{
       if(mode==='score'){
-        while(!stopping){status.textContent=digestTextadmin("score_items")+reviewed;const r=await post({});if(r.title===null)break;reviewed++;}
+        while(!stopping){status.textContent=digestTextadmin("score_items")+reviewed;const r=await post({phase:'score'});if(r.title===null)break;reviewed++;}
         while(!stopping){status.textContent=digestTextadmin("draft_items")+drafted;const r=await post({phase:'draft'});if(r.title===null)break;drafted++;}
       }else{
         const lines=JSON.parse(box.dataset.sources||'[]').filter(Boolean);

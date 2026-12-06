@@ -197,3 +197,11 @@ Wartet auf Entwurfserstellung.
 Diese Liste enthält noch keine Inhalte.
 Ich bestätige die Wiederholung: Die vorherige Anfrage wurde möglicherweise ausgeführt oder berechnet. Ihr Ergebnis wird nicht mehr angenommen.
 Erneute Verarbeitung erlauben
+Letzte Quellenprüfung
+Der gemeinsame CLI-Planer verarbeitet eine Quelle pro Schritt. Prüfen Sie die konfigurierte Wiederholung mit folgendem Befehl.
+Fortschritt der geplanten Quellenprüfung
+Quellenprüfung erfolgreich
+Quelle teilweise geprüft
+Quellenprüfung nicht verfügbar
+Quellenprüfung unterbrochen
+Einstellungen seit der Prüfung geändert

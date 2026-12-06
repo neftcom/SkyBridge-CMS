@@ -197,3 +197,11 @@ In attesa di preparazione della bozza.
 L’elenco non contiene ancora contenuti.
 Confermo il nuovo tentativo: la richiesta precedente potrebbe essere stata eseguita o addebitata. Il suo risultato non sarà più accettato.
 Autorizza un nuovo tentativo
+Ultima verifica della fonte
+Lo scheduler CLI comune elabora una fonte per passo. Verificare la ricorrenza configurata con il comando seguente.
+Avanzamento del controllo pianificato
+Verifica della fonte riuscita
+Fonte verificata parzialmente
+Verifica della fonte non disponibile
+Verifica della fonte interrotta
+Impostazioni cambiate dopo la verifica

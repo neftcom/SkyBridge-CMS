@@ -124,15 +124,8 @@ function cms_scheduler_system_poll(PDO $db,string $operation): array {
     }
     require_once dirname(__DIR__,2).'/modules/news-digest/actions.php';
     if ($operation==='system.digest.scan') {
-        sps_digest_change(static function(&$state) {});
-        $state=sps_digest_read();$added=0;$failed=0;
-        foreach($state['sources'] as $source) {
-            if (!Module::enabled('news-digest')) break;
-            if (!sps_digest_source_active($state,$source,$state['source_types'][$source]??'auto')) continue;
-            try {$r=sps_digest_scan_source($source,null);$added+=(int)$r['added'];$failed+=count($r['errors']??[]);}
-            catch(Throwable $e) {++$failed;error_log('CMS: digest source scan failed: '.get_class($e));}
-        }
-        return ['more'=>false,'result'=>['added'=>$added,'failed'=>$failed]];
+        require_once dirname(__DIR__,2).'/modules/news-digest/scan-worker.php';
+        return sps_digest_scan_poll($db);
     }
     $title=$operation==='system.digest.selection'?sps_digest_score_next():sps_digest_draft_next();
     return ['more'=>$title!==null,'result'=>['outcome'=>$title===null?'idle':'processed']];

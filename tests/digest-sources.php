@@ -19,9 +19,9 @@ $beforeProbe=sps_digest_read();
 $probe=sps_digest_probe_source($feed,fn()=>$payload);
 check($probe['found']===1 && $probe['source']===$feed && sps_digest_read()===$beforeProbe,'probe does not import or modify the queue');
 check(sps_digest_refresh($feed,fn()=>$payload)===1,'JSON import');
-$catalog=sps_digest_dir().'/catalog.dat';$bytes=cms_record_contents($catalog);
+$catalog=sps_digest_dir().'/catalog.dat';$previous=sps_digest_read();
 check(sps_digest_refresh($feed,fn()=>$payload)===0,'deduplication');
-check(cms_record_contents($catalog)===$bytes,'duplicate import retains logical catalog');
+$after=sps_digest_read();check($after['items']===$previous['items']&&$after['source_observations'][$feed]['added']===0,'duplicate import retains items and records the new check');
 $known=sps_digest_read();
 $late=json_encode(['items'=>[array_replace($entry,['url'=>'https://example.test/late'])]]);
 try {
@@ -39,7 +39,7 @@ try {
     });
     throw new LogicException('changed parser imported');
 } catch (RuntimeException $expected) {check(!isset(sps_digest_read()['items'][hash('sha256','https://example.test/late')]),'changed source type rejected');}
-sps_digest_change(static function(&$state) use($known) {$state=$known;});
+sps_digest_change(static function(&$state) use($known) {$state=$known;});$known=sps_digest_read();
 foreach (['sources'=>"\xff",'topics'=>'bad','telegram_ai_permissions'=>"\xff"] as $key=>$badValue) {
     try {sps_digest_settings(array_replace(['sources'=>'json '.$feed],[$key=>$badValue]));throw new LogicException('Malformed setting accepted');}
     catch (InvalidArgumentException $expected) {check(sps_digest_read()===$known,'malformed settings leave catalog intact');}

@@ -197,3 +197,11 @@ Awaiting draft preparation.
 There are no items in this list yet.
 I confirm a retry: the previous request may have run or incurred a charge. Its result will no longer be accepted.
 Allow retry
+Last source check
+The shared CLI scheduler processes one source per step. Inspect its configured recurrence using the following command.
+Scheduled source progress
+Successful source check
+Partially checked source
+Source check unavailable
+Source check interrupted
+Settings changed since this check

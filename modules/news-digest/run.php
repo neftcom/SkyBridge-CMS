@@ -15,8 +15,8 @@ try {
     elseif ($phase==='scan') $result=sps_digest_scan_source($_POST['source'] ?? null,sps_digest_scan_limit($_POST['limit'] ?? null));
     elseif ($phase==='scan-telegram') $result=sps_digest_scan_telegram(sps_digest_scan_limit($_POST['limit'] ?? null));
     elseif ($phase==='item-status' && $target!==null) $result=sps_digest_scan_item_status($target);
-    elseif (isset($_POST['source'])) $result=sps_digest_scan_source($_POST['source'],null);
     elseif ($phase==='draft') $result=['title'=>sps_digest_draft_next(null,$target)];
-    else $result=['title'=>sps_digest_score_next(null,$target)];
+    elseif ($phase==='score') $result=['title'=>sps_digest_score_next(null,$target)];
+    else throw new InvalidArgumentException('Invalid digest phase.');
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {http_response_code(422);echo json_encode(['error'=>$e->getMessage()],JSON_INVALID_UTF8_SUBSTITUTE);}

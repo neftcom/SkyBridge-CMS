@@ -18,8 +18,8 @@ try {
         $count=0;
         do {
             $r=cms_scheduler_system_poll($db,'system.digest.'.$stage);
-            if ($r['more']) ++$count;
-            if (!empty($r['result']['failed'])) $failed=true;
+            if ($stage==='scan'?in_array($r['result']['outcome']??null,['source-processed','source-unavailable'],true):($r['more']??false)) ++$count;
+            if (!empty($r['result']['failed'])||!empty($r['result']['source_failures'])||($r['result']['outcome']??null)==='source-busy') $failed=true;
         } while ($r['more']);
         echo json_encode(['stage'=>$stage,'processed'=>$count]+$r['result'],JSON_THROW_ON_ERROR).PHP_EOL;
     }

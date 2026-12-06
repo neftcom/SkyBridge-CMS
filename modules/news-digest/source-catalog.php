@@ -40,7 +40,15 @@ function sps_digest_merge_listings(array $lists): array {
 
 // The network request runs outside the catalog lock. Before importing its
 // result, check that the configured source and its parser still match.
-function sps_digest_require_source(array $state,string $source,string $type): void {
-    if (!in_array($source,$state['sources'],true) || ($state['source_types'][$source] ?? 'auto')!==$type || !sps_digest_source_active($state,$source,$type))
+function sps_digest_settings_fingerprint(array $state): string {
+    return hash('sha256',serialize([sps_digest_policy_revision($state),$state['topics']??[],
+        $state['telegram_ai_permissions']??[]]));
+}
+function sps_digest_scan_stamp(array $state,string $source,string $type): string {
+    return hash('sha256',serialize([$source,$type,sps_digest_policy_revision($state),$state['settings_epoch']??'']));
+}
+function sps_digest_require_source(array $state,string $source,string $type,?string $stamp=null): void {
+    if (!in_array($source,$state['sources'],true) || ($state['source_types'][$source] ?? 'auto')!==$type || !sps_digest_source_active($state,$source,$type) ||
+        ($stamp!==null&&!hash_equals(sps_digest_scan_stamp($state,$source,$type),$stamp)))
         throw new RuntimeException('Источник или его тип изменились. Повторите проверку.');
 }

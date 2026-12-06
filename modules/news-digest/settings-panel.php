@@ -25,7 +25,9 @@ $base='module.php?module=news-digest';
 <?php elseif($settingsTab==='sources'): ?>
 <h2><?=cms_h(cms_mt('news-digest','news_sources'))?></h2>
 <p><?=cms_h(cms_mt('news-digest','source_off_help'))?></p>
-<table class="digest-source-table"><thead><tr><th><?=cms_h(cms_mt('news-digest','source'))?></th><th><?=cms_h(cms_mt('news-digest','source_type'))?></th><th><?=cms_h(cms_mt('news-digest','on_off'))?></th></tr></thead><tbody>
+<p><?=cms_h(cms_mt('news-digest','scan_schedule_help'))?> <code>php system/cli/scheduler.php system-list</code></p>
+<?php if(is_array($s['scan_cycle'])): ?><p><?=cms_h(cms_mt('news-digest','scan_progress'))?> <?=$h($s['scan_cycle']['cursor'])?> / <?=$h(count($s['sources']))?><?php if($s['scan_cycle']['pending']!==null): ?> · <?=$h($s['scan_cycle']['pending']['source'])?><?php endif; ?></p><?php endif; ?>
+<table class="digest-source-table"><thead><tr><th><?=cms_h(cms_mt('news-digest','source'))?></th><th><?=cms_h(cms_mt('news-digest','source_type'))?></th><th><?=cms_h(cms_mt('news-digest','on_off'))?></th><th><?=cms_h(cms_mt('news-digest','scan_last'))?></th></tr></thead><tbody>
 <?php
 $sourceRows=[];
 foreach($s['sources'] as $url) $sourceRows[]=[$url,$s['source_types'][$url] ?? 'auto'];
@@ -34,7 +36,11 @@ foreach(['telegram_channels'=>'telegram','telegram_groups'=>'telegram-group','te
 foreach($sourceRows as [$url,$type]):
     $on=!sps_digest_source_disabled($s,$url);
 ?>
-<tr><td><?=$h($url)?><?php if($on && in_array($url,$s['sources'],true) && !sps_digest_source_active($s,$url,$type)): ?><small> · <?=cms_h(cms_mt('news-digest','section_off'))?></small><?php endif; ?></td><td><?=$h($type)?></td><td><?=sps_admin_button($base.'&act=sources',['act'=>'save_sources','action'=>'source-toggle','source'=>$url,'enable'=>$on?'0':'1'],$on?cms_mt('news-digest','toggle_off'):cms_mt('news-digest','toggle_on'),false,sps_admin_visibility_icon($on))?></td></tr>
+<tr><td><?=$h($url)?><?php if($on && in_array($url,$s['sources'],true) && !sps_digest_source_active($s,$url,$type)): ?><small> · <?=cms_h(cms_mt('news-digest','section_off'))?></small><?php endif; ?></td><td><?=$h($type)?></td><td><?=sps_admin_button($base.'&act=sources',['act'=>'save_sources','action'=>'source-toggle','source'=>$url,'enable'=>$on?'0':'1'],$on?cms_mt('news-digest','toggle_off'):cms_mt('news-digest','toggle_on'),false,sps_admin_visibility_icon($on))?></td><td><?php $ob=sps_digest_scan_observation($s,$url);if($ob!==null): ?>
+<?=cms_h(cms_mt('news-digest','scan_state_'.$ob['state']))?> · <?=$h(gmdate('Y-m-d H:i',$ob['checked_at']))?> UTC
+<?php if(!$ob['current']): ?><small><?=cms_h(cms_mt('news-digest','scan_stale'))?></small><?php endif; ?>
+<?php if($ob['found']!==null): ?><small><?=cms_h(cms_mt('news-digest','found'))?> <?=$h($ob['found'])?> · <?=cms_h(cms_mt('news-digest','new_count'))?> <?=$h($ob['added'])?></small><?php endif; ?>
+<?php else: ?>—<?php endif; ?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
 <h3><?=cms_h(cms_mt('news-digest','add_source'))?></h3>

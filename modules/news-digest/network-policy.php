@@ -11,9 +11,10 @@ function sps_digest_network_retry(int $http,int $errno,bool $oversize): bool {
     // Never retry HTTP refusals, rate limits, certificate failures or oversized bodies.
     return cms_net_retryable($http,$errno,true,$oversize,[7,28,52,55,56]);
 }
-function sps_digest_network_fetch($url,bool $manual,callable $resolve,callable $attempt,?callable $clock=null): array {
+function sps_digest_network_fetch($url,bool $manual,callable $resolve,callable $attempt,?callable $clock=null,int $budgetMs=18000): array {
     $clock ??= static fn()=>hrtime(true)/1000000;
-    $deadline=$clock()+18000;
+    if ($budgetMs<1||$budgetMs>18000) throw new InvalidArgumentException('Invalid source request budget.');
+    $deadline=$clock()+$budgetMs;
     for ($hop=0;$hop<4;++$hop) {
         $url=sps_digest_source_url($url);
         if ($manual && sps_digest_telegram_url($url)) throw new RuntimeException('Для Telegram используйте разрешенный канал импорта.');
