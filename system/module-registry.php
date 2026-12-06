@@ -13,7 +13,7 @@ $registry=[
     'news-digest'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','sources','filters','prompts','bot'],'writes'=>['index','addcfg','save_sources','save_filters','save_prompts','save_bot']],
     'contact-inbox'=>['purpose'=>'input','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','public-contacts'],'writes'=>['index','addcfg','public-contacts']],
     'telegram'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','assistant','forum'],'writes'=>['index','addcfg','saveassistant','saveforum']],
-    'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg'],'writes'=>['index','addcfg']],
+    'max'=>['purpose'=>'output','optional'=>true,'default_enabled'=>true,'hooks'=>['admin'],'views'=>['cfg','forum'],'writes'=>['index','addcfg','saveforum']],
     'site-editor'=>['purpose'=>'component','group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'file_manager'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
     'diagnostics'=>['group'=>'Ядро','hooks'=>[],'core'=>true,'internal'=>true],
@@ -37,13 +37,14 @@ foreach ($workspaces as $id=>$area) $registry[$id]['workspace']=$area;
 $technical=[
     'avatars'=>['index'],
     'news-digest'=>['cfg','sources','filters','prompts','bot'],
-    'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant','forum'],'max'=>['cfg'],
+    'contact-inbox'=>['cfg'],'telegram'=>['cfg','assistant','forum'],'max'=>['cfg','forum'],
     'file_manager'=>['storage','upload','text-files','backups'],
     'site-editor'=>['ai','permissions','prompts'],
 ];
 foreach ($technical as $id=>$views) $registry[$id]['technical']=array_combine($views,$views);
 // Direct HTTP handlers and their allowed methods. Include-only hooks have no HTTP route.
 $registry['telegram']['http']=['assistant-hook.php'=>['public','POST']];
+$registry['max']['http']=['forum-hook.php'=>['public','POST']];
 $registry['news-digest']['http']=['run.php'=>['admin','POST'],'telegram-hook.php'=>['public','POST']];
 // A technical tab may use an existing protected controller. Its canonical URL
 // and owner are declared here, instead of duplicating settings screens.
@@ -67,7 +68,7 @@ $health=[
     'content-blocks'=>['system/core/content-blocks/block.php','templates/base-minimal/blocks/text.php'],
     'news-digest'=>['system/telegram-webhook.php','system/messaging/telegram.php','modules/news-digest/model.php','modules/news-digest/search-policy.php','modules/news-digest/dedup.php','modules/news-digest/settings-panel.php','modules/news-digest/admin.js','modules/news-digest/actions.php','modules/news-digest/drafts.php'],
     'telegram'=>['system/telegram-webhook.php','system/bot-credentials.php','system/bot-network.php','system/messaging/telegram.php','modules/telegram/assistant.php','modules/telegram/assistant-state.php','modules/telegram/assistant-connection.php','system/core/discussion-bridge.php','system/core/discussion-bridge-format.php','modules/telegram/forum.php','modules/telegram/forum-panel.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
-    'max'=>['system/bot-credentials.php','system/bot-network.php','system/messaging/max.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
+    'max'=>['system/bot-credentials.php','system/bot-network.php','system/core/discussion-bridge.php','system/core/discussion-bridge-format.php','system/messaging/max.php','system/messaging/service.php','system/messaging/publication.php','system/messaging/admin-publication.php'],
     'contact-inbox'=>['modules/contact-inbox/delivery.php','modules/contact-inbox/public.php','system/messaging/service.php','system/messaging/max.php','system/messaging/telegram.php'],
     'site-editor'=>['system/core/site-editor/theme-draft-tools.php','system/core/site-editor/translate-label.php','templates/admin/assets/locale-translate.js','templates/base-minimal/components/wysiwyg.php','templates/base-minimal/components/photo-dialog.php','system/core/site-editor/theme-editor.php','system/core/site-editor/settings.php','vid/editor-format.php','vid/editor-draft.php','system/ai/client.php','templates/admin/assets/wysiwyg/editor.js','system/ai/profiles.php','system/ai/providers.php','system/ai/connection.php','system/core/site-editor/prompts-panel.php','system/ai/prompts.php'],
     'file_manager'=>['templates/base-minimal/components/media-picker.php','templates/base-minimal/components/file-upload.php','templates/base-minimal/components/field-control.php','system/core/files.php','system/core/file-policy.php','system/core/media-references.php','vid/upload.php','vid/file-picker.php','system/core/file_manager/admin-panel.php','system/core/file_manager/maintenance.php','system/media-admin.php','system/media-list-view.php','system/media-resume.php','system/content-backup.php','system/backup-retention.php','vid/files.php','system/core/file_manager/storage-settings.php','system/core/file_manager/text-files.php','system/core/file_manager/backup-settings.php'],

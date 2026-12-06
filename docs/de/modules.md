@@ -6,7 +6,7 @@
 | `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |
 | `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |
 | `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
-| `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX-Veröffentlichung und Zustellung über gemeinsame Verbindung. |
+| `max` | `0.2.0-dev.2` | `records` | 1 | `services` | MAX-Publikation und Synchronisierung öffentlicher Diskussionen über gemeinsame Dienste; Live-Abnahme offen. |
 | `news-digest` | `0.1.0-dev.7` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
 | `site-diagnostics` | `0.2.0-dev.8` | `none` | 1 | `analytics` | Fortsetzbare Diagnose, geplantes PageSpeed, Chromium/Lighthouse-Import, KI-Übersetzung, Meldungen, gefilterte Berichte und Verlauf. |
 | `sitemap` | `0.2.0-dev.8` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |

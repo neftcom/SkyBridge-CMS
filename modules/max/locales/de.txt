@@ -1,2 +1,39 @@
 MAX
 MAX-Anbindung und Publikation.
+Verbinden Sie ein öffentliches Webthema mit einer eigenen MAX-Gruppe. Nur neue Textantworten werden ausgetauscht; die Website bleibt maßgeblich. Informieren Sie die Mitglieder. Kanalkommentare, Unterthemen, Anhänge, Änderungen und Löschungen werden nicht synchronisiert.
+MAX-Forumvorgang nicht bestätigt. Prüfen Sie Verbindung und Rechte.
+MAX-Webhook-Empfänger
+Lokaler MAX-Empfänger aktiv; die externe Zustellung ist nicht geprüft.
+Lokaler MAX-Empfänger deaktiviert.
+MAX meldet unser Webhook-Abonnement.
+MAX meldet unser Webhook-Abonnement nicht.
+Status des externen MAX-Abonnements unbekannt.
+Ein anderer MAX-Endpunkt oder Ereignissatz besteht; keine automatische Ersetzung.
+MAX-Abonnement prüfen
+MAX-Empfänger aktivieren und Webhook registrieren
+MAX-Empfänger deaktivieren und Webhook abmelden
+MAX-Empfänger lokal ohne Netzaufruf deaktivieren
+Ich bestätige diesen MAX-Vorgang.
+Geben Sie den Befehl vertraulich an den geprüften Kontoinhaber; er muss ihn innerhalb von 15 Minuten an den MAX-Bot senden.
+MAX-Gruppenzuordnungen
+MAX-Gruppen-ID
+ID der Forumsplatzierung der Website
+Material-ID des Webthemas
+Ich habe Gruppe, öffentliches Thema, Rechte und Information der Teilnehmer geprüft.
+MAX-Gruppe verbinden
+MAX-Zuordnung aktiv
+MAX-Zuordnung deaktiviert
+MAX-Zuordnung aktualisieren
+MAX-Zuordnung deaktivieren
+Ungeklärte MAX-Zustellungen
+MAX-Nachrichten-ID
+Ich habe diese Nachricht in der zugeordneten MAX-Gruppe geprüft.
+Ich habe das Fehlen der Nachricht in MAX geprüft und genehmige einen neuen Versuch.
+MAX-Zustellung bestätigen
+Neuen MAX-Versuch erlauben
+Verifizierte MAX-Konten
+Website-Konto-ID für MAX-Verknüpfung
+MAX-Nutzer-ID
+Ich habe Identität und Zustimmung des Kontoinhabers zur MAX-Verknüpfung geprüft.
+MAX-Verknüpfungscode ausgeben
+MAX-Kontoverknüpfung widerrufen

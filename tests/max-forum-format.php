@@ -1,0 +1,47 @@
+<?php
+if(PHP_SAPI!=='cli') exit(2);
+require dirname(__DIR__).'/modules/max/forum-format.php';
+$n=0;function ck(bool $b): void {global $n;if(!$b)throw new RuntimeException('check '.($n+1));++$n;}
+function denied(callable $f): void {try {$f();}catch(InvalidArgumentException|RuntimeException $e){ck(true);return;}throw new RuntimeException('Expected refusal');}
+$bot='8';$chat='-123456789';
+$m=['sender'=>['user_id'=>7,'is_bot'=>false],'recipient'=>['chat_id'=>$chat,'chat_type'=>'chat'],'body'=>['mid'=>'mid.100','text'=>' Привет ','attachments'=>[]],'timestamp'=>1737500130123];
+$event=static fn(array $m)=>sps_max_forum_event(['update_type'=>'message_created','message'=>$m],$bot);
+$expected=['kind'=>'reply','actor'=>'7','chat'=>$chat,'thread'=>'group','message'=>'mid.100','parent'=>null,'text'=>'Привет','date'=>1737500130];
+ck($event($m)===$expected);
+$linked=$m+['link'=>['type'=>'reply','message'=>['mid'=>'mid.99']]];
+ck($event($linked)===array_replace($expected,['parent'=>'mid.99']));
+foreach([['sender'=>['user_id'=>7,'is_bot'=>true]],['sender'=>['user_id'=>8,'is_bot'=>false]],['recipient'=>['chat_id'=>$chat,'chat_type'=>'channel']],['recipient'=>['chat_id'=>$chat,'chat_type'=>'chat','post_id'=>'mid.1']],['timestamp'=>1],['timestamp'=>'1737500130123'],['body'=>['mid'=>'mid.100','text'=>'/forumunlink']],['body'=>['mid'=>'mid.100','text'=>'x','attachments'=>[['type'=>'file']]]],['body'=>['mid'=>'mid.100','text'=>"x\0"]],['body'=>['mid'=>'../x','text'=>'x']],['link'=>['type'=>'forward','message'=>['mid'=>'mid.99']]],['link'=>['type'=>'reply','chat_id'=>'-999','message'=>['mid'=>'mid.99']]],['link'=>['type'=>'reply','message'=>['mid'=>'mid.100']]]] as $bad) ck($event(array_replace($m,$bad))===null);
+ck(sps_max_forum_event(['update_type'=>'message_edited','message'=>$m],$bot)===null);
+$private=array_replace($m,['recipient'=>['chat_type'=>'dialog','user_id'=>8],'body'=>['mid'=>'mid.200','text'=>'/forumlink '.str_repeat('a',48)]]);
+ck($event($private)===['kind'=>'pair','actor'=>'7','message'=>'mid.200','date'=>1737500130,'code'=>str_repeat('a',48)]);
+ck($event(array_replace($private,['recipient'=>['chat_type'=>'dialog','user_id'=>9]]))===null);
+ck($event(array_replace($private,['body'=>['mid'=>'mid.201','text'=>'/forumunlink']]))['kind']==='unlink');
+ck($event(array_replace($private,['body'=>['mid'=>'mid.201','text'=>'hello']]))===null);
+foreach(['0','01','-1','1e3','1.2','9999999999999999999',1.0,[],null] as $bad) denied(fn()=>sps_max_forum_id($bad));
+ck(sps_max_forum_id(-123,true)==='-123');
+ck(cms_discussion_bridge_message($chat,'mid.100')!==cms_discussion_bridge_message($chat,'mid.101'));
+foreach(['../x','a/b','a?b','a b','a#b',str_repeat('x',257)] as $bad) denied(fn()=>sps_max_forum_mid($bad));
+$job=['chat'=>$chat,'thread'=>'group','parent'=>'mid.99','text'=>'Reply'];
+ck(sps_max_forum_send_request($job)===['path'=>'/messages?chat_id='.$chat.'&disable_link_preview=true','body'=>['text'=>'Reply','link'=>['type'=>'reply','mid'=>'mid.99']]]);
+ck(!isset(sps_max_forum_send_request(array_replace($job,['parent'=>null]))['body']['link']));
+denied(fn()=>sps_max_forum_send_request(array_replace($job,['thread'=>'fictional-topic'])));
+denied(fn()=>sps_max_forum_send_request(array_replace($job,['text'=>str_repeat('a',4001)])));
+ck(sps_max_forum_confirmation($job,['ok'=>false])===null);
+$reply=['ok'=>true,'result'=>['message'=>['recipient'=>['chat_id'=>$chat,'chat_type'=>'chat'],'body'=>['mid'=>'mid.101']]]];
+ck(sps_max_forum_confirmation($job,$reply)==='mid.101');
+denied(fn()=>sps_max_forum_confirmation($job,['ok'=>true,'result'=>[]]));
+denied(fn()=>sps_max_forum_confirmation(array_replace($job,['chat'=>'-999']),$reply));
+$group=['type'=>'chat','status'=>'active','chat_id'=>$chat];
+$member=['user_id'=>8,'is_bot'=>true,'is_admin'=>true,'permissions'=>['read_all_messages']];
+ck(sps_max_forum_group_confirm($group,$member,$chat,$bot));
+foreach([['type'=>'channel'],['status'=>'removed'],['chat_id'=>'-999']] as $bad) ck(!sps_max_forum_group_confirm(array_replace($group,$bad),$member,$chat,$bot));
+foreach([['is_bot'=>false],['user_id'=>9],['is_admin'=>false],['permissions'=>[]]] as $bad) ck(!sps_max_forum_group_confirm($group,array_replace($member,$bad),$chat,$bot));
+$endpoint='https://example.test/modules/max/forum-hook.php';
+ck(sps_max_forum_subscription_model(['subscriptions'=>[]],$endpoint)===['registered'=>false,'other'=>false,'different'=>false]);
+$s=['url'=>$endpoint,'update_types'=>['message_created']];
+ck(sps_max_forum_subscription_model(['subscriptions'=>[$s]],$endpoint)===['registered'=>true,'other'=>false,'different'=>false]);
+ck(sps_max_forum_subscription_model(['subscriptions'=>[$s,['url'=>'https://other.example/hook']]],$endpoint)['other']);
+ck(sps_max_forum_subscription_model(['subscriptions'=>[array_replace($s,['update_types'=>['message_created','bot_started']])]],$endpoint)['different']);
+denied(fn()=>sps_max_forum_subscription_model(['subscriptions'=>[$s,$s]],$endpoint));
+denied(fn()=>sps_max_forum_subscription_model(['subscriptions'=>[['url'=>false]]],$endpoint));
+echo "PASS: $n MAX forum format, identity, route, confirmation and subscription checks.\n";

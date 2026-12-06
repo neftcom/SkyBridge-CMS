@@ -6,7 +6,7 @@
 | `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Optional grayscale avatars; own upload takes precedence; neutral fallback. |
 | `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Receive form inquiries and manage delivery attempts; explicit uncertainty resolution. |
 | `feeds` | `0.2.0-dev.3` | `none` | 1 | `materials` | RSS and JSON Feed for public placements, independent format settings. |
-| `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX publication and delivery via common messaging connection. |
+| `max` | `0.2.0-dev.2` | `records` | 1 | `services` | MAX publication and public discussion synchronization via common services; live acceptance remains open. |
 | `news-digest` | `0.1.0-dev.7` | `records` | 1 | `materials` | Collect sources, filter, prepare reviewed drafts and publish explicitly. |
 | `site-diagnostics` | `0.2.0-dev.8` | `none` | 1 | `analytics` | Resumable diagnostics, scheduled PageSpeed, imported Chromium/Lighthouse evidence, AI translation, alerts, filtered reports and history. |
 | `sitemap` | `0.2.0-dev.8` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |

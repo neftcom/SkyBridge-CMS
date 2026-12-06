@@ -1,2 +1,39 @@
 MAX
 Intégration MAX et publication.
+Reliez un sujet public du site à un groupe MAX dédié. Seules les nouvelles réponses textuelles sont échangées ; le site fait autorité. Informez les membres. Les commentaires de canaux, sous-sujets, pièces jointes, modifications et suppressions ne sont pas synchronisés.
+Opération du forum MAX non confirmée. Vérifiez la connexion et les droits.
+Récepteur webhook MAX
+Récepteur MAX local actif ; la livraison distante reste à vérifier.
+Récepteur MAX local désactivé.
+MAX signale notre abonnement webhook.
+MAX ne signale pas notre abonnement webhook.
+État de l’abonnement MAX distant inconnu.
+Un autre point de terminaison MAX ou ensemble d’événements existe ; aucun remplacement automatique.
+Vérifier l’abonnement MAX
+Activer le récepteur MAX et enregistrer le webhook
+Désactiver le récepteur MAX et supprimer l’abonnement
+Désactiver localement le récepteur MAX sans requête réseau
+Je confirme cette opération MAX.
+Transmettez cette commande en privé au titulaire vérifié ; il doit l’envoyer au bot MAX dans les 15 minutes.
+Correspondances des groupes MAX
+ID du groupe MAX
+ID du placement de forum du site
+ID du contenu du sujet du site
+J’ai vérifié le groupe, le sujet public, les droits et l’information des participants.
+Relier le groupe MAX
+Correspondance MAX active
+Correspondance MAX désactivée
+Actualiser la correspondance MAX
+Désactiver la correspondance MAX
+Livraisons MAX non résolues
+ID du message MAX
+J’ai vérifié ce message dans le groupe MAX associé.
+J’ai vérifié l’absence du message dans MAX et j’autorise une nouvelle tentative.
+Confirmer la livraison MAX
+Autoriser une nouvelle tentative MAX
+Comptes MAX vérifiés
+ID du compte du site pour l’association MAX
+ID de l’utilisateur MAX
+J’ai vérifié l’identité et le consentement du titulaire pour cette association MAX.
+Émettre un code d’association MAX
+Révoquer l’association du compte MAX

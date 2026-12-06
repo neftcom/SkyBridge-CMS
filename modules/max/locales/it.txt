@@ -1,2 +1,39 @@
 MAX
 Integrazione MAX e pubblicazione.
+Collega un argomento pubblico del sito a un gruppo MAX dedicato. Si scambiano solo nuove risposte testuali; il sito resta autorevole. Informa i membri. Commenti dei canali, sottoargomenti, allegati, modifiche ed eliminazioni non sono sincronizzati.
+Operazione del forum MAX non confermata. Verifica connessione e permessi.
+Ricevitore webhook MAX
+Ricevitore MAX locale attivo; consegna remota non verificata.
+Ricevitore MAX locale disattivato.
+MAX segnala la nostra sottoscrizione webhook.
+MAX non segnala la nostra sottoscrizione webhook.
+Stato della sottoscrizione MAX remota sconosciuto.
+Esiste un altro endpoint MAX o insieme di eventi; nessuna sostituzione automatica.
+Verifica sottoscrizione MAX
+Attiva il ricevitore MAX e registra il webhook
+Disattiva il ricevitore MAX e annulla la sottoscrizione
+Disattiva localmente il ricevitore MAX senza richiesta di rete
+Confermo questa operazione MAX.
+Consegna il comando in privato al titolare verificato; deve inviarlo al bot MAX entro 15 minuti.
+Associazioni dei gruppi MAX
+ID del gruppo MAX
+ID del posizionamento forum del sito
+ID del materiale dell’argomento del sito
+Ho verificato gruppo, argomento pubblico, diritti e informazione dei partecipanti.
+Collega gruppo MAX
+Associazione MAX attiva
+Associazione MAX disattivata
+Aggiorna associazione MAX
+Disattiva associazione MAX
+Consegne MAX non risolte
+ID del messaggio MAX
+Ho verificato il messaggio nel gruppo MAX associato.
+Ho verificato l’assenza del messaggio in MAX e autorizzo un nuovo tentativo.
+Conferma consegna MAX
+Autorizza un nuovo tentativo MAX
+Account MAX verificati
+ID dell’account del sito per l’associazione MAX
+ID dell’utente MAX
+Ho verificato l’identità e il consenso del titolare per l’associazione MAX.
+Genera codice di associazione MAX
+Revoca associazione dell’account MAX

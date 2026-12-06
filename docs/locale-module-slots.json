@@ -192,10 +192,48 @@
   "modules/max": {
     "slots": [
       "title",
-      "description"
+      "description",
+      "forum_help",
+      "forum_failed",
+      "forum_receiver",
+      "forum_local_active",
+      "forum_local_inactive",
+      "forum_remote_registered",
+      "forum_remote_absent",
+      "forum_remote_unknown",
+      "forum_remote_other",
+      "forum_check",
+      "forum_connect",
+      "forum_disconnect",
+      "forum_disable_local",
+      "forum_confirm",
+      "forum_code",
+      "forum_mappings",
+      "forum_chat",
+      "forum_block",
+      "forum_root",
+      "forum_public_confirm",
+      "forum_bind",
+      "forum_mapping_active",
+      "forum_mapping_inactive",
+      "forum_refresh",
+      "forum_disable",
+      "forum_pending",
+      "forum_message",
+      "forum_sent_confirm",
+      "forum_missing_confirm",
+      "forum_mark_sent",
+      "forum_retry",
+      "forum_links",
+      "forum_account",
+      "forum_external",
+      "forum_identity_confirm",
+      "forum_pair",
+      "forum_revoke"
     ],
     "shared": {
-      "technical.cfg": -421
+      "technical.cfg": -421,
+      "technical.forum": -390
     }
   },
   "modules/news-digest": {

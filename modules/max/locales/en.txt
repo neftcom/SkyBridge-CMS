@@ -1,2 +1,39 @@
 MAX
 MAX integration and publishing.
+Connect one public website discussion to one dedicated MAX group. Only new plain-text replies are exchanged; the site remains authoritative. Inform group members before linking. Channel comments, nested topics, attachments, edits and deletions are not synchronized.
+MAX forum operation was not confirmed. Check the current connection and permissions.
+MAX webhook receiver
+Local MAX receiver enabled; remote delivery is not yet verified.
+Local MAX receiver disabled.
+MAX reports our webhook subscription.
+MAX does not report our webhook subscription.
+Remote MAX subscription status is unknown.
+Another MAX endpoint or event configuration exists; it is not replaced automatically.
+Check MAX subscription
+Enable MAX receiver and register webhook
+Disable MAX receiver and unregister webhook
+Disable MAX receiver locally without remote request
+I confirm this MAX operation.
+Give this command privately to the verified account holder; they must send it to the MAX bot within 15 minutes.
+MAX group mappings
+MAX group ID
+Website forum placement ID
+Website topic material ID
+I checked the exact group, public topic, rights and participants’ notice of mirroring.
+Link MAX group
+MAX mapping enabled
+MAX mapping disabled
+Refresh MAX mapping
+Disable MAX mapping
+Unresolved MAX deliveries
+MAX message ID
+I verified this exact message in the mapped MAX group.
+I verified that the message is absent in MAX and authorize a fresh attempt.
+Confirm MAX delivery
+Authorize another MAX attempt
+Verified MAX account links
+Website account ID for MAX linking
+MAX user ID
+I verified the account holder’s identity and consent to link this MAX user.
+Issue MAX pairing code
+Revoke MAX account link

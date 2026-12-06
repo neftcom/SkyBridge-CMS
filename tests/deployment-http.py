@@ -71,6 +71,8 @@ for method in ("GET", "HEAD"):
 # HEAD tests whether the actual database route is inaccessible without reading it.
 probe("HEAD", "/data/private/core/site.sqlite3", {403, 404})
 probe("GET", "/block-action.php", {405})
+probe("GET", "/modules/max/forum-hook.php", {405})
+probe("POST", "/modules/max/forum-hook.php", {403}, data=b'{}', headers={"Content-Type": "application/json"})
 # No cookie and no token: these requests must not reach a write operation.
 for source in (origin, "https://invalid.example"):
     probe("POST", "/block-action.php", {403}, data=b"act=chat_send&block_id=0",
