@@ -1,7 +1,7 @@
 {
   "id": "news-digest",
   "api": 1,
-  "version": "0.1.0-dev.7",
+  "version": "0.1.0-dev.8",
   "schema_version": 1,
   "storage": "records",
   "requires": [],

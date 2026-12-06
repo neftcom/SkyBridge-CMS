@@ -89,7 +89,11 @@ function sps_digest_manual_import(array $post,?callable $fetch=null): string {
             if(!empty($old['dismissed'])) {$state['items'][$id]['dismissed']=false;$state['items'][$id]['ai_generation']=bin2hex(random_bytes(16));$state['items'][$id]['edited']=time();}
             return $id;
         }
-        $state['items'][$id]=$entry+['added'=>$old['added'] ?? time(),'dismissed'=>false,'review'=>null,'edited'=>time()];
+        $state['items'][$id]=$entry+['added'=>$old['added'] ?? time(),'dismissed'=>false,'review'=>null,'edited'=>time(),
+            'ai_generation'=>bin2hex(random_bytes(16))];
+        // Keep the old exact pointer until the shared journal cancels or
+        // reconciles it. Replacing evidence does not erase an external attempt.
+        if (isset($old['ai_attempts'])) $state['items'][$id]['ai_attempts']=$old['ai_attempts'];
         return $id;
     },null,[$id]);
 }

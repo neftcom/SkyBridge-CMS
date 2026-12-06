@@ -121,6 +121,7 @@ function sps_digest_ai_next(string $stage,?callable $transport=null,?string $tar
                 sps_digest_ai_require($state,$job,sps_digest_queue_context($db,$state));
                 if ($stage==='selection') {$state['items'][$id]['review']=$result;unset($state['items'][$id]['draft']);}
                 else $state['items'][$id]['draft']=$result;
+                $state['items'][$id]['ai_generation']=bin2hex(random_bytes(16));
                 unset($state['items'][$id]['ai_attempts'][$stage]);
                 if (!$state['items'][$id]['ai_attempts']) unset($state['items'][$id]['ai_attempts']);
                 cms_external_receipt_inside($db,$adapter,$id,$attempt,null,'completed',time());

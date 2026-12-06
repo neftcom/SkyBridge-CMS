@@ -86,7 +86,7 @@ function sps_digest_telegram_update(array $update): int {
             $changed=($old['source_text'] ?? '')!==$plain || ($old['permission_revision'] ?? '')!==$entry['permission_revision'];
             $newer=$editTime>($old['telegram_revision'] ?? 0) && isset($update['edited_channel_post']);
             if ($upgrade || ($changed && $newer)) {
-                $state['items'][$key]=array_replace($old,$entry,['review'=>null,'draft'=>null,'edited'=>time()]);
+                $state['items'][$key]=array_replace($old,$entry,['review'=>null,'draft'=>null,'edited'=>time(),'ai_generation'=>bin2hex(random_bytes(16))]);
                 return 1;
             }
             return 0;

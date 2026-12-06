@@ -43,7 +43,7 @@ function sps_digest_draft_current(array $item,?array $state=null,?string $scoreP
 function sps_digest_candidate_revision(array $item,string $mode='ai'): string {
     if (!in_array($mode,['ai','source'],true)) throw new InvalidArgumentException('Unknown transfer mode.');
     return hash('sha256',json_encode([$mode,$mode==='ai'?($item['draft']??null):null,sps_digest_evidence($item),
-        sps_digest_source_revision($item),$item['url']??'',$item['source']??'',$item['permission_revision']??'',$item['dismissed']??false],JSON_THROW_ON_ERROR));
+        sps_digest_source_revision($item),$item['url']??'',$item['source']??'',$item['permission_revision']??'',$item['dismissed']??false,$item['ai_generation']??null],JSON_THROW_ON_ERROR));
 }
 function sps_digest_source_ready(array $item,array $state): bool {
     if (!empty($item['dismissed'])||sps_digest_filter_reason($item,$state)!==''||

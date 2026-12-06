@@ -15,6 +15,20 @@ revision_check($next['url']===$old['url'] && $next['added']===1 && $next['note']
 revision_check($next['review']===null && !isset($next['draft']),'stale AI removed');
 revision_check($next['previous_source_revision']===sps_digest_source_revision($old) && $next['source_changed_at']===100,'revision trace');
 revision_check(sps_digest_source_refresh($next,$changed,101)===$next,'repeat is idempotent');
+revision_check(preg_match('/^[a-f0-9]{32}$/D',$next['ai_generation']??'')===1,'source change rotates generation');
+$restored=sps_digest_source_refresh($next,$entry,100);
+revision_check(sps_digest_source_revision($restored)===sps_digest_source_revision($old) && $restored['ai_generation']!==$next['ai_generation'],'ABA within same second retains new generation');
+$active=array_replace($old,['dismissed'=>false]);
+$other=array_replace($entry,['source'=>'https://other.test/feed']);
+$rebound=sps_digest_source_refresh($active,$other,100,true);
+revision_check($rebound['source']===$other['source'] && $rebound['source_history']===[$source] && $rebound['url']===$old['url'] && $rebound['note']===$old['note'],'approved handoff preserves identity and provenance');
+revision_check(sps_digest_source_revision($rebound)===sps_digest_source_revision($active) && isset($rebound['ai_generation']),'provenance-only handoff rotates generation');
+revision_check(sps_digest_source_refresh($old,$other,100,true)===$old,'dismissed source not handed off');
+$protected=array_replace($active,['editor_confirmed'=>true]);
+revision_check(sps_digest_source_refresh($protected,$other,100,true)===$protected,'confirmed source not handed off');
+revision_check(sps_digest_source_refresh($active,array_replace($other,['kind'=>'crossref','retrieval'=>'crossref']),100,true)===$active,'handoff cannot downgrade to fallback');
+revision_check(sps_digest_source_refresh($active,array_replace($other,['source_text'=>'']),100,true)===$active,'handoff cannot erase source body');
+revision_check(sps_digest_source_refresh($rebound,$other,101,true)===$rebound,'repeated handoff is unchanged');
 foreach ([['editor_confirmed'=>true],['kind'=>'manual-text'],['kind'=>'telegram-news']] as $state) {
     $locked=array_replace($old,$state);
     revision_check(sps_digest_source_refresh($locked,$changed,100)===$locked,'protected record');

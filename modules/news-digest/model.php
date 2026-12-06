@@ -194,7 +194,7 @@ function sps_digest_import_inside(array &$data,array $entries,?array $sourceSnap
                 if ($matches) {
                     $id=array_key_first($matches);
                     if (sps_digest_filter_reason($data['items'][$id],$data)!=='' && ($data['items'][$id]['source'] ?? '')!==($entry['source'] ?? '')
-                        && empty($data['items'][$id]['dismissed']) && !isset($receipts[$id]))
+                        && empty($data['items'][$id]['dismissed']) && empty($data['items'][$id]['editor_confirmed']) && !isset($receipts[$id]))
                         $id=hash('sha256',$entry['url']);
                     else ++$duplicates;
                 }
@@ -207,19 +207,12 @@ function sps_digest_import_inside(array &$data,array $entries,?array $sourceSnap
                 ++$new;$newIds[$id]=true;
             } else {
                 $before=$data['items'][$id];
-                $after=sps_digest_source_refresh($before,$entry,time());
-                // A shared URL can remain available through another enabled feed.
-                // Keep the previous provenance, never replace protected editorial records.
-                if (in_array($before['kind'] ?? '',['rss','json','page','crossref','event'],true)
-                    && in_array($entry['kind'] ?? '',['rss','json','page','crossref','event'],true)
-                    && ($before['kind']==='event')===($entry['kind']==='event')
-                    && empty($before['dismissed'])
+                // A shared URL may be handed to another enabled feed only via
+                // the same evidence, editorial and fallback rules as a refresh.
+                $rebind=empty($before['dismissed']) && empty($before['editor_confirmed'])
                     && ($before['source'] ?? '')!==($entry['source'] ?? '')
-                    && sps_digest_filter_reason($before,$data)!=='') {
-                    $after=array_replace($before,$entry,['review'=>null,'source_changed_at'=>time(),
-                        'source_history'=>array_values(array_unique(array_merge($before['source_history'] ?? [],[$before['source']])) )]);
-                    unset($after['draft']);
-                }
+                    && sps_digest_filter_reason($before,$data)!=='';
+                $after=sps_digest_source_refresh($before,$entry,time(),$rebind);
                 if ($before!==$after) {++$updated;$data['items'][$id]=$after;}
             }
             // Additional identity information does not invalidate an unchanged review.

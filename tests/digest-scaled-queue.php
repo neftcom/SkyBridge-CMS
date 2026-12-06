@@ -68,5 +68,24 @@ try {
     ck($changed&&$late['dismissed']&&$late['review']===null,'late AI result rejected');
     ck(cms_external_attempt_phase($db,'news-digest.selection',$race,$late['ai_attempts']['selection']['attempt'])==='cancelled','stale attempt finalized');
 }
+// An actual source ABA during an in-flight model request must revoke both
+// the reservation and the editor confirmation, even with identical content.
+$abaEntry=array_replace($entry,['url'=>'https://example.test/aba','title'=>'ABA report']);
+$aba=sps_digest_import_result([$abaEntry],null,$db)['ids'][0];
+$oldAba=cms_store_digest_parts($db,$a,[$aba])['items'][$aba];
+$approval=sps_digest_candidate_revision($oldAba,'source');
+try {
+    sps_digest_ai_next('selection',static function()use($db,$abaEntry) {
+        sps_digest_import_result([array_replace($abaEntry,['title'=>'Temporary report'])],null,$db);
+        sps_digest_import_result([$abaEntry],null,$db);
+        return '{"summary":"Review","matches":[]}';
+    },$aba,$db);
+    throw new LogicException('ABA model result accepted');
+} catch(RuntimeException $e) {
+    $restored=cms_store_digest_parts($db,$a,[$aba])['items'][$aba];
+    ck(sps_digest_source_revision($restored)===sps_digest_source_revision($oldAba)&&$restored['review']===null,'original text restored but stale review rejected');
+    ck(sps_digest_candidate_revision($restored,'source')!==$approval,'stale editorial confirmation revoked after ABA');
+    ck(cms_external_attempt_phase($db,'news-digest.selection',$aba,$restored['ai_attempts']['selection']['attempt'])==='cancelled','ABA external receipt cancelled');
+}
 ck($db->query('PRAGMA foreign_key_check')->fetch()===false,'schema integrity');
-echo "PASS: $n scaled queue checks; 5201 rows; first page {$elapsed} ms, additional process peak {$peak} bytes (fixture).\n";
+echo "PASS: $n scaled queue checks; 5202 rows; first page {$elapsed} ms, additional process peak {$peak} bytes (fixture).\n";
