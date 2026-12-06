@@ -76,6 +76,14 @@ offer={'build':2026120301,'version':'0.1b.14-dev','file':'SkyBridge-CMS-0.1b.14-
        'bytes':123,'sha256':'a'*64,'changes':'Test candidate'}
 raw=encoded(offer)
 check(c['parse_channel'](raw)==offer)
+# The current alpha line is an ordinary signed-channel identifier. Build
+# monotonicity, digest pinning and signatures are independent of this label.
+alpha=dict(offer,version='0.2a.3-dev',file='SkyBridge-CMS-0.2a.3-dev.2026120301-folder.zip')
+check(c['parse_channel'](encoded(alpha))==alpha)
+check(c['authorize_offer'](req,alpha,2026120202)==alpha)
+check(c['version_key']('0.2a.3-dev')<c['version_key']('0.2b.1-dev')<c['version_key']('0.2.1'))
+rejected(lambda:c['parse_channel'](encoded(dict(alpha,version='0.2c.3-dev',file='SkyBridge-CMS-0.2c.3-dev.2026120301-folder.zip'))))
+
 for field,value in (('file','../update.zip'),('bytes',True),('build',0),('version','../bad'),('sha256','x'*64)):
     rejected(lambda:c['parse_channel'](encoded(dict(offer,**{field:value}))))
 check(c['authorize_offer'](req,offer,2026120202)==offer)

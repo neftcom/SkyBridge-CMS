@@ -1,73 +1,27 @@
-# VENDOR-PACKAGE — независимые пакеты приложений
+# Independent vendor packages
 
-Актуальное направление CORE-EDITOR-VENDOR-01 / MOD-EXT-01. Предварительная проверка ZIP и манифеста реализована; установка, активация и восстановление vendor ещё не реализованы.
+Optional third-party libraries are separate from core and application modules. Select self-contained distributions without mandatory third-party runtime services, external asset URLs or duplicate application mechanisms. Each package includes original license/NOTICE, provenance and SBOM, upstream version, adapter, compatibility declaration and complete byte inventory. Do not claim legal rights from a technical audit alone. Consult the current machine-readable schema and validators in `system/core/vendor-package.php`, `vendor-apps.php`, `package-archive.php` and `downloads/vendor/manifest.json`.
 
-- В main/downloads находится опубликованный ZIP ядра и его подписанный канал. В downloads/modules и downloads/vendor лежат самостоятельные архивы и manifest.json. Каталог формата 1 содержит packages; пустой список — корректный результат. Для каждого архива ID, назначение, описание, версия пакета, core_api, имя файла, размер и SHA-256. Для модулей дополнительно обязательна одна функциональная группа `group` из общего каталога ядра; для vendor — исходная версия библиотеки и лицензия. Каталог не даёт разрешения на исполнение.
-- Для vendor установочный ZIP владеет только vendor/<id>/. Обязательный vendor.json описывает версию пакета и оригинала, исходный URL и точный хеш оригинала, состав, лицензии/SBOM, совместимость API, заявленные возможности, необходимые расширения, ресурсы и адаптер. Адаптер поставляется внутри ZIP; ядро владеет контрактом и диспетчером, а не реализацией конкретной библиотеки. Оригинальные файлы и лицензии сохраняются без изменений. Не заставлять администратора вручную создавать адаптер или манифест.
-- Общее с модулями: единое безопасное чтение ZIP, проверка имён/владения/хешей, независимая авторизация, приватная распаковка, блокировки, квитанции, восстановление, отключение, установка и обновление. Не копировать установщик модулей. Отличия — vendor не получает схемы предметных данных и маршруты модуля; ядро допускает только зарегистрированные типизированные возможности. Нужна проверка зависимостей потребителей перед отключением/удалением.
-- PHP-адаптер доверенный после проверки точного комплекта; манифест не создаёт песочницу. Не исполнять скрипты при просмотре ZIP. JS/CSS подключать локально по необходимости, по существующей политике CSP, без CDN по умолчанию. Сохранять базовые штатные режимы. При смене пакета не уничтожать материалы, настройки и ACL.
-- На странице диагностики модулей и на вкладке приложений реализовано явное чтение каталога из фиксированного источника HTTPS, вывод назначения, доступной и установленной версий, API и хеша. Ссылка скачивания не устанавливает пакет и не подтверждает лицензию/доверие. Ошибка сети отличается от пустого списка. Установка vendor ZIP, перенос Jodit/SunEditor в их пакеты, выбор адаптеров, проверка зависимостей и нативная приёмка ещё открыты.
+The executable contract is review format 1: the archive reviewer validates root paths, case collisions, required adapter/license/SBOM, exact SHA-256 inventory, no dependencies outside its ownership and versioned core compatibility. `php system/cli/vendor-package.php review ZIP` reviews only, does not install or activate. The shared archive service never executes reviewed content. A published catalogue is discovery metadata, not installation authorization. Actual vendor lifecycle, digest pins, controlled switch/recovery and selected-provider binding are planned; no unreviewed download or automatic browser execution.
 
-## Обязательный критерий отбора — автономность
+## Manifest and archive layout
 
-Вендор — самостоятельный ZIP с адаптером. Не допускаются обязательные дополнительные сторонние библиотеки, фреймворки, отдельные runtime-пакеты, CDN, Composer/npm/Node.js на сайте. Включение сторонней зависимости внутрь ZIP не отменяет её наличия. Штатные расширения PHP и браузерные API объявляются как требования среды соответствующей функции, а не требования всего ядра. Инструменты сборки могут использоваться только при подготовке дистрибутива; их не включать в runtime. Оформление, локализация, данные, права и выбор ресурсов принадлежат CMS.
+The ZIP has exactly one `vendor/<id>/vendor.json`; its inventory paths are relative to that directory. Only `library/`, `adapter/` and `sbom.json` are allowed beside the manifest. The validator requires precisely these fields:
 
-Кандидаты, подлежащие квалификации по точному выпуску: PHPMailer для SMTP/MIME (без OAuth-зависимостей, штатное OpenSSL для TLS); PhotoSwipe для фото; SunEditor и альтернативный Jodit MIT для HTML; Highlight.js с выбранными грамматиками; SortableJS; GLightbox как дополнительная альтернатива. Не включать две библиотеки одного назначения в обязательную поставку. Для видео/аудио базовый режим — собственный HTML5; Video.js 10 рассматривается только после проверки полного состава автономной сборки и отсутствия обязательных дополнительных сторонних библиотек. Если критерий не выполнен, не выбирать. Symfony Mailer исключён из базового отбора из-за обязательных дополнительных пакетов. Plyr не выбран из-за состояния сопровождения и дополнительных зависимостей. miGears/mail не квалифицирован; lightGallery/Fancybox не выбраны без отдельной оценки коммерческих условий.
-
-PHPMailer принимает HTML собственного шаблона CMS, без Twig. Адресаты, шаблоны, очередь, квитанции и политика повтора принадлежат ядру. При неоднозначном SMTP-результате нельзя слепо повторять через резервный транспорт (двойная доставка). Входящий почтовый клиент — отдельный модуль.
-
-Источники для квалификации: [PHPMailer](https://github.com/PHPMailer/PHPMailer), [Symfony Mailer](https://packagist.org/packages/symfony/mailer), [PhotoSwipe](https://photoswipe.com/), [Plyr](https://github.com/sampotts/plyr), [Video.js](https://videojs.org/), [GLightbox](https://github.com/biati-digital/glightbox), [SunEditor](https://github.com/JiHong88/suneditor), [Jodit](https://github.com/xdan/jodit), [Highlight.js](https://github.com/highlightjs/highlight.js), [SortableJS](https://github.com/SortableJS/Sortable). До публикации проверить точную версию, исходный состав, лицензии, уязвимости, runtime-импорты и размер.
-
-## Лицензии, уведомления и минимальный состав ZIP
-
-Каждый самостоятельный ZIP должен содержать оригинальный полный текст применимой лицензии библиотеки с необходимыми сведениями об авторских правах, обязательные уведомления и лицензию/уведомления адаптера. Сохранять оригинальные названия и содержание лицензионных файлов; не заменять их сокращённым изложением, SPDX-идентификатором или внешней ссылкой. Сохранять требуемые заголовки исходных и минифицированных файлов. При наличии обязательных NOTICE и условий для отдельных компонентов включать их; для LGPL проверять также выполнение требований распространения исходного кода и заменяемости библиотеки. Не ограничиваться проверкой присутствия произвольного файла LICENSE.
-
-В vendor.json указывать SPDX-выражение либо точное обозначение лицензии конкретного выпуска, относительные пути к оригинальным лицензионным файлам (license_files), при необходимости отдельные сведения о лицензии адаптера. Все эти файлы входят в точную опись с SHA-256. В downloads/vendor/manifest.json достаточно обозначения лицензии пакета для отображения в каталоге; полные тексты не дублировать в обоих манифестах. Не требуется объединять лицензии всех потенциальных вендоров в ядро. Уже установленный пакет сохраняет свои юридические документы, доступные администратору без сети.
-
-Размер уменьшать исключением ненужных тестов, демо, скриншотов, инструментов сборки и дубликатов, только после проверки лицензии и необходимого состава. Использовать обычное ZIP-сжатие; не удалять обязательный исходный код, лицензионные уведомления или рабочие ресурсы ради размера. Формат и проверка лицензионной описи реализованы на этапе review; это не подтверждение подлинности лицензии или квалификации какого-либо ZIP.
-
-Основания: [MIT](https://opensource.org/license/mit), [BSD-3-Clause](https://opensource.org/license/bsd-3-clause), [Apache-2.0, раздел 4](https://www.apache.org/licenses/LICENSE-2.0), [PHPMailer LGPL-2.1](https://github.com/PHPMailer/PHPMailer/blob/master/LICENSE).
-
-## Исполняемый контракт предварительной проверки (формат 1)
-
-Общие функции `system/core/package-archive.php` используются модульным ZIP review и распаковкой в приватную область, а также vendor review. Проверяются дубликаты записей, совпадения регистра имён и промежуточных каталогов, конфликт файла и каталога, скрытые/опасные пути, тип файлов, шифрование, объявленные размеры. При распаковке повторно сверяется полный набор файлов; содержимое читается потоково. Исполняемые файлы не загружаются.
-
-В корне ZIP — ровно один `vendor/<id>/vendor.json`, остальные файлы только под `vendor/<id>/library/`, `vendor/<id>/adapter/` или `vendor/<id>/sbom.json`. Обязательные поля:
-
-| Поле | Контракт |
+| Field | Current contract |
 |---|---|
-| format, id, version, core_api | Формат 1, ID соответствует каталогу, SemVer без build metadata, API 1 |
-| upstream_version, upstream_url, upstream_sha256 | Версия, HTTPS-адрес источника без учётных данных, SHA-256 исходного комплекта |
-| license, license_files | Обозначение лицензии и непустой список существующих непустых файлов внутри library/ |
-| adapter_license, adapter_license_files | Отдельная лицензия адаптера и непустой список уведомлений внутри adapter/ |
-| requires | Пустой список обязательных дополнительных библиотек |
-| php_extensions | Перечень необходимых штатных расширений PHP |
-| capabilities | Одна или несколько возможностей из реестра CMS_VENDOR_CAPABILITIES |
-| adapter | Один входной PHP/JS/MJS-файл в adapter/ |
-| resources | Список JS/MJS/CSS-файлов внутри library/ или adapter/ |
-| sbom | sbom.json — непустой JSON-объект с описью компонентов |
-| files | Список записей path, bytes, sha256 для всех файлов, кроме самого vendor.json |
+| `format`, `core_api`, `id`, `version` | Both format and API are 1; valid package ID and package version. |
+| `upstream_version`, `upstream_url`, `upstream_sha256` | Exact upstream identity, credential-free HTTPS URL and SHA-256. |
+| `license`, `license_files` | Original license and nonempty list of verified files under `library/`. |
+| `adapter_license`, `adapter_license_files` | Adapter license and nonempty list of verified files under `adapter/`. |
+| `requires`, `php_extensions` | Empty dependency list, explicit PHP extension names. |
+| `capabilities` | Nonempty subset of `mail.transport`, `media.photo`, `media.player`, `media.lightbox`, `editor.html`, `code.highlight`, `ui.sortable`; no duplicates. |
+| `adapter`, `resources` | One verified nonempty PHP/JS/MJS entry under `adapter/`; declared JS/MJS/CSS browser resources under `library/` or `adapter/`. |
+| `sbom` | `sbom.json` with verified bytes and valid JSON. |
+| `files` | Complete list of `path`, integer `bytes` and SHA-256, excluding vendor.json itself; exact ZIP membership and collision checks. |
 
-Текущий реестр возможностей: mail.transport, media.photo, media.player, media.lightbox, editor.html, code.highlight, ui.sortable. Опись должна в точности совпадать с файлами ZIP, включая лицензии и адаптер; SHA-256 проверяется для каждого файла. Если оригинальные package.json/composer.json присутствуют в библиотеке, проверяются их декларации runtime-зависимостей: дополнительные JS-библиотеки отклоняются, в Composer разрешены требования к PHP и явно заявленным ext-*. Инструменты сборки и devDependencies не являются runtime-зависимостями. Отсутствие манифеста не доказывает автономность: квалификация включает изучение оригинальных релизов, импортов, SBOM, лицензий и уязвимостей.
+Review shipped `package.json` runtime, peer, optional and bundled dependencies (must be empty), and Composer runtime requirements (only PHP and declared extensions). Absence of manifests does not prove independence. Successful review returns `REVIEWED_NOT_QUALIFIED`; it neither grants execution nor replaces upstream/licensing and browser qualification.
 
-Команда просмотра без установки:
+Core code-view service `templates/admin/assets/core/code-view.js` supplies plain text, built-in tokenization and line comparison independently of theme/editor/module. A trusted selected adapter may use `SkyBridgeCode.registerHighlighter({api:1,supports,tokenize})`: `supports(language)` returns boolean; `tokenize(source,language)` returns [text,class] pairs whose concatenation equals source, classes restricted to empty/comment/string/symbol/number/keyword. On error fall back to built-in/plain text; never inject arbitrary HTML, class, scripts or URLs. `compare(before,after)` preserves all text and marks changes; bounded non-minimal alignment is allowed when explicitly indicated. Wrapping/scrolling are presentation-only. Code and GitHub modules do not require a highlighter.
 
-```sh
-php system/cli/vendor-package.php review /private/vendor.zip
-```
-
-Результат REVIEWED_NOT_QUALIFIED содержит идентичность, версии, лицензии, возможности, требуемые расширения, состав и SHA-256 архива. Он не подтверждает доверие к исходному комплекту, разрешение на выполнение или готовность интеграции. Не публиковать реальные ZIP без отдельной квалификации и не активировать их по этому результату. Дальнейший этап: общий файловый журнал и проверяемые независимые pins, управляемое переключение и откат, привязка поставщиков к потребителям, перенос адаптеров и нативная проверка.
-
-Проверять tests/package-archive.php, tests/vendor-zip.php и tests/module-zip-upgrade.php; обязательны нативные ZipArchive/PDO_SQLITE и HTTPS.
-
-## Службы
-
-Развивать существующие scheduler, delivery, messaging, events, search, backup, media и ACL; не заводить вторую очередь или БД. Уведомления и интерфейсы рассылки, внешние поставщики поиска/аналитики/CDN/SSO и интеграции — подключаемые модули/вендоры. Ядро сохраняет авторизацию, аудит, дедупликацию, планирование, локальную защиту от спама, общую файловую модель и право доступа к материалу. Redis/Meilisearch и прочие внешние сервисы не обязательны для базовой установки. Внешний транспорт не получает произвольных SQL или файловых полномочий.
-
-
-## Работа с кодом — разделение ядра, vendor и модуля
-
-- Общий браузерный сервис принадлежит ядру: `templates/admin/assets/core/code-view.js` (существующая публичная статическая зона ресурсов ядра, несмотря на каталог admin). Не содержит пользовательских данных, не обращается к приватным API, не зависит от активной темы, редактора или модуля. Оформление принадлежит шаблонам. Админка использует этот сервис непосредственно.
-- Контракт API 1: доверенный локальный адаптер, уже выбранный сервером, может зарегистрировать один поставщик через `SkyBridgeCode.registerHighlighter({api:1,supports,tokenize})`. `supports(language)` возвращает boolean; `tokenize(source,language)` возвращает массив пар [текст, класс], фиксированные классы: пустой, comment, string, symbol, number, keyword. Результат должен в точности восстанавливать исходную строку. Не вставлять HTML, не разрешать произвольные классы, скрипты или URLs из данных. При ошибке используется штатное лексическое представление либо простой текст. Выбор поставщика и его активация принадлежат будущему lifecycle вендоров; это не реализация загрузчика и не разрешение на выполнение неизвестного JS.
-- `compare(before,after)` — независимый сервис сравнения строк. Для больших областей допускается явно обозначенное неминимальное выравнивание; исходник не обрезается и не меняется. Перенос строк и прокрутка — свойства представления. Текст, номера, изменения не добавляются к отправляемому коду.
-- Модуль `code` (MOD-CODE-01) — отдельный ZIP для публичного сайта. Публикация, собственные редакции и цитирование существующих разрешённых материалов используют общие типизированные записи/историю/ACL, без отдельной БД. Цитата привязана к идентификатору и конкретной ревизии; проверять доступ при каждом выводе и скачивании. Не доверять произвольным URL как источнику доступа. Редактирование оригинала допускается только с его правами; собственная редакция не меняет оригинал. Модуль и vendor независимы: без Highlight.js работает текст/штатная подсветка, без модуля админка сохраняет сравнение. Не исполнять исходник пользователей, включая PHP/HTML/JS. Публичный модуль и реальный пакет Highlight.js пока не созданы.
+Candidate libraries for independent review: PHPMailer, PhotoSwipe, SunEditor, Jodit MIT, Highlight.js, SortableJS, GLightbox; Video.js only after compatibility and composition review. Core editor remains available. Verify `tests/package-archive.php`, `tests/vendor-zip.php`, real library version and browser Apply/save/cancel/round-trip, absence/disable/failure, protected uploads and CSP/Trusted Types. Use the single requirement register for planned additions.

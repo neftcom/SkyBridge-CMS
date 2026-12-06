@@ -1,38 +1,20 @@
-# RUNTIME-DEPS-01 — зависимости среды CMS
+# Runtime dependencies
 
-## Принцип
+Core PHP 8.4, qualification PHP 8.4.28+ in the 8.4 branch. SQLite 3.54.1+ must be the actual library used by PDO; the sqlite3 shell version does not prove that. The application uses its own core and standard PHP extensions, not a mandatory application framework.
 
-Приложение использует собственное ядро и штатные расширения PHP, а не сторонний прикладной фреймворк. Разделяем зависимость распакованного ядра, зависимость конкретной операции, инструменты испытаний и сервисы хостинга. Не следует считать минимальную готовность полной работоспособностью всех функций. Не удаляем функции или данные ради уменьшения требований и не заменяем безопасные форматы упрощенными парсерами.
-
-## Состав
-
-| Уровень | Расширения / компоненты | Назначение |
+| Scope | Dependencies | Purpose |
 |---|---|---|
-| Ядро | ctype, fileinfo, filter, hash, iconv, json, pdo, pdo_sqlite, session, zlib | Валидация, MIME, общие текстовые утилиты, JSON, SQLite 3.54.1+, сеансы, сжатые каталоги |
-| Редактура и импорт | dom, libxml | Проверка редакционного HTML и разбор RSS/Atom/HTML; измененный HTML без валидатора не принимается |
-| Архивы | zip | ZIP-пакеты, резервные копии, развертывание/обновление; распакованный код не требует ZipArchive для запуска ядра |
-| Изображения | gd, exif, WebP | Варианты изображений и проверка ориентации JPEG; исходный файл и его ACL остаются авторитетными |
-| Сеть | curl с HTTPS | API ИИ, Telegram, MAX, дайджест, IndexNow, обновления, диагностика |
-| Unicode | mbstring | Полная обработка строк, поиск и текстовые операции модулей; существующие резервные пути ядра сохранены |
-| Восстановление миграции | sqlite3, SQLite3::backup | Независимый от PDO механизм восстановления файла БД в съемном мастере при миграции |
-| PDF | proc_open и pdftotext в CLI | Построение PDF-индекса; не требуется для просмотра готовых страниц |
-| Испытания | Python, Node.js, PCNTL, Chromium/Playwright, средства сборки | Нативные регрессии, проверка поставки и браузера, не являются требованиями запуска CMS |
-| Хостинг | Apache HTTPS, сертификат, доступ к доверенным CA, mail при использовании | Обслуживание сайта, TLS и доставка сообщений, не заменяются фиктивными проверками |
+| Core | ctype, fileinfo, filter, hash, iconv, json, pdo, pdo_sqlite, session, zlib | Typed data, MIME, SQLite, sessions and positional dictionaries |
+| Editing and import | dom, libxml | HTML/XML validation and feeds; changed HTML is refused without validator |
+| Archives | zip | ZIP packaging, backup and maintenance; unpacked core does not need ZIP to render |
+| Images | gd, exif, WebP | Verified derivatives and orientation; original and ACL remain authoritative |
+| Network | curl with HTTPS | AI, delivery, indexing, updates and diagnostics |
+| Unicode | mbstring | Full Unicode processing and search |
+| Migration recovery | sqlite3, SQLite3::backup | Independent snapshot recovery for the removable installer |
+| PDF indexing | proc_open and pdftotext in CLI | Derived search index, not required for ordinary page display |
+| Acceptance | Python with SQLite 3.54.1+, Node.js >=22, PCNTL, Playwright and Chromium, build tools if required | Real native/browser tests, not runtime requirements |
+| Hosting | Apache HTTPS, certificate, trusted CA, configured mail if used | Actual site and external delivery |
 
-SimpleXML удален из требований ядра, модулей и из конфигурации сборки CLI: XML уже разбирается DOM. Отдельное PHP-расширение OpenSSL больше не требуется кодом CMS: IndexNow использует тот же тип транспорта cURL, что другие сетевые интеграции. Не путать это с библиотекой TLS, с которой связан libcurl, и HTTPS веб-сервера; они остаются необходимыми для соответствующих операций. PHP OpenSSL и SimpleXML могут быть установлены хостингом, это не препятствие.
+DOM is the XML parser; no required SimpleXML or PHP OpenSSL extension. libcurl and the web server still need functioning TLS. The release-signing/update-agent tooling uses a separate OpenSSL CLI with Ed25519 support. The minimum core runtime is not proof of all optional functions. `php system/cli/runtime-check.php` checks core; `--full` requires feature extensions; `--release` additionally requires the qualification PHP version. JSON includes `profile`, `ready`, `core_ready`, `full_ready`, `release_ready`, `unavailable_features` and scoped checks. Missing optional features are warnings for core and errors for full/release. Do not silently drop data, bypass validation or claim delivery when an extension is unavailable.
 
-## Проверка и поведение
-
-```sh
-php system/cli/runtime-check.php
-php system/cli/runtime-check.php --full
-php system/cli/runtime-check.php --release
-```
-
-Первая команда проверяет минимальную среду распакованного ядра, вторая требует все поставляемые возможности, третья дополнительно проверяет целевую версию PHP 8.4.28+ (минимум ядра 8.4). JSON содержит profile, ready для выбранного профиля, core_ready, full_ready, release_ready, unavailable_features и отдельные строки проверок со scope. Если функция отсутствует, для core это предупреждение, для full/release — ошибка; отсутствие ядра — ошибка в любом профиле. Администратор видит раздельные состояния в настройках, установщик показывает функциональные предупреждения. Это не сертификат работы сети, доставки или полноценного HTTPS-сеанса. Полный gate не ослабляется: в development используется --full, в release --release. Не заменяем отсутствующее расширение заглушкой, не меняем сохраненные ACL/модули, не выдаем недоступную операцию за успешную.
-
-ZIP-мастер проверяет ZipArchive до распаковки и запуска обновления, SQLite3::backup до миграции. Откат файлов использует проверенные локальные сохраненные байты и не зависит от ZIP. При отсутствии DOM новый редакционный HTML не сохраняется. При недоступном cURL запрос IndexNow и получение пакетов не отправляются. Ранее сохраненные данные, настройки и история не удаляются. Если все функции требуются сразу, установите все перечисленные функциональные расширения.
-
-## Приёмка
-
-Для приёмки нужны PHP CLI 8.4.28+ ветки 8.4, PDO_SQLITE и SQLite3 3.54.1+. На стенде допускается повторно использовать установленную среду после проверки её фактического бинарника и библиотек; не смешивать нативный прогон с испытательным адаптером. Требования к стенду и статус приёмки — [acceptance-stand.md](acceptance-stand.md) и [development-plan.md](development-plan.md).
+See [acceptance-stand.md](acceptance-stand.md) for native qualification. Use the same binary/library paths for preflight and execution; do not replace verified system components without a demonstrated need.

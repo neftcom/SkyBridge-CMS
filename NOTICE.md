@@ -1,7 +1,7 @@
 # SkyBridge CMS
 
-Лицензия текущего независимо разработанного кода проекта: MIT, см. LICENSE-MIT.txt.
+The current independently developed project source is licensed under MIT; see [LICENSE-MIT.txt](LICENSE-MIT.txt).
 
-Исторически проект начал работу с My Engine CMS и расширениями прежнего сайта. Исходные версии и первоначальные условия использования сохранены в истории Git. Технический аудит происхождения и замены исходников описан в docs/license-audit.json и разделе лицензирования docs/README.md; прежнее соглашение My Engine не входит в текущий установочный комплект. Это не переоформляет права на исторические версии и код третьих лиц и не является юридическим заключением.
+The project originated from My Engine CMS and extensions of an earlier website. Imported versions and their original license terms remain in Git. The technical source-provenance and replacement audit is in [docs/license-audit.json](docs/license-audit.json). The earlier My Engine agreement is not the license of the current independent distribution. This does not relicense historical versions or third-party code and is not a legal determination of rights.
 
-Подключаемые сторонние редакторы и другие внешние пакеты сохраняют собственные лицензии и уведомления. Они не входят в базовый дистрибутив.
+Optional third-party editors and other external packages retain their own licenses and notices. They are not bundled in the base distribution.

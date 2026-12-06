@@ -158,6 +158,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "digest-source-netw
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "messaging-service.php")])
 check(["python3", str(root / "tests/retired-catalogs.py")])
 check([sys.executable, "-B", str(root / "tests/documentation-contract.py")])
+check([sys.executable, "-B", str(root / "tests/versioning-contract.py")])
 check(["python3", str(root / "tests/license-provenance.py")])
 for test in ("core-admin-views.php", "admin-module-tabs.php", "admin-settings-scope.php", "admin-structure-icons.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])

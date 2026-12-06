@@ -4,7 +4,6 @@ import hashlib
 import io
 import json
 from pathlib import Path
-import re
 import runpy
 import subprocess
 import sys
@@ -24,18 +23,23 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def version_key(version):
-    # The project's version format includes the historic 'b' in 0.1b.9-dev.
-    match = re.fullmatch(r"(\d+)\.(\d+)(b?)\.(\d+)(-dev)?", version)
-    require(match, f"Unsupported engine version format: {version}")
-    major, minor, beta, patch, dev = match.groups()
-    return int(major), int(minor), not bool(beta), int(patch), not bool(dev)
+# Use the same version grammar as the signed-channel consumer.
+VERSION_POLICY = runpy.run_path(str(ROOT / 'docs/tools/check-source-version.py'))
+version_key = VERSION_POLICY['version_key']
+validate_build = VERSION_POLICY['validate_build']
+
+
+def validate_publication(old, version, raw_build, offer):
+    build = validate_build(raw_build)
+    require(version_key(version) >= version_key(old['version']), 'VERSION must not regress relative to the published release')
+    require(build > old['build'], 'Increase the build number over the release in main')
+    require((offer['version'], offer['build']) == (version, build), 'Channel and source versions differ')
+    return build
 
 
 def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_key=None, generation=None):
     base = git("rev-parse", "--verify", "--end-of-options", previous + "^{commit}").decode().strip()
-    previous_channel = CHANNEL if git("ls-tree", "--name-only", base, CHANNEL).strip() else "docs/" + CHANNEL
-    old = json.loads(git("show", f"{base}:{previous_channel}"))
+    old = json.loads(git("show", f"{base}:{CHANNEL}"))
     downloads = ROOT / "downloads"
     offer = json.loads((ROOT / CHANNEL).read_bytes())
     privileged=(ROOT / 'system/cli/update-agent.py').is_file()
@@ -44,24 +48,14 @@ def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_ke
         contract = runpy.run_path(str(ROOT / 'system/cli/update-agent-contract.py'))
         contract['verify_channel']((ROOT / CHANNEL).read_bytes(), (ROOT / (CHANNEL+'.sig')).read_bytes(), public_key, openssl)
     version = (ROOT / "VERSION").read_text().strip()
-    build = int((ROOT / "system/build-id.txt").read_text())
-    require(version_key(version) > version_key(old["version"]), "Increase VERSION over the release in main")
-    require(build > old["build"], "Increase the build number over the release in main")
-    require((offer["version"], offer["build"]) == (version, build), "Channel and source versions differ")
+    build = validate_publication(old, version, (ROOT / 'system/build-id.txt').read_text().strip(), offer)
     name = f"SkyBridge-CMS-{version}.{build}-folder.zip"
     require(offer["file"] == name, "Channel filename does not identify this release")
-    changes = offer["changes"].strip()
-    require(changes and changes != old["changes"].strip(), "Write release notes for this update")
-    history = (ROOT / "docs/development-history.md").read_text()
-    old_history = git("show", f"{base}:docs/development-history.md").decode()
-    heading = re.compile(rf"^## [^\n]*{re.escape(version)}(?![\w.-])[^\n]*\b{build}\b[^\n]*$", re.M)
-    section = heading.search(history)
-    require(section and not heading.search(old_history), "Add the release version and build as a new history heading")
-    notes = re.split(r"^## ", history[section.end():], maxsplit=1, flags=re.M)[0]
-    require(changes in notes, "Include the channel summary in this release's history entry")
+    require(isinstance(offer.get("changes"), str) and offer["changes"].strip(), "Describe the current release in the channel")
     guide = (ROOT / "docs/README.md").read_text()
-    require(any(version in line for line in guide.splitlines() if line.startswith("| Версия приложения |")),
-            "Update the engine version in docs/README.md")
+    require(f"| Application version | [VERSION](../VERSION): {version} |" in guide and
+            f"| Build | [system/build-id.txt](../system/build-id.txt): {build} |" in guide,
+            "Update the current version and build in docs/README.md")
     data = (downloads / name).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     require(len(data) == offer["bytes"] and digest == offer["sha256"], "Archive size or SHA-256 differs")

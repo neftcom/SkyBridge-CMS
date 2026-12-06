@@ -15,7 +15,7 @@ import tempfile
 PROFILE = 'skybridge.cms.update-agent/1'
 CHANNEL = 'https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/'
 HEX = re.compile(r'[a-f0-9]{64}')
-VERSION = re.compile(r'\d+\.\d+b?\.\d+(?:-dev)?', re.ASCII)
+VERSION = re.compile(r'(\d+)\.(\d+)([ab]?)\.(\d+)(-dev)?', re.ASCII)
 UNIT = re.compile(r'[A-Za-z0-9_.@-]+\.service')
 ED25519_SPKI = bytes.fromhex('302a300506032b6570032100')
 
@@ -23,6 +23,14 @@ ED25519_SPKI = bytes.fromhex('302a300506032b6570032100')
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def version_key(version):
+    """Project version ordering, independent from the monotonic build ID."""
+    match = VERSION.fullmatch(version) if isinstance(version, str) else None
+    require(match is not None, 'Invalid engine version')
+    major, minor, phase, patch, dev = match.groups()
+    return int(major), int(minor), {'a': 0, 'b': 1, '': 2}[phase], int(patch), not bool(dev)
 
 
 def unique_object(items):

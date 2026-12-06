@@ -1,12 +1,14 @@
-# Демонстрационные данные (формат 2)
+# Optional demonstration data (format 2)
 
-`site.json` — отдельный пакет данных для первоначальной установки. Не входит в рабочую поставку. В мастере выберите тестовый сайт и отдельно укажите этот JSON. Пакет читается только после проверки токена владельца; код и SQL из него не исполняются.
+`site.json` is a separate data package for an explicit new test-site installation, not part of the production seed. The installer validates the owner token and data format; no PHP or SQL from this JSON is executed.
 
-- `/`: четыре независимых блока: активность форума 1, случайная новость, последняя запись блога, случайное изображение галереи.
-- `/news`: шесть новостей, каталог с вертикальной прокруткой.
-- `/forum1`: один форум, три подфорума, шесть тем и четыре ответа.
-- `/forum2`: два независимых форума на одном адресе; у каждого три подфорума, шесть тем и четыре ответа. Списки тем и сообщений проверяют пагинацию; каталог подфорумов выводится полностью.
-- `/blog`: шесть записей, три комментария, обычный блог и компактный список тех же записей, RSS и JSON Feed.
-- `/gallery`: восемь записей, четыре разных тестовых PNG-иллюстрации, четыре комментария, сетка и горизонтальные карточки тех же материалов.
+| Route | Current sample content |
+|---|---|
+| `/` | Four widgets: forum activity, random news, latest blog entry and random gallery image. |
+| `/news` | Six news records, vertically scrolling catalogue. |
+| `/forum1` | One forum, three subforums, six topics, four replies. |
+| `/forum2` | Two independent forums at one address, each with three subforums, six topics and four replies. |
+| `/blog` | Six entries, three replies, blog and compact list of the same entries, RSS/JSON Feed. |
+| `/gallery` | Eight entries, four test PNG images, four replies, grid and horizontal card view of the same entries. |
 
-Пакет устанавливается только на новый сайт в транзакции. Изображения переходят в общую библиотеку, созданные файлы удаляются при откате. Уже установленные сайты не переписываются автоматически. Проверка: `php tests/demo-site.php`.
+Install into a new site in one transaction. Images use the common media store; rollback removes uncommitted changes. Do not overwrite an initialized site. Check with `php tests/demo-site.php` in the isolated acceptance environment.

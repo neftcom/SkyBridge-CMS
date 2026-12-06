@@ -1,0 +1,27 @@
+# Moduli — SkyBridge CMS
+
+| ID | Versione | Memoria | Schema | Gruppo | Scopo |
+|---|---|---|---|---|---|
+| `ai-chat` | `0.2.0-dev.5` | `sql` | 5 | `ai` | Chat ospite/account, citazioni, cronologia, IA/operatore autorizzato. |
+| `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
+| `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
+| `feeds` | `0.2.0-dev.2` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
+| `max` | `0.2.0-dev.1` | `records` | 1 | `services` | Pubblicazione e consegna MAX tramite connessione comune. |
+| `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Raccogliere fonti, filtrare, preparare e verificare bozze prima di pubblicare. |
+| `site-diagnostics` | `0.2.0-dev.1` | `none` | 1 | `analytics` | Scansione riprendibile, HTTP/HTML/XML/SEO, osservazioni, cronologia, report JSON/CSV. |
+| `sitemap` | `0.2.0-dev.7` | `sql` | 1 | `indexing` | Mappa HTML/XML, invio e monitoraggio, osservazioni URL e IndexNow; niente report aggregati. |
+| `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
+
+## Installazione e utilizzo
+
+Dal catalogo proprietario verificare ZIP indipendente, pin SHA-256, versione, schema e file. Disabilitare prima di sostituire/rimuovere, attivare separatamente; dati e diritti restano. Il nucleo funziona senza moduli opzionali. Sitemap: scegliere origine registrata e account verificati, controllare mappa, inviare e consultare osservazioni. Accettazione non significa indicizzazione. Site Diagnostics: avviare/mettere in pausa/riprendere scansione, leggere osservazioni salvate, esportare JSON/CSV senza nuove chiamate provider per il report. Messaggistica con connessioni comuni, consegna incerta da risolvere esplicitamente. News Digest prepara bozze da verificare; chat IA con compiti, posizionamento e permessi account espliciti. Feeds segue visibilità pubblica.
+
+## Sviluppare un pacchetto
+
+`modules/<id>/module.json`: JSON rigoroso, ID=directory, `api=1`, `schema_version`, `version` indipendente, `storage=records/sql/none`, `requires=[]`, un gruppo. `uses` dichiara servizi del nucleo; `permissions` non concede diritti. `api_operations`, `data_requests`, `provides_operations` ed export tipizzati UI/profilo/route/diagnostica seguono i validatori del nucleo. File e prefisso SQL propri, temi in `templates/<theme>/modules/<id>/`, niente tabelle o import PHP altrui. API, piano di lettura, ACL, CAS, scheduler e ricevute comuni. Niente rete in transazioni di scrittura; PHP installato è codice di deploy fidato. DDL completa corrente e aggiornamenti pubblicati verificati secondo [contratto ZIP](../module-package-layout.md). Esempio nel [manuale inglese](../en/modules.md). Capacità: search, public_addresses, media, backup, ai, presentation. Test per assenza, disattivazione, revoca, schema, ZIP, ripristino, browser e API reali.
+
+## Funzioni previste
+
+Previsti: moduli indipendenti code, github, proposta code-runner, captcha, analitica e qualifica provider/sicurezza/browser. Stato nel [piano](../development-plan.md).
+
+[Comandi](commands.md) · [Module package contract](../module-package-layout.md) · [Vendor contract](../vendor-package-contract.md)

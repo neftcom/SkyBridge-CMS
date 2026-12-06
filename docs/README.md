@@ -1,72 +1,39 @@
 # SkyBridge CMS
 
-Универсальная CMS с собственным ядром PHP и общей моделью материалов. Чистая установка содержит нейтральную тему base-minimal, технические определения, главную страницу и выбранные пустые разделы. Новости (`news`), форум (`forum`), галерея (`gallery`) и блог (`blog`) используют единый конструктор; `page` — типизированная страница. Каталоги, формы и другие структуры настраиваются без отдельного предметного движка.
+Own-core PHP CMS with a shared SQLite model, independent modules and replaceable templates. Core pages, four structure presets, accounts, files, groups, permissions, history, search and maintenance do not require AI or optional application packages.
 
-| Параметр | Значение |
+| Current source | Value |
 |---|---|
-| Версия приложения | [VERSION](../VERSION): 0.2a.3-dev |
-| Сборка | [system/build-id.txt](../system/build-id.txt): 2026120403 |
-| Целевая схема ядра SQLite | **60** — [db.php](../system/core/db.php) |
-| База цепочки миграций ядра | **60** — [db-migrations.php](../system/core/db-migrations.php) |
-| Исходная схема новой установки | **60** — [db-migrations.php](../system/core/db-migrations.php) |
-| Схема ai-chat | **5** — [module.json](../modules/ai-chat/module.json); чистая предрелизная установка 5; перенос данных и поддержка промежуточных тестовых схем не требуются, несовместимая БД отклоняется без изменения |
-| API модулей | 1 |
-| Целевая среда | PHP 8.4.28+ ветки 8.4, PDO_SQLITE с SQLite 3.54.1+, Apache HTTPS |
-| Статус | Разработка в `main`: 0.2a, чистая установка; приёмка и публикация открыты |
-| Опубликованный комплект | 0.1b.24-dev / 2026120310 (сохранённый подписанный канал; не 0.2a) |
+| Application version | [VERSION](../VERSION): 0.2a.3-dev |
+| Build | [system/build-id.txt](../system/build-id.txt): 2026120601 |
+| Core schema | **60** |
+| Core migration base | **60** |
+| New installation schema | **60** |
+| AI Chat schema | **5** |
+| Module and vendor API | 1 |
+| SQLite | 3.54.1+ |
+| PHP | 8.4; qualification target 8.4.28+ |
+| Presets | news, forum, gallery, blog |
 
-[Установочные комплекты](https://github.com/neftcom/SkyBridge-CMS/tree/main/downloads) · [Установка и обновление](settings.md) · [Подготовка стенда](acceptance-stand.md) · [Защищённое обновление — в разработке](update-agent.md).
+The source candidate is not a signed release. Use the [download catalogue](../downloads/README.md) for the published package. Install this development line into a new database; never convert incompatible development or earlier-generation databases automatically. Current function catalogue: [presentation-functions.json](../system/core/presentation-functions.json). Current theme catalogue: [themes.json](../templates/themes.json).
 
-## Архитектура
+## Manuals by language
 
-- Ядро владеет общими типами материалов, полями, значениями, классификацией, переводами, ревизиями, комментариями, правами, файловыми связями, поиском и маршрутизацией. Записи, в том числе ответы, хранятся в общей модели SQLite. Модули объявляют собственные схемы и возможности; версия API независима от версии схемы.
-- Конструктор связывает страницу, размещение, тип, набор и представление. Матрица функций определяет эффективную конфигурацию контекста; сервер повторно проверяет права и ревизии при изменении. Представления и формы используют один каталог `system/core/presentation-functions.json`.
-- Шаблоны определяют вывод, модули — самостоятельные функции. Темы зарегистрированы в `templates/themes.json`, диспетчер страницы принадлежит ядру, base-minimal не зарегистрирован как модуль. Исполняемый PHP установленного модуля является доверенным кодом, не изолируется манифестом. Ядро сохраняет ответственность за ACL, общие файлы, резервирование и доступ к ИИ.
-- Служебные записи и прикладные данные хранятся в SQLite, файлы — в управляемом хранилище. Гостевой доступ, публикация, состояние размещения и разрешения проверяются при выдаче. История не является источником публичного поиска.
-- Локализация: шесть базовых языков ru/en/de/fr/it/be, позиционные UTF-8 TXT и `ids.json`; общий загрузчик `system/core/dictionary.php`, каталог `system/locales/`. Дополнительные локали поддерживаются по действующему контракту. Компактный кандидат допускает точное gzip-хранение неизменяемых словарей.
+| Language | Core | Modules | Templates | Commands |
+|---|---|---|---|---|
+| English | [Core](en/core.md) | [Modules](en/modules.md) | [Templates](en/templates.md) | [Commands](en/commands.md) |
+| Russian | [Core](ru/core.md) | [Modules](ru/modules.md) | [Templates](ru/templates.md) | [Commands](ru/commands.md) |
+| German | [Core](de/core.md) | [Modules](de/modules.md) | [Templates](de/templates.md) | [Commands](de/commands.md) |
+| French | [Core](fr/core.md) | [Modules](fr/modules.md) | [Templates](fr/templates.md) | [Commands](fr/commands.md) |
+| Italian | [Core](it/core.md) | [Modules](it/modules.md) | [Templates](it/templates.md) | [Commands](it/commands.md) |
+| Belarusian | [Core](be/core.md) | [Modules](be/modules.md) | [Templates](be/templates.md) | [Commands](be/commands.md) |
 
-## Функциональность
+## Shared technical documents (English)
 
-| Подсистема | Назначение |
-|---|---|
-| Редактор и конструктор | Материалы, типизированные поля, черновики, ревизии, медиа, композиции, формы; контекстный редактор шаблона и локалей |
-| Обсуждения и галереи | Темы, вложенные ответы, модерация, альбомы и подборки, общие файловые связи |
-| Учётные записи | Общие аккаунты, группы, роли и контекстные разрешения, единое дерево пользовательских файлов, регистрация и восстановление |
-| Чаты | ai-chat: личные/групповые и ИИ-диалоги; гостевые диалоги по явному включению, проверка членства и grants |
-| Импорт и доставка | Общие messaging/delivery и подключения; независимые news-digest, Telegram/MAX, contact-inbox, Sitemap/IndexNow, RSS/JSON Feed |
-| Поиск и навигация | Доступные страницы, записи, ответы и файлы, общий каталог публичных адресов, зарегистрированные домены; Sitemap — необязательный пакет |
-| Обслуживание | Диагностика, контроль целостности, проверенные копии, восстановление, миграции и обновление |
+[Architecture](architecture.md) · [Development and acceptance plan](development-plan.md) · [Versioning](versioning.md) · [Runtime dependencies](runtime-dependencies.md) · [Acceptance stand](acceptance-stand.md) · [Database performance](database-scaling.md) · [AI API](ai-core-api.md) · [Project collaboration](project-collaboration.md) · [Module packages](module-package-layout.md) · [Vendor packages](vendor-package-contract.md) · [Protected updates](update-agent.md).
 
-Полная функциональность не считается принятой по факту наличия реализации. Незавершённые работы и критерии собраны в [реестре](development-plan.md). Требования ядра, отдельных операций и испытательных средств — в [реестре зависимостей](runtime-dependencies.md).
+The English manuals are the reference for detailed technical application. Localized guides use the same current commands and shared contracts. General technical specifications and the single requirement register are English. Git and external acceptance receipts retain development evidence; operator guides contain current capabilities, how to use them and clearly identified planned work, not past progress logs. Machine-readable manifests, locale slot ledgers and license inventories remain authoritative for their respective purposes.
 
-## Документация
+## Licensing and distribution
 
-| Документ | Назначение |
-|---|---|
-| [settings.md](settings.md) | Установка, настройки и эксплуатация |
-| [runtime-dependencies.md](runtime-dependencies.md) | Зависимости и профили готовности |
-| [acceptance-stand.md](acceptance-stand.md) | Среда испытаний и запуск приёмки |
-| [development-plan.md](development-plan.md) | Единственный актуальный реестр работ и статусов |
-| [unified-development-roadmap.md](unified-development-roadmap.md) | Архитектурные требования и связь 29 исходных требований с пакетами |
-| [database-design-audit.md](database-design-audit.md) | Модель данных и проект следующих изменений |
-| [database-scaling.md](database-scaling.md) | Принципы оптимизации SQL и методика испытаний |
-| [module-structure.md](module-structure.md) | Контракт модуля и манифеста |
-| [module-boundaries.md](module-boundaries.md) | Границы общих механизмов и модулей |
-| [unification-audit-20261204.md](unification-audit-20261204.md) | Контроль соответствия единому ядру D01–D16, не отдельный план |
-| [project-collaboration.md](project-collaboration.md) | Проектные группы, файловые пространства, общая вкладка доступа, code и GitHub (проект) |
-| [vendor-package-contract.md](vendor-package-contract.md) | Независимые vendor ZIP, общий lifecycle и каталоги |
-| [blocks-and-widgets.md](blocks-and-widgets.md) | Блоки, виджеты и варианты вывода |
-| [theme-structure.md](theme-structure.md) | Контракт темы, представлений и компонентов |
-| [development-history.md](development-history.md) | Примечания к опубликованным выпускам; история разработки в Git |
-
-`release-manifest.json` — опись исходного кандидата по `base_code_commit`, не подтверждение публикации или приёмки. Обновляется из полного Git-дерева после записи кода, исключая саму опись. Подписанный канал `downloads/` изменяется только при отдельном выпуске. Остальные служебные JSON-файлы `published-folder.json`, `license-audit.json`, `locale-core-slots.json` и `locale-module-slots.json` содержат проверяемые описи, историю допустимых хешей и позиции словарей; это не отдельные руководства.
-
-Лицензия собственного кода — [MIT](../LICENSE-MIT.txt); сведения о происхождении и сторонних лицензиях — [NOTICE.md](../NOTICE.md). Все штатные модули и языки входят в установочный комплект. Размеры распакованного состава и ZIP измеряются, но не ограничивают функциональность.
-
-Миграции ядра и модулей находятся только в исходном каталоге [install/update/](../install/update/README.md). Рабочая установка использует постоянные DDL/описи схем и не требует наличия временного комплекта. Данные для тестовой установки находятся в [install/demo/](../install/demo/README.md). Оба исходных каталога относятся только к установке. Во внутреннем подписанном payload для совместимости с выпущенным агентом сохраняется путь `update/`, извлекаемый только в закрытый каталог транзакции; на действующем сайте миграции не хранятся. После принятия удаляется `install/` и только проверенный временный каталог прежнего комплекта, если он имеется.
-
-### Разграничение пакетов обновления
-
-Плоский ZIP предназначен для установки и обновления кода без изменения схемы. Старый планировщик обычного хостинга не принимает миграционные SQL или временное дерево `update/` и отказывает при несовпадении версии БД или необходимости обновить установленный модуль. Будущие миграции опубликованных схем ядра и модулей выполняются через проверенный съёмный установочный комплект или защищённый агент. После подтверждения плоского обновления удаляется только проверенный каталог `install/`; неизвестные файлы сохраняются, состояние очистки отмечается как `pending`. Настройка HTTPS на первом запуске сохранена.
-
-Архитектурные границы действующих и планируемых модулей: [module-boundaries.md](module-boundaries.md). Перенос Sitemap — кандидат исходного кода, полная приёмка не завершена.
+[MIT license](../LICENSE-MIT.txt) · [Required notices](../NOTICE.md) · [Technical provenance audit](license-audit.json). The technical provenance audit is not a legal determination. The signed release channel, published package inventory and exact source manifest are distinct authoritative machine-readable records; do not rewrite them as narrative release history.

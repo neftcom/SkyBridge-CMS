@@ -1,30 +1,23 @@
-# CORE-UPDATE-01 — защищённое обновление CMS
+# Protected site updates
 
-Защищённое обновление — самостоятельный контракт. Полная приёмка действующей реализации открыта; подписанный канал изменяется только при квалификации выпуска.
+Use only a qualified published baseline and compatible target; this is not a migration mechanism for cancelled development schemas. The normal operator path uses the reviewed folder package and the site maintenance UI. For protected code deployment, the updater is a separate host service, not a PHP web subprocess with root privileges.
 
-## Разделение ролей и переносимость
+## Trust and role separation
 
-Первичная регистрация выполняется оператором хоста. Профиль хранится вне DocumentRoot, принадлежит root, режим 0600; каталог состояния принадлежит root, режим 0700. Код приложения и закрытое хранилище не передаются веб-процессу для изменения полномочий. Профиль создаётся из реальных путей и UID/GID, а не из названий, применённых на одном сервере. Роли:
+A root operator enrolls a profile outside DocumentRoot (root-owned mode 0600), root-owned state mode 0700, explicit site path, dedicated service, PHP/OpenSSL CLI, code/data/database/web UID/GID and all external writers. No shared unrestricted sudo, web-controlled command/path or issuer private key on host. Keep code read-only to web; data/DB have their own permissions. The Unix socket determines peer UID via SO_PEERCRED; a request is only status/check/apply with build and SHA-256. Actual owner password, CSRF, origin and session are checked separately in the UI. The service downloads fixed HTTPS channel and verifies pinned Ed25519 release signature, exact archive filename, size, hash and strictly higher build; normal release signature never grants arbitrary root execution. Privileged updater files have a separate agent key, trust generation, signed fixed inventory and stable supervisor slot verification. Trust rotation is an independently authorized, monotonic signed operation. Never trust a key supplied by an unverified ZIP.
 
-| Роль | Источник |
-|---|---|
-| code | stat корневого каталога кода; отдельный доверенный владелец развертывания |
-| data | stat data/ |
-| database | stat data/private/core/site.sqlite3 |
-| web | выбранные оператором фактические user/group пула PHP-FPM, разрешённые через NSS |
+## Commands and application
 
-Все четыре роли хранятся отдельно. Текущий прямой доступ PHP к SQLite требует одинакового эффективного UID для data, database и web: каталог закрыт 0700, БД 0600. Различные GID допустимы; несоответствие UID не устраняется выдачей общих прав или автоматической сменой владельца. Иная архитектура доступа к данным потребует отдельного контракта, а не ослабления этой проверки. На другом сервере учётная запись может иметь произвольное локальное имя и UID/GID.
+`system/cli/update-agent-contract.py` validates a host-specific profile. Read the actual help and prepare the profile with `--site`, `--state`, `--php`, `--openssl`, `--key`, `--service`, `--web-user` and `--web-group`. On a disposable supported site, enroll with:
 
-Команда `python3 system/cli/update-agent-contract.py --help` описывает формирование профиля. Оператор передаёт канонические абсолютные пути сайта, закрытого состояния, PHP CLI, OpenSSL, закреплённого публичного ключа, название выделенной службы и действующие user/group. Команда не устанавливает службу, не изменяет права и не записывает профиль автоматически. При установке службы необходимо дополнительно проверить реальное сопоставление пула и службы, доступность сайта и БД от непривилегированного пользователя, исключительность остановки внешних писателей. Текущий защищённый адаптер ориентирован на Linux/systemd; обычный браузерный установщик без root продолжает использовать прежнюю схему.
+```sh
+python3 -I system/cli/update-agent.py install --config /private/agent.json --baseline /private/source-folder.zip --sha256 TRUSTED_SHA256
+```
 
-## Доверенная поставка и протокол
+Only a root operator with separately qualified baseline may queue the pinned first transition (`queue-bootstrap --config PROFILE --bundle ZIP --build BUILD --sha256 SHA256`); optional previous installer requires exact verified `--previous-installer` and `--previous-sha256`. Bootstrap is unavailable to the web socket, not a fallback for invalid channel signature and cannot update root-agent code. Ordinary subsequent updates use the signed channel. Review exact options with `--help`; use `status --config PROFILE` on the enrolled service. Separate private keys are required for signing, never in the repository. `docs/tools/sign-update-channel.py` and `docs/tools/sign-agent-control.py` are operator-side signing tools.
 
-Канал `main/downloads/channel.json` должен сопровождаться отдельной подписью `channel.json.sig` (ровно 64 байта Ed25519 от фактических байтов JSON). Проверяющий ключ заранее установлен оператором в защищённом пути вне сайта и каталога состояния; ключ не загружается из пакета. Закрытый ключ выпуска не хранится в GitHub, CMS или на обслуживаемом сервере. Действующий опубликованный канал остаётся прежним; этап A добавляет проверку подписи, но не публикует ключ и не подписывает прежние пакеты.
+## Transaction and recovery
 
-Служба принимает по отдельному Unix-сокету строго ограниченные запросы: `{"operation":"status"}`, `{"operation":"check"}` и `{"operation":"apply","build":...,"sha256":"..."}`. Фактический UID соединения должен определяться ОС (SO_PEERCRED), а не из запроса; парсер отклоняет несовпадающий UID, лишние поля, дубли ключей, пути, произвольные команды. Админка должна отдельно проверять владельца, origin, CSRF и пароль; UID сокета не заменяет авторизацию владельца. Служба должна самостоятельно скачать подписанный канал по фиксированному HTTPS-адресу проекта и проверить идентичность выбранного выпуска. Контракт проверяет строгое увеличение build, соответствие номера и SHA-256, каноническое имя архива. Исполнитель проверяет размер и SHA-256 загруженного архива. Обычная подпись выпуска не разрешает запуск кода ZIP с правами root. Для обновления фиксированного набора файлов привилегированного агента нужна отдельная подпись закреплённого ключа агента и проверка стабильным supervisor до активации.
+Independently verify downloaded package, source/target schema and installed inventory, reserve durable request, stop dedicated PHP-FPM and declared writers before coherent DB and file checkpoint, stage code and upgrade plan in private state, verify new code/schema and actual service start. Persist the transaction journal before switching, record commit before reopening. Recover interrupted pre-commit operations to exact old code/DB; after commit finalize receipt rather than restore over new writes. `accepted` means transaction completed, `rolled_back` means verified prior state, `recovery_required` keeps site closed until explicit recovery. Unknown external writers are not automatically isolated. Separate code/DB/files and retained checkpoints; do not unpack over user data. Self-update selects a verified slot through the stable supervisor and rolls back only under the signed trust contract.
 
-## Исполнитель и приёмка
-
-Подробный контракт службы, первичной регистрации, защищенного обновления и автоматического восстановления — [CORE-UPDATE-01B](update-agent-B.md). Исполнитель, панель, очередь, подпись и откат реализованы; сквозная приёмка текущего кандидата открыта. Проверять `tests/update-agent-contract.py` (включая `--root-fixture` в одноразовой испытательной среде) и `tests/update-agent-executor.py`. Самообновление службы, ротация ключей и политика контрольных точек описаны в [контракте C](update-agent-C.md). Нужны реальные systemd/PHP-FPM/HTTPS и целевая среда.
-
-Первый переход с прежнего защищённого сайта: [CORE-UPDATE-01D](update-agent-D.md).
+Qualification: exact source/target bundle, actual systemd/FPM/HTTPS, owner initiation, disconnect/reconnect, signature/hash rejection, invalid slot and restart, SIGKILL/reboot before and after commit, no duplicate apply or automatic rollback of changed live DB. Use tests/update-agent-contract.py, update-agent-executor.py, update-agent-lifecycle.py, update-agent-bootstrap.py and current [acceptance stand](acceptance-stand.md). Actual host enrollment and signed transitions require a dedicated supported test site.

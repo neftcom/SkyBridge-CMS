@@ -1,0 +1,27 @@
+# Module — SkyBridge CMS
+
+| ID | Version | Speicher | Schema | Gruppe | Zweck |
+|---|---|---|---|---|---|
+| `ai-chat` | `0.2.0-dev.5` | `sql` | 5 | `ai` | Gast-/Kontochat, Zitate, Verlauf, KI/Betreuer mit Freigabe. |
+| `avatars` | `0.1.0-dev.2` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |
+| `contact-inbox` | `0.1.0-dev.3` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |
+| `feeds` | `0.2.0-dev.2` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
+| `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX-Veröffentlichung und Zustellung über gemeinsame Verbindung. |
+| `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
+| `site-diagnostics` | `0.2.0-dev.1` | `none` | 1 | `analytics` | Fortsetzbarer Crawl, HTTP/HTML/XML/SEO, Beobachtungen, Verlauf, JSON/CSV-Berichte. |
+| `sitemap` | `0.2.0-dev.7` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
+| `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |
+
+## Installation und Bedienung
+
+Im Modul-Katalog des Eigentümers ein geprüftes ZIP wählen, unabhängigen SHA-256-Pin, Version, Schema und Dateien prüfen. Vor Austausch/Entfernung deaktivieren, danach ausdrücklich aktivieren. Daten und Rechte bleiben erhalten. Kernfunktionen arbeiten ohne optionale Module. Sitemap: registrierte Origin und bestätigte Suchmaschinenkonten wählen, Karte prüfen, übermitteln und Beobachtungen auswerten. Annahme ist keine Indexierung. Site Diagnostics: Crawl starten/pausieren/fortsetzen, gespeicherte Beobachtungen prüfen und JSON/CSV exportieren; keine erneuten Provideraufrufe nur für Berichte. Messaging nutzt gemeinsame Verbindungen, unklare Zustellung muss geklärt werden. News Digest erstellt geprüfte Entwürfe; KI-Chat benötigt zugelassene Aufgaben/Platzierung und explizite Kontofreigaben. Feeds folgen öffentlicher Sichtbarkeit.
+
+## Paket entwickeln
+
+`modules/<id>/module.json`: striktes JSON, ID=Verzeichnis, `api=1`, `schema_version`, eigene `version`, `storage=records/sql/none`, `requires=[]`, genau eine Gruppe. `uses` nennt nur Kerndienste, `permissions` sind Deklarationen, keine Grants. `api_operations`, `data_requests`, `provides_operations` und typisierte UI-/Profil-/Routen-/Diagnoseexporte folgen dem Kernvalidator. Eigene Dateien und SQL-Präfix, Vorlage unter `templates/<theme>/modules/<id>/`, niemals fremde Tabellen oder PHP-Imports. Gemeinsamer API-Aufruf, Read-Plan, ACL, CAS, Scheduler und Quittungen. Kein Netzwerk in Schreibtransaktionen; PHP-Paket ist vertrauenswürdiger Deploy-Code. Vollständige aktuelle DDL und geprüfte veröffentlichte Updates nach [ZIP-Vertrag](../module-package-layout.md). Details und Manifestbeispiel im [englischen Handbuch](../en/modules.md). Fähigkeiten: search, public_addresses, media, backup, ai, presentation. Tests für deaktiviert/fehlend, Widerruf, Schema, ZIP, Wiederherstellung, Browser und echte APIs.
+
+## Geplant
+
+Geplant: unabhängige code-, github-, vorgeschlagene code-runner-, captcha- und Analysemodule sowie weitere Provider-/Sicherheits-/Browserprüfungen. Status im [Entwicklungsplan](../development-plan.md).
+
+[Befehle](commands.md) · [Module package contract](../module-package-layout.md) · [Vendor contract](../vendor-package-contract.md)
