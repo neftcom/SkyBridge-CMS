@@ -5,7 +5,7 @@ Own-core PHP CMS with a shared SQLite model, independent modules and replaceable
 | Current source | Value |
 |---|---|
 | Application version | [VERSION](../VERSION): 0.2a.3-dev |
-| Build | [system/build-id.txt](../system/build-id.txt): 2026120603 |
+| Build | [system/build-id.txt](../system/build-id.txt): 2026120604 |
 | Core schema | **60** |
 | Core migration base | **60** |
 | New installation schema | **60** |

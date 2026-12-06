@@ -58,7 +58,14 @@ function mod_sitemap__date($v): ?string {
     if (preg_match('~^/Date\(([0-9]{1,14})(?:[+-][0-9]{4})?\)/$~D',$v,$m))
         return gmdate('c',intdiv((int)$m[1],1000));
     if (!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.,][0-9]{1,9})?(?:Z|[+-][0-9]{2}:?[0-9]{2})$/D',$v)) return null;
-    try {$d=new DateTimeImmutable(str_replace(',','.',$v));return $d->setTimezone(new DateTimeZone('UTC'))->format('c');}
+    // DateTime accepts impossible dates by normalization. Such values are
+    // unavailable evidence, never a different valid provider timestamp.
+    if (!checkdate((int)substr($v,5,2),(int)substr($v,8,2),(int)substr($v,0,4))||
+        (int)substr($v,11,2)>23||(int)substr($v,14,2)>59||(int)substr($v,17,2)>59||
+        preg_match('/[+-](?:2[4-9]|[3-9][0-9]):?[0-9]{2}$/D',$v)||preg_match('/[+-][0-9]{2}:?[6-9][0-9]$/D',$v)) return null;
+    try {$d=new DateTimeImmutable(str_replace(',','.',$v));$errors=DateTimeImmutable::getLastErrors();
+        if ($errors!==false&&($errors['warning_count']||$errors['error_count'])) return null;
+        return $d->setTimezone(new DateTimeZone('UTC'))->format('c');}
     catch(Throwable $e) {return null;}
 }
 function mod_sitemap__result(string $state,int $http=0,array $facts=[]): array {
@@ -100,7 +107,7 @@ function mod_sitemap__call(callable $request,string $url,string $method,array $h
     $http=mod_sitemap__count($r['http']??null)??0;
     if ($http===401||$http===403) return ['failure'=>mod_sitemap__result('authorization',$http)];
     if ($http===429) return ['failure'=>mod_sitemap__result('quota',$http)];
-    if (($r['ok']??false)!==true||$http===0||$http>=500||$http>=300&&$http<400)
+    if (($r['ok']??false)!==true||$http<200||$http===408||$http>=500||$http>=300&&$http<400)
         return ['failure'=>mod_sitemap__result($effect?'unknown':'unavailable',$http)];
     $raw=$r['body']??null;$data=null;
     if (is_string($raw)&&$raw!=='') {
@@ -255,7 +262,7 @@ function mod_sitemap__indexnow(string $origin,array $secret,string $target,calla
     $http=mod_sitemap__count($r['http']??null)??0;
     if ($http===429) return mod_sitemap__result('quota',$http);
     if (in_array($http,[401,403],true)) return mod_sitemap__result('authorization',$http);
-    if (($r['ok']??false)!==true||$http<200||$http>=500||($http>=300&&$http<400)) return mod_sitemap__result('unknown',$http);
+    if (($r['ok']??false)!==true||$http<200||$http===408||$http>=500||($http>=300&&$http<400)) return mod_sitemap__result('unknown',$http);
     return mod_sitemap__result(in_array($http,[200,202],true)?'accepted':'rejected',$http);
 }
 function mod_sitemap__execute(string $provider,string $origin,string $property,array $secret,string $action,?callable $request=null,string $target=''): array {

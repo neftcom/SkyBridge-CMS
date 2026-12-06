@@ -50,7 +50,7 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
     $monitor=mod_sitemap__interval($post['monitor_minutes']??null);$submit=mod_sitemap__interval($post['submit_minutes']??null);
     if ($provider==='indexnow'&&$monitor!==0) throw new InvalidArgumentException('IndexNow has no monitoring operation.');
     $remove=mod_sitemap__flag($post['remove']??'0');
-    $secrets=cms_private_connection_read($db,'sitemap',$scope);$replacement=[];
+    $previousSecrets=cms_private_connection_read($db,'sitemap',$scope);$secrets=$previousSecrets;$replacement=[];
     foreach(mod_sitemap__secret_fields($provider) as $field) {
         $raw=$post[$field]??'';
         if (!is_string($raw)) throw new InvalidArgumentException('Invalid credential input.');
@@ -63,20 +63,37 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
     elseif ($provider==='indexnow'&&$enabled&&!$secrets) $secrets=$replacement=['key'=>bin2hex(random_bytes(16))];
     if ($enabled) mod_sitemap__secrets($provider,$secrets);
     $now=time();
+    $credentialsChanged=$secrets!==$previousSecrets;
     if ($old===null) {
         cms_query($db,'INSERT INTO mod_sitemap__connections(scope,origin,provider,property,revision,enabled,monitor_seconds,submit_seconds,monitor_due,submit_due,updated_at)
             VALUES(?,?,?,?,1,?,?,?,?,?,?)',[$scope,$origin,$provider,$property,(int)$enabled,$monitor,$submit,$now,$now,$now]);
     } else {
+        $identityChanged=$credentialsChanged||$old['property']!==$property||(bool)$old['enabled']!==$enabled;
+        $monitorChanged=(int)$old['monitor_seconds']!==$monitor;$submitChanged=(int)$old['submit_seconds']!==$submit;
+        // An identical save must not cancel work, invalidate observations or
+        // restart the schedule. A timing edit is not a new destination/grant.
+        if (!$identityChanged&&!$monitorChanged&&!$submitChanged) return;
+        if (!$identityChanged&&cms_query($db,"SELECT 1 FROM mod_sitemap__attempts WHERE scope=? AND state='running' LIMIT 1",[$scope])->fetchColumn()!==false)
+            throw new DomainException('Wait for the current attempt before changing its schedule.');
         if (cms_query($db,'UPDATE mod_sitemap__connections SET property=?,revision=revision+1,enabled=?,monitor_seconds=?,submit_seconds=?,monitor_due=?,submit_due=?,attempted_hash=?,updated_at=? WHERE scope=? AND revision=?',
-            [$property,(int)$enabled,$monitor,$submit,$now,$now,($replacement||$remove||$old['property']!==$property)?'':$old['attempted_hash'],$now,$scope,$revision])->rowCount()!==1)
+            [$property,(int)$enabled,$monitor,$submit,$identityChanged||$monitorChanged?$now:(int)$old['monitor_due'],
+                $identityChanged||$submitChanged?$now:(int)$old['submit_due'],
+                ($credentialsChanged||$old['property']!==$property)?'':$old['attempted_hash'],$now,$scope,$revision])->rowCount()!==1)
             throw new DomainException('Connection changed.');
-        // Revocation does not erase history. An in-flight operation is
-        // reconciled by the shared execution receipt, never silently replayed.
-        foreach(cms_query($db,"SELECT attempt_id FROM mod_sitemap__attempts WHERE scope=? AND state='queued'",[$scope])->fetchAll(PDO::FETCH_COLUMN) as $id)
-            mod_sitemap__complete_inside($db,$id,mod_sitemap__result('cancelled'),$now);
+        if (!$identityChanged) {
+            // No effect has started for queued rows. Keep their IDs, request
+            // keys and target URLs; bind them to the new schedule revision.
+            // The common journal remains authoritative for running attempts.
+            cms_query($db,"UPDATE mod_sitemap__attempts SET connection_revision=? WHERE scope=? AND connection_revision=? AND state='queued'",[$revision+1,$scope,$revision]);
+        } else {
+            // Revocation or replacement cancels unsent work. Never silently
+            // dispatch under a new grant or erase historical receipts.
+            $cancelled=mod_sitemap__json(mod_sitemap__result('cancelled'));
+            cms_query($db,"UPDATE mod_sitemap__attempts SET state='done',completed_at=max(created_at,?),result_json=? WHERE scope=? AND state='queued'",[$now,$cancelled,$scope]);
+        }
     }
-    if ($replacement||$remove) cms_private_connection_write_inside($db,'sitemap',$scope,$secrets);
-    if ($provider==='indexnow'&&($replacement||$remove)) cms_query($db,'DELETE FROM mod_sitemap__indexnow_catalog WHERE scope=?',[$scope]);
+    if ($credentialsChanged) cms_private_connection_write_inside($db,'sitemap',$scope,$secrets);
+    if ($provider==='indexnow'&&$credentialsChanged) cms_query($db,'DELETE FROM mod_sitemap__indexnow_catalog WHERE scope=?',[$scope]);
 }
 function mod_sitemap__insert_attempt(PDO $db,array $connection,string $action,string $source,string $key,int $now,string $target=''): bool {
     mod_sitemap__validate_action($connection['provider'],$action,$target);

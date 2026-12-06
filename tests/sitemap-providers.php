@@ -28,6 +28,11 @@ smp_check($r['state']==='observed'&&$r['discovered']===17&&$r['errors']===2&&$r[
 smp_check($r['downloaded_at']==='2026-12-05T12:00:00+00:00'&&!str_contains(json_encode($r),'secret'),'Google normalized evidence');
 $c=[];$r=mod_sitemap__execute('google',$o,'',$g,'monitor',smp_fixture([[400,['error'=>'invalid_grant']]],$c));smp_check($r['state']==='authorization'&&count($c)===1,'refresh revoked');
 $c=[];$r=mod_sitemap__execute('google',$o,'',$g,'submit',smp_fixture([[200,['access_token'=>'ok']],[503,null]],$c));smp_check($r['state']==='unknown','ambiguous submit');
+$c=[];$r=mod_sitemap__execute('google',$o,'',$g,'submit',smp_fixture([[200,['access_token'=>'ok']],[408,null]],$c));smp_check($r['state']==='unknown','HTTP request timeout is not confirmed rejection');
+$c=[];$r=mod_sitemap__execute('bing',$o,'',$b,'monitor',smp_fixture([[408,null]],$c));smp_check($r['state']==='unavailable','timed-out read is unavailable');
+foreach(['2026-02-30T12:00:00Z','2026-12-05T24:00:00Z','2026-12-05T12:00:00+2460','2026-12-05T12:00:60Z'] as $date)
+    smp_check(mod_sitemap__date($date)===null,'invalid provider date not normalized');
+smp_check(mod_sitemap__date('2024-02-29T12:00:00Z')==='2024-02-29T12:00:00+00:00','valid leap date retained');
 $c=[];$r=mod_sitemap__execute('yandex',$o,'',$y,'submit',smp_fixture([[200,['user_id'=>123]],[201,['sitemap_id'=>'1']]],$c));
 smp_check($r['state']==='accepted'&&$c[1][0]==='https://api.webmaster.yandex.net/v4/user/123/hosts/https%3Aexample.test%3A443/user-added-sitemaps'&&json_decode($c[1][3],true)===['url'=>$map],'Yandex submit');
 $c=[];$r=mod_sitemap__execute('yandex',$o,'',$y,'submit',smp_fixture([[200,['user_id'=>123]],[409,['error_code'=>'SITEMAP_ALREADY_ADDED']]],$c));smp_check($r['state']==='accepted','Yandex already added');
@@ -63,7 +68,7 @@ foreach(['https://evil.test/page',$o.'/page#fragment',$o.'/bad path',$o.'/\\bad'
     catch(InvalidArgumentException $e){smp_check(true,'unsafe URL rejected before I/O');}
 }
 $key=str_repeat('a',32);
-foreach([[200,'accepted'],[202,'accepted'],[400,'rejected'],[403,'authorization'],[429,'quota'],[503,'unknown']] as [$code,$expected]) {
+foreach([[200,'accepted'],[202,'accepted'],[400,'rejected'],[403,'authorization'],[408,'unknown'],[429,'quota'],[503,'unknown']] as [$code,$expected]) {
     $calls=[];$r=mod_sitemap__execute('indexnow',$o,'',['key'=>$key],'notify',smp_fixture([[$code,null]],$calls),$url);
     smp_check($r['state']===$expected&&$r['index_status']===null,'IndexNow acceptance does not prove indexing');
     $parts=parse_url($calls[0][0]);parse_str($parts['query'],$query);

@@ -9,7 +9,7 @@
 | `max` | `0.2.0-dev.1` | `records` | 1 | `services` | MAX publication and delivery via common messaging connection. |
 | `news-digest` | `0.1.0-dev.4` | `records` | 1 | `materials` | Collect sources, filter, prepare reviewed drafts and publish explicitly. |
 | `site-diagnostics` | `0.2.0-dev.7` | `none` | 1 | `analytics` | Resumable diagnostics, scheduled PageSpeed, imported Chromium/Lighthouse evidence, AI translation, alerts, filtered reports and history. |
-| `sitemap` | `0.2.0-dev.7` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |
+| `sitemap` | `0.2.0-dev.8` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |
 | `telegram` | `0.2.0-dev.2` | `records` | 1 | `services` | Telegram delivery and assistant using common connections and receipts. |
 
 ## Installation, configuration and use
