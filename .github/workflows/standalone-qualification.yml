@@ -1,0 +1,62 @@
+name: Standalone CMS qualification
+on:
+  push:
+    branches: [qa/cms-core-20261208]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba
+          persist-credentials: false
+      - name: Exact source and size policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba"
+          python3 -B system/cli/package-site.py . --tree --check-install
+          python3 -B tests/source-file-size.py
+      - name: Provision isolated pinned runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev poppler-utils
+          work="$(mktemp -d "$RUNNER_TEMP/cms-native.XXXXXXXX")"
+          chmod 700 "$work"
+          mkdir "$work/archives"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz -o "$work/archives/sqlite-autoconf-3540100.tar.gz"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://www.php.net/distributions/php-8.4.28.tar.xz -o "$work/archives/php-8.4.28.tar.xz"
+          export CPPFLAGS="-DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_DBSTAT_VTAB"
+          python3 -B docs/tools/acceptance-runtime.py build --archives "$work/archives" --work "$work/build"
+          echo "$work/build/runtime/bin" >> "$GITHUB_PATH"
+          echo "CMS_TEST_SQLITE_LIB_DIR=$work/build/runtime/lib" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$work/build/runtime/lib" >> "$GITHUB_ENV"
+      - name: Native installation and recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          php system/cli/runtime-check.php --release
+          python3 -B docs/tools/acceptance-runtime.py check
+          python3 -B tests/documentation-contract.py
+          python3 -B tests/install-tree-package.py --development
+          python3 -B tests/composition_fixture.py --native
+          for name in generic-install generic-install-access generic-install-instances generic-install-routes demo-site account-localization core-public-api core-visualizer database-adapter database-schema-candidate database-content-read database-content-mutation database-crash-recovery database-portable-data database-update backup-archive backup-publication-restore backup-selection; do
+            php "tests/$name.php"
+          done
+      - name: Ten standard modules
+        shell: bash
+        run: |
+          set -uo pipefail
+          failures=0
+          for name in chat-job-receipts chat-history-query avatar-settings contact-delivery-receipts content-feeds max-forum-connection digest-queue-order digest-search-policy digest-scaled-queue site-diagnostics site-diagnostics-feedback sitemap-state telegram-forum-format messaging-service text-library-model; do
+            if ! php "tests/$name.php"; then failures=$((failures+1)); fi
+          done
+          test "$failures" -eq 0
+          python3 -B system/cli/package-site.py . --tree --check-install
+          echo "STANDALONE_CMS_NATIVE=PASS source=$(git rev-parse HEAD)"
