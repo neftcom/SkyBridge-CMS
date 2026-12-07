@@ -1434,7 +1434,13 @@
       "reserved_0101",
       "result.kind.asset",
       "result.kind.link",
-      "export_page"
+      "export_page",
+      "feedback_select",
+      "feedback_preview",
+      "feedback_help",
+      "feedback_preview_title",
+      "feedback_local_only",
+      "feedback_download"
     ],
     "shared": {
       "value": -1491,

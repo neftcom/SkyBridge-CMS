@@ -15,7 +15,7 @@ $base=sps_admin_module_url('site-diagnostics',$view).'&origin='.rawurlencode($or
 $actionUrl=static fn(string $name): string=>sps_admin_module_url('site-diagnostics',$name);
 $sourcePage=max(1,filter_var($_GET['source_page']??1,FILTER_VALIDATE_INT)?:1);
 $reportLanguage=cms_ui_locale();if(!in_array($reportLanguage,['en','ru','de','fr','it','be'],true)) $reportLanguage=cms_diag_language();
-$translatedId=null;
+$translatedId=null;$feedback=null;$feedbackRefs=[];$id=null;
 try {
     if ($method==='POST') {
         sps_admin_post();if (!$secure||!cms_module_owner_session($db)) throw new DomainException('Owner HTTPS required.');
@@ -43,10 +43,16 @@ try {
         if (!is_string($id)||!in_array($id,$ids,true)) throw new InvalidArgumentException('Invalid diagnostic snapshot.');
         $report=cms_diag_snapshot($id);
     }
+    if ($method==='GET'&&($_GET['feedback_preview']??null)==='1') {
+        if (!$secure||!cms_module_owner_session($db)||!in_array($view,['index','crawl','history'],true)||$report===null||$id===null)
+            throw new DomainException('Owner feedback preview unavailable.');
+        $feedbackRefs=mod_site_diagnostics_feedback_refs($_GET['findings']??null);
+        $feedback=mod_site_diagnostics_feedback_body($id,$origin,$report,$feedbackRefs);
+    }
     if ($view==='sources') $sources=cms_diag_module_observations($db,$origin,$sourcePage,25);
 } catch(Throwable $e) {
     if ($method==='POST') http_response_code($e instanceof InvalidArgumentException?422:($e instanceof DomainException?409:503));
-    $failure=true;$notice=$t('operation_unavailable');
+    $failure=true;$notice=$t('operation_unavailable');$feedback=null;$feedbackRefs=[];
     error_log('CMS: diagnostics module operation unavailable: '.get_class($e));
     try {$profile=cms_diag_crawl_profile($origin);}catch(Throwable){}
 }
@@ -64,4 +70,4 @@ $controls=static function(string $action,string $label) use($h,$actionUrl,$origi
 };
 $crawl=$report['facts']['site_crawl']['value']??null;$browser=$report['facts']['site_browser']['value']??null;
 $browserText=$browser===null?null:cms_diag_browser_translation_projection($browser,$reportLanguage);
-require __DIR__.'/panel.php';
+require DR.'/templates/admin/modules/site-diagnostics/panel.php';

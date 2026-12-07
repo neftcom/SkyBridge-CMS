@@ -102,3 +102,9 @@ Robots.txt
 Ressource
 Link
 Ausgewählte Seite exportieren
+Befund auswählen
+Anhang für Entwickler vorbereiten
+Wählen Sie bis zu 25 Befunde auf der aktuellen Crawl-Ergebnisseite aus. Enthalten sind nur typisierte Messwerte und vorgeschlagene Prüfungen; nicht verfügbare Messungen sind keine bestätigten Fehler.
+Vorschau des bereinigten Entwickleranhangs
+Prüfen Sie den genauen JSON-Inhalt unten. URLs, Website-Origin, Quelltexte, Protokolle, Zugangsdaten und KI-Zusammenfassungen sind ausgeschlossen. Nichts wird an Entwickler oder KI-Dienste gesendet.
+Geprüften Anhang herunterladen

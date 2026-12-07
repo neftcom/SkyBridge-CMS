@@ -129,7 +129,7 @@ $runtimeId=cms_diag_browser_import($id,$runtime);$runtimeFact=cms_diag_snapshot(
 ck($runtimeFact['status']==='unavailable'&&$runtimeFact['value']['trusted_types']==='blocked-string-sink'&&$runtimeFact['value']['field_url']===null&&!str_contains(json_encode($runtimeFact),'PRIVATE'),'runtime evidence distinct from field and Lighthouse');
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['final_url'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['runtime'=>array_replace($runtime['runtime'],['trusted_types'=>'invented'])])));
-$page=mod_site_diagnostics_rows($v,'all','page',1,1);ck($page['total']===2&&count($page['items'])===1&&$page['pages']===2,'bounded report page');
+$page=mod_site_diagnostics_rows($v,'all','page',1,1);ck($page['total']===2&&count($page['items'])===1&&$page['pages']===2&&count($page['refs'])===1&&str_starts_with($page['refs'][0],'p-'),'bounded report page with original snapshot reference');
 $selected=mod_site_diagnostics_selection(['snapshot'=>cms_diag_export_model($id,$snapshot)],'all','page',1);ck($selected['selection']['returned']===2&&$selected['snapshot']['facts']['site_crawl']['value']['links']===[],'explicit filtered export');
 $large=['pages'=>[],'links'=>[]];for($i=0;$i<50000;++$i) $large['pages'][]=['kind'=>'page','status'=>$i%2===0?'ok':'error','url'=>$o.'/page-'.$i];
 $lastPage=mod_site_diagnostics_rows($large,'error','page',1000,25);ck($lastPage['total']===25000&&count($lastPage['items'])===25&&$lastPage['items'][24]['url']===$o.'/page-49999','large report selection');unset($large,$lastPage);

@@ -102,3 +102,9 @@ Robots.txt
 Asset
 Link
 Export selected page
+Select finding
+Prepare developer attachment
+Select up to 25 findings on the current crawl results page. Only typed measurements and suggested verification checks are included; unavailable measurements are not confirmed errors.
+Preview redacted developer attachment
+Review the exact JSON below. URLs, the site origin, source text, raw logs, credentials and AI summaries are omitted. Nothing is sent to a developer or an AI service.
+Download reviewed attachment

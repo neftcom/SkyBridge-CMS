@@ -102,3 +102,9 @@ Robots.txt
 Ressource
 Lien
 Exporter la page sélectionnée
+Sélectionner un constat
+Préparer une pièce jointe pour le développeur
+Sélectionnez jusqu’à 25 constats sur la page actuelle des résultats. Seules les mesures typées et les vérifications proposées sont incluses ; une mesure indisponible ne constitue pas une erreur confirmée.
+Aperçu de la pièce jointe expurgée pour le développeur
+Vérifiez le contenu JSON exact ci-dessous. Les URL, l’origine du site, les textes sources, les journaux, les identifiants et les résumés IA sont exclus. Rien n’est envoyé au développeur ni à un service d’IA.
+Télécharger la pièce jointe vérifiée

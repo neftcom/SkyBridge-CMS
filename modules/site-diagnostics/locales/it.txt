@@ -102,3 +102,9 @@ Robots.txt
 Risorsa
 Link
 Esporta pagina selezionata
+Seleziona il rilievo
+Prepara allegato per lo sviluppatore
+Selezionare fino a 25 rilievi nella pagina corrente dei risultati. Sono inclusi solo misurazioni tipizzate e controlli suggeriti; una misurazione non disponibile non è un errore confermato.
+Anteprima dell’allegato anonimizzato per lo sviluppatore
+Verificare il contenuto JSON esatto qui sotto. URL, origine del sito, testi sorgente, registri, credenziali e riepiloghi IA sono esclusi. Nulla viene inviato allo sviluppatore o a un servizio IA.
+Scarica allegato verificato

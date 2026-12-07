@@ -34,6 +34,18 @@ with sync_playwright() as pw:
                 assert page.locator('select[name=result]').count()==1
                 page.locator('details').first.locator('summary').click()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,width,'expanded overflow')
+            if view in ('index','crawl','history','feedback'):
+                form=page.locator('#diagnostic-feedback')
+                assert form.count()==1 and form.locator('input[name=feedback_preview]').input_value()=='1'
+                choices=page.locator('input[name="findings[]"]')
+                assert choices.count()==1 and choices.first.get_attribute('form')=='diagnostic-feedback' and choices.first.input_value()=='p-0'
+                if view=='feedback':
+                    packet=json.loads(page.locator('textarea[readonly]').input_value())
+                    assert packet['coverage']=='selected-findings' and len(packet['findings'])==1 and packet['findings'][0]['reference']=='p-0'
+                    assert 'example.test' not in page.locator('textarea[readonly]').input_value()
+                    assert choices.first.is_checked() and page.locator('a[href*="selection=feedback"][href*="feedback_digest="]').count()==1
+                else:
+                    assert not choices.first.is_checked()
             if view=='sources':
                 assert page.locator('a[href*="source_page=2"]').count()==1
                 assert page.locator('script').count()==0

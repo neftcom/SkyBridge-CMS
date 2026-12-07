@@ -118,5 +118,11 @@
   "reserved_0045": 45,
   "reserved_0098": 98,
   "reserved_0100": 100,
-  "reserved_0101": 101
+  "reserved_0101": 101,
+  "feedback_select": 105,
+  "feedback_preview": 106,
+  "feedback_help": 107,
+  "feedback_preview_title": 108,
+  "feedback_local_only": 109,
+  "feedback_download": 110
 }

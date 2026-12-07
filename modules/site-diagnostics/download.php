@@ -3,6 +3,11 @@ if (!defined('DR')) {http_response_code(404);exit;}
 require_once __DIR__.'/report.php';
 return static function(PDO $db,array $query): array {
     $id=$query['snapshot']??null;$origin=$query['origin']??null;$format=$query['download']??null;
+    if (($query['selection']??null)==='feedback') {
+        if (!is_string($id)||!is_string($origin)||$format!=='json') throw new InvalidArgumentException('Invalid feedback selection.');
+        $body=mod_site_diagnostics_feedback_body($id,$origin,cms_diag_snapshot($id),$query['findings']??null);
+        return mod_site_diagnostics_feedback_download($id,$body,$query['feedback_digest']??null);
+    }
     $defaultLanguage=cms_ui_locale();if(!in_array($defaultLanguage,['en','ru','de','fr','it','be'],true)) $defaultLanguage=cms_diag_language();
     $language=$query['report_language']??$defaultLanguage;
     if(!is_string($language)) throw new InvalidArgumentException('Invalid report language.');

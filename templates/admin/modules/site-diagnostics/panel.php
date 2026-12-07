@@ -72,12 +72,25 @@ $pg=mod_site_diagnostics_rows($crawl,$filter,$kindFilter,max(1,filter_var($_GET[
 <form method="get" action="module.php" class="settings-fields"><input type="hidden" name="module" value="site-diagnostics"><input type="hidden" name="act" value="<?=$h($view)?>"><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="snapshot" value="<?=$h($id)?>">
 <label><?=$h($t('state'))?> <select name="result"><option value="all"><?=cms_h(cms_t('all'))?></option><?php foreach(array_diff_key($stateLabels,['disabled'=>true]) as $k=>$label): ?><option value="<?=$h($k)?>" <?=$filter===$k?'selected':''?>><?=$h($label)?></option><?php endforeach; ?></select></label><label><?=$h($t('result_kind'))?> <select name="kind"><?php foreach(['all','page','robots','sitemap','image','asset','link'] as $kind): ?><option value="<?=$h($kind)?>" <?=$kindFilter===$kind?'selected':''?>><?=$h($kind==='all'?cms_t('all'):$t('result.kind.'.$kind))?></option><?php endforeach; ?></select></label><button><?=cms_h(cms_t('material_filter_apply'))?></button></form>
 <p><?=$h($pg['total'])?> · <?=$h($pg['number'])?> / <?=$h($pg['pages'])?> · <?php foreach(['json','csv'] as $format): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&download='.$format.'&selection=page&result='.rawurlencode($filter).'&kind='.rawurlencode($kindFilter).'&p='.$pg['number'].'&report_language='.rawurlencode($reportLanguage??'en'))?>"><?=$h($t('export_page').' '.strtoupper($format))?></a> <?php endforeach; ?></p>
-<div class="table-scroll"><table class="tables"><thead><tr><th>URL</th><th><?=$h($t('state'))?></th><th>HTTP</th><th>ms</th></tr></thead><tbody>
-<?php foreach($pg['items'] as $row): ?><tr><td><details><summary><?=$h($row['url'])?></summary><div class="table-scroll"><table class="tables"><tbody>
+<?php if($secure): ?>
+<p><?=$h($t('feedback_help'))?></p>
+<form id="diagnostic-feedback" method="get" action="module.php" class="settings-fields">
+<input type="hidden" name="module" value="site-diagnostics"><input type="hidden" name="act" value="<?=$h($view)?>"><input type="hidden" name="origin" value="<?=$h($origin)?>"><input type="hidden" name="snapshot" value="<?=$h($id)?>">
+<input type="hidden" name="result" value="<?=$h($filter)?>"><input type="hidden" name="kind" value="<?=$h($kindFilter)?>"><input type="hidden" name="p" value="<?=$h($pg['number'])?>"><input type="hidden" name="feedback_preview" value="1">
+<button><?=$h($t('feedback_preview'))?></button></form>
+<?php endif; ?>
+<div class="table-scroll"><table class="tables"><thead><tr><?php if($secure): ?><th><?=$h($t('feedback_select'))?></th><?php endif; ?><th>URL</th><th><?=$h($t('state'))?></th><th>HTTP</th><th>ms</th></tr></thead><tbody>
+<?php foreach($pg['items'] as $i=>$row): ?><tr><?php if($secure): ?><td><?php if(in_array($row['status'],['warning','error','unavailable'],true)): $ref=$pg['refs'][$i]; ?><input type="checkbox" form="diagnostic-feedback" name="findings[]" value="<?=$h($ref)?>" aria-label="<?=$h($t('feedback_select').' '.$ref)?>" <?=in_array($ref,$feedbackRefs??[],true)?'checked':''?>><?php endif; ?></td><?php endif; ?><td><details><summary><?=$h($row['url'])?></summary><div class="table-scroll"><table class="tables"><tbody>
 <?php foreach(array_diff_key($row,['url'=>true,'status'=>true,'html'=>true,'document'=>true,'http'=>true,'elapsed_ms'=>true]) as $k=>$v): ?><tr><th><?=$h($k)?></th><td><?=$h($scalar($v))?></td></tr><?php endforeach; ?>
 <?php foreach(['html','document'] as $k): if(!is_array($row[$k]))continue;foreach($row[$k] as $name=>$value): ?><tr><th><?=$h($k.'.'.$name)?></th><td><?=$h($scalar($value))?></td></tr><?php endforeach;endforeach; ?>
 </tbody></table></div></details></td><td><?=$h($stateLabels[$row['status']])?></td><td><?=$h($scalar($row['http']))?></td><td><?=$h($row['elapsed_ms'])?></td></tr><?php endforeach; ?>
 </tbody></table></div>
+<?php if($secure&&is_string($feedback??null)): ?>
+<fieldset><legend><?=$h($t('feedback_preview_title'))?></legend>
+<p><?=$h($t('feedback_local_only'))?></p>
+<textarea rows="12" readonly aria-label="<?=$h($t('feedback_preview_title'))?>" style="width:100%;max-width:100%;box-sizing:border-box"><?=$h($feedback)?></textarea>
+<p><a href="<?=$h($base.'&'.http_build_query(['snapshot'=>$id,'download'=>'json','selection'=>'feedback','findings'=>$feedbackRefs,'feedback_digest'=>hash('sha256',$feedback)],'','&',PHP_QUERY_RFC3986))?>"><?=$h($t('feedback_download'))?></a></p>
+</fieldset><?php endif; ?>
 <?php foreach([-1=>$t('previous'),1=>$t('next')] as $delta=>$label):$next=$pg['number']+$delta;if($next>=1&&$next<=$pg['pages']): ?><a href="<?=$h($base.'&snapshot='.rawurlencode($id).'&result='.rawurlencode($filter).'&kind='.rawurlencode($kindFilter).'&p='.$next)?>"><?=$h($label)?></a> <?php endif;endforeach; ?>
 <?php foreach(['broken_links','unverified_links','duplicates'] as $kind): $list=$crawl[$kind];if($kind==='duplicates')$list=array_filter($list);if(!$list)continue; ?>
 <details><summary><?=$h($t($kind==='duplicates'?'duplicates':($kind==='broken_links'?'broken':'unverified_links')))?> · <?=count($list)?></summary>

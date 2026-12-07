@@ -4,18 +4,19 @@
 require_once dirname(__DIR__,2).'/system/core/diagnostics/browser-translation.php';
 require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
+require_once __DIR__.'/feedback.php';
 function mod_site_diagnostics_rows(array $crawl,string $state,string $kind,int $page,int $size=25): array {
     if(!in_array($state,['all','ok','warning','error','unavailable'],true)||!in_array($kind,['all','page','robots','sitemap','image','asset','link'],true)) throw new InvalidArgumentException('Invalid diagnostic result filter.');
     if($size<1) throw new InvalidArgumentException('Invalid report page size.');
     $matches=static fn(array $r):bool=>($state==='all'||$r['status']===$state)&&($kind==='all'||($r['kind']??null)===$kind);
     $total=0;foreach(['pages','links'] as $group) foreach($crawl[$group] as $r) if($matches($r)) ++$total;
-    $window=cms_page_window($total,$page,$size);$i=0;$items=[];
-    foreach(['pages','links'] as $group) foreach($crawl[$group] as $r) {
+    $window=cms_page_window($total,$page,$size);$i=0;$items=[];$refs=[];
+    foreach(['pages','links'] as $group) foreach($crawl[$group] as $index=>$r) {
         if(!$matches($r)) continue;
         if($i++<$window['offset']) continue;
-        $items[]=$r;if(count($items)===$size) break 2;
+        $items[]=$r;$refs[]=($group==='pages'?'p-':'l-').$index;if(count($items)===$size) break 2;
     }
-    return ['items'=>$items,'number'=>$window['number'],'pages'=>$window['pages'],'total'=>$total];
+    return ['items'=>$items,'refs'=>$refs,'number'=>$window['number'],'pages'=>$window['pages'],'total'=>$total];
 }
 function mod_site_diagnostics_selection(array $report,string $state,string $kind,int $page): array {
     $crawl=$report['snapshot']['facts']['site_crawl']['value']??null;
