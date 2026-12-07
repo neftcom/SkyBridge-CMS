@@ -1,10 +1,10 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "0.2a.3-dev-site-diagnostics-feedback",
-  "base_code_commit": "f6e487c5a8d8bd3c40907f9a27799a5d538c717f",
-  "local_candidate": "Development source candidate, not a signed release. Build 2026120704, core schema 65, Site Diagnostics 0.2.0-dev.9. PHP 8.4.24: 36 isolated selected-evidence/redaction checks and 11 actual attachment-handler checks passed (snapshot and ordinary-report service fixtures). Exact hashes of both implementation and both test files verified; PHP lint passed for those files. Admin panel moved to declared template directory. Full native PDO SQLite, owner authorization, six-language Chromium UI, package install/removal and actual server acceptance remain open. Direct developer delivery, editable reviewed description, kernel/browser finding selection and evidence-linked AI correction proposals remain planned. No executable core changes, schema changes, external disclosure, signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "5f577cbf97ededf25c661953b9af797000cef16eca6033f3b3c0c4b35b9a68e6",
+  "release": "0.2a.3-dev-ai-chat-receipts",
+  "base_code_commit": "d07696bcf9149af1f1750164f79d3c2b7739fc04",
+  "local_candidate": "Development source candidate, not a signed release. Build 2026120705, core schema 65, AI Chat 0.2.0-dev.7, module schema 6 unchanged. PHP 8.4.24 and SQLite 3.46.1: 76 isolated chat-job lifecycle, common journal, replay and recovery checks passed, using 639 SQL/transaction calls via the repository test PDO bridge; exact Git blobs for the tested message-store, module schema, format, external-receipts, bridge and new test verified. The local fixture uses minimal identity tables, extracted journal SQL/selected core function bodies, and an empty-block validation fixture, not the complete native core or a live provider. PHP lint passed for the changed store and new test. Native PHP PDO SQLite 3.54.1+, full acceptance, backup/restore, concurrent workers, live AI and browser/HTTPS remain open. No executable core changes, schema changes, deployment or signed release. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "1f3eaae45ae8b352fdcc84413ba22445bac42807ac9a6110539c9878ab19130c",
   "files": [
     {
       "path": ".gitignore",
@@ -129,7 +129,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4351,
-      "git_blob_sha1": "a1cf7032f5a1e11c067144a1940482992e09d9c6"
+      "git_blob_sha1": "94c43d6afa86ce114e443eaaedb20ac41ccba6e4"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -138,8 +138,8 @@
     },
     {
       "path": "docs/ai-core-api.md",
-      "bytes": 19964,
-      "git_blob_sha1": "8454573b1aae44cc1d37494d0180da5c579e1d8d"
+      "bytes": 20452,
+      "git_blob_sha1": "42008f9b54c750c29fa0a4c1c414382a3b7f68fe"
     },
     {
       "path": "docs/architecture.md",
@@ -164,7 +164,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 5252,
-      "git_blob_sha1": "969405f993dd61b83affbc14e95874aa23b9e63d"
+      "git_blob_sha1": "adef1cb521b28e8b5a25e8db5b4b90daa6c85756"
     },
     {
       "path": "docs/be/templates.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 3830,
-      "git_blob_sha1": "2336cd498e4bf0604d778ea673ba2b5e2201c564"
+      "git_blob_sha1": "bd14270968c3664c3623cda86dc8afaa7755a204"
     },
     {
       "path": "docs/de/templates.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 103344,
-      "git_blob_sha1": "4e67d4eb7ddee664a3bfa2364041e9bd95b8cdb4"
+      "bytes": 104577,
+      "git_blob_sha1": "5825bf4a44195799e40618a4e989e74e3fb79e1e"
     },
     {
       "path": "docs/en/README.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/en/modules.md",
-      "bytes": 12157,
-      "git_blob_sha1": "a5b0782bbedee5d127e6c7b6e62e16ffd8ce4b96"
+      "bytes": 12563,
+      "git_blob_sha1": "dd086aab1a80b8e25cb4f5b0e0d3323279b6dc2a"
     },
     {
       "path": "docs/en/templates.md",
@@ -264,7 +264,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 3808,
-      "git_blob_sha1": "50bc51aeb05be8b9f58707c9058b19fff4a20fbf"
+      "git_blob_sha1": "6cb0774519a46254fd20b45d3cbb621223fa226b"
     },
     {
       "path": "docs/fr/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 3652,
-      "git_blob_sha1": "8259e08b4a8949ee6d11c73bfadb63d02bac058e"
+      "git_blob_sha1": "0f224c21304cdf6179a4218e10f065b62d0358b0"
     },
     {
       "path": "docs/it/templates.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/ru/modules.md",
-      "bytes": 13236,
-      "git_blob_sha1": "4b930c7a478f773a2ec7ca195c3d7b0c54e71fdf"
+      "bytes": 13947,
+      "git_blob_sha1": "12309d77a0d5ed8e45c8c497e73de29ec5149724"
     },
     {
       "path": "docs/ru/templates.md",
@@ -613,8 +613,8 @@
     },
     {
       "path": "modules/ai-chat/message-store.php",
-      "bytes": 11544,
-      "git_blob_sha1": "e1d475bee58548a21d68c90d2c46799574454ce3"
+      "bytes": 13195,
+      "git_blob_sha1": "98664afbb47b0baf82780bd035c7af9148b316d0"
     },
     {
       "path": "modules/ai-chat/model.php",
@@ -623,8 +623,8 @@
     },
     {
       "path": "modules/ai-chat/module.json",
-      "bytes": 1488,
-      "git_blob_sha1": "95dc2b818983f1c32d4764f8b0b5409a0062c948"
+      "bytes": 2394,
+      "git_blob_sha1": "9b05ed2c9759f41446df7cb6cbb5b6b18a00a02f"
     },
     {
       "path": "modules/ai-chat/schema.sql",
@@ -1664,7 +1664,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "bd9ba04cc5262bb8ca0b96d31ccc98e70745e7a4"
+      "git_blob_sha1": "004584db6ee2477795a1f3d38e8580858388832b"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -4873,8 +4873,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 33023,
-      "git_blob_sha1": "7797fe56aecbea6220eacf2545e4fdeeb518afdc"
+      "bytes": 33111,
+      "git_blob_sha1": "e3b4891f63b1409961ed397263517efd739f4794"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -5298,13 +5298,18 @@
     },
     {
       "path": "tests/chat-history-query.php",
-      "bytes": 9502,
-      "git_blob_sha1": "2e02fd4eec70fc5708b1f8cfda3bdff7bd08590e"
+      "bytes": 10017,
+      "git_blob_sha1": "67ae1af27485d704fbd661baf6b93ca2d31a49b8"
     },
     {
       "path": "tests/chat-interaction-browser.py",
       "bytes": 4252,
       "git_blob_sha1": "8dafec0e70a501ce8f296fc059f0b78be6b8424e"
+    },
+    {
+      "path": "tests/chat-job-receipts.php",
+      "bytes": 9920,
+      "git_blob_sha1": "0654ad88cb9692e78e457a7a45056f92507dc926"
     },
     {
       "path": "tests/chat-layout.php",
@@ -5313,8 +5318,8 @@
     },
     {
       "path": "tests/chat-scenarios.php",
-      "bytes": 10933,
-      "git_blob_sha1": "16f797cd83cf5d8bc1833bef15427ba52f03db49"
+      "bytes": 11148,
+      "git_blob_sha1": "ae2789207efb7f29922ebd9fbdd648f5bfa12619"
     },
     {
       "path": "tests/chat-schema.py",
@@ -5603,8 +5608,8 @@
     },
     {
       "path": "tests/core-batch-unification.php",
-      "bytes": 15045,
-      "git_blob_sha1": "db1483d4264a99a6564bbe20c737fda8922d17a4"
+      "bytes": 15338,
+      "git_blob_sha1": "6d989dbc059909156cfb9e22648584d5c2cf0e60"
     },
     {
       "path": "tests/core-block-autonomy.py",
@@ -5643,8 +5648,8 @@
     },
     {
       "path": "tests/core-modules.php",
-      "bytes": 29238,
-      "git_blob_sha1": "a5253fdd9a6fcdf2d3fcbd39e7394eebdee063a6"
+      "bytes": 29415,
+      "git_blob_sha1": "e87d641d375298c2e2d9597eb7a1604783e39140"
     },
     {
       "path": "tests/core-prompts.php",
