@@ -16,6 +16,9 @@ register_shutdown_function(static function() use($root) {
 foreach(['module-api.php','account-avatar.php'] as $name) copy($source.'/system/core/'.$name,$root.'/core/'.$name);
 foreach(['module-lifecycle.php','module-store.php','access.php','account-lifecycle.php','files.php','api.php'] as $name)
     file_put_contents($root.'/core/'.$name,"<?php\n");
+// The theme resolver is covered by the real-catalogue tests. Here use the
+// actual distributed asset without pulling the real storage into the PDO fixture.
+file_put_contents($root.'/core/theme-contract.php',"<?php\nfunction cms_active_theme_root(): string {return ".var_export($source.'/templates/base-minimal',true).";}\nfunction cms_theme_neutral_avatar(string \$root): string {return file_get_contents(\$root.'/components/icons/avatar-neutral.svg');}\n");
 function cms_module_id_valid($id): bool {return is_string($id)&&preg_match('/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/D',$id)===1;}
 function cms_core_package(string $id): bool {return $id==='core';}
 function cms_core_builtin_api_definitions(): array {return ['module.placement.render'=>[]];}
@@ -128,7 +131,7 @@ $bad=$p;$bad['provides_operations']['image']['result']['value']='string';rejecte
 $bad['provides_operations']['image']['version']=2;cms_module_api_check_upgrade($p,$bad);ck(true,'versioned change');
 $inputs=[['gender'=>'male','birthday'=>''],['gender'=>'female','birthday'=>''],['gender'=>'','birthday'=>'']];
 $neutral=['mime'=>'image/svg+xml','bytes'=>cms_account_avatar_neutral()];
-ck(cms_account_avatar_display($db,7,false)===$neutral&&!isset($GLOBALS['loads']),'disabled module uses the one core avatar without loading provider');
+ck(cms_account_avatar_display($db,7,false)===$neutral&&!isset($GLOBALS['loads']),'disabled module uses the active theme avatar without loading provider');
 rejected(fn()=>cms_module_api_batch($pub,$inputs,$db,7));
 $moduleState['avatars']=true;
 rejected(fn()=>cms_module_api_batch($priv,$inputs,$db,null));

@@ -26,6 +26,7 @@ function sps_site_template_discovery(): array {
                 $path=$root.'/'.$name;
                 if (realpath($path)!==$path||!is_file($path)||!is_readable($path)) throw new RuntimeException('Theme file unavailable.');
             }
+            cms_theme_neutral_avatar($root);
         } catch(Throwable $e) {$errors[]='Invalid or incomplete theme.';continue;}
         $out[$id]=['label'=>$label,'directory'=>$directory];
     }

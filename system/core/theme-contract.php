@@ -26,6 +26,21 @@ function cms_active_theme_root(): string {
     return sps_site_template_root($GLOBALS['Config']->template??'base-minimal');
 }
 
+// Required static, deployment-owned theme resource. No request path, account
+// data, module content or PHP evaluation enters this reader. The SVG is
+// trusted distribution artwork, not a sanitizer for uploaded SVG files.
+const CMS_THEME_NEUTRAL_AVATAR='components/icons/avatar-neutral.svg';
+function cms_theme_neutral_avatar(string $root): string {
+    $path=$root.'/'.CMS_THEME_NEUTRAL_AVATAR;
+    clearstatcache(true,$path);
+    if (realpath($path)!==$path||!is_file($path)||!is_readable($path))
+        throw new RuntimeException('Neutral avatar theme resource unavailable.');
+    $bytes=file_get_contents($path,false,null,0,65537);
+    if (!is_string($bytes)||strlen($bytes)>65536||!str_starts_with(ltrim($bytes),'<svg ')||!str_ends_with(rtrim($bytes),'</svg>'))
+        throw new RuntimeException('Invalid neutral avatar theme resource.');
+    return $bytes;
+}
+
 function cms_theme_manifest(?string $root=null): array {
     static $files=[];
     $root??=dirname(__DIR__,2).'/templates/base-minimal';
@@ -263,7 +278,7 @@ function cms_theme_members(string $root): array {
     }
     return array_values(array_unique(['template.json',...$required,
         ...array_map(static fn($file)=>'components/'.$file,array_keys(cms_theme_components())),
-        ...cms_theme_locale_files(false,$root),'components/icons/site.svg','components/icons/play.svg','components/icons/channels.svg']));
+        ...cms_theme_locale_files(false,$root),'components/icons/site.svg','components/icons/play.svg','components/icons/channels.svg',CMS_THEME_NEUTRAL_AVATAR]));
 }
 function cms_theme_required_files(): array {
     $prefix='templates/base-minimal/';

@@ -17,6 +17,12 @@ ck(!class_exists('Module',false),'no module class needed');
 ck(array_keys(sps_site_template_catalog())===['base-minimal'],'neutral theme available with empty modules directory');
 ck(sps_site_template_root('base-minimal')===DR.'/templates/base-minimal','Independent theme available');
 ck(sps_site_template_root('unknown')===DR.'/templates/base-minimal','safe registered fallback');
+require_once DR.'/system/core/account-avatar.php';
+foreach(array_keys(sps_site_template_catalog()) as $theme) {
+    $Config=(object)['template'=>$theme];
+    ck(cms_account_avatar_neutral()===file_get_contents(sps_site_template_root($theme).'/'.CMS_THEME_NEUTRAL_AVATAR),'neutral avatar without optional module');
+}
+unset($Config);
 require_once DR.'/system/classes/Module.dat';
 require_once DR.'/system/classes/Page.dat';
 ck(!isset(cms_module_discovery()['packages']['base-minimal']),'theme not discovered as package');
@@ -48,6 +54,22 @@ $d=sps_site_template_discovery();echo json_encode([array_keys($d['themes']),coun
     assert catalog()==[['base-minimal'],0],'undeclared theme hidden'
     themes.write_text(json.dumps({'base-minimal':'Minimal','second':'Second','../system':'Bad','admin':'Bad'}))
     assert catalog()==[['base-minimal','second'],2],'declared complete theme only'
+    asset=site/'templates/second/components/icons/avatar-neutral.svg'
+    original_avatar=asset.read_bytes()
+    asset.write_bytes(original_avatar.replace(b'#f0f1f2',b'#ddddee'))
+    avatar_probe=r"""
+define('DR',getcwd());require DR.'/system/core/account-avatar.php';
+$Config=(object)['template'=>'second'];echo cms_account_avatar_neutral();
+"""
+    assert subprocess.check_output(['php','-r',avatar_probe],cwd=site)==asset.read_bytes()!=original_avatar,'active theme chooses its own artwork'
+    asset.unlink()
+    assert catalog()==[['base-minimal'],3],'missing neutral avatar invalidates theme'
+    asset.symlink_to(site/'templates/base-minimal/components/icons/avatar-neutral.svg')
+    assert catalog()==[['base-minimal'],3],'symlink neutral avatar rejected'
+    asset.unlink();asset.write_text('not an SVG')
+    assert catalog()==[['base-minimal'],3],'invalid neutral avatar rejected'
+    asset.write_bytes(original_avatar)
+    assert catalog()==[['base-minimal','second'],2],'valid asset restored'
     (site/'templates/second/site/page.php').unlink()
     assert catalog()==[['base-minimal'],3],'incomplete theme hidden'
     (site/'templates/second/site/page.php').symlink_to(site/'templates/base-minimal/site/page.php')
@@ -57,4 +79,4 @@ $d=sps_site_template_discovery();echo json_encode([array_keys($d['themes']),coun
     themes.write_bytes(original)
     (site/'templates/base-minimal/site/page.php').unlink()
     assert catalog()==[[],1],'missing required base file fails closed'
-print('PASS: core seed page renders with all optional modules physically absent; 6 independent theme catalogue scenarios.')
+print('PASS: core seed page renders with all optional modules physically absent; theme catalogue and neutral avatar scenarios.')

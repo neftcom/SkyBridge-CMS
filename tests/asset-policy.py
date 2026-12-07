@@ -25,7 +25,8 @@ for p in icons:
             assert name != "href" or value.startswith("#"), p
             assert not re.search(r"data:image/", value, re.I), p
 for p in ("templates/base-minimal/components/icons/site.svg", "templates/base-minimal/components/icons/play.svg",
-          "templates/base-minimal/components/icons/channels.svg"):
+          "templates/base-minimal/components/icons/channels.svg",
+          "templates/base-minimal/components/icons/avatar-neutral.svg"):
     assert Path(p) in icons, p
 sprite = ET.parse(root / "templates/base-minimal/components/icons/channels.svg")
 assert {symbol.get("id") for symbol in sprite.getroot()} == {"rss", "json", "telegram", "max"}

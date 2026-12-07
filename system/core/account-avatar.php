@@ -70,7 +70,8 @@ function cms_account_avatar_read(PDO $db,int $id,bool $owner): ?string {
 }
 
 function cms_account_avatar_neutral(): string {
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#f0f1f2"/><g fill="none" stroke="#666b73" stroke-width="7" stroke-linecap="round"><circle cx="80" cy="57" r="25"/><path d="M32 132v-9a48 48 0 0 1 96 0v9"/></g></svg>';
+    require_once __DIR__.'/theme-contract.php';
+    return cms_theme_neutral_avatar(cms_active_theme_root());
 }
 // Optional provider. The module does not own profiles, uploads or credentials.
 function cms_account_avatar_display(PDO $db,int $id,bool $owner): array {

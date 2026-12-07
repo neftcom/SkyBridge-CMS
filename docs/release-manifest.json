@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-avatars-theme-assets",
-  "base_code_commit": "ffa88b1c252d18e62602fef01d87f90713bce6ff",
-  "local_candidate": "Development source candidate, not a signed release. Build 2026120701, core schema 65, Avatars 0.1.0-dev.4. All 41 original SVG outputs are separate byte-identical files in templates/base-minimal/modules/avatars/; the dynamic decade renderer belongs to the same template directory. PHP 8.4.24: 97 isolated asset, ownership, render-contract and missing/alternate-theme checks passed with the exact catalog.php, model.php, planets.php, render.php, module.json, avatar-theme.php and 41 SVG Git blobs; lint passed for five tested PHP files. The isolated fixture includes the identical core file resolver and birthday validator, a fixed base-theme root and unused storage stub, not native theme registration/database acceptance. All 41 SVG files parsed as XML, and their blob hashes were verified. No executable core changes; only build metadata updated under system/. Full native SQLite, package ZIP install/update/removal, account lifecycle, browser and HTTPS qualification remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "3a2961c31024cfc82a94d0264d2534d243ab00d9a3ce3189b70fb9fe041d7ae4",
+  "base_code_commit": "91ddf3a9c83c5979daa3174c62cfd4253220483e",
+  "local_candidate": "CMS development build 2026120702: neutral avatar artwork moved from core to required static SVG in the registered template. Account selection and all modules, including the concurrent Avatars revision, unchanged. Shared changed core and SVG blobs match the locally tested Veda fixture; CMS-specific native SQLite/HTTP/browser acceptance remains pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "456cdcb6bb8aa3594a41edc54afbcf0fd672c2d076efb45dbd0655300cd0956a",
   "files": [
     {
       "path": ".gitignore",
@@ -129,7 +129,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4351,
-      "git_blob_sha1": "23aa2a82b2fe0fd12c91c3a45a14eebf582bc5b3"
+      "git_blob_sha1": "01baa057b6953686f5b073bda6e37ffa6b8ce7d2"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -143,8 +143,8 @@
     },
     {
       "path": "docs/architecture.md",
-      "bytes": 14252,
-      "git_blob_sha1": "624b4757c1e9be1fbf5e8e6b3d27d4baedc8fb81"
+      "bytes": 14901,
+      "git_blob_sha1": "00c9d4e8ec7a714d90c256fcd384f1d75e8d69bf"
     },
     {
       "path": "docs/be/README.md",
@@ -168,8 +168,8 @@
     },
     {
       "path": "docs/be/templates.md",
-      "bytes": 3182,
-      "git_blob_sha1": "50fac698a511bc966751a90aec7f581009bf0f47"
+      "bytes": 3222,
+      "git_blob_sha1": "a84786d14b4959643f94087c98ddb977a3afdbfe"
     },
     {
       "path": "docs/calculations.md",
@@ -213,8 +213,8 @@
     },
     {
       "path": "docs/de/templates.md",
-      "bytes": 2591,
-      "git_blob_sha1": "18423993b2e8b58ce397d38c8b8d4adbda25338e"
+      "bytes": 2631,
+      "git_blob_sha1": "69e9b942347603c988152769b80e7b4355931b43"
     },
     {
       "path": "docs/development-plan.md",
@@ -243,8 +243,8 @@
     },
     {
       "path": "docs/en/templates.md",
-      "bytes": 4904,
-      "git_blob_sha1": "bda6e81dffa5522b1996c6f22d790180a74e155e"
+      "bytes": 4944,
+      "git_blob_sha1": "3b39af243cfe4d3f62d709f4132e5661d06a9df7"
     },
     {
       "path": "docs/fr/README.md",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/fr/templates.md",
-      "bytes": 2496,
-      "git_blob_sha1": "b0107dc9ce73676de492f14e42c96dd2dd9c68a3"
+      "bytes": 2536,
+      "git_blob_sha1": "86902d8d060c48b85af276f4e5e0314821f8757b"
     },
     {
       "path": "docs/it/README.md",
@@ -293,8 +293,8 @@
     },
     {
       "path": "docs/it/templates.md",
-      "bytes": 2439,
-      "git_blob_sha1": "8f8243331566812f11be783d01a06d436e0615b2"
+      "bytes": 2479,
+      "git_blob_sha1": "66256a7aa2d2af93d28a5a001246f80ca9a2c0b2"
     },
     {
       "path": "docs/license-audit.json",
@@ -353,8 +353,8 @@
     },
     {
       "path": "docs/ru/templates.md",
-      "bytes": 6352,
-      "git_blob_sha1": "1aa6b879b96b5df4160cde5e6f1f5ae54374ffe4"
+      "bytes": 6392,
+      "git_blob_sha1": "be70966b4c773bcddd02473345526467f1101f10"
     },
     {
       "path": "docs/runtime-dependencies.md",
@@ -1659,7 +1659,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "21d92f119a10349a21c345010c3623023f70ab65"
+      "git_blob_sha1": "5fb0494f62b966a1bfac0d4a56e687ed2e424bb3"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -1853,8 +1853,8 @@
     },
     {
       "path": "system/core/account-avatar.php",
-      "bytes": 5664,
-      "git_blob_sha1": "116114ed8909ce1ed5808cfdd0df5fa32805ae51"
+      "bytes": 5487,
+      "git_blob_sha1": "408e3bf3b1fa41ec85518efa4d646ddd027b5696"
     },
     {
       "path": "system/core/account-challenges.php",
@@ -3183,8 +3183,8 @@
     },
     {
       "path": "system/core/theme-contract.php",
-      "bytes": 17988,
-      "git_blob_sha1": "94648e8732033a3b2147bd1abf94b85f7fa3ccb9"
+      "bytes": 18883,
+      "git_blob_sha1": "0073ceb8052d37bad737f4f82c61a712b0615251"
     },
     {
       "path": "system/core/theme-fields.php",
@@ -3528,8 +3528,8 @@
     },
     {
       "path": "system/site-templates.php",
-      "bytes": 4604,
-      "git_blob_sha1": "58519c3a888f348d6fae3369deef8a4247958fac"
+      "bytes": 4649,
+      "git_blob_sha1": "766557dd3a1b4a6b0b7d036860da5dbd6d395d37"
     },
     {
       "path": "system/site-text.php",
@@ -4517,6 +4517,11 @@
       "git_blob_sha1": "4800ff12de00744238de5a99b559e07bfc98c96d"
     },
     {
+      "path": "templates/base-minimal/components/icons/avatar-neutral.svg",
+      "bytes": 273,
+      "git_blob_sha1": "aa853c26a646b588388bb1d8eb1c49d186c6446b"
+    },
+    {
       "path": "templates/base-minimal/components/icons/channels.svg",
       "bytes": 1193,
       "git_blob_sha1": "9ca62ec52e809b22245a7c40d604f60ff606c179"
@@ -5113,8 +5118,8 @@
     },
     {
       "path": "tests/asset-policy.py",
-      "bytes": 2155,
-      "git_blob_sha1": "edddc8894457d31fc94d7e3eb08f8b40ab8561db"
+      "bytes": 2227,
+      "git_blob_sha1": "00d4b5de579e68cc989f40d6d02a0cbc75d7ca33"
     },
     {
       "path": "tests/audit-refactor.php",
@@ -6223,8 +6228,8 @@
     },
     {
       "path": "tests/module-api-isolated.php",
-      "bytes": 11408,
-      "git_blob_sha1": "74985bf548372030493a542cc9c3374755ead68c"
+      "bytes": 11873,
+      "git_blob_sha1": "9a1e47f95f46219699ebd74b2c2725622c33347a"
     },
     {
       "path": "tests/module-autonomy-runtime.php",
@@ -6598,8 +6603,8 @@
     },
     {
       "path": "tests/site-templates.php",
-      "bytes": 2800,
-      "git_blob_sha1": "eadb0e96e0a56c28cdf386c25603c53b5cf8183a"
+      "bytes": 3350,
+      "git_blob_sha1": "cc9cdd498e3f5601a0253eda770097a591226393"
     },
     {
       "path": "tests/sitemap-format.php",
@@ -6748,8 +6753,8 @@
     },
     {
       "path": "tests/theme-without-modules.py",
-      "bytes": 4003,
-      "git_blob_sha1": "9383590e8eb5df92fbfc87366522f7ee4d4211bf"
+      "bytes": 5345,
+      "git_blob_sha1": "dae4f145cc27313335a6dd27c094ee24b763779e"
     },
     {
       "path": "tests/translation-unified-storage.php",

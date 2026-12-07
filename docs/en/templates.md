@@ -24,6 +24,7 @@ Support the four presets and their authorized collection/detail, full pages, fie
 | components/photo-dialog.php |
 | components/typed-form-fields.php |
 | components/wysiwyg.php |
+| components/icons/avatar-neutral.svg |
 | components/icons/channels.svg |
 | components/icons/play.svg |
 | components/icons/site.svg |
