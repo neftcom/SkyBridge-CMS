@@ -92,7 +92,7 @@ life_reject(fn()=>cms_core_api_call('module.avatars.image',$inputs[0],$ctx,2));
 life_check((int)$db->query('PRAGMA query_only')->fetchColumn()===0,'connection write state restored');
 $avatarProfile('','1985-04-15');
 life_check(cms_account_avatar_display($db,$avatarActor,false)===$neutralAvatar,'missing gender despite birthday');
-foreach (['decade'=>'1980','generation'=>'millennials','zodiac'=>'aries'] as $mode=>$key) {
+foreach (['decade'=>'1980','generation'=>'millennials','planet'=>'planet_moon','zodiac'=>'aries'] as $mode=>$key) {
     cms_avatars_settings_save($mode,(string)cms_avatars_settings()['revision']);
     life_check(cms_account_avatar_display($db,$avatarActor,false)['bytes']===cms_avatars_svg($key),'birth mode without gender '.$mode);
     $avatarProfile('male','');

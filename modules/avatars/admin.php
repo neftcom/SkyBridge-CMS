@@ -34,7 +34,7 @@ $t=static fn(string $key): string=>cms_h(cms_mt('avatars',$key));
 <h3><?=$t('mode_'.$mode)?></h3>
 <?php if($mode==='planet'): ?><p><?=$t('planet_help')?></p><?php endif; ?>
 <div class="admin-avatar-grid">
-<?php foreach($items as $key=>$label): $svg=cms_avatars_svg((string)$key); ?>
+<?php foreach($items as $key=>$label): $svg=cms_avatars_svg((string)$key)??cms_account_avatar_neutral(); ?>
 <figure><span class="admin-avatar-sample"><?=$svg?></span><span class="admin-avatar-small"><?=$svg?></span><figcaption><?=$mode==='decade'?cms_h($label):$t($label)?></figcaption></figure>
 <?php endforeach; ?>
 </div>

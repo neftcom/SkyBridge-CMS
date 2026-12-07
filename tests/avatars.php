@@ -38,6 +38,13 @@ foreach(['{}','{"mode":"invalid","revision":1}','{"mode":"gender","revision":0}'
 $p=cms_module_package('avatars');$d=cms_module_extension_definition($p);
 av($p['storage']==='records'&&$d['optional']&&$d['purpose']==='component'&&$d['writes']===['index'],'optional settings module');
 av(!array_diff(['model.php','catalog.php','planets.php'],cms_module_required_members($p)),'all executable members declared');
+$owned=cms_module_template_files($p);
+av(count($owned)===42&&in_array('templates/base-minimal/modules/avatars/render.php',$owned,true),'declared template artwork and renderer');
+foreach(cms_avatars_collections() as $group=>$items) foreach($items as $key=>$label) {
+    if (str_starts_with((string)$key,'decade-')) continue;
+    $path='templates/base-minimal/modules/avatars/'.$group.'/'.$key.'.svg';
+    av(in_array($path,$owned,true)&&file_get_contents(DR.'/'.$path)===cms_avatars_svg((string)$key),'exact asset from base theme');
+}
 av(!cms_module_requested_state($d,[],'avatars')&&cms_module_requested_state($d,['avatars'=>true],'avatars'),'module default off');
 // Render the actual administration template, using only an isolated GET
 // fixture. The real database activation and POST are covered by module-lifecycle.php.
