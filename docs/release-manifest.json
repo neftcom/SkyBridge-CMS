@@ -2,10 +2,20 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "1603fc9fdf4a2cf035ab6570ad81dd3ff1aa5220",
-  "local_candidate": "Build 20261207144; standalone CMS source transfer. Exact reviewed neutral source projection reconciled with current public documentation, test and source-size policies. Technical path, byte and blob validation only; native installation, operation, recovery, full provenance and release qualification remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "2077465637e5db046a37a19169d3400da38579804dc63f2061761b9d65d14446",
+  "base_code_commit": "d78606f518a7a4b1d287182ef8faf561a2031d83",
+  "local_candidate": "Build 20261207145; standalone common source composition: eleven general modules, Geometry, Position and Astronomy, neutral template, geodata and spatial visualization. No thematic application, private data, original thematic history or unapproved third-party runtime/provider bytes. Exact tree inventory only; native installation, operation, recovery, browser, numerical and provenance qualification remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "6bdc62e0532ad85cd61dc12d4cd3aa6bb2d879e6c6dfa0e3b06e78eb98f89c39",
   "files": [
+    {
+      "path": ".github/qualification-target.txt",
+      "bytes": 141,
+      "git_blob_sha1": "2df6749330f7859aef00b3215163157e74528992"
+    },
+    {
+      "path": ".github/workflows/standalone-qualification.yml",
+      "bytes": 4203,
+      "git_blob_sha1": "06cd1f3f8dfe9d573d8a8b0be9b4f9e9bd1c8938"
+    },
     {
       "path": ".gitignore",
       "bytes": 1051,
@@ -28,13 +38,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 950,
-      "git_blob_sha1": "f01e8da8dd881de370706dd92316c93740a7317e"
+      "bytes": 1077,
+      "git_blob_sha1": "b40697f87e63ac8fb9fb0dacdaa5bb33c1473d53"
     },
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "2c31117b0039b3bc48491b6dd60a11c415961fb6"
+      "git_blob_sha1": "05aa4fa37203ef222e5a2edf1d07b34728fdc081"
     },
     {
       "path": "account.php",
@@ -133,8 +143,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 7012,
-      "git_blob_sha1": "fd2a347437d00a5e9fe65c8c0a53b4f474c47415"
+      "bytes": 7039,
+      "git_blob_sha1": "41e4debd69449159845502463bdfb886b68d7339"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -148,8 +158,8 @@
     },
     {
       "path": "docs/architecture-composition.md",
-      "bytes": 9805,
-      "git_blob_sha1": "cc88b4b60ad29e9572f3e80993bfb903b8451b25"
+      "bytes": 9993,
+      "git_blob_sha1": "319087f095dc99a325e15ebb5cdfc3e2790c606b"
     },
     {
       "path": "docs/architecture-core.md",
@@ -178,8 +188,8 @@
     },
     {
       "path": "docs/be/modules.md",
-      "bytes": 5257,
-      "git_blob_sha1": "55ea47769070550184de6902eba37fa3db280247"
+      "bytes": 5435,
+      "git_blob_sha1": "5e525bbbf778a8029f30043b5131110ce18d10f8"
     },
     {
       "path": "docs/be/templates.md",
@@ -198,8 +208,8 @@
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 28444,
-      "git_blob_sha1": "64d57a8ec5811261d9b86ff26a3b0599c863d47b"
+      "bytes": 133185,
+      "git_blob_sha1": "fa858005759be99a1fa52e49c6fe795b8b7e347f"
     },
     {
       "path": "docs/database-scaling.md",
@@ -223,8 +233,8 @@
     },
     {
       "path": "docs/de/modules.md",
-      "bytes": 3835,
-      "git_blob_sha1": "1d84e4036463030ab63a8255353f803e3e33ef6a"
+      "bytes": 3972,
+      "git_blob_sha1": "985299b2c9a9a7ef6bbed76339fdd0a63a6f1e7d"
     },
     {
       "path": "docs/de/templates.md",
@@ -233,8 +243,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 127361,
-      "git_blob_sha1": "a7d362ada96bbe4e7e21e4b30bd7332701daadda"
+      "bytes": 128357,
+      "git_blob_sha1": "c986c897515900e3eb5713193a48c1d603341d7b"
     },
     {
       "path": "docs/en/README.md",
@@ -248,13 +258,13 @@
     },
     {
       "path": "docs/en/core.md",
-      "bytes": 29458,
-      "git_blob_sha1": "19d2b518e481d589c42bffc76a88b922e9fee8f9"
+      "bytes": 53003,
+      "git_blob_sha1": "675052608ff5a2c33d8cb2391846f0539c4922ca"
     },
     {
       "path": "docs/en/modules.md",
-      "bytes": 12568,
-      "git_blob_sha1": "4b67c92629505257d10781e621a551a78fd54e5a"
+      "bytes": 12693,
+      "git_blob_sha1": "f683c507eb712e0f5f929a9983808e96c90a9d7a"
     },
     {
       "path": "docs/en/templates.md",
@@ -278,8 +288,8 @@
     },
     {
       "path": "docs/fr/modules.md",
-      "bytes": 3813,
-      "git_blob_sha1": "1fa9ae9146f29e586bf24a555c8847ac5d18b2ea"
+      "bytes": 3929,
+      "git_blob_sha1": "e41b9ce4f6a4afe639a7b5cb46e264a5b56fbfe1"
     },
     {
       "path": "docs/fr/templates.md",
@@ -303,8 +313,8 @@
     },
     {
       "path": "docs/it/modules.md",
-      "bytes": 3657,
-      "git_blob_sha1": "4c4e480d07cc1c25d3b36e52626ac6a9e7dd439a"
+      "bytes": 3770,
+      "git_blob_sha1": "4b2a5c1a1efa240e13718ad7899e0bb0e6610af9"
     },
     {
       "path": "docs/it/templates.md",
@@ -323,8 +333,8 @@
     },
     {
       "path": "docs/locale-module-slots.json",
-      "bytes": 43458,
-      "git_blob_sha1": "3c767d4b4ba3262f6e33b873872937d7dd286db7"
+      "bytes": 44240,
+      "git_blob_sha1": "43c141e193a2f6f04beb11192c9031bb148cbac0"
     },
     {
       "path": "docs/mobile-api.md",
@@ -368,8 +378,8 @@
     },
     {
       "path": "docs/ru/modules.md",
-      "bytes": 13952,
-      "git_blob_sha1": "d642d8c60d5bb4cbb612647ede446de7cc568da2"
+      "bytes": 14132,
+      "git_blob_sha1": "c6d366f7d3be493acedcc4b4b2caf9767928a696"
     },
     {
       "path": "docs/ru/templates.md",
@@ -393,8 +403,8 @@
     },
     {
       "path": "docs/standalone-transfer.md",
-      "bytes": 1937,
-      "git_blob_sha1": "931bf87355f34e8827ae987a6fe821e4ba0561ee"
+      "bytes": 2179,
+      "git_blob_sha1": "af70042316df945d0cbbf006a704e3e3e6a8f256"
     },
     {
       "path": "docs/tools/acceptance-runtime.py",
@@ -442,6 +452,31 @@
       "git_blob_sha1": "c2e430690dd1c7c617d59459e64077dc41e04a9f"
     },
     {
+      "path": "docs/tools/position_terrain_envelope.py",
+      "bytes": 3424,
+      "git_blob_sha1": "3209d002770476064a30bd431cdca10fada35010"
+    },
+    {
+      "path": "docs/tools/prepare-astro-provider.py",
+      "bytes": 2463,
+      "git_blob_sha1": "e5bb895e6009e0ce45c2853b2e95ca45d0cceef4"
+    },
+    {
+      "path": "docs/tools/prepare-position-geoid.py",
+      "bytes": 7957,
+      "git_blob_sha1": "b15559e52a03deaa825113dd13b7c55547e04cdc"
+    },
+    {
+      "path": "docs/tools/prepare-position-terrain.py",
+      "bytes": 12846,
+      "git_blob_sha1": "5c8333772b16b475a0a15cfeed3da7f8ccd4dbf0"
+    },
+    {
+      "path": "docs/tools/prepare-visualizer-vendors.py",
+      "bytes": 12841,
+      "git_blob_sha1": "511d605868725a214eb5f17adbf68ecaff862e99"
+    },
+    {
       "path": "docs/tools/production-build.py",
       "bytes": 6344,
       "git_blob_sha1": "423a11cb0c4b041c138c8ad75502eaaf5f33ee4c"
@@ -482,14 +517,19 @@
       "git_blob_sha1": "8e7af66b8b1b699f5a8e3febf6ee83ac6b98fb20"
     },
     {
+      "path": "docs/tools/visualizer-vendors.json",
+      "bytes": 2543,
+      "git_blob_sha1": "87aa515e1359067e24933b13791a4660a052052f"
+    },
+    {
       "path": "docs/update-agent.md",
       "bytes": 4922,
       "git_blob_sha1": "383e8ce62989cf4e65f8fb35d5543eacfb68c253"
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 4231,
-      "git_blob_sha1": "e8b390d58485f17a80414ec82bd668cb1f9ab5a6"
+      "bytes": 4969,
+      "git_blob_sha1": "c7406e6e2e98159ab308bc25998a083e00e6ca7f"
     },
     {
       "path": "docs/versioning.md",
@@ -498,8 +538,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 20459,
-      "git_blob_sha1": "c20834a21b72706879ca2d247f68dae3fc682299"
+      "bytes": 46304,
+      "git_blob_sha1": "c4a32ad1f3478e83082e00337e4f6b2285127e6d"
     },
     {
       "path": "downloads/README.md",
@@ -1207,6 +1247,71 @@
       "git_blob_sha1": "0eba98e9e739b673d7ac10ad9eca9f012b1c55c5"
     },
     {
+      "path": "modules/payments/admin.php",
+      "bytes": 2743,
+      "git_blob_sha1": "cad60c5c4d0f8a4026da3dadeebcde77e1cb8f27"
+    },
+    {
+      "path": "modules/payments/block.php",
+      "bytes": 5147,
+      "git_blob_sha1": "7ab82e6016d006b83d2caf96167af115ea0954ac"
+    },
+    {
+      "path": "modules/payments/locales/be.txt",
+      "bytes": 1779,
+      "git_blob_sha1": "0ea25d237a10340869160a377ba99fb188cfe979"
+    },
+    {
+      "path": "modules/payments/locales/de.txt",
+      "bytes": 1048,
+      "git_blob_sha1": "e42a5ba6852b5203a627c5777012e372668a4a28"
+    },
+    {
+      "path": "modules/payments/locales/en.txt",
+      "bytes": 891,
+      "git_blob_sha1": "83fb882e8d873a7fad71f5e8832a76c268183fad"
+    },
+    {
+      "path": "modules/payments/locales/fr.txt",
+      "bytes": 1103,
+      "git_blob_sha1": "8d36ea8e3a0985e77f46290538bef51340917c64"
+    },
+    {
+      "path": "modules/payments/locales/ids.json",
+      "bytes": 709,
+      "git_blob_sha1": "40375e4fe3e5e9558e2334277743ea1894e8295a"
+    },
+    {
+      "path": "modules/payments/locales/it.txt",
+      "bytes": 1059,
+      "git_blob_sha1": "ea2d50c115f2fa90f5cada9acfc1e7859c5c763d"
+    },
+    {
+      "path": "modules/payments/locales/ru.txt",
+      "bytes": 1795,
+      "git_blob_sha1": "a6da85074bc7de9d62b813d8326f9e82f94f5858"
+    },
+    {
+      "path": "modules/payments/model.php",
+      "bytes": 8747,
+      "git_blob_sha1": "b5fba243fdb39354024a164aeab3e66bd6e94af7"
+    },
+    {
+      "path": "modules/payments/module.json",
+      "bytes": 1935,
+      "git_blob_sha1": "a551c3fd8e4d4c96b1cd2384b15930bb90b34a4f"
+    },
+    {
+      "path": "modules/payments/schema-postgresql.sql",
+      "bytes": 4958,
+      "git_blob_sha1": "2030f0067c7964b4af4017809e4d60ed46931e0d"
+    },
+    {
+      "path": "modules/payments/schema.sql",
+      "bytes": 3773,
+      "git_blob_sha1": "8af7efeb3d556660c0dc7c90d0a70e06ffbd8007"
+    },
+    {
       "path": "modules/site-diagnostics/admin.php",
       "bytes": 6309,
       "git_blob_sha1": "d53b149534aee58e35b5e2858cfde9cfc7aaf061"
@@ -1782,6 +1887,11 @@
       "git_blob_sha1": "ac9b1bfcdf6fd7045a23718d53f27f980031a9ef"
     },
     {
+      "path": "system/cli/astro-visualization.php",
+      "bytes": 2413,
+      "git_blob_sha1": "1191810be22ef03eee167a7926fa17f28549b780"
+    },
+    {
       "path": "system/cli/block-dataset.php",
       "bytes": 1884,
       "git_blob_sha1": "809a6623c57bf7dbaeffa500a1ccf6cf37a4f683"
@@ -1812,9 +1922,19 @@
       "git_blob_sha1": "871ec61f6d4936483fa0a7f7af9d3fce16d242f1"
     },
     {
+      "path": "system/cli/geodata-catalog.php",
+      "bytes": 3864,
+      "git_blob_sha1": "185e1d3e14a6085da941b9e79f13ba7e62110c75"
+    },
+    {
       "path": "system/cli/geodata-fetch.php",
       "bytes": 983,
       "git_blob_sha1": "d807e2770b0e8eef8776e9ee84b68e1ca6604c12"
+    },
+    {
+      "path": "system/cli/geodata-tiles.php",
+      "bytes": 2193,
+      "git_blob_sha1": "102c3b8e490842676b6f142c42b28b8708938bbf"
     },
     {
       "path": "system/cli/image-cache.php",
@@ -2867,6 +2987,36 @@
       "git_blob_sha1": "b7b7b93f1ac5050c6886e3d92c24047ea68b7479"
     },
     {
+      "path": "system/core/geodata-catalog-format.php",
+      "bytes": 4727,
+      "git_blob_sha1": "1486bef3bae3b232655c615fa8f507577f9cd852"
+    },
+    {
+      "path": "system/core/geodata-catalog.php",
+      "bytes": 7578,
+      "git_blob_sha1": "1b2e46aa8e4b2d0cd0409cbfe114a1f23530f019"
+    },
+    {
+      "path": "system/core/geodata-site-map.php",
+      "bytes": 4598,
+      "git_blob_sha1": "be7ca6e9dd450b0ee08bda226c37074420ab44a8"
+    },
+    {
+      "path": "system/core/geodata-terrain-region.php",
+      "bytes": 11345,
+      "git_blob_sha1": "a6f5bfa0d017a9712336d09e364d8274a526262f"
+    },
+    {
+      "path": "system/core/geodata-terrain-routing.php",
+      "bytes": 7197,
+      "git_blob_sha1": "e10bc705ccd60184eca2bf08837a1f2c0b50a2df"
+    },
+    {
+      "path": "system/core/geodata-tiles.php",
+      "bytes": 7028,
+      "git_blob_sha1": "211ecd0761f23a44f3113a09aedb5329c4601d88"
+    },
+    {
       "path": "system/core/history-draft-backup.php",
       "bytes": 2727,
       "git_blob_sha1": "a2346f694e2d8860b00e202000291e76207349c0"
@@ -3403,13 +3553,113 @@
     },
     {
       "path": "system/core/service-blocks.json",
-      "bytes": 24619,
-      "git_blob_sha1": "b457f2d22eb90d8defe9b96f88866a90f7124658"
+      "bytes": 233064,
+      "git_blob_sha1": "a767a58f2199204f0538f030c975b7f4049a0d79"
     },
     {
       "path": "system/core/service-blocks.php",
       "bytes": 12582,
       "git_blob_sha1": "7481b18fe481252c74d4a8e9800e16f16dc17d5b"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/angular-events.php",
+      "bytes": 8468,
+      "git_blob_sha1": "71c9bbe2ee5d6d0c7853312b94ef1cb6daa37f97"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/api.php",
+      "bytes": 7326,
+      "git_blob_sha1": "ba4640b6ec803c7e53f83156ce64e5071afd1ff6"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/cartography-intersections.php",
+      "bytes": 5789,
+      "git_blob_sha1": "f8592661db1b3d36d38d2938ab7a7e31bc47872c"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/cartography-model.php",
+      "bytes": 7388,
+      "git_blob_sha1": "50650cdbf83028893846a9d2a8ed2e770c72775e"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/cartography-paths.php",
+      "bytes": 8859,
+      "git_blob_sha1": "4f08b8cf8df559b71b49d59f1b17f35b3ace43fb"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/celestial-frames.php",
+      "bytes": 8785,
+      "git_blob_sha1": "fe89ddb65f333560d8d46b9df7dba3944f884d4c"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/disc-pairs.php",
+      "bytes": 6084,
+      "git_blob_sha1": "968ce89c3c76063414329550c03716f89fbefa67"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/observer-track.php",
+      "bytes": 1647,
+      "git_blob_sha1": "9fc39c2a1712ec5fb772786eb3fb556e27977d46"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/observer.php",
+      "bytes": 6009,
+      "git_blob_sha1": "b2150fe9b08797f25d580a872effe2d2ba5c04d8"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/provider-pin.json",
+      "bytes": 18665,
+      "git_blob_sha1": "e73c1a3d08c3c3d17d7878f55bbd2b8863e12472"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/provider.php",
+      "bytes": 11592,
+      "git_blob_sha1": "9efb7fd37bab9f1a9da7aa52c5ff6d509d65d6c6"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/sampled-extrema.php",
+      "bytes": 7720,
+      "git_blob_sha1": "5c4f008c2c6a1b2b5f99f74898636820f8055513"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/service.php",
+      "bytes": 3355,
+      "git_blob_sha1": "0e51894a084d0baa4c649fae5d54d21ae688326a"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/shadow-geometry.php",
+      "bytes": 7844,
+      "git_blob_sha1": "f157f30662a68099a346c5ab562456d9cd9a0b81"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/solar-events.php",
+      "bytes": 3836,
+      "git_blob_sha1": "12b3ba8465fcb98987d77cc1fad9fb8c7f247089"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/solar-local.php",
+      "bytes": 10326,
+      "git_blob_sha1": "3d8a1e8cfee9655fc8d14a5a6e099a1b0e4a8e3f"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/solar-period.php",
+      "bytes": 2853,
+      "git_blob_sha1": "123d2ea5b22b7cef4a4813c30af42d84f3bc9516"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/terrain-shadows.php",
+      "bytes": 8932,
+      "git_blob_sha1": "3f1ca4190380cd6eb65a92463f62d4df41e839c3"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/terrain.php",
+      "bytes": 10911,
+      "git_blob_sha1": "665f90d0365459738aed526534e953a1a8d0852c"
+    },
+    {
+      "path": "system/core/service-blocks/astronomy/visibility.php",
+      "bytes": 7978,
+      "git_blob_sha1": "fc94376c68ac8cf82fba477ff981f9e6956124e9"
     },
     {
       "path": "system/core/service-blocks/geometry/api.php",
@@ -3455,6 +3705,136 @@
       "path": "system/core/service-blocks/geometry/spherical-polygon.php",
       "bytes": 3752,
       "git_blob_sha1": "b1cbeea01d7d05ec96969b4a09e784f21fca66a4"
+    },
+    {
+      "path": "system/core/service-blocks/position/api.php",
+      "bytes": 6893,
+      "git_blob_sha1": "8c81a71a4e7a7ed5b79f7b352d610e690fb85be6"
+    },
+    {
+      "path": "system/core/service-blocks/position/ellipsoid-frames.php",
+      "bytes": 6365,
+      "git_blob_sha1": "32556e420ac934a4080da4384039c319791558c0"
+    },
+    {
+      "path": "system/core/service-blocks/position/geodesics.php",
+      "bytes": 8614,
+      "git_blob_sha1": "2698ba469caa47d01885f73bad6b8b1909858569"
+    },
+    {
+      "path": "system/core/service-blocks/position/geoid-grid.php",
+      "bytes": 5216,
+      "git_blob_sha1": "c4ae400495267f6ef4fdcd64a069e15f7ae981b4"
+    },
+    {
+      "path": "system/core/service-blocks/position/map-tiles.php",
+      "bytes": 4078,
+      "git_blob_sha1": "d517c17ece61fc10b0b1ca3a40f9a5ea3023a674"
+    },
+    {
+      "path": "system/core/service-blocks/position/polygon-metrics.php",
+      "bytes": 8112,
+      "git_blob_sha1": "7a066f7b292db2fa581b14f83f7ed13044c762ed"
+    },
+    {
+      "path": "system/core/service-blocks/position/polygon-topology.php",
+      "bytes": 7861,
+      "git_blob_sha1": "420dfd8ab63881faab7f1a9c0c082fcd973f7df7"
+    },
+    {
+      "path": "system/core/service-blocks/position/projections.php",
+      "bytes": 8140,
+      "git_blob_sha1": "1fa8ccda86ada63cbd813bb2ad16fe9d6ebffad9"
+    },
+    {
+      "path": "system/core/service-blocks/position/reference-catalog.php",
+      "bytes": 4338,
+      "git_blob_sha1": "79602998aeda34d3745b54b333e4bf3336bb87a1"
+    },
+    {
+      "path": "system/core/service-blocks/position/reference-frames.php",
+      "bytes": 5168,
+      "git_blob_sha1": "355e0bd001947d49d3c1d5355745f98d1e95014a"
+    },
+    {
+      "path": "system/core/service-blocks/position/seams.php",
+      "bytes": 2320,
+      "git_blob_sha1": "b20acb239f76b20f7613fa72b9ad37531adcfc35"
+    },
+    {
+      "path": "system/core/service-blocks/position/service.php",
+      "bytes": 7674,
+      "git_blob_sha1": "45a05127b6fe42f8c295c968e9eb9447485c70bb"
+    },
+    {
+      "path": "system/core/service-blocks/position/surface-contours.php",
+      "bytes": 5464,
+      "git_blob_sha1": "5763de3c8938c9f93fff62a7e09aff6efb7fc1a7"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-contours.php",
+      "bytes": 2999,
+      "git_blob_sha1": "36e5c611949e0f8a3e5043954923a26bbf819371"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-cross-sections.php",
+      "bytes": 3192,
+      "git_blob_sha1": "49489f6c2b3eb9ac6cc3ef8c9acdee189c6456dd"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-local-mesh.php",
+      "bytes": 4184,
+      "git_blob_sha1": "aa6283da490014f3e3ae373ae0f33b0ab2ef4064"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-prepare.php",
+      "bytes": 10924,
+      "git_blob_sha1": "ab4015fb97198f1d83363e53fd5f18d4457b9f7f"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-region-mesh.php",
+      "bytes": 8233,
+      "git_blob_sha1": "e446d3bfd6ecfa8822429246ac0446ba9a6fb395"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-region-metrics.php",
+      "bytes": 5119,
+      "git_blob_sha1": "55c529e550c43a95a46e825ae9163bb328d3c59b"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-region-plan.php",
+      "bytes": 5262,
+      "git_blob_sha1": "c6765ee4c45852c59e56610818e7c798cbce1dc0"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-region-rays.php",
+      "bytes": 3105,
+      "git_blob_sha1": "f50249cca292889e6c1bb60fb447dd9b77606ed9"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-region-sampling.php",
+      "bytes": 9942,
+      "git_blob_sha1": "5185805f8cbfe48b20381692d734a11734ec67c7"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-route.php",
+      "bytes": 2638,
+      "git_blob_sha1": "1016a80dcfde40c553e41a8a288d0ecafdf2e043"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain-surface.php",
+      "bytes": 5238,
+      "git_blob_sha1": "a8ebb63b3d2cb81f0193e8e868ec4041bcc0d18c"
+    },
+    {
+      "path": "system/core/service-blocks/position/terrain.php",
+      "bytes": 9954,
+      "git_blob_sha1": "c922c3f9b8000fa0975a3ddbc25188c69f228522"
+    },
+    {
+      "path": "system/core/service-blocks/position/time-scales.php",
+      "bytes": 1735,
+      "git_blob_sha1": "d8b687e6d2437786016b0bcbc12276e03d8a7854"
     },
     {
       "path": "system/core/service-catalog.php",
@@ -3702,6 +4082,41 @@
       "git_blob_sha1": "87b25d0e40ef9ab49b390fbb2829bfad766c54c6"
     },
     {
+      "path": "system/core/visualizer/admin-sky.php",
+      "bytes": 6081,
+      "git_blob_sha1": "160c49f23cf92e2a46efa625f7f19ca4fbd62262"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain-region-controls.php",
+      "bytes": 4796,
+      "git_blob_sha1": "0385469a3ab8d486fce5b8d7db5633c16d2b4dc8"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain-region-evidence.php",
+      "bytes": 2730,
+      "git_blob_sha1": "9145e3c13d24e0b6e60bd2d13d511bb75fe228d5"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain-region-metrics.php",
+      "bytes": 8043,
+      "git_blob_sha1": "1171ab79cddbb29d1b74a7d8234ddbc830e66dae"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain-region-profile.php",
+      "bytes": 1935,
+      "git_blob_sha1": "3a12df1d9c449a0ecae00e16bcf0eff41fa245c7"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain-region.php",
+      "bytes": 10123,
+      "git_blob_sha1": "807a9ac6caeb6a4f75cf0ebaa3acd98a10314ca8"
+    },
+    {
+      "path": "system/core/visualizer/admin-terrain.php",
+      "bytes": 8609,
+      "git_blob_sha1": "1ab087742f6d7c693e4a3a55fb9159636fad907b"
+    },
+    {
       "path": "system/core/visualizer/admin.php",
       "bytes": 5626,
       "git_blob_sha1": "cd150cb97f51f60a5a37abd7fadc981b2546cc09"
@@ -3710,6 +4125,11 @@
       "path": "system/core/visualizer/api.php",
       "bytes": 12773,
       "git_blob_sha1": "46db07e14f0a9fe46d828c7315eb038e17ffa8d1"
+    },
+    {
+      "path": "system/core/visualizer/astrocartography-preview.php",
+      "bytes": 5370,
+      "git_blob_sha1": "f1c1a5a2de0ce7acff2b4ab0d33b9d0aeeee6f86"
     },
     {
       "path": "system/core/visualizer/browser-linked.php",
@@ -3747,6 +4167,11 @@
       "git_blob_sha1": "f8a113f1bf014db6e3357bb1316c9a4b1b7152d0"
     },
     {
+      "path": "system/core/visualizer/geographic-frame.php",
+      "bytes": 2072,
+      "git_blob_sha1": "7703fed3dd10caf1ef0fc30000c6c1417b313673"
+    },
+    {
       "path": "system/core/visualizer/link.php",
       "bytes": 2430,
       "git_blob_sha1": "679e73cb91073069d4b7020ece33346703349034"
@@ -3777,6 +4202,31 @@
       "git_blob_sha1": "9ea6756db4f8ba453a86e97e16ba9f78c3497faf"
     },
     {
+      "path": "system/core/visualizer/sky-preview.php",
+      "bytes": 5950,
+      "git_blob_sha1": "b7b87f91c167907d03714dd525116e78176c5727"
+    },
+    {
+      "path": "system/core/visualizer/sky-projection.php",
+      "bytes": 3095,
+      "git_blob_sha1": "d041000745fa4aef372b64d628ef550fc36f1944"
+    },
+    {
+      "path": "system/core/visualizer/sky-request.php",
+      "bytes": 3546,
+      "git_blob_sha1": "e769d91312f334f6425c0a6841d846b248ea0841"
+    },
+    {
+      "path": "system/core/visualizer/sky-terrain.php",
+      "bytes": 2091,
+      "git_blob_sha1": "4d52439fe7cbb738bbd69df1b06917aed96b3464"
+    },
+    {
+      "path": "system/core/visualizer/sky-timeline.php",
+      "bytes": 3138,
+      "git_blob_sha1": "d26b58cf61d3cd21ba22469b1d80888e8bd33667"
+    },
+    {
       "path": "system/core/visualizer/surface.php",
       "bytes": 5901,
       "git_blob_sha1": "171d62c427b774b57e5d2d329507d4ae351059ba"
@@ -3790,6 +4240,61 @@
       "path": "system/core/visualizer/table.php",
       "bytes": 1392,
       "git_blob_sha1": "ae8311b7131d7cb33ea5bbb123b1246a48f8a7dc"
+    },
+    {
+      "path": "system/core/visualizer/terrain-map-layers.php",
+      "bytes": 4857,
+      "git_blob_sha1": "c38d6655467588cd7f62dc17ea4d42ac0b83e818"
+    },
+    {
+      "path": "system/core/visualizer/terrain-map-preview.php",
+      "bytes": 4868,
+      "git_blob_sha1": "25a93d85baf4a37dac318fde3bb28e8d6f901042"
+    },
+    {
+      "path": "system/core/visualizer/terrain-preview.php",
+      "bytes": 9406,
+      "git_blob_sha1": "39dd284fc1315b0748afbe7d85651d0b7c229c3c"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-evidence.php",
+      "bytes": 14720,
+      "git_blob_sha1": "ff1f8c7176db9d50e31052d19b99596ff244cd7a"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-metric-view.php",
+      "bytes": 11614,
+      "git_blob_sha1": "d842d54ed543901a8a1c4b752b6bb17e110c50d3"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-navigation.php",
+      "bytes": 2066,
+      "git_blob_sha1": "67db969ca3891534c0ce879e87c8516259697ac5"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-preview.php",
+      "bytes": 10118,
+      "git_blob_sha1": "e78677dcfce720382c9c4c811f955a7b94a378b0"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-profile.php",
+      "bytes": 1761,
+      "git_blob_sha1": "eccbce908d5fd449289f0cfcffe4d030190fd9e6"
+    },
+    {
+      "path": "system/core/visualizer/terrain-region-selection.php",
+      "bytes": 2667,
+      "git_blob_sha1": "50c8426597cc420063382b0d013aab6ccf8dd2e3"
+    },
+    {
+      "path": "system/core/visualizer/terrain-site-map.php",
+      "bytes": 5316,
+      "git_blob_sha1": "ec73d15e28702551ffa2b714c4b4c9e40082c1ad"
+    },
+    {
+      "path": "system/core/visualizer/tile-preview.php",
+      "bytes": 3284,
+      "git_blob_sha1": "1b84f1f5d91b0192ede37fc9c23730dafba72f45"
     },
     {
       "path": "system/core/visualizer/timeline.php",
@@ -4597,6 +5102,11 @@
       "git_blob_sha1": "b61723ac63030e6d61f4bb6a25ae5c438fe727a1"
     },
     {
+      "path": "templates/admin/assets/core/terrain-region-selection.js",
+      "bytes": 8347,
+      "git_blob_sha1": "770ec3b3268155bde4cf70db20daf42153462cfd"
+    },
+    {
       "path": "templates/admin/assets/core/visualizer.css",
       "bytes": 1910,
       "git_blob_sha1": "71e7c6333a888bd70489eaaf44f3449c861d4ab2"
@@ -5040,6 +5550,11 @@
       "path": "templates/admin/modules/max/forum.php",
       "bytes": 5172,
       "git_blob_sha1": "32c8b33dcfc1b79d6674983a1ff44ff4b766af2e"
+    },
+    {
+      "path": "templates/admin/modules/payments/panel.php",
+      "bytes": 3798,
+      "git_blob_sha1": "7dc96d63fe1b18b593d6512242428df21698504e"
     },
     {
       "path": "templates/admin/modules/site-diagnostics/panel.php",
@@ -5657,6 +6172,16 @@
       "git_blob_sha1": "796fd60927ab7e649d6d54e32b08327d6c92abc2"
     },
     {
+      "path": "templates/base-minimal/modules/payments/block.php",
+      "bytes": 293,
+      "git_blob_sha1": "e40abfea5f6d5c92520cbbf9af9ea49ac4899c2d"
+    },
+    {
+      "path": "templates/base-minimal/modules/payments/workspace.php",
+      "bytes": 1815,
+      "git_blob_sha1": "1dd012dc389fe294edbb5c9e2fd491733f1ee4be"
+    },
+    {
       "path": "templates/base-minimal/modules/sitemap/block.php",
       "bytes": 675,
       "git_blob_sha1": "a2b78c0af37449601c9a2d94923c544c60b17355"
@@ -5927,6 +6452,11 @@
       "git_blob_sha1": "e062383af1a8d7206ccc9dff5f18d8561c0298af"
     },
     {
+      "path": "tests/ai-integration-inventory.php",
+      "bytes": 6480,
+      "git_blob_sha1": "fc5ffca8cc6aa36e07e73cbe7b75fdde9369804e"
+    },
+    {
       "path": "tests/ai-policy-format.php",
       "bytes": 8598,
       "git_blob_sha1": "a8f5cf77822e61a7600678fc6850ac9e96d3695d"
@@ -5980,6 +6510,46 @@
       "path": "tests/asset-policy.py",
       "bytes": 2227,
       "git_blob_sha1": "00d4b5de579e68cc989f40d6d02a0cbc75d7ca33"
+    },
+    {
+      "path": "tests/astro-cartography-event-refinement.php",
+      "bytes": 5564,
+      "git_blob_sha1": "dad50c529154da91e05883d12f20cad5b621698a"
+    },
+    {
+      "path": "tests/astro-cartography-frames.php",
+      "bytes": 8038,
+      "git_blob_sha1": "7df91adbb2d7f623251563fc8aaf2b7db61c52e7"
+    },
+    {
+      "path": "tests/astro-cartography-solar-terrain.php",
+      "bytes": 14261,
+      "git_blob_sha1": "fc725613a8883b5f46b50c2932411136f2fbafcf"
+    },
+    {
+      "path": "tests/astro-cartography-state-shadows.php",
+      "bytes": 10054,
+      "git_blob_sha1": "391875e47aa222e0e18a5a5355d82e93a9875715"
+    },
+    {
+      "path": "tests/astro-cartography.php",
+      "bytes": 9545,
+      "git_blob_sha1": "598af1bb7e792f195bfa31058d25c010d897ef3f"
+    },
+    {
+      "path": "tests/astro-observer-track.php",
+      "bytes": 6293,
+      "git_blob_sha1": "cfaab4c04acae76af2ca297ac64efaccd739ae1f"
+    },
+    {
+      "path": "tests/astro-sky-terrain-dataset.php",
+      "bytes": 2302,
+      "git_blob_sha1": "78e8efce56234232e77c590d2c4745968ef245a8"
+    },
+    {
+      "path": "tests/astro-sky-visualizer.php",
+      "bytes": 4749,
+      "git_blob_sha1": "c76d827175697c8084468711e83c6a9ad064daa7"
     },
     {
       "path": "tests/audit-refactor.php",
@@ -6093,13 +6663,13 @@
     },
     {
       "path": "tests/calculation-composition.php",
-      "bytes": 6579,
-      "git_blob_sha1": "97b781d2fee88dce7ff860f070b66b0c6dc53286"
+      "bytes": 6711,
+      "git_blob_sha1": "c9acdc40325d7009c21682c24ed202672901cac2"
     },
     {
       "path": "tests/calculation-composition.py",
-      "bytes": 2922,
-      "git_blob_sha1": "5b15233e422f0d63ca81a86667a931301a1cafe4"
+      "bytes": 2944,
+      "git_blob_sha1": "ebf482ff9cda91483a25183948439ce43333b679"
     },
     {
       "path": "tests/calculation-continuation.php",
@@ -6205,6 +6775,16 @@
       "path": "tests/code-view.mjs",
       "bytes": 3886,
       "git_blob_sha1": "72bb5000225083f6f899bc5b94610b82ce82601f"
+    },
+    {
+      "path": "tests/common-edition-contract.py",
+      "bytes": 2442,
+      "git_blob_sha1": "1b12658865011b0982e0d68400453d87993c1336"
+    },
+    {
+      "path": "tests/common-spatial-qualification.py",
+      "bytes": 1243,
+      "git_blob_sha1": "a5704f61708764e55a24ca0d5c1edf9f9539904a"
     },
     {
       "path": "tests/component-editor.mjs",
@@ -6473,8 +7053,8 @@
     },
     {
       "path": "tests/core-block-autonomy.py",
-      "bytes": 2612,
-      "git_blob_sha1": "af0fc7d2b3f9e48188958e88c2f3a4c9aad6a8cf"
+      "bytes": 3132,
+      "git_blob_sha1": "ba5044347ccea193da39e9302f67be201b696c43"
     },
     {
       "path": "tests/core-block-datasets.php",
@@ -6498,8 +7078,8 @@
     },
     {
       "path": "tests/core-composition-profiles.php",
-      "bytes": 2105,
-      "git_blob_sha1": "00989781986644f4c24090ae7a71fdff0b4b4837"
+      "bytes": 2151,
+      "git_blob_sha1": "b319d965dbc525eba560976187e0305da682cd6f"
     },
     {
       "path": "tests/core-localization.php",
@@ -7058,8 +7638,8 @@
     },
     {
       "path": "tests/fixtures/core-api-catalog.json",
-      "bytes": 3814,
-      "git_blob_sha1": "1eef34a651b984adfaa7431449d578d00814b1a1"
+      "bytes": 7621,
+      "git_blob_sha1": "82de3cddcec7bf70b7554827ea9df3b894f417e7"
     },
     {
       "path": "tests/folder-package.py",
@@ -7113,13 +7693,33 @@
     },
     {
       "path": "tests/generic-install.php",
-      "bytes": 14347,
-      "git_blob_sha1": "c7de1021d7e4814bc634ad6dbd8679dcb80813f1"
+      "bytes": 14358,
+      "git_blob_sha1": "896420df657ba4a586f7f05556e526e50dce6365"
     },
     {
       "path": "tests/geodata-acquisition.php",
       "bytes": 2600,
       "git_blob_sha1": "0ad4a1585bd461bbc8e769e5e77bb478522d5d2a"
+    },
+    {
+      "path": "tests/geodata-astrocartography.php",
+      "bytes": 2436,
+      "git_blob_sha1": "e179b6b3da71a24dfeda22a32fcef1d375f41f3d"
+    },
+    {
+      "path": "tests/geodata-catalog.php",
+      "bytes": 6861,
+      "git_blob_sha1": "aa9b696dd2081d7445fada542bbd385ad811a404"
+    },
+    {
+      "path": "tests/geodata-terrain-map.php",
+      "bytes": 4267,
+      "git_blob_sha1": "232ae7a43fdcf38ab47d8a4a16e108a39ca7fde3"
+    },
+    {
+      "path": "tests/geodata-tiles.php",
+      "bytes": 3442,
+      "git_blob_sha1": "0f7c5c1c766760dfb1c5accc775ada676593ac80"
     },
     {
       "path": "tests/group-unification.php",
@@ -7363,8 +7963,8 @@
     },
     {
       "path": "tests/module-groups.php",
-      "bytes": 8302,
-      "git_blob_sha1": "3a6b6b9662ed31bfd8661b882b8e04a5d9b63602"
+      "bytes": 8324,
+      "git_blob_sha1": "81f409ff330993907230f0bbf9823d52a8d3ec70"
     },
     {
       "path": "tests/module-health-batch.py",
@@ -7557,6 +8157,11 @@
       "git_blob_sha1": "3a80611febf5856bfc1f360ac9eae2f57c9ff66e"
     },
     {
+      "path": "tests/payments-model.php",
+      "bytes": 6400,
+      "git_blob_sha1": "cd1d1495735f6f8432b0b70ae6beb536c720a3b1"
+    },
+    {
       "path": "tests/pdf-fixture.php",
       "bytes": 720,
       "git_blob_sha1": "a9b13994f881b34d38ea7dd06708a9ae290e7068"
@@ -7570,6 +8175,106 @@
       "path": "tests/placement-identity.py",
       "bytes": 8229,
       "git_blob_sha1": "424e6391a883c9968612f00a0d900449a46ba794"
+    },
+    {
+      "path": "tests/position-geodesy-part-2.php",
+      "bytes": 13087,
+      "git_blob_sha1": "9b563f85d3c99868e9d648e23aa29663d84d1780"
+    },
+    {
+      "path": "tests/position-geodesy-part-3.php",
+      "bytes": 11661,
+      "git_blob_sha1": "c196a598fed9f667131edb5452721c5af27157d3"
+    },
+    {
+      "path": "tests/position-geodesy-part-4.php",
+      "bytes": 9814,
+      "git_blob_sha1": "a20cc68e534bd643dfa3214792e334c4a376f3c5"
+    },
+    {
+      "path": "tests/position-geodesy.php",
+      "bytes": 12713,
+      "git_blob_sha1": "787f0e04cff0e918053fe0123c855e4630d4433c"
+    },
+    {
+      "path": "tests/position-reviewed-terrain-routing.php",
+      "bytes": 10313,
+      "git_blob_sha1": "9b79a533d2dd0c710aa75c9499a44f687622d420"
+    },
+    {
+      "path": "tests/position-terrain-dataset-preview.php",
+      "bytes": 6927,
+      "git_blob_sha1": "5445077f8d95d17bf41dbc017543a0a76bdfcf1d"
+    },
+    {
+      "path": "tests/position-terrain-import.py",
+      "bytes": 5343,
+      "git_blob_sha1": "eabe1b042442c0f37ec64b098ec9e6b563b369f5"
+    },
+    {
+      "path": "tests/position-terrain-region-evidence.php",
+      "bytes": 4291,
+      "git_blob_sha1": "b3edfcde135be9c6491aafb27fe223b3fceffd73"
+    },
+    {
+      "path": "tests/position-terrain-region-mesh.php",
+      "bytes": 6154,
+      "git_blob_sha1": "a166e0a741e7ea3d91de95077600d15be707aae8"
+    },
+    {
+      "path": "tests/position-terrain-region-metrics.php",
+      "bytes": 11530,
+      "git_blob_sha1": "95c535f776d4b99cbff3a9095d4ac2f1a745c80f"
+    },
+    {
+      "path": "tests/position-terrain-region-profiles.php",
+      "bytes": 13743,
+      "git_blob_sha1": "bf9ab08e4bdeb5e11f4c581c1e69791b5f5e1332"
+    },
+    {
+      "path": "tests/position-terrain-region-view.php",
+      "bytes": 14131,
+      "git_blob_sha1": "4bbdb899fd8f1de11b16d20fe27581ac90ff9633"
+    },
+    {
+      "path": "tests/position-terrain-region-viewport.php",
+      "bytes": 4512,
+      "git_blob_sha1": "aa03e30cf0a4e378e4dbe8658fd0e866e7041225"
+    },
+    {
+      "path": "tests/position-terrain-region.php",
+      "bytes": 6471,
+      "git_blob_sha1": "72becddddcecd5125f8a422ad57fefe81614652a"
+    },
+    {
+      "path": "tests/position-terrain-route.php",
+      "bytes": 6278,
+      "git_blob_sha1": "c2e21083d6ae65499453b312fb702f0cbf54a191"
+    },
+    {
+      "path": "tests/position-terrain-routing.php",
+      "bytes": 6357,
+      "git_blob_sha1": "3527579eafaf33210e646a1f5cb8c4bb4eb4f7de"
+    },
+    {
+      "path": "tests/position-terrain-site-map.php",
+      "bytes": 9435,
+      "git_blob_sha1": "f9c9253d4758760ddf690195374b86c2500915dd"
+    },
+    {
+      "path": "tests/position-terrain-spatial.php",
+      "bytes": 5948,
+      "git_blob_sha1": "fd85a91a17493190d28826182d5efd93177fd6af"
+    },
+    {
+      "path": "tests/position-terrain-surface.php",
+      "bytes": 3597,
+      "git_blob_sha1": "2a833dbcd80ec6bda74fcda0a49fd43f7599db92"
+    },
+    {
+      "path": "tests/position-terrain-window.php",
+      "bytes": 5926,
+      "git_blob_sha1": "7f6c2d633c22fd051c37d87eb1e48cb89e30cfaf"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
@@ -7842,6 +8547,11 @@
       "git_blob_sha1": "3c3fb00fee0f4bdc6e50d493b4b40261e090b17d"
     },
     {
+      "path": "tests/terrain-region-selection.mjs",
+      "bytes": 2476,
+      "git_blob_sha1": "1dff9b459a049379f22903e177a9326e74799f6d"
+    },
+    {
       "path": "tests/text-library-ai-evidence.php",
       "bytes": 3709,
       "git_blob_sha1": "36692aa85f7626e90b55d429b83605d47097988d"
@@ -7928,8 +8638,8 @@
     },
     {
       "path": "tests/theme-setup-apply.php",
-      "bytes": 1944,
-      "git_blob_sha1": "9b2fb90fd27a289b6ed4389d27fc89076c128c58"
+      "bytes": 1967,
+      "git_blob_sha1": "deffe9b3cf084d29e8a132ac6b06832c69185c6b"
     },
     {
       "path": "tests/theme-setup-contract.php",
@@ -8030,6 +8740,11 @@
       "path": "tests/visualizer-browser.mjs",
       "bytes": 4029,
       "git_blob_sha1": "7d9edc8e2d48010ebf3d38d32efedb6c34ebe72f"
+    },
+    {
+      "path": "tests/visualizer-vendor-stage.py",
+      "bytes": 3830,
+      "git_blob_sha1": "5f567f66d88cd4b70f315040cc3bc2c12f59885a"
     },
     {
       "path": "tests/workspace-api.php",
