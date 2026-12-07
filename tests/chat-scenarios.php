@@ -80,12 +80,14 @@ ck(!$busy['new']&&$busy['status']==='pending'&&count(cms_chat_history($db,$priva
 $receipt=cms_external_receipt_subject('ai-chat.member',$private,$q['id']);
 $phases=static fn()=>cms_query($db,'SELECT kind FROM core_operation_events WHERE subject=? ORDER BY event_id',[$receipt])->fetchAll(PDO::FETCH_COLUMN);
 ck($phases()===['external.started']);
+reject(fn()=>$write(fn()=>cms_chat_finish($db,$private,$alice,$q['id'],'Unclaimed answer','en')));
+ck($write(fn()=>cms_core_external_claim_inside($db,$receipt,$alice,time())));
 $write(fn()=>cms_chat_finish($db,$private,$alice,$q['id'],'AI answer','en'));
 ck(count(cms_chat_history($db,$private,$alice,1,20)['items'])===2);
-ck($phases()===['external.started','external.completed']);
+ck($phases()===['external.started','external.claimed','external.completed']);
 reject(fn()=>$write(fn()=>cms_chat_finish($db,$private,$alice,$q['id'],'Duplicate answer','en')));
 cms_chat_store_fail($db,false,$private,$alice,$q['id']);
-ck($phases()===['external.started','external.completed']);
+ck($phases()===['external.started','external.claimed','external.completed']);
 ck(count(cms_chat_history($db,$private,$alice,1,20)['items'])===2);
 ck(cms_chat_member($db,$private,$bob)===null);
 $catalog=cms_backup_catalog($db);

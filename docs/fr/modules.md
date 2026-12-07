@@ -2,7 +2,7 @@
 
 | ID | Version | Stockage | Schéma | Groupe | Utilité |
 |---|---|---|---|---|---|
-| `ai-chat` | `0.2.0-dev.6` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
+| `ai-chat` | `0.2.0-dev.7` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
 | `avatars` | `0.1.0-dev.4` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |
 | `contact-inbox` | `0.1.0-dev.4` | `records` | 1 | `services` | Demandes de formulaire et reçus de livraison, résolution explicite des cas incertains. |
 | `feeds` | `0.2.0-dev.4` | `none` | 1 | `materials` | RSS et JSON Feed publics, réglages indépendants. |

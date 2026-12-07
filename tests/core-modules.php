@@ -232,6 +232,7 @@ foreach([[$account,'alice-private'],[$other,'bob-private']] as [$owner,$body]) {
         $chat=cms_chat_open($db,$owner,'ai','');
         $job=['prompt_revision'=>$prompt['revision'],'stamp'=>str_repeat('a',64)];
         $r=cms_chat_message($db,$chat,$owner,$body,'en',bin2hex(random_bytes(16)),null,$job);
+        if (!cms_core_external_claim_inside($db,cms_external_receipt_subject('ai-chat.member',$chat,$r['id']),$owner,time())) throw new LogicException('Fixture claim failed.');
         cms_chat_finish($db,$chat,$owner,$r['id'],'answer','en');return $chat;
     });
 }

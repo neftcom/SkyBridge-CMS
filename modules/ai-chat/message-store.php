@@ -33,6 +33,25 @@ function cms_chat_store_contains(PDO $db,bool $guest,string $chat,int $message,i
 function cms_chat_store_receipt(PDO $db,bool $guest,string $chat,int $actor,int $message,string $phase,int $now): void {
     cms_external_receipt_inside($db,$guest?'ai-chat.guest':'ai-chat.member',$chat,$message,cms_chat_store_actor($guest,$actor),$phase,$now);
 }
+// A domain job is terminalized by the same transaction that records its
+// external outcome. Expired is reserved for provably unclaimed requests.
+// Claimed or restored-without-receipt work has an unconfirmed outcome;
+// an already terminal journal remains authoritative after a partial restore.
+function cms_chat_store_end_receipt_inside(PDO $db,bool $guest,string $chat,int $actor,int $message,string $intent,int $now): void {
+    cms_chat_write_required($db);
+    if (!in_array($intent,['expired','cancelled','failed'],true)) throw new LogicException('Invalid chat termination.');
+    $adapter=$guest?'ai-chat.guest':'ai-chat.member';$principal=cms_chat_store_actor($guest,$actor);
+    $phase=cms_external_attempt_phase($db,$adapter,$chat,$message);
+    if (in_array($phase,['completed','failed','expired','cancelled','abandoned'],true)) return;
+    if ($phase==='started'&&$intent==='expired') {
+        if (!cms_external_expire_unclaimed_inside($db,$adapter,$chat,$message,$principal,$now,$now))
+            throw new DomainException('Chat reservation changed.');
+        return;
+    }
+    if ($phase==='claimed'||$phase===null) $intent='abandoned';
+    elseif ($phase!=='started') throw new DomainException('Unknown chat reservation phase.');
+    cms_chat_store_receipt($db,$guest,$chat,$actor,$message,$intent,$now);
+}
 // One CAS transition for a failed, expired or locally cancelled request.
 function cms_chat_store_error_inside(PDO $db,bool $guest,string $chat,int $actor,int $now,?int $message=null): void {
     cms_chat_write_required($db);cms_chat_id($chat);
@@ -41,7 +60,7 @@ function cms_chat_store_error_inside(PDO $db,bool $guest,string $chat,int $actor
         WHERE chat_id=? AND domain=? AND actor_id IS ? AND status='pending' AND $where RETURNING message_id",
         [$now,$chat,cms_chat_store_domain($guest),cms_chat_store_actor($guest,$actor),$message??($now-180)]);
     $ids=$q->fetchAll(PDO::FETCH_COLUMN);$q->closeCursor();
-    foreach($ids as $id) cms_chat_store_receipt($db,$guest,$chat,$actor,(int)$id,$message===null?'expired':'failed',$now);
+    foreach($ids as $id) cms_chat_store_end_receipt_inside($db,$guest,$chat,$actor,(int)$id,$message===null?'expired':'failed',$now);
 }
 function cms_chat_store_expire_inside(PDO $db,bool $guest,string $chat,int $actor,int $now): void {
     cms_chat_store_error_inside($db,$guest,$chat,$actor,$now);
@@ -55,7 +74,7 @@ function cms_chat_store_cancel_pending_inside(PDO $db,bool $guest,string $chat):
     $q=cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE chat_id=? AND domain=?
         AND status='pending' RETURNING message_id,actor_id",[$now,$chat,cms_chat_store_domain($guest)]);
     $rows=$q->fetchAll();$q->closeCursor();
-    foreach($rows as $row) cms_chat_store_receipt($db,$guest,$chat,(int)$row['actor_id'],(int)$row['message_id'],'cancelled',$now);
+    foreach($rows as $row) cms_chat_store_end_receipt_inside($db,$guest,$chat,(int)$row['actor_id'],(int)$row['message_id'],'cancelled',$now);
 }
 function cms_chat_store_prune_guests_inside(PDO $db,int $now): void {
     cms_chat_write_required($db);
@@ -63,7 +82,7 @@ function cms_chat_store_prune_guests_inside(PDO $db,int $now): void {
         AND chat_id IN (SELECT chat_id FROM mod_ai_chat__conversations WHERE domain='guest' AND expires_at<=?)
         RETURNING chat_id,message_id",[$now,$now]);
     $rows=$q->fetchAll();$q->closeCursor();
-    foreach($rows as $row) cms_chat_store_receipt($db,true,$row['chat_id'],0,(int)$row['message_id'],'expired',$now);
+    foreach($rows as $row) cms_chat_store_end_receipt_inside($db,true,$row['chat_id'],0,(int)$row['message_id'],'expired',$now);
     cms_query($db,"DELETE FROM mod_ai_chat__conversations WHERE domain='guest' AND expires_at<=?",[$now]);
 }
 function cms_chat_store_require_pending(PDO $db,bool $guest,string $chat,int $actor,int $message,?array $expected=null): void {
@@ -98,6 +117,7 @@ function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|strin
         WHERE x.chat_id=? AND x.domain=? AND x.kind=? AND x.sender_id IS ? AND x.request_key=?",
         [$chat,$domain,$kind,$actor,$nonce])->fetch();
     if ($old) {
+        if ((int)$old['id']<=$after) throw new DomainException('Request is outside the visible history.');
         if ($old['body']!==$body||$old['locale']!==$locale||$old['reply_to']!==$reply||($old['job_status']!==null)!==($job!==null))
             throw new DomainException('Request identity was already used.');
         return ['id'=>(int)$old['id'],'new'=>false,'status'=>$old['job_status']??'complete']+($guest?['body'=>$body,'locale'=>$locale]:[]);
@@ -119,6 +139,8 @@ function cms_chat_store_finish_inside(PDO $db,bool $guest,string $chat,int $acto
     cms_chat_write_required($db);$answer=cms_plain_text($answer,65536);$locale=cms_language($locale);$now=time();
     $domain=cms_chat_store_domain($guest);$principal=cms_chat_store_actor($guest,$actor);
     cms_chat_store_require_pending($db,$guest,$chat,$actor,$message);
+    if (cms_external_attempt_phase($db,$guest?'ai-chat.guest':'ai-chat.member',$chat,$message)!=='claimed')
+        throw new DomainException('AI request is not claimed.');
     if($blocks&&($guest||cms_query($db,"SELECT kind FROM mod_ai_chat__conversations WHERE chat_id=? AND domain='member'",[$chat])->fetchColumn()!=='ai'))
         throw new DomainException('Conversation block scope unavailable.');
     $encoded=json_encode(cms_conversation_blocks_validate($blocks),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -143,7 +165,7 @@ function cms_chat_store_recover_inside(PDO $db,int $now): int {
     $q=cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=? WHERE status='pending' AND created_at<?
         RETURNING domain,chat_id,message_id,actor_id",[$now,$now-180]);
     $rows=$q->fetchAll();$q->closeCursor();
-    foreach($rows as $row) cms_chat_store_receipt($db,$row['domain']==='guest',$row['chat_id'],(int)$row['actor_id'],(int)$row['message_id'],'expired',$now);
+    foreach($rows as $row) cms_chat_store_end_receipt_inside($db,$row['domain']==='guest',$row['chat_id'],(int)$row['actor_id'],(int)$row['message_id'],'expired',$now);
     cms_chat_store_prune_guests_inside($db,$now);
     return count($rows);
 }

@@ -72,14 +72,16 @@ $memberSubject=cms_external_receipt_subject('ai-chat.member',$a,3);
 $guestSubject=cms_external_receipt_subject('ai-chat.guest',$g,8);
 ch_check($memberSubject!==$guestSubject);
 cms_transaction($db,static function(PDO $db) use($a,$g,$now) {
+    cms_chat_store_receipt($db,false,$a,2,3,'started',$now-400);
+    cms_chat_store_receipt($db,true,$g,0,8,'started',$now-400);
     cms_chat_store_expire_inside($db,false,$a,2,$now);
     cms_chat_store_expire_inside($db,true,$g,0,$now);
 });
 cms_chat_store_fail($db,false,$a,2,3);
 cms_chat_store_fail($db,true,$g,0,8);
 foreach([$memberSubject,$guestSubject] as $subject) {
-    $events=cms_query($db,'SELECT kind,revision,detail_json FROM core_operation_events WHERE subject=?',[$subject])->fetchAll();
-    ch_check(count($events)===1&&$events[0]['kind']==='external.expired'&&(int)$events[0]['revision']===2&&$events[0]['detail_json']==='{}');
+    $events=cms_query($db,'SELECT kind,revision,detail_json FROM core_operation_events WHERE subject=? ORDER BY event_id',[$subject])->fetchAll();
+    ch_check(count($events)===2&&$events[0]['kind']==='external.started'&&$events[1]['kind']==='external.expired'&&(int)$events[1]['revision']===2&&$events[1]['detail_json']==='{}');
 }
 ch_check(cms_core_event_generation($db,'public.catalog.changed')===$public);
 // Rollback must undo the terminal state and its receipt.
@@ -90,6 +92,7 @@ ch_check(cms_query($db,'SELECT status FROM mod_ai_chat__jobs WHERE message_id=4'
 ch_check(cms_query($db,'SELECT count(*) FROM core_operation_events WHERE subject=?',[cms_external_receipt_subject('ai-chat.member',$a,4)])->fetchColumn()==0);
 $private=cms_transaction($db,static fn(PDO $db)=>cms_chat_open($db,1,'ai','Blocks'));
 $job=['prompt_revision'=>'p','stamp'=>'s'];$question=cms_transaction($db,static fn(PDO $db)=>cms_chat_message($db,$private,1,'Service?','en',str_repeat('e',32),null,$job));
+ch_check(cms_transaction($db,static fn(PDO $db)=>cms_core_external_claim_inside($db,cms_external_receipt_subject('ai-chat.member',$private,$question['id']),1,time())));
 $card=['version'=>1,'kind'=>'references','source'=>'search.evidence','origin'=>'https://example.test','partial'=>false,'items'=>[['title'=>'Service','url'=>'https://example.test/service']]];
 ch_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_chat_finish($db,$private,1,$question['id'],'Invalid','en',[array_replace($card,['kind'=>'checkout'])])));
 ch_check(count(cms_chat_history($db,$private,1,1,20)['items'])===1);
@@ -101,6 +104,7 @@ ch_check(cms_chat_guest_history($db,$private,1,20)['items']===[]);
 // A mixed reply is never permitted to attach private service data.
 $mix=cms_transaction($db,static fn(PDO $db)=>cms_chat_open($db,1,'mixed','Mixed'));
 $q=cms_transaction($db,static fn(PDO $db)=>cms_chat_message($db,$mix,1,'Question','en',str_repeat('f',32),null,$job));
+ch_check(cms_transaction($db,static fn(PDO $db)=>cms_core_external_claim_inside($db,cms_external_receipt_subject('ai-chat.member',$mix,$q['id']),1,time())));
 ch_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_chat_finish($db,$mix,1,$q['id'],'Invalid','en',[$card])));
 ch_check(count(cms_chat_history($db,$mix,1,1,20)['items'])===1);
 ch_check($db->query('PRAGMA foreign_key_check')->fetch()===false);

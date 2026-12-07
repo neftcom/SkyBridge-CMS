@@ -117,6 +117,7 @@ bu_reject(fn()=>$write(fn()=>cms_chat_message($db,$a,1,'question','en',$nonce,nu
 bu_check(!$write(fn()=>cms_chat_message($db,$a,1,'busy','en',bu_id(13),null,$job))['new'],'member pending guard');
 $q2=$write(fn()=>cms_chat_message($db,$a,2,'other actor','en',$nonce,null,$job));bu_check($q2['new'],'per actor pending');
 bu_reject(fn()=>$write(fn()=>cms_chat_finish($db,$a,2,$q['id'],'wrong','en')));
+bu_check($write(fn()=>cms_core_external_claim_inside($db,cms_external_receipt_subject('ai-chat.member',$a,$q['id']),1,time())),'member claim');
 $write(fn()=>cms_chat_finish($db,$a,1,$q['id'],'answer','en'));bu_check(cms_chat_history($db,$a,1,1,20)['items'][0]['job_status']==='complete','member complete');
 bu_reject(fn()=>$write(fn()=>cms_chat_finish($db,$a,1,$q['id'],'duplicate','en')));
 $write(fn()=>cms_chat_read($db,$a,1,$q['id']));bu_check((int)cms_query($db,'SELECT read_through FROM core_chat_members WHERE chat_id=? AND account_id=1',[$a])->fetchColumn()===$q['id'],'member read marker');
@@ -131,6 +132,7 @@ bu_check(!$write(fn()=>cms_chat_guest_message($db,$thread,'guest',$post,$job))['
 bu_reject(fn()=>$write(fn()=>cms_chat_guest_message($db,$thread,'guest',array_replace($post,['question'=>'changed']),$job)));
 bu_reject(fn()=>$write(fn()=>cms_chat_guest_message($db,$thread,'duty',$post)));
 bu_check(!$write(fn()=>cms_chat_guest_message($db,$thread,'guest',array_replace($post,['request_key'=>bu_id(13)]),$job))['new'],'guest pending guard');
+bu_check($write(fn()=>cms_core_external_claim_inside($db,cms_external_receipt_subject('ai-chat.guest',$g,$guest['id']),null,time())),'guest claim');
 $write(fn()=>cms_chat_store_finish_inside($db,true,$g,0,$guest['id'],'answer','en'));
 bu_check(cms_chat_guest_history($db,$g,1,20)['items'][0]['job_status']==='complete','guest complete');
 bu_reject(fn()=>$write(fn()=>cms_chat_store_finish_inside($db,true,$g,0,$guest['id'],'duplicate','en')));
