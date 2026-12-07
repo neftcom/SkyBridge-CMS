@@ -75,7 +75,8 @@ def build(destination):
         prior.setdefault(path, set()).add(digest)
     base = int(re.search(rb'const CMS_DB_BASE=(\d+);', runtime['system/core/db-migrations.php'])[1])
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);', runtime['system/core/db.php'])[1])
-    meta = json.dumps({'base': base, 'target': target, 'version': runtime['VERSION'].decode().strip(),
+    version, _build = pkg['IDENTITY']['release_identity'](runtime['VERSION'])
+    meta = json.dumps({'base': base, 'target': target, 'version': version,
                        'zip': hashlib.sha256(payload).hexdigest(),
                        'files': {n: hashlib.sha256(v).hexdigest() for n, v in (runtime | update_inventory(ROOT,records)).items()},
                        'prior': {n: sorted(v) for n, v in prior.items()}},

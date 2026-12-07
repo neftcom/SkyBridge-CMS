@@ -8,15 +8,15 @@ import subprocess
 root = Path(__file__).resolve().parents[1]
 docs = root / 'docs'
 read = lambda path: (root / path).read_text(encoding='utf-8')
-version = read('VERSION').strip()
-build = read('system/build-id.txt').strip()
+version, build = read('VERSION').splitlines()
+assert not (root/'system/build-id.txt').exists() and not (root/'system/build-id.txt').is_symlink()
 schema = int(re.search(r'const CMS_DB_SCHEMA=(\d+);', read('system/core/db.php'))[1])
 base = int(re.search(r'const CMS_DB_BASE=(\d+);', read('system/core/db-migrations.php'))[1])
 sqlite = re.search(r"const CMS_SQLITE_TARGET='([^']+)';", read('system/core/db.php'))[1]
 chat = json.loads(read('modules/ai-chat/module.json'))
 readme = read('docs/README.md')
 assert f'| Application version | [VERSION](../VERSION): {version} |' in readme
-assert f'| Build | [system/build-id.txt](../system/build-id.txt): {build} |' in readme
+assert f'| Build | [VERSION](../VERSION): {build} |' in readme
 for title, number in [('Core schema',schema),('Core migration base',base),('New installation schema',schema),('AI Chat schema',chat['schema_version'])]:
     assert f'| {title} | **{number}** |' in readme
 assert base == schema == 65

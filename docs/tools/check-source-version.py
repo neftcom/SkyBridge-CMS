@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Check completed source package version/build policy using exact Git trees."""
 import argparse
-from datetime import date
 from pathlib import Path
-import re
 import runpy
 import subprocess
 import sys
@@ -12,19 +10,13 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = runpy.run_path(str(ROOT / 'system/cli/package-site.py'))
 CONTRACT = runpy.run_path(str(ROOT / 'system/cli/update-agent-contract.py'))
 version_key = CONTRACT['version_key']
+validate_build = CONTRACT['validate_build']
 METADATA = {'VERSION', 'system/build-id.txt'}
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
-
-
-def validate_build(raw):
-    require(isinstance(raw, str) and re.fullmatch(r'[0-9]{10}', raw), 'Expected build YYYYMMDDNN')
-    date(int(raw[:4]), int(raw[4:6]), int(raw[6:8]))
-    require(1 <= int(raw[8:]) <= 99, 'Build sequence must be 01–99')
-    return int(raw)
 
 
 def compare(previous_version, previous_build, current_version, current_build, runtime_changed):
@@ -61,7 +53,7 @@ def snapshot(root, sha):
     # Use the same inclusion policy as the distribution verifier; don't
     # classify by hand-written extensions or directory approximations.
     runtime = PACKAGE['install_records'](records)
-    require(METADATA <= runtime.keys(), 'Missing runtime version metadata')
+    require('VERSION' in runtime, 'Missing runtime version metadata')
     return {p: v for p, v in runtime.items() if p not in METADATA}
 
 
@@ -70,12 +62,18 @@ def check(previous, current='HEAD', root=ROOT):
     require(subprocess.run(['git','-C',str(root),'merge-base','--is-ancestor',before,after],
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0,
             'Previous completed build must be an ancestor of the candidate')
-    def metadata(sha, path):
-        return git(root,'show',f'{sha}:{path}').decode('utf-8').strip()
+    def identity(sha, historical=False):
+        raw = git(root,'show',f'{sha}:VERSION')
+        legacy = bool(git(root,'ls-tree','--name-only',sha,'system/build-id.txt'))
+        require(historical or not legacy, 'Obsolete split build metadata in current candidate')
+        if legacy:
+            return CONTRACT['archived_release_identity'](raw,git(root,'show',f'{sha}:system/build-id.txt'))
+        return CONTRACT['release_identity'](raw)
     a,b = snapshot(root,before), snapshot(root,after)
     changes = sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    result=compare(metadata(before,'VERSION'),metadata(before,'system/build-id.txt'),
-                   metadata(after,'VERSION'),metadata(after,'system/build-id.txt'),bool(changes))
+    old_version, old_build = identity(before,historical=True)
+    new_version, new_build = identity(after)
+    result=compare(old_version,str(old_build),new_version,str(new_build),bool(changes))
     return result | {'previous':before,'current':after,'changed_runtime_paths':changes}
 
 

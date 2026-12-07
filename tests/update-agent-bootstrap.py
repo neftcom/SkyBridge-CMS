@@ -36,7 +36,8 @@ def pack(files):
 
 def bundle(path,build,agent=False,change=False):
     version=f'0.1b.{build}-dev'
-    files={'VERSION':(version+'\n').encode(),'system/build-id.txt':f'{build}\n'.encode(),
+    build=2026120100+build
+    files={'VERSION':f'{version}\n{build}\n'.encode(),
            'system/core/db.php':b'<?php const CMS_DB_SCHEMA=40;', 'system/cli/database-update.php':b'<?php',
            'index.php':f'build {build}'.encode(),'.htaccess':b'# .cms-update-fence',
            'data/layout.json':b'{}','data/.htaccess':b'Require all denied'}
@@ -81,16 +82,16 @@ if '--root-fixture' in sys.argv[1:]:
         for item in (*T['AGENT_FILES'],'update-agent-supervisor.py'): (agent/item).write_bytes((ROOT/'system/cli'/item).read_bytes())
         supervisor=agent/'update-agent-supervisor.py';oldzip=t/'old.zip';oldsha,_=bundle(oldzip,1);work=t/'old-work';work.mkdir()
         old=E['verified_bundle'](oldzip,oldsha,work);E['atomic'](state/'baseline.json',old)
-        active={'slot':'initial','build':1,'files':{k:E['digest'](agent/k) for k in T['AGENT_FILES']}};E['atomic'](state/'agent-active.json',active)
+        active={'slot':'initial','build':2026120101,'files':{k:E['digest'](agent/k) for k in T['AGENT_FILES']}};E['atomic'](state/'agent-active.json',active)
         target=t/'target.zip';targetsha,_=bundle(target,3,True);stale=t/'stale.zip';stalesha,_=bundle(stale,2)
         reject(lambda:A['stage_bootstrap'](state,target,'b'*64))
         dest=A['stage_bootstrap'](state,target,targetsha);ck(E['digest'](dest)==targetsha);ck(A['stage_bootstrap'](state,target,targetsha)==dest)
         A['stage_bootstrap'](state,stale,stalesha)
-        req={'operation':'bootstrap','build':3,'sha256':targetsha,'installer_sha256':stalesha}
+        req={'operation':'bootstrap','build':2026120103,'sha256':targetsha,'installer_sha256':stalesha}
         review=lambda x=req:A['bootstrap_review'](p,x,agent,supervisor)
-        z,meta,prior=review();ck(z==dest and meta['build']==3 and prior['build']==2)
+        z,meta,prior=review();ck(z==dest and meta['build']==2026120103 and prior['build']==2026120102)
         ck(review({**req,'installer_sha256':None})[2] is None)
-        reject(lambda:review({**req,'build':4}));reject(lambda:review({**req,'sha256':'f'*64}))
+        reject(lambda:review({**req,'build':2026120104}));reject(lambda:review({**req,'sha256':'f'*64}))
         changed=t/'changed.zip';changedsha,_=bundle(changed,3,True,True);A['stage_bootstrap'](state,changed,changedsha)
         reject(lambda:review({**req,'sha256':changedsha}))
         supervisor.write_bytes(b'changed');reject(review);supervisor.write_bytes((ROOT/'system/cli'/supervisor.name).read_bytes())

@@ -132,7 +132,7 @@ if '--root-fixture' in __import__('sys').argv[1:]:
         (state/'trust.json').chmod(0o644);denied(lambda:T['load'](state));(state/'trust.json').chmod(0o600)
         initial=home/'slots/initial';initial.mkdir(mode=0o755)
         for file in T['AGENT_FILES']: (initial/file).write_text('old '+file)
-        old={'slot':'initial','build':1,'files':S['slot_hashes'](initial)};E['atomic'](state/'agent-active.json',old);ck(S['active'](state)==old)
+        old={'slot':'initial','build':2026120101,'files':S['slot_hashes'](initial)};E['atomic'](state/'agent-active.json',old);ck(S['active'](state)==old)
         site=top/'site';site.mkdir();c={'profile':{'site':str(site),'state':str(state),'openssl_cli':openssl}}
         # The trial program proves it did not enter work before the commit.
         sentinel=top/'activated';committed=top/'committed'
@@ -146,19 +146,19 @@ if '--root-fixture' in __import__('sys').argv[1:]:
             with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
                 for k,v in files.items(): z.writestr(k,v)
             return out.getvalue()
-        files={'VERSION':b'0.1b.2-dev\n','system/build-id.txt':b'2\n','system/core/db.php':b'<?php const CMS_DB_SCHEMA=40;',
+        files={'VERSION':b'0.1b.2-dev\n2026120102\n','system/core/db.php':b'<?php const CMS_DB_SCHEMA=40;',
                'system/cli/database-update.php':b'<?php','index.php':b'<?php','.htaccess':b'fixture','data/layout.json':b'{}','data/.htaccess':b'fixture'}
         files.update({'system/cli/'+n:trial if n=='update-agent.py' else n.encode() for n in T['AGENT_FILES']})
         payload=pack(files);hashes={k:hashlib.sha256(v).hexdigest() for k,v in files.items()};meta={'base':40,'target':40,'version':'0.1b.2-dev','zip':hashlib.sha256(payload).hexdigest(),'files':hashes,'prior':{}}
         outer=pack({'release.json':json.dumps(meta).encode(),'release.zip':payload,'.htaccess':b'a','folder.php':b'b','index.php':b'c','template.php':b'd'})
-        bundle=top/'fixture.zip';bundle.write_bytes(outer);channel={'build':2,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2-folder.zip','bytes':len(outer),'sha256':hashlib.sha256(outer).hexdigest(),'changes':'fixture'}
+        bundle=top/'fixture.zip';bundle.write_bytes(outer);channel={'build':2026120102,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2026120102-folder.zip','bytes':len(outer),'sha256':hashlib.sha256(outer).hexdigest(),'changes':'fixture'}
         raw=O['encoded'](channel);sig=O['sign'](raw,r3[0],openssl);ch=top/'channel.json';cs=top/'channel.json.sig';ch.write_bytes(raw);cs.write_bytes(sig)
         manifest_path=top/'agent-upgrade.2.json';signature_path=top/'agent-upgrade.2.json.sig'
         O['upgrade'](argparse.Namespace(generation=2,release_public=r3[1],agent_public=a3[1],agent_private=a3[0],openssl=openssl,channel=ch,channel_signature=cs,bundle=bundle,manifest=manifest_path,signature=signature_path))
         proposal=state/'agent-proposal';proposal.mkdir(mode=0o700)
         for file,data in {'bundle.zip':outer,'channel.json':raw,'channel.sig':sig,'manifest.json':manifest_path.read_bytes(),'manifest.sig':signature_path.read_bytes()}.items():
             p=proposal/file;p.write_bytes(data);p.chmod(0o600)
-        req={'operation':'apply','build':2,'sha256':channel['sha256']};E['atomic'](state/'request.json',req);E['atomic'](state/'baseline.json',{'build':1})
+        req={'operation':'apply','build':2026120102,'sha256':channel['sha256']};E['atomic'](state/'request.json',req);E['atomic'](state/'baseline.json',{'build':2026120101})
         original=signature_path.read_bytes();(proposal/'manifest.sig').write_bytes(O['sign'](manifest_path.read_bytes(),r3[0],openssl))
         denied(lambda:S['prepare_slot'](c,home,proposal));ck(not sentinel.exists());(proposal/'manifest.sig').write_bytes(original)
         E['atomic'](state/'request.json',dict(req,sha256='b'*64));denied(lambda:S['prepare_slot'](c,home,proposal));E['atomic'](state/'request.json',req)

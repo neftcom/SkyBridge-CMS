@@ -47,7 +47,8 @@ def pack(files):
 
 def fixture_bundle(path,build,schema,new=False,extra=None):
     version=f'0.1b.{build}-dev'
-    files={'VERSION':version.encode()+b'\n','system/build-id.txt':f'{build}\n'.encode(),
+    build=2026120100+build
+    files={'VERSION':f'{version}\n{build}\n'.encode(),
            'system/core/db.php':f'<?php const CMS_DB_SCHEMA={schema};'.encode(),
            'system/cli/database-update.php':b'<?php // fixture','index.php':f'build {build}'.encode(),
            '.htaccess':b'# .cms-update-fence','system/site-maintenance.php':b'<?php // .cms-update-fence',
@@ -179,7 +180,7 @@ def run_case(case):
                 if case=='finish-crash': ck(con.execute('SELECT title FROM sample WHERE id=2').fetchone()==('post-commit write',))
         else:
             ck(error or crash);ck((site/'VERSION').read_bytes()==old['VERSION']);ck((site/'install/release.zip').read_bytes()==outer['release.zip'])
-            ck(E['read'](state/'baseline.json')['build']==1)
+            ck(E['read'](state/'baseline.json')['build']==oldoffer['build'])
             with sqlite3.connect(db) as con:
                 ck(con.execute('PRAGMA user_version').fetchone()==(40,));ck(con.execute('SELECT * FROM sample').fetchall()==[(1,'owner data')])
             if case in ('conflict','install','link','hardlink','corrupt','layout','foreign-update'):

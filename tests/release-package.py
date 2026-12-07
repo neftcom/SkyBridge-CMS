@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
     tree = base / 'site'
     tree.mkdir()
     payload = {p: p.encode() for p in pkg.REQUIRED} | {'data/media/report.pdf': b'fixture'}
+    payload['VERSION'] = b'0.2a.3-dev\n2026120706\n'
     payload.update({'docs/readme.md': b'notes', 'tests/check.php': b'check', '.gitignore': b'/cache',
                     'data/temp/.gitkeep': b'', 'data/private/.gitkeep': b''})
     records = [{'path': p, 'bytes': len(b), 'git_blob_sha1': hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()}
@@ -105,6 +106,7 @@ with tempfile.TemporaryDirectory() as tmp:
     make_zip(extra={'site/unexpected.txt':b'x'});reject(lambda:pkg.verify(archive))
     make_zip(extra={'site/index.php/':b''});reject(lambda:pkg.verify(archive))
     make_zip(extra={'foreign/':b''});reject(lambda:pkg.verify(archive))
+    bad = json.loads(raw);bad['files'].append({'path':'system/build-id.txt','bytes':11,'git_blob_sha1':'0'*40});reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))
     bad = json.loads(raw);bad['files'].append(records[0]);reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))
     bad = json.loads(raw);bad['files'].append({'path':'index.php/child','bytes':0,'git_blob_sha1':'0'*40});reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))
     bad = json.loads(raw);bad['files'][0]['bytes']=True;reject(lambda:pkg.manifest_records(json.dumps(bad).encode()))

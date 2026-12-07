@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import stat
 import subprocess
@@ -19,6 +20,7 @@ ID = re.compile(r'[a-f0-9]{32}\Z')
 OUTER = {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}
 EXCLUDED = {'data','install','update','migration-work','.git','.well-known','docs','tests','downloads','demo','.cms-update-fence','.cms-update-agent'}
 PROTECTED_DATA = {'data/layout.json','data/.htaccess'}
+IDENTITY = runpy.run_path(str(Path(__file__).resolve().with_name('update-agent-contract.py')))
 
 
 def need(ok, message):
@@ -71,7 +73,7 @@ def zip_members(z):
     return files
 
 
-def verified_bundle(outer, sha, work):
+def verified_bundle(outer, sha, work, *, historical=False):
     need(HEX.fullmatch(sha) and digest(outer)==sha,'Bundle digest mismatch')
     payload=work/'payload.zip'
     with zipfile.ZipFile(outer) as z:
@@ -85,12 +87,18 @@ def verified_bundle(outer, sha, work):
     with zipfile.ZipFile(payload) as z:
         names=zip_members(z); files=meta['files']
         need(isinstance(files,dict) and set(names)==set(files),'Payload inventory mismatch')
-        need(PROTECTED_DATA|{'VERSION','system/build-id.txt','system/core/db.php','system/cli/database-update.php','index.php','.htaccess'}<=set(files),'Incomplete package')
+        need(PROTECTED_DATA|{'VERSION','system/core/db.php','system/cli/database-update.php','index.php','.htaccess'}<=set(files),'Incomplete package')
+        need(historical or 'system/build-id.txt' not in files,'Obsolete split build metadata')
         for name,sha256 in files.items():
             need(name.split('/')[0] not in EXCLUDED-{'data','update'} and isinstance(sha256,str) and HEX.fullmatch(sha256),'Unexpected payload path')
             with z.open(name) as f: need(hashlib.file_digest(f,'sha256').hexdigest()==sha256,'Payload member digest mismatch')
-        build=int(z.read('system/build-id.txt').strip())
-        need(build>0 and z.read('VERSION').decode().strip()==meta['version'],'Build metadata mismatch')
+        need(z.getinfo('VERSION').file_size<=256,'Excessive application identity')
+        if historical and 'system/build-id.txt' in files:
+            need(z.getinfo('system/build-id.txt').file_size<=12,'Excessive archived build identity')
+            version, build = IDENTITY['archived_release_identity'](z.read('VERSION'), z.read('system/build-id.txt'))
+        else:
+            version, build = IDENTITY['release_identity'](z.read('VERSION'))
+        need(version==meta['version'],'Build metadata mismatch')
         match=re.search(rb'const CMS_DB_SCHEMA=(\d+);',z.read('system/core/db.php'))
         need(match and int(match[1])==meta['target'],'Schema metadata mismatch')
         updates={n:h for n,h in files.items() if n.startswith('update/')}

@@ -3,10 +3,9 @@
 No network, listener, privilege elevation or live mutation is performed here.
 """
 import argparse
-import grp
+from datetime import date
 import json
 from pathlib import Path
-import pwd
 import re
 import stat
 import subprocess
@@ -31,6 +30,41 @@ def version_key(version):
     require(match is not None, 'Invalid engine version')
     major, minor, phase, patch, dev = match.groups()
     return int(major), int(minor), {'a': 0, 'b': 1, '': 2}[phase], int(patch), not bool(dev)
+
+
+def validate_build(raw):
+    require(isinstance(raw, str) and re.fullmatch(r'[1-9][0-9]{9}', raw), 'Expected build YYYYMMDDNN')
+    date(int(raw[:4]), int(raw[4:6]), int(raw[6:8]))
+    require(1 <= int(raw[8:]) <= 99, 'Build sequence must be 01-99')
+    return int(raw)
+
+
+def release_identity(raw):
+    """Current runtime identity: exactly two lines, not two files."""
+    require(isinstance(raw, bytes) and len(raw) <= 256, 'Invalid application identity')
+    match = re.fullmatch(rb'([0-9]+\.[0-9]+[ab]?\.[0-9]+(?:-dev)?)\r?\n([1-9][0-9]{9})(?:\r?\n)?', raw)
+    require(match is not None, 'Invalid application identity')
+    version, build = (x.decode('ascii') for x in match.groups())
+    version_key(version)
+    return version, validate_build(build)
+
+
+def archived_release_identity(raw, legacy_build=None, *, unnumbered=False):
+    """Read only a previous Git snapshot or independently verified old release."""
+    if legacy_build is None and not unnumbered:
+        return release_identity(raw)
+    if legacy_build is None and re.fullmatch(rb'[0-9]+\.[0-9]+[ab]?\.[0-9]+(?:-dev)?(?:\r?\n)?', raw):
+        version = raw.decode('ascii').rstrip('\r\n')
+        version_key(version)
+        return version, None
+    if legacy_build is None:
+        return release_identity(raw)
+    require(isinstance(raw, bytes) and len(raw) <= 256 and isinstance(legacy_build, bytes)
+            and re.fullmatch(rb'[1-9][0-9]{9}(?:\r?\n)?', legacy_build), 'Invalid archived build')
+    version = raw.decode('ascii').rstrip('\r\n')
+    version_key(version)
+    require(raw in (version.encode('ascii'), version.encode('ascii')+b'\n', version.encode('ascii')+b'\r\n'), 'Invalid archived version')
+    return version, validate_build(legacy_build.decode('ascii').rstrip('\r\n'))
 
 
 def unique_object(items):
@@ -151,6 +185,8 @@ def load_profile(path):
 
 
 def make_profile(site, state, php, openssl, key, unit, web_user, web_group):
+    import grp
+    import pwd
     site = absolute(site)
     code = checked(site, True)
     data = checked(site/'data', True)

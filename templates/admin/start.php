@@ -52,7 +52,7 @@ require DR.'/templates/base-minimal/components/photo-dialog.php';
 ?>
 <a class="skip-nav" href="#main"><?=cms_h(cms_t('content'))?></a>
 <header class="panel-top">
-<div class="panel-identity"><img src="/templates/base-minimal/components/icons/site.svg" alt="" width="30" height="30"><div class="panel-identity-text"><a class="panel-identity-name" href="index.php"><?=cms_h(sps_panel_site_name())?></a><small>SkyBridge CMS <?=cms_h(VERSION)?> · <?=cms_h(trim((string)file_get_contents(DR.'/system/build-id.txt')))?></small></div></div>
+<div class="panel-identity"><img src="/templates/base-minimal/components/icons/site.svg" alt="" width="30" height="30"><div class="panel-identity-text"><a class="panel-identity-name" href="index.php"><?=cms_h(sps_panel_site_name())?></a><small>SkyBridge CMS <?=cms_h(VERSION)?> · <?=cms_h(BUILD_ID)?></small></div></div>
 <div class="panel-actions"><a class="panel-site-link" aria-label="<?=cms_h(cms_t('site_link'))?>" href="/" target="_blank" rel="noopener"><?=cms_admin_icon('external')?><span><?=cms_h(cms_t('site_link'))?></span></a><?=cms_language_switch()?>
 <form id="admin-logout" action="out.php" method="post"><?=sps_admin_csrf_input()?><button type="submit"<?=cms_admin_icon_control('logout',cms_t('logout'))?>><?=cms_admin_icon('logout')?></button></form></div>
 </header>

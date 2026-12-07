@@ -7,7 +7,9 @@ define('DR',$site);define('SPS_UPDATE_AGENT_PROBE',true);putenv('SKYBRIDGE_MAINT
 header('Content-Type: application/json');header('Cache-Control: no-store');
 try {
     require_once __DIR__.'/core/db-update.php';
+    require_once __DIR__.'/core/release-identity.php';
+    $release=cms_release_identity($site);
     sps_storage_assert_layout();$plan=cms_db_update_preflight();
     if ($plan['changed']||$plan['from']!==$plan['target']) throw new RuntimeException('Incomplete update');
-    echo json_encode(['ready'=>true,'build'=>(int)trim(file_get_contents($site.'/system/build-id.txt')),'schema'=>$plan['target'],'php'=>PHP_VERSION,'sqlite'=>cms_sqlite_version()],JSON_THROW_ON_ERROR);
+    echo json_encode(['ready'=>true,'build'=>$release['build'],'schema'=>$plan['target'],'php'=>PHP_VERSION,'sqlite'=>cms_sqlite_version()],JSON_THROW_ON_ERROR);
 } catch(Throwable $e) {error_log('CMS updater FPM probe failed: '.get_class($e));http_response_code(503);echo '{"ready":false}';}

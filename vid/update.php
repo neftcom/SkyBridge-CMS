@@ -8,7 +8,7 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, PO
 $hasInstall=file_exists(DR.'/install')||is_link(DR.'/install');
 $wizard=$hasInstall&&realpath(DR.'/install/index.php')===DR.'/install/index.php'&&is_file(DR.'/install/index.php');
 $showSteps=$wizard&&$method==='GET'&&($_GET['steps']??null)==='1';
-$build=(int)trim(file_get_contents(DR.'/system/build-id.txt'));
+$build=BUILD_ID;
 $offer=$_SESSION['release_offer']??null;$error='';
 $agentRegistered=sps_agent_registered(DR);$agentStatus=$agentRegistered?sps_agent_status(DR):null;
 $agentVerified=$agentRegistered&&($_SESSION['release_offer_agent']??false)===true;

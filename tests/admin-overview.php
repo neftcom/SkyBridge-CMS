@@ -27,7 +27,7 @@ $hasDigest=true;ob_start();require DR.'/templates/admin/dashboard.php';$html=ob_
 ck(str_contains($html,'dash-grid-with-side')&&str_contains($html,'dashboard_ready_news'),'publication links retained');
 $header=file_get_contents(DR.'/templates/admin/start.php');
 ck(str_contains($header,'class="panel-identity-name"')&&str_contains($header,'</a><small>SkyBridge CMS <?=cms_h(VERSION)?>'),'release metadata outside the identity link');
-ck(str_contains($header,"DR.'/system/build-id.txt'"),'actual build id from installed runtime');
+ck(str_contains($header,'cms_h(BUILD_ID)')&&!str_contains($header,'build-id.txt'),'one bootstrap identity supplies installed build');
 $css=file_get_contents(DR.'/templates/admin/assets/panel.css');
 ck(str_contains($css,'.panel-title-redundant')&&str_contains($css,'clip-path:inset(50%)'),'redundant title not restored by collapsed drawer');
 echo "PASS: $n overview presentation checks.\n";

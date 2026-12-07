@@ -47,14 +47,16 @@ def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_ke
         require(public_key is not None and agent_public_key is not None and generation is not None, 'Supply separate release/agent Ed25519 public keys and trust generation')
         contract = runpy.run_path(str(ROOT / 'system/cli/update-agent-contract.py'))
         contract['verify_channel']((ROOT / CHANNEL).read_bytes(), (ROOT / (CHANNEL+'.sig')).read_bytes(), public_key, openssl)
-    version = (ROOT / "VERSION").read_text().strip()
-    build = validate_publication(old, version, (ROOT / 'system/build-id.txt').read_text().strip(), offer)
+    read_identity = VERSION_POLICY['CONTRACT']['release_identity']
+    require(not (ROOT/'system/build-id.txt').exists() and not (ROOT/'system/build-id.txt').is_symlink(), 'Obsolete split build metadata')
+    version, number = read_identity((ROOT/'VERSION').read_bytes())
+    build = validate_publication(old, version, str(number), offer)
     name = f"SkyBridge-CMS-{version}.{build}-folder.zip"
     require(offer["file"] == name, "Channel filename does not identify this release")
     require(isinstance(offer.get("changes"), str) and offer["changes"].strip(), "Describe the current release in the channel")
     guide = (ROOT / "docs/README.md").read_text()
     require(f"| Application version | [VERSION](../VERSION): {version} |" in guide and
-            f"| Build | [system/build-id.txt](../system/build-id.txt): {build} |" in guide,
+            f"| Build | [VERSION](../VERSION): {build} |" in guide,
             "Update the current version and build in docs/README.md")
     data = (downloads / name).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -67,8 +69,7 @@ def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_ke
     require(manifest["version"] == version and manifest["zip"] == hashlib.sha256(payload).hexdigest(),
             "Invalid version or payload hash in release.json")
     with zipfile.ZipFile(io.BytesIO(payload)) as runtime:
-        require(runtime.read("VERSION").decode().strip() == version and
-                runtime.read("system/build-id.txt").decode().strip() == str(build),
+        require("system/build-id.txt" not in runtime.namelist() and read_identity(runtime.read("VERSION")) == (version,build),
                 "Installed runtime would report a different release")
     if privileged:
         trust_tool=runpy.run_path(str(ROOT/'system/cli/update-agent-trust.py'))

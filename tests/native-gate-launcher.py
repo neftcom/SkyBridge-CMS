@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as work:
     checkout = base / "source"
     (checkout / "docs/tools").mkdir(parents=True)
     (checkout / "system").mkdir()
-    (checkout / "system/build-id.txt").write_text("fixture\n")
+    (checkout / "VERSION").write_text("0.2a.3-dev\n2026120706\n")
     child = checkout / "docs/tools/acceptance-runtime.py"
     child.write_text("""import json,sys,os
 from pathlib import Path
@@ -51,6 +51,7 @@ sys.exit(1 if mode=='fail' else 0)
             log=output/"gate.log"
             receipt=json.loads((output/"receipt.json").read_text())
             assert receipt["source_sha"]==sha and receipt["exit"]==expected
+            assert receipt["version"]=="0.2a.3-dev" and receipt["build"]=="2026120706"
             assert receipt["log_sha256"]==hashlib.sha256(log.read_bytes()).hexdigest()
             assert log.read_text().endswith(f"ACCEPTANCE_EXIT={expected}\n")
             assert (receipt["report_sha256"] is None)==(mode=="missing")

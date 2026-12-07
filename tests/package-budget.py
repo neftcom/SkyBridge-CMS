@@ -66,12 +66,16 @@ with tempfile.TemporaryDirectory() as tmp:
         z.writestr("index.php", b"")
     payload = b"x" * (3*1024**2)
     sha = hashlib.sha1(f'blob {len(payload)}\0'.encode() + payload).hexdigest()
-    expected = {"index.php": (len(payload), sha)}
+    identity=b'0.2a.3-dev\n2026120706\n'
+    identity_sha=hashlib.sha1(f'blob {len(identity)}\0'.encode()+identity).hexdigest()
+    expected = {"index.php": (len(payload), sha), "VERSION": (len(identity),identity_sha)}
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as z:
         z.writestr("index.php", payload)
-    assert package.verify_install(path, expected) == (1, len(payload))
+        z.writestr("VERSION",identity)
+    assert package.verify_install(path, expected) == (2, len(payload)+len(identity))
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as z:
         z.writestr("index.php", payload[:-1]+b"y")
+        z.writestr("VERSION",identity)
     try:
         package.verify_install(path, expected)
     except ValueError as exc:

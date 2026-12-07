@@ -5,14 +5,16 @@ import hashlib
 import json
 import os
 import re
+import runpy
 from pathlib import Path, PurePosixPath
 import stat
 import tempfile
 import zipfile
 
+IDENTITY = runpy.run_path(str(Path(__file__).resolve().with_name('update-agent-contract.py')))
 MANIFEST = 'docs/release-manifest.json'
 REQUIRED = {'vendor/.htaccess', '.htaccess', 'index.php', 'error.php', 'workspace-file.php', 'system/core/dictionary.php', 'system/core/presentation-functions.php', 'system/core/presentation-functions.json', 'system/locales/ids.json','system/locales/ru.txt','system/locales/en.txt','system/locales/de.txt','system/locales/fr.txt','system/locales/it.txt','system/locales/be.txt', 'data/layout.json', 'system/core/module-defaults.json',
-            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'install/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION'}
+            'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'install/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION', 'system/core/release-identity.php', 'system/cli/update-agent-contract.py'}
 SOURCE_LIMIT = 2 * 1024**3
 MANIFEST_LIMIT = 4 * 1024**2
 # Clean distribution only; not a restriction on uploaded user media.
@@ -67,6 +69,8 @@ def manifest_records(raw):
         expected[path] = (size, sha)
     if not REQUIRED <= logical_inventory(expected).keys() or sum(v[0] for v in expected.values()) > SOURCE_LIMIT:
         raise ValueError('Incomplete or excessive manifest')
+    if 'system/build-id.txt' in expected:
+        raise ValueError('Obsolete split build metadata')
     install_records(expected)
     # A path cannot be both a file and an ancestor of a file.
     names = set(expected) | {MANIFEST}
@@ -130,6 +134,9 @@ def verify_tree(root, *, check_install=False):
             raise ValueError('Size mismatch: ' + path)
         with file.open('rb') as reader:
             check_bytes(reader, size, sha, path)
+    if expected['VERSION'][0] > 256:
+        raise ValueError('Excessive application identity')
+    IDENTITY['release_identity']((root/'VERSION').read_bytes())
     return len(expected)+1, sum(v[0] for v in expected.values()) + len(raw)
 
 
@@ -184,6 +191,9 @@ def verified_zip(source, target=None, *, install=False):
         expected = manifest_records(raw)
         if set(members) != {prefix+p for p in expected} | {manifest_path}:
             raise ValueError('Archive contains missing or unexpected files')
+        if expected['VERSION'][0] > 256 or members[prefix+'VERSION'].file_size != expected['VERSION'][0]:
+            raise ValueError('Invalid application identity size')
+        IDENTITY['release_identity'](src.read(members[prefix+'VERSION']))
         selected = install_records(expected) if install else expected
         for path, (size, sha) in sorted(expected.items()):
             info = members[prefix+path]
@@ -222,6 +232,9 @@ def verify_install(source, expected):
                 raise ValueError('Size mismatch: ' + path)
             with src.open(info) as reader:
                 check_bytes(reader, size, sha, path)
+        if 'system/build-id.txt' in selected or 'VERSION' not in selected or selected['VERSION'][0]>256:
+            raise ValueError('Invalid installation identity')
+        IDENTITY['release_identity'](src.read('VERSION'))
     return len(selected), sum(v[0] for v in selected.values())
 
 

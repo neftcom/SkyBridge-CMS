@@ -333,7 +333,7 @@ def bootstrap_review(p,req,agent_dir=HERE,supervisor=None):
     if req['installer_sha256'] is not None:
         archive=bootstrap_path(state,req['installer_sha256']);C['trusted_root'](archive,private=True)
         with tempfile.TemporaryDirectory(dir=state,prefix='installer-review-') as name:
-            prior=E['verified_bundle'](archive,req['installer_sha256'],Path(name))
+            prior=E['verified_bundle'](archive,req['installer_sha256'],Path(name),historical=True)
         need(old['build']<=prior['build']<=target['build'],'Unexpected prior installer build')
     return bundle,target,prior
 
@@ -489,7 +489,7 @@ def install(args):
             shutil.copyfile(dest/member,initial/member);(initial/member).chmod(0o644)
         E['sync_tree'](dest);E['fsync_dir'](dest.parent)
         with tempfile.TemporaryDirectory(dir=state,prefix='enroll-') as name_tmp:
-            baseline=E['verified_bundle'](Path(args.baseline),args.sha256,Path(name_tmp));E['verify_code'](site,baseline,p['roles']['code']);backend.protected_data(site,baseline['files']);backend.current(site,baseline['schema']);backend.idle(site)
+            baseline=E['verified_bundle'](Path(args.baseline),args.sha256,Path(name_tmp),historical=True);E['verify_code'](site,baseline,p['roles']['code']);backend.protected_data(site,baseline['files']);backend.current(site,baseline['schema']);backend.idle(site)
         T['enroll'](state,p['public_key'],c['agent_public_key'],p['openssl_cli']);created.append(state/'trust.json')
         atomic(state/'agent-active.json',{'slot':'initial','build':baseline['build'],'files':{n:digest(initial/n) for n in T['AGENT_FILES']}});created.append(state/'agent-active.json')
         atomic(conf,c);created.append(conf);atomic(state/'baseline.json',baseline);created.append(state/'baseline.json')

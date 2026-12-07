@@ -7,10 +7,12 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+IDENTITY = runpy.run_path(str(ROOT/'system/cli/update-agent-contract.py'))
 
 
 def utc():
@@ -37,9 +39,12 @@ def run_gate(root, expected_sha, output):
         raise ValueError("Source checkout is not clean.")
     if root == output or root in output.parents or output.exists() or not output.parent.is_dir():
         raise ValueError("Choose a new results directory outside the source checkout.")
+    if (root/'system/build-id.txt').exists() or (root/'system/build-id.txt').is_symlink():
+        raise ValueError('Obsolete split build metadata')
+    version, build = IDENTITY['release_identity']((root/'VERSION').read_bytes())
     output.mkdir(mode=0o700)
     log, report = output / "gate.log", output / "report.json"
-    receipt = {"schema": 1, "source_sha": actual, "build": (root / "system/build-id.txt").read_text().strip(),
+    receipt = {"schema": 1, "source_sha": actual, "version":version, "build": str(build),
                "started_utc": utc(), "exit": None, "profile": "development-browser"}
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
     command = [sys.executable, "-B", str(root / "docs/tools/acceptance-runtime.py"),

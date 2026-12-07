@@ -11,9 +11,9 @@ require_once __DIR__.'/request-core.php';
 $cmsRequest=sps_request_target($_SERVER['REQUEST_URI']??null);
 if ($cmsRequest===null) {http_response_code(400);header('Cache-Control: no-store');exit;}
 
-$versionFile=dirname(__DIR__).'/VERSION';
-$version=is_file($versionFile)&&is_readable($versionFile)?trim((string)file_get_contents($versionFile)):'';
-if (!preg_match('/^[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/D',$version)) {
+require_once __DIR__.'/core/release-identity.php';
+try {$release=cms_release_identity();}
+catch(RuntimeException $e) {
     if(($cmsMachineRequest??false)===true) {cms_mobile_emit($mobileId,null,null,503,'site_unavailable');exit;}
     if (($cmsHtmlErrors??false)===true) {cms_error_page(503);exit;}
     http_response_code(503);header('Cache-Control: no-store');exit('Invalid application version.');
@@ -21,7 +21,7 @@ if (!preg_match('/^[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9]+(?:[.-][a-z0-9]+)*)?
 $cmsEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $cmsServer=$_SERVER;
 $cmsConstants=[
-    'DR'=>dirname(__DIR__),'VERSION'=>$version,'JSON_FLAGS'=>JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT,
+    'DR'=>dirname(__DIR__),'VERSION'=>$release['version'],'BUILD_ID'=>$release['build'],'JSON_FLAGS'=>JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT,
     'REQUEST_URI'=>$cmsEscape($cmsServer['REQUEST_URI']),'REFERER'=>$cmsEscape($cmsServer['HTTP_REFERER']??''),
     'HOST'=>$cmsEscape($cmsServer['HTTP_HOST']??''),'UA'=>$cmsEscape($cmsServer['HTTP_USER_AGENT']??''),
     'SELF'=>$cmsEscape($cmsServer['PHP_SELF']??''),'IP'=>(string)($cmsServer['REMOTE_ADDR']??''),
@@ -29,7 +29,7 @@ $cmsConstants=[
     'HTTPS'=>strcasecmp((string)($cmsServer['HTTPS']??''),'on')===0||(string)($cmsServer['SERVER_PORT']??'')==='443'
 ];
 foreach($cmsConstants as $name=>$value) if (!defined($name)) define($name,$value);
-unset($name,$value,$cmsConstants,$cmsEscape);
+unset($name,$value,$cmsConstants,$cmsEscape,$release);
 require_once __DIR__.'/function.dat';
 require_once __DIR__.'/record-fields.php';
 

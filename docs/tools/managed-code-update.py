@@ -17,6 +17,8 @@ import sys
 import tempfile
 import zipfile
 
+IDENTITY = runpy.run_path(str(Path(__file__).resolve().parents[2]/'system/cli/update-agent-contract.py'))
+
 
 def digest(path):
     with path.open('rb') as stream:
@@ -286,16 +288,25 @@ def folder_name(build, version):
     return f'SkyBridge-CMS-{version}.{build}-folder.zip'
 
 
-def installed_build(site):
-    path = site/'system/build-id.txt'
-    if path.is_symlink():
-        raise ValueError('Linked build identifier')
+# This operator-only tool also identifies already published source/rollback
+# packages. The current runtime never reads the retired split file.
+def installed_identity(site):
+    path, old = site/'VERSION', site/'system/build-id.txt'
+    if path.is_symlink() or old.is_symlink():
+        raise ValueError('Linked release identifier')
     if not path.exists():
-        return None
-    text = path.read_text().strip()
-    if not re.fullmatch(r'[0-9]{10}', text):
-        raise ValueError('Unrecognized installed build')
-    return int(text)
+        if old.exists(): raise ValueError('Missing source version')
+        return None, None
+    return IDENTITY['archived_release_identity'](path.read_bytes(),old.read_bytes() if old.exists() else None,unnumbered=True)
+
+
+def installed_build(site):
+    return installed_identity(site)[1]
+
+
+def archived_identity(archive, *, unnumbered=False):
+    old='system/build-id.txt'
+    return IDENTITY['archived_release_identity'](archive.read('VERSION'),archive.read(old) if old in archive.namelist() else None,unnumbered=unnumbered)
 
 
 def folder_deployments(site, stack):
@@ -409,8 +420,7 @@ def offer_completed_cleanup(site, dirs, fetch, sums):
     if not any(completed(path) for path in dirs):
         return
     with zipfile.ZipFile(source/'release.zip') as archive:
-        version = archive.read('VERSION').decode().strip()
-        build = int(archive.read('system/build-id.txt')) if 'system/build-id.txt' in archive.namelist() else None
+        version, build = archived_identity(archive,unnumbered=True)
     name = folder_name(build, version)
     if name not in sums:
         return
@@ -512,18 +522,17 @@ def update_from_release(args):
         args.payload = payload(target,channel['version'],'target')
         args.target_sha = digest(args.payload)
         with zipfile.ZipFile(args.payload) as z:
-            if (z.read('system/build-id.txt').decode().strip() != str(target)
-                    or z.read('VERSION').decode().strip() != channel['version']):
+            if archived_identity(z) != (channel['version'],target):
                 raise ValueError('Build identifier differs from the verified release channel')
         dirs = folder_deployments(site, locks)
-        current = installed_build(site)
+        current_version, current = installed_identity(site)
         pending = site.parent/('.managed-update-'+site.name)/'pending.json'
         if current is not None and current > target:
             raise ValueError(f'На сайте уже установлена более новая сборка {current}.')
         if pending.exists() or current == target:
             args.original = args.payload
         else:
-            args.original = payload(current,(site/'VERSION').read_text().strip() if current else None,'source')
+            args.original = payload(current,current_version if current else None,'source')
         args.original_sha = digest(args.original)
         print(f'Установлено: {current or "схема 38 без номера сборки"}. Цель: {target}.', flush=True)
         if run(args) is False:
