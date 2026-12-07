@@ -1742,5 +1742,44 @@
       "pages": -404,
       "edition_title": -454
     }
+  },
+  "modules/payments": {
+    "slots": [
+      "title",
+      "description",
+      "technical.index",
+      "technical.orders",
+      "catalog",
+      "orders",
+      "payment_view",
+      "help",
+      "denied",
+      "new_tariff",
+      "save_draft",
+      "publish_tariff",
+      "withdraw_tariff",
+      "currency",
+      "amount",
+      "access_mode",
+      "duration_seconds",
+      "units",
+      "mode.once",
+      "mode.timed",
+      "mode.metered",
+      "mode.unlimited",
+      "state.draft",
+      "state.available",
+      "state.withdrawn",
+      "state.unpaid",
+      "state.cancelled",
+      "confirm_order",
+      "create_order",
+      "cancel_order",
+      "empty",
+      "unavailable",
+      "permission.interact",
+      "account_label"
+    ],
+    "shared": {}
   }
 }

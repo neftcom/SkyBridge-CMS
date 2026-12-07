@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Independent common numerical and geographic fixtures; no external provider."""
+import subprocess
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+TESTS = [
+    "position-geodesy.php", "astro-cartography.php", "astro-observer-track.php",
+    "astro-sky-terrain-dataset.php", "geodata-acquisition.php",
+    "geodata-catalog.php", "geodata-terrain-map.php", "geodata-tiles.php",
+    "geodata-astrocartography.php", "position-reviewed-terrain-routing.php",
+    "position-terrain-dataset-preview.php", "position-terrain-region-evidence.php",
+    "position-terrain-region-mesh.php", "position-terrain-region-metrics.php",
+    "position-terrain-region-profiles.php", "position-terrain-region-view.php",
+    "position-terrain-region-viewport.php", "position-terrain-region.php",
+    "position-terrain-route.php", "position-terrain-routing.php",
+    "position-terrain-site-map.php", "position-terrain-spatial.php",
+    "position-terrain-surface.php", "position-terrain-window.php",
+    "ai-integration-inventory.php",
+]
+for name in TESTS:
+    subprocess.run(["php", "-d", "error_reporting=-1", str(ROOT / "tests" / name)],
+                   cwd=ROOT, check=True)
+print("COMMON_SPATIAL_QUALIFICATION=PASS")

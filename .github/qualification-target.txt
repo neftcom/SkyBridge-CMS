@@ -1,2 +1,1 @@
-Standalone CMS candidate: 56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba
-The workflow checks out this exact source independently of QA branch metadata.
+Standalone qualification uses the exact GitHub event SHA on main, not a moving or hard-coded branch target. Receipts apply only to that SHA.

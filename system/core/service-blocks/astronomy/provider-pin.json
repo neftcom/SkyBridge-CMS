@@ -1,0 +1,660 @@
+{
+  "format": 1,
+  "repository": "https://github.com/edulazaro/astronomy-php",
+  "version": "1.0.4",
+  "commit": "4fd95e3e67f3cf6cb4a10602785813d88375d3ef",
+  "declared_license": "MIT",
+  "qualification": "candidate-not-approved-for-public-release",
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "bytes": 1067,
+      "git_blob_sha1": "c73107548278fbf454d599cfdd44d780b3b36f3a"
+    },
+    {
+      "path": "composer.json",
+      "bytes": 1028,
+      "git_blob_sha1": "d00b598215335c3021af4414137605ecc5a08161"
+    },
+    {
+      "path": "resources/astro/correction/earth.bin",
+      "bytes": 202892,
+      "git_blob_sha1": "889d3bfd2c569fe1d419a8ab57b33924555ab914"
+    },
+    {
+      "path": "resources/astro/correction/jupiter.bin",
+      "bytes": 23696,
+      "git_blob_sha1": "768120bf5102b8079f0eecfe6f2d09193a78e6e7"
+    },
+    {
+      "path": "resources/astro/correction/mars.bin",
+      "bytes": 173840,
+      "git_blob_sha1": "97d5208ac62b7124e7196c98460e33b9b5320951"
+    },
+    {
+      "path": "resources/astro/correction/mercury.bin",
+      "bytes": 419612,
+      "git_blob_sha1": "065168800e3710eab8c5fd858cdce4e1e9830b8e"
+    },
+    {
+      "path": "resources/astro/correction/moon.bin",
+      "bytes": 3287552,
+      "git_blob_sha1": "42502208774b67f32aeaf160f7dfb79d2fa68f76"
+    },
+    {
+      "path": "resources/astro/correction/neptune.bin",
+      "bytes": 6032,
+      "git_blob_sha1": "58598d8de50c358dbec9cee0a5b4e208499f19b8"
+    },
+    {
+      "path": "resources/astro/correction/saturn.bin",
+      "bytes": 16532,
+      "git_blob_sha1": "3755930702db396cb1ef995e04bf30feffd01a1b"
+    },
+    {
+      "path": "resources/astro/correction/uranus.bin",
+      "bytes": 9860,
+      "git_blob_sha1": "95910a55c40307a8b975288d438b45b9e5a194cb"
+    },
+    {
+      "path": "resources/astro/correction/venus.bin",
+      "bytes": 266864,
+      "git_blob_sha1": "8461486ed7543e060872b66acaa6a4ffbd693e93"
+    },
+    {
+      "path": "resources/astro/deltat.php",
+      "bytes": 28713,
+      "git_blob_sha1": "5ead2962bf4c80fa60fef3e414077a4f26ee26aa"
+    },
+    {
+      "path": "resources/astro/elp2000/B.php",
+      "bytes": 64418,
+      "git_blob_sha1": "e34f2bca7916dd6b25b17801e5dfaa86aca20b1e"
+    },
+    {
+      "path": "resources/astro/elp2000/L.php",
+      "bytes": 119148,
+      "git_blob_sha1": "5921cc2be4ed4a68fab5808fa71dd4730f3145c6"
+    },
+    {
+      "path": "resources/astro/elp2000/R.php",
+      "bytes": 68287,
+      "git_blob_sha1": "b93272081be8856bd8945909ae32fe6066c82669"
+    },
+    {
+      "path": "resources/astro/elp2000/constants.php",
+      "bytes": 1269,
+      "git_blob_sha1": "3d5021a9f264dd8ad82666baffab1fb7a8116089"
+    },
+    {
+      "path": "resources/astro/fictitious.php",
+      "bytes": 18798,
+      "git_blob_sha1": "cd1c5ff552f6913517d12983a86292710ff33856"
+    },
+    {
+      "path": "resources/astro/magnitudes.php",
+      "bytes": 6643,
+      "git_blob_sha1": "413b257d2d2fce1e992bab1c7b97318cf7c6badd"
+    },
+    {
+      "path": "resources/astro/masses.php",
+      "bytes": 1458,
+      "git_blob_sha1": "6f16e43641b248075fafc6aff3d348fd212e4e48"
+    },
+    {
+      "path": "resources/astro/mean-elements.php",
+      "bytes": 4371,
+      "git_blob_sha1": "6685b9d500400b02487a771a6304c80f5dc6fc48"
+    },
+    {
+      "path": "resources/astro/nutation.php",
+      "bytes": 6796,
+      "git_blob_sha1": "9b3d0e6779a7f85b065cc18d2dc4696a51177b16"
+    },
+    {
+      "path": "resources/astro/positions/ceres.php",
+      "bytes": 580433,
+      "git_blob_sha1": "d9803951767f7e5002da3d84e2f59ecc68df3c3b"
+    },
+    {
+      "path": "resources/astro/positions/chiron.php",
+      "bytes": 585355,
+      "git_blob_sha1": "420aef4ff00e3ae82481c09264090c7bad3e87e8"
+    },
+    {
+      "path": "resources/astro/positions/juno.php",
+      "bytes": 580922,
+      "git_blob_sha1": "fdb68b7eedbe6e1a4c0cbc70adb7526ca581ae64"
+    },
+    {
+      "path": "resources/astro/positions/pallas.php",
+      "bytes": 579451,
+      "git_blob_sha1": "c25094e49a3ad32e80ce3d042fdcd76e5a45ea47"
+    },
+    {
+      "path": "resources/astro/positions/pholus.php",
+      "bytes": 593260,
+      "git_blob_sha1": "2fcfdbc091e32f4a0a80a5746d10a7457e807a2f"
+    },
+    {
+      "path": "resources/astro/positions/pluto.php",
+      "bytes": 599096,
+      "git_blob_sha1": "a30b6bb64612790508821b18f473df5af9635f15"
+    },
+    {
+      "path": "resources/astro/positions/vesta.php",
+      "bytes": 579778,
+      "git_blob_sha1": "4918c780ec5e8fbf075de51f4788681e241be301"
+    },
+    {
+      "path": "resources/astro/star-names.php",
+      "bytes": 137807,
+      "git_blob_sha1": "7996d1b0907ed64dffbbb838dc477dfba94d72b5"
+    },
+    {
+      "path": "resources/astro/stars.php",
+      "bytes": 536218,
+      "git_blob_sha1": "7097d4b8cdd42f9dfef2b84599d715dc312a4bc7"
+    },
+    {
+      "path": "resources/astro/vsop87/earth.php",
+      "bytes": 39519,
+      "git_blob_sha1": "4e39c6e2804c5aa88fd6661fb505e6e6b7b3d6d6"
+    },
+    {
+      "path": "resources/astro/vsop87/jupiter.php",
+      "bytes": 119185,
+      "git_blob_sha1": "a03020574f7f95eef266cb8b730d18c403fef117"
+    },
+    {
+      "path": "resources/astro/vsop87/mars.php",
+      "bytes": 98147,
+      "git_blob_sha1": "837deebba5f8c6bfb97a30673d2ae663d0b05e2b"
+    },
+    {
+      "path": "resources/astro/vsop87/mercury.php",
+      "bytes": 46868,
+      "git_blob_sha1": "7ea683a7a04995962a6a7ab0a15e33aa1969450a"
+    },
+    {
+      "path": "resources/astro/vsop87/neptune.php",
+      "bytes": 84292,
+      "git_blob_sha1": "dfa41423a7a646715cca89b0fae482a38ca777cb"
+    },
+    {
+      "path": "resources/astro/vsop87/saturn.php",
+      "bytes": 226555,
+      "git_blob_sha1": "1bf78dd3ea8eaf208b3499164d93a37b0ecbb0ba"
+    },
+    {
+      "path": "resources/astro/vsop87/uranus.php",
+      "bytes": 183314,
+      "git_blob_sha1": "e771946b78b023733e7ad23aa8a20485cb102b8b"
+    },
+    {
+      "path": "resources/astro/vsop87/venus.php",
+      "bytes": 29343,
+      "git_blob_sha1": "0ae0ec18118deff7b1d294fe6c92ff614f9ed7ec"
+    },
+    {
+      "path": "src/ArcusVisionis.php",
+      "bytes": 15170,
+      "git_blob_sha1": "ecb6ad23fedc8cbd4dd18f9cca556bb532e3c18f"
+    },
+    {
+      "path": "src/Asteroid.php",
+      "bytes": 3806,
+      "git_blob_sha1": "faf27a0ff0ca6bca7d6287b20d93852158cf5ac8"
+    },
+    {
+      "path": "src/Ayanamsa.php",
+      "bytes": 58809,
+      "git_blob_sha1": "14420539dcd584594f340393277e5ffeb9be2587"
+    },
+    {
+      "path": "src/Body.php",
+      "bytes": 28552,
+      "git_blob_sha1": "e247ef72ccea67060887c0375f510c635d736fd9"
+    },
+    {
+      "path": "src/CentralPath.php",
+      "bytes": 35507,
+      "git_blob_sha1": "f5b21f7033083fdc3f755b67e50bd1a508006be9"
+    },
+    {
+      "path": "src/Chebyshev.php",
+      "bytes": 5532,
+      "git_blob_sha1": "657bc25ae1f9ab9d89994c3a93776b3ad14ea532"
+    },
+    {
+      "path": "src/Comet.php",
+      "bytes": 3553,
+      "git_blob_sha1": "1c362881c6763300c44e058afd46da60dabf7c51"
+    },
+    {
+      "path": "src/Constellations.php",
+      "bytes": 5019,
+      "git_blob_sha1": "276e75b44846cb2929022e59936d5ae0c0828d61"
+    },
+    {
+      "path": "src/CorrectionTable.php",
+      "bytes": 8801,
+      "git_blob_sha1": "f20a1c3271fb438485f60e1ad7492381acad8b9e"
+    },
+    {
+      "path": "src/Crossings.php",
+      "bytes": 26456,
+      "git_blob_sha1": "8200979ddfa332656f1798059fa0b840b8651144"
+    },
+    {
+      "path": "src/CustomAyanamsa.php",
+      "bytes": 6037,
+      "git_blob_sha1": "befe889110643c4c4e4d142ea3d9200602c9ea53"
+    },
+    {
+      "path": "src/DataFolder.php",
+      "bytes": 3186,
+      "git_blob_sha1": "976f23b44dd3b2976ebf59e1ab6ceab261d116a6"
+    },
+    {
+      "path": "src/Declinations.php",
+      "bytes": 5646,
+      "git_blob_sha1": "e194c778fce32cdbf884b1cf10d6fd0ec3f6f544"
+    },
+    {
+      "path": "src/DeltaTTable.php",
+      "bytes": 24148,
+      "git_blob_sha1": "46faee8264f70db85ec80e9d40c7d9bd2545c887"
+    },
+    {
+      "path": "src/DownloadableBody.php",
+      "bytes": 1250,
+      "git_blob_sha1": "dab4e3d15cebaae00e28aee38f9911cd24f7be30"
+    },
+    {
+      "path": "src/DownloadableGroup.php",
+      "bytes": 3200,
+      "git_blob_sha1": "ffac1ac7e49859b3222bbad21ba8891e02b6c02a"
+    },
+    {
+      "path": "src/Downloadables.php",
+      "bytes": 10292,
+      "git_blob_sha1": "16070cccb4a9ba40224209c268b8be66e9b88864"
+    },
+    {
+      "path": "src/DownloadedPositions.php",
+      "bytes": 11398,
+      "git_blob_sha1": "78f6ea198c59c4b5c5cbe4a628f39a0d05f492f0"
+    },
+    {
+      "path": "src/Downloader.php",
+      "bytes": 17214,
+      "git_blob_sha1": "73e4d85a2398f7f38e573cf7b61ada81ed154705"
+    },
+    {
+      "path": "src/EclipseType.php",
+      "bytes": 1793,
+      "git_blob_sha1": "5bebf47c81f54d0f5b2a137c0eec99aba804e6df"
+    },
+    {
+      "path": "src/Eclipses.php",
+      "bytes": 40682,
+      "git_blob_sha1": "a4246c7a18ec8528229c819da95569305c3e72a2"
+    },
+    {
+      "path": "src/Elp2000Series.php",
+      "bytes": 24181,
+      "git_blob_sha1": "39c633fa2f142e81a9b1c6dafa81196ce0075f66"
+    },
+    {
+      "path": "src/Ephemeris.php",
+      "bytes": 72871,
+      "git_blob_sha1": "89d3eb89779423448bd5f681395ad7266f026295"
+    },
+    {
+      "path": "src/EphemerisPositions.php",
+      "bytes": 4826,
+      "git_blob_sha1": "4eceb73af4ff55c12c30a1a969b678a36c5512f3"
+    },
+    {
+      "path": "src/EquationOfTime.php",
+      "bytes": 11474,
+      "git_blob_sha1": "483ffc63fbd859aa473d1e44723edf618a9ffb91"
+    },
+    {
+      "path": "src/Equatorial.php",
+      "bytes": 3913,
+      "git_blob_sha1": "30db4ead72fe8f5497b1da0c6bbfeb8ac3ff84f7"
+    },
+    {
+      "path": "src/ExtremeDistances.php",
+      "bytes": 2024,
+      "git_blob_sha1": "ff8f2b8ef0ac4ebedfe8c593e2dc6180e1cd0e09"
+    },
+    {
+      "path": "src/FictitiousBodies.php",
+      "bytes": 15377,
+      "git_blob_sha1": "444e5e3ea7f67caa81baf6f40310b1d546a2b9cb"
+    },
+    {
+      "path": "src/FoundParallel.php",
+      "bytes": 1815,
+      "git_blob_sha1": "d24e7394d9a1896deeee016a05062cd5cdb1740a"
+    },
+    {
+      "path": "src/Geocoder.php",
+      "bytes": 990,
+      "git_blob_sha1": "5c99f3cfe38818175808e427bda0b778015fbe6c"
+    },
+    {
+      "path": "src/HeliacalDetails.php",
+      "bytes": 31033,
+      "git_blob_sha1": "e23f6fee8903d10a4d9306ab41d364ae2f889a21"
+    },
+    {
+      "path": "src/HeliacalEvent.php",
+      "bytes": 4918,
+      "git_blob_sha1": "76ef48fcf89cfa35ae3fd9c2a65656d2da5e74bc"
+    },
+    {
+      "path": "src/HeliacalPhenomena.php",
+      "bytes": 43922,
+      "git_blob_sha1": "46405d8cdaf9d96d006ccb1e418ee3b319f237e9"
+    },
+    {
+      "path": "src/HeliacalPhenomenon.php",
+      "bytes": 4213,
+      "git_blob_sha1": "8beafc0adcdf3a21b3ab0bf228126044be3ead0c"
+    },
+    {
+      "path": "src/Horizon.php",
+      "bytes": 36137,
+      "git_blob_sha1": "43e07f69ddc4a9da4c1ab31e341c14cd36348621"
+    },
+    {
+      "path": "src/Horizons.php",
+      "bytes": 12076,
+      "git_blob_sha1": "c75af4feea56919dccaf23862d8dffa3125b63b1"
+    },
+    {
+      "path": "src/HorizonsCheck.php",
+      "bytes": 8312,
+      "git_blob_sha1": "c94a802ba9e31608e3c6ea37806e850eea2babdf"
+    },
+    {
+      "path": "src/Horizontal.php",
+      "bytes": 1573,
+      "git_blob_sha1": "df017216616e3f2c508790b5f4cc994dcc3d3bf1"
+    },
+    {
+      "path": "src/HouseSpeeds.php",
+      "bytes": 2594,
+      "git_blob_sha1": "f8f9d7aa05a066f58008e6b83a2cc933ed129897"
+    },
+    {
+      "path": "src/HouseSystem.php",
+      "bytes": 11187,
+      "git_blob_sha1": "f52bf3f1655c98ca38b716187748decf74a5e085"
+    },
+    {
+      "path": "src/Houses.php",
+      "bytes": 126600,
+      "git_blob_sha1": "ebcaacf8bcb74870dae8888f51946878aaddc271"
+    },
+    {
+      "path": "src/HttpClient.php",
+      "bytes": 653,
+      "git_blob_sha1": "d1215fd4a71e77ba5708b4ad54c32bc0e39b75d7"
+    },
+    {
+      "path": "src/Limb.php",
+      "bytes": 1722,
+      "git_blob_sha1": "e8aabcc3200794463c99b4e3b99cb543ecc2c63d"
+    },
+    {
+      "path": "src/LocalCircumstances.php",
+      "bytes": 3581,
+      "git_blob_sha1": "333c6684008476910e52829f381dff5ee79be11f"
+    },
+    {
+      "path": "src/LunarCircumstances.php",
+      "bytes": 1357,
+      "git_blob_sha1": "9bf3d03fd12d196871b96517cad1b30a09f93ba7"
+    },
+    {
+      "path": "src/LunarEclipse.php",
+      "bytes": 2280,
+      "git_blob_sha1": "e4b950e2ef04efaa672d6576262c7074475c61ea"
+    },
+    {
+      "path": "src/LunarPoints.php",
+      "bytes": 24891,
+      "git_blob_sha1": "a2a60329dc42f3eb0f1dbacc6e60b7f02140176c"
+    },
+    {
+      "path": "src/MagnitudeFit.php",
+      "bytes": 29314,
+      "git_blob_sha1": "fffc76252d7677b48638b602db3a1b2f79f8fe83"
+    },
+    {
+      "path": "src/Magnitudes.php",
+      "bytes": 5018,
+      "git_blob_sha1": "9315b05f8d0719e4f4c4736536aeb06989cc2789"
+    },
+    {
+      "path": "src/MassTable.php",
+      "bytes": 8839,
+      "git_blob_sha1": "ea7230c78ea7d533ba5e6cd6075f4159b5f36dca"
+    },
+    {
+      "path": "src/MeanElements.php",
+      "bytes": 8284,
+      "git_blob_sha1": "f979286a8e4aaeba354571ac21b7d59ddc123632"
+    },
+    {
+      "path": "src/MeanElementsTable.php",
+      "bytes": 10793,
+      "git_blob_sha1": "6f52b463048f6a1d60723047549bb77d671d61e0"
+    },
+    {
+      "path": "src/MeanOrbit.php",
+      "bytes": 5495,
+      "git_blob_sha1": "d054c5c08f2c4e29a3ac9577a49c9cfa44f3a174"
+    },
+    {
+      "path": "src/MissingData.php",
+      "bytes": 837,
+      "git_blob_sha1": "78a052dd09b633d5fdd4195c4747b18442c7af99"
+    },
+    {
+      "path": "src/Moon.php",
+      "bytes": 6074,
+      "git_blob_sha1": "ec96a9ebb32b02f89358abb73a002ece232ae7e4"
+    },
+    {
+      "path": "src/MoonCorrectionTable.php",
+      "bytes": 19679,
+      "git_blob_sha1": "4bfafd77c83897e1fa38d54c0dd43f4247c0fde3"
+    },
+    {
+      "path": "src/MoonPhase.php",
+      "bytes": 10127,
+      "git_blob_sha1": "34590a8616c380c16cc3cc605bddfbc97205f0d3"
+    },
+    {
+      "path": "src/Nakshatra.php",
+      "bytes": 10118,
+      "git_blob_sha1": "c2152d1f67a773b5e3ddf0bfaba9388b9d97f2ce"
+    },
+    {
+      "path": "src/NativeHttpClient.php",
+      "bytes": 2311,
+      "git_blob_sha1": "39fe99b418d07cb4b05abed2c434d4685c19b367"
+    },
+    {
+      "path": "src/NodesAndApsides.php",
+      "bytes": 63732,
+      "git_blob_sha1": "df1fd194237ad9530004df79587e306e25d64bd7"
+    },
+    {
+      "path": "src/NutationSeries.php",
+      "bytes": 11344,
+      "git_blob_sha1": "c861116c02cd25d82a292e47b20546633e745bb9"
+    },
+    {
+      "path": "src/Occultation.php",
+      "bytes": 1830,
+      "git_blob_sha1": "870987c367d7f8e56e23577ad1b827d9b8dd2913"
+    },
+    {
+      "path": "src/Occultations.php",
+      "bytes": 10394,
+      "git_blob_sha1": "5f48ac2b22277a5c4c8af7635b36939d7f4dd2f4"
+    },
+    {
+      "path": "src/OsculatingOrbit.php",
+      "bytes": 9542,
+      "git_blob_sha1": "24f35afd63ec77382d0978a860fd4100b5edd253"
+    },
+    {
+      "path": "src/Pass.php",
+      "bytes": 1604,
+      "git_blob_sha1": "3995a5935dc2d05f2bf74643cffcdbec259c4825"
+    },
+    {
+      "path": "src/PathPoint.php",
+      "bytes": 2185,
+      "git_blob_sha1": "40027e3a05a0ceb092c7ad44355e75a0df789c33"
+    },
+    {
+      "path": "src/Phenomena.php",
+      "bytes": 8326,
+      "git_blob_sha1": "e49f6d58c1de4209f215cddec83a0e1a547c2019"
+    },
+    {
+      "path": "src/Phenomenon.php",
+      "bytes": 2546,
+      "git_blob_sha1": "567d22603a1f7884204a592490af71bb7f53637f"
+    },
+    {
+      "path": "src/Place.php",
+      "bytes": 3601,
+      "git_blob_sha1": "fd7a76ea543d5b85a5b1ce071b9a0656abf72099"
+    },
+    {
+      "path": "src/PlanetCorrectionTable.php",
+      "bytes": 21117,
+      "git_blob_sha1": "fc68ff44624551baacb9f26ca261214ba88af9a9"
+    },
+    {
+      "path": "src/Position.php",
+      "bytes": 6539,
+      "git_blob_sha1": "b5a72385b48e2664ad444b6316121c34306e681c"
+    },
+    {
+      "path": "src/PositionTables.php",
+      "bytes": 15154,
+      "git_blob_sha1": "ee264498ac5099bd614dbf2c7677a005fe50eeb2"
+    },
+    {
+      "path": "src/PositionType.php",
+      "bytes": 3323,
+      "git_blob_sha1": "4b9981f22d255d7e313eacaf9ae40a1a8f2f4a09"
+    },
+    {
+      "path": "src/Precession.php",
+      "bytes": 5505,
+      "git_blob_sha1": "0a4ae2e1f66daab144e1661a1bb58ae5cc2961d1"
+    },
+    {
+      "path": "src/ReferenceEcliptic.php",
+      "bytes": 2336,
+      "git_blob_sha1": "787d1ef932e493ba460e4e559b7c74c602b54b76"
+    },
+    {
+      "path": "src/Retrogrades.php",
+      "bytes": 8951,
+      "git_blob_sha1": "6f0d9f1506d774a651b312d8add01cb06d4f6116"
+    },
+    {
+      "path": "src/RiseSet.php",
+      "bytes": 39510,
+      "git_blob_sha1": "1cc7d5dea3eaef755f977a245ad478b40c105a87"
+    },
+    {
+      "path": "src/Saros.php",
+      "bytes": 8036,
+      "git_blob_sha1": "0657870d90423d02a3bccd4a796147dab1fabd7b"
+    },
+    {
+      "path": "src/Satellite.php",
+      "bytes": 16372,
+      "git_blob_sha1": "62c06ebd7f5224baf8e37e092a0b396b8a2e47ba"
+    },
+    {
+      "path": "src/SatelliteList.php",
+      "bytes": 8449,
+      "git_blob_sha1": "fe10076e58cdd4523849b701f2ed9b7818a75d48"
+    },
+    {
+      "path": "src/Sign.php",
+      "bytes": 4206,
+      "git_blob_sha1": "690901af5143a06363e90a6069a2a9ec2ddd85fe"
+    },
+    {
+      "path": "src/SolarEclipse.php",
+      "bytes": 2424,
+      "git_blob_sha1": "4accab24407e29a8c6701ec1f8e5dc40d372ff98"
+    },
+    {
+      "path": "src/Star.php",
+      "bytes": 6477,
+      "git_blob_sha1": "bb8a34b2feddfacd81a3578d2f9c978770b68c59"
+    },
+    {
+      "path": "src/StarCatalog.php",
+      "bytes": 54580,
+      "git_blob_sha1": "b299558df6d523febbcd0b718ca5d99df9d8a475"
+    },
+    {
+      "path": "src/StarPosition.php",
+      "bytes": 3901,
+      "git_blob_sha1": "adbab82704a84d95d3cccda0e735abc71682067f"
+    },
+    {
+      "path": "src/Stars.php",
+      "bytes": 13915,
+      "git_blob_sha1": "1813ec4aa8aee9b5b800435e261ff8df2ab8f71f"
+    },
+    {
+      "path": "src/Time.php",
+      "bytes": 71471,
+      "git_blob_sha1": "f8fd288f693775c1fceeb897c1cd050c23d0d68e"
+    },
+    {
+      "path": "src/Translatable.php",
+      "bytes": 2379,
+      "git_blob_sha1": "8fc01f22a0dd7591534566fa88e7fe6b7d4136db"
+    },
+    {
+      "path": "src/Twilight.php",
+      "bytes": 1319,
+      "git_blob_sha1": "64fc9f6606da6a73cab6ab8e1de5838f93b75b30"
+    },
+    {
+      "path": "src/UtInstant.php",
+      "bytes": 3230,
+      "git_blob_sha1": "0acb7635f8f8a5ac707ac1ea9f0f4251fe191094"
+    },
+    {
+      "path": "src/Vsop87.php",
+      "bytes": 3309,
+      "git_blob_sha1": "daf860a5eebfee7160aac558a5fa361b492a3868"
+    },
+    {
+      "path": "src/Vsop87Series.php",
+      "bytes": 11506,
+      "git_blob_sha1": "b439192fc0de6e4ca38811143d9e6201c3af5e9c"
+    }
+  ]
+}

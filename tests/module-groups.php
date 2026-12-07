@@ -42,7 +42,7 @@ try {
     try {group_check(cms_module_removal_state('fixture',$r,$off,$fixture,['dependent'=>false])==='module_remove_blocked','shared package file must remain available');} finally {rmdir($fixture.'/dependent');}
     group_check(cms_module_removal_state('sitemap',$registry,$off,$fixture)==='module_remove_unavailable','absent package cannot be removed');
 } finally {rmdir($fixture.'/fixture');rmdir($fixture);}
-foreach(['news-digest','contact-inbox','telegram','max','ai-chat','feeds','sitemap','text-library'] as $id) {
+foreach(['news-digest','contact-inbox','telegram','max','ai-chat','feeds','sitemap','text-library','payments'] as $id) {
     group_check(!empty($registry[$id]['optional']),'switchable extension '.$id);
     group_check(!cms_module_requested_state($registry[$id],[$id=>false],$id),'explicit disable '.$id);
     group_check(cms_module_requested_state($registry[$id],[$id=>true],$id),'explicit enable '.$id);
@@ -56,7 +56,7 @@ parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['grou
 $return=sps_admin_module_return_url(['return_group'=>'https://invalid.test','return_state'=>[],'return_q'=>[],'return_p'=>'-7'],$groups);
 parse_str(parse_url($return,PHP_URL_QUERY),$params);group_check($params===['group'=>'indexing','state'=>'all','q'=>'','p'=>'1'],'return rejects invalid context');
 $registered=array_keys($registry);sort($registered,SORT_STRING);
-group_check($registered===['ai-chat','avatars','contact-inbox','content-blocks','diagnostics','feeds','file_manager','max','news-digest','site-diagnostics','site-editor','sitemap','telegram','text-library'],'clean distribution registry contains only declared components');
+group_check($registered===['ai-chat','avatars','contact-inbox','content-blocks','diagnostics','feeds','file_manager','max','news-digest','payments','site-diagnostics','site-editor','sitemap','telegram','text-library'],'clean distribution registry contains only declared components');
 $report=['modules'=>['fixture'=>['installed'=>true,'requested'=>true,'missing'=>[]]]];
 group_check(sps_module_connection_state($report,'fixture',fn()=>'test')==='test','local read');
 $report['modules']['fixture']['requested']=false;

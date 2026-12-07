@@ -1,7 +1,7 @@
 name: Standalone CMS qualification
 on:
   push:
-    branches: [qa/cms-core-20261208]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,15 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Exact source and size policy
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B system/cli/package-site.py . --tree --check-install
           python3 -B tests/source-file-size.py
+          python3 -B tests/common-edition-contract.py
       - name: Provision isolated pinned runtime
         shell: bash
         run: |
@@ -49,14 +51,26 @@ jobs:
           for name in generic-install generic-install-access generic-install-instances generic-install-routes demo-site account-localization core-public-api core-visualizer database-adapter database-schema-candidate database-content-read database-content-mutation database-crash-recovery database-portable-data database-update backup-archive backup-publication-restore backup-selection; do
             php "tests/$name.php"
           done
-      - name: Ten standard modules
+      - name: Eleven standard modules
         shell: bash
         run: |
           set -uo pipefail
           failures=0
-          for name in chat-job-receipts chat-history-query avatar-settings contact-delivery-receipts content-feeds max-forum-connection digest-queue-order digest-search-policy digest-scaled-queue site-diagnostics site-diagnostics-feedback sitemap-state telegram-forum-format messaging-service text-library-model; do
+          for name in chat-job-receipts chat-history-query avatar-settings contact-delivery-receipts content-feeds max-forum-connection digest-queue-order digest-search-policy digest-scaled-queue site-diagnostics site-diagnostics-feedback sitemap-state telegram-forum-format messaging-service text-library-model payments-model; do
             if ! php "tests/$name.php"; then failures=$((failures+1)); fi
           done
           test "$failures" -eq 0
           python3 -B system/cli/package-site.py . --tree --check-install
+          echo "STANDARD_MODULES_NATIVE=PASS source=$(git rev-parse HEAD)"
+      - name: Common calculation, geodata and spatial visualization
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tests/core-block-autonomy.py
+          php tests/paid-access.php
+          php tests/paid-entitlements.php
+          python3 -B tests/calculation-composition.py
+          python3 -B tests/common-spatial-qualification.py
+          python3 -B tests/visualizer-vendor-stage.py
+          node tests/terrain-region-selection.mjs
           echo "STANDALONE_CMS_NATIVE=PASS source=$(git rev-parse HEAD)"

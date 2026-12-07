@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 root=Path(__file__).resolve().parents[1]
-common=("ai-chat","avatars","contact-inbox","feeds","max","news-digest","site-diagnostics","sitemap","telegram","text-library")
+common=("ai-chat","avatars","contact-inbox","feeds","max","news-digest","payments","site-diagnostics","sitemap","telegram","text-library")
 for mode in ("consumer","open","neutral"):
     with tempfile.TemporaryDirectory(prefix="cms-calc-composition-") as tmp:
         base=Path(tmp)
@@ -36,7 +36,7 @@ return [
             assert set(p.name for p in (base/"modules").iterdir() if p.is_dir())==set(common)
             for p in (base/"modules").iterdir():
                 if p.is_dir() and p.name not in common: shutil.rmtree(p)
-            # Open CMS retains the same geometry files and catalogue.
+            # Open CMS retains the same reusable technical blocks and catalogue.
             # Only the separate zero-provider autonomy fixture removes them.
             if mode=="neutral":
                 shutil.rmtree(base/"system/core/service-blocks")

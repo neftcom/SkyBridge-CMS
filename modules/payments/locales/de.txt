@@ -1,0 +1,34 @@
+Kostenpflichtige Dienste
+Versionierte Tarife und unbezahlte Bestellungen.
+Diensttarife
+Bestellregister
+Verfügbare kostenpflichtige Dienste
+Meine Dienstbestellungen
+Ansicht des Zahlungsblocks
+Nur lokale unbezahlte Bestellungen. Keine Abbuchung und keine Zugangsfreigabe.
+Mit Bestellberechtigung anmelden.
+Neuer Diensttarif
+Tarif als Entwurf speichern
+Tarif für Bestellungen freigeben
+Tarif für Bestellungen sperren
+Tarifwährung
+Exakter Tarifpreis (Dezimalpunkt)
+Bestellte Zugangsbedingungen
+Zugangsdauer, Sekunden
+Zugangseinheiten
+Einmaliger Zugang
+Zeitlich begrenzter Zugang
+Mengengebundener Zugang
+Unbefristete Zugangsbedingungen
+Tarifentwurf
+Bestellbar
+Zurückgezogener Tarif
+Unbezahlte Bestellung
+Stornierte Bestellung
+Ich bestätige Preis und Zugangsbedingungen dieser unbezahlten Bestellung.
+Unbezahlte Bestellung erstellen
+Unbezahlte Bestellung stornieren
+Keine passenden Tarife oder Dienstbestellungen.
+Bestell- oder Tarifaktion nicht verfügbar. Aktualisieren und prüfen.
+Dienste bestellen und eigene Bestellungen lesen
+Bestellerkonto

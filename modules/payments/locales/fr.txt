@@ -1,0 +1,34 @@
+Services payants
+Tarifs versionnés et commandes non payées.
+Tarifs des services
+Registre des commandes
+Services payants disponibles
+Mes commandes de services
+Vue du bloc de paiement
+Commandes locales non payées uniquement. Aucun débit ni droit d’accès.
+Connectez-vous avec le droit de commander.
+Nouveau tarif de service
+Enregistrer le tarif en brouillon
+Rendre le tarif disponible
+Retirer le tarif des commandes
+Devise du tarif
+Prix exact du tarif (point décimal)
+Conditions d’accès commandées
+Durée d’accès, secondes
+Quantité d’unités d’accès
+Accès à usage unique
+Accès à durée limitée
+Accès limité en quantité
+Conditions d’accès illimitées
+Brouillon de tarif
+Disponible à la commande
+Tarif retiré
+Commande non payée
+Commande annulée
+Je confirme le prix et les conditions d’accès de cette commande non payée.
+Créer une commande non payée
+Annuler la commande non payée
+Aucun tarif ni commande de service correspondant.
+Opération de commande ou de tarif indisponible. Actualisez et vérifiez.
+Commander des services et lire ses commandes
+Compte du client

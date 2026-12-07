@@ -1,0 +1,34 @@
+Servizi a pagamento
+Tariffe versionate e ordini non pagati.
+Tariffe dei servizi
+Registro degli ordini
+Servizi a pagamento disponibili
+I miei ordini di servizi
+Vista del blocco pagamenti
+Solo ordini locali non pagati. Nessun addebito né concessione di accesso.
+Accedi con il permesso di ordinare.
+Nuova tariffa del servizio
+Salva la tariffa come bozza
+Rendi la tariffa disponibile
+Ritira la tariffa dagli ordini
+Valuta della tariffa
+Prezzo esatto della tariffa (punto decimale)
+Condizioni di accesso ordinate
+Durata accesso, secondi
+Quantità di unità di accesso
+Accesso monouso
+Accesso a tempo limitato
+Accesso a quantità limitata
+Condizioni di accesso illimitato
+Bozza tariffa
+Disponibile per ordine
+Tariffa ritirata
+Ordine non pagato
+Ordine annullato
+Confermo prezzo e condizioni di accesso di questo ordine non pagato.
+Crea ordine non pagato
+Annulla ordine non pagato
+Nessuna tariffa o ordine di servizio corrispondente.
+Operazione su ordine o tariffa non disponibile. Aggiorna e verifica.
+Ordinare servizi e leggere i propri ordini
+Account del cliente

@@ -1,6 +1,6 @@
 # SkyBridge CMS
 
-Standalone universal PHP CMS. The common engine includes data and access management, constructor, editor, visualizer, search, files, scheduler, backups, diagnostics and AI integration. Ten independent general-purpose modules and the neutral theme are included; Geometry is the available optional technical block. No thematic application, private content or deployment settings are required.
+Standalone universal PHP CMS. The common engine includes data and access management, constructor, editor, visualizer, search, files, scheduler, backups, diagnostics and AI integration. Eleven independent general-purpose modules (including Payments) and the neutral theme are included; Geometry, Position and Astronomy are optional technical blocks. No thematic application, private content or deployment settings are required. No payment provider, astronomy data provider or external renderer is activated by default.
 
 - [Technical reference](docs/README.md)
 - [Architecture](docs/architecture.md)

@@ -30,7 +30,7 @@ generic_check(scandir($root.'/data/media')===['.','..','.gitkeep'],'empty media'
 generic_check(scandir($root.'/data/history')===['.','..','.gitkeep'],'empty history');
 generic_check(scandir($root.'/data/private')===['.','..','.gitkeep'],'empty private state');
 generic_check(!file_exists($root.'/data/users/list.dat'),'no obsolete account index');
-$packages=['ai-chat','avatars','contact-inbox','feeds','geometry-consumer-fixture','max','news-digest','site-diagnostics','sitemap','telegram','text-library'];
+$packages=['ai-chat','avatars','contact-inbox','feeds','geometry-consumer-fixture','max','news-digest','payments','site-diagnostics','sitemap','telegram','text-library'];
 $actual=array_map('basename',glob($source.'/modules/*',GLOB_ONLYDIR));sort($actual,SORT_STRING);
 generic_check($actual===$packages,'only declared distribution packages');
 generic_check(!array_diff(array_map('basename',glob($root.'/data/modules/*',GLOB_ONLYDIR)),$packages),'no data of undeclared packages');

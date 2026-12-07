@@ -8,6 +8,7 @@
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
 | `max` | `0.2.0-dev.3` | `records` | 1 | `services` | MAX-Publikation und Synchronisierung öffentlicher Diskussionen über gemeinsame Dienste; Live-Abnahme offen. |
 | `news-digest` | `0.1.0-dev.10` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
+| `payments` | `0.1.0-dev.1` | `sql` | 1 | `services` | Diensttarife, bestätigte Preisbedingungen und lokale unbezahlte Bestellungen. |
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Fortsetzbare Diagnose, geplantes PageSpeed, Chromium/Lighthouse-Import, KI-Übersetzung, Meldungen, gefilterte Berichte und Verlauf. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |

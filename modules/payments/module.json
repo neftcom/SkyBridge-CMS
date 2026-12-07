@@ -1,0 +1,101 @@
+{
+  "id": "payments",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "paid_access",
+    "security",
+    "locale",
+    "backups",
+    "users",
+    "pages",
+    "content_views",
+    "access"
+  ],
+  "title": "Paid services",
+  "description": "Versioned service tariffs and local unpaid orders.",
+  "group": "services",
+  "purpose": "standalone",
+  "admin": true,
+  "views": [
+    "orders"
+  ],
+  "writes": [
+    "save_tariff",
+    "publish_tariff",
+    "withdraw_tariff"
+  ],
+  "package_files": [
+    "model.php",
+    "schema.sql",
+    "schema-postgresql.sql"
+  ],
+  "template_files": [
+    "templates/admin/modules/payments/panel.php",
+    "templates/base-minimal/modules/payments/block.php",
+    "templates/base-minimal/modules/payments/workspace.php"
+  ],
+  "block": true,
+  "permissions": [
+    "interact"
+  ],
+  "data_requests": {
+    "page.render": [
+      "module.placement.render"
+    ]
+  },
+  "function_actions": {
+    "payments_create": "workspace",
+    "payments_cancel": "workspace"
+  },
+  "function_settings": {
+    "payment_view": [
+      "workspace"
+    ],
+    "size": [
+      "workspace",
+      "pagination"
+    ]
+  },
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "workspace"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "workspace": [
+          "catalog",
+          "partial",
+          "workspace"
+        ],
+        "pagination": [
+          "pages",
+          "partial",
+          "pagination"
+        ]
+      },
+      "bundled": true
+    }
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "8af7efeb3d556660c0dc7c90d0a70e06ffbd8007",
+      "tables": [
+        "mod_payments__services",
+        "mod_payments__orders"
+      ]
+    }
+  }
+}

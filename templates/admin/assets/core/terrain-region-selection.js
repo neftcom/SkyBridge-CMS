@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: MIT
+// Only row selection convenience. The server independently revalidates the
+// source profile digest, row ordinals, ownership and workspace policy.
+export function regionalEvidenceRow(key,total) {
+    if(typeof key!=='string'||!Number.isInteger(total)||total<1) return '';
+    const match=/^station-(0|[1-9][0-9]{0,2})$/.exec(key);
+    if(!match||Number(match[1])>=total) return '';
+    return String(Number(match[1])+1);
+}
+export function regionalCellEvidenceRow(key,total) {
+    if(typeof key!=='string'||!Number.isInteger(total)||total<1) return '';
+    const match=/^cell-(0|[1-9][0-9]{0,2})$/.exec(key);
+    if(!match||Number(match[1])>=total) return '';
+    return String(Number(match[1])+1);
+}
+// Ground-lattice navigator: local drag/wheel draft, one authorized POST
+// when the gesture settles. The server validates the viewport and selects
+// LOD again; browser scene pixels never become geographic coordinates.
+export function regionalViewportTransform(view,columns,rows,factor=1,dx=0,dy=0,ax=0.5,ay=0.5) {
+    if(!view||![columns,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=1023)||
+       ![factor,dx,dy,ax,ay].every(Number.isFinite)||factor<=0||ax<0||ax>1||ay<0||ay>1) return null;
+    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+    const out={};
+    for(const [axis,n,shift,pivot] of [['column',columns,dx,ax],['row',rows,dy,ay]]) {
+        const a=view[axis+'_start'],b=view[axis+'_end'];
+        if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||a>=b||b>n) return null;
+        const size=b-a;
+        let next=clamp(Math.round(size*factor),1,n);
+        if(factor<1&&size>1) next=Math.min(size-1,next);
+        if(factor>1&&size<n) next=Math.max(size+1,next);
+        const first=clamp(Math.round(a+(size-next)*pivot+shift),0,n-next);
+        out[axis+'_start']=first;out[axis+'_end']=first+next;
+    }
+    return out;
+}
+export function attachRegionalGroundNavigator(section) {
+    const form=section.querySelector('#cms-region-form');
+    const nav=section.querySelector('[data-region-ground-navigator]');
+    const svg=nav?.querySelector('svg'),box=nav?.querySelector('[data-region-ground-box]');
+    const label=nav?.querySelector('[data-region-ground-size]');
+    const spec=form?.elements.namedItem('region_spec'),input=form?.elements.namedItem('region_viewport');
+    const stride=form?.elements.namedItem('region_stride');
+    if(!svg||!box||!label||!spec||!input||!stride) return;
+    let dims=null,view=null,drag=null,timer=null;
+    const stop=()=>{if(timer!==null) clearTimeout(timer);timer=null;};
+    const render=()=>{
+        if(!view||!dims) return;
+        const [nx,ny]=dims;
+        box.setAttribute('x',String(100*view.column_start/nx));
+        box.setAttribute('y',String(100*(ny-view.row_end)/ny));
+        box.setAttribute('width',String(100*(view.column_end-view.column_start)/nx));
+        box.setAttribute('height',String(100*(view.row_end-view.row_start)/ny));
+        label.textContent=(view.column_end-view.column_start)+' × '+(view.row_end-view.row_start);
+    };
+    const reset=()=>{
+        stop();drag=null;view=null;dims=null;nav.hidden=true;
+        try {
+            const region=JSON.parse(spec.value).region;
+            const nx=region.columns-1,ny=region.rows-1;
+            const initial=input.value===''?{column_start:0,column_end:nx,row_start:0,row_end:ny}:JSON.parse(input.value);
+            if(!Number.isInteger(region.columns)||!Number.isInteger(region.rows)) return;
+            view=regionalViewportTransform(initial,nx,ny);
+            if(view===null) return;
+            dims=[nx,ny];nav.hidden=false;render();
+        } catch {return;}
+    };
+    const commit=()=>{
+        stop();if(!view||!dims) return;
+        const next=JSON.stringify(view);
+        if(input.value===next&&stride.value==='0') return;
+        input.value=next;stride.value='0';
+        form.requestSubmit();
+    };
+    const equal=(a,b)=>a&&b&&JSON.stringify(a)===JSON.stringify(b);
+    spec.addEventListener('input',reset);
+    svg.addEventListener('pointerdown',e=>{
+        if(!view||!dims||!e.isPrimary||e.button!==0) return;
+        stop();e.preventDefault();
+        const r=svg.getBoundingClientRect();
+        if(r.width<=0||r.height<=0) return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,view:{...view},width:r.width,height:r.height};
+        svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove',e=>{
+        if(!drag||drag.id!==e.pointerId||!dims) return;
+        const next=regionalViewportTransform(drag.view,...dims,1,
+            (e.clientX-drag.x)*dims[0]/drag.width,-(e.clientY-drag.y)*dims[1]/drag.height);
+        if(next){view=next;render();}
+    });
+    svg.addEventListener('pointerup',e=>{
+        if(!drag||drag.id!==e.pointerId) return;
+        const changed=!equal(view,drag.view);
+        drag=null;if(changed) commit();
+    });
+    svg.addEventListener('pointercancel',e=>{
+        if(!drag||drag.id!==e.pointerId) return;
+        view=drag.view;drag=null;render();
+    });
+    svg.addEventListener('lostpointercapture',e=>{
+        if(!drag||drag.id!==e.pointerId) return;
+        view=drag.view;drag=null;render();
+    });
+    svg.addEventListener('wheel',e=>{
+        if(!view||!dims||drag||e.deltaY===0||!Number.isFinite(e.deltaY)) return;
+        const r=svg.getBoundingClientRect();if(r.width<=0||r.height<=0) return;
+        e.preventDefault();
+        const clamp=n=>Math.max(0,Math.min(1,n));
+        const x=(e.clientX-r.left)*dims[0]/r.width;
+        const y=(1-(e.clientY-r.top)/r.height)*dims[1];
+        const ax=clamp((x-view.column_start)/(view.column_end-view.column_start));
+        const ay=clamp((y-view.row_start)/(view.row_end-view.row_start));
+        const next=regionalViewportTransform(view,...dims,e.deltaY<0?0.8:1.25,0,0,ax,ay);
+        if(next&&!equal(next,view)){view=next;render();stop();timer=setTimeout(commit,240);}
+    },{passive:false});
+    form.addEventListener('submit',stop);
+    reset();
+}
+// One immutable result, many time slices. Only presentation changes;
+// the summary map, selected cell ids and evidence digests stay untouched.
+export function regionalSolarTimeIndex(raw,count) {
+    if(typeof raw!=='string'||!/^(0|[1-9][0-9]?)$/.test(raw)||!Number.isInteger(count)||count<1||count>96) return null;
+    const i=Number(raw);return i<count?i:null;
+}
+export function attachRegionalSolarTimeline(section) {
+    for(const timeline of section.querySelectorAll('[data-region-solar-timeline]')) {
+        const input=timeline.querySelector('[data-region-solar-time]');
+        const controls=timeline.querySelector('[data-region-solar-time-controls]');
+        const output=timeline.querySelector('[data-region-solar-time-output]');
+        const bins=[...timeline.querySelectorAll('[data-region-solar-bin]')];
+        if(!input||!controls||!output||bins.length<1||bins.length>96||
+            bins.some((b,i)=>b.dataset.regionSolarBin!==String(i))) continue;
+        const show=()=>{
+            const i=regionalSolarTimeIndex(input.value,bins.length);
+            if(i===null) return;
+            bins.forEach((b,j)=>{b.hidden=j!==i;});
+            output.textContent=bins[i].dataset.sampleTime;
+            input.setAttribute('aria-valuetext',output.textContent);
+        };
+        input.addEventListener('input',show);show();controls.hidden=false;
+    }
+}
+if(typeof document!=='undefined') {
+    for(const section of document.querySelectorAll('[data-region-terrain]')) {
+        attachRegionalGroundNavigator(section);
+        attachRegionalSolarTimeline(section);
+        const input=section.querySelector('[data-region-evidence-rows="profile"]');
+        if(input) section.addEventListener('cms:visualizer-selection-group-change',e=>{
+            input.value=regionalEvidenceRow(e.detail.key,Number(input.dataset.total));
+        });
+        const metric=section.querySelector('[data-region-metric]');
+        const cells=metric?.querySelector('[data-region-evidence-rows="surface"]');
+        const panel=metric?.querySelector('[data-visualizer-panel]');
+        if(cells&&panel) panel.addEventListener('cms:visualizer-view-change',e=>{
+            if(e.target!==panel||e.detail.scene_sha256!==panel.dataset.sceneSha256) return;
+            cells.value=regionalCellEvidenceRow(e.detail.selected,Number(cells.dataset.total));
+        });
+    }
+}

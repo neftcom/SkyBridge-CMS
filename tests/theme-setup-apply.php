@@ -24,7 +24,7 @@ foreach([
     setup_apply_check(cms_module_runtime_enabled('geometry-consumer-fixture',$registry,$state,$db)===in_array('geometry-consumer-fixture',$want,true),'Runtime respects site composition');
     $update=cms_db_update_plan($db);
     setup_apply_check($update['core_blocks']['site_selected']===$selected,'Update uses preserved site selection');
-    setup_apply_check(cms_core_service_block_selection()===['geometry'],'Deployment catalogue unchanged');
+    setup_apply_check(cms_core_service_block_selection()===['geometry','position','astronomy'],'Deployment catalogue unchanged');
     $db=null;
 }
 echo "THEME_SETUP_COMPONENT_APPLY_FIXTURE=PASS\n";

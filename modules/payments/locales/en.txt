@@ -1,0 +1,34 @@
+Paid services
+Versioned service tariffs and unpaid orders.
+Service tariffs
+Order register
+Available paid services
+My service orders
+Payment placement view
+Local unpaid orders only. No payment is taken and no access is granted.
+Sign in with permission to order services.
+New service tariff
+Save tariff as draft
+Make tariff available
+Withdraw tariff from ordering
+Tariff currency
+Exact tariff price (decimal point)
+Ordered access terms
+Access duration, seconds
+Access quantity
+Single-use access
+Time-limited access
+Quantity-limited access
+Unlimited access terms
+Tariff draft
+Available for ordering
+Withdrawn tariff
+Unpaid order
+Cancelled order
+I confirm the price and access terms of this unpaid order.
+Create unpaid order
+Cancel unpaid order
+No matching tariffs or service orders.
+Order or tariff operation unavailable. Refresh and review.
+Order services and read own orders
+Ordering account
