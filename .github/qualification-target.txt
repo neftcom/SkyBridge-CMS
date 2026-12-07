@@ -1,0 +1,2 @@
+Standalone CMS candidate: 56a535b5397c9b2521e0bb9a3fa7dd5f8fb02aba
+The workflow checks out this exact source independently of QA branch metadata.
