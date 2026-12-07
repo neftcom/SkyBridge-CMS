@@ -1,10 +1,10 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "0.2a.3-dev-ai-chat-receipts",
-  "base_code_commit": "d07696bcf9149af1f1750164f79d3c2b7739fc04",
-  "local_candidate": "Development source candidate, not a signed release. Build 2026120705, core schema 65, AI Chat 0.2.0-dev.7, module schema 6 unchanged. PHP 8.4.24 and SQLite 3.46.1: 76 isolated chat-job lifecycle, common journal, replay and recovery checks passed, using 639 SQL/transaction calls via the repository test PDO bridge; exact Git blobs for the tested message-store, module schema, format, external-receipts, bridge and new test verified. The local fixture uses minimal identity tables, extracted journal SQL/selected core function bodies, and an empty-block validation fixture, not the complete native core or a live provider. PHP lint passed for the changed store and new test. Native PHP PDO SQLite 3.54.1+, full acceptance, backup/restore, concurrent workers, live AI and browser/HTTPS remain open. No executable core changes, schema changes, deployment or signed release. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "1f3eaae45ae8b352fdcc84413ba22445bac42807ac9a6110539c9878ab19130c",
+  "release": "0.2a.3-dev-unified-release-identity",
+  "base_code_commit": "54276159e288db5a1e9e1043ab6d618f9b6dd051",
+  "local_candidate": "Development source candidate, not a signed release. Build 2026120706, core schema 65. One root VERSION file, two lines: engine version and UTC build. Removed system/build-id.txt; current PHP and Python consumers switched. PHP 8.4.24 and Python: 56 isolated cross-language identity, calendar, historical and file-boundary checks passed using exact new VERSION, PHP helper and regression test blobs and the identical extracted Python contract parser prefix. PHP helper lint passed. Full repository package/agent/browser/native acceptance not executed in this container; pre-format-change protected updater/supervisor transition requires independent qualified operator upgrade before publication. No schema or application module changes; prior published archives untouched. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "59c9c2c7cd586a2ab36445d9d8881c10924888e514911e2cc4a54fd070a9d277",
   "files": [
     {
       "path": ".gitignore",
@@ -28,8 +28,8 @@
     },
     {
       "path": "VERSION",
-      "bytes": 11,
-      "git_blob_sha1": "2b49a52eba688c5a7692588c0054b94edccd3383"
+      "bytes": 22,
+      "git_blob_sha1": "8e71f5dab4f624c4608d154ee4de621dcb5367c1"
     },
     {
       "path": "account.php",
@@ -128,8 +128,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 4351,
-      "git_blob_sha1": "94c43d6afa86ce114e443eaaedb20ac41ccba6e4"
+      "bytes": 4327,
+      "git_blob_sha1": "ddc1056a9c6abec292310632a85c0054911344b8"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 104577,
-      "git_blob_sha1": "5825bf4a44195799e40618a4e989e74e3fb79e1e"
+      "bytes": 105034,
+      "git_blob_sha1": "0b5c41eb2a64cfcba3022cda6ee05f1fc6b63da8"
     },
     {
       "path": "docs/en/README.md",
@@ -368,13 +368,13 @@
     },
     {
       "path": "docs/tools/check-main-release.py",
-      "bytes": 5527,
-      "git_blob_sha1": "cf39e42c7bb753103019e2379a25f6885d80f0dc"
+      "bytes": 5654,
+      "git_blob_sha1": "654a7be169800c06d55896796d482ae95e792196"
     },
     {
       "path": "docs/tools/check-source-version.py",
-      "bytes": 4025,
-      "git_blob_sha1": "9cb71a11c8994f278f3b4412b4942fd1f03cbaf8"
+      "bytes": 4111,
+      "git_blob_sha1": "01a09207958aa5d7ac2fdea5c476d496921038e0"
     },
     {
       "path": "docs/tools/compare-storage.py",
@@ -388,13 +388,13 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 5962,
-      "git_blob_sha1": "35b3efce7c282a8c7784bbc0d23f37c78f58fc02"
+      "bytes": 6012,
+      "git_blob_sha1": "8fa9db4086ecbc612a449133c3bc290742717164"
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 26625,
-      "git_blob_sha1": "4659b49f885e218dcc91f8d3277440426fc2f04c"
+      "bytes": 27072,
+      "git_blob_sha1": "c2e430690dd1c7c617d59459e64077dc41e04a9f"
     },
     {
       "path": "docs/tools/production-build.py",
@@ -408,8 +408,8 @@
     },
     {
       "path": "docs/tools/run-native-gate.py",
-      "bytes": 4751,
-      "git_blob_sha1": "1e722a27cbc45d08535f7c923fa679e5d08d2b8e"
+      "bytes": 5048,
+      "git_blob_sha1": "0f57dfc16d241e88349e0c63f4f390584ea1acfc"
     },
     {
       "path": "docs/tools/sign-agent-control.py",
@@ -438,8 +438,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 4054,
-      "git_blob_sha1": "c383b90c5ad2e98c08e1e03ef26dc4c2f96911e7"
+      "bytes": 4922,
+      "git_blob_sha1": "383e8ce62989cf4e65f8fb35d5543eacfb68c253"
     },
     {
       "path": "docs/vendor-package-contract.md",
@@ -448,8 +448,8 @@
     },
     {
       "path": "docs/versioning.md",
-      "bytes": 3967,
-      "git_blob_sha1": "f7130bba829b54c8c76e68d94f043d7c51c92180"
+      "bytes": 4592,
+      "git_blob_sha1": "cd06ef39b60b07202566851544e7d1c53773e2a1"
     },
     {
       "path": "downloads/README.md",
@@ -1662,11 +1662,6 @@
       "git_blob_sha1": "e437c8a209fd3a8c031c9244dc4b2d0c4d263956"
     },
     {
-      "path": "system/build-id.txt",
-      "bytes": 11,
-      "git_blob_sha1": "004584db6ee2477795a1f3d38e8580858388832b"
-    },
-    {
       "path": "system/classes/EngineStorage.dat",
       "bytes": 4102,
       "git_blob_sha1": "4bfffe6c34c0ee76c443573d6bb5ea0922446529"
@@ -1748,8 +1743,8 @@
     },
     {
       "path": "system/cli/package-site.py",
-      "bytes": 13490,
-      "git_blob_sha1": "1e42d5c9ff8ec7f18276daa033fca3d5dadcc10c"
+      "bytes": 14404,
+      "git_blob_sha1": "ac60829e69ed507796fa00155b966a15b1c9a264"
     },
     {
       "path": "system/cli/recover-ownership.php",
@@ -1783,8 +1778,8 @@
     },
     {
       "path": "system/cli/update-agent-contract.py",
-      "bytes": 10691,
-      "git_blob_sha1": "1001b95c2e90f2107b5fb1858b59cdf980a9c4e4"
+      "bytes": 12491,
+      "git_blob_sha1": "f270ffe87ec7893b5386a296978096b5583508bd"
     },
     {
       "path": "system/cli/update-agent-db.php",
@@ -1793,8 +1788,8 @@
     },
     {
       "path": "system/cli/update-agent-executor.py",
-      "bytes": 21753,
-      "git_blob_sha1": "cedf0158c46b0295882283032466d6f780dce6a2"
+      "bytes": 22309,
+      "git_blob_sha1": "69d48016a0f49cf4847be27eec968f19ae8d5444"
     },
     {
       "path": "system/cli/update-agent-supervisor.py",
@@ -1808,8 +1803,8 @@
     },
     {
       "path": "system/cli/update-agent.py",
-      "bytes": 32528,
-      "git_blob_sha1": "c7e23e0414715aa9abbd20cbea9d8da77289f60b"
+      "bytes": 32560,
+      "git_blob_sha1": "5458ecad6dc5cd85afb9cfff720fa417474ff7b0"
     },
     {
       "path": "system/cli/vendor-package.php",
@@ -2922,6 +2917,11 @@
       "git_blob_sha1": "47aafa9e4ce7b392e703fbe85859d4134556f28b"
     },
     {
+      "path": "system/core/release-identity.php",
+      "bytes": 1112,
+      "git_blob_sha1": "53841e7950834e04950b8a2313a791e5df54aea7"
+    },
+    {
       "path": "system/core/resource-access.php",
       "bytes": 12957,
       "git_blob_sha1": "964689233c6994c16694c4f039dfac0db36895f5"
@@ -3318,8 +3318,8 @@
     },
     {
       "path": "system/global.dat",
-      "bytes": 8688,
-      "git_blob_sha1": "11a89984c5e1356ee3c1a77f250e626e6a98e037"
+      "bytes": 8609,
+      "git_blob_sha1": "589be8813a13bdb3cc8c9a59c56c8af8bd4a37ac"
     },
     {
       "path": "system/install-cleanup.php",
@@ -3643,8 +3643,8 @@
     },
     {
       "path": "system/update-agent-probe.php",
-      "bytes": 1122,
-      "git_blob_sha1": "a099ac95cc9fbf6c37f1b2999091f206a208b79d"
+      "bytes": 1178,
+      "git_blob_sha1": "de5abc61bfda56bfb8f277714fb2d2224495fa89"
     },
     {
       "path": "system/update-agent.php",
@@ -4228,8 +4228,8 @@
     },
     {
       "path": "templates/admin/start.php",
-      "bytes": 4999,
-      "git_blob_sha1": "c12d7001987acab4a462e4b3dffd20db95000b2a"
+      "bytes": 4949,
+      "git_blob_sha1": "879c69c61ca68c4236544780a1103d483a7fbb3f"
     },
     {
       "path": "templates/admin/update.php",
@@ -4873,8 +4873,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 33111,
-      "git_blob_sha1": "e3b4891f63b1409961ed397263517efd739f4794"
+      "bytes": 33187,
+      "git_blob_sha1": "6d47a3cf70485866509affdbf0aacf4b1ed2a82c"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -5003,8 +5003,8 @@
     },
     {
       "path": "tests/admin-overview.php",
-      "bytes": 3142,
-      "git_blob_sha1": "c27552f039fedf610f51d9da58111bae6a932e9c"
+      "bytes": 3180,
+      "git_blob_sha1": "840092dd0a4eedb4242640a36f5680ca396d7516"
     },
     {
       "path": "tests/admin-page-list.php",
@@ -5858,8 +5858,8 @@
     },
     {
       "path": "tests/documentation-contract.py",
-      "bytes": 8888,
-      "git_blob_sha1": "d61fb1d35b883c5a6fcbe2acaffbd9eb4fa0b46a"
+      "bytes": 8931,
+      "git_blob_sha1": "d2ceb6fab5c29d62c7e681e94a5747f5a5547fae"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -6318,8 +6318,8 @@
     },
     {
       "path": "tests/native-gate-launcher.py",
-      "bytes": 2787,
-      "git_blob_sha1": "83666d7f00cdeccd526fcac35d9f75ce42c9bf69"
+      "bytes": 2877,
+      "git_blob_sha1": "340c117eb99d7e88f7f4af8be1a5cf6969d53d5a"
     },
     {
       "path": "tests/native_runtime.py",
@@ -6388,8 +6388,8 @@
     },
     {
       "path": "tests/package-budget.py",
-      "bytes": 4978,
-      "git_blob_sha1": "9105018a0863e84e442910300f2137b7e478613a"
+      "bytes": 5239,
+      "git_blob_sha1": "21b438355a4e1e1eb93f5702b46b7c790d88c3ce"
     },
     {
       "path": "tests/package-catalog.php",
@@ -6532,9 +6532,14 @@
       "git_blob_sha1": "26fcd746a92dbd796658ba02e104367337d189ac"
     },
     {
+      "path": "tests/release-identity.py",
+      "bytes": 3855,
+      "git_blob_sha1": "36124a0c794944f689537cff94df4188809ea008"
+    },
+    {
       "path": "tests/release-package.py",
-      "bytes": 6678,
-      "git_blob_sha1": "bcc6c7962fcd1e6523bec22898144c8d3de2edb2"
+      "bytes": 6905,
+      "git_blob_sha1": "a625f2a9747b9289cf00665e7dcf299194dbdcc1"
     },
     {
       "path": "tests/request-core.php",
@@ -6823,8 +6828,8 @@
     },
     {
       "path": "tests/update-agent-bootstrap.py",
-      "bytes": 6071,
-      "git_blob_sha1": "26aee114256d7e303c28c17cd371a194d56db93f"
+      "bytes": 6108,
+      "git_blob_sha1": "bbe29d9a6469ef276666da17ff1247917f90181f"
     },
     {
       "path": "tests/update-agent-contract.py",
@@ -6833,13 +6838,13 @@
     },
     {
       "path": "tests/update-agent-executor.py",
-      "bytes": 15592,
-      "git_blob_sha1": "a923a91c3ce1559f1da0b4bfe05843b70084ab7d"
+      "bytes": 15601,
+      "git_blob_sha1": "bd7d4acf38373a10fc09e82f9ede30ead0d86d66"
     },
     {
       "path": "tests/update-agent-lifecycle.py",
-      "bytes": 14928,
-      "git_blob_sha1": "91ebc0eaf029ee4674912684856a6ca9fe89bc34"
+      "bytes": 14956,
+      "git_blob_sha1": "323b27bd23841f80762e522d9ed2f1dcf64984ae"
     },
     {
       "path": "tests/update-agent-navigation.cjs",
@@ -6863,8 +6868,8 @@
     },
     {
       "path": "tests/versioning-contract.py",
-      "bytes": 3594,
-      "git_blob_sha1": "d2f3838e9d6fc9238c0883fe97545564c6ab2cca"
+      "bytes": 3994,
+      "git_blob_sha1": "ebdadc08268bf3c159d07ad4478c887619f533c1"
     },
     {
       "path": "tests/workspace-api.php",
@@ -7038,8 +7043,8 @@
     },
     {
       "path": "vid/update.php",
-      "bytes": 4763,
-      "git_blob_sha1": "85f22ab03bd81c230f5ab2c0d3799026a3a537c8"
+      "bytes": 4716,
+      "git_blob_sha1": "da16eda3f7252f9f8cdb602116a444e15545256f"
     },
     {
       "path": "vid/upload.php",
