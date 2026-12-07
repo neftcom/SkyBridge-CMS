@@ -8,3 +8,96 @@ Vérifiés %d sur %d ; erreurs %d ; indisponibles %d
 %d fichiers analysés ; candidats dans %d ; %d indisponibles. Pas une validation navigateur.
 Exécutez la commande CLI en tant qu’utilisateur du site. Les vérifications de syntaxe et les candidats CSP/Trusted Types figurent dans l’historique ; les tests HTTP et navigateur sont distincts.
 Exporter le rapport JSON
+Dernière tentative de contrôle complet (UTC)
+Schémas des modules installés
+Installés %d ; à jour %d ; mise à jour en attente %d ; détachés %d ; invalides %d ; indisponibles %d
+Intervalle du contrôle complet de la base en minutes (0 désactive la planification)
+Recommandations de restauration de la base
+Recommandations uniquement. Revérifiez l’état actuel et autorisez chaque réparation séparément.
+Vérifiez les droits privés de la base.
+Isolez les écritures avant la restauration.
+Vérifiez l’archive de restauration.
+Préparez une copie vérifiée séparément, sans écraser le site actif.
+Effectuez un contrôle complet en lecture seule.
+Vérifiez les preuves des schémas du noyau et des modules.
+Examinez le plan de mise à jour hors ligne.
+Vérifiez l’espace disque libre et la charge.
+Examinez les statistiques des requêtes et la maintenance.
+La réparation a été validée, mais son justificatif final n’a pas été enregistré. Vérifiez le point de restauration ; ne relancez pas aveuglément.
+Reconstruire uniquement l’index de recherche dérivé, avec un point de contrôle vérifié et un contrôle final. Les modifications concurrentes peuvent différer la réparation.
+État du contrôle de la base (code technique)
+Durée de la tentative de contrôle, ms
+Si la base ou la configuration IA est indisponible, le propriétaire de l’hébergement peut lancer un contrôle d’urgence en lecture seule :
+Vérifiez le pilote de la base et la version d’exécution prise en charge.
+Examinez les écritures concurrentes et les verrous ; un verrou n’est pas une corruption.
+Vérifiez l’emplacement de la base, la structure du stockage, les droits et la connexion avant réparation.
+Contrôle fonctionnel par échantillon de la base (32 lignes au plus par requête)
+Requêtes sans anomalie : %d sur %d ; lignes : %d ; anomalies : %d ; ignorées : %d ; indisponibles : %d
+Comparaison des durées des échantillons comparables
+Requêtes comparables : %d ; plus lentes : %d ; intervalle : %d s
+Examinez les anomalies de relations et de formats sur une copie distincte. Un échec sur un échantillon ne prouve pas une corruption physique.
+Répétez une mesure comparable et examinez la charge, les verrous et les plans de requête ; un seul ralentissement ne prouve pas une dégradation.
+L’opération de diagnostic n’a pas pu aboutir.
+Certaines données de diagnostic sont indisponibles.
+Version de PHP
+Version de SQLite
+Espace libre sur le volume de données, %
+Charge moyenne de l’environnement sur une minute
+Mémoire de l’environnement utilisée, %
+Permissions privées du fichier de base de données
+Vérification rapide SQLite (quick_check)
+Présence du fichier de protection data/.htaccess (pas un test HTTP)
+Affichage des erreurs PHP dans les réponses web
+Catégories dans les derniers 64 Kio du journal PHP disponible (pas un total sur une période)
+Âge de la dernière archive selon l’horodatage du fichier, en heures (pas une vérification du contenu)
+Erreurs de détection des manifestes de modules
+Comparaison avec les avis CVE actuels
+Vérifications HTTP externes et de protection des répertoires
+Vérification du contenu des archives
+Comparaison des fichiers avec un inventaire de confiance
+Lecture du relevé précédent
+Vérifié / mesure obtenue
+Attention requise
+Erreur détectée
+Aucune mesure diagnostique obtenue / indisponible
+Vérifiés : %d ; modifiés : %d ; manquants : %d ; inattendus : %d ; illisibles : %d
+Erreurs fatales PHP
+Avertissements PHP
+Notifications PHP
+Appels PHP obsolètes
+Voir les avis ci-dessous
+Les vérifications locales fonctionnent sans IA. « Non vérifié » ne signifie pas l’absence d’erreurs ou de vulnérabilités. Les mesures CLI et web peuvent différer ; les données du système en hébergement mutualisé ne décrivent pas forcément les ressources du site.
+Paramètres de surveillance
+Surveillance automatique (planificateur de l’hébergement requis)
+Intervalle de surveillance, en minutes
+Analyser les changements avec l’IA connectée
+Comparer les versions de PHP et SQLite aux fiches CVE NIST NVD
+Comparer les fichiers du programme avec un inventaire de confiance
+Vérifier le contenu de la dernière archive (peut prendre du temps)
+Le propriétaire installe l’inventaire via CLI à partir d’un manifeste de livraison vérifié séparément. Sans inventaire, aucun résultat de vérification.
+La NVD reçoit seulement les noms des composants, leurs versions et les métadonnées réseau habituelles. Les résultats par version sont mis en cache jusqu’à un jour ; en cas d’échec, nouvel essai après une heure. Il faut vérifier l’applicabilité des correspondances en tenant compte des correctifs de la distribution. La première page contient jusqu’à 50 identifiants par composant ; le total et la couverture incomplète sont indiqués. Ce n’est pas une analyse complète du serveur.
+L’IA reçoit uniquement des mesures agrégées. L’envoi nécessite l’autorisation diagnostics/health-analysis dans la section IA. Les journaux bruts, clés et données des utilisateurs ne sont pas transmis. L’analyse n’effectue aucune réparation.
+Pour les vérifications automatiques, planifier %s avec l’utilisateur du site, par exemple chaque minute. Le CMS applique l’intervalle et la désactivation ; le commutateur ne configure pas cron.
+Relevé de diagnostic
+Mesure de diagnostic
+Fichiers du programme modifiés
+Fichiers du programme manquants
+Fichiers du programme inattendus
+Fichiers du programme illisibles
+Avis NVD : correspondances possibles
+Échec de la comparaison NVD
+Correspondances CVE : %d
+(liste CVE incomplète)
+Source : NIST National Vulnerability Database. La NVD ne prouve pas qu’une installation particulière est vulnérable.
+Analyse diagnostique par IA
+Aucun changement notable ; aucune nouvelle requête IA envoyée
+Aucune autorisation active pour l’analyse diagnostique
+Avis de l’IA non reçu
+Avis de l’IA reçu
+L’avis précédent est disponible dans l’historique.
+Historique des vérifications diagnostiques
+Contexte du serveur web
+Contexte en ligne de commande (CLI)
+Emplacements des blocs
+Contrôle exact et limité de l’index des titres
+Vérifiés : %d ; à jour : %d ; manquants : %d ; obsolètes : %d ; divergents : %d ; recherche directe : %d. Page contrôlée uniquement.

@@ -5,9 +5,9 @@ function cms_diag_inventory_path(string $path): bool {
     return $path!==''&&!preg_match('~[\x00-\x1f\x7f:\\\\]|(?:^|/)\.{1,2}(?:/|$)|^/|//|/$~D',$path);
 }
 function cms_diag_source_path(string $path): bool {
-    return preg_match('~^(?:system|modules|templates|vid)/[a-zA-Z0-9._/-]+$~D',$path)===1
+    return preg_match('~^(?:system|modules|templates|vid|install)/[a-zA-Z0-9._/-]+$~D',$path)===1
         &&!preg_match('~(?:^|/)\.{1,2}(?:/|$)|//|/$~D',$path)
-        ||in_array($path,['vendor/.htaccess','.htaccess','index.php','error.php','account.php','block-action.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
+        ||in_array($path,['vendor/.htaccess','.htaccess','index.php','error.php','account.php','block-action.php','workspace-file.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
 }
 function cms_diag_source_records(array $manifest): array {
     require_once dirname(__DIR__).'/dictionary.php';
@@ -21,7 +21,7 @@ function cms_diag_source_records(array $manifest): array {
             throw new RuntimeException('Invalid source record.');
         $seen[$p]=true;
         if (cms_diag_source_path($p)) $records[$p]=[$n,$sha];
-        elseif (!preg_match('~^(?:data|docs|tests|downloads)/[^\\\\\x00-\x1f]+$~D',$p)&&$p!=='.gitignore')
+        elseif (!preg_match('~^(?:data|docs|tests|downloads)/[^\\\\\x00-\x1f]+$~D',$p)&&!preg_match('~^\.github/workflows/[a-zA-Z0-9._-]+\.ya?ml$~D',$p)&&!in_array($p,['.gitignore','README.md','package.json'],true))
             throw new RuntimeException('Unknown source inventory path.');
     }
     $logical=[];
@@ -41,7 +41,7 @@ function cms_diag_source_records(array $manifest): array {
 }
 function cms_diag_source_members(string $root): array {
     $actual=[];
-    foreach(['system','modules','templates','vid'] as $dir) {
+    foreach(['system','modules','templates','vid','install'] as $dir) {
         $path=$root.'/'.$dir;
         if (is_link($path)) {$actual[$dir]=true;continue;}
         if (!is_dir($path)) continue;

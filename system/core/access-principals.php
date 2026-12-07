@@ -12,7 +12,7 @@ function cms_access_memberships_sql(string $kind,string $actor,bool $title=false
 // A project role matches only an active member with that actual assignment.
 function cms_access_principal_match_sql(): string {
     return "((a.principal='account' AND a.account_id=?)
-        OR (a.principal='site_group' AND a.site_group_id IN (SELECT group_id FROM (".cms_access_memberships_sql('site','?').")))
+        OR (a.principal='site_group' AND a.site_group_id IN (SELECT group_id FROM (".cms_access_memberships_sql('site','?').") AS site_members))
         OR (a.principal IN ('project_group','project_role') AND EXISTS(
             SELECT 1 FROM (".cms_access_memberships_sql('project','?').") m WHERE m.group_id=a.project_group_id
             AND (a.principal='project_group' OR EXISTS(SELECT 1 FROM core_project_member_roles r
@@ -44,7 +44,7 @@ function cms_access_principal_labels(PDO $db,array $grants): array {
     if (!$rows) return $out;
     $read=static function(PDO $db) use($rows,$out): array {
         foreach(array_chunk($rows,128) as $batch) {
-            $values=implode(',',array_fill(0,count($batch),'(?,?,?,?,?,?)'));
+            $values=cms_database_values(count($batch),['int','string','int','string','string','string']);
             $sql="WITH wanted(seq,principal,account_id,site_group_id,project_group_id,role_id) AS (VALUES $values)
                 SELECT w.seq,CASE w.principal
                     WHEN 'account' THEN a.login WHEN 'site_group' THEN g.title
@@ -69,7 +69,7 @@ function cms_access_principal_label(PDO $db,array $grant): ?string {
 function cms_access_group_catalog(PDO $db,string $kind,?int $actor=null): array {
     if ($kind==='site'&&$actor===null) return $db->query('SELECT * FROM core_groups ORDER BY group_id')->fetchAll();
     if ($actor===null) throw new LogicException('Actor-local group catalog required.');
-    return cms_query($db,"SELECT group_id,title FROM (".cms_access_memberships_sql($kind,'?',true).") ORDER BY title,group_id",[$actor])->fetchAll();
+    return cms_query($db,"SELECT group_id,title FROM (".cms_access_memberships_sql($kind,'?',true).") AS memberships ORDER BY title,group_id",[$actor])->fetchAll();
 }
 function cms_access_role_catalog(PDO $db,?string $project=null): array {
     return cms_query($db,'SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind=? AND scope_key=? ORDER BY '.($project===null?'role_id':'title,role_id'),[$project===null?'site':'project',$project??''])->fetchAll();

@@ -49,10 +49,22 @@ function cms_component_save_inside(PDO $db,array $entry,int $rev,array $layout):
 function cms_component_library(PDO $db,array $query): array {
     $q=cms_plain_text($query['q']??'',4096,true);
     $number=cms_content_revision($query['p']??1,1);$size=30;
-    [$where,$args]=cms_content_title_match($db,$q);
-    $from=" FROM core_content_entries e WHERE e.component_json<>'{}' AND ".$where;
-    return ['q'=>$q]+cms_query_page($db,'SELECT count(*)'.$from,
-        "SELECT e.entry_id,e.type_key,e.title,e.state,e.revision,(SELECT count(*) FROM core_page_blocks b WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view')='component' AND json_extract(b.config_json,'$.entry')=e.entry_id) AS placements".$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',$args,$number,$size);
+    if(!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_component_library($db,$query));
+    $from=" FROM core_content_entries e WHERE e.component_json<>'{}'";
+    $page=cms_content_title_page($db,$q,'e.entry_id,e.type_key,e.title,e.state,e.revision',$from,[],
+        cms_database_ascii_order_sql($db,'e.title').',e.entry_id',$number,$size);
+    if($page['items']) {
+        $viewSql=cms_database_json_text_sql($db,'b.config_json','view');
+        $entrySql=cms_database_json_text_sql($db,'b.config_json','entry');
+        $ids=array_column($page['items'],'entry_id');$in=implode(',',array_fill(0,count($ids),'?'));
+        $counts=[];
+        foreach(cms_query($db,"SELECT $entrySql AS entry_id,count(*) AS placements FROM core_page_blocks b
+            WHERE b.module_id='@content' AND $viewSql='component' AND $entrySql IN ($in) GROUP BY $entrySql",$ids) as $row)
+            $counts[$row['entry_id']]=(int)$row['placements'];
+        foreach($page['items'] as &$row) $row['placements']=$counts[$row['entry_id']]??0;
+        unset($row);
+    }
+    return ['q'=>$q]+$page;
 }
 function cms_component_place(PDO $db,array $post): int {
     if (($post['complete']??null)!=='1') throw new InvalidArgumentException('Incomplete component placement.');

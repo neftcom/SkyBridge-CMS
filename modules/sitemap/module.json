@@ -31,7 +31,7 @@
       "pagination"
     ]
   },
-  "version": "0.2.0-dev.9",
+  "version": "0.2.0-dev.11",
   "title": "Sitemap and indexing",
   "description": "HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history.",
   "group": "indexing",
@@ -193,7 +193,8 @@
     "worker.php",
     "delivery.php",
     "indexnow.php",
-    "dispatch-policy.php"
+    "dispatch-policy.php",
+    "schema-postgresql.sql"
   ],
   "template_files": [
     "templates/base-minimal/modules/sitemap/block.php"
@@ -225,5 +226,16 @@
   "diagnostic_exports": [
     "summary",
     "observations"
-  ]
+  ],
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "36165aab08df2531a55b36cb06afde3672d1ffde",
+      "tables": [
+        "mod_sitemap__connections",
+        "mod_sitemap__attempts",
+        "mod_sitemap__indexnow_catalog"
+      ]
+    }
+  }
 }

@@ -56,7 +56,7 @@ function cms_public_address_page_rows(?PDO $db=null,?string $locale=null): itera
         FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid
         LEFT JOIN core_content_entries e ON e.entry_id=cp.entry_id
         LEFT JOIN core_content_translations l ON l.subject=coalesce(cp.entry_id,p.uid) AND l.locale=?
-        WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND ".cms_site_section_visible_sql()." ORDER BY p.position,p.uid",
+        WHERE p.access=1 AND p.published=1 AND p.sitemap=1 AND ".cms_site_section_visible_sql(true,$db)." ORDER BY p.position,p.uid",
         [cms_language($locale??cms_content_locale()),cms_site_section_host_key()]);
 }
 function cms_public_address_rows(): iterable {

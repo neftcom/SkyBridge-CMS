@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/module-zip.php';
+require_once dirname(__DIR__).'/database/sqlite.php';
 require_once dirname(__DIR__).'/private-storage.php';
 
 // Pins are supplied by the deployment owner independently of the uploaded file.
@@ -72,8 +73,7 @@ function cms_module_zip_check_schema(PDO $db,array $review,string $stage): array
 function cms_module_zip_verify_current(PDO $db,array $p,string $stage): void {
     if ($p['storage']!=='sql') return;
     $prefix=cms_module_prefix($p['id']);
-    $ref=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-    $ref->exec('PRAGMA foreign_keys=OFF;PRAGMA trusted_schema=OFF');
+    $ref=cms_database_adapter('sqlite')->reference(false);
     foreach(cms_module_ddl(cms_module_current_sql($p,$stage),$prefix) as $ddl) $ref->exec($ddl);
     if (cms_module_baseline_objects($db,$prefix)!==cms_module_baseline_objects($ref,$prefix))
         throw new DomainException('Migrated module does not match the current installation schema.');

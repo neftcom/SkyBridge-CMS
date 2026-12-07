@@ -46,6 +46,11 @@ try {
     try {cms_recovery_stage_full($manualA,'full-fixture');throw new LogicException('Existing recovery directory replaced');}
     catch(DomainException $expected) {zip_check(true,'existing recovery directory protected');}
     zip_check(hash_file('sha256',$archive)===$originalArchive,'staging does not change sources');
+    require_once dirname(__DIR__).'/system/core/db-rehearsal.php';
+    $drill=cms_db_rehearse('archive',$manualA);
+    zip_check($drill['status']==='ISOLATED_CHECKS_PASSED'&&$drill['checks']['workspace_payloads']&&!$drill['activated'],'Full archive rehearsal passes isolated checks');
+    zip_check(!glob(sps_data_path('temp/restore').'/rehearsal-*'),'Rehearsal removes only its disposable copy');
+    zip_check(fixture_media_read($db,$pdf['address'])==='original bytes','Live material unchanged by rehearsal');
     sps_backup_policy_save(true,['images'],3);
     zip_check(sps_backup_policy()['keep_dates']===3,'configurable retention persists');
     $partial=sps_backup_daily();$partialPath=sps_data_path('backups/'.$partial.'.zip');
@@ -53,6 +58,9 @@ try {
     zip_check($partial!==$day && $part['scope']===['media/images'],'Daily backup uses selected scope');
     zip_check(array_keys($part['files'])===['selection/records.jsonl']&&($part['tables']['core_workspace_versions']['count']??0)===1,'Image-only archive');
     zip_check(hash_file('sha256',$archive)===$originalArchive,'Partial backup preserves full archive');
+    try {cms_db_rehearse('archive',$partial);throw new LogicException('Incomplete archive accepted for full rehearsal');}
+    catch(DomainException $e) {zip_check($e->getMessage()==='A complete initialized database and file archive is required.','Partial archive rejected by full recovery policy');}
+    zip_check(!glob(sps_data_path('temp/restore').'/rehearsal-*'),'Partial archive cannot pass full rehearsal');
     $partialHash=hash_file('sha256',$partialPath);
     zip_check(sps_backup_daily()===$partial && hash_file('sha256',$partialPath)===$partialHash,'Partial daily run is idempotent');
     $partialStage=DR.'/partial-restore';sps_backup_unpack($partialPath,$partialStage);

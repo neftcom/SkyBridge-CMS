@@ -125,9 +125,9 @@ function cms_theme_reconfigure_choose(array $plan,array $ids): array {
 }
 function cms_theme_reconfigure_inside(PDO $db,string $theme,string $origin,string $language,string $stamp,array $ids,?int $expectedDataVersion=null): array {
     if(!$db->inTransaction()) throw new LogicException('Reconfiguration transaction required.');
-    // Acquire the writer before rechecking the reviewed data. This prevents
-    // a deferred read snapshot being promoted after an intervening edit.
-    $db->exec('UPDATE core_records SET revision=revision WHERE 0');
+    // Reserve the writer before reviewing the snapshot again.
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db);
     if($expectedDataVersion!==null&&(int)$db->query('PRAGMA data_version')->fetchColumn()!==$expectedDataVersion)
         throw new DomainException('Database changed after backup; review again.');
     $plan=cms_theme_reconfigure_review($db,$theme,$origin,$language);
@@ -148,8 +148,7 @@ function cms_theme_reconfigure_inside(PDO $db,string $theme,string $origin,strin
     foreach($chosen as $action) if($action['kind']==='module') $state[$action['target']]=true;
     foreach($chosen as $action) if($action['kind']==='module') Module::prepareActivationInside($db,$action['target'],$state);
     if($state!==$oldState) cms_store_write_inside($db,cms_store_address(sps_data_path('config/module-state.dat')),json_encode($state,JSON_THROW_ON_ERROR));
-    // Group selected fields so the existing component writer sees one
-    // atomic patch. Recheck each snapshot; no browser-supplied values.
+    // Group selected settings into one validated patch per component.
     $settings=[];
     foreach($chosen as $action) if($action['kind']==='setting') {
         $target=$action['component'];
@@ -157,9 +156,7 @@ function cms_theme_reconfigure_inside(PDO $db,string $theme,string $origin,strin
         $settings[$target]['delta'][$action['field']]=$action['value'];
     }
     foreach($settings as $target=>$setting) {
-        // Several blocks share the same record; earlier selected changes may
-        // advance its revision. The writer lock prevents external changes.
-        // Rebase only after confirming the complete declared values are unchanged.
+        // Rebase only if the previous declared values still match.
         $before=cms_component_settings_read($db,$target,$setting['entry']);
         if($before['values']!==$setting['snapshot']['values']) throw new DomainException('Component settings changed during apply.');
         cms_component_settings_write_inside($db,$target,$setting['entry'],$before,$setting['delta']);
@@ -171,6 +168,8 @@ function cms_theme_reconfigure_inside(PDO $db,string $theme,string $origin,strin
         } elseif($action['kind']==='page') {
             $entry=$action['entry'];sps_install_module_pages_inside($db,[$entry]);
             $page=cms_theme_reconfigure_page($db,$entry['slug']);
+            foreach(cms_theme_setup($theme)['module_pages'] as $declared)
+                if($declared['slug']===$entry['slug']) sps_install_page_titles_inside($db,$page['uid'],$language,$declared['titles']);
             $raw=cms_query($db,'SELECT config_json FROM core_page_blocks WHERE page_uid=? AND module_id=?',[$page['uid'],$entry['module']])->fetchColumn();
             $config=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
             foreach(['title'=>$entry['title']]+$entry['config'] as $field=>$value)

@@ -6,17 +6,17 @@ require_once dirname(__DIR__).'/modules/news-digest/relevance.php';
 $n=0;
 function network_check($ok,$name) {global $n;if (!$ok) throw new LogicException($name);++$n;}
 function network_reject(callable $fn) {
-    try {$fn();}catch (RuntimeException|InvalidArgumentException $e) {return;}
+    try {$fn();}catch (RuntimeException|InvalidArgumentException|DomainException $e) {return;}
     throw new LogicException('Unexpected successful request');
 }
 foreach (['127.0.0.1','10.0.0.1','169.254.169.254','172.16.0.1','192.168.0.1','100.64.0.1','192.0.2.10','198.18.0.1','203.0.113.1','224.0.0.1','255.255.255.255','::1','not-an-ip'] as $ip)
     network_check(!cms_net_public_ip($ip,'IPv4'),'not public '.$ip);
-network_check(sps_digest_network_ips(['8.8.8.8','1.1.1.1','8.8.8.8'])===['8.8.8.8','1.1.1.1'],'deduplicated DNS');
-network_reject(fn()=>sps_digest_network_ips(['8.8.8.8','127.0.0.1']));++$n;
-network_reject(fn()=>sps_digest_network_ips([]));++$n;
-foreach ([7,28,52,55,56] as $errno) network_check(sps_digest_network_retry(0,$errno,false),'retry network '.$errno);
+network_check(cms_net_public_ips(['8.8.8.8','1.1.1.1','8.8.8.8'],'IPv4')===['8.8.8.8','1.1.1.1'],'deduplicated DNS');
+network_reject(fn()=>cms_net_public_ips(['8.8.8.8','127.0.0.1'],'IPv4'));++$n;
+network_reject(fn()=>cms_net_public_ips([],'IPv4'));++$n;
+foreach ([7,28,52,55,56] as $errno) network_check(cms_net_retryable(0,$errno,true,false,[7,28,52,55,56]),'retry network '.$errno);
 foreach ([[403,7,false],[429,28,false],[200,56,false],[0,60,false],[0,35,false],[0,28,true]] as $args)
-    network_check(!sps_digest_network_retry(...$args),'no unsafe retry');
+    network_check(!cms_net_retryable($args[0],$args[1],true,$args[2],[7,28,52,55,56]),'no unsafe retry');
 $first='https://source.example/feed';$next='https://redirect.example/feed';
 $ok=['ok'=>true,'http'=>200,'errno'=>0,'redirect'=>'','type'=>'application/rss+xml','body'=>'fixture','oversize'=>false];
 $bad=array_replace($ok,['ok'=>false,'http'=>0,'errno'=>7,'body'=>'']);
@@ -42,6 +42,21 @@ network_check($attempts===1,'private redirect blocked before transport');
 network_reject(fn()=>sps_digest_network_fetch($first,false,$resolve,static fn()=>array_replace($ok,['http'=>302,'redirect'=>'http://source.example/feed']),static fn()=>0));++$n;
 $clock=0;
 network_reject(fn()=>sps_digest_network_fetch($first,false,$resolve,static function() use(&$clock,$bad){$clock=18001;return $bad;},static function() use(&$clock){return $clock;}));++$n;
+// Generic reader, independent of digest format or source classification.
+$identity=static fn(string $url): string=>$url;$attempts=0;
+network_reject(static function()use($first,$identity,&$attempts,$ok) {
+    cms_net_public_read($first,$identity,100,100,'fixture','auto',static fn($host)=>['8.8.8.8'],
+        static function()use(&$attempts,$ok,$first){++$attempts;return array_replace($ok,['http'=>302,'redirect'=>$first]);},static fn()=>0);
+});++$n;
+network_check($attempts===1,'redirect loop stopped before a second request');
+$t=0;
+network_reject(static function()use($first,$identity,&$t,$ok) {
+    cms_net_public_read($first,$identity,100,100,'fixture','auto',static fn($host)=>['8.8.8.8'],
+        static function()use(&$t,$ok){$t=101;return $ok;},static function()use(&$t){return $t;});
+});++$n;
+$result=cms_net_public_read($first,$identity,100,100,'fixture','auto',static fn($host)=>['2606:4700:4700::1111'],
+    static function($url,$host,$ip,$timeout)use($ok){network_check($ip==='2606:4700:4700::1111','public IPv6');return $ok;},static fn()=>0);
+network_check($result['body']==='fixture','core reader can read IPv6');
 $pravo='https://publication.pravo.gov.ru/documents/block/foiv090';
 foreach (['foiv090','foiv098','foiv274','foiv325'] as $block) {
     $source='https://publication.pravo.gov.ru/documents/block/'.$block;

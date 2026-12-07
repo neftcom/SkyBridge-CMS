@@ -4,7 +4,7 @@ require_once __DIR__.'/access.php';
 require_once __DIR__.'/file-policy.php';
 require_once __DIR__.'/file-records.php';
 
-// Storage is in the private SQLite snapshot. Internal chunking bounds the
+// Storage is in the private database. Internal chunking bounds the
 // memory used by a streamed file, not its logical size or number of versions.
 const CMS_WORKSPACE_CHUNK=CMS_FILE_BLOCK_BYTES;
 function cms_workspace_storage_limits_many(PDO $db,int $actor,array $owners): array {
@@ -32,10 +32,10 @@ function cms_workspace_write_version_inside(PDO $db,string $workspace,string $no
     if ($source instanceof CmsFilePreparedSource) $source->requireBudget($budget);
     return cms_file_record_write_inside($db,$workspace,$node,$version,$actor,$source,$mime,$budget);
 }
-function cms_workspace_verify_storage(PDO $db): void {
+function cms_workspace_verify_storage(PDO $db,?int $pageRows=null): void {
     if ($db->query('SELECT 1 FROM core_workspace_nodes n LEFT JOIN core_workspace_policies p ON p.workspace_id=n.workspace_id AND p.scope_id=n.node_id WHERE n.parent_id IS NULL AND p.scope_id IS NULL AND n.workspace_id<>\'00000000000000000000000000000000\' LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Workspace root policy missing.');
     // Validate all logical receipts, then read each physical byte object once,
     // including payloads retained only by archived or deleted versions.
-    cms_file_record_verify_all_payloads($db);
+    cms_file_record_verify_all_payloads($db,$pageRows);
 }

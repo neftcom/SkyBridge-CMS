@@ -146,7 +146,7 @@ $groups['.'][]='template.json'; // Deployment contract is intentionally not edit
 <?php foreach($groups as $group=>$names): ?><details<?=$group===dirname($file)?' open':''?>><summary><?=$h($group==='.'?cms_mt('site-editor','theme_root'):($group==='components'?cms_mt('site-editor','theme_shared'):$group))?></summary><ul>
 <?php foreach($names as $name): ?><li><?php if($name==='template.json'): ?><span title="<?=cms_h(cms_mt('site-editor','theme_contract_readonly'))?>">template.json</span><?php else: ?><a href="<?=$h(cms_theme_editor_related_url($themeRoot,$name,$selected,$policy))?>"<?=$name===$file?' aria-current="page"':''?>><?=$h(basename($name))?></a><?php endif; ?></li><?php endforeach; ?></ul></details><?php endforeach; ?>
 </div></details>
-<section class="cms-theme-main"><header class="cms-theme-heading"><h3><?=$h(cms_theme_editor_label($file,$files[$file][0]))?></h3><code><?=$h($file)?></code></header>
+<section class="cms-theme-main"><header class="cms-theme-heading"><h3><?=$h(cms_theme_editor_label($file,$files[$file][0],$theme))?></h3><code><?=$h($file)?></code></header>
 <?php if(str_starts_with($file,'components/')&&($spec=cms_theme_components()[basename($file)]??null)): ?>
 <p class="comment"><?=cms_h(cms_mt('site-editor','theme_shared'))?> · <?= $h(cms_mt('site-editor','theme_scope_'.$spec[1])) ?>.</p>
 <details><summary><?=cms_h(cms_mt('site-editor','theme_usage'))?></summary><ul><?php foreach($spec[2] as $caller): ?><li><code><?=$h($caller)?></code></li><?php endforeach; ?></ul><pre class="cms-theme-source"><?=$h($spec[3])?></pre></details>

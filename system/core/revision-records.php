@@ -80,7 +80,7 @@ function cms_revision_record_write_inside(PDO $db,string $kind,array $identity,i
     cms_revision_record_execute_inside($db,$kind,cms_revision_record_plan($kind,$identity,$revision,$fields));
 }
 function cms_revision_record_reserve_inside(PDO $db,string $kind): void {
-    if (!$db->inTransaction()) throw new LogicException('Resource write transaction required.');
-    [$table]=cms_revision_record_definition($kind);
-    $db->exec("UPDATE $table SET revision=revision WHERE 0");
+    cms_revision_record_definition($kind);
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db,$kind);
 }

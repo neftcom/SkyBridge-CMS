@@ -56,3 +56,4 @@ Canale di consegna sconosciuto.
 Questo invio è già stato elaborato.
 Impossibile eliminare la richiesta consegnata.
 Il destinatario iniziale è stato disattivato o modificato. L’invio è bloccato; la richiesta viene conservata.
+La ricevuta di acquisizione del nucleo manca o è chiusa. La consegna è bloccata; verificare la richiesta prima di contrassegnarla come gestita.

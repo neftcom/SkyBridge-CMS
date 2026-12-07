@@ -17,8 +17,7 @@ function cms_site_config(?PDO $db=null): array {
 }
 function cms_owner_create_inside(PDO $db,string $email,string $password): void {
     if (!$db->inTransaction()||cms_owner_row($db)!==null) throw new DomainException('Site is already initialized.');
-    cms_query($db,"INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES('owner',?,?,1,?)",[cms_account_email($email),cms_account_password($password),time()]);
-    $id=(int)$db->lastInsertId();
+    $id=cms_insert_id($db,"INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES('owner',?,?,1,?)",[cms_account_email($email),cms_account_password($password),time()]);
     cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,?)',[$id]);
 }
 function cms_site_config_write_inside(PDO $db,array $next): void {

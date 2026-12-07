@@ -8,6 +8,7 @@ require_once $root.'/modules/news-digest/feeds.php';
 require_once $root.'/modules/sitemap/providers.php';
 require_once $root.'/system/admin-release.php';
 require_once $root.'/system/core/diagnostics/advisories.php';
+require_once $root.'/system/core/diagnostics/browser-worker.php';
 $n=0;
 function na_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function na_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|RuntimeException|DomainException $e){na_check(true,'rejected');return;}throw new LogicException('Unsafe network operation accepted.');}
@@ -49,6 +50,33 @@ if (!sps_runtime_feature_missing('transport')) {
     na_reject(fn()=>sps_release_fetch('channel.json',4,static fn()=>throw new LogicException('Unexpected write')));
     echo "SKIP: successful IndexNow/release adapters require loaded cURL feature.\n";
 }
+// PageSpeed sends only a canonical, query-free target to one fixed endpoint.
+// DNS results are supplied by a trusted fixture, but the actual adapter
+// must still construct the pinned, anonymous, non-redirecting request.
+$psiTarget='https://public.example/article';
+$psiDns=static function($host,$types): array {
+    na_check($host==='www.googleapis.com','PageSpeed fixed DNS host');
+    return [['type'=>'A','ip'=>'8.8.8.8']];
+};
+na_queue(['parts'=>['{"fixture":true}']]);
+na_check(cms_diag_psi_request($psiTarget,'mobile',$psiDns)===['fixture'=>true],'PageSpeed object response');
+$o=na_options();$ch=na_last();
+na_check($ch->url===cms_diag_psi_endpoint($psiTarget,'mobile')&&$o[CURLOPT_RESOLVE]===['www.googleapis.com:443:8.8.8.8']&&
+    $o[CURLOPT_PROXY]===''&&$o[CURLOPT_HTTPHEADER]===['Accept: application/json']&&$o[CURLOPT_TIMEOUT_MS]===40000,
+    'PageSpeed pinned anonymous HTTPS and bounded timeout');
+$before=count($GLOBALS['net_calls']);
+na_reject(fn()=>cms_diag_psi_request($psiTarget.'?token=private','mobile',$psiDns));
+na_reject(fn()=>cms_diag_psi_request('https://public.example/data/private/x','mobile',$psiDns));
+na_reject(fn()=>cms_diag_psi_request($psiTarget,'mobile',static fn()=>[['type'=>'A','ip'=>'127.0.0.1']]));
+na_check(count($GLOBALS['net_calls'])===$before,'unsafe PageSpeed inputs refused before curl');
+na_queue(['http'=>429,'headers'=>["HTTP/2 429\r\n","Retry-After: 120\r\n"]]);
+try {cms_diag_psi_request($psiTarget,'desktop',$psiDns);throw new LogicException('Expected PageSpeed backoff');}
+catch(CmsDiagPsiBackoff $e) {na_check($e->seconds===120,'PageSpeed bounded retry-after');}
+na_options();
+na_queue(['http'=>302,'redirect'=>'https://foreign.example/']);
+na_reject(fn()=>cms_diag_psi_request($psiTarget,'mobile',$psiDns));na_options();
+na_queue(['parts'=>['[]']]);
+na_reject(fn()=>cms_diag_psi_request($psiTarget,'mobile',$psiDns));na_options();
 // Anonymous HEAD measurements use the same pinned transport, without a body.
 na_queue(['headers'=>["HTTP/2 200\r\n","Content-Length: 8192\r\n","Set-Cookie: fixture-secret\r\n"]]);
 $r=cms_net_attempt('https://public.example/image.png','HEAD',['Accept: */*'],null,['trust'=>'public-dns','ips'=>['8.8.8.8'],'connect_ms'=>5,'timeout_ms'=>5,'limit'=>8,'capture'=>['content-length']]);

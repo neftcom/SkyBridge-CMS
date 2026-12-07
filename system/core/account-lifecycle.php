@@ -3,6 +3,7 @@
 require_once __DIR__.'/owner.php';
 require_once __DIR__.'/hosts.php';
 require_once __DIR__.'/locale.php';
+require_once __DIR__.'/account-notice.php';
 require_once __DIR__.'/runtime-utilities.php';
 
 require_once __DIR__.'/account-challenges.php';
@@ -74,7 +75,7 @@ function cms_account_self_row(PDO $db,int $id,bool $owner): array {
     $row=cms_query($db,'SELECT a.id,a.login,a.email,a.password_hash,a.profile_json,a.revision,a.created_at
         FROM core_accounts a WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=?
         AND (EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id))=?',[$id,time(),$owner?1:0])->fetch();
-    if (!$row) throw new DomainException(cms_t('access_denied'));
+    if (!$row) throw new CmsAccountPublicError('access_denied');
     return $row;
 }
 function cms_account_self_profile(array $row): array {
@@ -100,12 +101,12 @@ function cms_account_password_current(array $row,$current): void {
     $hash=$row['password_hash'];
     if (!is_string($current)||$current===''||strlen($current)>4096||str_contains($current,"\0")||
         !str_starts_with($hash,'sps-v2:')||!password_verify(hash('sha256',$current),substr($hash,7)))
-        throw new DomainException(cms_t('account_password_wrong'));
+        throw new CmsAccountPublicError('account_password_wrong');
 }
 function cms_account_self_revision(array $row,array $post): void {
     $revision=$post['revision']??null;
     if ((!is_string($revision)&&!is_int($revision))||(string)$revision!==(string)$row['revision'])
-        throw new DomainException(cms_t('settings_conflict'));
+        throw new CmsAccountPublicError('settings_conflict');
 }
 function cms_account_self_model(PDO $db,int $id,bool $owner): array {
     $row=cms_account_self_row($db,$id,$owner);$profile=cms_account_self_profile($row);
@@ -134,11 +135,14 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
         $password=$post['new_password']??null;
         cms_account_password_current($row,$post['current_password']??null);
         if (!is_string($password)||$password!==($post['confirm_password']??null))
-            throw new DomainException(cms_t('setup_password_match'));
+            throw new CmsAccountPublicError('setup_password_match');
         try {$next=cms_account_new_password($db,$password,$owner);}
-        catch(InvalidArgumentException $e) {throw new DomainException($owner?cms_t('account_password_rules'):$e->getMessage(),0,$e);}
+        catch(InvalidArgumentException $e) {
+            throw $owner?new CmsAccountPublicError('account_password_rules',null,$e):
+                new CmsAccountPublicError('password_policy_hint',cms_password_policy(cms_site_settings_read($db)),$e);
+        }
         if (cms_query($db,'UPDATE core_accounts SET password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
-            [$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
+            [$next,$id,(int)$row['revision']])->rowCount()!==1) throw new CmsAccountPublicError('settings_conflict');
         cms_account_revoke_security_inside($db,$id,[$row['email']]);
         // Existing administrator sessions are bound to the old credential.
         // Old recovery codes must not survive the owner's password change.
@@ -148,7 +152,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
     $profile=cms_account_self_profile($row);
     if ($act==='account_profile') {
         try {$birthday=cms_account_birthday($post['birthday']??null);}
-        catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_birthday_invalid'));}
+        catch(InvalidArgumentException $e) {throw new CmsAccountPublicError('account_birthday_invalid');}
         $profile['birthday']=$birthday;
         try {
             $profile['about']=cms_plain_text($post['about']??null,4096,true);
@@ -170,86 +174,25 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
                     throw new InvalidArgumentException('Invalid phone.');
                 $profile['data'][$key]=$value;
             }
-        } catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
+        } catch(InvalidArgumentException $e) {throw new CmsAccountPublicError('request_rejected');}
     } elseif ($act==='account_preferences') {
         $language=$post['ui_language']??null;
-        if (!is_string($language)||!isset(cms_ui_languages()[$language])) throw new DomainException(cms_t('request_rejected'));
+        if (!is_string($language)||!isset(cms_ui_languages()[$language])) throw new CmsAccountPublicError('request_rejected');
         $profile['data']??=[];
         $profile['data']['ui_language']=$language;
         $profile['data']=cms_account_appearance_write($profile['data'],$post);
         if (array_key_exists('timezone',$post)) {
             try {$profile['data']['timezone']=cms_account_timezone($post['timezone']);}
-            catch(InvalidArgumentException $e) {throw new DomainException(cms_t('request_rejected'));}
+            catch(InvalidArgumentException $e) {throw new CmsAccountPublicError('request_rejected');}
         }
-    } else throw new DomainException(cms_t('access_denied'));
+    } else throw new CmsAccountPublicError('access_denied');
     if (cms_query($db,'UPDATE core_accounts SET profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
         [json_encode((object)$profile,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,(int)$row['revision']])->rowCount()!==1)
-        throw new DomainException(cms_t('settings_conflict'));
+        throw new CmsAccountPublicError('settings_conflict');
 }
 function cms_account_self_tab(array $query,bool $owner): string {
     $tab=$query['tab']??((isset($query['manage_type'])||isset($query['manage_block']))?'structures':(isset($query['p'])?'files':'profile'));
     return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files','projects','native'],true)?$tab:'profile';
 }
 
- // Link to existing enabled placements using exactly the ordinary account's
- // current visibility and permissions. Never create a public owner session.
-function cms_account_chat_links(PDO $db,object $user,object $config): array {
-    require_once __DIR__.'/presentation-functions.php';
-    if (!($user->authorized??false)||!is_int($user->id??null)||
-        !cms_access_allowed($db,$user->id,'module.ai-chat.interact')||!cms_presentation_provider_ready('ai-chat')) return [];
-    $out=[];
-    foreach($db->query("SELECT b.id,b.page_uid,b.config_json,p.slug,p.title FROM core_page_blocks b
-        JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='ai-chat' AND b.enabled=1 AND p.published=1
-        ORDER BY p.position,b.position,b.id") as $row) {
-        if (!cms_module_placement_current($db,$row['page_uid'],'ai-chat')) continue;
-        $page=Page::find($row['slug'],$config);
-        if (!$page||!$page->visibleTo($user)) continue;
-        $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        $home=$GLOBALS['cms_host']['home_uid']??'';
-        $path=sps_site_page_path($row['slug'],$home!==''?(cms_page_by_uid($home,true)??$config->indexPage):$config->indexPage);
-        $out[]=['title'=>($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8'),
-            'href'=>cms_local_path($path).'#block-'.(int)$row['id']];
-    }
-    return $out;
-}
-
-// Account shortcuts use the live canonical structure and its existing
-// submission contract. Personal collections are author-filtered views, not new grants.
-function cms_account_creation_links(PDO $db,object $user,object $config): array {
-    require_once __DIR__.'/content-submit.php';
-    require_once __DIR__.'/site-section-routes.php';
-    if (!($user->authorized??false)||!is_int($user->id??null)) return [];
-    $labels=['blog'=>'account_create_blog_entry','gallery'=>'account_create_gallery_entry','news'=>'account_create_news'];
-    $policy=cms_function_policy($db,$db->inTransaction());
-    $out=[];
-    foreach(cms_query($db,"WITH masks AS (".cms_content_access_query(null)."), local_masks AS (".cms_placement_access_query(null).") SELECT s.preset,s.type_key,s.set_key,s.page_uid,s.route_path,
-            b.id,b.revision,b.scope_key,b.config_json,p.slug,p.title,(m.permissions & coalesce(l.permissions,63)) AS mask
-        FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-        JOIN core_page_blocks b ON b.id=s.block_id JOIN masks m ON m.type_key=s.type_key LEFT JOIN local_masks l ON l.block_id=b.id
-        WHERE (m.permissions & coalesce(l.permissions,63) & 32)<>0 AND s.preset IN ('blog','gallery','news') AND b.module_id='@content'
-        AND b.enabled=1 AND p.published=1 AND coalesce(s.host_origin,'')=?
-        ORDER BY p.position,b.position,b.id",[$user->id,time(),$user->id,time(),cms_site_section_host_key()]) as $row) {
-        $page=Page::find($row['slug'],$config);
-        if (!$page||!$page->visibleTo($user)) continue;
-        $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
-        if (!is_array($c)||($c['type']??null)!==$row['type_key']||($c['set']??null)!==$row['set_key']||
-            cms_content_selection_scope($c)!==$row['scope_key']) continue;
-        $block=$row+['module_id'=>'@content','config'=>$c];
-        $mask=(int)$row['mask'];
-        $canCreate=($mask&2)!==0&&cms_content_submission_model($db,$c,$policy)!==null;
-        $id=(int)$row['id'];$personal=in_array($row['preset'],['blog','gallery'],true);
-        $title=($c['title']??'')!==''?$c['title']:html_entity_decode($row['title'],ENT_QUOTES|ENT_HTML5,'UTF-8');
-        if ($personal) {
-            if (cms_content_personal_kind($db,$block,$user->id)===null) continue;
-            $ownUrl=$row['route_path'].'?own_'.$id.'=1';
-            $mine=cms_content_page($db,cms_content_placed_selection($row+['config'=>$c])+['author_only'=>true],1,1,true,null,null,$user->id);
-            if ($mine['total']>0) $out[]=['kind'=>$row['preset'],'label'=>$row['preset']==='blog'?'account_my_blog':'account_my_gallery',
-                'title'=>$title,'href'=>cms_local_path($ownUrl.'#block-'.$id)];
-            if ($canCreate) $out[]=['kind'=>$row['preset'],'label'=>$mine['total']===0?
-                ($row['preset']==='blog'?'account_create_blog':'account_create_gallery'):$labels[$row['preset']],
-                'title'=>$title,'href'=>cms_local_path($ownUrl.'&new_entry='.$id.'#block-'.$id.'-submit')];
-        } elseif ($canCreate) $out[]=['kind'=>$row['preset'],'label'=>$labels[$row['preset']],
-            'title'=>$title,'href'=>cms_local_path($row['route_path'].'?new_entry='.$id.'#block-'.$id.'-submit')];
-    }
-    return $out;
-}
+require_once __DIR__.'/account-links.php';

@@ -86,7 +86,7 @@ final class CmsMembershipStore {
     public function advanceReadInside(PDO $db,string $group,int $account,int $through): void {
         if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
         $this->retainedIdentity($group,$account);
-        if ($through<1||cms_query($db,"UPDATE core_group_memberships SET read_through=max(read_through,?) WHERE kind='chat' AND group_id=? AND account_id=? AND state='active' AND visible_after<?",[$through,$group,$account,$through])->rowCount()!==1)
+        if ($through<1||cms_query($db,"UPDATE core_group_memberships SET read_through=CASE WHEN read_through>=? THEN read_through ELSE ? END WHERE kind='chat' AND group_id=? AND account_id=? AND state='active' AND visible_after<?",[$through,$through,$group,$account,$through])->rowCount()!==1)
             throw new DomainException('Membership or cursor unavailable.');
     }
 }
@@ -150,7 +150,7 @@ function cms_project_member_inviter_revoke_inside(PDO $db,string $group,int $acc
 function cms_site_membership_delta_inside(PDO $db,array $removed,array $added): void {
     if (!$db->inTransaction()) throw new LogicException('Membership transaction required.');
     foreach(array_chunk($removed,400) as $batch) {
-        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        $tuples=cms_database_values(count($batch),['int','string']);
         cms_query($db,"DELETE FROM core_group_memberships WHERE kind='site' AND (account_id,group_id) IN (VALUES $tuples)",array_merge(...$batch));
     }
     $rows=[];foreach($added as [$account,$group]) $rows[]=['site',$group,$account];

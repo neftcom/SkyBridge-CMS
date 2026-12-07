@@ -41,18 +41,25 @@ function cms_avatars_settings_decode(?string $raw): array {
     return $value;
 }
 function cms_avatars_settings(?PDO $db=null): array {return cms_avatars_settings_decode(cms_store_read(cms_avatars_settings_address(),$db));}
-function cms_avatars_settings_save($mode,$revision): void {
+// A single transactional writer for administration and the selected theme
+// recipe. The saved mode and its CAS revision remain the authoritative
+// logical record. Activation is checked in the caller's live snapshot.
+function cms_avatars_settings_write_inside(PDO $db,$mode,$revision): void {
+    if(!$db->inTransaction()) throw new LogicException('Avatar settings transaction required.');
     if (!in_array($mode,cms_avatars_modes(),true)||!is_string($revision)||!preg_match('/^(?:0|[1-9][0-9]*)$/D',$revision))
         throw new InvalidArgumentException(cms_t('request_rejected'));
-    cms_transaction(cms_db(),static function(PDO $db) use($mode,$revision) {
-        cms_store_reserve_inside($db);
-        if (!Module::enabled('avatars')) throw new DomainException(cms_t('access_denied'));
-        $current=cms_avatars_settings($db);
-        if ((string)$current['revision']!==$revision) throw new DomainException(cms_t('mt_stale'));
-        if ($current['mode']===$mode) return;
-        if ($current['revision']>=PHP_INT_MAX-1) throw new DomainException(cms_t('settings_save_failed'));
-        cms_store_write_inside($db,cms_avatars_settings_address(),json_encode(['mode'=>$mode,'revision'=>$current['revision']+1],JSON_THROW_ON_ERROR));
-    });
+    cms_store_reserve_inside($db);
+    $state=sps_storage_json_read(sps_data_path('config/module-state.dat'),[],$db);
+    if(!cms_module_runtime_enabled('avatars',cms_module_raw_registry(),$state,$db))
+        throw new DomainException(cms_t('access_denied'));
+    $current=cms_avatars_settings($db);
+    if ((string)$current['revision']!==$revision) throw new DomainException(cms_t('mt_stale'));
+    if ($current['mode']===$mode) return;
+    if ($current['revision']>=PHP_INT_MAX-1) throw new DomainException(cms_t('settings_save_failed'));
+    cms_store_write_inside($db,cms_avatars_settings_address(),json_encode(['mode'=>$mode,'revision'=>$current['revision']+1],JSON_THROW_ON_ERROR));
+}
+function cms_avatars_settings_save($mode,$revision): void {
+    cms_transaction(cms_db(),static fn(PDO $db)=>cms_avatars_settings_write_inside($db,$mode,$revision));
 }
 function cms_avatars_collections(): array {
     $decades=[];

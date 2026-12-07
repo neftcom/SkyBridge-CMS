@@ -205,3 +205,22 @@ Quelle teilweise geprüft
 Quellenprüfung nicht verfügbar
 Quellenprüfung unterbrochen
 Einstellungen seit der Prüfung geändert
+GOST-Normen und Berichtigungen
+Russische Regelwerke (SP) und Änderungen
+Russisches Bauministerium
+Rostechnadsor
+Rosstandart (weitere Dokumente)
+Weitere Verordnungsentwürfe
+Weitere Rechtsvorschriften
+Wissenschaftliche Veröffentlichungen
+Veranstaltungen und Tagungen
+Weitere Fachnachrichten
+KI-Bewertung, dann Eingangszeit
+Eingangszeit: neueste zuerst
+Eingangszeit: älteste zuerst
+Der Bereich der Quelle ist deaktiviert
+Kanal oder Gruppe ist deaktiviert
+Deaktivierter Bereich: %s
+Dienst- oder leerer Eintrag
+Ausgeschlossenes Stichwort: %s
+Erforderliche Stichwörter fehlen

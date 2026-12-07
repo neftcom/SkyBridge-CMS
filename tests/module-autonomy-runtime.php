@@ -9,7 +9,7 @@ register_shutdown_function(static function() use($root){
         $e->isDir()&&!$e->isLink()?rmdir($e->getPathname()):unlink($e->getPathname());
     rmdir($root);
 });
-foreach(['api.php','api-read-plan.php','api-types.php','module-api.php','service-blocks.php','service-block-api.php','component-settings-format.php','calculation-format.php'] as $file) copy($source.'/system/core/'.$file,$root.'/system/core/'.$file);
+foreach(['api.php','api-execution.php','api-handlers.php','api-read-plan.php','api-types.php','module-api.php','service-blocks.php','service-block-modules.php','service-block-api.php','component-settings-format.php','calculation-format.php','module-evidence.php'] as $file) copy($source.'/system/core/'.$file,$root.'/system/core/'.$file);
 foreach(['services.php','module-catalog.php','security.php'] as $file) file_put_contents($root.'/system/core/'.$file,'<?php');
 file_put_contents($root.'/system/public-search.php','<?php');
 file_put_contents($root.'/system/core/service-blocks.json','{"format":2,"blocks":{},"selected":[]}');
@@ -30,6 +30,7 @@ $code=<<<'CODE'
     'load'=>static fn()=>cms_module_api_provider('peer'),
     'internal'=>static fn()=>cms_module_api_batch([],[],null,null),
     'dispatch'=>static fn()=>cms_core_api_dispatch([],[],CmsCoreApiContext::anonymous(),null,null),
+    'evidence'=>static fn()=>cms_core_api_call('evidence.read',[]),
     'core'=>static fn()=>cms_core_api_call('search.fixture',[]),
     'own'=>static fn()=>cms_core_api_call('module.consumer.view',[])
 ];

@@ -16,15 +16,16 @@ function sps_tg_forum_event(array $update): ?array {
     try {
         $actor=sps_tg_forum_id($m['from']['id']??null);
         $message=sps_tg_forum_id($m['message_id']??null);
+        $date=$m['date']??null;if(!is_int($date)||$date<1) return null;
         $type=$m['chat']['type']??null;
         if($type==='private'&&sps_tg_forum_id($m['chat']['id']??null)===$actor) {
-            if(preg_match('/^\/forumlink ([a-f0-9]{48})$/D',$text,$match)) return ['kind'=>'pair','actor'=>$actor,'message'=>$message,'code'=>$match[1]];
-            if($text==='/forumunlink') return ['kind'=>'unlink','actor'=>$actor,'message'=>$message];
+            if(preg_match('/^\/forumlink ([a-f0-9]{48})$/D',$text,$match)) return ['kind'=>'pair','actor'=>$actor,'message'=>$message,'date'=>$date,'code'=>$match[1]];
+            if($text==='/forumunlink') return ['kind'=>'unlink','actor'=>$actor,'message'=>$message,'date'=>$date];
             return null;
         }
         if($type!=='supergroup'||($m['is_topic_message']??null)!==true||str_starts_with($text,'/')) return null;
         $chat=sps_tg_forum_id($m['chat']['id']??null,true);$thread=sps_tg_forum_id($m['message_thread_id']??null);
-        $date=$m['date']??null;if(!is_int($date)||$date<1||$thread==='1') return null;
+        if($thread==='1') return null;
         $parent=null;
         if(array_key_exists('reply_to_message',$m)) {
             $p=$m['reply_to_message'];
@@ -50,4 +51,16 @@ function sps_tg_forum_send_params(array $job): array {
     if($p['message_thread_id']===1) throw new InvalidArgumentException('Select a dedicated forum topic.');
     if($job['parent']!==null) $p['reply_parameters']=['message_id'=>(int)sps_tg_forum_id($job['parent']),'allow_sending_without_reply'=>false];
     return $p;
+}
+
+// Telegram owns response format only. The common bridge owns reservations,
+// terminal receipts and recovery. No malformed confirmation is a rejection.
+function sps_tg_forum_confirmation(array $job,$reply): ?string {
+    if(is_array($reply)&&($reply['ok']??null)===false) return null;
+    $r=is_array($reply)?($reply['result']??null):null;
+    if(!is_array($reply)||($reply['ok']??null)!==true||!is_array($r)||
+        sps_tg_forum_id($r['chat']['id']??null,true)!==$job['chat']||
+        sps_tg_forum_id($r['message_thread_id']??null)!==$job['thread'])
+        throw new RuntimeException('Forum delivery not confirmed.');
+    return sps_tg_forum_id($r['message_id']??null);
 }

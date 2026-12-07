@@ -288,7 +288,7 @@ class Engine:
         journal=None
         try:
             target=verified_bundle(bundle,offer['sha256'],job)
-            need(target['build']==offer['build'] and target['version']==offer['version'] and target['build']>old['build'] and 40<=target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
+            need(target['build']==offer['build'] and target['version']==offer['version'] and IDENTITY['build_key'](target['build'])>IDENTITY['build_key'](old['build']) and 40<=target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
             need(all(old['files'].get(n)==target['files'].get(n) for n in PROTECTED_DATA),'Storage layout requires an explicit migration')
             entries,initial=prepare_code(self.site,stage,old,target,job/'payload.zip',self.role)
             migration_root=stage_updates(stage,job/'payload.zip',target,self.role)
@@ -394,11 +394,10 @@ class Engine:
             expected,stage=self.prune_record(record);need(expected==job,'Checkpoint name mismatch')
             need(self.private_checkpoint(job,record['job_id']) and self.private_checkpoint(stage,record['stage_id']),'Missing checkpoint component')
             receipts.append(record)
-        # Retain the newest successful recovery point separately from failed
-        # trials; a run of failures must not prune the last known good copy.
+        # Keep the latest accepted recovery point.
         receipts.sort(key=lambda r:(r['finished_ns'],r['id']),reverse=True)
         retained={r['id'] for r in receipts[:keep]}
-        latest=max((r for r in receipts if r['phase']=='accepted'),key=lambda r:(r['build'],r['finished_ns']),default=None)
+        latest=max((r for r in receipts if r['phase']=='accepted'),key=lambda r:(IDENTITY['build_key'](r['build']),r['finished_ns']),default=None)
         if latest: retained.add(latest['id'])
         removed=0
         for record in receipts:

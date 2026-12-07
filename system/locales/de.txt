@@ -1550,7 +1550,7 @@ Verbundene Anwendungen
 Gerätecode
 Anfrage prüfen
 Prüfen Sie Code und Konto. Bestätigen Sie nur Anfragen, die Sie auf Ihrem eigenen Gerät gestartet haben.
-Aktion bestätigen
+
 Verbindung erlauben
 Verbindung ablehnen
 Aktive Anwendungsfreigaben
@@ -1562,3 +1562,176 @@ Eigene Kontoidentität lesen
 Strukturen lesen, auf die Sie aktuell Zugriff haben
 Verfügbare Berechnungen und eigene gespeicherte Ergebnisse lesen
 Berechnungen ausführen, Aufträge erstellen und eigene Rechenaufträge steuern
+
+Schreibgeschützte Übersicht über kernkompatible Bibliotheken, Lieferumfang, Website-Auswahl, Abhängigkeiten und Modulanforderungen. Änderungen erfolgen über die vorhandene Prüfung des Vorlagenmanifests.
+Im Lieferumfang
+Für die Website ausgewählt
+Code
+API-Operationen
+Ungültiger Code
+Abhängigkeit nicht verfügbar
+Inkompatible API
+Inkompatible Version
+Inkompatible Operation
+Nicht im Lieferumfang
+Unbekannter Block
+Geometrie
+Mathematische Geometrie, Winkel, Vektoren und sphärische Berechnungen.
+Position, Zeit und Kartografie
+Geografische Koordinaten, bürgerliche Zeit und kartografische Werkzeuge.
+Astronomie
+Ephemeriden, Himmelskoordinaten und astronomische Ereignisse.
+Astrologie
+Versionierte astrologische Berechnungsmethoden und Konventionen.
+Visualisierung
+Vergrößern
+Verkleinern
+Nach links verschieben
+Nach rechts verschieben
+Nach oben verschieben
+Nach unten verschieben
+Ansicht zurücksetzen
+Ebenen
+Visualisierung: Pfeiltasten, Plus, Minus und Pos1 verwenden
+Ausgewähltes Objekt
+Keine Auswahl
+Diagramm
+Kartenebenen
+Räumliche Oberfläche
+Synthetische Vorschau. Reale Karten und Quelldaten der Website bleiben unverändert; Ansichten einzelner Demos können gespeichert werden.
+Vorschautyp
+Kameraazimut, Grad
+Kameraelevation, Grad
+Vorschau anzeigen
+Verknüpfte Karte und Diagramm
+Himmelskugel
+Berechnet aus geprüften Ephemeriden für einen angegebenen Beobachter und UTC-Zeitpunkt. Höhe über dem WGS84-Ellipsoid. Der geometrische Horizont enthält keine atmosphärische Refraktion; optionales Gelände wird nur abgetastet. Keine Sichtbarkeitsprognose. Daten werden nicht gespeichert.
+Höhe über dem Horizont, Grad
+Vergangene Sekunden
+N|O|S|W
+Die geprüfte astronomische Datenquelle ist nicht verfügbar.
+Beginn (UTC)
+Breitengrad
+Längengrad
+Ellipsoidische Höhe, m
+Dauer, Stunden
+Schrittweite, Minuten
+Beobachterkonvention
+Geometrisch topozentrisch
+Geozentrisch
+Himmelskörper
+Sonne
+Mond
+Merkur
+Venus
+Mars
+Jupiter
+Saturn
+Uranus
+Neptun
+Pluto
+SHA-256 des installierten Geländedatensatzes (optional)
+Abtastradius des Geländes, m
+Für den idealen Horizont den Hash leer lassen. Einen installierten, geprüften ellipsoidischen Horizontdatensatz verwenden. Gelände erfordert den geometrischen topozentrischen Modus. Unvollständige Stichproben belegen keine Sichtbarkeit.
+Gelände: alle angeforderten Stichproben verfügbar
+Gelände: unvollständige Abtastung
+Gelände: nicht verfügbar
+Beobachter unter der Geländeoberfläche
+Verfügbare / angeforderte Geländestichproben
+Dargestellte Horizontpunkte
+Ausgewählte Daten für KI
+Beleg der ausgewählten Daten (JSON)
+Prüfen Sie den gesamten gespeicherten Dateitext vor der Übermittlung. Keine Passwörter, Token oder anderen Geheimnisse senden. Den Beleg in den privaten KI-Chat kopieren und die Übermittlung ausdrücklich erlauben.
+Prüfen Sie die Felddefinitionen. Nur aktive öffentliche Felddefinitionen ohne Inhaltswerte sind enthalten. Den Beleg in den privaten KI-Chat kopieren und die Übermittlung ausdrücklich erlauben.
+Gelände: Profile und Oberflächen
+Wählen Sie anhand der SHA-256-Prüfsumme einen installierten, geprüften DEM-Datensatz für die gewählte Operation. Routenkoordinaten und Kameraparameter werden privat übermittelt. Datenlücken werden nicht überbrückt; die Vorschau bestätigt keine durchgehende Geländeabdeckung.
+Längsprofil
+Querprofil
+Lokale metrische 3D-Oberfläche
+Wegpunkte: Breitengrad,Längengrad pro Zeile (2–32)
+Maximaler Abtast- oder Stationsabstand (m)
+Halbe Querprofilbreite (m)
+Abtastpunkte je Seite
+Querprofilnummer
+Routenstation (m)
+Entfernung oder vorzeichenbehafteter Versatz (m)
+Höhe (m; ursprünglicher Höhenbezug)
+Abdeckungszustand
+Ursprung des lokalen Bezugssystems
+Vertikaler Darstellungsmaßstab
+Dargestellte Flächen
+Fehlende Rasterzellen
+Tabelle exakter Abtastwerte
+Verknüpfte Geländekarte
+Optional für Längs- und Querprofile. Wählen Sie eine aktuell geprüfte Kartenquelle aus dem Katalog. Der Betreiber muss ihre Kacheln zuvor im geschützten Website-Cache bereitstellen. Exakte Abtastpunkte sind mit dem Profil verknüpft; fehlende Höhen haben keine Diagrammverknüpfung. Kein Browserdownload und keine erneute geografische Berechnung.
+Geprüfte Kartenquelle
+Keine aktuell geprüften Kartenquellen verfügbar.
+DEM-Höhenzonen anzeigen
+Höhenlinien in Metern, aufsteigend und kommagetrennt (optional)
+Verknüpfte Abtastpunkte
+Abtastpunkte außerhalb der Karte
+Detaillierte Abdeckung und ausgelassene Objekte
+Regionale Geländeoberfläche
+Verwenden Sie das exakte Raster des Regionalplans und installierte terrain_heights-Fensterdatensätze. Bis zu 16 gewählte Fenster nutzen ein gemeinsames ENU-System. Die Darstellungsstufe erhält die ursprünglichen Eckhöhen und lässt grobe Flächen mit fehlenden feinen Rasterpunkten aus. Wählen Sie bei Bedarf einen kleineren Bereich oder eine gröbere Stufe. Die optionale Karte nutzt bereitgestellte geprüfte Kacheln und verknüpft entsprechende Flächen. Diese Vorschau installiert und speichert nichts.
+JSON des Regionalrasters: region, anchor_longitude, window_rows, window_columns
+Installierte Fenster: Index ab null:SHA-256 pro Zeile
+Darstellungsschritt (Rasterzellen)
+Automatische Detailstufe
+Gewählte / geplante Fenster
+Dargestellte / alle ursprünglichen Zellen
+Nicht dargestellte ursprüngliche Zellen
+Verknüpfte Flächen
+Fensterindex
+Geländeausschnitt (adaptive Detailstufe)
+Verschieben oder zoomen Sie das regionale Raster. Jede Aktion berechnet die Detailstufe auf dem Server neu; die Kameraprojektion wird unabhängig gesteuert.
+Minimale / maximale abgetastete Höhe (m)
+Abgetasteter Aufstieg / Abstieg (m)
+Abstand zwischen benachbarten verfügbaren Messpunkten (m)
+Wählen Sie Profilprobennummern und prüfen Sie die genaue Vorschau mit Quellenkennungen und Kennzahlen. Der Websiteinhaber ist kein öffentliches Konto. Speichern erfordert ein separat angemeldetes privates Dateikonto und eine zweite ausdrückliche Aktion. KI-Nutzung erfordert eine gesonderte Zustimmung.
+Ausgewählte Probennummern (ab 1, durch Kommas getrennt, bis zu 32)
+Im angemeldeten privaten Konto speichern
+Kein berechtigtes öffentliches Konto ist angemeldet. Sie können die geprüfte Auswahl in eine private Datei Ihres separaten Kontos kopieren.
+Maximale abgetastete Steigung / Gefälle (%)
+Größter abgetasteter Neigungswinkel mit Vorzeichen (Grad; Probennummern)
+Hangneigungskarte
+Hangexpositionskarte
+Analyse nativer Geländezellen
+Natives Zellraster (Norden oben; keine metrische Karte).
+Zoomen Sie auf höchstens 256 native Zellen für Hangneigung und Exposition.
+Minimale / maximale abgetastete Hangneigung
+Auf der geprüften Karte ausgelassene Zellen
+Unbekannt
+Eben (keine Exposition)
+Wählen Sie native Zellen auf der Karte oder geben Sie Tabellenzeilennummern ein. Prüfen Sie Eckhöhen, Hangneigung, Exposition und Quellen vor dem Speichern im separat angemeldeten privaten Konto. KI-Nutzung erfordert eine gesonderte Zustimmung.
+Ausgewählte Zellnummern (ab 1, kommagetrennt, bis zu 32; Byte-Limit gilt)
+Karte des Sonneneinfalls
+Karte der abgetasteten Geländeschatten
+Einstellungen der Sonnenberechnung
+Beobachtungszeit (UTC, ISO 8601)
+Radiale Entfernungen (m, aufsteigend, kommagetrennt)
+Auf höchstens 64 Originalzellen für den Einfall oder 16 für Schatten zoomen. Für Schatten sind höchstens 128 Entfernungen zulässig.
+Geprüfter Astronomieanbieter nicht verfügbar.
+Die Farben beziehen sich nur auf begrenzte radiale Stichproben. Gelände zwischen den Proben oder in größerer Entfernung kann fehlen. Bei unbekannten Richtungen und Berührungen ist der Direktlichtfaktor undefiniert. Keine Bestrahlungsstärke.
+Dimensionsloser Projektionsfaktor in Originalzellenmitten ohne Geländeverdeckung, Atmosphäre oder Streulicht; keine Bestrahlungsstärke.
+In Stichprobe frei
+Hindernis in Stichprobe
+Sonnenabgewandter Hang
+Kontakt in Stichprobe
+Sonnenhöhe
+Projizierter Direktlichtfaktor (0–1)
+Entfernung zum Maximum (m) / Quellfenster
+Originalzellen wählen und UTC-Zeitpunkt, Abtastentfernungen, Ephemeridenkennung, Quellbelege und Unsicherheit prüfen. Nur im separat angemeldeten privaten Konto speichern; KI-Nutzung erfordert eine gesonderte Zustimmung.
+Karte der geschätzten Direktlichtdauer
+Periodenende (UTC, ISO 8601)
+Zeitschritt (s)
+Für die Dauer: höchstens 24 Stunden, 96 Mittelpunktintervalle, 16 Zellen, 256 Zellintervalle und 8192 potenzielle radiale Stichproben. Fläche, Zeitraum oder Entfernungszahl verkleinern oder den Zeitschritt erhöhen.
+Berechnungszeitraum (UTC; Ende exklusiv)
+Bekannte Zellintervall-Stichproben
+Jedes Intervall wird durch seine Mittelpunktstichprobe repräsentiert. Die gewichteten Dauern sind Schätzungen, keine kontinuierliche Exposition oder nachgewiesenen Grenzen. Unbekannte Intervalle sind von Dunkelheit getrennt; Zwischengelände, kurze Ereignisse und Atmosphäre werden nicht aufgelöst.
+Farben: geschätzter Lichtzeitanteil (0–1) nur bei vollständig bekannten Intervallen. Grau umfasst unvollständige Zeitabdeckung; Sekunden in der Tabelle prüfen.
+Geschätzte Lichtdauer (s)
+Geschätzte Dauer ohne Direktlicht (s)
+Unbekannte Intervallzeit (s)
+Zeitleiste der Sonnenstichproben
+Mittelpunktzeit der Stichprobe (UTC)
+Beobachtungszeit / Periodenbeginn (UTC, ISO 8601)

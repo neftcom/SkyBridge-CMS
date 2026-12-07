@@ -11,13 +11,18 @@ functions={}
 for path in folder.glob("*/*.php"):
     owner=path.parent.name
     assert owner in catalog["blocks"],path
-    assert path.name in ("service.php","api.php"),("Undeclared executable member",path)
+    declared={"service.php","api.php",*catalog["blocks"][owner].get("sources",[])}
+    assert path.name in declared,("Undeclared executable member",path)
     body=path.read_text()
     sources[path]=(owner,body)
     for name in re.findall(r"\bfunction\s+&?\s*([a-zA-Z_]\w*)\s*\(",body,re.I):
         functions.setdefault(name.lower(),set()).add(owner)
+for owner,block in catalog["blocks"].items():
+    if (folder/owner/"service.php").is_file():
+        for name in block.get("sources",[]):
+            assert (folder/owner/name).is_file(),("Missing declared source",owner,name)
 call=re.compile(r"(?<![\w>:$])([a-zA-Z_]\w*)\s*\(")
-forbidden=re.compile(r"\b(?:include|require)(?:_once)?\b|\b(?:cms_core_service_block_load|cms_core_block_read_scope|cms_component_\w+|cms_calculation_\w+|cms_compute_\w+|cms_core_api_calculation_\w+|cms_core_api_dispatch|cms_core_block_api_batch|cms_module_api_\w+|cms_core_api_browser_write\w*|cms_core_api_write|cms_db\w*|cms_query|cms_transaction|cms_store_\w+|cms_network_\w+|cms_ai_\w+|cms_messaging_\w+|cms_scheduler_\w+)\s*\(|\b(?:module\.|mod_[a-z0-9_]+__|modules/)",re.I)
+forbidden=re.compile(r"\b(?:include|require)(?:_once)?\b|\b(?:cms_core_service_block_load|cms_block_dataset_\w+|cms_core_block_read_scope|cms_component_\w+|cms_calculation_\w+|cms_compute_\w+|cms_core_api_calculation_\w+|cms_core_api_dispatch|cms_core_block_api_batch|cms_module_api_\w+|cms_core_api_browser_write\w*|cms_core_api_write|cms_db\w*|cms_query|cms_transaction|cms_store_\w+|cms_network_\w+|cms_ai_\w+|cms_messaging_\w+|cms_scheduler_\w+)\s*\(|\b(?:module\.|mod_[a-z0-9_]+__|modules/)",re.I)
 def violations(owner,body):
     out=[]
     if forbidden.search(body):

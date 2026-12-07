@@ -38,9 +38,9 @@ function cms_host_resolve(string $origin,string $primary,array $aliases): ?array
 function cms_active_host_rows(PDO $db,?string $origin=null): array {
     require_once __DIR__.'/site-section-routes.php';
     $sql='SELECT h.origin,h.locale,h.home_uid FROM core_site_hosts h WHERE (
-        EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.home_uid AND p.access=1 AND p.published=1 AND '.cms_site_section_active_sql('p',false).')
+        EXISTS(SELECT 1 FROM core_pages p WHERE p.uid=h.home_uid AND p.access=1 AND p.published=1 AND '.cms_site_section_active_sql('p',false,$db).')
         OR EXISTS(SELECT 1 FROM core_site_sections s JOIN core_pages p ON p.uid=s.page_uid
-          WHERE s.host_origin=h.origin AND p.access IN (1,2) AND p.published=1 AND '.cms_site_section_has_instance_sql().' AND '.cms_content_page_active_sql().'))';
+          WHERE s.host_origin=h.origin AND p.access IN (1,2) AND p.published=1 AND '.cms_site_section_has_instance_sql(false,$db).' AND '.cms_content_page_active_sql('p',$db).'))';
     if ($origin!==null) $sql.=' AND h.origin=?';
     $out=[];foreach(cms_query($db,$sql.' ORDER BY h.origin',$origin===null?[]:[$origin]) as $r) $out[$r['origin']]=$r;
     return $out;
@@ -110,7 +110,7 @@ function cms_host_save(string $origin,string $locale,string $uid,int $revision):
         if (cms_query($db,'SELECT 1 FROM core_site_sections WHERE page_uid=? OR host_origin=?',[$uid,$origin])->fetchColumn()!==false)
             throw new DomainException('Use the site builder for managed sections.');
         require_once __DIR__.'/site-section-routes.php';
-        if (!cms_query($db,'SELECT 1 FROM core_pages p WHERE p.uid=? AND p.access=1 AND p.published=1 AND '.cms_content_page_active_sql(),[$uid])->fetchColumn())
+        if (!cms_query($db,'SELECT 1 FROM core_pages p WHERE p.uid=? AND p.access=1 AND p.published=1 AND '.cms_content_page_active_sql('p',$db),[$uid])->fetchColumn())
             throw new InvalidArgumentException('Select a published homepage.');
         if ($revision===0) cms_query($db,'INSERT INTO core_site_hosts(origin,locale,home_uid) VALUES(?,?,?)',[$origin,$locale,$uid]);
         else if (cms_query($db,'UPDATE core_site_hosts SET locale=?,home_uid=?,revision=revision+1 WHERE origin=? AND revision=?',[$locale,$uid,$origin,$revision])->rowCount()!==1)

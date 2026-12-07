@@ -13,7 +13,7 @@ function sps_runtime_features(): array {
         'archives'=>['extensions'=>['zip'],'flags'=>[],'label'=>'ZIP: архивы, копии, пакеты'],
         'webp'=>['extensions'=>['gd','exif'],'flags'=>['webp'],'label'=>'GD / WebP / EXIF: варианты изображений'],
         'transport'=>['extensions'=>['curl'],'flags'=>['curl_https'],'label'=>'HTTPS: внешние API и обновления'],
-        'unicode'=>['extensions'=>['mbstring'],'flags'=>[],'label'=>'Unicode: расширенная обработка строк'],
+        'unicode'=>['extensions'=>['mbstring','intl'],'flags'=>[],'label'=>'Unicode: расширенная обработка строк'],
         'migration-recovery'=>['extensions'=>['sqlite3'],'flags'=>['sqlite3_backup'],'label'=>'SQLite3: восстановление при миграции'],
     ];
 }

@@ -63,6 +63,7 @@ check(asc,"edcba",dict(field,public=0))
 check(asc,"edcba",dict(field,archived=1))
 check({"order":"title"},"abdec",localized=True)
 check({"order":"position"},"cbade")
+check({"order":"title","pin":ids["e"]+"\n"+ids["b"]+"\n"+ids["f"]+"\n"+ids["e"]},"ebadc",localized=True)
 # Same parameter, a different local name in another public type.
 db.execute("INSERT INTO core_content_fields VALUES(?,?,?,?,?,?)",("other","day","date",1,0,shared))
 db.execute("INSERT INTO core_content_values VALUES(?,?,?,?)",("other",ids["e"],"day","2027-01-02"))

@@ -12,19 +12,32 @@ function mod_text_library__index_clear(PDO $db,int $edition): void {
     cms_query($db,'DELETE FROM mod_text_library__search_postings WHERE section_id IN (SELECT id FROM mod_text_library__sections WHERE edition_id=?)',[$edition]);
     cms_query($db,'DELETE FROM mod_text_library__search_ready WHERE edition_id=?',[$edition]);
 }
-function mod_text_library__index_edition(PDO $db,int $edition,int $revision): void {
+// Rebuild and verification share exactly the canonical projection and pinned
+// source lookup. The resulting postings are derived data, not access grants.
+function mod_text_library__index_scope(PDO $db,int $edition,int $revision): array {
     mod_text_library__transaction($db);
     $e=mod_text_library__row($db,'edition',$edition);
     if(!$e||$e['state']!=='published'||(int)$e['revision']!==$revision) throw new DomainException('Published edition changed.');
     $w=mod_text_library__row($db,'work',(int)$e['work_id']);
     if(!$w) throw new DomainException('Work unavailable.');
-    $workSource=mod_text_library__source($db,$w['entry_id'],(int)$w['entry_revision']);
+    return [$e,$w,mod_text_library__source($db,$w['entry_id'],(int)$w['entry_revision'])];
+}
+function mod_text_library__index_sections(PDO $db,array $scope): iterable {
+    [$e,$w,$workSource]=$scope;$mark=cms_search_index_revision();
+    $rows=cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[(int)$e['id']]);
+    try {
+        foreach($rows as $s) {
+            $source=mod_text_library__source($db,$s['entry_id'],$s['entry_revision']===null?null:(int)$s['entry_revision']);
+            yield (int)$s['id']=>[$mark,...cms_search_index_grams(mod_text_library__index_text($s,$w,$e,$source,$workSource))];
+        }
+    } finally {$rows->closeCursor();}
+}
+function mod_text_library__index_edition(PDO $db,int $edition,int $revision): void {
+    $scope=mod_text_library__index_scope($db,$edition,$revision);
     mod_text_library__index_clear($db,$edition);
-    foreach(cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[$edition]) as $s) {
-        $source=mod_text_library__source($db,$s['entry_id'],$s['entry_revision']===null?null:(int)$s['entry_revision']);
-        $text=mod_text_library__index_text($s,$w,$e,$source,$workSource);
-        foreach(array_chunk(cms_search_index_grams($text),300) as $chunk) {
-            $args=[];foreach($chunk as $gram) array_push($args,$gram,(int)$s['id']);
+    foreach(mod_text_library__index_sections($db,$scope) as $id=>$grams) {
+        foreach(array_chunk($grams,300) as $chunk) {
+            $args=[];foreach($chunk as $gram) array_push($args,$gram,$id);
             cms_query($db,'INSERT INTO mod_text_library__search_postings(gram,section_id) VALUES '.implode(',',array_fill(0,count($chunk),'(?,?)')),$args);
         }
     }
@@ -33,6 +46,33 @@ function mod_text_library__index_edition(PDO $db,int $edition,int $revision): vo
 function mod_text_library__index_work(PDO $db,int $work): void {
     $editions=cms_query($db,"SELECT id,revision FROM mod_text_library__editions WHERE work_id=? AND state='published'",[$work])->fetchAll();
     foreach($editions as $e) mod_text_library__index_edition($db,(int)$e['id'],(int)$e['revision']);
+}
+// The same readiness predicate is used by search and post-repair checks.
+function mod_text_library__index_stale_sql(): string {
+    return '(ready.edition_id IS NULL OR EXISTS (SELECT 1 FROM mod_text_library__sections sec
+        WHERE sec.edition_id=e.id AND NOT EXISTS (SELECT 1 FROM mod_text_library__search_postings post
+            WHERE post.gram=? AND post.section_id=sec.id)))';
+}
+function mod_text_library__index_verify_edition(PDO $db,int $edition,int $revision): void {
+    mod_text_library__transaction($db);
+    $sql="SELECT 1 FROM mod_text_library__editions e LEFT JOIN mod_text_library__search_ready ready ON ready.edition_id=e.id
+        WHERE e.id=? AND e.revision=? AND e.state='published' AND NOT ".mod_text_library__index_stale_sql();
+    if(cms_query($db,$sql,[$edition,$revision,cms_search_index_revision()])->fetchColumn()===false)
+        throw new DomainException('Library projection repair did not verify.');
+    // Read every posting of each section through the section index. A
+    // version marker alone cannot establish completeness or detect extras.
+    foreach(mod_text_library__index_sections($db,mod_text_library__index_scope($db,$edition,$revision)) as $id=>$grams) {
+        $expected=array_fill_keys($grams,true);
+        $rows=cms_query($db,'SELECT gram FROM mod_text_library__search_postings WHERE section_id=?',[$id]);
+        try {
+            foreach($rows as $row) {
+                $gram=$row['gram'];
+                if(!isset($expected[$gram])) throw new DomainException('Unexpected library search posting.');
+                unset($expected[$gram]);
+            }
+        } finally {$rows->closeCursor();}
+        if($expected) throw new DomainException('Missing library search posting.');
+    }
 }
 // Require a completed rebuild instead of silently returning incomplete
 // results after schema maintenance. Only the authenticated owner rebuilds.
@@ -45,7 +85,9 @@ function mod_text_library__index_candidates(PDO $db,string $collection,int $work
     $grant=$licensed?' JOIN mod_text_library__ai_grants g ON g.edition_id=e.id AND g.edition_revision=e.revision':'';
     $from.=$grant;
     // No count or result is exposed before the readiness and live ACL checks.
-    if(cms_query($db,'SELECT 1'.$from.' LEFT JOIN mod_text_library__search_ready ready ON ready.edition_id=e.id WHERE '.$where.' AND ready.edition_id IS NULL LIMIT 1',$args)->fetchColumn()!==false)
+    $mark=cms_search_index_revision();
+    $stale=mod_text_library__index_stale_sql();
+    if(cms_query($db,'SELECT 1'.$from.' LEFT JOIN mod_text_library__search_ready ready ON ready.edition_id=e.id WHERE '.$where.' AND '.$stale.' LIMIT 1',[...$args,$mark])->fetchColumn()!==false)
         throw new RuntimeException('Library search index requires owner rebuild.');
     $grams=cms_search_index_query_grams($terms);
     if(!$grams) return;

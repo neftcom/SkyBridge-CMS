@@ -13,7 +13,7 @@ test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
 python3 -B system/cli/package-site.py . --tree
 ```
 
-The destination must be a new empty directory. Reuse an installed runtime only after verifying `php --ini`, `php -v`, PDO SQLite, Python SQLite, Node and Chromium. On the trunk-twin stand use the `cms-acceptance` account with the installed private PHP prefix `/opt/skybridge-cms/php-8.4.28/bin`, Python `/opt/skybridge-cms/acceptance-tools/playwright-1.65.3/bin/python` and SQLite library `/opt/skybridge-cms/sqlite-3.54.1/lib`; confirm paths and access rather than assuming them elsewhere. Add the actual Node >=22 binary directory to PATH. `CMS_TEST_CHROMIUM=managed` selects the Playwright browser; an absolute Chromium path can also be used. Do not run Chromium as root.
+The destination must be a new empty directory. Reuse an installed runtime only after verifying `php --ini`, `php -v`, PDO SQLite, Python SQLite, Node and Chromium. On a dedicated test stand use a non-root acceptance account; example local PHP prefix `/opt/skybridge-cms/php-8.4.28/bin`, Python `/opt/skybridge-cms/acceptance-tools/playwright-1.65.3/bin/python` and SQLite library `/opt/skybridge-cms/sqlite-3.54.1/lib`; confirm paths and access rather than assuming them elsewhere. Add the actual Node >=22 binary directory to PATH. `CMS_TEST_CHROMIUM=managed` selects the Playwright browser; an absolute Chromium path can also be used. Do not run Chromium as root.
 
 ## Development gate
 
@@ -62,3 +62,100 @@ python3 -B docs/tools/acceptance-runtime.py run --development --browser --report
 ```
 
 This compact development check is not release acceptance; repeat the required release profile on the distributed candidate. Record its exact bundle SHA-256 and environment. Use the release checks and the [version policy](versioning.md) before publishing.
+
+
+## Portable database fixture
+
+Run with the exact native PHP/PDO and SQLite target used by the acceptance
+stand. This test creates in-memory SQLite references only; it does not
+connect to the installed site:
+
+```sh
+php tests/database-portable-data.php
+```
+
+For both directions, provision a disposable local PostgreSQL 16+ database
+named `cms_adapter_fixture` owned by a restricted non-superuser peer login
+using the procedure in `.github/workflows/postgresql-adapter.yml`.
+Use the same PHP executable with both PDO_SQLITE and PDO_PGSQL enabled,
+and set CMS_TEST_PG_SOCKET, CMS_TEST_PG_PORT and CMS_TEST_PG_USER. With no
+other sessions connected, run:
+
+```sh
+php tests/database-portable-data.php --postgresql
+```
+
+The test creates its own schema, closes database admission during the
+transfer, verifies checksums, rollback and source floors, and removes only
+its disposable schema on exit. It also checks the exhaustive logical
+inventory, complete persistent-table export parity, generated/history
+columns, omitted credentials/receipts, file versions and grants, rejected
+unsettled jobs and complete checkpoint-only restoration. Full fixtures
+exercise deferred cycles, retained deleted file nodes, historic deleted
+actors and old revisions, seeded roles, publication identities, reply
+high water and revoked paid uses. Verify that invalid foreign keys,
+incorrect balances and corrupted payloads roll back rows, counters and
+reviewed trigger/constraint changes; reject used targets and verify deleted high-water IDs survive both
+transfer directions for workspace grants and all seven library identities. The same test checks
+private checkpoint publication, non-replacement, file permissions,
+symlinks, altered bytes and independently retained digest. Streamed ZIP
+qualification uses native keyset pages of one/two rows, exact table parity
+against the synthetic reference, a multi-chunk file, identical member
+receipts on both engines, refused ordinary backup import, staging/row
+resource budgets and independent archive SHA-256. Streamed restore
+qualification includes direct ZIP imports on both engines, exact ordered
+member receipt readback, preserved deleted identity floors, refused used
+targets, budget checks and rollback of synthetic invalid foreign keys,
+paid balances and file content even when the member checksum matches.
+All rows remain in the database or the bounded reader, not a whole-archive
+array in the importer. Verify reconstructed current module schema and
+migration rows, exact target-native table/index/trigger ownership receipts, core
+SQLite user_version, matching logical receipt digests on both backends,
+refused repeated reconstruction, rollback of tampered/missing ownership
+receipts and no lifecycle rows after failed import. Check ordinary SQLite lifecycle and the restricted PostgreSQL runtime scope. Production PostgreSQL lifecycle remains unresolved.
+The signed-checkpoint regression creates a private disk-backed SQLite
+source with ordinary core/module schema preparation and the existing
+sanitized physical snapshot service. It checks read-only source admission,
+exact snapshot bytes, ordinary module receipts, removed credentials,
+durable counters, signed archive publication, independent key/context
+validation, invalid target and altered bytes. The dual-backend run also
+restores that disk-source archive to a disposable native PostgreSQL
+candidate and signs the reverse transfer. No actual user database or
+credentials are used. These fixtures are not a production-scale benchmark. A pass qualifies only the isolated logical reconstruction
+fixture, not installation, production backup retention, authenticated
+migration checkpoints, lifecycle receipt rebuilding or full-site recovery. The native common-core workflow runs this test with
+both drivers and the pinned SQLite runtime; the separate PostgreSQL
+lifecycle workflow is not evidence of the cross-engine transfer.
+
+## Continuous data and site qualification
+
+Every development package must recheck the affected D01–D16 and U1–U6
+contracts against the actual installed-candidate data paths, not only
+format fixtures. Resolve discovered defects in the same approach when
+possible; retain unresolved entries in the single development plan. Run
+native core installation/recovery, module lifecycle and data regressions
+alongside new work. Verify the exact manifest SHA, not a moving branch.
+
+Run the shared native content-read regression with the pinned runtime:
+
+```sh
+php tests/database-content-read.php
+php tests/database-content-read.php --postgresql
+```
+
+The PostgreSQL run requires the existing disposable local owner fixture
+and its explicitly provisioned environment. It never uses live data.
+Check identical visible identities, translated title and pinned order,
+detail/neighbor reads, typed values, discussion ancestry, exact totals,
+revocation and rollback. Recheck query-count/plan/VM budgets on the native
+runtime; no claimed improvement without an actual measurement. Retain
+separate evidence for a real initialized HTTPS site, authenticated browser
+flows and production mixed-load acceptance. A failed or not-run gate
+must remain explicit.
+
+The continuous native content-read gate also invokes the shared material
+mutation regression. Keep the catalogue query-budget gate, native
+material writer batch gate and value projection gate in the exact-source
+qualification. Verify referenced-option rollback, no-op writes, all-selected
+revision preflight, exact membership deltas and history/event counts,
+and direct/pinned placement reference protection on both engines.

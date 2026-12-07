@@ -47,4 +47,16 @@ $settings=json_decode($lib['config_json'],true,32,JSON_THROW_ON_ERROR);
 ck(str_contains($settings['collection_labels'],'books|Книги'),'Localized collections configured');
 ck((int)$db->query('SELECT count(*) FROM mod_text_library__works')->fetchColumn()===0,'No invented library content');
 ck((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0,'No demo records');
+$homeUid=cms_page_seed()['uid'];
+$libraryUid=cms_query($db,'SELECT uid FROM core_pages WHERE slug=?',['library'])->fetchColumn();
+foreach(CMS_LOCALE_IDS as $lang) if ($lang!==$profile['default_locale']) {
+    $tr=cms_translation_record_read($db,'page',$homeUid,$lang);
+    ck($tr!==null&&$tr['title']===cms_t('settings_homepage',$lang)&&$tr['body']===$profile['home'][$lang],'Stored home translation '.$lang);
+    foreach($profile['profiles'] as $name=>$section) {
+        $tr=cms_translation_record_read($db,'page',$rows[$name]['page_uid'],$lang);
+        ck($tr!==null&&$tr['title']===$section['titles'][$lang],'Stored section translation '.$name.'/'.$lang);
+    }
+    $tr=cms_translation_record_read($db,'page',$libraryUid,$lang);
+    ck($tr!==null&&$tr['title']===$profile['module_pages'][0]['titles'][$lang],'Stored module page translation '.$lang);
+}
 echo "CMS_RECIPE_INSTALL=PASS\n";

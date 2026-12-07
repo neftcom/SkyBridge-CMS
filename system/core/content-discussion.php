@@ -23,7 +23,7 @@ function cms_content_comment_projection_sql(string $selected,bool $source=false)
     return 'WITH RECURSIVE selected AS ('.$selected.'),'.cms_content_comment_tree($root).'
         SELECT c.thread_id AS entry_id,c.reply_no AS id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.created_at,s.title,
             row_number() OVER(PARTITION BY c.thread_id ORDER BY c.reply_no) AS position,c.entry_id AS object_id,s.type_key'.($source?',s.source_index':'').'
-        FROM visible v JOIN core_content_entries c ON c.reply_no=v.id
+        FROM visible v JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
         JOIN selected s ON s.entry_id=v.entry_id ORDER BY c.thread_id,c.reply_no';
 }
 function cms_content_comment_search_rows(PDO $db,array $selection,string $locale,?int $actor=null): iterable {
@@ -35,19 +35,19 @@ function cms_content_comment_search_rows(PDO $db,array $selection,string $locale
 function cms_content_comment_list_sql(): string {
     return 'WITH RECURSIVE '.cms_content_comment_tree(cms_content_comment_root('thread_id=?')).
         ', ranked AS (SELECT entry_id,id,row_number() OVER (PARTITION BY entry_id ORDER BY id) AS ordinal FROM visible),
-        request(number,size) AS (VALUES(?,?)),
+        request(number,size) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT))),
         totals AS (SELECT count(*) AS total FROM ranked),
-        limits AS (SELECT total,max(1,(total-1)/size+1) AS pages,number,size FROM totals CROSS JOIN request),
-        meta AS (SELECT total,pages,max(1,min(number,pages)) AS number,size FROM limits),
+        limits AS (SELECT total,CASE WHEN total=0 THEN 1 ELSE (total-1)/size+1 END AS pages,number,size FROM totals CROSS JOIN request),
+        meta AS (SELECT total,pages,CASE WHEN number<1 THEN 1 WHEN number>pages THEN pages ELSE number END AS number,size FROM limits),
         page_rows AS (SELECT c.reply_no AS id,c.parent_reply AS parent_id,(SELECT body FROM core_content_documents WHERE subject=c.entry_id) AS body,c.locale,c.created_at,a.login AS author,
             (SELECT body FROM core_content_documents WHERE subject=p.entry_id) AS quote_body,p.locale AS quote_locale,pa.login AS quote_author,c.entry_id AS object_id,pv.ordinal AS parent_position,c.revision,c.state
-        FROM ranked v CROSS JOIN core_content_entries c ON c.reply_no=v.id AND c.thread_id=v.entry_id
+        FROM ranked v CROSS JOIN core_content_entries c
         LEFT JOIN core_accounts a ON a.id=c.author_id
         LEFT JOIN ranked pv ON pv.id=c.parent_reply AND pv.entry_id=c.thread_id
         LEFT JOIN core_content_entries p ON p.reply_no=pv.id AND p.thread_id=pv.entry_id
         LEFT JOIN core_accounts pa ON pa.id=p.author_id
-        WHERE v.ordinal>(SELECT (number-1)*size FROM meta) AND v.ordinal<=(SELECT number*size FROM meta))
-        SELECT page_rows.*,meta.total,meta.pages,meta.number FROM meta LEFT JOIN page_rows ON 1 ORDER BY page_rows.id';
+        WHERE c.reply_no=v.id AND c.thread_id=v.entry_id AND v.ordinal>(SELECT (number-1)*size FROM meta) AND v.ordinal-(SELECT (number-1)*size FROM meta)<=(SELECT size FROM meta))
+        SELECT page_rows.*,meta.total,meta.pages,meta.number FROM meta LEFT JOIN page_rows ON 1=1 ORDER BY page_rows.id';
 }
 function cms_content_comment_number(int $position,int $size): int {
     return cms_page_number_at($position,$size);
@@ -73,7 +73,7 @@ function cms_content_parent_visible_sql(): string {
     return "WITH RECURSIVE ancestors(reply_no,parent_reply,state) AS (
         SELECT reply_no,parent_reply,state FROM core_content_entries WHERE reply_no=? AND thread_id=?
         UNION ALL SELECT c.reply_no,c.parent_reply,c.state FROM core_content_entries c JOIN ancestors a ON a.parent_reply=c.reply_no WHERE c.thread_id=?
-        ) SELECT count(*)>0 AND min(state='published')=1 FROM ancestors";
+        ) SELECT CASE WHEN count(*)>0 AND min(CASE WHEN state='published' THEN 1 ELSE 0 END)=1 THEN 1 ELSE 0 END FROM ancestors";
 }
 function cms_content_admin_replies_sql(): string {
     return "SELECT c.reply_no AS id,d.body AS body,c.revision,CASE c.state WHEN 'archived' THEN 'hidden' ELSE c.state END AS state,a.login AS author,c.entry_id AS object_id,c.parent_reply AS parent_id,c.locale,c.created_at
@@ -94,10 +94,8 @@ function cms_content_discussion_page(PDO $db,string $id,int $number,int $size,bo
         }
         return compact('items','total','pages','number');
     }
-    $total=(int)cms_query($db,'SELECT count(*) FROM core_content_entries WHERE thread_id=?',$args)->fetchColumn();
-    $pages=max(1,cms_content_comment_number(max(1,$total),$size));$number=max(1,min($number,$pages));
-    $items=cms_query($db,cms_content_admin_replies_sql(),[...$args,$size,($number-1)*$size])->fetchAll();
-    return compact('items','total','pages','number');
+    return cms_query_page($db,'SELECT count(*) FROM core_content_entries WHERE thread_id=?',
+        cms_content_admin_replies_sql(),$args,$number,$size);
 }
 function cms_content_moderation_state($state): string {
     if (!is_string($state)||!in_array($state,['pending','published','hidden'],true))

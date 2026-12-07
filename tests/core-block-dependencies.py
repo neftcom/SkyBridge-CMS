@@ -40,7 +40,7 @@ return [
 ];
 """
 }
-for mode in ("ready","disabled","missing"):
+for mode in ("ready","disabled","missing","missing-source"):
     with tempfile.TemporaryDirectory(prefix="core-block-deps-") as tmp:
         base=Path(tmp)
         for folder in ("system","modules","templates","data","tests"):
@@ -60,6 +60,8 @@ for mode in ("ready","disabled","missing"):
             m["selected"].remove("geometry")
         if mode=="missing":
             (base/"system/core/service-blocks/geometry/api.php").unlink()
+        if mode=="missing-source":
+            (base/"system/core/service-blocks/geometry/polygon.php").unlink()
         path.write_text(json.dumps(m))
         for name,provider in providers.items():
             folder=path.parent/"service-blocks"/name

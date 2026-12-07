@@ -97,10 +97,22 @@ foreach(['source'=>'raw-sql','api'=>2,'types'=>['other'=>['fields'=>['title'],'l
     $bad=$m;$bad['capabilities']['search'][$k]=$v;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
 $bad=$m;$bad['capabilities']['search']['types']['notes']['fields']=['title','secret'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$selectors=$m;$selectors['capabilities']['search']['types']['notes']['selectors']=['record'];
+cap_check(cms_module_manifest_validate($selectors,'notes')['capabilities']['search']['types']['notes']['selectors']===['record']);
+foreach([[],['lang'],['../x'],['own'],['record','record'],['record'=>1],[1]] as $list) {
+    $bad=$selectors;$bad['capabilities']['search']['types']['notes']['selectors']=$list;
+    cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+}
 $bad=$m;$bad['capabilities']['public_addresses']['types']=['private'];cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 cap_check(cms_core_package('site-editor')&&cms_core_package('file_manager')&&!cms_core_package('notes'));
-cap_check(array_keys(cms_module_capability_registry('search'))===['content-blocks']);
+cap_check(array_keys(cms_module_capability_registry('search'))===['content-blocks','text-library']);
 cap_check(!isset(cms_module_capability_registry('search')['ai-chat']));
+$library=cms_module_package('text-library');
+cap_check($library['setup_localized_fields']===['collection_labels'=>'keyed_labels']);
+foreach([['collection_labels'=>'integer'],['undeclared'=>'text'],['title'=>'text'],[],['collection_labels'=>true]] as $fields) {
+    $bad=$library;$bad['setup_localized_fields']=$fields;
+    cap_reject(fn()=>cms_module_manifest_validate($bad,'text-library'));
+}
 cap_check(!isset(cms_module_discovery()['packages']['gallery'])&&!isset(cms_module_discovery()['packages']['forum'])&&isset(cms_tool_registry('search')['@content']));
 foreach (['experts','documents','advantages','gratitude','newstape','jobs','scientific','events','publication'] as $retired) cap_check(!isset(cms_module_discovery()['packages'][$retired]));
 cap_check(isset(cms_tool_capabilities('@content')['search']['types']['core-comment'])&&!in_array('core-comment',cms_tool_capabilities('@content')['public_addresses']['types'],true));
@@ -149,4 +161,13 @@ foreach([[],['length'=>[]],['length'=>['unknown']],['length'=>['summary','summar
     $bad=$bound;$bad['function_settings']=$bindings;cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
 }
 $bad=$bound;unset($bad['capabilities']['presentation']);cap_reject(fn()=>cms_module_manifest_validate($bad,'notes'));
+$contact=cms_module_package('contact-inbox');
+cap_check($contact['intake_provider']===1&&$contact['delivery_provider']===1&&$contact['storage']==='records');
+cap_check(in_array('queue.php',$contact['package_files'],true)&&
+    cms_module_template_files($contact)===['templates/admin/modules/contact-inbox/panel.php','templates/admin/modules/contact-inbox/settings.php']);
+$max=cms_module_package('max');
+cap_check($max['requires']===[]&&cms_module_template_files($max)===['templates/admin/modules/max/forum.php']);
+$telegram=cms_module_package('telegram');
+cap_check($telegram['delivery_provider']===1&&$telegram['requires']===[]&&
+    cms_module_template_files($telegram)===['templates/admin/modules/telegram/assistant.php','templates/admin/modules/telegram/forum.php']);
 echo "PASS: core capability declarations, ownership and rejection cases.\n";

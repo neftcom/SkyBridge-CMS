@@ -44,3 +44,7 @@ Support the four presets and their authorized collection/detail, full pages, fie
 | `agenda` | `event-detail` |
 
 [Commands](commands.md) · [Presentation catalogue](../../system/core/presentation-functions.json) · [Theme manifest](../../templates/base-minimal/template.json) · [Development plan](../development-plan.md)
+
+## Setup manifest and localization
+
+The single `template.json` contains presentation and the format-2 setup recipe. The core validates exact thematic block pins, minimum module versions, activation, distinct routes and complete translations in all six core languages. Localized placement values must be explicitly permitted by the module's `setup_localized_fields`; they cannot change technical settings or keyed resource identifiers. Template file captions use the selected theme dictionary. Review and explicitly confirm setup changes before applying them to an existing site.

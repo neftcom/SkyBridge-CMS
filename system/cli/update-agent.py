@@ -23,7 +23,7 @@ import urllib.error
 import zipfile
 
 HERE=Path(__file__).resolve().parent
-C=runpy.run_path(str(HERE/'update-agent-contract.py'))
+C=runpy.run_path(str(HERE/'update-agent-contract.py'));build_key=C['build_key']
 E=runpy.run_path(str(HERE/'update-agent-executor.py'))
 T=runpy.run_path(str(HERE/'update-agent-trust.py'))
 need=E['need'];atomic=E['atomic'];read=E['read'];digest=E['digest'];remove=E['remove']
@@ -322,7 +322,7 @@ def bootstrap_review(p,req,agent_dir=HERE,supervisor=None):
     bundle=bootstrap_path(state,req['sha256']);C['trusted_root'](bundle,private=True)
     with tempfile.TemporaryDirectory(dir=state,prefix='bootstrap-review-') as name:
         target=E['verified_bundle'](bundle,req['sha256'],Path(name))
-    need(40<=target['base']<=old['schema']<=target['schema'] and target['build']==req['build'] and target['build']>old['build'] and C['VERSION'].fullmatch(target['version']) and
+    need(40<=target['base']<=old['schema']<=target['schema'] and target['build']==req['build'] and build_key(target['build'])>build_key(old['build']) and C['VERSION'].fullmatch(target['version']) and
          'system/update-agent.php' in target['files'],'Invalid first managed release')
     expected={n:target['files'].get('system/cli/'+n) for n in T['AGENT_FILES']}
     need(expected==active['files']=={n:digest(agent_dir/n) for n in T['AGENT_FILES']},'Bootstrap cannot replace privileged agent bytes')
@@ -334,7 +334,7 @@ def bootstrap_review(p,req,agent_dir=HERE,supervisor=None):
         archive=bootstrap_path(state,req['installer_sha256']);C['trusted_root'](archive,private=True)
         with tempfile.TemporaryDirectory(dir=state,prefix='installer-review-') as name:
             prior=E['verified_bundle'](archive,req['installer_sha256'],Path(name),historical=True)
-        need(old['build']<=prior['build']<=target['build'],'Unexpected prior installer build')
+        need(build_key(old['build'])<=build_key(prior['build'])<=build_key(target['build']),'Unexpected prior installer build')
     return bundle,target,prior
 
 
@@ -412,8 +412,7 @@ def serve(c,ready_fd,activate_fd):
     if path.exists(): need(stat.S_ISSOCK(path.lstat().st_mode) and path.lstat().st_uid==0,'Unexpected socket path');path.unlink()
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as listener:
         listener.bind(str(path));os.chown(path,0,p['roles']['web']['gid']);path.chmod(0o660);listener.listen(16)
-        # No recovery, site write, or request processing before the stable
-        # supervisor commits this slot. EOF means the trial was abandoned.
+        # Do not mutate the site or process requests before supervisor commit; EOF aborts.
         try: os.write(ready_fd,b'R');need(os.read(activate_fd,1)==b'G','Privileged slot not activated')
         finally: os.close(ready_fd);os.close(activate_fd)
         wake.set();threading.Thread(target=worker_entry,daemon=True).start()
@@ -432,7 +431,7 @@ def serve(c,ready_fd,activate_fd):
                     else:
                         with mutex:
                             need(not engine.pending.exists() and not request_path.exists(),'Update already pending')
-                            baseline=read(state/'baseline.json');need(req['build']>baseline['build'],'Release is not newer')
+                            baseline=read(state/'baseline.json');need(build_key(req['build'])>build_key(baseline['build']),'Release is not newer')
                             if req['operation']=='bootstrap': bootstrap_review(p,req)
                             atomic(request_path,req);engine.status('queued',req['build']);wake.set()
                         result={'ok':True,'status':{'phase':'queued','build':req['build'],'reason':''}}
@@ -451,8 +450,7 @@ def unit_text(p,config_path,program,python):
 
 
 def install(args):
-    # One-time operator enrollment. Require a trusted initial package digest;
-    # the future release channel always needs the pinned Ed25519 signature.
+    # Pin initial package digest and the signed release channel during enrollment.
     c=config(args.config,True);p=c['profile'];site=Path(p['site']);state=Path(p['state']);tag=site_tag(site)
     need(not (state/'baseline.json').exists() and not (state/'pending.json').exists() and not (site/'.cms-update-agent').exists(),'Deployment is already enrolled')
     C['trusted_root'](Path(args.config),private=True)
@@ -503,8 +501,7 @@ def install(args):
         need(path.exists() and stat.S_ISSOCK(path.lstat().st_mode) and ctl('show','-p','ActiveState','--value',name)=='active','Agent did not start')
         atomic(site/'.cms-update-agent',{'version':1},0o644);print('ENROLLED',name,flush=True)
     except Exception:
-        # Never leave a half-installed guard on the live service. No requests
-        # are accepted before the persistent enrollment marker is written.
+        # Never accept requests before enrollment persists; undo partial setup.
         try: ctl('disable','--now',name)
         except Exception: pass
         for path in reversed(created): remove(path)

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/api-types.php';
 // Compile the finite request graph before any read. The only dependencies
 // are named top-level result fields of another request in the same job.
 function cms_read_job_compile(array $requests,array $defs,callable $type): array {
@@ -28,7 +29,7 @@ function cms_read_job_compile(array $requests,array $defs,callable $type): array
                 $rank[$from['access']]>$rank[$def['access']]||!array_key_exists($field,$from['result']))
                 throw new InvalidArgumentException('Forbidden result binding.');
             $a=$from['result'][$field];$b=$def['fields'][$arg];
-            if ($a!==$b&&!(in_array($a,['integer','positive','flag'],true)&&in_array($b,['integer','positive','flag'],true)))
+            if (!cms_core_api_binding_compatible($a,$b))
                 throw new InvalidArgumentException('Incompatible result binding type.');
             if (!isset($seen[$source])) {$seen[$source]=true;$edges[$source][]=$key;++$degree[$key];}
         }

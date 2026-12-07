@@ -402,3 +402,6 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 
 /* Library uses the theme grid, with intrinsic-width-safe parallel columns. */
 .text-library .base-sections>article{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;overflow-wrap:anywhere}.text-library figure{margin:.75rem 0}.text-library img,.text-library video{display:block;max-width:100%;height:auto}.text-library audio{max-width:100%;width:100%}.text-library nav{overflow-wrap:anywhere}
+
+/* Shared neutral astrology diagrams remain responsive at their intrinsic aspect ratio. */
+.astro-result>svg{display:block;width:100%;max-width:520px;height:auto;margin:1rem auto}

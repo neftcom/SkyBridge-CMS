@@ -22,18 +22,20 @@ function cms_diag_psi_endpoint(string $url,string $device): string {
 class CmsDiagPsiBackoff extends RuntimeException {
     public function __construct(public readonly int $seconds) {parent::__construct('PageSpeed rate limited.');}
 }
-function cms_diag_psi_request(string $url,string $device): array {
+function cms_diag_psi_request(string $url,string $device,?callable $lookup=null): array {
+    if(function_exists('cms_db_exists')&&cms_db_exists()&&cms_db()->inTransaction())
+        throw new LogicException('PageSpeed transport requires idle database.');
     $endpoint=cms_diag_psi_endpoint($url,$device);
     $r=cms_net_attempt($endpoint,'GET',['Accept: application/json'],null,[
-        'trust'=>'public-dns','ips'=>cms_net_public_dns($endpoint),'connect_ms'=>4000,'timeout_ms'=>40000,
+        'trust'=>'public-dns','ips'=>cms_net_public_dns($endpoint,$lookup),'connect_ms'=>4000,'timeout_ms'=>40000,
         'limit'=>16*1024*1024,'decode'=>true,'capture'=>['retry-after']]);
     if(in_array($r['http']??null,[429,503],true)) {
         $after=$r['headers']['retry-after']??null;$delay=is_string($after)&&ctype_digit($after)?(int)$after:3600;
         throw new CmsDiagPsiBackoff(max(60,min(86400,$delay)));
     }
-    if(!$r['ok']||$r['http']!==200) throw new RuntimeException('PageSpeed unavailable.');
+    if(!$r['ok']||$r['oversize']||$r['http']!==200) throw new RuntimeException('PageSpeed unavailable.');
     $raw=json_decode($r['body'],true,128,JSON_THROW_ON_ERROR);
-    if(!is_array($raw)) throw new RuntimeException('Invalid PageSpeed result.');
+    if(!is_array($raw)||!str_starts_with(ltrim($r['body']),'{')) throw new RuntimeException('Invalid PageSpeed result.');
     return $raw;
 }
 function cms_diag_psi_unavailable(string $snapshot,array $crawl,array $target,string $reason): array {

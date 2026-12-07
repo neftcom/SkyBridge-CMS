@@ -77,8 +77,7 @@ function cms_account_create_inside(PDO $db,string $login,string $email,string $h
     $login=cms_account_login($login);$email=cms_account_email($email);
     if (strcasecmp($login,'owner')===0||!str_starts_with($hash,'sps-v2:')||password_get_info(substr($hash,7))['algo']===null)
         throw new InvalidArgumentException('Invalid account credentials.');
-    cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
-    $id=(int)$db->lastInsertId();
+    $id=cms_insert_id($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,?)',[$login,$email,$hash,$verified?1:0,time()]);
     cms_access_relation_replace_inside($db,'site.account.groups',[$id],['members']);
     return $id;
 }

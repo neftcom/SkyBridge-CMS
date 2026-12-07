@@ -42,8 +42,18 @@ if (cms_db_exists()&&cms_content_page_bound(cms_db(),$page->uid)) {
     $private=$inline!==null||$scopedPrivate||($page->show??'0')!=='1';
     $path=cms_local_path(sps_site_page_path($id),$locale);
     $navigation=cms_nav_empty_projection();$models=cms_block_models($page,$navigation,$Config);
+    require_once __DIR__.'/search-blocks.php';
+    $requested=cms_discovery_requested_resources($_GET);
+    $canonicalTitle=$entry['title'];
+    if($requested) {
+        $resources=array_values(array_filter(array_column($models,'public_resource'),'is_array'));
+        if(!$private&&count($requested)===1&&count($resources)===1) {
+            $canonicalTitle=$resources[0]['title'].' · '.$canonicalTitle;
+            $path=explode('#',$resources[0]['url'],2)[0];
+        } else $private=true;
+    }
     $directory=$id===$Config->indexPage&&!isset($_GET['tab'])&&!$page->clear?cms_page_directory($page,$Config,false,$navigation['context']):[];
-    return $directory+['title'=>$entry['title'],'heading'=>$entry['title'],'description'=>$entry['summary'],
+    return $directory+['title'=>$canonicalTitle,'heading'=>$entry['title'],'description'=>$entry['summary'],
         'url'=>$private?null:cms_current_origin().$path,'private'=>$private,
         'bodyHtml'=>sps_publication_local_media_html($entry['body']),'translatedBody'=>null,'tabNav'=>'','tabBody'=>'',
         'activeTitle'=>'','tabContent'=>'','moduleContent'=>'','clear'=>false,'blocks'=>$models,'navigation'=>$navigation,
@@ -73,9 +83,11 @@ $private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
     $bodyHtml='';
     if (!$page->clear && !$tabs) {
         if ($translation!==null) {
-            $title=$heading=$translation['title'];$description=$translation['description'];
-            $bodyHtml='';
-        } else $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
+            if ($translation['title']!=='') $title=$heading=$translation['title'];
+            if ($translation['description']!=='') $description=$translation['description'];
+            if ($translation['body']==='') $translation['body']=null;
+        }
+        if (($translation['body']??null)===null) $bodyHtml=sps_publication_local_media_html(sps_article_html($record));
     }
     $navigation=cms_nav_empty_projection();
     if (!$page->clear&&$MODULE_URI==='/') $models=cms_block_models($page,$navigation,$Config);
@@ -93,6 +105,19 @@ $private=$personalRequest||$scopedPrivate||($page->show ?? '0')!=='1';
         $params=['pi_'.$detail['block']=>$item['id']]+$params;
         $url=cms_current_origin().sps_site_page_path($id).'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
     } elseif ($requestedDetails>0) $private=true;
+    // Dynamic provider details use exactly the same identity and URL
+    // projection as the shared public-address catalogue.
+    require_once __DIR__.'/search-blocks.php';
+    $moduleRequests=cms_discovery_requested_resources($_GET);
+    if($moduleRequests) {
+        $resources=array_values(array_filter(array_column($models,'public_resource'),'is_array'));
+        if(!$requestedDetails&&!isset($_GET['tab'])&&count($moduleRequests)===1&&count($resources)===1&&!$private) {
+            $resource=$resources[0];
+            $title=$resource['title'].' · '.$title;
+            $url=cms_current_origin().explode('#',$resource['url'],2)[0];
+        } else $private=true;
+    }
+
     $directory=$id===$Config->indexPage&&!$page->clear&&$MODULE_URI==='/'&&!$requestedDetails&&!isset($_GET['tab'])&&cms_db_exists()
         ?cms_page_directory($page,$Config,!$tabs&&!$models,$navigation['context']):[];
     return $directory+['title'=>$title,'heading'=>$heading,'description'=>$description,'url'=>$private?null:$url,'private'=>$private,

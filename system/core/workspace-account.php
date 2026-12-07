@@ -98,7 +98,7 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
     if ($db!==null&&!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_workspace_account_read($query,$context));
     $space=cms_api_form_id($query['space']??'',true);$parent=cms_api_form_id($query['parent']??'',true);
     $node=cms_api_form_id($query['node']??'',true);$panel=$query['panel']??'browse';$trash=$query['trash']??'0';
-    if (!in_array($panel,['browse','edit','policy','move','copy'],true)||!in_array($trash,['0','1'],true)||
+    if (!in_array($panel,['browse','edit','policy','move','copy','ai'],true)||!in_array($trash,['0','1'],true)||
         ($panel!=='browse'&&($space===''||$node===''||$trash==='1'))||($parent!==''&&$space==='')) throw new InvalidArgumentException('Invalid file view.');
     $requests=$parent===''?['workspace.root'=>[['trash'=>$trash==='1']]]:['workspace.children'=>[['workspace_id'=>$space,'parent_id'=>$parent,'trash'=>$trash==='1']]];
     if ($parent!=='') $requests['workspace.node.read'][]=['workspace_id'=>$space,'node_id'=>$parent];
@@ -113,8 +113,15 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
     if ($plan['failed']) throw reset($plan['failed']);
     $results=$plan['results'];$listing=$results[$parent===''?'workspace.root':'workspace.children'][0];
     $model=['space'=>$space,'parent'=>$parent,'panel'=>$panel,'trash'=>$trash==='1','listing'=>$listing,'folder'=>null,
-        'selected'=>null,'text'=>null,'policy'=>null,'destinations'=>[]];
+        'selected'=>null,'text'=>null,'policy'=>null,'destinations'=>[],'ai_evidence'=>null,'ai_owner_space'=>''];
     if ($parent!=='') $model['folder']=$results['workspace.node.read'][0]['node'];
+    require_once __DIR__.'/evidence-sources.php';
+    // Resolve ownership once for the current browser scope, never for each row.
+    $actor=$db===null?null:cms_account_session_actor($db);
+    if($actor!==null) {
+        if($parent==='') $model['ai_owner_space']=$listing['workspace_id'];
+        elseif(cms_workspace_context($db,$space,$actor)['owner']) $model['ai_owner_space']=$space;
+    }
     if ($panel!=='browse') {
         $selected=$results['workspace.node.read'][$parent===''?0:1]['node'];
         if ($selected['parent_id']!==$parent) throw new DomainException('File moved.');
@@ -124,6 +131,11 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
             $allowed=false;foreach($listing['items'] as $item) if ($item['workspace_id']===$space&&$item['node_id']===$node&&$item['can_write_content']) {$allowed=true;break;}
             if (!$allowed) throw new DomainException('File content write unavailable.');
             $model['text']=$results['workspace.file.text'][0]['text'];
+        } elseif ($panel==='ai') {
+            if($actor===null||$db===null) throw new DomainException('Selected file unavailable.');
+            $input=cms_selected_file_input($selected);
+            $result=cms_selected_file_read($db,$actor,$input);
+            $model['ai_evidence']=['result'=>$result,'receipt'=>cms_selected_evidence_receipt('workspace.file_text',1,$input,$result)];
         } elseif ($panel==='move') $model['destinations']=$results['workspace.destinations'][0]['items'];
         elseif ($panel==='copy') $model['destinations']=$results['workspace.copy.destinations'][0]['items'];
         else $model['policy']=$results['workspace.policy.read'][0];
@@ -140,7 +152,7 @@ function cms_workspace_account_read(array $query,CmsCoreApiContext $context): ar
     $model['ui_surfaces']=$surfaces;return $model;
 }
 function cms_workspace_account_href(array $params=[]): string {
-    return cms_local_path('/account.php?'.http_build_query(['tab'=>'files']+$params));
+    return cms_ui_path('/account.php?'.http_build_query(['tab'=>'files']+$params));
 }
 function cms_workspace_account_file_href(string $space,string $node,string $mode): string {
     return '/workspace-file.php?'.http_build_query(['workspace'=>$space,'node'=>$node,'mode'=>$mode]);

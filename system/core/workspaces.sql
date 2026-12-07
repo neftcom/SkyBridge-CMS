@@ -67,7 +67,7 @@ CREATE TABLE core_workspace_policies (
  FOREIGN KEY(workspace_id,scope_id) REFERENCES core_workspace_nodes(workspace_id,node_id) ON DELETE RESTRICT
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE core_workspace_grants (
- grant_id INTEGER PRIMARY KEY,
+ grant_id INTEGER PRIMARY KEY AUTOINCREMENT,
  workspace_id TEXT NOT NULL,
  scope_id TEXT NOT NULL,
  principal TEXT NOT NULL CHECK(principal IN ('account','site_group','project_group','project_role')),

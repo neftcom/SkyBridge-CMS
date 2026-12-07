@@ -1,6 +1,6 @@
 <?php
 // Search current public data, not history or drafts. The adapter supplies only
-// visible records. Ranking uses a private transient SQLite relation, not
+// visible records. Ranking uses request-owned private sorted runs, not
 // a second site database; no network request or PDF processing in HTTP.
 require_once __DIR__.'/core/module-catalog.php';
 require_once __DIR__.'/core/locale.php';
@@ -102,7 +102,7 @@ function sps_search_rank_many(callable $source,array $queries,?array $labels,boo
             $folded=sps_search_fold_fields($item);
             foreach($jobs as $key=>$job) {
                 $match=sps_search_match_folded($item,$job['terms'],$job['mode'],$job['phrase'],$folded);
-                if ($match!==null) $ranked->add($job['id'],$match);
+                if ($match!==null) $ranked->add($job['id'],$match,$folded[0]);
             }
         }
         foreach($jobs as $key=>$job) {
@@ -139,7 +139,7 @@ function cms_search_evidence_url(string $path,string $origin): string {
 }
 function cms_search_evidence_terms(string $question): array {
     if (!preg_match('/^.{1,1200}$/usD',$question)||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$question)) throw new InvalidArgumentException('Invalid evidence question.');
-    preg_match_all('/[\p{L}\p{N}]+/u',sps_search_fold($question),$m);
+    preg_match_all('/[\p{L}\p{N}\p{M}]+/u',sps_search_fold($question),$m);
     $stop=['что','как','где','какие','какая','какой','какое','есть','ли','вы','вас','ваши','ваш','ваша','мне','можно','либо','для','это','или','про','при','надо','нужно','найти','найди','пожалуйста','расскажите','подскажите','которые','который','кто','чем','сайт','сайте','компания','компании','вашей'];
     $terms=[];
     foreach ($m[0] as $term) {

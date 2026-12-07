@@ -4,6 +4,14 @@ import json,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 calls=[]
+tool_calls=[]
+declared={}
+for path in sorted([*(root/"modules").glob("*/module.json"),*(root/"system/core").glob("*/module.json")]):
+    package=json.loads(path.read_text(encoding="utf-8"))
+    owner=package["id"]; tasks=package.get("capabilities",{}).get("ai",{}).get("tasks",{})
+    assert owner not in declared,owner
+    if tasks: assert "ai" in package["uses"],owner
+    declared[owner]=set(tasks)
 for removed in ('system/core/site-editor/connection.php','system/core/site-editor/model-client.php'):
     assert not (root/removed).exists(),removed
 for folder in ("modules","system","vid","templates"):
@@ -23,6 +31,7 @@ for folder in ("modules","system","vid","templates"):
             assert path.is_relative_to(package),(rel,owner)
             declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"][task]
             assert declaration.get("operations"),(owner,task)
+            tool_calls.append((owner,task))
         for match in re.finditer(r"\bcms_ai_(?:model|web)\s*\(",raw):
             call=re.match(r"cms_ai_(?:model|web)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
             assert call,rel
@@ -33,4 +42,7 @@ for folder in ("modules","system","vid","templates"):
             assert task in declaration,(owner,task)
             calls.append((owner,task))
 assert {("site-editor","article-format"),("site-editor","web-search"),("site-editor","web-fetch"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis"),("text-library","library-reading")} <= set(calls)
-print(f"PASS: {len(calls)} deployed inference callsites have scoped manifest owners.")
+expected={(owner,task) for owner,tasks in declared.items() for task in tasks}
+observed=set(calls)|set(tool_calls)
+assert observed==expected, ("missing or undeclared task",sorted(expected-observed),sorted(observed-expected))
+print(f"PASS: {len(declared)} packages, {len(expected)} declared AI tasks, {len(calls)} inference and {len(tool_calls)} authorized core tool callsites.")

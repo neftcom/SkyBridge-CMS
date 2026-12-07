@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Exact committed file sizes; the ledger is a shrinking migration queue."""
+import argparse
+import json
+from pathlib import Path, PurePosixPath
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+LIMIT = 15000
+LEDGER = 'docs/source-size-debt.json'
+EXECUTABLE_SUFFIXES = {'.php', '.php5', '.php7', '.php8', '.phtml', '.inc', '.py', '.pyw',
+                       '.js', '.mjs', '.cjs', '.ts', '.sh', '.bash', '.sql', '.rb', '.pl', '.lua', '.ps1'}
+PHP_SUFFIXES = {'.php', '.php5', '.php7', '.php8', '.phtml', '.inc'}
+
+
+def git(*args):
+    return subprocess.check_output(['git', '-C', str(ROOT), *args])
+
+
+def executable_source(name, mode):
+    """View templates are exempt; their standalone executable scripts are not."""
+    suffix = PurePosixPath(name).suffix.lower()
+    if name.startswith('templates/') and suffix in PHP_SUFFIXES:
+        return False
+    if name.startswith('system/') and suffix == '.dat':
+        # The project's PHP class/bootstrap files use this extension.
+        return name.startswith('system/classes/') or name in ('system/function.dat', 'system/global.dat')
+    return suffix in EXECUTABLE_SUFFIXES or mode == b'100755'
+
+
+def committed_sizes(ref):
+    sizes = {}
+    # NUL-delimited tree entries are safe even with spaces/non-ASCII paths.
+    raw = git('ls-tree', '-r', '-l', '-z', '--full-tree', ref)
+    for record in raw.split(b'\0'):
+        if not record:
+            continue
+        header, path = record.split(b'\t', 1)
+        mode, kind, sha, count = header.split()
+        if kind != b'blob':
+            continue
+        name = path.decode('utf-8', 'strict')
+        if not executable_source(name, mode):
+            continue
+        if name in sizes:
+            raise ValueError('Duplicate tracked path: ' + name)
+        sizes[name] = int(count)
+    return sizes
+
+
+def ledger_at(ref):
+    return parse_ledger(json.loads(git('show', ref + ':' + LEDGER)))
+
+
+def parse_ledger(doc):
+    if (not isinstance(doc, dict) or set(doc) != {'format', 'max_bytes', 'outstanding'}
+            or doc['format'] != 1 or doc['max_bytes'] != LIMIT
+            or not isinstance(doc['outstanding'], dict)):
+        raise ValueError('Invalid source-size ledger')
+    debt = doc['outstanding']
+    for path, ceiling in debt.items():
+        if (not isinstance(path, str) or not path or path.startswith('/')
+                or any(part in ('', '.', '..') for part in path.split('/'))
+                or type(ceiling) is not int or ceiling <= LIMIT):
+            raise ValueError('Invalid oversized-file entry: ' + str(path))
+    return debt
+
+
+def violations(sizes, debt, previous=None, strict=False):
+    large = {p: n for p, n in sizes.items() if n > LIMIT}
+    errors = []
+    for path, n in sorted(large.items()):
+        if strict:
+            errors.append(f'{path}: {n} bytes exceeds {LIMIT}')
+        elif path not in debt:
+            errors.append(f'{path}: new oversized file ({n})')
+        elif n > debt[path]:
+            errors.append(f'{path}: grew beyond {debt[path]} bytes ({n})')
+    for path in sorted(debt.keys() - large.keys()):
+        errors.append(f'{path}: remove resolved or deleted ledger entry')
+    if previous is not None:
+        for path, ceiling in sorted(debt.items()):
+            if path not in previous or ceiling > previous[path]:
+                errors.append(f'{path}: debt ceiling increased or newly introduced')
+    return large, errors
+
+
+def self_test():
+    for path in ('system/core/api.php', 'modules/x/service.php', 'docs/tools/a.py',
+                 'tests/t.php', 'templates/admin/assets/editor.js', 'system/database/schema.sql',
+                 'system/classes/System.dat', 'system/global.dat'):
+        assert executable_source(path, b'100644'), path
+    for path in ('docs/architecture.md', 'templates/admin/view.php', 'templates/site/style.css',
+                 'templates/site/template.json', 'system/locales/ru.txt', 'docs/release-manifest.json',
+                 'downloads/release.zip', 'data/logs/notifications.dat'):
+        assert not executable_source(path, b'100644'), path
+    assert executable_source('tools/run', b'100755')
+
+    assert not violations({'a': 15001, 'b': 15000}, {'a': 15001})[1]
+    assert violations({'a': 15001}, {})[1]
+    assert violations({'a': 15002}, {'a': 15001})[1]
+    assert violations({'a': 14999}, {'a': 15001})[1]
+    assert violations({'a': 15001}, {'a': 15001}, {}, False)[1]
+    assert violations({'a': 15001}, {'a': 15001}, strict=True)[1]
+    assert not violations({'a': 15001}, {'a': 15001}, {'a': 16000})[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--ref', default='HEAD', help='Exact source commit to inspect')
+    parser.add_argument('--previous', help='Previous source revision to prevent increasing ledger ceilings')
+    parser.add_argument('--strict', action='store_true', help='Reject every oversized executable source file')
+    args = parser.parse_args()
+    self_test()
+    ref = git('rev-parse', '--verify', '--end-of-options', args.ref+'^{commit}').decode().strip()
+    debt = ledger_at(ref)
+    prior = None
+    if args.previous:
+        prev = git('rev-parse', '--verify', '--end-of-options', args.previous+'^{commit}').decode().strip()
+        # The first policy introduction has no previous ledger. This is
+        # only accepted if the previous tree did not contain the gate.
+        try:
+            prior = ledger_at(prev)
+        except subprocess.CalledProcessError:
+            if LEDGER in committed_sizes(prev):
+                raise
+            if 'tests/source-file-size.py' in committed_sizes(prev):
+                raise ValueError('Previous source-size ledger missing')
+            # Initial adoption records exact sizes of the new source tree.
+            # Later revisions cannot introduce or enlarge a debt entry.
+            prior = None
+    large, errors = violations(committed_sizes(ref), debt, prior, args.strict)
+    print(f'SOURCE_FILE_SIZE: scope=executable, limit={LIMIT}, outstanding={len(large)}, '
+          f'oversized_bytes={sum(large.values())}, mode={"strict" if args.strict else "transition"}')
+    if errors:
+        print('\n'.join(errors), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit('Source-file size check failed: ' + str(exc))

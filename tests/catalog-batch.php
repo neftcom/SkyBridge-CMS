@@ -6,18 +6,20 @@ require_once $root.'/system/core/access-principals.php';
 if (($argv[1]??'')==='--bridge') {
     require __DIR__.'/sqlite-bridge.php';
     class CatalogPDO extends CmsFixturePDO {
-        public int $reads=0;
+        public int $reads=0,$writes=0;
         public function prepare(string $query,array $options=[]): PDOStatement|false {
             if (preg_match('/^\s*(SELECT|WITH)\b/i',$query)) ++$this->reads;
+            if (preg_match('/^\s*(INSERT|UPDATE|DELETE)\b/i',$query)) ++$this->writes;
             return parent::prepare($query,$options);
         }
     }
     $db=new CatalogPDO();
 } else {
     class NativeCatalogPDO extends PDO {
-        public int $reads=0;
+        public int $reads=0,$writes=0;
         public function prepare(string $query,array $options=[]): PDOStatement|false {
             if (preg_match('/^\s*(SELECT|WITH)\b/i',$query)) ++$this->reads;
+            if (preg_match('/^\s*(INSERT|UPDATE|DELETE)\b/i',$query)) ++$this->writes;
             return parent::prepare($query,$options);
         }
     }
@@ -57,6 +59,26 @@ cms_transaction($db,function(PDO $db) {
     cms_query($db,"UPDATE core_content_fields SET title='Changed' WHERE type_key='type-1' AND field_key='b'");
     cb_check(cms_content_fields_many($db,['type-1'])['type-1']['b']['title']==='Changed'&&$db->inTransaction(),'live outer snapshot');
 });
+$db->reads=0;
+cb_check(cms_content_field($db,'type-1','b')['field_key']==='b'&&$db->reads===1,'point scalar skips unrelated choice rows');
+$db->reads=0;
+cb_check(count(cms_content_field($db,'type-1','a')['options'])===2&&$db->reads===2,'point choice includes only its options');
+$optionRows=[];for($i=0;$i<201;++$i) $optionRows[sprintf('o%03d',$i)]=['title'=>'Option '.$i,'title_i18n'=>'{}'];
+$write=static fn(array $old,array $new)=>cms_transaction($db,static fn(PDO $db)=>cms_content_choice_options_write_inside($db,'type-1','c',$old,$new));
+$db->reads=$db->writes=0;$write([],$optionRows);
+cb_check($db->reads===0&&$db->writes===2,'201 options use two bounded inserts instead of 201');
+$old=cms_content_field($db,'type-1','c')['options'];$db->reads=$db->writes=0;$write($old,$optionRows);
+cb_check($db->reads===0&&$db->writes===0,'unchanged option rows have zero writes');
+$keep=array_slice($optionRows,0,10,true);$db->reads=$db->writes=0;$write($old,$keep);
+cb_check($db->reads===1&&$db->writes===1,'191 unused option removals use one read and one delete');
+cb_check(array_keys(cms_content_field($db,'type-1','c')['options'])===array_keys($keep),'exact retained choice identities');
+$groups=[];for($i=0;$i<801;++$i) $groups[]='fixture-group-'.$i;
+cms_transaction($db,static fn(PDO $db)=>cms_insert_batches($db,'INSERT INTO core_content_sets(set_key,title,kind) VALUES',
+    array_map(static fn($key)=>[$key,$key,'catalog'],$groups)));
+$db->reads=0;cb_check(cms_content_group_revisions($db,[])===[]&&$db->reads===0,'no empty membership catalogue read');
+$db->reads=0;$revisions=cms_content_group_revisions($db,$groups);
+cb_check(count($revisions)===801&&$db->reads===2,'801 selected group revisions use two bounded reads');
+echo "CONTENT_MUTATION_SQL_BUDGET=PASS options_insert_201=2 unchanged_options_writes=0 options_remove_191=2 group_ids_801=2\n";
 foreach(range(1,257) as $i) cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,1)',[$i,'user'.$i,'user'.$i.'@example.test','fixture']);
 cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,1)');
 $grants=[];$expected=[];

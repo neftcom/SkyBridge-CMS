@@ -1,7 +1,7 @@
 {
   "id": "avatars",
   "api": 1,
-  "version": "0.1.0-dev.4",
+  "version": "0.1.0-dev.6",
   "schema_version": 1,
   "storage": "records",
   "requires": [],
@@ -45,6 +45,7 @@
     "planets.php"
   ],
   "template_files": [
+    "templates/admin/modules/avatars/panel.php",
     "templates/base-minimal/modules/avatars/decade/1900.svg",
     "templates/base-minimal/modules/avatars/decade/1910.svg",
     "templates/base-minimal/modules/avatars/decade/1920.svg",
@@ -87,5 +88,22 @@
     "templates/base-minimal/modules/avatars/zodiac/scorpio.svg",
     "templates/base-minimal/modules/avatars/zodiac/taurus.svg",
     "templates/base-minimal/modules/avatars/zodiac/virgo.svg"
-  ]
+  ],
+  "settings": {
+    "version": 1,
+    "fields": {
+      "mode": {
+        "type": "enum",
+        "default": "neutral",
+        "values": [
+          "neutral",
+          "gender",
+          "decade",
+          "generation",
+          "zodiac",
+          "planet"
+        ]
+      }
+    }
+  }
 }

@@ -162,16 +162,7 @@ function sps_backup_verify_archive($archive,?string $dest=null) {
         if (!is_array($manifest)) throw new RuntimeException('Повреждена опись копии.');
         if (($manifest['version']??null)===2) cms_backup_selection_manifest($manifest);
         $roots=sps_backup_folders();
-        $entries=[];
-        for ($i=0;$i<$zip->numFiles;$i++) {
-            $entry=$zip->statIndex($i);
-            if (!$entry || !$zip->getExternalAttributesIndex($i,$opsys,$attrs))
-                throw new RuntimeException('Не удалось проверить тип элемента архива.');
-            $mode=$opsys===3?(($attrs>>16)&0170000):0;
-            $entry['special']=!in_array($mode,[0,str_ends_with($entry['name'],'/')?0040000:0100000],true);
-            $entry['encrypted']=($entry['encryption_method'] ?? 0)!==0;
-            $entries[]=$entry;
-        }
+        $entries=sps_backup_zip_entries($zip);
         $space=$dest===null?PHP_INT_MAX:disk_free_space(dirname($dest));
         if ($space===false) throw new RuntimeException('Не удалось определить свободное место.');
         $plan=sps_backup_preflight($manifest,$entries,$roots,(int)min($space,PHP_INT_MAX));

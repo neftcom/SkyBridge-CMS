@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix='cms-crypto-') as name:
     denied(lambda:T['rotation'](current,rotate(current,1,agent,release,agent),openssl))
     for field in ('old_agent','new_agent','new_release'):
         bad=json.loads(raw);bad[field]='00'*64;denied(lambda:T['rotation'](current,O['encoded'](bad),openssl))
-    channel={'build':2,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2-folder.zip','bytes':100,'sha256':'a'*64,'changes':'fixture'}
+    channel={'build':2026120102,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2026120102-folder.zip','bytes':100,'sha256':'a'*64,'changes':'fixture'}
     channel_raw=O['encoded'](channel);old_sig=O['sign'](channel_raw,release[0],openssl)
     ck(T['offer'](channel_raw,old_sig,current,openssl)==channel)
     denied(lambda:T['offer'](channel_raw,old_sig,next_trust,openssl))
@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix='cms-crypto-') as name:
     denied(lambda:T['upgrade'](manifest,O['sign'](manifest,release[0],openssl),current,openssl,channel,files))
     denied(lambda:T['upgrade'](manifest,sig,next_trust,openssl,channel,files))
     denied(lambda:T['upgrade'](manifest,sig,current,openssl,dict(channel,sha256='b'*64),files))
-    denied(lambda:T['upgrade'](manifest,sig,current,openssl,dict(channel,build=3),files))
+    denied(lambda:T['upgrade'](manifest,sig,current,openssl,dict(channel,build=2026120103),files))
     denied(lambda:T['upgrade'](manifest,sig,current,openssl,channel,dict(files,**{'system/cli/update-agent.py':'b'*64})))
     for field,value in (('protocol',2),('generation',True),('files',{}),('build',True)):
         bad=json.loads(manifest);bad[field]=value;bad=O['encoded'](bad)
@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory(prefix='cms-crypto-') as name:
 def receipt(engine,i,phase):
     ident=f'{i:032x}';job,stage=engine.paths({'id':ident});job.mkdir(mode=0o700);stage.mkdir(mode=0o700)
     (job/'before.sqlite3').write_bytes(b'checkpoint');(stage/'VERSION').write_text('previous code')
-    result={'id':ident,'site_id':E['node'](engine.site),'parent_id':E['node'](engine.site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),'phase':phase,'build':i,'finished_ns':i,'backup_sha':E['digest'](job/'before.sqlite3')}
+    result={'id':ident,'site_id':E['node'](engine.site),'parent_id':E['node'](engine.site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),'phase':phase,'build':2026120100+i,'finished_ns':i,'backup_sha':E['digest'](job/'before.sqlite3')}
     E['atomic'](job/'receipt.json',result);return result
 
 

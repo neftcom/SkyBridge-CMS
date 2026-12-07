@@ -14,6 +14,42 @@ $action=$guest?'guest_chat_send':($support?'support_send':'chat_send'); ?>
 <label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="scheduler.metadata"><?=cms_h($tr('ai_read_jobs'))?></label>
 <label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placements.catalog"><?=cms_h($tr('ai_read_placements'))?></label>
 <label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="content.placement.read"><?=cms_h($tr('ai_read_materials'))?></label>
+<details><summary><?=cms_h($tr('ai_calculation_ref'))?></summary>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="calculation.evidence"><?=cms_h($tr('ai_read_calculation'))?></label>
+<label><?=cms_h($tr('ai_calculation_ref'))?><textarea name="ai_calculation_ref" rows="3" maxlength="2048" autocomplete="off" spellcheck="false" placeholder='{"operation":"…","operation_version":1,"job_id":"…","revision":1,"position":0,"result_sha256":"…"}'></textarea></label>
+</details>
+<details><summary><?=cms_h($tr('ai_evidence_ref'))?></summary>
+<label class="cms-check"><input name="ai_read_scope[]" type="checkbox" value="evidence.read"><?=cms_h($tr('ai_read_selected_evidence'))?></label>
+<?php if(!empty($m['scheduler_evidence'])): ?>
+<label><?=cms_h($tr('ai_scheduler_select'))?><select name="ai_scheduler_refs[]" multiple size="6">
+<?php foreach($m['scheduler_evidence'] as $candidate): $task=$candidate['task']; ?>
+<option value="<?=cms_h(json_encode($candidate['receipt'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?>"><?=cms_h($task['operation'].' · '.$task['state'].' · '.gmdate('Y-m-d H:i:s',$task['execute_at']).' UTC · r'.$task['revision'].' · '.$task['result_state'].($task['total_items']===null?'':' '.$task['recorded_items'].'/'.$task['total_items']))?></option>
+<?php endforeach; ?>
+</select></label>
+<label><?=cms_h($tr('ai_scheduler_edges'))?><input name="ai_scheduler_edges" maxlength="512" placeholder="1&gt;2,2&gt;3" autocomplete="off"></label>
+<p><?=cms_h($tr('ai_scheduler_help'))?></p>
+<?php endif; ?>
+<?php if(!empty($m['spatial_evidence'])): ?>
+<label><?=cms_h($tr('ai_spatial_select'))?><select name="ai_spatial_ref"><option value="">—</option>
+<?php foreach($m['spatial_evidence'] as $i=>$candidate): ?>
+<option value="<?=cms_h(json_encode($candidate['receipt'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?>"><?=cms_h('#'.($i+1).' · '.gmdate('Y-m-d H:i:s',$candidate['execute_at']).' UTC · '.($candidate['position']+1).' · '.count($candidate['dataset']['rows']).'/'.$candidate['total'])?></option>
+<?php endforeach; ?>
+</select></label>
+<?php require_once DR.'/system/core/visualizer/table.php';
+foreach($m['spatial_evidence'] as $i=>$candidate):
+    $preview=$candidate['dataset'];
+    array_unshift($preview['columns'],['id'=>'row','label'=>'#','kind'=>'number']);
+    foreach($preview['rows'] as $j=>&$point) array_unshift($point,(string)($j+1));unset($point); ?>
+<details><summary><?=cms_h('#'.($i+1).' · '.gmdate('Y-m-d H:i:s',$candidate['execute_at']).' UTC')?></summary>
+<p><?=cms_h($candidate['units'].' · '.$candidate['precision'])?></p>
+<?=cms_visualizer_table(['dataset'=>$preview,'title'=>$tr('ai_spatial_select').' #'.($i+1),'missing_label'=>'—','row_header'=>'row'])['html']?>
+</details>
+<?php endforeach; ?>
+<label><?=cms_h($tr('ai_spatial_rows'))?><input name="ai_spatial_rows" maxlength="128" placeholder="1,3,5" autocomplete="off"></label>
+<p><?=cms_h($tr('ai_spatial_help'))?></p>
+<?php endif; ?>
+<label><?=cms_h($tr('ai_evidence_ref'))?><textarea name="ai_evidence_ref" rows="3" maxlength="2048" autocomplete="off" spellcheck="false"></textarea></label>
+</details>
 <?php endif; ?>
 <?php if($chat['kind']==='ai'): ?><label class="cms-check"><input name="consent" type="checkbox" value="1" required><?=cms_h($tr('consent'))?></label><?php endif; ?>
 <div class="cms-chat-input-row"><textarea name="question" rows="2" required aria-label="<?=cms_h(cms_t('message'))?>" placeholder="<?=cms_h(cms_t('message'))?>"></textarea>

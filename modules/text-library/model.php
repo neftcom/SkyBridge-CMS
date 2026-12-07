@@ -7,6 +7,7 @@ require_once dirname(__DIR__,2).'/system/core/plain-text.php';
 require_once dirname(__DIR__,2).'/system/core/query-page.php';
 require_once dirname(__DIR__,2).'/system/core/content-import.php';
 require_once __DIR__.'/search-index.php';
+require_once dirname(__DIR__,2).'/system/core/operation-events.php';
 function mod_text_library__integer($v,int $min=0): int {
     if ((!is_string($v)&&!is_int($v))||!preg_match('/^(?:0|[1-9][0-9]*)$/D',(string)$v)) throw new InvalidArgumentException('Invalid identifier.');
     $n=filter_var($v,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min]]);
@@ -50,9 +51,12 @@ function mod_text_library__save_work(PDO $db,array $p): int {
     mod_text_library__transaction($db);$id=mod_text_library__integer($p['id']??0);$rev=mod_text_library__integer($p['revision']??0);
     [$entry,$entryRev]=mod_text_library__source_input($db,$p,false);
     $fields=[$entry,$entryRev,mod_text_library__enum($p['kind']??null,mod_text_library__work_kinds()),mod_text_library__collection($p['collection']??''),cms_plain_text($p['author']??'',4096,true),cms_plain_text($p['identifiers']??'',8192,true)];
-    if($id===0&&$rev===0) {cms_query($db,'INSERT INTO mod_text_library__works(entry_id,entry_revision,kind,collection,author,identifiers) VALUES(?,?,?,?,?,?)',$fields);return (int)$db->lastInsertId();}
+    if($id===0&&$rev===0) {return cms_insert_id($db,'INSERT INTO mod_text_library__works(entry_id,entry_revision,kind,collection,author,identifiers) VALUES(?,?,?,?,?,?)',$fields);}
     if($id<1||$rev<1||cms_query($db,'UPDATE mod_text_library__works SET entry_revision=?,kind=?,collection=?,author=?,identifiers=?,revision=revision+1 WHERE id=? AND revision=? AND entry_id=?',[$entryRev,...array_slice($fields,2),$id,$rev,$entry])->rowCount()!==1) throw new DomainException('Work changed or unavailable.');
-    mod_text_library__index_work($db,$id);return $id;
+    mod_text_library__index_work($db,$id);
+    if(cms_query($db,"SELECT 1 FROM mod_text_library__editions WHERE work_id=? AND state='published' LIMIT 1",[$id])->fetchColumn()!==false)
+        cms_core_public_catalog_changed($db);
+    return $id;
 }
 function mod_text_library__save_edition(PDO $db,array $p): int {
     mod_text_library__transaction($db);$id=mod_text_library__integer($p['id']??0);$rev=mod_text_library__integer($p['revision']??0);$work=mod_text_library__integer($p['work_id']??null,1);
@@ -62,7 +66,7 @@ function mod_text_library__save_edition(PDO $db,array $p): int {
     $url=cms_plain_text($p['source_url']??'',2048,true);
     if($url!==''&&(!filter_var($url,FILTER_VALIDATE_URL)||!str_starts_with($url,'https://')||parse_url($url,PHP_URL_USER)!==null||parse_url($url,PHP_URL_PASS)!==null)) throw new InvalidArgumentException('Invalid source URL.');
     $fields=[$sup,cms_plain_text($p['title']??null,4096),cms_language($p['language']??null),mod_text_library__enum($p['kind']??null,mod_text_library__edition_kinds()),cms_plain_text($p['contributor']??'',4096,true),cms_plain_text($p['bibliography']??null,16384),cms_plain_text($p['date_note']??'',4096,true),$url,cms_plain_text($p['license']??'',4096,true),cms_plain_text($p['attribution']??'',8192,true),cms_plain_text($p['evidence']??'',32768,true)];
-    if($id===0&&$rev===0) {cms_query($db,'INSERT INTO mod_text_library__editions(work_id,supersedes,title,language,kind,contributor,bibliography,date_note,source_url,license,attribution,evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',[$work,...$fields]);return (int)$db->lastInsertId();}
+    if($id===0&&$rev===0) {return cms_insert_id($db,'INSERT INTO mod_text_library__editions(work_id,supersedes,title,language,kind,contributor,bibliography,date_note,source_url,license,attribution,evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',[$work,...$fields]);}
     if($id<1||$rev<1||cms_query($db,"UPDATE mod_text_library__editions SET supersedes=?,title=?,language=?,kind=?,contributor=?,bibliography=?,date_note=?,source_url=?,license=?,attribution=?,evidence=?,revision=revision+1 WHERE id=? AND work_id=? AND revision=? AND state='draft'",[...$fields,$id,$work,$rev])->rowCount()!==1) throw new DomainException('Only the current draft edition can be edited.');return $id;
 }
 // UNION prevents infinite recursion even for corrupt cycles; no depth cap.
@@ -87,7 +91,7 @@ function mod_text_library__save_section(PDO $db,array $p): int {
     [$entry,$entryRev]=mod_text_library__source_input($db,$p,true);$files=$entry===null?[]:mod_text_library__file_pins($db,mod_text_library__source($db,$entry,$entryRev));
     $fields=[$parent,mod_text_library__integer($p['position']??null,1),cms_plain_text($p['reference']??null,256),cms_plain_text($p['label']??null,4096),$entry,$entryRev,json_encode($files,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)];
     if(cms_query($db,"UPDATE mod_text_library__editions SET revision=revision+1 WHERE id=? AND revision=? AND state='draft'",[$edition,$ev])->rowCount()!==1) throw new DomainException('Edition changed.');
-    if($id===0&&$rev===0) {cms_query($db,'INSERT INTO mod_text_library__sections(edition_id,parent_id,position,reference,label,entry_id,entry_revision,files_json) VALUES(?,?,?,?,?,?,?,?)',[$edition,...$fields]);return (int)$db->lastInsertId();}
+    if($id===0&&$rev===0) {return cms_insert_id($db,'INSERT INTO mod_text_library__sections(edition_id,parent_id,position,reference,label,entry_id,entry_revision,files_json) VALUES(?,?,?,?,?,?,?,?)',[$edition,...$fields]);}
     if($id<1||$rev<1||cms_query($db,'UPDATE mod_text_library__sections SET parent_id=?,position=?,reference=?,label=?,entry_id=?,entry_revision=?,files_json=?,revision=revision+1 WHERE id=? AND edition_id=? AND revision=?',[...$fields,$id,$edition,$rev])->rowCount()!==1) throw new DomainException('Section changed.');return $id;
 }
 function mod_text_library__files(PDO $db,array $section,array $source): array {
@@ -167,10 +171,12 @@ function mod_text_library__publish(PDO $db,int $id,int $revision,$confirmed): vo
     if(!$usable) throw new DomainException('No readable text or file evidence.');
     if(cms_query($db,"UPDATE mod_text_library__editions SET state='published',reviewed_at=?,revision=revision+1 WHERE id=? AND revision=? AND state='draft'",[time(),$id,$revision])->rowCount()!==1) throw new DomainException('Edition changed.');
     mod_text_library__index_edition($db,$id,$revision+1);
+    cms_core_public_catalog_changed($db);
 }
 function mod_text_library__withdraw(PDO $db,int $id,int $revision,$confirmed): void {
     mod_text_library__transaction($db);if($confirmed!=='1'||cms_query($db,"UPDATE mod_text_library__editions SET state='withdrawn',revision=revision+1 WHERE id=? AND revision=? AND state='published'",[$id,$revision])->rowCount()!==1) throw new DomainException('Edition changed or withdrawal not confirmed.');
     mod_text_library__index_clear($db,$id);
+    cms_core_public_catalog_changed($db);
 }
 function mod_text_library__align(PDO $db,int $a,int $b,int $ar,int $br,string $relation): void {
     mod_text_library__transaction($db);$relation=mod_text_library__enum($relation,['exact','partial','uncertain']);$left=mod_text_library__row($db,'section',$a);$right=mod_text_library__row($db,'section',$b);

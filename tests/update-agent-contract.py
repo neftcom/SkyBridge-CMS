@@ -87,6 +87,14 @@ rejected(lambda:c['parse_channel'](encoded(dict(alpha,version='0.2c.3-dev',file=
 for field,value in (('file','../update.zip'),('bytes',True),('build',0),('version','../bad'),('sha256','x'*64)):
     rejected(lambda:c['parse_channel'](encoded(dict(offer,**{field:value}))))
 check(c['authorize_offer'](req,offer,2026120202)==offer)
+# Mixed widths: do not accidentally offer an older day or reuse a sequence.
+wide=dict(offer,build=20261207105,file='SkyBridge-CMS-0.1b.14-dev.20261207105-folder.zip')
+check(c['parse_channel'](encoded(wide))==wide)
+check(c['authorize_offer'](dict(req,build=wide['build']),wide,2026120799)==wide)
+rejected(lambda:c['authorize_offer'](dict(req,build=wide['build']),wide,2026120801))
+rejected(lambda:c['authorize_offer'](dict(req,build=20261207001),dict(wide,build=20261207001),2026120701))
+rejected(lambda:c['parse_channel'](encoded(dict(wide,build=20261207000,file='SkyBridge-CMS-0.1b.14-dev.20261207000-folder.zip'))))
+rejected(lambda:c['request'](encoded(dict(req,build=20261207000)),uid,p))
 rejected(lambda:c['authorize_offer'](req,offer,2026120301))
 rejected(lambda:c['authorize_offer'](dict(req,sha256='b'*64),offer,2026120202))
 rejected(lambda:c['authorize_offer'](dict(req,build=2026120302),offer,2026120202))

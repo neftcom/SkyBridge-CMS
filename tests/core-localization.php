@@ -42,6 +42,15 @@ loc_check(cms_ai_language('digest')===cms_language_settings()['digest'],'digest 
 loc_check(cms_ai_language('chat')==='de','chat follows user');
 unset($_GET['lang']);
 loc_check(cms_locale()==='fr'&&cms_content_locale()===cms_language_settings()['default'],'preference not indexed content');
+$preferred=cms_language_settings()['default']==='en'?'fr':'en';
+$_COOKIE=['cms_lang'=>$preferred];
+loc_check(cms_preferred_public_language_query('GET',[])==='?lang='.$preferred,'clean HTML preference becomes explicit URL');
+loc_check(cms_preferred_public_language_query('HEAD',[])==='?lang='.$preferred,'HEAD follows GET');
+loc_check(cms_preferred_public_language_query('POST',[])===null,'no write redirect');
+loc_check(cms_preferred_public_language_query('GET',['lang'=>'ru'])===null,'explicit URL preserved');
+loc_check(cms_preferred_public_language_query('GET',['q'=>'a'])===null,'other query preserved');
+$_COOKIE=['cms_lang'=>'../en'];
+loc_check(cms_preferred_public_language_query('GET',[])===null,'invalid cookie ignored');
 loc_check(!str_contains(cms_language_query(['token'=>'secret','q'=>'test'],'en'),'secret'),'no secret copied');
 foreach (['../en','EN','en-a','en--us',[],null] as $value) {
     try {cms_language($value);throw new LogicException('invalid locale accepted');}

@@ -29,6 +29,11 @@ $obsolete=$manifest;foreach($obsolete['files'] as &$row) if (str_starts_with($ro
 reject(fn()=>cms_diag_source_records($obsolete));
 ck(cms_diag_source_fact()['status']==='unavailable','no implicit baseline');
 $r=cms_diag_source_check(DR,$manifest);ck($r['status']==='ok'&&$r['value']['checked']===21,'clean inventory');
+// A complete source manifest can include installer files and dev metadata.
+$complete=$manifest;foreach(['install/.htaccess','install/index.php','workspace-file.php','.github/workflows/test.yml','README.md','package.json'] as $member) $complete['files'][]=fixture($member,'fixture '.$member);
+$verified=cms_diag_source_check(DR,$complete);ck($verified['status']==='ok'&&$verified['value']['checked']===24,'full source manifest and install entrypoints');
+file_put_contents(DR.'/install/index.php','changed');ck(cms_diag_source_check(DR,$complete)['value']['changed']===['install/index.php'],'installer checked');
+foreach(['install/.htaccess','install/index.php','workspace-file.php'] as $member) unlink(DR.'/'.$member);rmdir(DR.'/install');
 cms_diag_source_import($manifest);$baseline=cms_diag_path('source-baseline.json');$bytes=file_get_contents($baseline);
 ck((fileperms($baseline)&0077)===0&&cms_diag_source_fact()===$r,'private baseline retained');
 fixture('data/media/upload.txt','ordinary user data');fixture('docs/note.md','developer data');

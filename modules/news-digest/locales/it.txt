@@ -205,3 +205,22 @@ Fonte verificata parzialmente
 Verifica della fonte non disponibile
 Verifica della fonte interrotta
 Impostazioni cambiate dopo la verifica
+Norme GOST e rettifiche
+Codici di pratica russi (SP) e modifiche
+Ministero russo delle Costruzioni
+Rostekhnadzor (autorità di vigilanza)
+Rosstandart (altri documenti)
+Altri progetti normativi
+Altri atti normativi
+Pubblicazioni scientifiche
+Eventi e incontri
+Altre notizie di settore
+Valutazione IA, poi ordine di arrivo
+Ordine di arrivo: prima i più recenti
+Ordine di arrivo: prima i meno recenti
+La sezione della fonte è disattivata
+Il canale o il gruppo è disattivato
+Sezione disattivata: %s
+Voce di servizio o vuota
+Parola chiave esclusa: %s
+Mancano le parole chiave richieste

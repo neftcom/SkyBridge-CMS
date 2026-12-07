@@ -66,3 +66,13 @@ Some long or unavailable fields are omitted; open the source for full details.
 Sending message…
 Message not confirmed as saved. Your text remains here; check the conversation and retry if needed.
 Connection interrupted or response unconfirmed. Keep the same request and check the conversation before retrying.
+Allow sending this one selected saved calculation result (it may contain personal data; the reply may remain in history)
+Selected result receipt (JSON, optional)
+Allow sending the one selected data source to AI (it may contain personal or confidential data; the reply can remain in history)
+Selected data receipt (JSON, optional)
+Select recent tasks (up to 12)
+Optional dependencies: selected order, e.g. 1>2,2>3
+Choose tasks in their displayed order; 1 is the first selected task. Dependencies are advisory only, not scheduling instructions. Select permission above and leave the manual receipt empty. No inputs or raw results are sent.
+Select a saved spatial result
+Visible row numbers (optional)
+Open the numbered preview before choosing it. Only the first 32 available points are shown, or fewer if the result is smaller. Enter comma-separated visible row numbers, or leave empty to send all displayed rows. Explicitly allow selected evidence above; leave task selection and the manual receipt empty.

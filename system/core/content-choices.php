@@ -55,3 +55,27 @@ function cms_content_choice_validate(array $field,$value): array {
     foreach($ids as $key) if (!isset($field['options'][$key])) throw new InvalidArgumentException('Unknown choice option.');
     return $ids;
 }
+
+/** Apply one validated option definition delta, preserving every used key. */
+function cms_content_choice_options_write_inside(PDO $db,string $type,string $field,array $before,array $after): void {
+    if(!$db->inTransaction()) throw new LogicException('Choice definition transaction required.');
+    $removed=array_keys(array_diff_key($before,$after));
+    // Check ALL removal batches before changing any option. The native FK
+    // remains the final authority if another transaction has inserted a use.
+    foreach(array_chunk($removed,798) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        $used=cms_query($db,"SELECT option_key FROM core_content_choice_values WHERE type_key=? AND field_key=? AND option_key IN ($in) ORDER BY option_key LIMIT 1",[$type,$field,...$batch])->fetchColumn();
+        if($used!==false) throw new DomainException('Choice option is in use: '.$used);
+    }
+    foreach(array_chunk($removed,798) as $batch)
+        cms_query($db,'DELETE FROM core_content_choice_options WHERE type_key=? AND field_key=? AND option_key IN ('.implode(',',array_fill(0,count($batch),'?')).')',[$type,$field,...$batch]);
+    $rows=[];$pos=0;
+    foreach($after as $key=>$option) {
+        $old=$before[$key]??null;
+        if($old===null||$old['title']!==$option['title']||$old['title_i18n']!==$option['title_i18n']||(int)$old['position']!==$pos)
+            $rows[]=[$type,$field,$key,$option['title'],$option['title_i18n'],$pos];
+        ++$pos;
+    }
+    cms_insert_batches($db,'INSERT INTO core_content_choice_options(type_key,field_key,option_key,title,title_i18n,position) VALUES',$rows,
+        ' ON CONFLICT(type_key,field_key,option_key) DO UPDATE SET title=excluded.title,title_i18n=excluded.title_i18n,position=excluded.position');
+}

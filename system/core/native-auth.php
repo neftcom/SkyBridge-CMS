@@ -33,7 +33,7 @@ function cms_native_device_start_inside(PDO $db,string $client,string $origin,st
     if(!cms_native_enabled($db)) return ['error'=>'access_denied'];
     for($i=0;$i<8;++$i) {
         $device=cms_native_secret('device');$code=cms_native_user_code();
-        $q=cms_query($db,"INSERT OR IGNORE INTO core_native_device_requests(device_hash,user_hash,client_id,origin,scope,issued_at,expires_at,next_poll_at,poll_interval,state) VALUES(?,?,?,?,?,?,?,?,?,'pending')",
+        $q=cms_query($db,"INSERT INTO core_native_device_requests(device_hash,user_hash,client_id,origin,scope,issued_at,expires_at,next_poll_at,poll_interval,state) VALUES(?,?,?,?,?,?,?,?,?,'pending') ON CONFLICT DO NOTHING",
             [cms_native_digest($device,'device'),cms_native_user_digest($code),$client,$origin,$scope,$now,$now+CMS_NATIVE_DEVICE_TTL,$now+CMS_NATIVE_POLL_INTERVAL,CMS_NATIVE_POLL_INTERVAL]);
         if($q->rowCount()===1) return ['device_code'=>$device,'user_code'=>$code,'verification_uri'=>$origin.'/account.php?tab=native','expires_in'=>CMS_NATIVE_DEVICE_TTL,'interval'=>CMS_NATIVE_POLL_INTERVAL];
     }

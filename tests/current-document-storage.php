@@ -85,7 +85,7 @@ foreach([20,100,401] as $count) {
     cms_transaction($db,function(PDO $db) use($last,$count): void {for($i=$last+1;$i<=$count;++$i) cd_page($db,$i);});$last=$count;
     // Warm identical fixed policy lookup on both paths.
     $policy=cms_function_policy($db);$db->reads=0;$old=[];
-    $sql='SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,'.CMS_SEARCH_SECTION_MODE.' FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid'.CMS_SEARCH_SECTION_JOIN.' WHERE p.published=1 AND p.module=\'no/module\' AND '.cms_search_page_access_sql($db,1).' ORDER BY p.position,p.uid';
+    $sql='SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,'.cms_search_section_mode_sql($db).' FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid'.CMS_SEARCH_SECTION_JOIN.' WHERE p.published=1 AND p.module=\'no/module\' AND '.cms_search_page_access_sql($db,1).' ORDER BY p.position,p.uid';
     foreach(cms_query($db,$sql,[cms_site_section_host_key()]) as $p) if(cms_search_section_allowed($p,$policy)&&cms_content_page_scope_allowed($db,$p['uid'],1)) $old[]=$p;
     $before=$db->reads;$db->reads=0;$actual=iterator_to_array(cms_search_page_rows(1,null,$db),false);$after=$db->reads;
     cd_check($actual===$old,'search row equality');

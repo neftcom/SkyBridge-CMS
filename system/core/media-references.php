@@ -22,7 +22,7 @@ function cms_media_claim_many_inside(PDO $db,array $paths): void {
     if (!$db->inTransaction()) throw new LogicException('File reference transaction required.');
     $rows=[];
     foreach($paths as $path) {$key=cms_media_reference_key($path);$rows[$key]=[$key];}
-    cms_insert_batches($db,'INSERT OR IGNORE INTO core_media_claims(path) VALUES',array_values($rows));
+    cms_insert_batches($db,'INSERT INTO core_media_claims(path) VALUES',array_values($rows),' ON CONFLICT(path) DO NOTHING');
 }
 // Single writer for one or many records in the same validated owner scope.
 // A complete replacement is validated before any reference is changed.
@@ -119,7 +119,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
               SELECT DISTINCT r.module_id,r.scope_key,r.record_key,r.path FROM core_media_references r
               LEFT JOIN core_pages p ON r.module_id='@page' AND p.uid=r.scope_key AND r.record_key=p.uid
               WHERE r.public=1 AND r.path IN (SELECT path FROM wanted) AND (
-                (r.module_id='@page' AND p.access IN ($pageAccess) AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false).")
+                (r.module_id='@page' AND p.access IN ($pageAccess) AND p.published=1 AND p.module='no/module' AND ".cms_site_section_active_sql('p',false,$db).")
                 OR (r.module_id='@branding' AND r.scope_key='catalog' AND r.record_key='site' AND EXISTS (
                     SELECT 1 FROM core_site_branding WHERE singleton=1 AND (logo_path=r.path OR icon_path=r.path)))
                 OR (r.module_id='@content' AND r.scope_key='catalog')
@@ -127,7 +127,7 @@ function cms_media_marks(string $site,array $relatives,?PDO $db=null,bool $authe
                     SELECT 1 FROM core_module_schema m WHERE m.module_id=r.module_id) AND EXISTS (
                     SELECT 1 FROM core_page_blocks b JOIN core_pages v ON v.uid=b.page_uid
                     WHERE b.module_id=r.module_id AND b.scope_key=r.scope_key AND b.enabled=1
-                    AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v')."
+                    AND v.access=1 AND v.published=1 AND v.module='no/module' AND ".cms_site_section_active_sql('v',true,$db)."
                 )))";
         foreach(cms_query($db,$sql,$chunk) as $row) {
             $id=$row['module_id'];$path=$row['path'];$scope=$row['scope_key'];

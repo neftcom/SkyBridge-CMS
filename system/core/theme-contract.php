@@ -142,10 +142,13 @@ function cms_theme_editor_files(string $theme='base-minimal'): array {
     foreach(cms_theme_locale_files(true,$root) as $file) $out[$file]=[$file==='locales/ids.json'?'theme_locale_index':'theme_locale_file',[],[],[]];
     return $out;
 }
-function cms_theme_editor_label(string $file,string $label): string {
+function cms_theme_editor_label(string $file,string $label,string $theme='base-minimal',?string $locale=null): string {
     $module=cms_presentation_module_files()[$file]??null;
-    return $module!==null&&str_starts_with(cms_presentation_module_view($module)??'','ext-')?
-        cms_mt($module,$label,$module):cms_mt('site-editor',$label);
+    if($module!==null&&str_starts_with(cms_presentation_module_view($module)??'','ext-'))
+        return cms_mt($module,$label,$module,$locale);
+    $dir=cms_theme_locale_dir($theme);
+    if($dir!==null&&cms_locale_slot($dir,$label)!==0) return cms_tt($theme,$label,$locale);
+    return cms_mt('site-editor',$label,'',$locale);
 }
 function cms_theme_editor_id($file,string $theme='base-minimal'): ?string {
     if (!is_string($file)||!isset(cms_theme_editor_files($theme)[$file])) return null;

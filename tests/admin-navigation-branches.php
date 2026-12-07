@@ -31,7 +31,7 @@ foreach(['index','access','pass'] as $act) {
     else ck($layout['context']['tabs']===[]&&$layout['routes']&&$layout['routeActive']===$ctx['active'],'setting route '.$act);
     if($act==='index')$out['settings']=$render($area,$ctx);
 }
-foreach(['widgets'=>'display','editors'=>'applications'] as $view=>$expected) {
+foreach(['widgets'=>'display','visualizer'=>'display','editors'=>'applications'] as $view=>$expected) {
     $_GET=['view'=>$view];$ctx=sps_panel_context('core','index');$layout=sps_panel_layout($expected,$ctx);
     ck(sps_panel_active('core',null,null)===$expected&&$layout['context']['active']===$view&&$layout['routes']===[],'independent workspace '.$view);
 }

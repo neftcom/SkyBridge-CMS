@@ -6,8 +6,32 @@ function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|
 $p=cms_module_package('ai-chat');$tasks=$p['capabilities']['ai']['tasks'];$decl=$tasks['private-chat'];$definitions=cms_core_builtin_api_definitions();
 $all=cms_ai_task_operation_contracts($decl,$p['api_operations'],$definitions);
 $contracts=cms_ai_read_scope($all,[]);
-ck(array_keys($all)===['content.placement.read','content.placements.catalog','public_addresses.page','scheduler.metadata','search.evidence','structures.catalog']);
+ck(array_keys($all)===['calculation.evidence','content.placement.read','content.placements.catalog','evidence.read','public_addresses.page','scheduler.metadata','search.evidence','structures.catalog']);
 ck(array_keys(cms_ai_read_scope($all,['content.placements.catalog','content.placement.read']))===['content.placement.read','content.placements.catalog','public_addresses.page','search.evidence']);
+$receipt=['operation'=>'block.geometry.normalize','operation_version'=>1,'job_id'=>str_repeat('a',32),
+    'revision'=>2,'position'=>0,'result_sha256'=>str_repeat('b',64)];
+$evidence=['operation'=>'calculation.evidence','version'=>1,'input'=>$receipt];
+$selected=cms_ai_read_scope($all,['calculation.evidence']);
+reject(fn()=>cms_ai_core_nodes(['result'=>$evidence],$contracts));
+reject(fn()=>cms_ai_core_nodes(['result'=>$evidence],$selected));
+ck(cms_ai_core_nodes(['result'=>$evidence],$selected,$receipt)['result']['input']===$receipt);
+foreach(['job_id'=>str_repeat('c',32),'revision'=>3,'position'=>1,'result_sha256'=>str_repeat('c',64)] as $key=>$value)
+    reject(fn()=>cms_ai_core_nodes(['result'=>array_replace($evidence,['input'=>array_replace($receipt,[$key=>$value])])],$selected,$receipt));
+reject(fn()=>cms_ai_core_nodes(['a'=>$evidence,'b'=>$evidence],$selected,$receipt));
+reject(fn()=>cms_ai_core_nodes(['result'=>$evidence+['bindings'=>['position'=>['request'=>'x','field'=>'position']]]],$selected,$receipt));
+$moduleContracts=cms_ai_read_scope($all,['evidence.read']);
+$moduleRequest=['operation'=>'evidence.read','version'=>1,'input'=>[]];
+reject(fn()=>cms_ai_core_nodes(['result'=>$moduleRequest],$contracts));
+reject(fn()=>cms_ai_core_nodes(['result'=>$moduleRequest],$moduleContracts));
+$unreviewed=['operation'=>'module.avatars.image','operation_version'=>1,
+    'input'=>['gender'=>'','birthday'=>''],'result_sha256'=>str_repeat('a',64)];
+reject(fn()=>cms_ai_core_nodes(['result'=>$moduleRequest],$moduleContracts,null,$unreviewed));
+$coreRef=['operation'=>'workspace.file_text','operation_version'=>1,
+    'input'=>['workspace_id'=>str_repeat('a',32),'node_id'=>str_repeat('b',32),'node_revision'=>1,'version'=>1,'sha256'=>str_repeat('c',64)],
+    'result_sha256'=>str_repeat('d',64)];
+ck(cms_ai_core_nodes(['selected'=>$moduleRequest],$moduleContracts,null,$coreRef)['selected']['input']===cms_selected_evidence_ref($coreRef));
+reject(fn()=>cms_ai_core_nodes(['selected'=>array_replace($moduleRequest,['input'=>$coreRef])],$moduleContracts,null,$coreRef));
+reject(fn()=>cms_ai_core_nodes(['selected'=>['operation'=>'workspace.file_text','version'=>1,'input'=>$coreRef['input']]],$moduleContracts,null,$coreRef));
 $material=['operation'=>'content.placement.read','version'=>1,'input'=>['block_id'=>1,'revision'=>1,'number'=>1,'size'=>20]];
 reject(fn()=>cms_ai_core_nodes(['material'=>$material],$contracts));
 reject(fn()=>cms_ai_core_nodes(['material'=>$material],cms_ai_read_scope($all,['content.placements.catalog'])));
@@ -21,7 +45,7 @@ ck(array_keys($contracts)===['public_addresses.page','search.evidence']);
 ck(cms_ai_task_operation_contracts($tasks['mixed-chat'],$p['api_operations'],$definitions)===[]);
 ck(cms_ai_task_operation_contracts($tasks['guest-chat'],$p['api_operations'],$definitions)===[]);
 foreach($contracts as $contract) ck(array_keys($contract)===['version','description','required','fields','result']);
-foreach(['selection.query','scheduler.list','types.rules.write','content.publish','module.placement.render','module.sitemap.xml','system.exec'] as $name)
+foreach(['calculation.run','calculation.results','calculation.status','calculation.export','selection.query','scheduler.list','types.rules.write','content.publish','module.placement.render','module.sitemap.xml','system.exec'] as $name)
     reject(fn()=>cms_ai_task_operation_contracts(array_replace($decl,['operations'=>[$name=>1]]),[$name=>1],$definitions));
 reject(fn()=>cms_ai_task_operation_contracts($decl,[],$definitions));
 reject(fn()=>cms_ai_task_operation_contracts(array_replace($decl,['operations'=>['search.evidence'=>2]]),['search.evidence'=>2],$definitions));

@@ -14,7 +14,7 @@ copy($source.'/system/core/module-api.php',$root.'/system/core/module-api.php');
 copy($source.'/modules/contact-inbox/intake.php',$root.'/modules/receiver/intake.php');
 copy($source.'/modules/contact-inbox/public.php',$root.'/modules/receiver/public.php');
 copy($source.'/modules/contact-inbox/recipient-policy.php',$root.'/modules/receiver/recipient-policy.php');
-foreach(['system/core/module-catalog.php','system/storage-atomic.php','system/messaging/service.php','system/site-templates.php'] as $file) file_put_contents($root.'/'.$file,'<?php');
+foreach(['system/core/module-catalog.php','system/core/operation-events.php','system/storage-atomic.php','system/messaging/service.php','system/site-templates.php'] as $file) file_put_contents($root.'/'.$file,'<?php');
 file_put_contents($root.'/modules/receiver/delivery.php',"<?php require_once __DIR__.'/public.php';");
 class Module {public static array $state=[];public static function enabled($id): bool {return self::$state[$id]??false;}}
 class IntakeDb extends PDO {public bool $active=false;public function __construct() {}public function inTransaction(): bool {return $this->active;}}
@@ -30,6 +30,11 @@ function sps_storage_json_read($file,$default=[]): array {return $GLOBALS['setti
 function cms_messaging_public_url(string $service,$url): string {return is_string($url)&&str_starts_with($url,$service==='telegram'?'https://t.me/':'https://max.ru/')?$url:'';}
 function sps_contact_settings(): array {return $GLOBALS['settings'];}
 function sps_contact_record($body,$reply,$settings,$email): array {return compact('body','reply','settings');}
+function cms_intake_reserve_inside(PDO $db,string $id): void {
+    if(!$db->inTransaction()) throw new LogicException('Not in transaction');
+    if(isset($GLOBALS['accepted'][$id])) throw new DomainException('Intake already accepted');
+    $GLOBALS['accepted'][$id]=true;
+}
 function cms_contact_enqueue_inside(PDO $db,string $id,array $record): void {
     if (!$db->inTransaction()) throw new LogicException('Not in transaction');
     if (isset($GLOBALS['queue'][$id])) throw new DomainException('Already queued');
@@ -41,14 +46,14 @@ function sps_contact_process(string $id,string $email): bool {
 }
 function cms_transaction(PDO $db,callable $fn): mixed {
     if ($db->active) throw new LogicException('Nested transaction');
-    $old=$GLOBALS['queue'];$db->active=true;
-    try {return $fn($db);}catch(Throwable $e){$GLOBALS['queue']=$old;throw $e;}finally{$db->active=false;}
+    $old=$GLOBALS['queue'];$accepted=$GLOBALS['accepted'];$db->active=true;
+    try {return $fn($db);}catch(Throwable $e){$GLOBALS['queue']=$old;$GLOBALS['accepted']=$accepted;throw $e;}finally{$db->active=false;}
 }
 require $root.'/system/core/module-api.php';
 require $root.'/system/core/contact-intake.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException|LogicException $e){ck(true,'rejected');return;}throw new LogicException('Expected rejection');}
-$db=new IntakeDb();$packages=['receiver'=>['intake_provider'=>1]];$queue=[];$sends=0;$delivered=true;
+$db=new IntakeDb();$packages=['receiver'=>['intake_provider'=>1]];$queue=[];$accepted=[];$sends=0;$delivered=true;
 $settings=['mail'=>['enabled'=>true,'to'=>'owner@example.test'],'telegram'=>['enabled'=>true,'to'=>'7','public_url'=>'https://t.me/receiver'],'max'=>['enabled'=>false]];
 $a=str_repeat('a',32);$b=str_repeat('b',32);$c=str_repeat('c',32);
 ck(cms_intake_routes()===[]&&cms_intake_submit($a,'Body')==='unavailable'&&!$queue&&!$sends,'disabled receiver');
@@ -61,6 +66,8 @@ reject(fn()=>cms_transaction($db,fn($db)=>cms_intake_enqueue_inside($db,$a,'Body
 ck(!$queue&&!$sends,'changed receiver does not enqueue');
 ck(cms_intake_submit($a,'Body','reply','mail')==='delivered'&&$sends===1&&array_keys($queue[$a]['settings'])===['mail'],'enqueue before delivery, exact channel');
 ck(cms_intake_submit($a,'Duplicate','reply','mail')==='unavailable'&&$sends===1&&$queue[$a]['body']==='Body','duplicate does not overwrite or resend');
+unset($queue[$a]);
+ck(cms_intake_submit($a,'Replay after queue removal','reply','telegram')==='unavailable'&&$sends===1&&!isset($queue[$a]),'core identity survives provider queue removal and channel change');
 $delivered=false;
 ck(cms_intake_submit($b,'Pending','','telegram')==='queued'&&$sends===2&&isset($queue[$b]),'unconfirmed send preserves queue');
 $receipt=cms_transaction($db,fn($db)=>cms_intake_enqueue_inside($db,$c,'Form','','mail','receiver'));

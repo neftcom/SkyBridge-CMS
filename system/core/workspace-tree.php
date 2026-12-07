@@ -23,7 +23,7 @@ function cms_workspace_tree_rows(PDO $db,string $workspace,?string $root=null,?s
 function cms_workspace_tree_lineage_query(string $workspace,array $batch,bool $current=false): array {
     if (!$batch) throw new InvalidArgumentException('Empty lineage batch.');
     $fields=$current?'n.*':'n.node_id,n.parent_id,n.deleted_at,n.kind,n.name';
-    $wanted=implode(',',array_fill(0,count($batch),'(?)'));
+    $wanted=cms_database_values(count($batch),['string']);
     $sql="WITH RECURSIVE wanted(leaf_id) AS (VALUES $wanted), chain AS (
         SELECT w.leaf_id,$fields FROM wanted w JOIN core_workspace_nodes n ON n.node_id=w.leaf_id WHERE n.workspace_id=?
         UNION SELECT c.leaf_id,$fields FROM chain c JOIN core_workspace_nodes n ON n.node_id=c.parent_id WHERE n.workspace_id=?

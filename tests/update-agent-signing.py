@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as name:
     p=Path(name);key=p/'key.pem';pub=p/'public.pem';channel=p/'channel.json';sig=p/'channel.json.sig'
     subprocess.run([openssl,'genpkey','-algorithm','ED25519','-out',str(key)],check=True);key.chmod(0o600)
     subprocess.run([openssl,'pkey','-in',str(key),'-pubout','-out',str(pub)],check=True)
-    raw=json.dumps({'build':2,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2-folder.zip','bytes':100,'sha256':'a'*64,'changes':'fixture'}).encode()
+    raw=json.dumps({'build':2026120102,'version':'0.1b.2-dev','file':'SkyBridge-CMS-0.1b.2-dev.2026120102-folder.zip','bytes':100,'sha256':'a'*64,'changes':'fixture'}).encode()
     channel.write_bytes(raw);sign(channel,key,pub,openssl,sig)
     assert len(sig.read_bytes())==64 and channel.read_bytes()==raw
     try: sign(channel,key,pub,openssl,sig)

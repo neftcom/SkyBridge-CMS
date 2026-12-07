@@ -37,9 +37,10 @@ function sps_panel_area_tabs(string $area): array {
     return match($area) {
         'index'=>['index'=>[cms_t('overview'),'index.php'],'mt_update'=>[cms_t('mt_update'),'update.php'],
             'backup_files'=>[cms_t('backups'),'core.php?view=backup_files'],'notifications'=>[cms_t('event_log'),'notifications.php']],
-        'core'=>$core(array_values(array_diff($g['core_site_group'],['blocks','widgets'])))+['navigation'=>[cms_t('navigation'),'bloks.php']],
+        'core'=>$core(array_values(array_diff($g['core_site_group'],['blocks','widgets','visualizer'])))+['navigation'=>[cms_t('navigation'),'bloks.php']],
         'display'=>['@blocks'=>[cms_t('admin_placements'),'core.php?view=site_builder&structure=%40blocks'],
-            'blocks'=>[cms_t('admin_by_page'),'core.php?view=blocks'],'widgets'=>[cms_t('admin_widgets'),'core.php?view=widgets']],
+            'blocks'=>[cms_t('admin_by_page'),'core.php?view=blocks'],'widgets'=>[cms_t('admin_widgets'),'core.php?view=widgets'],
+            'visualizer'=>[cms_t('visualizer'),'core.php?view=visualizer']],
         'theme_editor'=>$core($g['core_editor_group'])+['theme'=>[cms_t('theme'),'setting.php?act=theme']],
         'publications'=>sps_admin_workspace_tabs('publications'),
         'accounts'=>$core($g['core_access_group'])+['login_settings'=>[cms_t('admin_login_settings'),'setting.php?act=access'],'factor'=>[cms_t('admin_factor'),'setting.php?act=factor'],'pass'=>[cms_t('password'),'setting.php?act=pass']],

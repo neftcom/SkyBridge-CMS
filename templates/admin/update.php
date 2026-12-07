@@ -15,12 +15,12 @@ $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
 <?php endif; ?>
 <?php if($error): ?><p role="alert"><?=$t($error)?></p><?php endif; ?>
 <form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><button name="release" value="check"<?=($agentBusy||($agentRegistered&&in_array($agentStatus['phase'],['offline','recovery_required'],true)))?' disabled':''?>><?=$t('up_check')?></button></form>
-<?php if($offer&&$offer['build']<$build): ?>
+<?php if($offer&&cms_build_compare($offer['build'],$build)<0): ?>
 <p role="status"><?=$t('up_channel_behind')?> (<?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?>)</p>
 <?php elseif($offer): ?>
 <h2><?=$t('up_changes')?></h2>
 <p><?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?> · <?=cms_h(number_format($offer['bytes']/1048576,2,'.',' '))?> MiB</p><p><?=nl2br(cms_h($offer['changes']))?></p>
-<?php if($offer['build']===$build): ?>
+<?php if(cms_build_compare($offer['build'],$build)===0): ?>
 <p role="status"><?=$t('up_current')?></p>
 <?php else: ?>
 <p role="status"><?=$t('up_available')?></p>
@@ -47,7 +47,7 @@ $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
 <?php if($wizard&&!$completed): ?>
 <section id="steps">
 <h2><?=$t('up_install_folder')?></h2>
-<?php if($offer&&$offer['build']>$build): ?><p><?=$t('up_folder_occupied')?></p><?php endif; ?>
+<?php if($offer&&cms_build_compare($offer['build'],$build)>0): ?><p><?=$t('up_folder_occupied')?></p><?php endif; ?>
 <?php if($showSteps): ?>
 <iframe class="update-frame" title="<?=$t('up_install_folder')?>" src="/install/?panel=1"></iframe>
 <?php else: ?>

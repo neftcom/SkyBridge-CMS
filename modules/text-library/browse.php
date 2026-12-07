@@ -80,7 +80,7 @@ function mod_text_library__browse(PDO $db,array $in): array {
                 $text=mod_text_library__index_text($row,$w,$editions[$eid],$src['source']??null,['title'=>$wm['title']]);
                 $fold=sps_search_fold($text);
                 foreach($terms as $term) if(!str_contains($fold,$term)) continue 2;
-                yield ['work_id'=>$wid,'work_title'=>$wm['title'],'section'=>mod_text_library__section_model($row),'excerpt'=>sps_search_excerpt($text,$terms)];
+                yield ['work_id'=>$wid,'work_title'=>$wm['title'],'section'=>mod_text_library__section_model($row),'excerpt'=>sps_search_excerpt_folded($text,$fold,$terms)];
             }
         })();$page=mod_text_library__page($rows,$number,$size);
         return array_replace($blank,['mode'=>'search','hits'=>$page['items'],'number'=>$page['number'],'pages'=>$page['pages']]);
@@ -118,4 +118,59 @@ function mod_text_library__browse(PDO $db,array $in): array {
     })();$aligned=mod_text_library__page($others,$comparison,min($size,6));$out['readings']=[$reading];
     foreach($aligned['items'] as [$other,$ed,$relation]) if($r=mod_text_library__reading($db,$other,$ed,$relation,$cache)) $out['readings'][]=$r;
     $out['comparison']=$aligned['number'];$out['comparison_pages']=$aligned['pages'];return $out;
+}
+
+
+// One anonymous projection for the common discovery service. No URL, file
+// path, private note, research data or rights evidence leaves this provider.
+// Reuse the reader's exact source/revision and ancestor visibility predicates.
+function mod_text_library__discovery_rows(PDO $db,array $block,string $kind): iterable {
+    mod_text_library__transaction($db);
+    $collection=mod_text_library__collection($block['config']['collection']??'');
+    $kinds=['text-library.work','text-library.edition','text-library.section'];
+    if($kind!=='all'&&!in_array($kind,$kinds,true)) return;
+    $want=static fn(string $type): bool=>$kind==='all'||$kind===$type;
+    $sql="SELECT w.* FROM mod_text_library__works w WHERE EXISTS(SELECT 1 FROM mod_text_library__editions e WHERE e.work_id=w.id AND e.state='published')";
+    if($collection!=='') $sql.=' AND w.collection=?';
+    foreach(cms_query($db,$sql.' ORDER BY w.id',$collection===''?[]:[$collection]) as $w) {
+        $source=mod_text_library__public_source($db,$w);
+        if($source===null) continue;
+        $wid=(int)$w['id'];$modified=(int)$source['source']['updated_at'];
+        $editions=cms_query($db,"SELECT * FROM mod_text_library__editions WHERE work_id=? AND state='published' ORDER BY id",[$wid])->fetchAll();
+        if(!$editions) continue;
+        if($want('text-library.work')) {
+            $latest=$modified;
+            foreach($editions as $e) $latest=max($latest,(int)$e['reviewed_at']);
+            yield ['kind'=>'text-library.work','title'=>$source['source']['title'],'modified'=>$latest,'params'=>['tlw'=>$wid]];
+        }
+        foreach($editions as $e) {
+            $eid=(int)$e['id'];$stamp=max($modified,(int)$e['reviewed_at']);
+            if($want('text-library.edition'))
+                yield ['kind'=>'text-library.edition','title'=>$e['title'],'modified'=>$stamp,'params'=>['tlw'=>$wid,'tle'=>$eid]];
+            if(!$want('text-library.section')) continue;
+            $cache=[];
+            foreach(cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[$eid]) as $s) {
+                if(mod_text_library__visible_path($db,$s,$cache)===null) continue;
+                yield ['kind'=>'text-library.section','title'=>$e['title'].' · '.$s['label'],'modified'=>$stamp,
+                    'params'=>['tlw'=>$wid,'tle'=>$eid,'tls'=>(int)$s['id']]];
+            }
+        }
+    }
+}
+
+
+// Reuse the already authorized browse model. Never canonicalize private
+// research, search results, pagination or an unavailable resource.
+function mod_text_library__public_identity(array $model): ?array {
+    if(($model['q']??'')!==''||!in_array($model['mode']??null,['editions','sections','reader'],true)||
+        !is_array($model['work']??null)) return null;
+    $w=$model['work'];$params=['tlw'=>(int)$w['id']];
+    $kind='text-library.work';$title=$w['title'];
+    if(is_array($e=$model['edition']??null)) {
+        $params['tle']=(int)$e['id'];$kind='text-library.edition';$title=$e['title'];
+        if(is_array($s=$model['section']??null)) {
+            $params['tls']=(int)$s['id'];$kind='text-library.section';$title=$e['title'].' · '.$s['label'];
+        }
+    }
+    return ['kind'=>$kind,'title'=>$title,'params'=>$params,'modified'=>0];
 }

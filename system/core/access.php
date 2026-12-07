@@ -50,8 +50,8 @@ function cms_access_allowed_many(PDO $db,int $id,array $permissions): array {
     $read=static function(PDO $db) use($id,$known,$out): array {
         $now=time();
         foreach(array_chunk(array_values($known),400) as $batch) {
-            $values=implode(',',array_fill(0,count($batch),'(?)'));
-            $sql="WITH actor(id,now) AS (VALUES(?,?)), wanted(permission) AS (VALUES $values),
+            $values=cms_database_values(count($batch),['string']);
+            $sql="WITH actor(id,now) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT))), wanted(permission) AS (VALUES $values),
                 params(actor,now,permission) AS (SELECT id,now,permission FROM actor CROSS JOIN wanted)
                 SELECT x.permission FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".cms_access_allowed_predicate();
             foreach(cms_query($db,$sql,[$id,$now,...$batch]) as $r) $out[$r['permission']]=true;
@@ -72,7 +72,7 @@ function cms_access_accounts_with(PDO $db,array $permissions): array {
     $read=static function(PDO $db) use($keys): array {
         $out=null;$now=time();
         foreach(array_chunk(array_values($keys),400) as $batch) {
-            $values=implode(',',array_fill(0,count($batch),'(?)'));
+            $values=cms_database_values(count($batch),['string']);
             $sql="WITH wanted(permission) AS (VALUES $values) SELECT a.id,a.login FROM core_accounts a WHERE ".cms_access_public_actor_predicate('?')."
                 AND NOT EXISTS(SELECT 1 FROM wanted x WHERE NOT (".cms_access_permission_predicate().")) ORDER BY a.login,a.id";
             $rows=array_column(cms_query($db,$sql,[...$batch,$now])->fetchAll(),null,'id');

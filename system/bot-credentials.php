@@ -72,8 +72,9 @@ function sps_bot_save_token(string $service,$input,callable $verify): void {
         if ($assistant!==null && $assistant['accept'] && $previous!=='' &&
             explode(':',$previous,2)[0]!==explode(':',$token,2)[0])
             throw new RuntimeException('Сначала отключите прием сообщений помощника прежнего бота.');
-        if ($service==='max' && !empty($state['max']['forum']['accept']) && !hash_equals($previous,$token))
-            throw new DomainException('Disable the MAX forum receiver before replacing its token.');
+        if ($service==='max' && !empty($state['max']['forum']['bot_id']) &&
+            !hash_equals($state['max']['forum']['token_sha256'],hash('sha256',$token)))
+            throw new DomainException('Confirm removal of the MAX webhook before replacing its token.');
         $verify($token); // Failed verification does not replace the previous token.
         $state[$service]=array_replace($state[$service] ?? [],['token'=>$token]);$save($state);
     });
@@ -83,7 +84,7 @@ function sps_bot_remove_token(string $service,callable $check): void {
     sps_bot_lock(static function(array $state,callable $save) use($service,$check) {
         if ($service==='telegram' && sps_bot_assistant_config($state)['accept'])
             throw new RuntimeException('Сначала отключите Telegram-помощника.');
-        if ($service==='max' && !empty($state['max']['forum']['accept'])) throw new DomainException('Disable the MAX forum receiver first.');
+        if ($service==='max' && !empty($state['max']['forum']['bot_id'])) throw new DomainException('Confirm removal of the MAX webhook first.');
         $check();
         $state[$service]=['token'=>''];$save($state);
     });
@@ -154,8 +155,13 @@ function sps_bot_max_forum_validate($cfg): void {
         !is_bool($cfg['accept']??null)||!is_string($cfg['origin']??null)||!is_string($cfg['secret']??null)||
         !is_string($cfg['bot_id']??null)||!is_string($cfg['token_sha256']??null)) throw new RuntimeException('Invalid MAX forum settings.');
     if($cfg['origin']!==''&&($cfg['origin']!==sps_bot_origin($cfg['origin'])||parse_url($cfg['origin'],PHP_URL_PORT)!==null)) throw new RuntimeException('MAX requires HTTPS port 443.');
-    if($cfg['accept']&&($cfg['origin']===''||!preg_match('/^[a-f0-9]{64}$/D',$cfg['secret'])||
-        !preg_match('/^[1-9][0-9]{0,18}$/D',$cfg['bot_id'])||(string)(int)$cfg['bot_id']!==$cfg['bot_id']||!preg_match('/^[a-f0-9]{64}$/D',$cfg['token_sha256'])))
+    // A disabled receiver can still own a remote subscription. Keep the
+    // exact origin, bot and credential binding until confirmed removal.
+    $bound=$cfg['bot_id']!==''||$cfg['token_sha256']!=='';
+    if($bound&&($cfg['origin']===''||!preg_match('/^[1-9][0-9]{0,18}$/D',$cfg['bot_id'])||
+        (string)(int)$cfg['bot_id']!==$cfg['bot_id']||!preg_match('/^[a-f0-9]{64}$/D',$cfg['token_sha256'])))
+        throw new RuntimeException('Invalid MAX receiver ownership.');
+    if($cfg['accept']&&(!$bound||!preg_match('/^[a-f0-9]{64}$/D',$cfg['secret'])))
         throw new RuntimeException('Invalid active MAX receiver.');
     if(!$cfg['accept']&&$cfg['secret']!=='') throw new RuntimeException('Disabled MAX receiver has a secret.');
 }
@@ -164,7 +170,7 @@ function sps_bot_max_forum_config(?array $saved=null,?string $site=null): array 
     $cfg=$saved['max']['forum']??['accept'=>false,'origin'=>'','secret'=>'','bot_id'=>'','token_sha256'=>''];
     sps_bot_max_forum_validate($cfg);$token=sps_bot_token('max',$saved);
     // Never inherit a new or removed token as an authenticated receiver.
-    if($token===''||!hash_equals($cfg['token_sha256'],hash('sha256',$token))) $cfg['accept']=false;
+    if($token===''||!hash_equals($cfg['token_sha256'],hash('sha256',$token))) {$cfg['accept']=false;$cfg['secret']='';}
     return $cfg+['token'=>$token];
 }
 function sps_bot_max_forum_authorized(string $provided,?string $site=null): bool {

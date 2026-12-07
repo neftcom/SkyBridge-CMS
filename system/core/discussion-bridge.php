@@ -39,7 +39,8 @@ function cms_discussion_bridge_records(PDO $db,string $provider,string $connecti
 function cms_discussion_bridge_lock(PDO $db): void {
     if(!$db->inTransaction()) throw new LogicException('Bridge writer snapshot required.');
     // Serialize the shared identity checks and the core writer.
-    $db->exec('UPDATE core_records SET revision=revision WHERE 0');
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db);
 }
 function cms_discussion_bridge_account(PDO $db,int $id): bool {
     return $id>0&&cms_login_public_accounts((object)cms_site_settings_read($db))&&(bool)cms_query($db,'SELECT 1 FROM core_accounts a WHERE a.id=? AND a.email_checked=1 AND a.banned_until<=? AND NOT EXISTS(SELECT 1 FROM core_site_owner o WHERE o.account_id=a.id)',[$id,time()])->fetchColumn();
@@ -129,6 +130,33 @@ function cms_discussion_bridge_disable(PDO $db,string $provider,string $connecti
     $m['active']=false;$m['generation']=bin2hex(random_bytes(16));
     cms_discussion_bridge_put($db,$provider,$connection,'map',$route,$m);
 }
+// Both authenticated adapters deliver only normalized forum events. All
+// time fences, actor throttling, replay detection and writes are common.
+function cms_discussion_bridge_ingest(PDO $db,string $provider,string $connection,array $event,callable $current,?int $now=null): void {
+    $now??=time();$date=$event['date']??null;$kind=$event['kind']??null;
+    if(!is_int($date)||$date<1||$date>$now+60||!in_array($kind,['reply','pair','unlink'],true)) return;
+    if($kind!=='reply'&&$date<$now-900) return;
+    if($db->inTransaction()) throw new LogicException('Bridge intake requires idle database.');
+    require_once dirname(__DIR__).'/content-backup.php';
+    $lock=sps_backup_lock(false);
+    try {
+        cms_transaction($db,static function(PDO $db)use($provider,$connection,$event,$current,$now,$date,$kind): void {
+            $current();
+            cms_discussion_bridge_lock($db);
+            $key=cms_discussion_bridge_message($kind==='reply'?$event['chat']:$event['actor'],$event['message']);
+            if(cms_discussion_bridge_get($db,$provider,$connection,'in',$key)!==null) return;
+            if($kind==='unlink') {
+                $link=cms_discussion_bridge_actor($db,$provider,$connection,$event['actor']);
+                if($link&&$date<(int)$link['linked_at']) return;
+            }
+            if(!cms_rate_reserve_inside($db,$provider.'-forum',hash('sha256',$connection.':'.$event['actor']),30,60,$now))
+                throw new RuntimeException('Forum event rate limited; retry later.');
+            if($kind==='reply') cms_discussion_bridge_receive($db,$provider,$connection,$event);
+            else cms_discussion_bridge_identity_event($db,$provider,$connection,$event,$now);
+        });
+    } finally {fclose($lock);}
+}
+
 function cms_discussion_bridge_receive(PDO $db,string $provider,string $connection,array $event): ?int {
     cms_discussion_bridge_lock($db);
     $route=cms_discussion_bridge_route($event['chat'],$event['thread']);

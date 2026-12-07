@@ -31,7 +31,7 @@ function cms_access_allowed_predicate(): string {
 function cms_access_allowed_sql(bool $includeDenied=false): string {
     $projection=$includeDenied?'CASE WHEN '.cms_access_permission_predicate().' THEN 1 ELSE 0 END AS allowed':'1';
     $predicate=$includeDenied?cms_access_public_actor_predicate('x.now'):cms_access_allowed_predicate();
-    return "WITH params(actor,now,permission) AS (VALUES(?,?,?))
+    return "WITH params(actor,now,permission) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT),CAST(? AS TEXT)))
         SELECT $projection FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".$predicate;
 }
 // Internal resource queries can join the live eligible account projection
@@ -39,8 +39,8 @@ function cms_access_allowed_sql(bool $includeDenied=false): string {
 // remains the authority even if a stale grant is present in the database.
 function cms_access_resource_scope(string $permission,?int $actor=null): array {
     if (!isset(cms_permission_catalog()[$permission]))
-        return ['WITH eligible(account_id) AS (SELECT NULL WHERE 0)',[]];
-    $sql='WITH params(now,permission) AS (VALUES(?,?)), eligible(account_id) AS (
+        return ['WITH eligible(account_id) AS (SELECT CAST(NULL AS BIGINT) WHERE 1=0)',[]];
+    $sql='WITH params(now,permission) AS (VALUES(CAST(? AS BIGINT),CAST(? AS TEXT))), eligible(account_id) AS (
         SELECT a.id FROM core_accounts a CROSS JOIN params x WHERE '.cms_access_allowed_predicate();
     $args=[time(),$permission];
     if ($actor!==null) {$sql.=' AND a.id=?';$args[]=$actor;}
@@ -70,15 +70,16 @@ function cms_scoped_access_query(string $kind,?string $expr): string {
     $local=$kind==='placement';[$prefix,$key]=cms_scoped_access_storage($kind);
     $allowed=$local?['?','place.id','ib.id','b.id','e.block_id']:['?','e.type_key','ca.type_key','target.type_key'];
     if ($expr!==null&&!in_array($expr,$allowed,true)) throw new LogicException('Invalid scope expression.');
-    $scopes=$expr===null?"SELECT $key FROM {$prefix}_access".($local?" WHERE mode='local'":''):"VALUES($expr)";
+    $scopeExpr=$expr==='?'?($local?'CAST(? AS BIGINT)':'CAST(? AS TEXT)'):$expr;
+    $scopes=$expr===null?"SELECT $key FROM {$prefix}_access".($local?" WHERE mode='local'":''):"VALUES($scopeExpr)";
     $columns=$expr===null?"scope.$key,":'';
     $individual=$local?'':"WHEN EXISTS(SELECT 1 FROM core_account_individual WHERE account_id IN (SELECT id FROM eligible))
             THEN coalesce((SELECT permissions FROM core_account_individual_scopes WHERE account_id IN (SELECT id FROM eligible) AND type_key=scope.type_key),0)";
-    return "WITH params(actor,now) AS (VALUES(?,?)), scopes($key) AS ($scopes), ".cms_access_live_actor_cte().", personal AS (
+    return "WITH params(actor,now) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT))), scopes($key) AS ($scopes), ".cms_access_live_actor_cte().", personal AS (
         SELECT ar.$key,r.permissions FROM {$prefix}_account_roles ar JOIN {$prefix}_roles r USING($key,role_key)
         JOIN scopes sc ON sc.$key=ar.$key WHERE ar.account_id IN (SELECT id FROM eligible)
     ), inherited AS (
-        SELECT gr.$key,max(r.role_key='blocked') AS blocked,
+        SELECT gr.$key,max(CASE WHEN r.role_key='blocked' THEN 1 ELSE 0 END) AS blocked,
             max(r.permissions&1)|max(r.permissions&2)|max(r.permissions&4)|max(r.permissions&8)|max(r.permissions&16)|max(r.permissions&32) AS permissions
         FROM (".cms_access_memberships_sql('site','(SELECT id FROM eligible)').") ag JOIN {$prefix}_group_roles gr ON gr.group_id=ag.group_id
         JOIN {$prefix}_roles r ON r.$key=gr.$key AND r.role_key=gr.role_key
@@ -99,7 +100,7 @@ function cms_content_selection_mask(PDO $db,int $actor,array $selection,?string 
     $type=$selection['type']??'';
     if (!is_string($type)) return 0;
     $place=cms_content_selection_placement($selection);
-    [$gate,$gateArgs]=$place===null?['1',[]]:$place->predicate($actor);
+    [$gate,$gateArgs]=$place===null?['1=1',[]]:$place->predicate($actor,$db);
     $local=$place===null?'SELECT 63':'SELECT ('.cms_placement_access_mask_sql('b.id').') FROM core_page_blocks b WHERE b.id=?';
     $localArgs=$place===null?[]:[$actor,time(),$place->id()];
     if ($entryId===null) {
@@ -159,12 +160,12 @@ function cms_workspace_masks_many(PDO $db,array $contexts,?string $scope=null): 
 function cms_resource_workspace_subject(PDO $db,string $workspace,?int $actor): ?array {
     if (!$db->inTransaction()) throw new LogicException('File snapshot required.');
     $known=isset(cms_permission_catalog()['files.private']);
-    $sql="WITH params(actor,now,permission) AS (VALUES(?,?,?)), eligible AS (
+    $sql="WITH params(actor,now,permission) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT),CAST(? AS TEXT))), eligible AS (
         SELECT a.id,CASE WHEN ".cms_access_permission_predicate()." THEN 1 ELSE 0 END AS allowed
         FROM core_accounts a JOIN params x ON x.actor=a.id WHERE ".cms_access_public_actor_predicate('x.now')."
     ) SELECT w.workspace_id,w.owner_account_id,w.revision,
-        e.id IS NOT NULL AS actor_valid,coalesce(e.allowed,0) AS actor_allowed
-        FROM core_workspaces w LEFT JOIN eligible e ON 1
+        CASE WHEN e.id IS NOT NULL THEN 1 ELSE 0 END AS actor_valid,coalesce(e.allowed,0) AS actor_allowed
+        FROM core_workspaces w LEFT JOIN eligible e ON 1=1
         WHERE w.workspace_id=? AND w.state='active'";
     $row=cms_query($db,$sql,[$actor,time(),$known?'files.private':null,$workspace])->fetch();
     return $row?:null;
@@ -174,15 +175,24 @@ function cms_resource_workspace_subject(PDO $db,string $workspace,?int $actor): 
 // acceptance and ownership commands apply their own domain guards.
 function cms_resource_project_subject(PDO $db,string $group,int $actor,int $revision): ?array {
     if (!$db->inTransaction()) throw new LogicException('Project snapshot required.');
-    $sql="WITH params(actor,now) AS (VALUES(?,?)), ".cms_access_live_actor_cte()."
-        SELECT g.group_id,g.title,g.owner_account_id,g.state,g.visibility,g.revision,
-          (SELECT json_group_array(permission) FROM (SELECT p.permission FROM core_project_grant_candidates p
-             WHERE p.group_id=g.group_id AND p.account_id=e.id AND p.banned_until<=x.now ORDER BY p.permission)) AS grant_json
+    $sql="WITH params(actor,now) AS (VALUES(CAST(? AS BIGINT),CAST(? AS BIGINT))), ".cms_access_live_actor_cte()."
+        SELECT g.group_id,g.title,g.owner_account_id,g.state,g.visibility,g.revision,p.permission AS grant_permission
         FROM core_project_groups g CROSS JOIN eligible e CROSS JOIN params x
+        LEFT JOIN core_project_grant_candidates p ON p.group_id=g.group_id AND p.account_id=e.id AND p.banned_until<=x.now
         WHERE g.group_id=? AND g.state='active' AND g.revision=?";
-    $row=cms_query($db,$sql,[$actor,time(),$group,$revision])->fetch();
-    if (!$row) return null;
-    $row['grants']=json_decode($row['grant_json'],true,16,JSON_THROW_ON_ERROR);
-    unset($row['grant_json']);
-    return $row;
+    // The LEFT JOIN preserves a live nonmember with an empty ceiling. Fold
+    // typed rows in PHP, not database-specific JSON aggregation. One statement
+    // still checks actor, resource revision and permissions in one snapshot.
+    $q=cms_query($db,$sql,[$actor,time(),$group,$revision]);
+    $row=null;$grants=[];
+    try {
+        while(($next=$q->fetch())!==false) {
+            $permission=$next['grant_permission'];unset($next['grant_permission']);
+            $row??=$next;
+            if($permission!==null) $grants[$permission]=true;
+        }
+    } finally {$q->closeCursor();}
+    if($row===null) return null;
+    $keys=array_keys($grants);sort($keys,SORT_STRING);
+    return $row+['grants'=>$keys];
 }

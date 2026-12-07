@@ -36,8 +36,8 @@ function mod_sitemap__decode_result($raw): ?array {
 function mod_sitemap__complete_inside(PDO $db,string $id,array $result,int $now): void {
     if (!$db->inTransaction()) throw new LogicException('Sitemap transaction required.');
     $safe=mod_sitemap__result($result['state'],$result['http'],$result);
-    if (cms_query($db,"UPDATE mod_sitemap__attempts SET state='done',completed_at=max(created_at,?),result_json=? WHERE attempt_id=? AND state IN ('queued','running')",
-        [$now,mod_sitemap__json($safe),$id])->rowCount()!==1) throw new DomainException('Sitemap attempt changed.');
+    if (cms_query($db,"UPDATE mod_sitemap__attempts SET state='done',completed_at=CASE WHEN created_at>=? THEN created_at ELSE ? END,result_json=? WHERE attempt_id=? AND state IN ('queued','running')",
+        [$now,$now,mod_sitemap__json($safe),$id])->rowCount()!==1) throw new DomainException('Sitemap attempt changed.');
 }
 function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post): void {
     if (!$db->inTransaction()) throw new LogicException('Sitemap transaction required.');
@@ -90,7 +90,7 @@ function mod_sitemap__save(PDO $db,string $origin,string $provider,array $post):
             // Revocation or replacement cancels unsent work. Never silently
             // dispatch under a new grant or erase historical receipts.
             $cancelled=mod_sitemap__json(mod_sitemap__result('cancelled'));
-            cms_query($db,"UPDATE mod_sitemap__attempts SET state='done',completed_at=max(created_at,?),result_json=? WHERE scope=? AND state='queued'",[$now,$cancelled,$scope]);
+            cms_query($db,"UPDATE mod_sitemap__attempts SET state='done',completed_at=CASE WHEN created_at>=? THEN created_at ELSE ? END,result_json=? WHERE scope=? AND state='queued'",[$now,$now,$cancelled,$scope]);
         }
     }
     if ($credentialsChanged) cms_private_connection_write_inside($db,'sitemap',$scope,$secrets);
@@ -153,8 +153,9 @@ function mod_sitemap__connections_view(PDO $db,string $origin): array {
         'monitor_seconds'=>0,'submit_seconds'=>0,'configured'=>false,'submit'=>null,'monitor'=>null,'pending'=>0
     ];
     if (!cms_module_installed($db,'sitemap')) return $out;
+    $stateSql=cms_database_json_text_sql($db,'a.result_json','state');
     foreach(cms_query($db,'SELECT c.*,
-        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action IN (\'submit\',\'notify\') AND a.state=\'done\' AND json_extract(a.result_json,\'$.state\')<>\'unchanged\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS submit,
+        (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action IN (\'submit\',\'notify\') AND a.state=\'done\' AND '.$stateSql.'<>\'unchanged\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS submit,
         (SELECT a.result_json FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\' ORDER BY a.completed_at DESC,a.sequence DESC LIMIT 1) AS monitor,
         (SELECT max(a.completed_at) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.connection_revision=c.revision AND a.action=\'monitor\' AND a.state=\'done\') AS observed_at,
         (SELECT count(*) FROM mod_sitemap__attempts a WHERE a.scope=c.scope AND a.state IN (\'queued\',\'running\')) AS pending
@@ -179,8 +180,9 @@ function mod_sitemap__history(PDO $db,string $origin,int $page=1,int $size=30,st
     if (!in_array($filter,['all','notify','accepted','rejected'],true)) throw new InvalidArgumentException('Invalid history filter.');
     if (!$includeHidden) $from.=' AND a.history_hidden=0';
     if ($filter!=='all') $from.=" AND a.action='notify'";
-    if ($filter==='accepted') $from.=" AND a.state='done' AND json_extract(a.result_json,'$.state')='accepted'";
-    if ($filter==='rejected') $from.=" AND a.state='done' AND json_extract(a.result_json,'$.state') IN ('rejected','authorization','quota')";
+    $stateSql=cms_database_json_text_sql($db,'a.result_json','state');
+    if ($filter==='accepted') $from.=" AND a.state='done' AND $stateSql='accepted'";
+    if ($filter==='rejected') $from.=" AND a.state='done' AND $stateSql IN ('rejected','authorization','quota')";
     $out=cms_query_page($db,'SELECT count(*)'.$from,'SELECT a.*,c.provider,c.origin,c.revision AS current_revision'.$from.' ORDER BY a.created_at DESC,a.sequence DESC LIMIT ? OFFSET ?',[$origin],$page,$size);
     foreach($out['items'] as &$row) {$row['result']=mod_sitemap__decode_result($row['result_json']);unset($row['result_json']);}unset($row);
     return $out;

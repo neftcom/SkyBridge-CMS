@@ -3,11 +3,18 @@ require_once __DIR__.'/core/backup-selection-format.php';
 require_once __DIR__.'/storage/file-stream.php';
 // Preflight the complete manifest before creating a staging directory.
 // Size limits apply to the manifest and available disk, not to original documents.
-function sps_backup_preflight(array $manifest,array $entries,array $roots,int $available): array {
+function sps_backup_preflight(array $manifest,array $entries,array $roots,int $available,?array $portableMembers=null): array {
     $version=$manifest['version']??null;
-    if (!in_array($version,[1,2],true) || !is_array($manifest['files'] ?? null) || !$manifest['files'])
+    $portable=$version===3&&$portableMembers!==null;
+    if ((!in_array($version,[1,2],true)&&!$portable) || !is_array($manifest['files'] ?? null) || !$manifest['files'])
         throw new RuntimeException('Invalid backup manifest.');
     if ($version===2) cms_backup_selection_manifest($manifest);
+    // Version 3 is available only to an independently verified portable
+    // composition. Ordinary site backup discovery/restore cannot accept it.
+    if($portable&&(($manifest['kind']??null)!=='portable-database-fixture'||
+        !array_is_list($portableMembers)||array_keys($manifest['files'])!==$portableMembers))
+        throw new RuntimeException('Unexpected portable backup member inventory.');
+    $portableSet=$portable?array_fill_keys($portableMembers,true):[];
     $members=[];$paths=[];$total=0;
     foreach ($entries as $entry) {
         $name=$entry['name'] ?? null;$size=$entry['size'] ?? null;
@@ -28,6 +35,8 @@ function sps_backup_preflight(array $manifest,array $entries,array $roots,int $a
         $allowed=!$directory&&in_array('articles',$manifest['include']??[],true)&&in_array($path,['data/private/core/site.sqlite3','data/private/backup-policy.json'],true);
         if ($version===2) {
             $allowed=!$directory&&$path==='selection/records.jsonl';
+        } elseif($portable) {
+            $allowed=!$directory&&isset($portableSet[$path])&&preg_match('~^portable/[a-z][a-z0-9_]*\.jsonl$~D',$path)===1;
         } else foreach ($roots as $root) if (($directory && $path===$root) || str_starts_with($path,$root.'/')) {$allowed=true;break;}
         if (!$allowed) throw new RuntimeException('Archive member outside permitted content roots.');
         $size=$members[$name];
@@ -61,4 +70,20 @@ function sps_backup_verify_restored_file(string $path,int $size,string $digest):
     try {$receipt=cms_file_measure_regular($path,$size);}
     catch(LengthException $e) {throw new RuntimeException('Backup member exceeds declared size.',0,$e);}
     if ($receipt['bytes']!==$size||!hash_equals($digest,$receipt['sha256'])) throw new RuntimeException('SHA-256 or member size mismatch.');
+}
+
+// Shared ZIP member metadata. The archive's external file type and
+// encryption flag are checked before any member is consumed.
+function sps_backup_zip_entries(ZipArchive $zip): array {
+    $entries=[];
+    for ($i=0;$i<$zip->numFiles;$i++) {
+        $entry=$zip->statIndex($i);
+        if (!$entry || !$zip->getExternalAttributesIndex($i,$opsys,$attrs))
+            throw new RuntimeException('Не удалось проверить тип элемента архива.');
+        $mode=$opsys===3?(($attrs>>16)&0170000):0;
+        $entry['special']=!in_array($mode,[0,str_ends_with($entry['name'],'/')?0040000:0100000],true);
+        $entry['encrypted']=($entry['encryption_method'] ?? 0)!==0;
+        $entries[]=$entry;
+    }
+    return $entries;
 }

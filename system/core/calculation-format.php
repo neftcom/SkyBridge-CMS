@@ -110,6 +110,17 @@ function cms_calculation_executor_record($row): array {
     throw new DomainException('Invalid calculation executor record.');
 }
 
+// Exact user-selected receipt, not a model-selected search of the archive.
+function cms_calculation_evidence_ref(array $in): array {
+    $def=cms_calculation_api_definitions()['calculation.evidence'];
+    cms_core_api_input_definition($def,$in);
+    if(!preg_match('/^block\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/D',$in['operation'])||
+        !preg_match('/^[a-f0-9]{32}$/D',$in['job_id'])||$in['position']<0||
+        $in['position']>=CMS_CALCULATION_SUBMISSION_ITEMS||
+        !preg_match('/^[a-f0-9]{64}$/D',$in['result_sha256']))
+        throw new InvalidArgumentException('Invalid calculation evidence reference.');
+    ksort($in,SORT_STRING);return $in;
+}
 function cms_calculation_api_definitions(): array {
     $target=['operation'=>'string','operation_version'=>'positive'];
     $run=$target+['job_id'=>'string','state'=>'string','revision'=>'positive','total'=>'positive','completed'=>'integer','checkpoint_steps'=>'integer','executor'=>'string','provenance'=>'array','input_sha256'=>'string'];
@@ -119,6 +130,11 @@ function cms_calculation_api_definitions(): array {
         'calculation.run'=>$base+['description'=>'Execute a bounded batch of a registered pure operation.','fields'=>$target+['inputs'=>'array'],'required'=>['operation','operation_version','inputs'],'result'=>$target+['input_sha256'=>'string','provenance'=>'array','results'=>'array'],'handler'=>'cms_core_api_calculation_run'],
         'calculation.status'=>$base+['description'=>'Read current owned calculation status and provenance.','fields'=>$target+['job_id'=>'string'],'required'=>['operation','operation_version','job_id'],'result'=>$run,'handler'=>'cms_core_api_calculation_status'],
         'calculation.results'=>$base+['description'=>'Read a bounded page of committed owned calculation results.','fields'=>$target+['job_id'=>'string','after'=>'integer','size'=>'positive'],'required'=>['operation','operation_version','job_id','after','size'],'result'=>['run'=>$run,'items'=>'array','next'=>'integer'],'handler'=>'cms_core_api_calculation_results'],
+        'calculation.evidence'=>$base+['ai_account'=>true,'description'=>'Read one explicitly selected completed owned result at its exact revision, position and SHA-256. No input, archive listing or execution.',
+            'fields'=>$target+['job_id'=>'string','revision'=>'positive','position'=>'integer','result_sha256'=>'string'],
+            'required'=>['operation','operation_version','job_id','revision','position','result_sha256'],
+            'result'=>$target+['position'=>'integer','result_sha256'=>'string','result'=>'array','data_revision'=>'string','units'=>'string','precision'=>'string'],
+            'handler'=>'cms_core_api_calculation_evidence'],
         'calculation.submit'=>array_replace($base,['effect'=>'write','transport'=>'browser_post'])+['description'=>'Submit a durable pure calculation batch to the shared scheduler.','fields'=>$target+['inputs'=>'array','request_key'=>'string','execute_at'=>'positive','executor'=>'string'],'required'=>['operation','operation_version','inputs','request_key','execute_at'],'result'=>$run,'handler'=>'cms_core_api_calculation_submit'],
         'calculation.control'=>array_replace($base,['effect'=>'write','transport'=>'browser_post'])+['description'=>'Pause, resume, cancel or purge a terminal owned calculation at its current revision.','fields'=>$target+['job_id'=>'string','revision'=>'positive','action'=>'string'],'required'=>['operation','operation_version','job_id','revision','action'],'result'=>$run,'handler'=>'cms_core_api_calculation_control'],
         'calculation.export'=>array_replace($base,['effect'=>'write','transport'=>'browser_post'])+['description'=>'Export completed owned calculation results to a private workspace file.','fields'=>$target+['job_id'=>'string','revision'=>'positive','workspace_id'=>'string','workspace_revision'=>'positive','name'=>'string'],'required'=>['operation','operation_version','job_id','revision','workspace_id','workspace_revision','name'],'result'=>['workspace_id'=>'string','revision'=>'positive','node_id'=>'string','node_revision'=>'positive','version'=>'positive','bytes'=>'integer','sha256'=>'string'],'handler'=>'cms_core_api_calculation_export']

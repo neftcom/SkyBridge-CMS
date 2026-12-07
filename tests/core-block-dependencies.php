@@ -18,7 +18,16 @@ $package=['id'=>'consumer','uses'=>['dep-top'],'core_blocks'=>['dep-top'=>['api'
 $report=cms_core_service_block_report($roots,$selected);
 $module=cms_core_module_block_report($package,$selected)['dep-top'];
 dep_check(array_keys($module['dependencies'])===['geometry','dep-left','dep-right'],'Transitive module diagnostic');
-dep_check(count(cms_core_service_block_members(['dep-top']))===8,'All transitive code files included in module health');
+$expectedMembers=[];
+foreach($closure as $id) {
+    $dir='system/core/service-blocks/'.$id.'/';
+    $expectedMembers[]=$dir.'service.php';$expectedMembers[]=$dir.'api.php';
+    foreach($known[$id]['sources']??[] as $source) $expectedMembers[]=$dir.$source;
+    foreach($known[$id]['assets']??[] as $asset) $expectedMembers[]=$dir.$asset;
+}
+dep_check(cms_core_service_block_members(['dep-top'])===$expectedMembers&&
+    in_array('system/core/service-blocks/geometry/polygon.php',$expectedMembers,true),
+    'All declared transitive source members included in module health');
 if($mode!=='ready') {
     dep_check($report['dep-top']['state']==='dependency_unavailable','Unavailable dependency blocks top');
     dep_check($report['geometry']['state']===($mode==='disabled'?'disabled':'missing'),'Root reason retained');
@@ -48,6 +57,11 @@ $bad=$catalog;$bad['blocks']['geometry']['dependencies']['dep-top']=['api'=>1,'m
 $bad=$catalog;$bad['selected'][]='geometry';dep_reject(fn()=>cms_core_service_block_validate($bad),'Duplicate selection');
 $plan=cms_core_distribution_block_preflight([$package['id']=>$package]);
 dep_check(count($plan['blocks'])===4&&isset($plan['blocks']['geometry']['files']['system/core/service-blocks/geometry/api.php']),'Deployment binds complete dependency bytes');
+foreach($expectedMembers as $member) {
+    $owner=explode('/',$member)[3];
+    dep_check(($plan['blocks'][$owner]['files'][$member]??null)===hash_file('sha256',DR.'/'.$member),
+        'Deployment binds declared transitive source '.$member);
+}
 dep_check($plan['blocks']['dep-top']['contract']['dependencies']===$known['dep-top']['dependencies'],'Deployment binds exact dependency pins');
 $recipe=cms_theme_setup('fixture-theme');$packages=cms_module_installation_packages();
 dep_check(cms_theme_setup_component_plan($recipe,$packages)['blocks']===$closure,'Theme pins applied in dependency order');

@@ -59,7 +59,18 @@ function cms_chat_read_model(PDO $db,array $block,object $page,?int $actor,array
             }
         }
     }
-    return ['title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','j0391'),'items'=>$history['items'],'form'=>$form,
+    $scheduler=[];$spatial=[];
+    if(($selected['kind']??null)==='ai'&&$send&&$ready) {
+        require_once dirname(__DIR__,2).'/system/core/api.php';
+        require_once dirname(__DIR__,2).'/system/core/module-evidence.php';
+        require_once dirname(__DIR__,2).'/system/core/scheduler-analysis.php';
+        try {$scheduler=$shared['scheduler_evidence']??=cms_scheduler_analysis_candidates($db,$actor);}
+        catch(DomainException|InvalidArgumentException $e) {}
+        require_once dirname(__DIR__,2).'/system/core/spatial-evidence.php';
+        try {$spatial=$shared['spatial_evidence']??=cms_spatial_preview_candidates($db,$actor);}
+        catch(DomainException|InvalidArgumentException $e) {}
+    }
+    return ['scheduler_evidence'=>$scheduler,'spatial_evidence'=>$spatial,'title'=>$c['title']!==''?$c['title']:cms_mt('ai-chat','j0391'),'items'=>$history['items'],'form'=>$form,
         'audience'=>'registered','actor'=>$actor,'origin'=>cms_current_origin(),'inbox'=>$inbox,'selected'=>$selected,'people'=>$people,'send'=>$send,'ready'=>$ready,'kinds'=>$kinds,
         'languages'=>cms_languages(),'locale'=>cms_locale(),'request_key'=>$form['allowed']?bin2hex(random_bytes(16)):'',
         'login'=>cms_login_public_accounts()?cms_local_path('/account.php',cms_locale()):null,'refresh'=>cms_block_url($path,$id,1,$selected?['ch_'.$id=>$selected['chat_id']]:[]). '#block-'.$id]

@@ -6,6 +6,52 @@ require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 function cms_chat_reply($raw): string {
     $value=sps_ai_result_object($raw,['answer']);return cms_plain_text($value['answer'],65536);
 }
+// The optional receipt is supplied by the human in this POST, not by the model.
+// No implicit permission from a previous message, even in the same chat.
+function cms_chat_calculation_selection(array $post,array $delegated,string $task): ?array {
+    $raw=$post['ai_calculation_ref']??'';
+    if(!is_string($raw)||strlen($raw)>2048) throw new InvalidArgumentException('Invalid calculation evidence reference.');
+    $enabled=in_array('calculation.evidence',$delegated,true);
+    if(trim($raw)===''&&!$enabled) return null;
+    if(!$enabled||$task!=='private-chat'||trim($raw)==='')
+        throw new InvalidArgumentException('Explicit calculation result selection required.');
+    $in=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+    if(!is_array($in)||array_is_list($in)) throw new InvalidArgumentException('Invalid calculation evidence reference.');
+    require_once dirname(__DIR__,2).'/system/core/api.php';
+    return cms_calculation_evidence_ref($in);
+}
+function cms_chat_evidence_selection(array $post,array $delegated,string $task,?PDO $db=null,?int $actor=null): ?array {
+    $raw=$post['ai_evidence_ref']??'';
+    if(!is_string($raw)||strlen($raw)>2048) throw new InvalidArgumentException('Invalid selected evidence reference.');
+    $enabled=in_array('evidence.read',$delegated,true);
+    $jobs=$post['ai_scheduler_refs']??[];$edges=$post['ai_scheduler_edges']??'';
+    if(!is_array($jobs)||!is_string($edges)) throw new InvalidArgumentException('Invalid task selection.');
+    $spatial=$post['ai_spatial_ref']??'';$spatialRows=$post['ai_spatial_rows']??'';
+    if(!is_string($spatial)||!is_string($spatialRows)) throw new InvalidArgumentException('Invalid spatial selection.');
+    if(trim($spatial)!==''||trim($spatialRows)!=='') {
+        if(!$enabled||$task!=='private-chat'||trim($raw)!==''||$jobs||trim($edges)!==''||
+            trim($spatial)===''||$db===null||$actor===null)
+            throw new InvalidArgumentException('Explicit exclusive spatial selection required.');
+        require_once dirname(__DIR__,2).'/system/core/api.php';
+        require_once dirname(__DIR__,2).'/system/core/spatial-evidence.php';
+        return cms_transaction($db,static fn(PDO $db)=>cms_spatial_preview_select($db,$actor,$spatial,$spatialRows));
+    }
+    if($jobs||trim($edges)!=='') {
+        if(!$enabled||$task!=='private-chat'||trim($raw)!==''||$db===null||$actor===null)
+            throw new InvalidArgumentException('Explicit exclusive task selection required.');
+        require_once dirname(__DIR__,2).'/system/core/api.php';
+        require_once dirname(__DIR__,2).'/system/core/module-evidence.php';
+        require_once dirname(__DIR__,2).'/system/core/scheduler-analysis.php';
+        return cms_transaction($db,static fn(PDO $db)=>cms_scheduler_analysis_merge($db,$actor,$jobs,$edges));
+    }
+    if(trim($raw)===''&&!$enabled) return null;
+    if(!$enabled||$task!=='private-chat'||trim($raw)==='')
+        throw new InvalidArgumentException('Explicit selected evidence selection required.');
+    $in=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
+    if(!is_array($in)||array_is_list($in)) throw new InvalidArgumentException('Invalid selected evidence reference.');
+    require_once dirname(__DIR__,2).'/system/core/api.php';
+    return cms_selected_evidence_ref($in);
+}
 function cms_chat_action(array $block,object $user,string $action,array $post): array {
     $db=cms_chat_db();$id=(int)$block['id'];$actor=(int)$user->id;$c=$block['config'];$mode=$c['mode']??'all';
     if (in_array($action,['support_send','support_read'],true)) {
@@ -64,6 +110,8 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
     $lock=null;$job=null;$prompt=null;$contracts=[];$task=$m['kind']==='ai'?'private-chat':'mixed-chat';
     $delegated=$post['ai_read_scope']??[];
     if (!is_array($delegated)||($delegated&&$task!=='private-chat')) throw new InvalidArgumentException('Invalid AI read scope.');
+    $selectedCalculation=cms_chat_calculation_selection($post,$delegated,$task);
+    $selectedEvidence=cms_chat_evidence_selection($post,$delegated,$task,$db,$actor);
     try {
         if ($ask) {
             if (strlen($body)>65536) throw new InvalidArgumentException('Message exceeds AI context budget.');
@@ -77,7 +125,7 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
             $job=['prompt_revision'=>$prompt['revision'],'stamp'=>cms_ai_permission_stamp('ai-chat',$task)];
             if ($task==='private-chat') {
                 require_once dirname(__DIR__,2).'/system/ai/core-api.php';
-                $contracts=cms_ai_core_tools('ai-chat','private-chat',$job['stamp'],$delegated);
+                $contracts=cms_ai_core_tools('ai-chat','private-chat',$job['stamp'],$delegated,$selectedCalculation,$selectedEvidence);
             }
         }
         $r=cms_transaction($db,static function() use($db,$current,$chat,$actor,$body,$locale,$nonce,$reply,$job,$task) {
@@ -107,18 +155,18 @@ function cms_chat_action(array $block,object $user,string $action,array $post): 
                     $history=$m['kind']==='ai'?cms_chat_ai_history($db,$chat,$actor,$message,(int)$c['context_turns']):[];
                     return cms_chat_ai_input($m['kind'],$history,$body,$prompt,65536);
                 },
-                static function(array $messages) use($task,$job,$contracts,$guard,$actor,$delegated): array {
+                static function(array $messages) use($task,$job,$contracts,$guard,$actor,$delegated,$selectedCalculation,$selectedEvidence): array {
                     $blocks=[];
                     if ($task==='private-chat') {
                         require_once dirname(__DIR__,2).'/system/ai/core-api.php';
                         $stamp=$job['stamp'];$origin=cms_current_origin();
                         $raw=cms_ai_core_dialogue($messages,$contracts,
                             static fn(array $input)=>cms_ai_model('ai-chat','private-chat',$input,$stamp),
-                            static function(array $requests)use($stamp,$origin,$guard,$actor,$delegated,&$blocks): array {
-                                $result=cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated);
+                            static function(array $requests)use($stamp,$origin,$guard,$actor,$delegated,$selectedCalculation,$selectedEvidence,&$blocks): array {
+                                $result=cms_ai_core_read('ai-chat','private-chat',$stamp,$origin,$requests,$guard,$actor,$delegated,$selectedCalculation,$selectedEvidence);
                                 $blocks=cms_conversation_blocks_from_reads($requests,$result['results'],$origin,$delegated);
                                 return $result;
-                            },$guard);
+                            },$guard,$selectedCalculation,$selectedEvidence);
                     } else $raw=cms_ai_model('ai-chat','mixed-chat',$messages,$job['stamp']);
                     return ['answer'=>cms_chat_reply($raw),'blocks'=>$blocks];
                 },

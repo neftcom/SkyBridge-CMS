@@ -1,8 +1,8 @@
 {
   "id": "text-library",
   "api": 1,
-  "version": "0.1.0-dev.8",
-  "schema_version": 5,
+  "version": "0.1.0-dev.12",
+  "schema_version": 6,
   "storage": "sql",
   "requires": [],
   "uses": [
@@ -20,7 +20,9 @@
     "search",
     "history",
     "users",
-    "ai"
+    "ai",
+    "public_addresses",
+    "events"
   ],
   "group": "materials",
   "purpose": "output",
@@ -48,7 +50,8 @@
     "ai.php",
     "research.php",
     "research-read.php",
-    "research-format.php"
+    "research-format.php",
+    "schema-postgresql.sql"
   ],
   "template_files": [
     "templates/base-minimal/modules/text-library/block.php",
@@ -122,6 +125,67 @@
           }
         }
       }
+    },
+    "search": {
+      "api": 1,
+      "source": "block",
+      "deduplicate": "placement",
+      "files": false,
+      "types": {
+        "text-library.work": {
+          "fields": [
+            "title"
+          ],
+          "label": "all_works",
+          "function_fields": {
+            "title": [
+              "reader"
+            ]
+          },
+          "selectors": [
+            "tlw"
+          ]
+        },
+        "text-library.edition": {
+          "fields": [
+            "title"
+          ],
+          "label": "editions",
+          "function_fields": {
+            "title": [
+              "reader"
+            ]
+          },
+          "selectors": [
+            "tlw",
+            "tle"
+          ]
+        },
+        "text-library.section": {
+          "fields": [
+            "title"
+          ],
+          "label": "sections",
+          "function_fields": {
+            "title": [
+              "reader"
+            ]
+          },
+          "selectors": [
+            "tlw",
+            "tle",
+            "tls"
+          ]
+        }
+      }
+    },
+    "public_addresses": {
+      "api": 1,
+      "types": [
+        "text-library.work",
+        "text-library.edition",
+        "text-library.section"
+      ]
     }
   },
   "provides_operations": {
@@ -482,8 +546,30 @@
     "library_research_abandon": "reader",
     "library_research_delete": "reader"
   },
-  "schema_base": 5,
+  "schema_base": 6,
   "schema_equivalent": [
     "f73e064077431d07778337bcb46e6c56ecdbbe5d87fc1b24d7d1ac1cb6a7bc7f"
-  ]
+  ],
+  "setup_localized_fields": {
+    "collection_labels": "keyed_labels"
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 6,
+      "logical_git_blob_sha1": "b120edacaf3e94684430660853aca11554f17bf8",
+      "tables": [
+        "mod_text_library__works",
+        "mod_text_library__editions",
+        "mod_text_library__sections",
+        "mod_text_library__alignments",
+        "mod_text_library__search_postings",
+        "mod_text_library__search_ready",
+        "mod_text_library__notes",
+        "mod_text_library__ai_grants",
+        "mod_text_library__ai_requests",
+        "mod_text_library__studies",
+        "mod_text_library__findings"
+      ]
+    }
+  }
 }

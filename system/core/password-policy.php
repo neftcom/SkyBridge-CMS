@@ -23,7 +23,7 @@ function cms_password_policy_validate(string $password,array $policy): void {
         !preg_match('/\p{Nd}/u',$password)||!preg_match('/[\p{P}\p{S}]/u',$password)))
         throw new InvalidArgumentException('Password requires upper and lower case, digits and symbols.');
 }
-function cms_password_policy_hint(array $policy): string {
+function cms_password_policy_hint(array $policy,?string $locale=null): string {
     $p=cms_password_policy($policy);
-    return sprintf(cms_t('password_policy_hint'),$p['userPasswordMin'],cms_t(cms_password_policy_modes()[$p['userPasswordComplexity']]));
+    return sprintf(cms_t('password_policy_hint',$locale),$p['userPasswordMin'],cms_t(cms_password_policy_modes()[$p['userPasswordComplexity']],$locale));
 }

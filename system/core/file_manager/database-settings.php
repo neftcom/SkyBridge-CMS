@@ -16,7 +16,7 @@ try {
         $action=$_POST['action']??'';
         if (isset($contentBackupGate)&&is_resource($contentBackupGate)) {fclose($contentBackupGate);$contentBackupGate=null;}
         if ($action==='snapshot') {cms_db_snapshot();$notice=cms_t('saved');}
-        elseif ($action==='check'||$action==='full') $report=cms_db_maintenance_read($action==='full');
+        elseif ($action==='check'||$action==='full') $report=cms_db_maintenance_read($action==='full',$action==='full');
         elseif ($action==='save-optimize') {cms_diag_save_scope($_POST,'database');$notice=cms_t('saved');}
         elseif ($action==='update-plan') {
             $db=cms_db_open_existing();$db->exec('PRAGMA query_only=ON');$updatePlan=cms_db_update_plan($db);$db=null;
@@ -53,7 +53,7 @@ catch(Throwable $e) {$error=true;$notice=cms_t('db_save_failed');}
 <?php if($report!==null): ?><div class="structure-table"><table class="tables"><tbody>
 <?php foreach(['version'=>'schema_installed','integrity'=>'settings_check','foreign_keys'=>'db_check_relations','schema'=>'schema_status','bytes'=>'db_size_bytes','reusable_bytes'=>'db_reusable_bytes','journal'=>'admin_db_journal'] as $key=>$label): $value=$report[$key]??null; ?>
 <tr><th scope="row"><?=cms_h(cms_t($label))?></th><td><?=cms_h($value===null?'—':(is_bool($value)?cms_t($value?'yes':'no'):(string)$value))?></td></tr><?php endforeach; ?>
-</tbody></table></div><?php endif; ?>
+</tbody></table></div><?php if(($m=cms_diag_db_module_counts($report['modules']??null))!==null): ?><p><?=cms_h(sprintf(cms_mt('diagnostics','db_module_counts'),...array_values($m)))?></p><?php endif; ?><?php endif; ?>
 <div class="admin-disclosure-group" data-admin-disclosures aria-label="<?=cms_h(cms_t('admin_database'))?>">
 <details <?=isset($_POST['action'])&&in_array($_POST['action'],['snapshot','check','full'],true)?'open':''?>><summary><?=cms_h(cms_t('snapshot'))?></summary>
 <?php if(!$snapshots): ?><p><?=cms_h(cms_t('empty'))?></p><?php else: ?><div class="structure-table"><table class="tables"><tbody>
@@ -65,6 +65,7 @@ catch(Throwable $e) {$error=true;$notice=cms_t('db_save_failed');}
 <input type="hidden" name="revision" value="<?=cms_h($cfg['revision'])?>">
 <label><?=cms_h(cms_t('db_optimize_load'))?><input type="number" min="0" step="any" name="db_optimize_load" required value="<?=cms_h($cfg['db_optimize_load'])?>"></label>
 <label><?=cms_h(cms_t('db_optimize_interval'))?><input type="number" min="1" name="db_optimize_interval" required value="<?=cms_h($cfg['db_optimize_interval'])?>"></label>
+<label><?=cms_h(cms_mt('diagnostics','db_full_interval'))?><input type="number" min="0" name="db_full_interval" required value="<?=cms_h($cfg['db_full_interval'])?>"></label>
 <p><?=cms_h(cms_t('db_optimize_help'))?></p>
 <button name="action" value="save-optimize" <?=$secure?'':'disabled'?>><?=cms_h(cms_t('save'))?></button></form></details><?php endif; ?>
 </div></section>

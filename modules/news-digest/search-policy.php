@@ -1,13 +1,17 @@
 <?php
 // Automatic collection policy, independent of published thematic catalogs.
 require_once dirname(__DIR__,2).'/system/core/search-text.php';
-function sps_digest_sections_labels(): array {
-    return ['gost'=>'ГОСТ и поправки','sp'=>'СП и изменения','minstroy'=>'Минстрой','rostechnadzor'=>'Ростехнадзор',
-        'rosstandart'=>'Росстандарт (прочие документы)','regulation'=>'Прочие проекты НПА','law'=>'Прочие нормативные акты',
-        'science'=>'Научные публикации','events'=>'Мероприятия','other'=>'Прочие профильные новости'];
+function sps_digest_section_keys(): array {
+    return ['gost','sp','minstroy','rostechnadzor','rosstandart','regulation','law','science','events','other'];
+}
+function sps_digest_sections_labels(?string $locale=null): array {
+    require_once dirname(__DIR__,2).'/system/core/locale.php';
+    $locale??=cms_ui_locale();$out=[];
+    foreach(sps_digest_section_keys() as $key) $out[$key]=cms_mt('news-digest','section_'.$key,'',$locale);
+    return $out;
 }
 function sps_digest_policy(array $state): array {
-    $default=['sections'=>array_fill_keys(array_keys(sps_digest_sections_labels()),true),
+    $default=['sections'=>array_fill_keys(sps_digest_section_keys(),true),
         'include'=>[],'exclude'=>[],'mode'=>'any'];
     $p=$state['search_policy'] ?? $default;
     if (!is_array($p)) throw new RuntimeException('Повреждены настройки поиска.');
@@ -22,13 +26,13 @@ function sps_digest_words($raw): array {
     foreach (preg_split('/[\r\n;]+/u',$raw) as $line) {
         $line=trim(sps_search_fold($line));
         if ($line==='') continue;
-        if (!preg_match('/^[\p{L}\p{N}]+\*?(?:[\s-]+[\p{L}\p{N}]+\*?)*$/uD',$line)) throw new InvalidArgumentException('Ключевые слова: слова или фразы; * только в конце слова.');
+        if (!preg_match('/^[\p{L}\p{N}\p{M}]+\*?(?:[\s-]+[\p{L}\p{N}\p{M}]+\*?)*$/uD',$line)) throw new InvalidArgumentException('Ключевые слова: слова или фразы; * только в конце слова.');
         $out[$line]=$line;
     }
     return array_values($out);
 }
 function sps_digest_policy_input(array $post): array {
-    $sections=array_fill_keys(array_keys(sps_digest_sections_labels()),false);
+    $sections=array_fill_keys(sps_digest_section_keys(),false);
     $input=$post['sections'] ?? [];
     if (!is_array($input)) throw new InvalidArgumentException('Проверьте разделы.');
     foreach ($input as $id) {
@@ -41,11 +45,12 @@ function sps_digest_policy_input(array $post): array {
         'exclude'=>sps_digest_words($post['exclude_words'] ?? ''),'mode'=>$mode];
 }
 function sps_digest_word_matches(string $text,string $word): bool {
+    $word=sps_search_fold($word);
     $parts=preg_split('/[\s-]+/u',$word,-1,PREG_SPLIT_NO_EMPTY);$regex=[];
     foreach ($parts as $part) {
-        $prefix=str_ends_with($part,'*');$regex[]=preg_quote($prefix?substr($part,0,-1):$part,'~').($prefix?'[\p{L}\p{N}]*':'');
+        $prefix=str_ends_with($part,'*');$regex[]=preg_quote($prefix?substr($part,0,-1):$part,'~').($prefix?'[\p{L}\p{N}\p{M}]*':'');
     }
-    return $regex && preg_match('~(?<![\p{L}\p{N}])'.implode('[\s\p{Pd}]+',$regex).'(?![\p{L}\p{N}])~u',$text)===1;
+    return $regex && preg_match('~(?<![\p{L}\p{N}\p{M}])'.implode('[\s\p{Pd}]+',$regex).'(?![\p{L}\p{N}\p{M}])~u',$text)===1;
 }
 function sps_digest_section_url(string $url): ?string {
     $p=parse_url($url);if (!is_array($p)) return null;
@@ -64,8 +69,8 @@ function sps_digest_item_sections(array $item): array {
     $url=sps_digest_section_url((string)($item['url'] ?? ''));
     if (in_array($url,['gost','sp'],true)) return [$url];
     $title=(string)($item['title'] ?? '');$sections=[];
-    if (preg_match('/(?<![\p{L}\p{N}])ГОСТ(?:\s*Р)?(?=[\s\d.,:;()\-–—]|$)|государственн\p{L}*\s+стандарт\p{L}*/iu',$title)) $sections[]='gost';
-    if (preg_match('/(?<![\p{L}\p{N}])СП(?=\s*(?:\d|[«"])|$)|свод\p{L}*\s+правил/iu',$title)) $sections[]='sp';
+    if (preg_match('/(?<![\p{L}\p{N}\p{M}])ГОСТ(?:\s*Р)?(?=[\s\d.,:;()\-–—]|$)|государственн\p{L}*\s+стандарт\p{L}*/iu',$title)) $sections[]='gost';
+    if (preg_match('/(?<![\p{L}\p{N}\p{M}])СП(?=\s*(?:\d|[«"])|$)|свод\p{L}*\s+правил/iu',$title)) $sections[]='sp';
     $excerpt=(string)($item['excerpt'] ?? '');
     if (preg_match('/(?:изменени\p{L}*|поправк\p{L}*|утверждени\p{L}*|введени\p{L}*)[^.!?\n]{0,80}ГОСТ(?:\s*Р)?\s*\d/iu',$excerpt)) $sections[]='gost';
     if (preg_match('/(?:изменени\p{L}*|поправк\p{L}*|утверждени\p{L}*|введени\p{L}*)[^.!?\n]{0,80}(?<![\p{L}])СП\s*\d/iu',$excerpt)) $sections[]='sp';
@@ -95,21 +100,25 @@ function sps_digest_source_active(array $state,string $source,string $type='auto
 function sps_digest_telegram_source_active(array $state,string $id,string $username): bool {
     return !sps_digest_source_disabled($state,$id) && !sps_digest_source_disabled($state,'@'.strtolower($username));
 }
-function sps_digest_filter_reason(array $item,array $state): string {
-    if (sps_digest_manual($item)) return '';
+// Stable issue identity for data and policy; localized text only at presentation.
+function sps_digest_filter_issue(array $item,array $state): ?array {
+    if (sps_digest_manual($item)) return null;
     $source=(string)($item['source'] ?? '');
-    if (sps_digest_source_disabled($state,$source)) return 'Источник выключен';
+    if (sps_digest_source_disabled($state,$source)) return ['probe_disabled'];
     if ($source!=='' && in_array($source,$state['sources'] ?? [],true) && !sps_digest_source_active($state,$source,$state['source_types'][$source] ?? 'auto'))
-        return 'Раздел источника выключен';
+        return ['filter_source_section'];
     if (str_starts_with($item['kind'] ?? '','telegram-')) {
         $channel=(string)($item['telegram_channel_id'] ?? '');
-        if (!sps_digest_telegram_source_active($state,$channel,basename($source)) || sps_digest_source_disabled($state,(string)($item['telegram_context'] ?? '')) || sps_digest_source_disabled($state,(string)($item['telegram_editor_id'] ?? ''))) return 'Канал или группа выключены';
+        if (!sps_digest_telegram_source_active($state,$channel,basename($source)) || sps_digest_source_disabled($state,(string)($item['telegram_context'] ?? '')) || sps_digest_source_disabled($state,(string)($item['telegram_editor_id'] ?? ''))) return ['filter_telegram_disabled'];
     }
     $p=sps_digest_policy($state);
-    foreach (sps_digest_item_sections($item) as $section) if (empty($p['sections'][$section])) return 'Раздел выключен: '.(sps_digest_sections_labels()[$section] ?? $section);
-    if (($item['kind'] ?? '')==='event' || ($item['kind'] ?? '')==='telegram-reference') return '';
+    foreach (sps_digest_item_sections($item) as $section) if (empty($p['sections'][$section])) return ['filter_section',$section];
+    if (($item['kind'] ?? '')==='event' || ($item['kind'] ?? '')==='telegram-reference') return null;
     $title=trim(sps_search_fold((string)($item['title'] ?? '')));
-    if ($title==='' || preg_match('/^(?:тест|test|проверка|test post)[\s.!?]*$/uD',$title)) return 'Служебная или пустая запись';
+    if ($title==='' || preg_match('/^(?:тест|test|проверка|test post)[\s.!?]*$/uD',$title)) return ['filter_service'];
+    // Section and service-record rules still apply. With no keyword rules
+    // the body cannot change the outcome, so do not fold it.
+    if(!$p['exclude']&&!$p['include']) return null;
     $excerpt=(string)($item['excerpt'] ?? '');$body=(string)($item['source_text'] ?? '');
     // Project portal metadata describes the procedure, not the regulated subject.
     if (sps_digest_section_url($source)==='regulation') {
@@ -117,10 +126,22 @@ function sps_digest_filter_reason(array $item,array $state): string {
         if (preg_match('/^\s*ID проекта:/iu',$body)) $body='';
     }
     $text=sps_search_fold(implode(' ',[$title,$excerpt,$body]));
-    foreach ($p['exclude'] as $word) if (sps_digest_word_matches($text,$word)) return 'Исключающее слово: '.$word;
-    if (!$p['include']) return '';
+    foreach ($p['exclude'] as $word) if (sps_digest_word_matches($text,$word)) return ['filter_excluded_word',$word];
+    if (!$p['include']) return null;
     $hits=0;foreach ($p['include'] as $word) if (sps_digest_word_matches($text,$word)) ++$hits;
-    return (($p['mode']==='all' && $hits!==count($p['include'])) || !$hits)?'Нет требуемых ключевых слов':'';
+    return (($p['mode']==='all' && $hits!==count($p['include'])) || !$hits)?['filter_missing_words']:null;
+}
+function sps_digest_filter_issue_text(array $issue,?string $locale=null): string {
+    require_once dirname(__DIR__,2).'/system/core/locale.php';
+    $locale??=cms_ui_locale();$key=$issue[0];
+    $text=cms_mt('news-digest',$key,'',$locale);
+    if($key==='filter_section') return sprintf($text,sps_digest_sections_labels($locale)[$issue[1]]??$issue[1]);
+    if($key==='filter_excluded_word') return sprintf($text,$issue[1]);
+    return $text;
+}
+function sps_digest_filter_reason(array $item,array $state,?string $locale=null): string {
+    $issue=sps_digest_filter_issue($item,$state);
+    return $issue===null?'':sps_digest_filter_issue_text($issue,$locale);
 }
 function sps_digest_policy_revision(array $state): string {
     return hash('sha256',serialize([sps_digest_policy($state),$state['disabled_sources'] ?? [],$state['sources'] ?? [],$state['telegram_channels'] ?? [],$state['telegram_groups'] ?? [],$state['telegram_editors'] ?? [],$state['source_types'] ?? []]));

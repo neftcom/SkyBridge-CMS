@@ -112,6 +112,7 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
     $valid=match($kind) {
         'ai.api.read.completed','ai.api.read.failed'=>preg_match('~^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+|module\.[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\.[a-z][a-z0-9_]*)/[a-f0-9]{32}$~D',$subject)===1,
         'external.started','external.completed','external.failed','external.expired','external.cancelled','external.abandoned'=>cms_core_event_detail_id($subject,64),
+        'intake.accepted','intake.closed'=>$actor===null&&cms_core_event_detail_id($subject,64)&&$revision===($kind==='intake.accepted'?1:2),
         'types.rules.changed'=>preg_match('/^[a-z][a-z0-9_-]*$/D',$subject)===1,
         'placements.submission.changed','placements.sources.changed','document.placement.finalized','document.placement.removed'=>preg_match('/^[1-9][0-9]*$/D',$subject)===1,
         'content.archived','content.published','document.material.finalized'=>preg_match('/^c-[a-f0-9]{32}$/D',$subject)===1,
@@ -127,6 +128,47 @@ function cms_core_event_append(PDO $db,string $kind,?int $actor,string $subject,
         [...$args,json_encode((object)$detail,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
     else cms_query($db,'INSERT INTO core_operation_events(kind,actor_id,subject,revision,occurred_at) VALUES(?,?,?,?,?)',$args);
 }
+// An intake identity is independent of the selected receiver, destination
+// and queue row. Keep only a non-content-derived digest in the private
+// immutable journal. Never recycle an accepted or explicitly closed ID.
+function cms_intake_subject(string $id): string {
+    if(!cms_core_event_detail_id($id)) throw new InvalidArgumentException('Invalid intake identity.');
+    return hash('sha256','intake.v1/'.$id);
+}
+function cms_intake_phase(PDO $db,string $id): ?string {
+    $kind=cms_query($db,"SELECT kind FROM core_operation_events WHERE subject=? AND kind IN ('intake.accepted','intake.closed') ORDER BY revision DESC LIMIT 1",[cms_intake_subject($id)])->fetchColumn();
+    return $kind===false?null:substr($kind,7);
+}
+// Bounded indexed lookups for queue projections; no per-row journal
+// queries or duplicated delivery ledger.
+function cms_intake_phases(PDO $db,array $ids): array {
+    $subjects=[];foreach($ids as $id) $subjects[cms_intake_subject($id)]=$id;
+    $out=[];
+    foreach(array_chunk(array_keys($subjects),400) as $keys) {
+        $in=implode(',',array_fill(0,count($keys),'?'));
+        foreach(cms_query($db,"SELECT subject,max(revision) AS revision FROM core_operation_events
+            WHERE subject IN ($in) AND kind IN ('intake.accepted','intake.closed') GROUP BY subject",$keys) as $row)
+            $out[$subjects[$row['subject']]]=match((int)$row['revision']){1=>'accepted',2=>'closed',default=>throw new RuntimeException('Invalid intake journal revision.')};
+    }
+    return $out;
+}
+function cms_intake_reserve_inside(PDO $db,string $id): void {
+    if(!$db->inTransaction()) throw new LogicException('Intake reservation requires writer transaction.');
+    require_once __DIR__.'/module-store.php';
+    cms_store_reserve_inside($db);
+    if(cms_intake_phase($db,$id)!==null) throw new DomainException('Intake identity already accepted or closed.');
+    cms_core_event_append($db,'intake.accepted',null,cms_intake_subject($id),1,time());
+}
+// Explicit owner removal can close even a recovered record with no original
+// acceptance evidence. It does not assert that any transmission occurred.
+function cms_intake_close_inside(PDO $db,string $id): void {
+    if(!$db->inTransaction()) throw new LogicException('Intake closure requires writer transaction.');
+    require_once __DIR__.'/module-store.php';
+    cms_store_reserve_inside($db);
+    if(cms_intake_phase($db,$id)==='closed') return;
+    cms_core_event_append($db,'intake.closed',null,cms_intake_subject($id),2,time());
+}
+
 // Aggregate writers share CAS and the transactional receipt. A domain can
 // supply its own ordered cleanup after a successful CAS and before append.
 // This callable is trusted kernel code, never a request or manifest field.
@@ -231,9 +273,10 @@ function cms_module_event_inbox(PDO $db,string $id): array {
 function cms_module_event_ack_inside(PDO $db,string $id,string $kind,int $expected,int $through): array {
     if (!$db->inTransaction()) throw new LogicException('Subscription transaction required.');
     if ($expected<0||$through<=$expected) throw new InvalidArgumentException('Invalid event acknowledgement.');
-    // Obtain the SQLite write lock before reading activation and cursor state.
-    // This statement also serializes first-use acknowledgements with no row yet.
-    cms_query($db,"UPDATE core_records SET revision=revision WHERE space='private' AND record_key=?",['events/'.$id.'.json']);
+    // Reserve the writer before reading activation and cursor state, also
+    // when the first acknowledgement has no existing record.
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db);
     [$subscriptions,$key,$cursors]=cms_module_event_context($db,$id);
     if (!isset($subscriptions[$kind])) throw new DomainException('Event is not subscribed.');
     $current=cms_module_event_projection($db,$subscriptions,$cursors)[$kind];
@@ -242,7 +285,7 @@ function cms_module_event_ack_inside(PDO $db,string $id,string $kind,int $expect
         throw new DomainException('Event acknowledgement changed.');
     $cursors[$kind]=$through;
     // A private logical record in the existing core record repository,
-    // covered by the same SQLite snapshot, not an external queue or file.
+    // covered by the same database snapshot, not an external queue or file.
     $address=cms_store_address(DR.'/data/private/'.$key);
     if (!$address||$address['space']!=='private'||$address['key']!==$key) throw new LogicException('Invalid event cursor address.');
     cms_store_write_inside($db,$address,json_encode($cursors,JSON_THROW_ON_ERROR));

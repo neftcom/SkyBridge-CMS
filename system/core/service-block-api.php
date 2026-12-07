@@ -11,7 +11,7 @@ function cms_core_block_api_definitions(): array {
     $out=[];
     foreach(cms_core_service_blocks() as $id=>$block) foreach($block['operations'] as $name=>$spec) {
         if(!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($spec)||
-            array_diff(array_keys($spec),['version','description','fields','required','result','calculation'])||
+            array_diff(array_keys($spec),['version','description','fields','required','result','calculation','dataset_fields'])||
             !is_int($spec['version']??null)||$spec['version']<1||
             !is_string($spec['description']??null)||trim($spec['description'])==='')
             throw new InvalidArgumentException('Invalid core block operation declaration.');
@@ -21,6 +21,13 @@ function cms_core_block_api_definitions(): array {
             array_filter($required,static fn($v)=>!is_string($v)||!isset($fields[$v]))||
             count(array_unique($required))!==count($required))
             throw new InvalidArgumentException('Invalid core block operation fields.');
+        if(array_key_exists('dataset_fields',$spec)) {
+            $bound=$spec['dataset_fields'];
+            if(!is_array($bound)||!array_is_list($bound)||!$bound||count($bound)>=count($required)||
+                array_filter($bound,static fn($k)=>!is_string($k)||!in_array($k,$required,true))||
+                count(array_unique($bound))!==count($bound)||isset($spec['calculation']))
+                throw new InvalidArgumentException('Invalid thematic dataset field declaration.');
+        }
         if(array_key_exists('calculation',$spec)) {
             require_once __DIR__.'/calculation-format.php';
             cms_calculation_declaration($spec['calculation'],$spec);

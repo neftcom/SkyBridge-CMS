@@ -97,6 +97,17 @@ feed_contract_check(array_column($m['items'],'title')===['B','A Deutsch'],'union
 feed_contract_check(str_contains($m['items'][1]['url'],'pi_'.$p1.'='.$a),'first available source used for item URL');
 feed_contract_check($m['items'][1]['language']==='de'&&str_contains($m['items'][1]['text'],'Vollständiger Text'),'localized full text');
 feed_contract_check($m['items'][0]['language']==='en','untranslated body reports original language');
+feed_contract_check($m['items'][0]['summary_language']==='en'&&$m['items'][1]['summary_language']==='de','summary locale comes from its own field');
+feed_contract_check($m['items'][0]['title_language']==='en'&&$m['items'][1]['title_language']==='de','title locale comes from its own field');
+// The common ordered window and source provenance agree with the
+// authoritative ordinary page, including translated titles and body.
+cms_transaction($db,static function(PDO $db) use($rootConfig,$p1,$p2,$a,$b): void {
+    $sources=array_values(cms_content_public_placements($db,[$p1,$p2],true));
+    $rows=iterator_to_array(cms_content_feed_rows($db,$rootConfig,$sources,'de',true,10,[]),false);
+    feed_contract_check(count($rows)===2,'bounded ordered source rows');
+    feed_contract_check($rows[0][0]['entry_id']===$b&&(int)$rows[0][1]['id']===$p2,'second source supplies B');
+    feed_contract_check($rows[1][0]['entry_id']===$a&&(int)$rows[1][1]['id']===$p1&&$rows[1][0]['title_locale']==='de','first source supplies A and actual title locale');
+});
 $attachments=array_column($m['items'][1]['attachments'],'url');sort($attachments);
 $expected=['https://example.test'.$urls['body'],'https://example.test'.$urls['visible']];sort($expected);
 feed_contract_check($attachments===$expected,'only displayed, public, existing attachments');
@@ -140,4 +151,35 @@ feed_contract_check(array_column($m['items'][0]['attachments'],'url')===['https:
 cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$p2]);
 $m=cms_transaction($db,static fn(PDO $db)=>cms_content_feed_model($db,$root,'json','en'));
 feed_contract_check($m['items']===[],'all explicit sources closed: never fall back to root selection');
-echo "PASS: anonymous feeds, union, localization, order, attachments and revocation.\n";
+// Many distinct placements exercise the bounded source planner rather
+// than one large OR. Overlapping sources must not duplicate entries,
+// and a last-batch entry can outrank the entire earlier window.
+$manySet=cms_content_set_save($db,['set_key'=>'feed-many','title'=>'Many','revision'=>0,'kind'=>'catalog']);
+$lateSet=cms_content_set_save($db,['set_key'=>'feed-late','title'=>'Late','revision'=>0,'kind'=>'catalog']);
+$manyIds=[];
+for($i=1;$i<=37;++$i) {
+    $date=sprintf('2027-02-%02d',1+($i%27));
+    $manyIds[]=cms_content_save($db,array_replace($post,['title'=>sprintf('Row %02d',$i),'summary'=>'Summary','body'=>'<p>Text</p>',
+        'values'=>array_replace($values,['date'=>$date,'visible_file'=>'','private_file'=>'','excluded_file'=>'']),'sets'=>[$manySet]]));
+}
+$late=cms_content_save($db,array_replace($post,['title'=>'Late source first','body'=>'<p>Late</p>','values'=>array_replace($values,['date'=>'2027-01-01','visible_file'=>'','private_file'=>'','excluded_file'=>'']),'sets'=>[$lateSet]]));
+$manySources=[];for($i=0;$i<36;++$i) $manySources[]=$place(10+$i,$base+['set'=>$manySet]);
+$lateSource=$place(46,$base+['set'=>$lateSet]);$manySources[]=$lateSource;
+$update(array_replace($rootConfig,['feed_sources'=>implode("\n",$manySources),'feed_size'=>35,'pin'=>'','feed_attachments'=>0]));
+$combined=cms_content_feed_model($db,$root,'json','de');
+feed_contract_check(count($combined['items'])===35&&$combined['items'][0]['title']==='Late source first','many-source top window includes last batch and crosses body batches');
+$reference=cms_transaction($db,static function(PDO $db)use($rootConfig,$manySources,$lateSource): array {
+    $sources=cms_content_public_placements($db,[$manySources[0],$lateSource],true);
+    return cms_content_page($db,array_replace($rootConfig,['pin'=>'']),1,35,true,null,'de',null,array_map('cms_content_placed_selection',array_values($sources)),false,[])['items'];
+});
+feed_contract_check(array_column($combined['items'],'title')===array_column($reference,'title'),'exact ordinary SQL ordering and deduplication');
+feed_contract_check(str_contains($combined['items'][0]['url'],'pi_'.$lateSource.'='.$late),'last source provenance retained');
+foreach(array_slice($combined['items'],1) as $row) feed_contract_check(str_contains($row['url'],'pi_'.$manySources[0].'='),'earliest matching source retained across batches');
+$update(array_replace($rootConfig,['feed_sources'=>implode("\n",$manySources),'feed_size'=>4,'pin'=>$manyIds[36],'feed_attachments'=>0]));
+$pinned=cms_content_feed_model($db,$root,'rss','en');
+feed_contract_check(count($pinned['items'])===4&&str_contains($pinned['items'][0]['url'],'='.$manyIds[36].'&'),'pin uses same total order in every batch');
+cms_query($db,'UPDATE core_page_blocks SET enabled=0 WHERE id=?',[$manySources[0]]);
+$reselected=cms_content_feed_model($db,$root,'rss','en');
+feed_contract_check(str_contains($reselected['items'][0]['url'],'pi_'.$manySources[1].'='),'revoked earliest source changes provenance without changing identity');
+feed_contract_check($reselected['items'][0]['id']===$pinned['items'][0]['id'],'stable ID after source revocation');
+echo "PASS: anonymous feeds, bounded many-source selection, localization, order, attachments and revocation.\n";

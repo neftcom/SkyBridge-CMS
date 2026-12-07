@@ -8,3 +8,96 @@ Geprüft %d von %d; Fehler %d; nicht verfügbar %d
 %d Dateien geprüft; Kandidaten in %d; %d nicht verfügbar. Kein Browser-Abnahmetest.
 Führen Sie den CLI-Befehl als Website-Benutzer aus. Syntax- und CSP/Trusted-Types-Quellcodeprüfungen erscheinen im Verlauf; HTTP- und Browsertests sind separat.
 JSON-Bericht exportieren
+Letzter vollständiger Prüfversuch (UTC)
+Schemata installierter Module
+Installiert %d; aktuell %d; Update ausstehend %d; getrennt %d; ungültig %d; nicht verfügbar %d
+Intervall der vollständigen Datenbankprüfung in Minuten (0 deaktiviert den Zeitplan)
+Empfehlungen zur Datenbankwiederherstellung
+Nur Empfehlungen. Prüfen Sie den aktuellen Zustand erneut und genehmigen Sie Reparaturen separat.
+Prüfen Sie die geschützten Datenbankberechtigungen.
+Isolieren Sie Schreibzugriffe vor der Wiederherstellung.
+Prüfen Sie das Wiederherstellungsarchiv.
+Bereiten Sie eine geprüfte Kopie separat vor; überschreiben Sie die Live-Site nicht.
+Führen Sie eine vollständige schreibgeschützte Datenbankprüfung aus.
+Prüfen Sie Schema- und Modulnachweise.
+Prüfen Sie den Offline-Updateplan.
+Prüfen Sie freien Speicherplatz und Auslastung.
+Prüfen Sie Abfragestatistiken und Wartung.
+Die Reparatur wurde bestätigt, aber der Abschlussnachweis konnte nicht gespeichert werden. Prüfen Sie den Wiederherstellungspunkt; nicht blind wiederholen.
+Nur den abgeleiteten Suchindex neu aufbauen, mit geprüftem Datenbank-Checkpoint und Nachprüfung. Gleichzeitige Änderungen können die Reparatur verschieben.
+Status der Datenbankprüfung (technischer Code)
+Dauer des Prüfversuchs, ms
+Wenn Datenbank oder KI-Konfiguration nicht verfügbar sind, kann der Hosting-Betreiber eine schreibgeschützte Notfallprüfung ausführen:
+Prüfen Sie den Datenbanktreiber und die unterstützte Laufzeitversion.
+Prüfen Sie konkurrierende Schreibvorgänge und Sperren; eine Sperre ist keine Beschädigung.
+Prüfen Sie Datenbankpfad, Speicherstruktur, Berechtigungen und Verbindung vor einer Reparatur.
+Stichprobenprüfung der Datenbankfunktionen (bis zu 32 Zeilen je Abfrage)
+Abfragen ohne Verstöße: %d von %d; Zeilen: %d; Verstöße: %d; übersprungen: %d; nicht verfügbar: %d
+Zeitvergleich vergleichbarer Stichproben
+Vergleichbare Abfragen: %d; langsamer: %d; Intervall: %d s
+Prüfen Sie festgestellte Beziehungs- und Formatfehler an einer separaten Kopie. Ein Stichprobenfehler beweist keine physische Beschädigung.
+Wiederholen Sie eine vergleichbare Messung und prüfen Sie Last, Sperren und Abfragepläne; eine einzelne langsamere Stichprobe belegt keine Verschlechterung.
+Der Diagnosevorgang konnte nicht abgeschlossen werden.
+Einige Diagnosedaten sind nicht verfügbar.
+PHP-Version
+SQLite-Version
+Freier Speicherplatz auf dem Datenvolume, %
+Mittlere Systemlast über eine Minute
+Genutzter Speicher der Umgebung, %
+Private Berechtigungen der Datenbankdatei
+SQLite-Schnellprüfung (quick_check)
+Vorhandensein der Schutzdatei data/.htaccess (kein HTTP-Test)
+Anzeige von PHP-Fehlern in Webantworten
+Kategorien in den letzten 64 KiB des verfügbaren PHP-Protokolls (keine Periodensumme)
+Alter des letzten Archivs nach Dateizeit, Stunden (keine Inhaltsprüfung)
+Fehler bei der Erkennung von Modulmanifesten
+Abgleich mit aktuellen CVE-Hinweisen
+Externe HTTP- und Verzeichnisschutzprüfungen
+Prüfung des Archivinhalts
+Dateiabgleich mit einem vertrauenswürdigen Verzeichnis
+Lesen des vorherigen Prüfschnappschusses
+Geprüft / Messwert erhalten
+Aufmerksamkeit erforderlich
+Fehler festgestellt
+Kein Diagnosemesswert erhalten / nicht verfügbar
+Geprüft: %d; geändert: %d; fehlend: %d; zusätzlich: %d; nicht lesbar: %d
+Schwerwiegende PHP-Fehler
+PHP-Warnungen
+PHP-Hinweise
+Veraltete PHP-Aufrufe
+Siehe die folgenden Sicherheitshinweise
+Lokale Prüfungen funktionieren ohne KI. „Nicht geprüft“ bedeutet nicht, dass keine Fehler oder Schwachstellen vorliegen. CLI- und Webserver-Messwerte können abweichen; Betriebssystemwerte beim Shared Hosting beziehen sich nicht zwingend auf die Ressourcen dieser Website.
+Überwachungseinstellungen
+Automatische Überwachung (Hosting-Zeitplaner erforderlich)
+Überwachungsintervall, Minuten
+Änderungen mit der verbundenen KI analysieren
+PHP- und SQLite-Versionen mit CVE-Einträgen der NIST NVD abgleichen
+Programmdateien mit einem vertrauenswürdigen Verzeichnis abgleichen
+Inhalt des letzten Archivs prüfen (kann dauern)
+Der Eigentümer installiert das Verzeichnis per CLI aus einem separat geprüften Auslieferungsmanifest. Ohne Verzeichnis gibt es kein Prüfergebnis.
+Die NVD erhält nur Komponentennamen, Versionsnummern und gewöhnliche Netzwerkmetadaten. Ergebnisse pro Version werden bis zu einem Tag zwischengespeichert; bei einem Fehler erfolgt nach einer Stunde ein neuer Versuch. Treffer müssen einschließlich Distributionskorrekturen auf Anwendbarkeit geprüft werden. Die erste Seite enthält bis zu 50 Kennungen pro Komponente; Gesamtzahl und unvollständige Abdeckung werden ausgewiesen. Dies ist kein vollständiger Serverscan.
+Die KI erhält nur zusammengefasste Messwerte. Für die Übermittlung ist die Berechtigung diagnostics/health-analysis im KI-Bereich erforderlich. Rohprotokolle, Schlüssel und Benutzerdaten werden nicht gesendet. Die Analyse führt keine Reparaturen durch.
+Für automatische Prüfungen %s als Website-Benutzer einplanen, beispielsweise jede Minute. Das CMS berücksichtigt Intervall und Deaktivierung; der Schalter richtet keinen Cronjob ein.
+Diagnoseschnappschuss
+Diagnosemesswert
+Geänderte Programmdateien
+Fehlende Programmdateien
+Unerwartete Programmdateien
+Nicht lesbare Programmdateien
+NVD-Hinweise: mögliche Treffer
+NVD-Abgleich fehlgeschlagen
+CVE-Treffer: %d
+(unvollständige CVE-Liste)
+Quelle: NIST National Vulnerability Database. Die NVD belegt keine Schwachstelle in einer konkreten Installation.
+KI-Diagnoseanalyse
+Keine wesentlichen Änderungen; keine erneute KI-Anfrage gesendet
+Keine gültige Berechtigung zur Diagnoseanalyse
+KI-Auswertung nicht erhalten
+KI-Auswertung erhalten
+Die vorherige Auswertung ist im Verlauf verfügbar.
+Verlauf der Diagnoseprüfungen
+Webserver-Kontext
+Befehlszeilenkontext (CLI)
+Blockplatzierungen
+Begrenzte exakte Prüfung des Titelindex
+Geprüft: %d; aktuell: %d; fehlend: %d; veraltet: %d; abweichend: %d; direkte Suche: %d. Nur die geprüfte Seite.

@@ -1,6 +1,6 @@
 # Versioned component settings — theme setup format 2
 
-The single `templates/<theme>/template.json` setup recipe owns the desired composition and selected settings. Format 2 adds `component_settings`; use an empty object when no global settings are prescribed. Superseded development format 1 is not accepted. This settings package introduced no new database table or migration (then schema 61; current core schema 65).
+The single `templates/<theme>/template.json` setup recipe owns the desired composition and selected settings. Format 2 adds `component_settings`; use an empty object when no global settings are prescribed. Superseded development format 1 is not accepted. This settings package introduced no new database table or migration (then schema 61; current core schema 69).
 
 Example of real declared settings (fragment, not a complete installation recipe):
 
@@ -8,14 +8,15 @@ Example of real declared settings (fragment, not a complete installation recipe)
 {
   "component_settings": {
     "core:language": {"version": 1, "values": {"digest": "en"}},
-    "module:news-digest": {"version": 1, "values": {"sort_order": "newest"}}
+    "module:news-digest": {"version": 1, "values": {"sort_order": "newest"}},
+    "module:avatars": {"version": 1, "values": {"mode": "neutral"}}
   }
 }
 ```
 
 The module must also be selected and explicitly activated in the recipe. A technical block may declare `settings` in its existing catalogue descriptor, and a module may declare `settings` in module.json. Both declarations have a positive integer version and a field map: boolean, bounded integer, or enumerated non-secret value, with typed defaults. Only declared fields at the exact contract version may be set; unselected components, unknown fields, wrong types, arbitrary paths or handlers are refused. No credential, URL, grant, source list, data import or executable code is accepted by the generic mechanism. Review deployment-owned declarations and adapter code; this is not a sandbox.
 
-Core settings use the existing core writer (currently digest language, without resetting the default site language). Module settings use the fixed owned settings.php adapter containing read/write closures; the existing module store, domain validation, transactions and revision identities remain authoritative. News Digest dev.7 exposes sort_order through its existing queue writer, without rewriting candidates. A block's declared values are stored once in a core logical record config/block-settings.json and read in the existing API snapshot. The pure block adapter receives values as its second argument; nested dependencies inherit the same snapshot. No new production setting is invented for geometry.
+Core settings use the existing core writer (currently digest language, without resetting the default site language). Module settings use the fixed owned settings.php adapter containing read/write closures; the existing module store, domain validation, transactions and revision identities remain authoritative. News Digest exposes sort_order through its existing queue writer, without rewriting candidates. Avatars exposes the existing mode (neutral, gender, decade, generation, zodiac or planet) through one transactional revision-checked writer shared with owner administration. A recipe can select only an activated module's declared non-secret mode; it cannot prescribe artwork, profile attributes, or executable paths. No default theme activates Avatars or changes its mode implicitly. A block's declared values are stored once in a core logical record config/block-settings.json and read in the existing API snapshot. The pure block adapter receives values as its second argument; nested dependencies inherit the same snapshot. No new production setting is invented for geometry.
 
 Composition and installation preflight validate declarations and fixed adapter files without executing module providers. Initial installation applies settings after component activation and schema preparation. Reapplication uses the existing owner HTTPS/CSRF/checkpoint transaction: each field is a selectable action, the plan binds reviewed values, provider digest and record revisions, dependencies are enforced, values are rechecked under the writer lock, and omitted fields remain unchanged. The ordinary language writer uses the same transaction-safe storage boundary. Stored active block settings are checked on update, and incompatibility is refused before mutation. Disabled/absent blocks retain their records. Native recovery, live browser and complete target-runtime installation remain open.
 

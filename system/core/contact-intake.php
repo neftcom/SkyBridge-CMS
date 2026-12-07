@@ -4,6 +4,7 @@
 // A missing/disabled receiver is an unavailable service, not a dependency
 // of the producer. No transport is performed in the enqueue transaction.
 require_once __DIR__.'/module-catalog.php';
+require_once __DIR__.'/operation-events.php';
 require_once dirname(__DIR__).'/storage-atomic.php';
 function cms_intake_provider_ids(): array {
     $ids=[];
@@ -60,6 +61,9 @@ function cms_intake_enqueue_inside(PDO $db,string $id,string $body,string $reply
     if ($channel==='') $channel=(string)(array_key_first($routes)??'');
     $provider=$routes[$channel]['provider']??null;
     if ($provider===null||($expectedProvider!==null&&$provider!==$expectedProvider)) throw new DomainException('Intake channel unavailable or changed.');
+    // Reserve globally before invoking the selected owned writer. Any
+    // failed enqueue rolls back this marker with the form and queue rows.
+    cms_intake_reserve_inside($db,$id);
     cms_intake_provider($provider)['enqueue']($db,$id,$body,$reply,$channel);
     if (!$db->inTransaction()) throw new LogicException('Intake provider left the transaction.');
     return ['provider'=>$provider,'id'=>$id];

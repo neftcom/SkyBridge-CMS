@@ -46,6 +46,24 @@ ck(array_key_first($page['items'])===$newId&&array_key_last($page['items'])===sp
 $tail=sps_digest_queue_page($db,'pending',999999,20);ck($tail['number']===260&&count($tail['items'])===18&&array_key_last($tail['items'])===sprintf('%064x',2),'last page clamps without cap');
 $excluded=sps_digest_queue_page($db,'excluded',1);ck(array_keys($excluded['items'])===[$other]&&isset($excluded['items'][$other]['exclusion_reason']),'excluded candidate reason retained');
 $transferred=sps_digest_queue_page($db,'transferred',1);ck(array_keys($transferred['items'])===[$last]&&$transferred['receipts'][$last]['entry_id']===null,'deleted receipt remains visible');
+$dismissed=sps_digest_queue_page($db,'dismissed',1);ck(array_keys($dismissed['items'])===[$first]&&$dismissed['counts']===$page['counts'],'dismissal precedence and identical counts');
+$ready=sps_digest_queue_page($db,'ready',1);ck(!$ready['items']&&$ready['counts']===$page['counts'],'empty ready projection and identical counts');
+// Compare one-pass page classification with the independent two-read
+// reference using the same snapshot and original precedence.
+$reference=cms_transaction($db,static function(PDO $db): array {
+    $head=sps_digest_header($db);$ctx=sps_digest_queue_context($db,$head);
+    $profile=sps_digest_profile($head['topics'],sps_ai_prompt('digest'),$head);
+    $draft=sps_ai_prompt('digest-draft')['revision'];
+    $ready=static fn($item)=>($item['kind']??'')==='event'?sps_digest_source_ready($item,$head):sps_digest_draft_current($item,$head,$profile,$draft);
+    $exclude=static fn($item,$id)=>sps_digest_queue_exclusion($item,$id,$head,$ctx['blocked'],$profile);
+    $counts=['pending'=>0,'ready'=>0,'transferred'=>0,'dismissed'=>0,'excluded'=>0];$keys=[];
+    foreach(sps_digest_items($db,$head) as $id=>$item) {
+        [$stage]=sps_digest_queue_classify($id,$item,$ctx['receipts'],$ready,$exclude);
+        ++$counts[$stage];if($stage==='pending') $keys[$id]=sps_digest_queue_sort_key($item);
+    }
+    return ['counts'=>$counts,'ids'=>array_slice(array_keys(sps_digest_sort_queue_keys($keys,$head['sort_order'])),0,20)];
+});
+ck($reference['counts']===$page['counts']&&$reference['ids']===array_keys($page['items']),'one-pass queue equals two-read reference');
 // A selected AI candidate goes through the actual reservation, guard and writer.
 $reply=static function(array $messages)use($db): string {ck(!$db->inTransaction(),'AI outside writer');return '{"summary":"Review","matches":[{"topic":"news","score":90,"reason":"Relevant","evidence":"New report revised"}]}';};
 ck(sps_digest_ai_next('selection',$reply,$newId,$db)==='New report revised','selected AI result saved');

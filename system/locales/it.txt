@@ -1550,7 +1550,7 @@ Apri questa pagina personalmente e inserisci il codice mostrato dall’applicazi
 Codice dispositivo
 Esamina richiesta
 Controlla il codice e l’account. Approva solo richieste avviate da te sul tuo dispositivo.
-Conferma questa azione
+
 Autorizza connessione
 Rifiuta connessione
 Autorizzazioni attive delle applicazioni
@@ -1562,3 +1562,176 @@ Leggi l’identità del tuo account
 Leggi le strutture a cui hai attualmente accesso
 Leggere i calcoli disponibili e i propri risultati salvati
 Eseguire calcoli, creare e gestire le proprie attività di calcolo
+
+Inventario in sola lettura delle librerie compatibili con il nucleo, della distribuzione, della selezione del sito, delle dipendenze e dei requisiti dei moduli. Le modifiche passano dalla verifica del manifesto del tema.
+Nella distribuzione
+Selezionato per il sito
+Codice
+Operazioni API
+Codice non valido
+Dipendenza non disponibile
+API incompatibile
+Versione incompatibile
+Operazione incompatibile
+Non incluso nella distribuzione
+Blocco sconosciuto
+Geometria
+Geometria matematica, angoli, vettori e calcoli sferici.
+Posizione, tempo e cartografia
+Coordinate geografiche, ora civile e strumenti cartografici.
+Astronomia
+Effemeridi, coordinate celesti ed eventi astronomici.
+Astrologia
+Metodi e convenzioni di calcolo astrologico versionati.
+Visualizzatore
+Ingrandisci
+Riduci
+Sposta a sinistra
+Sposta a destra
+Sposta in alto
+Sposta in basso
+Ripristina vista
+Livelli
+Visualizzazione: usa frecce, più, meno e Home
+Oggetto selezionato
+Nessuna selezione
+Grafico
+Livelli della mappa
+Superficie spaziale
+Anteprima sintetica. Le mappe reali e i dati sorgente del sito non vengono modificati; è possibile salvare le impostazioni di una singola vista dimostrativa.
+Tipo di anteprima
+Azimut della camera, gradi
+Elevazione della camera, gradi
+Mostra anteprima
+Mappa e grafico collegati
+Sfera celeste
+Calcolo da effemeridi verificate per un osservatore e un istante UTC espliciti. Altezza sopra l’ellissoide WGS84. L’orizzonte geometrico esclude la rifrazione atmosferica; il terreno opzionale è solo campionato. Non è una previsione di visibilità. I dati non vengono salvati.
+Altezza sopra l’orizzonte, gradi
+Secondi trascorsi
+N|E|S|O
+La fonte astronomica verificata non è disponibile.
+Inizio (UTC)
+Latitudine, gradi
+Longitudine, gradi
+Altezza ellissoidale, m
+Durata, ore
+Passo, minuti
+Convenzione di osservazione
+Topocentrica geometrica
+Geocentrica
+Corpi celesti
+Sole
+Luna
+Mercurio
+Venere
+Marte
+Giove
+Saturno
+Urano
+Nettuno
+Plutone
+SHA-256 del dataset del terreno installato (facoltativo)
+Raggio di campionamento del terreno, m
+Lasciare vuoto il digest per l’orizzonte ideale. Utilizzare un dataset ellissoidale per l’orizzonte installato e verificato. Il terreno richiede il modo topocentrico geometrico. Campioni incompleti non dimostrano la visibilità.
+Terreno: tutti i campioni richiesti disponibili
+Terreno: campionamento parziale
+Terreno: non disponibile
+Osservatore sotto la superficie del terreno
+Campioni del terreno disponibili / richiesti
+Punti dell’orizzonte rappresentati
+Dati selezionati per l’IA
+Ricevuta dei dati selezionati (JSON)
+Esaminare tutto il testo salvato del file prima della trasmissione. Non inviare password, token o altri segreti. Copiare la ricevuta nella chat IA privata e autorizzare esplicitamente l’invio.
+Esaminare le definizioni dei campi. Sono incluse solo le definizioni pubbliche attive, senza valori dei contenuti. Copiare la ricevuta nella chat IA privata e autorizzare esplicitamente l’invio.
+Rilievo: profili e superfici
+Selezionare un set DEM installato e verificato per l’operazione scelta tramite SHA-256. Le coordinate del percorso e i parametri della camera sono inviati in modo privato. Le lacune non vengono colmate per interpolazione; l’anteprima non certifica la copertura continua del terreno.
+Profilo longitudinale
+Profilo trasversale
+Superficie 3D metrica locale
+Punti del percorso: latitudine,longitudine per riga (2–32)
+Distanza massima di campionamento o tra stazioni (m)
+Semilarghezza del profilo trasversale (m)
+Campioni per lato
+Numero del profilo trasversale
+Stazione del percorso (m)
+Distanza o scostamento con segno (m)
+Quota (m; riferimento verticale originale)
+Stato di copertura
+Origine del sistema locale
+Scala verticale di visualizzazione
+Facce visualizzate
+Celle della griglia mancanti
+Tabella dei campioni esatti
+Mappa del rilievo collegata
+Facoltativa per profili longitudinali e trasversali. Selezionare una fonte cartografica verificata e valida dal catalogo. L’operatore deve prima collocare le relative tessere nella cache privata del sito. I campioni esatti sono collegati al profilo; le quote mancanti non hanno collegamento al grafico. Nessun download dal browser né nuovo calcolo geografico.
+Fonte cartografica verificata
+Nessuna fonte cartografica verificata e valida disponibile.
+Mostra fasce altimetriche DEM
+Quote delle curve di livello in metri, crescenti e separate da virgole (facoltativo)
+Punti di campionamento collegati
+Campioni fuori mappa
+Copertura dettagliata e oggetti omessi
+Superficie regionale del rilievo
+Usare la griglia esatta del piano regionale e i set di finestre terrain_heights installati. Fino a 16 finestre selezionate condividono un sistema ENU. Il passo di dettaglio conserva le quote originali dei vertici e omette ogni area grossolana con un nodo fine mancante. Se necessario ridurre l’area o il dettaglio. La mappa facoltativa usa tessere verificate già preparate e collega le facce corrispondenti. L’anteprima non installa né salva dati.
+JSON della griglia regionale: region, anchor_longitude, window_rows, window_columns
+Finestre installate: indice da zero:SHA-256 per riga
+Passo di dettaglio (celle di griglia)
+Dettaglio automatico
+Finestre selezionate / previste
+Celle sorgente rappresentate / totali
+Celle sorgente non rappresentate
+Facce collegate
+Indice della finestra
+Area del terreno (dettaglio adattivo)
+Sposta o ingrandisci la griglia regionale. Ogni azione ricalcola il dettaglio sul server; i controlli della proiezione della camera sono indipendenti.
+Quota minima / massima campionata (m)
+Salita / discesa campionata (m)
+Distanza tra campioni disponibili adiacenti (m)
+Seleziona i numeri dei campioni e verifica l’anteprima esatta con fonti e metriche. Il proprietario del sito non è un account pubblico. Il salvataggio richiede un account privato autenticato separatamente e una seconda azione esplicita. L’IA richiede un consenso separato.
+Numeri dei campioni selezionati (da 1, separati da virgole, massimo 32)
+Salva nell’account privato autenticato
+Nessun account pubblico idoneo è autenticato. Puoi copiare la selezione verificata in un file privato del tuo account separato.
+Pendenza massima campionata in salita / discesa (%)
+Angolo di pendenza campionato massimo in valore assoluto, con segno (gradi; numeri dei campioni)
+Mappa delle pendenze
+Mappa delle esposizioni dei versanti
+Analisi delle celle native del terreno
+Griglia nativa (nord in alto; non è una mappa metrica).
+Ingrandisci un’area di al massimo 256 celle native per calcolare pendenza ed esposizione.
+Pendenza minima / massima campionata
+Celle omesse dalla mappa verificata
+Sconosciuto
+Piano (senza esposizione)
+Seleziona celle native sulla mappa o inserisci i numeri delle righe della tabella. Verifica quote dei vertici, pendenza, esposizione e fonti prima di salvare nell’account privato autenticato separatamente. L’IA richiede consenso separato.
+Numeri delle celle (da 1, separati da virgole, massimo 32; limite di byte)
+Mappa dell’incidenza solare
+Mappa delle ombre del terreno campionate
+Impostazioni del calcolo solare
+Istante di osservazione (UTC, ISO 8601)
+Distanze radiali (m, crescenti, separate da virgole)
+Ingrandire fino a un massimo di 64 celle native per l’incidenza o 16 per le ombre. Per le ombre sono ammesse al massimo 128 distanze.
+Fornitore astronomico verificato non disponibile.
+I colori descrivono soltanto campioni radiali limitati. Il terreno intermedio o distante potrebbe mancare. Il fattore di luce diretta è indefinito per direzioni sconosciute o tangenti. Non è irradianza.
+Fattore di proiezione adimensionale al centro delle celle native, senza occultazione del terreno, atmosfera o luce diffusa; non è irradianza.
+Libero nel campionamento
+Ostacolo campionato
+Versante opposto al Sole
+Contatto campionato
+Altezza del Sole
+Fattore di luce diretta proiettata (0–1)
+Distanza dal massimo (m) / finestre sorgente
+Selezionare le celle native e verificare istante UTC, distanze, identità delle effemeridi, ricevute delle fonti e incertezza. Salvare solo nell’account privato con accesso separato; l’uso dell’IA richiede consenso distinto.
+Mappa della durata stimata della luce diretta
+Fine periodo (UTC, ISO 8601)
+Passo temporale (s)
+Per la durata: al massimo 24 ore, 96 intervalli al punto medio, 16 celle, 256 coppie cella–intervallo e 8192 campioni radiali potenziali. Ridurre area, periodo o distanze, oppure aumentare il passo temporale.
+Periodo di calcolo (UTC; fine esclusa)
+Campioni cella–intervallo noti
+Ogni intervallo è rappresentato dal campione al punto medio. Le durate ponderate sono stime, non esposizione continua o limiti certificati. Gli intervalli ignoti sono separati dal buio; terreno intermedio, eventi brevi e atmosfera non sono risolti.
+Colori: frazione stimata di tempo illuminato (0–1) solo se tutti gli intervalli sono noti. Il grigio comprende copertura temporale parziale; consultare i secondi nella tabella.
+Durata illuminata stimata (s)
+Durata stimata senza luce diretta (s)
+Tempo degli intervalli ignoti (s)
+Cronologia dei campioni solari
+Istante del campione al punto medio (UTC)
+Istante di osservazione / inizio periodo (UTC, ISO 8601)

@@ -66,3 +66,13 @@ Certains champs longs ou indisponibles sont omis ; ouvrez la source pour les dé
 Envoi du message…
 Enregistrement non confirmé. Votre texte est conservé ici ; vérifiez la conversation avant de réessayer.
 Connexion interrompue ou réponse non confirmée. Gardez la même demande et vérifiez la conversation.
+Autoriser l’envoi de ce seul résultat de calcul enregistré (il peut contenir des données personnelles ; la réponse peut rester dans l’historique)
+Reçu du résultat sélectionné (JSON, facultatif)
+Autoriser l’envoi à l’IA d’une seule source de données sélectionnée (données personnelles ou confidentielles possibles ; la réponse peut rester dans l’historique)
+Reçu des données sélectionnées (JSON, facultatif)
+Sélectionner les tâches récentes (12 au maximum)
+Dépendances facultatives selon l’ordre affiché, p. ex. 1>2,2>3
+Les numéros désignent les tâches sélectionnées dans l’ordre affiché ; 1 est la première sélectionnée. Les dépendances servent uniquement à l’analyse, pas à l’exécution. Autoriser ci-dessus et laisser le reçu manuel vide. Aucune entrée ni résultat brut n’est envoyé.
+Sélectionner un résultat spatial enregistré
+Numéros des lignes visibles (facultatif)
+Ouvrez l’aperçu numéroté avant de choisir. Les 32 premiers points sont affichés, ou moins si le résultat est plus petit. Saisissez les numéros des lignes visibles séparés par des virgules ou laissez vide pour toutes les lignes affichées. Autorisez ci-dessus ; ne sélectionnez ni tâches ni reçu manuel.

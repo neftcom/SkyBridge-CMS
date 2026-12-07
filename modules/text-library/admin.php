@@ -12,7 +12,16 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         require_once DR.'/system/content-backup.php';$lock=sps_backup_lock(false);
         try {
             $db=cms_module_db('text-library');if(!cms_module_owner_session($db)) throw new DomainException('Owner required.');
-            $selection=cms_transaction($db,static function(PDO $db)use($act): array {
+            if($act==='reindex') {
+                require_once DR.'/system/core/db-repair.php';
+                $e=mod_text_library__integer($_POST['id']??null,1);$rev=mod_text_library__integer($_POST['revision']??null,1);
+                $edition=mod_text_library__row($db,'edition',$e);
+                if(!$edition||$edition['state']!=='published'||(int)$edition['revision']!==$rev) throw new DomainException('Published edition changed.');
+                $repair=cms_db_repair_projection($db,'text-library','search-reindex',$e,$rev,
+                    static fn(PDO $db)=>mod_text_library__index_edition($db,$e,$rev),
+                    static fn(PDO $db)=>mod_text_library__index_verify_edition($db,$e,$rev));
+                $selection=['work'=>(int)$edition['work_id'],'edition'=>$e];
+            } else $selection=cms_transaction($db,static function(PDO $db)use($act): array {
                 if(!Module::enabled('text-library')) throw new DomainException('Module unavailable.');
                 if($act==='save_work') return ['work'=>mod_text_library__save_work($db,$_POST)];
                 if($act==='save_edition') $e=mod_text_library__save_edition($db,$_POST);
@@ -28,8 +37,6 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                     $e=mod_text_library__integer($_POST['id']??null,1);
                     $mode=$_POST['mode']??null;$expected=$_POST['expected_generation']??null;if(!is_string($mode)||!is_string($expected)) throw new InvalidArgumentException('Invalid AI rights selection.');
                     mod_text_library__ai_grant($db,$e,mod_text_library__integer($_POST['revision']??null,1),$mode,$_POST['confirm']??null,$expected);
-                } elseif($act==='reindex') {
-                    $e=mod_text_library__integer($_POST['id']??null,1);mod_text_library__index_edition($db,$e,mod_text_library__integer($_POST['revision']??null,1));
                 } elseif(in_array($act,['publish','withdraw'],true)) {
                     $e=mod_text_library__integer($_POST['id']??null,1);$rev=mod_text_library__integer($_POST['revision']??null,1);
                     if($act==='publish') mod_text_library__publish($db,$e,$rev,$_POST['confirm']??null);
@@ -38,7 +45,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 return ['work'=>(int)mod_text_library__row($db,'edition',$e)['work_id'],'edition'=>$e]+(isset($s)?['section'=>$s]:[]);
             });
         } finally {fclose($lock);}
-        header('Location: '.$link($selection+['saved'=>1]),true,303);exit;
+        header('Location: '.$link($selection+['saved'=>isset($repair)&&!$repair['receipt']?'unconfirmed':'1']),true,303);exit;
     } catch(Throwable $e) {$error=true;$notice=$tr('failed');http_response_code(409);error_log('CMS: library write rejected: '.get_class($e));}
 }
 try {
@@ -47,13 +54,17 @@ try {
     [$work,$edition,$section,$slice,$pinned,$aiGrant]=cms_transaction($db,static function(PDO $db)use($w,$e,$s,$n) {
         $work=$w?mod_text_library__row($db,'work',$w):null;$edition=$e?mod_text_library__row($db,'edition',$e):null;$section=$s?mod_text_library__row($db,'section',$s):null;
         if(($w&&!$work)||($e&&(!$work||!$edition||(int)$edition['work_id']!==$w))||($s&&(!$edition||!$section||(int)$section['edition_id']!==$e))) throw new DomainException('Selection unavailable.');
-        if($edition) {$from=' FROM mod_text_library__sections WHERE edition_id=? AND parent_id IS ?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,label,reference,position,revision'.$from.' ORDER BY position,id LIMIT ? OFFSET ?',[$e,$s?:null],$n,30);}
+        if($edition) {
+            $from=' FROM mod_text_library__sections WHERE edition_id=? AND '.($s?'parent_id=?':'parent_id IS NULL');
+            $slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,label,reference,position,revision'.$from.' ORDER BY position,id LIMIT ? OFFSET ?',$s?[$e,$s]:[$e],$n,30);
+        }
         elseif($work) {$from=' FROM mod_text_library__editions WHERE work_id=?';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT id,title,kind,state,revision'.$from.' ORDER BY id LIMIT ? OFFSET ?',[$w],$n,30);}
         else {$from=' FROM mod_text_library__works w LEFT JOIN core_content_entries e ON e.entry_id=w.entry_id';$slice=cms_query_page($db,'SELECT count(*)'.$from,'SELECT w.id,coalesce(e.title,\'\') AS title,w.kind,w.revision'.$from.' ORDER BY e.title,w.id LIMIT ? OFFSET ?',[],$n,30);}
         return [$work,$edition,$section,$slice,$section?mod_text_library__owner_files($db,$section):[], $edition?(mod_text_library__ai_grants($db,$w)[$e]??null):null];
     });
 } catch(Throwable $e) {http_response_code(404);echo '<p role="alert">'.$tr('unavailable').'</p>';return;}
 if(!$error&&($_GET['saved']??null)==='1') $notice=$tr('saved');
+if(!$error&&($_GET['saved']??null)==='unconfirmed') {$error=true;$notice=$h(cms_mt('diagnostics','repair_receipt_unconfirmed'));}
 $form=static function(string $action,int $id,int $revision)use($h,$url): void {echo '<form method="post" class="core-field-form" action="'.$h($url).'">'.sps_admin_csrf_input().'<input type="hidden" name="act" value="'.$h($action).'"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="revision" value="'.$revision.'">';};
 $input=static function(string $k,array $row,bool $required=false,bool $area=false)use($tr,$h): void {
     echo '<label>'.$tr($k=== 'title'?'edition_title':$k);$v=$row[$k]??'';
@@ -84,7 +95,7 @@ $sectionFields=static function(array $row,int $e,int $ev,int $parent)use($input,
 <?php $form('publish',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('review_confirm')?></label><button><?=$tr('publish')?></button></form>
 <?php elseif($edition['state']==='published'): ?><p><?=$tr('immutable')?></p>
 <?php $aiGranted=$aiGrant!==null; ?><details><summary><?=$tr('ai_rights')?></summary><p><?=$tr($aiGranted?'ai_allowed':'ai_denied')?></p><?php $form('ai_grant',$e,(int)$edition['revision']); ?><input type="hidden" name="mode" value="<?=$aiGranted?'deny':'allow'?>"><input type="hidden" name="expected_generation" value="<?=$h($aiGrant['generation']??'none')?>"><label><input type="checkbox" name="confirm" value="1" required> <?=$tr($aiGranted?'ai_revoke_confirm':'ai_rights_confirm')?></label><button type="submit"><?=$tr($aiGranted?'ai_revoke':'ai_allow')?></button></form></details>
-<?php $form('reindex',$e,(int)$edition['revision']); ?><button type="submit"><?=$tr('reindex')?></button></form><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
+<?php $form('reindex',$e,(int)$edition['revision']); ?><p><?=$h(cms_mt('diagnostics','repair_checkpoint_help'))?></p><button type="submit"><?=$tr('reindex')?></button></form><?php $form('withdraw',$e,(int)$edition['revision']); ?><label><input type="checkbox" name="confirm" value="1" required> <?=$tr('withdraw_confirm')?></label><button><?=$tr('withdraw')?></button></form>
 <?php if($section): ?><details><summary><?=$tr('align')?></summary><?php $form('align',$s,(int)$section['revision']);$input('other',[],true);$input('other_revision',[],true);$select('relation',['exact','partial','uncertain'],'uncertain','relation_');$save(); ?></details><?php endif; endif; ?>
 <?php endif; ?>
 <h2><?=$tr($edition?'sections':($work?'editions':'catalog'))?></h2>

@@ -12,7 +12,7 @@ function sps_digest_ai_meta(array $state,string $stage,?array $context=null): ar
 function sps_digest_ai_context(array $state,string $id,string $stage,array $meta,?string $stamp): ?string {
     $item=$state['items'][$id]??null;
     if (!$item||!empty($item['dismissed'])||isset($meta['receipts'][$id])||isset($meta['blocked'][$id])||
-        sps_digest_filter_reason($item,$state)!==''||!sps_digest_ai_allowed($item,$state)) return null;
+        sps_digest_filter_issue($item,$state)!==null||!sps_digest_ai_allowed($item,$state)) return null;
     $manual=sps_digest_manual($item);$current=($item['review']['profile']??'')===$meta['profile'];
     if ($stage==='selection') {
         if (!$state['topics']||$manual||$current) return null;

@@ -1550,7 +1550,7 @@ Open this page yourself. Enter the code shown by the application you want to con
 Device code
 Review request
 Check the code and account. Only approve a request you started on your own device.
-Confirm this action
+
 Approve connection
 Deny connection
 Active application grants
@@ -1562,3 +1562,176 @@ Read your account identity
 Read structures you are currently allowed to access
 Read available calculations and your saved calculation results
 Run calculations, submit jobs and control your calculation jobs
+
+Read-only inventory of core-compatible libraries, distribution and site selection, dependencies and module requirements. Configuration changes use the existing theme setup review.
+In distribution
+Selected for site
+Code
+API operations
+Invalid code
+Dependency unavailable
+Incompatible API
+Incompatible version
+Incompatible operation
+Not in distribution
+Unknown block
+Geometry
+Mathematical geometry, angles, vectors and spherical calculations.
+Position, time and cartography
+Geographic coordinates, civil time and cartographic tools.
+Astronomy
+Ephemerides, celestial coordinates and astronomical events.
+Astrology
+Versioned astrological calculation methods and conventions.
+Visualizer
+Zoom in
+Zoom out
+Pan left
+Pan right
+Pan up
+Pan down
+Reset view
+Layers
+Visualization: use arrows, plus, minus and Home
+Selected object
+No selection
+Chart
+Map layers
+Spatial surface
+Synthetic preview. Real maps and site source data are unchanged; single-demo view settings can be saved.
+Preview type
+Camera azimuth, degrees
+Camera elevation, degrees
+Show preview
+Linked map and chart
+Celestial sky
+Calculated from verified ephemerides for an explicit observer and UTC time. Height is above the WGS84 ellipsoid. The geometric horizon excludes atmospheric refraction; optional terrain is sampled only. This is not a visibility forecast. Data is not saved.
+Altitude above horizon, degrees
+Elapsed seconds
+N|E|S|W
+Verified astronomical data source is unavailable.
+Start (UTC)
+Latitude, degrees
+Longitude, degrees
+Ellipsoidal height, m
+Duration, hours
+Sample step, minutes
+Observer convention
+Geometric topocentric
+Geocentric
+Celestial bodies
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+Uranus
+Neptune
+Pluto
+Installed terrain dataset SHA-256 (optional)
+Terrain sampling radius, m
+Leave the digest empty for the ideal horizon. Use an installed reviewed ellipsoidal terrain horizon dataset; terrain requires geometric topocentric mode. Incomplete samples are not proof of visibility.
+Terrain: all requested samples available
+Terrain: partial sampling
+Terrain: unavailable
+Observer below sampled terrain
+Available / requested terrain samples
+Drawn horizon points
+Selected data for AI
+Receipt of selected data (JSON)
+Review this entire saved text file before sharing it. Do not send passwords, tokens or other secrets. Copy the receipt to the private AI chat and explicitly allow sending the selected data.
+Review the field definitions below. Only active public field definitions are included, without material values. Copy the receipt to the private AI chat and explicitly allow sending the selected data.
+Terrain: sections and surfaces
+Select an installed reviewed DEM envelope for the chosen operation by its SHA-256. Route coordinates and camera parameters are submitted privately. Missing samples are not interpolated across gaps; the preview is not a continuous terrain certificate.
+Longitudinal profile
+Cross-section
+Local metric 3D surface
+Route waypoints: latitude,longitude per line (2–32)
+Maximum sample or station spacing (m)
+Cross-section half-width (m)
+Samples per side
+Cross-section number
+Route station (m)
+Distance or signed offset (m)
+Height (m; source datum)
+Coverage state
+Local frame origin
+Vertical display scale
+Drawn faces
+Missing grid cells
+Exact sample table
+Linked terrain map
+Optional for longitudinal and cross-sections. Select a current reviewed map from the catalogue. The operator must stage its tiles in the private site cache first. The exact sampled points are linked to the profile; missing heights have no chart link. No browser download or new geographic calculation.
+Reviewed map source
+No current reviewed map sources are available.
+Display DEM elevation bands
+Contour heights in metres, ascending and comma-separated (optional)
+Linked sample points
+Samples outside the map
+Detailed coverage and omitted features
+Regional terrain surface
+Use the exact lattice from the regional plan and installed terrain-heights window envelopes. Up to 16 selected windows share one ENU frame. The display stride retains original corner heights and omits any coarse patch with a missing fine node. Select a smaller area or coarser detail if needed. The optional map uses staged reviewed tiles and links corresponding faces. Nothing is installed or saved by this preview.
+Region lattice JSON: region, anchor_longitude, window_rows, window_columns
+Installed windows: zero-based index:SHA-256 per line
+Display stride (grid cells)
+Automatic detail
+Selected / planned windows
+Represented / total source cells
+Unrepresented source cells
+Linked faces
+Window index
+Ground viewport (adaptive detail)
+Pan or zoom the regional ground lattice. Each action recomputes display detail on the server; the camera projection controls are independent.
+Sampled minimum / maximum height (m)
+Sampled ascent / descent (m)
+Distance between adjacent available samples (m)
+Select profile sample numbers, then preview the exact snapshot and review its source identities and sampled metrics. The site owner is not a public account. Saving requires an independently signed-in private workspace account and a second explicit action. AI use requires separate consent.
+Selected sample numbers (1-based, comma-separated, up to 32)
+Save to the signed-in private account
+No eligible public account is signed in. You may copy the reviewed snapshot into a private file using your separate account.
+Maximum sampled uphill / downhill grade (%)
+Steepest sampled signed slope (degrees; sample numbers)
+Slope map
+Downhill aspect map
+Native terrain cell analysis
+Native cell grid (north at top; not a metric map).
+Zoom into an area of at most 256 native cells to calculate slope and aspect.
+Minimum / maximum sampled slope
+Cells omitted from the reviewed map
+Unknown
+Flat (no aspect)
+Select native cells on the map or enter table row numbers. Review exact corner heights, slope, aspect and source identities before saving to a separately signed-in private account. AI use requires separate consent.
+Selected cell numbers (from 1, comma-separated, up to 32; byte limit applies)
+Solar incidence map
+Sampled terrain shadow map
+Solar calculation settings
+Observation time (UTC, ISO 8601)
+Radial distances (m, increasing, comma-separated)
+Zoom to at most 64 native cells for incidence or 16 for shadows. Shadows use up to 128 radial distances.
+Verified astronomy provider unavailable.
+Colours describe bounded radial samples only: intervening or distant terrain may be missing. Unknown and tangent directions have no direct-light factor. This is not irradiance.
+Dimensionless projected factor at native cell centres without terrain occlusion, atmosphere or diffuse light; not irradiance.
+Clear in sampled directions
+Sampled obstruction
+Back-facing slope
+Sampled contact
+Solar altitude
+Projected direct-light factor (0–1)
+Peak distance (m) / source windows
+Select native cells and review the exact UTC instant, sampling distances, ephemeris identity, source receipts and uncertainty. Save only to the independently signed-in private account; AI use requires separate consent.
+Estimated direct-light duration map
+End of period (UTC, ISO 8601)
+Time step (s)
+For duration: at most 24 hours, 96 midpoint bins, 16 cells, 256 cell-bins and 8192 potential radial samples. Reduce area, duration or radial distances, or increase the time step.
+Calculation period (UTC; end exclusive)
+Known cell-bin samples
+Each bin is represented by its midpoint sample. The weighted durations are estimates, not continuous exposure or certified bounds. Unknown bins are kept separate from darkness; intervening terrain, short events and atmosphere are not resolved.
+Colours: estimated lit fraction (0–1) only where every bin is known. Grey includes partial temporal coverage; inspect the seconds in the table.
+Estimated lit time (s)
+Estimated unlit time (s)
+Unknown-bin time (s)
+Sampled solar timeline
+Midpoint sample time (UTC)
+Observation time / period start (UTC, ISO 8601)

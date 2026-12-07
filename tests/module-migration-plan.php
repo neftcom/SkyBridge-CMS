@@ -15,4 +15,26 @@ plan_ok(array_column(cms_module_migration_plan('ALTER TABLE mod_fixture__t EXPAN
 plan_deny('ALTER TABLE mod_fixture__t EXPAND LOCALE',false);
 plan_deny('ALTER TABLE core_accounts EXPAND LOCALE');
 plan_deny('ALTER TABLE mod_other__t EXPAND LOCALE');
+$guard="CREATE TRIGGER mod_fixture__immutable BEFORE UPDATE OF title ON mod_fixture__t
+WHEN NEW.title IS NOT OLD.title AND (OLD.title='a;--b''c' OR OLD.title IS NULL)
+BEGIN SELECT RAISE(ABORT,'Immutable; title'); END";
+$steps=cms_module_migration_plan("CREATE TABLE mod_fixture__t(id INTEGER PRIMARY KEY,title TEXT); ".$guard."; CREATE INDEX mod_fixture__idx ON mod_fixture__t(title);",$p);
+plan_ok(array_column($steps,'op')===['create-table','create-trigger','create-index']);
+plan_ok($steps[1]['columns']===['title']&&$steps[1]['table']==='mod_fixture__t');
+plan_deny($guard,true);
+foreach([
+    str_replace('mod_fixture__t','core_accounts',$guard),
+    str_replace('BEFORE UPDATE','AFTER UPDATE',$guard),
+    str_replace('RAISE(ABORT','RAISE(FAIL',$guard),
+    str_replace('NEW.title IS NOT OLD.title','(SELECT title FROM core_accounts)=OLD.title',$guard),
+    str_replace('NEW.title IS NOT OLD.title','lower(NEW.title)=OLD.title',$guard),
+    str_replace('; END','; UPDATE core_accounts SET id=1; END',$guard),
+    str_replace('mod_fixture__immutable','mod_other__immutable',$guard),
+    $guard.'; DROP TABLE core_accounts'
+] as $bad) plan_deny($bad,false);
+$payments=dirname(__DIR__).'/modules/payments/schema.sql';
+if(is_file($payments)) {
+    $ops=cms_module_migration_plan(file_get_contents($payments),'mod_payments__');
+    plan_ok(count(array_filter($ops,static fn($op)=>$op['op']==='create-trigger'))===3);
+}
 echo "PASS: $pass migration parser cases\n";

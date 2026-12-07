@@ -19,8 +19,7 @@ function cms_placement_store_inside(PDO $db,string $uid,string $module,int $id,i
     foreach(['scope_key','position','config_json','enabled'] as $key) if (array_key_exists($key,$fields)) $ordered[$key]=$fields[$key];
     if ($id===0) {
         cms_revision_record_validate_fields('placement',$ordered);
-        cms_query($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,...array_values($ordered)]);
-        $id=(int)$db->lastInsertId();
+        $id=cms_insert_id($db,'INSERT INTO core_page_blocks(page_uid,module_id,scope_key,position,config_json,enabled) VALUES(?,?,?,?,?,?)',[$uid,$module,...array_values($ordered)]);
         cms_document_revision_event_inside($db,'placement',(string)$id,1);
         return $id;
     }

@@ -126,7 +126,7 @@ function cms_chat_remove_member(PDO $db,string $chat,int $actor,$login): void {
 function cms_chat_set_block(PDO $db,int $actor,$login,bool $blocked): void {
     cms_chat_write_required($db);cms_chat_require_actor($db,$actor);
     $peer=cms_chat_peer($db,$login,$actor,false);
-    if ($blocked) cms_query($db,'INSERT OR IGNORE INTO mod_ai_chat__blocks VALUES(?,?,?)',[$actor,$peer,time()]);
+    if ($blocked) cms_query($db,'INSERT INTO mod_ai_chat__blocks(account_id,blocked_id,created_at) VALUES(?,?,?) ON CONFLICT(account_id,blocked_id) DO NOTHING',[$actor,$peer,time()]);
     else cms_query($db,'DELETE FROM mod_ai_chat__blocks WHERE account_id=? AND blocked_id=?',[$actor,$peer]);
 }
 function cms_chat_inbox(PDO $db,int $actor,string $mode): array {

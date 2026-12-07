@@ -14,7 +14,7 @@ return [
         if (sps_contact_choose($settings,$channel)!==$channel) throw new DomainException('Intake channel changed.');
         cms_contact_enqueue_inside($db,$id,sps_contact_record($body,$reply,[$channel=>$settings[$channel]],''));
     },
-    'dispatch'=>static fn(string $id): bool=>sps_contact_process($id,''),
+    'dispatch'=>static fn(string $id): bool=>sps_contact_process($id,'','retry','','sps_contact_send',null,true),
     'private_target'=>static function(string $service): ?string {
         $settings=sps_contact_public_settings();
         if (!is_array($settings[$service]??null)||!is_bool($settings[$service]['enabled']??null))

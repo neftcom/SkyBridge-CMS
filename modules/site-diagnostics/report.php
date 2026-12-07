@@ -3,20 +3,20 @@
 // collects network data while exporting or copies another provider's journal.
 require_once dirname(__DIR__,2).'/system/core/diagnostics/browser-translation.php';
 require_once dirname(__DIR__,2).'/system/core/diagnostics/module-sources.php';
-require_once dirname(__DIR__,2).'/system/core/query-page.php';
+require_once dirname(__DIR__,2).'/system/core/output-format.php';
 require_once __DIR__.'/feedback.php';
 function mod_site_diagnostics_rows(array $crawl,string $state,string $kind,int $page,int $size=25): array {
     if(!in_array($state,['all','ok','warning','error','unavailable'],true)||!in_array($kind,['all','page','robots','sitemap','image','asset','link'],true)) throw new InvalidArgumentException('Invalid diagnostic result filter.');
     if($size<1) throw new InvalidArgumentException('Invalid report page size.');
-    $matches=static fn(array $r):bool=>($state==='all'||$r['status']===$state)&&($kind==='all'||($r['kind']??null)===$kind);
-    $total=0;foreach(['pages','links'] as $group) foreach($crawl[$group] as $r) if($matches($r)) ++$total;
-    $window=cms_page_window($total,$page,$size);$i=0;$items=[];$refs=[];
-    foreach(['pages','links'] as $group) foreach($crawl[$group] as $index=>$r) {
-        if(!$matches($r)) continue;
-        if($i++<$window['offset']) continue;
-        $items[]=$r;$refs[]=($group==='pages'?'p-':'l-').$index;if(count($items)===$size) break 2;
-    }
-    return ['items'=>$items,'refs'=>$refs,'number'=>$window['number'],'pages'=>$window['pages'],'total'=>$total];
+    $rows=(static function()use($crawl,$state,$kind): iterable {
+        foreach(['pages','links'] as $group) foreach($crawl[$group] as $index=>$row) {
+            if(($state!=='all'&&$row['status']!==$state)||($kind!=='all'&&($row['kind']??null)!==$kind)) continue;
+            yield ['row'=>$row,'ref'=>($group==='pages'?'p-':'l-').$index];
+        }
+    })();
+    $total=0;$slice=cms_iterable_pages($rows,[['number'=>max(1,$page),'size'=>$size]],$total)[0];
+    return ['items'=>array_column($slice['items'],'row'),'refs'=>array_column($slice['items'],'ref'),
+        'number'=>$slice['number'],'pages'=>$slice['pages'],'total'=>$total];
 }
 function mod_site_diagnostics_selection(array $report,string $state,string $kind,int $page): array {
     $crawl=$report['snapshot']['facts']['site_crawl']['value']??null;
@@ -27,7 +27,13 @@ function mod_site_diagnostics_selection(array $report,string $state,string $kind
     $report['selection']=['state'=>$state,'kind'=>$kind,'page'=>$pg['number'],'pages'=>$pg['pages'],'matched'=>$pg['total'],'returned'=>count($pg['items']),'coverage'=>'selected-page'];
     $report['snapshot']['facts']['site_crawl']['value']['pages']=[];
     $report['snapshot']['facts']['site_crawl']['value']['links']=[];
-    foreach($pg['items'] as $r) $report['snapshot']['facts']['site_crawl']['value'][in_array($r['kind'],['page','robots','sitemap'],true)?'pages':'links'][]=$r;
+    // A sitemap part may have been discovered in the links phase. Preserve
+    // the actual immutable evidence group, not a guessed group from its kind.
+    foreach($pg['items'] as $i=>$r) {
+        $group=str_starts_with($pg['refs'][$i],'p-')?'pages':'links';
+        $report['snapshot']['facts']['site_crawl']['value'][$group][]=$r;
+    }
+    $report['selection']['references']=$pg['refs'];
     foreach(['broken_links','unverified_links','duplicates'] as $key) $report['snapshot']['facts']['site_crawl']['value'][$key]=[];
     return $report;
 }

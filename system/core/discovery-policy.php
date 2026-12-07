@@ -40,7 +40,8 @@ function cms_discovery_policy_write_inside(PDO $db,string $kind,array $catalog,a
     if (!$address||$address['space']!=='core') throw new LogicException('Invalid discovery policy address.');
     // Reserve the writer before checking the live token. Use this same
     // connection, not a separately timed global or filesystem lock read.
-    $db->exec('UPDATE core_records SET revision=revision WHERE 0');
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db);
     $current=cms_discovery_policy_read($kind,$catalog,$db);
     if (!is_string($revision)||!hash_equals(cms_discovery_policy_token($kind,$catalog,$current),$revision))
         throw new DomainException('Discovery settings changed.');

@@ -1,5 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
+require_once dirname(__DIR__).'/database/adapter.php';
 // One ordered projection and one writer for the three canonical value stores.
 // A batch contains distinct (type_key, entry_id) pairs from the caller's
 // already authorized selection. Chunking bounds SQLite bind variables, not the result set.
@@ -32,17 +33,17 @@ function cms_content_value_query(array $pairs,bool $public=false,bool $search=fa
         $args[]=cms_language($locale);$value='coalesce(tr.value,v.value)';
         $join=' LEFT JOIN core_content_value_translations tr ON tr.type_key=v.type_key AND tr.entry_id=v.entry_id AND tr.field_key=v.field_key AND tr.locale=?';
     }
-    $sql='WITH selected(type_key,entry_id) AS (VALUES '.implode(',',array_fill(0,count($pairs),'(?,?)')).'), data(type_key,entry_id,field_key,value,pos) AS (
+    $sql='WITH selected(type_key,entry_id) AS (VALUES '.cms_database_values(count($pairs),['string','string']).'), data(type_key,entry_id,field_key,value,pos) AS (
         SELECT v.type_key,v.entry_id,v.field_key,'.$value.',0 FROM selected s JOIN core_content_values v USING(type_key,entry_id)'.$join;
     if (!$mediaOnly) $sql.=' UNION ALL SELECT c.type_key,c.entry_id,c.field_key,c.option_key,c.position FROM selected s JOIN core_content_choice_values c USING(type_key,entry_id)';
     if (!$search&&!$mediaOnly) $sql.=' UNION ALL SELECT l.type_key,l.entry_id,l.field_key,l.target_id,l.position FROM selected s JOIN core_content_links l USING(type_key,entry_id)';
     $sql.=' ) SELECT d.type_key,d.entry_id,d.field_key,d.value,f.title,f.title_i18n,f.field_type,f.parameter_key,'.($mediaOnly?'NULL AS option_title,NULL AS option_i18n':'o.title AS option_title,o.title_i18n AS option_i18n').'
         FROM data d JOIN core_content_fields f ON f.type_key=d.type_key AND f.field_key=d.field_key';
     if (!$mediaOnly) $sql.=' LEFT JOIN core_content_choice_options o ON o.type_key=f.type_key AND o.field_key=f.field_key AND o.option_key=d.value';
-    $sql.=' WHERE 1';
+    $sql.=' WHERE 1=1';
     if ($mediaOnly) {
         $types=array_values(array_filter(cms_content_field_types(),'cms_content_media_type'));
-        $sql.=$types?' AND f.field_type IN ('.implode(',',array_fill(0,count($types),'?')).')':' AND 0';
+        $sql.=$types?' AND f.field_type IN ('.implode(',',array_fill(0,count($types),'?')).')':' AND 1=0';
         array_push($args,...$types);
     }
     if ($public||$search) $sql.=' AND f.public=1 AND f.archived=0';

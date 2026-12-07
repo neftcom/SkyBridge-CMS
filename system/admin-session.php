@@ -85,7 +85,8 @@ function sps_admin_post() {
     if (($GLOBALS['status']??'')!=='admin'||!sps_is_admin($GLOBALS['Config'])||!sps_same_origin()||($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($_SESSION['csrf'])
         || !is_string($_SESSION['csrf']) || !is_string($_POST['csrf'] ?? null)
         || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
-        http_response_code(403); exit('Запрос отклонен.');
+        require_once __DIR__.'/core/locale.php';
+        http_response_code(403); exit(cms_t('request_rejected'));
     }
 }
 
@@ -95,8 +96,10 @@ function sps_admin_csrf_input() {
 
 function sps_admin_button($url,$params,$label,$confirm=false,?string $icon=null,bool $disabled=false) {
     $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    require_once __DIR__.'/core/locale.php';
+    $confirmation='return confirm('.json_encode(cms_t('project_confirm'),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE).')';
     $form='<form style="display:inline" method="post" action="'.$h($url).'"'
-        .($confirm?' onsubmit="return confirm(\'Подтвердите действие\')"':'').'>'.sps_admin_csrf_input();
+        .($confirm?' onsubmit="'.$h($confirmation).'"':'').'>'.sps_admin_csrf_input();
     foreach ($params as $key=>$value) $form.='<input type="hidden" name="'.$h($key).'" value="'.$h($value).'">';
     $attrs=$icon===null?'':sps_admin_icon_attrs($icon,$label);
     return $form.'<button type="submit"'.$attrs.($disabled?' disabled':'').'>'

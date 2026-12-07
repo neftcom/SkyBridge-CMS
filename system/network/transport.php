@@ -158,3 +158,5 @@ function cms_net_retryable(int $http,int $errno,bool $readOnly,bool $oversize,ar
     if (!$readOnly) return false;
     return ($http===0&&in_array($errno,$readErrors,true))||($httpBackoff&&$errno===0&&($http===429||($http>=500&&$http<=599)));
 }
+
+require_once __DIR__.'/public-read.php';

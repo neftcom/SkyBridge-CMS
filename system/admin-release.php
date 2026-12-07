@@ -1,6 +1,7 @@
 <?php
 // The owner selects a release from the project's published channel. No migration code lives here.
 require_once __DIR__.'/install-cleanup.php';
+require_once __DIR__.'/core/release-identity.php';
 require_once __DIR__.'/runtime-check.php';
 require_once __DIR__.'/network/transport.php';
 const SPS_RELEASE_SOURCE='https://raw.githubusercontent.com/neftcom/SkyBridge-CMS/refs/heads/main/downloads/';
@@ -49,6 +50,7 @@ function sps_release_offer(string $json): array {
         ||!is_string($r['file']??null)||!preg_match('/^SkyBridge-CMS-[a-zA-Z0-9._-]+-folder\.zip$/D',$r['file'])
         ||!is_string($r['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['sha256'])
         ||!is_string($r['version']??null)||!is_string($r['changes']??null)) throw new RuntimeException('up_offline');
+    cms_build_key($r['build']);
     return $r;
 }
 function sps_release_unpack(string $site,string $archive,string $stage): void {

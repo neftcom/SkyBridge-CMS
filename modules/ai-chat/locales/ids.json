@@ -69,5 +69,15 @@
   "reference_partial": 65,
   "sending": 66,
   "send_unsaved": 67,
-  "send_uncertain": 68
+  "send_uncertain": 68,
+  "ai_read_calculation": 69,
+  "ai_calculation_ref": 70,
+  "ai_read_selected_evidence": 71,
+  "ai_evidence_ref": 72,
+  "ai_scheduler_select": 73,
+  "ai_scheduler_edges": 74,
+  "ai_scheduler_help": 75,
+  "ai_spatial_select": 76,
+  "ai_spatial_rows": 77,
+  "ai_spatial_help": 78
 }

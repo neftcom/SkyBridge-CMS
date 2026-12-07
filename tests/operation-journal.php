@@ -111,4 +111,23 @@ oj_check($phases(3)===['external.started','external.claimed','external.failed']&
 oj_check(cms_core_event_generation($db,'public.catalog.changed')===2,'execution events remain private');
 oj_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 if (!$bridge) cms_db_integrity($db,true);
+// The same journal provides a durable core intake identity, without
+// a copied message, recipient, or module-specific receipt table.
+$intake=str_repeat('e',32);$subject=cms_intake_subject($intake);
+oj_check(cms_intake_phase($db,$intake)===null,'fresh intake identity');
+try {
+    cms_transaction($db,static function(PDO $db)use($intake): void {
+        cms_intake_reserve_inside($db,$intake);
+        throw new RuntimeException('fixture rollback');
+    });
+    throw new LogicException('Expected transaction rollback');
+} catch(RuntimeException $e) {oj_check(cms_intake_phase($db,$intake)===null,'failed enqueue leaves no receipt');}
+cms_transaction($db,static fn(PDO $db)=>cms_intake_reserve_inside($db,$intake));
+oj_check(cms_intake_phase($db,$intake)==='accepted','intake acceptance is durable');
+oj_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_intake_reserve_inside($db,$intake)));
+cms_transaction($db,static fn(PDO $db)=>cms_intake_close_inside($db,$intake));
+cms_transaction($db,static fn(PDO $db)=>cms_intake_close_inside($db,$intake));
+oj_check(cms_intake_phase($db,$intake)==='closed'&&oj_count($db,'SELECT count(*) FROM core_operation_events WHERE subject=?',[$subject])===2,'closure is immutable and idempotent');
+oj_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_intake_reserve_inside($db,$intake)));
+oj_check(oj_count($db,"SELECT count(*) FROM core_operation_events WHERE subject=? AND actor_id IS NULL AND detail_json='{}'",[$subject])===2,'intake journal contains digest and status only');
 echo "PASS: $n common operation journal, domain integrity, isolation and rollback checks.\n";

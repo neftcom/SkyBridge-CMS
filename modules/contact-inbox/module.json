@@ -1,1 +1,36 @@
-{"id":"contact-inbox","api":1,"version":"0.1.0-dev.4","schema_version":1,"storage":"records","requires":[],"uses":["content","database","backups","forms","messaging","events"],"group":"services","intake_provider":1,"package_files":["recipient-policy.php","delivery.php","public.php","intake.php"]}
+{
+  "id": "contact-inbox",
+  "api": 1,
+  "version": "0.1.0-dev.7",
+  "schema_version": 1,
+  "storage": "records",
+  "requires": [],
+  "uses": [
+    "content",
+    "database",
+    "backups",
+    "forms",
+    "messaging",
+    "events",
+    "delivery",
+    "scheduler",
+    "locale",
+    "security",
+    "modules"
+  ],
+  "group": "services",
+  "intake_provider": 1,
+  "package_files": [
+    "recipient-policy.php",
+    "delivery.php",
+    "public.php",
+    "intake.php",
+    "queue.php",
+    "queue-dispatch.php"
+  ],
+  "delivery_provider": 1,
+  "template_files": [
+    "templates/admin/modules/contact-inbox/panel.php",
+    "templates/admin/modules/contact-inbox/settings.php"
+  ]
+}

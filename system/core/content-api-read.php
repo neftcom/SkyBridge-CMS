@@ -11,19 +11,19 @@ function cms_content_api_placement_rows(PDO $db,int $actor,?int $block=null): it
     if (!$db->inTransaction()||$actor<1) throw new LogicException('Account placement snapshot required.');
     $host=cms_site_section_host_key();
     $allowed=cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
-    [$pageScope,$pageArgs]=cms_content_page_scope_predicate('p',$actor);
+    [$pageScope,$pageArgs]=cms_content_page_scope_predicate('p',$actor,$db);
     [$local,$localArgs]=cms_placement_access_read_predicate('b.id',$actor);
     [$type,$typeArgs]=cms_content_access_read_predicate('e.type_key',$actor);
     // Use the canonical route, ACL and group predicates. An alias cannot
     // discover another origin's managed or primary-only placements.
-    $json="CASE WHEN json_valid(b.config_json) THEN b.config_json ELSE '{}' END";
-    $typeKey="json_extract($json,'$.type')";$setKey="json_extract($json,'$.set')";
+    $typeKey=cms_database_json_text_sql($db,'b.config_json','type');
+    $setKey=cms_database_json_text_sql($db,'b.config_json','set');
     $sql="SELECT b.id,b.revision,b.page_uid,b.scope_key,b.config_json,p.slug,p.title AS page_title,s.host_origin,s.route_path
         FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         LEFT JOIN core_site_sections s ON s.page_uid=p.uid
         LEFT JOIN core_content_types e ON e.type_key=$typeKey
         WHERE b.module_id='@content' AND b.enabled=1 AND p.published=1 AND p.access IN ($allowed) AND p.module='no/module'
-        AND ".cms_site_section_visible_sql(false)." AND ($pageScope) AND ($local)
+        AND ".cms_site_section_visible_sql(false,$db)." AND ($pageScope) AND ($local)
         AND ($typeKey='' OR (e.enabled=1 AND ($type)))
         AND ($setKey='' OR EXISTS(WITH RECURSIVE ".cms_content_public_sets_sql()." SELECT 1 FROM visible_groups WHERE set_key=$setKey))";
     $args=[$host,...$pageArgs,...$localArgs,...$typeArgs];

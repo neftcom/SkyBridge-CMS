@@ -1,6 +1,6 @@
 -- Bibliographic relations only. Text and file bytes belong to the core.
 CREATE TABLE mod_text_library__works (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  entry_id TEXT UNIQUE REFERENCES core_content_entries(entry_id) ON DELETE SET NULL,
  entry_revision INTEGER NOT NULL CHECK(entry_revision>0),
  kind TEXT NOT NULL CHECK(kind IN ('book','manuscript','article','multivolume','periodical','audio','dictionary','document')),
@@ -11,7 +11,7 @@ CREATE TABLE mod_text_library__works (
 ) STRICT;
 CREATE INDEX mod_text_library__work_order ON mod_text_library__works(collection,kind,id);
 CREATE TABLE mod_text_library__editions (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  work_id INTEGER NOT NULL REFERENCES mod_text_library__works(id) ON DELETE RESTRICT,
  supersedes INTEGER,
  title TEXT NOT NULL CHECK(length(title)>0),
@@ -34,7 +34,7 @@ CREATE TABLE mod_text_library__editions (
 ) STRICT;
 CREATE INDEX mod_text_library__edition_work ON mod_text_library__editions(work_id,state,id);
 CREATE TABLE mod_text_library__sections (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  edition_id INTEGER NOT NULL REFERENCES mod_text_library__editions(id) ON DELETE RESTRICT,
  parent_id INTEGER,
  position INTEGER NOT NULL CHECK(position>0),
@@ -73,7 +73,7 @@ CREATE TABLE mod_text_library__search_ready (
 ) STRICT;
 -- A private note is bound to the exact section and edition revisions.
 CREATE TABLE mod_text_library__notes (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
  section_id INTEGER NOT NULL REFERENCES mod_text_library__sections(id) ON DELETE CASCADE,
  section_revision INTEGER NOT NULL CHECK(section_revision>0),
@@ -95,7 +95,7 @@ CREATE TABLE mod_text_library__ai_grants (
 ) STRICT;
 -- Private request and result. The common external journal owns execution phase.
 CREATE TABLE mod_text_library__ai_requests (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
  block_id INTEGER NOT NULL REFERENCES core_page_blocks(id) ON DELETE CASCADE,
  section_id INTEGER NOT NULL REFERENCES mod_text_library__sections(id) ON DELETE CASCADE,
@@ -113,7 +113,7 @@ CREATE INDEX mod_text_library__ai_request_block ON mod_text_library__ai_requests
 CREATE INDEX mod_text_library__ai_request_section ON mod_text_library__ai_requests(section_id);
 -- Private research checkpoints; source text remains in the core material store.
 CREATE TABLE mod_text_library__studies (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  account_id INTEGER NOT NULL REFERENCES core_accounts(id) ON DELETE CASCADE,
  block_id INTEGER NOT NULL REFERENCES core_page_blocks(id) ON DELETE CASCADE,
  block_revision INTEGER NOT NULL CHECK(block_revision>0),
@@ -138,7 +138,7 @@ CREATE TABLE mod_text_library__studies (
 CREATE INDEX mod_text_library__study_owner ON mod_text_library__studies(account_id,block_id,id);
 CREATE INDEX mod_text_library__study_block ON mod_text_library__studies(block_id);
 CREATE TABLE mod_text_library__findings (
- id INTEGER PRIMARY KEY,
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
  study_id INTEGER NOT NULL REFERENCES mod_text_library__studies(id) ON DELETE CASCADE,
  section_id INTEGER NOT NULL REFERENCES mod_text_library__sections(id) ON DELETE CASCADE,
  source_token TEXT NOT NULL CHECK(length(source_token)=64 AND source_token NOT GLOB '*[^0-9a-f]*'),

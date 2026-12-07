@@ -27,16 +27,21 @@ function mod_feeds__item(array $row): array {
     $full=array_key_exists('text',$row);
     $text=$full?mod_feeds__string($row['text']):$summary;
     $language=$row['language']??null;
+    $summaryLanguage=$row['summary_language']??null;
+    $titleLanguage=$row['title_language']??null;
     if (trim($id)===''||!is_int($row['published']??null)||!is_int($row['modified']??null)||
         ($language!==null&&!cms_locale_code($language))||
+        ($summaryLanguage!==null&&!cms_locale_code($summaryLanguage))||
+        ($titleLanguage!==null&&!cms_locale_code($titleLanguage))||
         (array_key_exists('attachments',$row)&&!is_array($row['attachments'])))
         throw new UnexpectedValueException('Invalid feed item.');
-    // An empty full-text projection must not hide an available summary.
-    // The core currently reports body language for full mode, not the
-    // summary's separate language. Do not mislabel a fallback as that body.
-    if ($full&&$text===''&&$summary!=='') {$text=$summary;$language=null;$full=false;}
+    // An empty full-text projection must not hide an available summary
+    // or inherit its missing body's language. Use the actual field locale.
+    if ($full&&$text===''&&$summary!=='') {$text=$summary;$language=$summaryLanguage;$full=false;}
+    if ($text==='') $language=$titleLanguage;
     return ['id'=>$id,'title'=>$title,'url'=>mod_feeds__url($row['url']??null),
-        'text'=>$text,'summary'=>$full?$summary:'','language'=>$language,
+        'text'=>$text,'summary'=>$full?$summary:'','language'=>$language,'title_language'=>$titleLanguage,
+        'summary_language'=>$full&&$summary!==''?$summaryLanguage:null,
         'published'=>$row['published'],'modified'=>$row['modified'],
         'attachments'=>cms_content_feed_item_attachments($row)];
 }

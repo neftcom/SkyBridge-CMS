@@ -6,10 +6,21 @@ require_once dirname(__DIR__).'/site-templates.php';
 require_once __DIR__.'/module-catalog.php';
 require_once __DIR__.'/services.php';
 require_once __DIR__.'/component-settings.php';
+require_once __DIR__.'/plain-text.php';
+require_once __DIR__.'/structure-address.php';
 
 function cms_theme_setup(string $theme): array {
     if(!sps_site_template_valid($theme)) throw new InvalidArgumentException('Unknown setup theme.');
     $m=cms_theme_manifest(sps_site_template_root($theme))['setup']??null;
+    return cms_theme_setup_validate($m,$theme);
+}
+// All shipped setup translations are checked before selecting a locale.
+function cms_theme_setup_locale_map($map,int $maxBytes): void {
+    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_diff(array_keys($map),CMS_LOCALE_IDS))
+        throw new InvalidArgumentException('Incomplete or unknown setup locale.');
+    foreach($map as $value) cms_plain_text($value,$maxBytes);
+}
+function cms_theme_setup_validate($m,string $theme): array {
     $keys=['format','core_api','product_name','default_locale','home','profiles','core_blocks','modules','module_pages','component_settings'];
     if(!is_array($m)||array_diff(array_keys($m),$keys)||array_diff($keys,array_keys($m))||
         $m['format']!==2||$m['core_api']!==CMS_MODULE_API||
@@ -18,8 +29,8 @@ function cms_theme_setup(string $theme): array {
         !is_array($m['profiles'])||!is_array($m['core_blocks'])||!is_array($m['modules'])||
         !is_array($m['component_settings'])||!is_array($m['module_pages'])||!array_is_list($m['module_pages']))
         throw new RuntimeException('Invalid theme setup manifest: '.$theme);
-    foreach(CMS_LOCALE_IDS as $lang)
-        if(!is_string($m['home'][$lang]??null)||trim($m['home'][$lang])==='') throw new RuntimeException('Incomplete theme setup localization.');
+    cms_plain_text($m['product_name'],4096);
+    cms_theme_setup_locale_map($m['home'],16384);
     foreach($m['core_blocks'] as $id=>$pin)
         if(!cms_module_id_valid($id)||!is_array($pin)||count($pin)!==2||
             !is_int($pin['api']??null)||$pin['api']<1||!is_string($pin['version']??null)||
@@ -30,14 +41,63 @@ function cms_theme_setup(string $theme): array {
             !is_int($pin['api']??null)||$pin['api']<1||!is_bool($pin['activate']??null)||
             !is_string($pin['min_version']??null)||!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/D',$pin['min_version']))
             throw new RuntimeException('Invalid theme module requirement.');
-    foreach($m['profiles'] as $id=>$row)
-        if(!is_string($id)||!is_array($row)||count($row)!==4||!is_string($row['address']??null)||
-            !is_string($row['view']??null)||!in_array($row['allow_create']??null,[0,1],true)||!is_array($row['titles']??null))
+    $routes=[];$origin='https://setup.example.test';
+    foreach($m['profiles'] as $id=>$row) {
+        if(!isset(cms_content_presets()[$id])||!is_array($row)||count($row)!==4||
+            !is_string($row['address']??null)||!is_string($row['view']??null)||
+            !isset(cms_theme_collection_contracts()[$row['view']])||
+            !in_array($row['allow_create']??null,[0,1],true))
             throw new RuntimeException('Invalid theme section declaration.');
-    foreach($m['module_pages'] as $page)
-        if(!is_array($page)||!is_string($page['module']??null)||($m['modules'][$page['module']]['activate']??null)!==true)
-            throw new RuntimeException('Theme placement requires an explicitly activated module.');
+        cms_theme_setup_locale_map($row['titles']??null,4096);
+        $route=cms_structure_address_parse($row['address'],$origin);
+        if($route['origin']!==$origin||$route['path']==='/'||$route['path']!==$row['address']||isset($routes[$route['path']]))
+            throw new InvalidArgumentException('Invalid or duplicate theme section address.');
+        $routes[$route['path']]=true;
+    }
+    foreach($m['module_pages'] as $page) {
+        if(!is_array($page)||count($page)!==5||array_diff(array_keys($page),['module','slug','titles','config','localized_config'])||
+            !cms_module_id_valid($page['module']??null)||($m['modules'][$page['module']]['activate']??null)!==true||
+            !sps_page_slug_valid($page['slug']??null)||!is_array($page['config']??null)||
+            !is_array($page['localized_config']??null))
+            throw new RuntimeException('Invalid theme module page declaration.');
+        cms_theme_setup_locale_map($page['titles']??null,4096);
+        $route=cms_structure_address_parse('/'.$page['slug'],$origin);
+        if($route['path']!=='/'.$page['slug']||isset($routes[$route['path']]))
+            throw new InvalidArgumentException('Duplicate theme page address.');
+        $routes[$route['path']]=true;
+        if(array_diff(CMS_LOCALE_IDS,array_keys($page['localized_config']))||array_diff(array_keys($page['localized_config']),CMS_LOCALE_IDS))
+            throw new InvalidArgumentException('Incomplete module placement locales.');
+        cms_theme_setup_localized_config($page);
+    }
     return $m;
+}
+// Locale-specific values may only populate explicitly localized presentation
+// fields. Technical configuration and identities are never overwritten.
+function cms_theme_setup_localized_config(array $page,?array $package=null): void {
+    $base=$page['config']??null;$maps=$page['localized_config']??null;
+    if(!is_array($base)||!is_array($maps)||!$maps||array_key_exists('title',$base))
+        throw new InvalidArgumentException('Invalid module placement configuration.');
+    $fields=null;$identities=[];
+    foreach($maps as $lang=>$values) {
+        if(!is_string($lang)||!cms_locale_code($lang)||!is_array($values)||array_key_exists('title',$values)||array_intersect_key($base,$values))
+            throw new InvalidArgumentException('Localized settings cannot replace technical configuration.');
+        $keys=array_keys($values);sort($keys,SORT_STRING);
+        if($fields!==null&&$keys!==$fields) throw new InvalidArgumentException('Localized placement field sets differ.');
+        $fields=$keys;
+        foreach($values as $key=>$value) {
+            if(!is_string($key)||!preg_match('/^[a-z][a-z0-9_]*$/D',$key))
+                throw new InvalidArgumentException('Invalid localized placement field.');
+            cms_plain_text($value,32768,true);
+            if($package===null) continue;
+            $kind=$package['setup_localized_fields'][$key]??null;
+            if($kind==='text') {cms_plain_text($value,4096);continue;}
+            if($kind!=='keyed_labels') throw new InvalidArgumentException('Undeclared localized placement field.');
+            $ids=array_keys(cms_keyed_labels($value));
+            if(isset($identities[$key])&&$ids!==$identities[$key])
+                throw new InvalidArgumentException('Localized label identities or order differ.');
+            $identities[$key]=$ids;
+        }
+    }
 }
 function cms_theme_setup_catalogue(): array {
     $out=[];
@@ -64,6 +124,12 @@ function cms_theme_setup_component_plan(array $setup,array $packages): array {
             throw new DomainException('Theme requires compatible module: '.$id);
         cms_core_require_module_blocks($p,$selected);
         if($pin['activate']) $activate[]=$id;
+    }
+    foreach($setup['module_pages'] as $page) {
+        $p=$packages[$page['module']]??null;
+        if(!$p||($p['block']??null)!==true||!in_array($page['module'],$activate,true))
+            throw new DomainException('Theme placement requires an activated module block.');
+        cms_theme_setup_localized_config($page,$p);
     }
     cms_component_settings_plan($setup,$packages); // declarations and provider bytes only
     return ['blocks'=>$selected,'modules'=>array_keys($setup['modules']),'activate'=>$activate];

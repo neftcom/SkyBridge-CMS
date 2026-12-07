@@ -38,3 +38,7 @@ Im Struktur-Editor Ansicht, Felder, Layout, Variante, Sortierung, Seiten und Fun
 | `agenda` | `event-detail` |
 
 [Befehle](commands.md) · [Presentation catalogue](../../system/core/presentation-functions.json) · [Theme manifest](../../templates/base-minimal/template.json) · [Development plan](../development-plan.md)
+
+## Installationsmanifest und Lokalisierung
+
+Die einheitliche `template.json` enthält die Darstellung und das Installationsprofil im Format 2. Der Kern prüft die exakten Versionen thematischer Blöcke, Mindestversionen der Module, Aktivierung, eindeutige Adressen und vollständige Übersetzungen in sechs Sprachen. Lokalisierbare Platzierungsfelder werden durch `setup_localized_fields` des Moduls zugelassen; technische Einstellungen und Ressourcenkennungen bleiben unverändert. Dateibeschriftungen verwenden das Wörterbuch der gewählten Vorlage. Änderungen an einer bestehenden Website erfordern Prüfung und ausdrückliche Bestätigung.

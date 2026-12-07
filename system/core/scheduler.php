@@ -5,6 +5,7 @@
 require_once __DIR__.'/api.php';
 require_once __DIR__.'/operation-events.php';
 require_once __DIR__.'/scheduler-system.php';
+require_once dirname(__DIR__).'/database/adapter.php';
 
 function cms_scheduler_key(string $value): string {
     if (!preg_match('/^[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid scheduler identity.');
@@ -35,7 +36,7 @@ function cms_scheduler_reserve_inside(PDO $db,int $actor,string $requestKey,stri
     cms_scheduler_transaction($db);cms_scheduler_key($requestKey);
     if($actor<1) throw new DomainException('Account unavailable.');
     // Reserve the writer before the idempotency lookup, including first use.
-    cms_query($db,'UPDATE core_scheduled_operations SET revision=revision WHERE 0');
+    cms_database_reserve_writer($db,'scheduler');
     $old=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? AND request_key=?',[$actor,$requestKey])->fetch();
     if($old) {
         if($old['operation']!==$operation||$old['input_json']!==$json||(int)$old['execute_at']!==$executeAt||(int)$old['repeat_seconds']!==$repeatSeconds)
@@ -86,8 +87,8 @@ function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int 
         }
     }
     $state=$action==='cancel'?'cancelled':'queued';$failure=$action==='cancel'?'cancelled':$row['failure'];
-    if (cms_query($db,'UPDATE core_scheduled_operations SET state=?,paused=?,failure=?,lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=max(updated_at,?) WHERE job_id=? AND revision=?',
-        [$state,$action==='pause'?1:0,$failure,$now,$job,$revision])->rowCount()!==1) throw new DomainException('Scheduled operation changed.');
+    if (cms_query($db,'UPDATE core_scheduled_operations SET state=?,paused=?,failure=?,lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=CASE WHEN updated_at>=? THEN updated_at ELSE ? END WHERE job_id=? AND revision=?',
+        [$state,$action==='pause'?1:0,$failure,$now,$now,$job,$revision])->rowCount()!==1) throw new DomainException('Scheduled operation changed.');
     cms_core_event_append($db,$event,$actor,$job,$revision+1,$now);
     return cms_scheduler_model(cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch());
 }
@@ -108,9 +109,9 @@ function cms_scheduler_claim(PDO $db,int $now,int $leaseSeconds): ?array {
     cms_scheduler_transaction($db);
     if ($now<0||$leaseSeconds<1||$leaseSeconds>PHP_INT_MAX-$now) throw new InvalidArgumentException('Invalid lease.');
     $token=bin2hex(random_bytes(16));
-    $stmt=cms_query($db,"UPDATE core_scheduled_operations SET state='leased',lease_token=?,lease_until=?,attempts=attempts+1,revision=revision+1,failure=NULL,updated_at=max(updated_at,?)
+    $stmt=cms_query($db,"UPDATE core_scheduled_operations SET state='leased',lease_token=?,lease_until=?,attempts=attempts+1,revision=revision+1,failure=NULL,updated_at=CASE WHEN updated_at>=? THEN updated_at ELSE ? END
         WHERE job_id=(SELECT job_id FROM core_scheduled_operations WHERE (state='queued' AND paused=0 AND available_at<=?) OR (state='leased' AND lease_until<=? AND available_at<=?) ORDER BY available_at,created_at,job_id LIMIT 1)
-        RETURNING *",[$token,$now+$leaseSeconds,$now,$now,$now,$now]);
+        RETURNING *",[$token,$now+$leaseSeconds,$now,$now,$now,$now,$now]);
     $row=$stmt->fetch();$stmt->closeCursor();
     if ($row) cms_core_event_append($db,'scheduler.claimed',$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision'],$now);
     return $row?:null;
@@ -119,7 +120,7 @@ function cms_scheduler_claim(PDO $db,int $now,int $leaseSeconds): ?array {
 // A token is valid only for the claimed job; stale workers cannot act.
 function cms_scheduler_lock_claim(PDO $db,string $job,string $token,int $now): ?array {
     cms_scheduler_transaction($db);cms_scheduler_key($job);cms_scheduler_key($token);
-    if (cms_query($db,"UPDATE core_scheduled_operations SET updated_at=max(updated_at,?) WHERE job_id=? AND state='leased' AND paused=0 AND lease_token=? AND lease_until>? AND available_at<=?",[$now,$job,$token,$now,$now])->rowCount()!==1) return null;
+    if (cms_query($db,"UPDATE core_scheduled_operations SET updated_at=CASE WHEN updated_at>=? THEN updated_at ELSE ? END WHERE job_id=? AND state='leased' AND paused=0 AND lease_token=? AND lease_until>? AND available_at<=?",[$now,$now,$job,$token,$now,$now])->rowCount()!==1) return null;
     return cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$job])->fetch()?:null;
 }
 function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $result=null,bool $yield=false): void {
@@ -142,8 +143,8 @@ function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $
     }
     $json=$result===null?null:json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     if (cms_query($db,"UPDATE core_scheduled_operations SET state=?,available_at=?,occurrence_at=?,attempts=?,failure=?,lease_token=NULL,lease_until=NULL,
-        last_result_json=coalesce(?,last_result_json),revision=revision+1,updated_at=max(updated_at,?)
-        WHERE job_id=? AND state='leased' AND lease_token=? AND revision=?",[$recur?'queued':$state,$available,$occurrence,$attempts,$failure,$json,$now,$row['job_id'],$row['lease_token'],(int)$row['revision']])->rowCount()!==1)
+        last_result_json=coalesce(?,last_result_json),revision=revision+1,updated_at=CASE WHEN updated_at>=? THEN updated_at ELSE ? END
+        WHERE job_id=? AND state='leased' AND lease_token=? AND revision=?",[$recur?'queued':$state,$available,$occurrence,$attempts,$failure,$json,$now,$now,$row['job_id'],$row['lease_token'],(int)$row['revision']])->rowCount()!==1)
         throw new DomainException('Scheduled operation lease lost.');
     cms_core_event_append($db,'scheduler.'.($yield?'yielded':($recur?'recurred':($retry?'retry':$state))),$row['actor_id']===null?null:(int)$row['actor_id'],$row['job_id'],(int)$row['revision']+1,$now);
 }

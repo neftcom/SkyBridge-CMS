@@ -33,6 +33,7 @@ class EventPDO extends PDO {
         return $r;
     }
     function prepare(string $query,array $options=[]): PDOStatement|false {return new EventStatement($query);}
+    function exec(string $statement): int|false {return self::exchange(['sql'=>$statement,'args'=>[]])['changed'];}
     function beginTransaction(): bool {self::exchange(['tx'=>'BEGIN']);return $this->active=true;}
     function commit(): bool {self::exchange(['tx'=>'COMMIT']);$this->active=false;return true;}
     function rollBack(): bool {self::exchange(['tx'=>'ROLLBACK']);$this->active=false;return true;}
@@ -58,7 +59,7 @@ function cms_store_write_inside(PDO $db,array $a,string $bytes): void {
 }
 '''
 fixture = r'''
-require $argv[1].'/api.php';require $argv[1].'/operation-events.php';define('DR',$argv[1]);
+require $argv[1].'/api.php';require $argv[1].'/system/core/operation-events.php';define('DR',$argv[1]);
 $db=new EventPDO();$GLOBALS['ready']=true;$n=0;$kind='public.catalog.changed';
 function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|LogicException $e){ck(true,'rejected');return;}throw new RuntimeException('Accepted invalid event operation.');}
@@ -95,10 +96,13 @@ echo json_encode(['passed'=>$n],JSON_THROW_ON_ERROR)."\n";
 '''
 with tempfile.TemporaryDirectory() as work:
     p = Path(work)
-    shutil.copyfile(root/'system/core/operation-events.php', p/'operation-events.php')
+    for name in ('system/core/operation-events.php','system/database/adapter.php','system/database/sqlite.php'):
+        dest=p/name
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(root/name,dest)
     (p/'api.php').write_text(api)
     for name in ('module-lifecycle.php','module-store.php'):
-        (p/name).write_text('<?php\n')
+        (p/'system/core'/name).write_text('<?php\n')
     db = sqlite3.connect(':memory:', isolation_level=None)
     db.row_factory = sqlite3.Row
     db.executescript('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;CREATE TABLE core_accounts(id INTEGER PRIMARY KEY);INSERT INTO core_accounts VALUES(1);')

@@ -128,7 +128,7 @@ function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $pre
         $changed=[];foreach($insert as [,$id,]) $changed[(string)$id]=true;
         $remove=array_values(array_filter($remove,static fn(array $pair)=>!isset($changed[(string)$pair[0]])));
         foreach(array_chunk($remove,intdiv(800-count($args),2)) as $batch) {
-            $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+            $tuples=cms_database_values(count($batch),['string','string']);
             $pairs=[];foreach($batch as [$id,$role]) {$pairs[]=(string)$id;$pairs[]=$role;}
             cms_query($db,"DELETE FROM core_scoped_role_assignments WHERE $where AND (principal_key,role_key) IN (VALUES $tuples)",[...$args,...$pairs]);
         }
@@ -138,7 +138,7 @@ function cms_access_relation_replace_many_inside(PDO $db,string $kind,array $pre
     }
     $where=implode(' AND ',array_map(static fn(string $column)=>$column.'=?',array_slice($columns,0,-1)));
     foreach(array_chunk($remove,intdiv(800-count($prefix),2)) as $batch) {
-        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        $tuples=cms_database_values(count($batch),[$type,'string']);
         cms_query($db,"DELETE FROM $table WHERE ".($where?$where.' AND ':'')."($key,$value) IN (VALUES $tuples)",[...$prefix,...array_merge(...$batch)]);
     }
     $fields=implode(',',[...$columns,$value]);
@@ -177,8 +177,22 @@ function cms_access_workspace_grants_replace_inside(PDO $db,string $workspace,st
         $in=implode(',',array_fill(0,count($batch),'?'));
         cms_query($db,"DELETE FROM core_workspace_grants WHERE workspace_id=? AND scope_id=? AND grant_id IN ($in)",[$workspace,$scope,...$batch]);
     }
-    cms_insert_batches($db,'INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,account_id,site_group_id,project_group_id,role_id,mask) VALUES',
-        array_values(array_intersect_key($new,$changed)),' ON CONFLICT DO UPDATE SET mask=excluded.mask');
+    // Existing grants keep their identity. Update only known changed rows;
+    // new grants are inserted once and constraints reject competing inserts.
+    // Avoid SQLite's targetless ON CONFLICT DO UPDATE (PG requires a target).
+    $updates=[];$inserts=[];
+    foreach($changed as $key=>$mask) {
+        if(array_key_exists($key,$ids)) $updates[]=[$ids[$key],$mask];
+        else $inserts[]=$new[$key];
+    }
+    foreach(array_chunk($updates,399) as $batch) {
+        $tuples=cms_database_values(count($batch),['int','int']);
+        $q=cms_query($db,"UPDATE core_workspace_grants SET mask=updates.column2
+            FROM (VALUES $tuples) AS updates WHERE core_workspace_grants.grant_id=updates.column1
+            AND core_workspace_grants.workspace_id=? AND core_workspace_grants.scope_id=?",[...array_merge(...$batch),$workspace,$scope]);
+        if($q->rowCount()!==count($batch)) throw new DomainException('Resource grants changed.');
+    }
+    cms_insert_batches($db,'INSERT INTO core_workspace_grants(workspace_id,scope_id,principal,account_id,site_group_id,project_group_id,role_id,mask) VALUES',$inserts);
 }
 // The account lifecycle has already checked site ownership and confirmation.
 // Return the exact affected resource scopes for its per-workspace audit.
@@ -230,13 +244,13 @@ function cms_access_named_relation_delta_inside(PDO $db,string $kind,array $pref
     $limit=intdiv(800-count($fixed),2);
     $pairs=static fn(array $row): array=>array_map('strval',array_slice($row,-2));
     foreach(array_chunk(array_map($pairs,$remove),$limit) as $batch) {
-        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
+        $tuples=cms_database_values(count($batch),['string','string']);
         cms_query($db,"DELETE FROM $table WHERE $where AND ($fields) IN (VALUES $tuples)",[...$fixed,...array_merge(...$batch)]);
     }
-    $constants=implode(',',array_fill(0,count($fixed),'?'));
+    $constants=implode(',',array_fill(0,count($fixed),'CAST(? AS TEXT)'));
     foreach(array_chunk(array_map($pairs,$insert),$limit) as $batch) {
-        $tuples=implode(',',array_fill(0,count($batch),'(?,?)'));
-        cms_query($db,"INSERT INTO $table($allFields) SELECT $constants,column1,column2 FROM (VALUES $tuples)",[...$fixed,...array_merge(...$batch)]);
+        $tuples=cms_database_values(count($batch),['string','string']);
+        cms_query($db,"INSERT INTO $table($allFields) SELECT $constants,pairs.column1,pairs.column2 FROM (VALUES $tuples) AS pairs",[...$fixed,...array_merge(...$batch)]);
     }
 }
 // Site and project roles use one physical named-permission catalog and CAS.

@@ -57,7 +57,7 @@ function cms_file_stream_measure($source,$sink=null,?int $limit=null): array {
     }
     return $digest->result();
 }
-// SQLite versions and backup scans share the same ordered-content verifier.
+// Database versions and backup scans share the same ordered-content verifier.
 // A zero-byte file has no blocks. The verifier never publishes its sink.
 final class CmsFileSequence {
     private CmsFileDigest $digest;
@@ -117,6 +117,7 @@ function cms_file_measure_regular(string $path,?int $limit=null,$sink=null): arr
     try {return cms_file_measure_open_regular($path,$in,$limit,$sink);}
     finally {fclose($in);}
 }
+require_once __DIR__.'/file-publish.php';
 // Caller owns the private append lock. An incomplete, overlong or failed
 // block must not leave new bytes behind or overwrite the accepted prefix.
 function cms_file_stream_append_exact($out,$in,int $offset,int $expected): int {

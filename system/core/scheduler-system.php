@@ -5,12 +5,14 @@
 // reservation/claim/receipt. A poller selects ready work, never replays I/O.
 require_once __DIR__.'/external-receipts.php';
 require_once __DIR__.'/delivery-scheduler.php';
+require_once __DIR__.'/scheduler-title-audit.php';
+require_once __DIR__.'/scheduler-title-repair.php';
 function cms_scheduler_system_id(string $operation): string {
     return substr(hash('sha256','cms.system.scheduler/'.$operation),0,32);
 }
 function cms_scheduler_system_definition(string $operation): array {
     $module=match($operation) {
-        'system.recover'=>null,
+        'system.recover','system.database.title-audit','system.database.title-repair-page'=>null,
         'system.diagnostics.crawl','system.diagnostics.browser'=>'site-diagnostics',
         'system.digest.scan','system.digest.selection','system.digest.draft'=>'news-digest',
         default=>str_starts_with($operation,'system.delivery.')?substr($operation,16):false
@@ -28,20 +30,27 @@ function cms_scheduler_system_identity(array $row): bool {
 }
 function cms_scheduler_system_ensure_inside(PDO $db,string $operation,int $period,int $now): array {
     cms_scheduler_transaction($db);cms_scheduler_system_definition($operation);
+    if($operation===CMS_SCHEDULER_TITLE_REPAIR) throw new DomainException('Repair requires one-shot operator approval.');
     if ($period<1||$now<1||$period>PHP_INT_MAX-$now) throw new InvalidArgumentException('Invalid system recurrence.');
+    if($operation===CMS_SCHEDULER_TITLE_AUDIT) cms_scheduler_title_audit_configuration($period);
     $id=cms_scheduler_system_id($operation);
     $insert=cms_query($db,"INSERT INTO core_scheduled_operations(job_id,actor_id,request_key,operation,input_json,execute_at,available_at,created_at,updated_at,repeat_seconds,occurrence_at)
         VALUES(?,NULL,?,?,'{}',?,?,?,?,?,?) ON CONFLICT(job_id) DO NOTHING",[$id,$id,$operation,$now,$now,$now,$now,$period,$now])->rowCount();
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$id])->fetch();
     if (!$row||!cms_scheduler_system_identity($row)||$row['operation']!==$operation) throw new DomainException('System schedule identity conflict.');
-    if ($insert===1) cms_core_event_append($db,'scheduler.created',null,$id,1,$now);
+    if ($insert===1) {
+        if($operation===CMS_SCHEDULER_TITLE_AUDIT) cms_scheduler_title_audit_reset_inside($db);
+        cms_core_event_append($db,'scheduler.created',null,$id,1,$now);
+    }
     return $row;
 }
 function cms_scheduler_system_set_inside(PDO $db,string $operation,int $period,int $revision,int $now): array {
     cms_scheduler_transaction($db);cms_scheduler_system_definition($operation);
+    if($operation===CMS_SCHEDULER_TITLE_REPAIR) throw new DomainException('Repair requires one-shot operator approval.');
     if ($period<1||$now<1||$period>PHP_INT_MAX-$now||$revision<0||$revision===PHP_INT_MAX)
         throw new InvalidArgumentException('Invalid system schedule.');
     $id=cms_scheduler_system_id($operation);
+    if($operation===CMS_SCHEDULER_TITLE_AUDIT) cms_scheduler_title_audit_configuration($period);
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$id])->fetch();
     if (!$row) {
         if ($revision!==0) throw new DomainException('System schedule changed.');
@@ -53,17 +62,23 @@ function cms_scheduler_system_set_inside(PDO $db,string $operation,int $period,i
         paused=0,attempts=0,failure=NULL,lease_token=NULL,lease_until=NULL,revision=revision+1,updated_at=max(updated_at,?)
         WHERE job_id=? AND revision=? AND actor_id IS NULL",[$period,$now,$now,$now,$now,$id,$revision])->rowCount()!==1)
         throw new DomainException('System schedule changed.');
+    if($operation===CMS_SCHEDULER_TITLE_AUDIT) cms_scheduler_title_audit_reset_inside($db);
     cms_core_event_append($db,'scheduler.configured',null,$id,$revision+1,$now);
     return cms_scheduler_model(cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$id])->fetch());
 }
 function cms_scheduler_system_pause_inside(PDO $db,string $operation,int $revision,int $now): array {
     cms_scheduler_transaction($db);cms_scheduler_system_definition($operation);$id=cms_scheduler_system_id($operation);
+    if($operation===CMS_SCHEDULER_TITLE_REPAIR) {
+        if(PHP_SAPI!=='cli') throw new DomainException('CLI operator required.');
+        return cms_scheduler_title_repair_cancel_inside($db,$revision,$now);
+    }
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$id])->fetch();
     if (!$row||!cms_scheduler_system_identity($row)||(int)$row['revision']!==$revision||(int)$row['paused']===1||
         !in_array($row['state'],['queued','leased'],true)) throw new DomainException('System schedule changed.');
     if (cms_query($db,"UPDATE core_scheduled_operations SET state='queued',paused=1,lease_token=NULL,lease_until=NULL,
         failure=NULL,revision=revision+1,updated_at=max(updated_at,?) WHERE job_id=? AND revision=?",
         [$now,$id,$revision])->rowCount()!==1) throw new DomainException('System schedule changed.');
+    if($operation===CMS_SCHEDULER_TITLE_AUDIT) cms_scheduler_title_audit_reset_inside($db);
     cms_core_event_append($db,'scheduler.paused',null,$id,$revision+1,$now);
     return cms_scheduler_model(cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=?',[$id])->fetch());
 }
@@ -114,6 +129,8 @@ function cms_scheduler_system_recover(PDO $db,int $now): array {
 function cms_scheduler_system_poll(PDO $db,string $operation): array {
     if ($db->inTransaction()) throw new LogicException('System transport requires idle database.');
     $def=cms_scheduler_system_definition($operation);$module=$def['module'];
+    if(in_array($operation,[CMS_SCHEDULER_TITLE_AUDIT,CMS_SCHEDULER_TITLE_REPAIR],true))
+        throw new DomainException('Title maintenance requires an atomic scheduler claim.');
     if ($module!==null&&(!class_exists('Module')||!Module::enabled($module))) return ['more'=>false,'result'=>['outcome'=>'disabled']];
     if ($operation==='system.diagnostics.crawl') {require_once __DIR__.'/diagnostics/crawl.php';return cms_diag_crawl_poll($db);}
     if ($operation==='system.diagnostics.browser') {require_once __DIR__.'/diagnostics/browser-worker.php';return cms_diag_psi_poll($db);}
@@ -134,6 +151,14 @@ function cms_scheduler_system_poll(PDO $db,string $operation): array {
 // poller token, protect already dispatched operations. A late poller can
 // finalize only if its precise lease token/revision is still current.
 function cms_scheduler_system_run_claim(PDO $db,string $job,string $token,?callable $fixture=null): string {
+    if($job===cms_scheduler_system_id(CMS_SCHEDULER_TITLE_REPAIR)) {
+        if($fixture!==null) throw new DomainException('Repair does not accept a replacement poller.');
+        return cms_scheduler_title_repair_run($db,$job,$token);
+    }
+    if($job===cms_scheduler_system_id(CMS_SCHEDULER_TITLE_AUDIT)) {
+        if($fixture!==null) throw new DomainException('Title audit does not accept a replacement poller.');
+        return cms_scheduler_title_audit_run($db,$job,$token);
+    }
     $row=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_lock_claim($db,$job,$token,time()));
     if ($row===null) return 'stale';
     $state='completed';$result=null;$yield=false;

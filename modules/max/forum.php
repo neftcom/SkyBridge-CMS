@@ -26,23 +26,7 @@ function sps_max_forum_process(array $update,array $cfg,string $provided): void 
     $connection=sps_max_forum_connection($cfg);$event=sps_max_forum_event($update,$cfg['bot_id']);
     if($event===null) return;
     if(!hash_equals($cfg['secret'],$provided)||cms_current_origin()!==$cfg['origin']) throw new DomainException('MAX receiver authorization changed.');
-    $now=time();if($event['date']>$now+60) return;
-    $db=cms_db();$lock=sps_backup_lock(false);
-    try {
-        cms_transaction($db,static function(PDO $db)use($cfg,$connection,$event,$now): void {
-            sps_max_forum_current($cfg);
-            if(!cms_rate_reserve_inside($db,'max-forum',hash('sha256',$connection.':'.$event['actor']),30,60,$now))
-                throw new RuntimeException('MAX event rate limited; retry later.');
-            if($event['kind']==='reply') cms_discussion_bridge_receive($db,'max',$connection,$event);
-            elseif($event['date']>=$now-900) {
-                if($event['kind']==='unlink') {
-                    $link=cms_discussion_bridge_actor($db,'max',$connection,$event['actor']);
-                    if($link&&$event['date']<(int)$link['linked_at']) return;
-                }
-                cms_discussion_bridge_identity_event($db,'max',$connection,$event,$now);
-            }
-        });
-    } finally {fclose($lock);}
+    cms_discussion_bridge_ingest(cms_db(),'max',$connection,$event,static fn()=>sps_max_forum_current($cfg));
 }
 function sps_max_forum_next(): ?string {
     $cfg=sps_bot_max_forum_config();

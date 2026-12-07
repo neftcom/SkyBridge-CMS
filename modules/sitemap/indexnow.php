@@ -52,7 +52,8 @@ function mod_sitemap__indexnow_key_response(?PDO $db,string $origin,string $cand
 }
 function mod_sitemap__indexnow_counts(PDO $db,string $origin): array {
     $scope=mod_sitemap__scope('indexnow',$origin);
-    return cms_query($db,"SELECT count(CASE WHEN json_extract(result_json,'$.state')='accepted' THEN 1 END) AS accepted,
-        count(CASE WHEN json_extract(result_json,'$.state') IN ('rejected','authorization','quota') THEN 1 END) AS rejected,
+    $state=cms_database_json_text_sql($db,'result_json','state',true);
+    return cms_query($db,"SELECT count(CASE WHEN $state='accepted' THEN 1 END) AS accepted,
+        count(CASE WHEN $state IN ('rejected','authorization','quota') THEN 1 END) AS rejected,
         max(completed_at) AS latest_at FROM mod_sitemap__attempts WHERE scope=? AND action='notify' AND state='done' AND history_hidden=0",[$scope])->fetch();
 }

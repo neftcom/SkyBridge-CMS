@@ -1,12 +1,24 @@
 <?php
+require_once dirname(__DIR__,2).'/system/core/locale.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 require_once dirname(__DIR__,2).'/system/core/api.php';
 
-function sps_assistant_links(array $results,array $ids=[]): string {
+// The supported Telegram client language, then the site's default, then
+// the common English fallback. Do not select locale from cookies/webhook URL.
+function sps_assistant_locale(?string $language=null): string {
+    $lang=cms_language_tag($language);
+    if(in_array($lang,CMS_LOCALE_IDS,true)) return $lang;
+    $default=cms_language_settings()['default'];
+    return in_array($default,CMS_LOCALE_IDS,true)?$default:'en';
+}
+function sps_assistant_text(string $key,string $locale): string {
+    return cms_mt('telegram','reply_'.$key,'',$locale);
+}
+function sps_assistant_links(array $results,array $ids=[],?string $language=null): string {
     if (!$ids) $ids=array_keys($results);
     $lines=[];
     foreach ($ids as $i) if (isset($results[$i])) $lines[]='• '.$results[$i]['title']."\n".$results[$i]['url'];
-    return $lines?"\n\nМатериалы сайта:\n".implode("\n",$lines):'';
+    return $lines?"\n\n".sps_assistant_text('sources',sps_assistant_locale($language))."\n".implode("\n",$lines):'';
 }
 function sps_assistant_private_text(string $text): bool {
     if (preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}/iu',$text)) return true;

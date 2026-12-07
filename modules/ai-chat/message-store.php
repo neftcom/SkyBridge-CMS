@@ -57,7 +57,7 @@ function cms_chat_store_error_inside(PDO $db,bool $guest,string $chat,int $actor
     cms_chat_write_required($db);cms_chat_id($chat);
     $where=$message===null?'created_at<?':'message_id=?';
     $q=cms_query($db,"UPDATE mod_ai_chat__jobs SET status='error',finished_at=?
-        WHERE chat_id=? AND domain=? AND actor_id IS ? AND status='pending' AND $where RETURNING message_id",
+        WHERE chat_id=? AND domain=? AND actor_id IS NOT DISTINCT FROM ? AND status='pending' AND $where RETURNING message_id",
         [$now,$chat,cms_chat_store_domain($guest),cms_chat_store_actor($guest,$actor),$message??($now-180)]);
     $ids=$q->fetchAll(PDO::FETCH_COLUMN);$q->closeCursor();
     foreach($ids as $id) cms_chat_store_end_receipt_inside($db,$guest,$chat,$actor,(int)$id,$message===null?'expired':'failed',$now);
@@ -88,7 +88,7 @@ function cms_chat_store_prune_guests_inside(PDO $db,int $now): void {
 function cms_chat_store_require_pending(PDO $db,bool $guest,string $chat,int $actor,int $message,?array $expected=null): void {
     cms_chat_id($chat);
     $row=cms_query($db,"SELECT prompt_revision,permission_stamp FROM mod_ai_chat__jobs WHERE chat_id=? AND domain=?
-        AND message_id=? AND actor_id IS ? AND status='pending'",
+        AND message_id=? AND actor_id IS NOT DISTINCT FROM ? AND status='pending'",
         [$chat,cms_chat_store_domain($guest),$message,cms_chat_store_actor($guest,$actor)])->fetch();
     if (!$row||($expected!==null&&($row['prompt_revision']!==$expected['prompt_revision']||$row['permission_stamp']!==$expected['stamp'])))
         throw new DomainException('AI request no longer pending or changed.');
@@ -114,7 +114,7 @@ function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|strin
     $now=time();cms_chat_store_expire_inside($db,$guest,$chat,$guest?0:$sender,$now);
     $old=cms_query($db,"SELECT x.id,x.body,x.locale,x.reply_to,j.status AS job_status FROM mod_ai_chat__messages x
         LEFT JOIN mod_ai_chat__jobs j ON j.message_id=x.id
-        WHERE x.chat_id=? AND x.domain=? AND x.kind=? AND x.sender_id IS ? AND x.request_key=?",
+        WHERE x.chat_id=? AND x.domain=? AND x.kind=? AND x.sender_id IS NOT DISTINCT FROM ? AND x.request_key=?",
         [$chat,$domain,$kind,$actor,$nonce])->fetch();
     if ($old) {
         if ((int)$old['id']<=$after) throw new DomainException('Request is outside the visible history.');
@@ -123,11 +123,10 @@ function cms_chat_store_append_inside(PDO $db,bool $guest,string $chat,int|strin
         return ['id'=>(int)$old['id'],'new'=>false,'status'=>$old['job_status']??'complete']+($guest?['body'=>$body,'locale'=>$locale]:[]);
     }
     $status=$job===null?'complete':'pending';
-    if ($job!==null&&cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE chat_id=? AND domain=? AND actor_id IS ? AND status='pending' LIMIT 1",
+    if ($job!==null&&cms_query($db,"SELECT 1 FROM mod_ai_chat__jobs WHERE chat_id=? AND domain=? AND actor_id IS NOT DISTINCT FROM ? AND status='pending' LIMIT 1",
         [$chat,$domain,$actor])->fetchColumn()!==false) return ['id'=>0,'new'=>false,'status'=>'pending'];
-    cms_query($db,'INSERT INTO mod_ai_chat__messages(chat_id,domain,sender_id,kind,body,locale,reply_to,request_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+    $id=cms_insert_id($db,'INSERT INTO mod_ai_chat__messages(chat_id,domain,sender_id,kind,body,locale,reply_to,request_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
         [$chat,$domain,$actor,$kind,$body,$locale,$reply,$nonce,$now]);
-    $id=(int)$db->lastInsertId();
     if ($job!==null) {
         cms_query($db,"INSERT INTO mod_ai_chat__jobs(message_id,chat_id,domain,actor_id,message_kind,status,prompt_revision,permission_stamp,created_at)
             VALUES(?,?,?,?,?,'pending',?,?,?)",[$id,$chat,$domain,$actor,$kind,$job['prompt_revision'],$job['stamp'],$now]);
@@ -144,18 +143,17 @@ function cms_chat_store_finish_inside(PDO $db,bool $guest,string $chat,int $acto
     if($blocks&&($guest||cms_query($db,"SELECT kind FROM mod_ai_chat__conversations WHERE chat_id=? AND domain='member'",[$chat])->fetchColumn()!=='ai'))
         throw new DomainException('Conversation block scope unavailable.');
     $encoded=json_encode(cms_conversation_blocks_validate($blocks),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    cms_query($db,"INSERT INTO mod_ai_chat__messages(chat_id,domain,kind,body,blocks_json,locale,reply_to,created_at) VALUES(?,?,'assistant',?,?,?,?,?)",
+    $id=cms_insert_id($db,"INSERT INTO mod_ai_chat__messages(chat_id,domain,kind,body,blocks_json,locale,reply_to,created_at) VALUES(?,?,'assistant',?,?,?,?,?)",
         [$chat,$domain,$answer,$encoded,$locale,$message,$now]);
-    $id=(int)$db->lastInsertId();
     if (cms_query($db,"UPDATE mod_ai_chat__jobs SET status='complete',reply_id=?,finished_at=?
-        WHERE message_id=? AND chat_id=? AND domain=? AND actor_id IS ? AND status='pending'",
+        WHERE message_id=? AND chat_id=? AND domain=? AND actor_id IS NOT DISTINCT FROM ? AND status='pending'",
         [$id,$now,$message,$chat,$domain,$principal])->rowCount()!==1) throw new DomainException('AI request changed.');
     cms_chat_store_receipt($db,$guest,$chat,$actor,$message,'completed',$now);
 }
 function cms_chat_store_read_inside(PDO $db,bool $guest,string $chat,int $actor,int $through,int $after=0): void {
     cms_chat_write_required($db);
     if (!cms_chat_store_contains($db,$guest,$chat,$through,$after)) throw new DomainException('Message unavailable.');
-    if ($guest) cms_query($db,"UPDATE mod_ai_chat__conversations SET read_through=max(read_through,?) WHERE chat_id=? AND domain='guest'",[$through,$chat]);
+    if ($guest) cms_query($db,"UPDATE mod_ai_chat__conversations SET read_through=CASE WHEN read_through>=? THEN read_through ELSE ? END WHERE chat_id=? AND domain='guest'",[$through,$through,$chat]);
     else cms_chat_membership_store()->advanceReadInside($db,$chat,$actor,$through);
 }
 

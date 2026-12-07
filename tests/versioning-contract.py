@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Versioning policy: exact source package boundaries and same-version fixes."""
+import os
 import pathlib
+from datetime import date
 import runpy
 import subprocess
 import tempfile
@@ -28,7 +30,7 @@ reject(lambda:compare('0.2a.3-dev','2026120601','0.2a.3-dev','2026120602',False)
 reject(lambda:compare('0.2a.3-dev','2026120601','0.2a.4-dev','2026120601',False))
 reject(lambda:compare('0.2a.3-dev','2026120601','0.2a.2-dev','2026120602',True))
 reject(lambda:compare('0.2a.3-dev','2026120601','0.2a.4-dev','2026120509',True))
-for bad in ('2026130101','2026023001','2026120600','20261206100','20261206','20261206ab'):
+for bad in ('2026130101','2026023001','2026120600','20261206000','202612061000','20261206','20261206ab'):
     reject(lambda b=bad:v['validate_build'](b))
 ck(v['validate_build']('2028022901')==2028022901)
 ck(v['version_key']('0.2a.3-dev')<v['version_key']('0.2a.3')<v['version_key']('0.2b.1-dev'))
@@ -49,8 +51,11 @@ with tempfile.TemporaryDirectory(prefix='cms-version-fixture-') as name:
         return subprocess.check_output(['git','-C',name,*args],stderr=subprocess.PIPE).decode().strip()
     def put(path,data):
         p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(data)
-    def save(message):
-        git('add','-A');git('-c','user.name=CMS fixture','-c','user.email=fixture@example.test','commit','-qm',message);return git('rev-parse','HEAD')
+    def save(message,stamp='2026-12-06T12:00:00Z'):
+        git('add','-A')
+        subprocess.check_call(['git','-C',name,'-c','user.name=CMS fixture','-c','user.email=fixture@example.test','commit','-qm',message],
+                              env=dict(os.environ,GIT_AUTHOR_DATE=stamp,GIT_COMMITTER_DATE=stamp))
+        return git('rev-parse','HEAD')
     git('init','-q')
     put('VERSION','0.2a.3-dev\n');put('system/build-id.txt','2026120601\n');put('index.php','<?php echo 0;');legacy=save('old source snapshot')
     put('VERSION','0.2a.3-dev\n2026120602\n');(root/'system/build-id.txt').unlink();put('index.php','<?php echo 1;');put('docs/README.md','Current guide');put('tests/probe.php','<?php');base=save('base')
@@ -67,4 +72,23 @@ with tempfile.TemporaryDirectory(prefix='cms-version-fixture-') as name:
     reject(lambda:check(module,fixed,root))
     put('system/build-id.txt','2026120604\n');duplicate=save('duplicate metadata')
     reject(lambda:check(module,duplicate,root))
+    (root/'system/build-id.txt').unlink()
+    put('index.php','<?php echo 3;');put('VERSION','0.2a.3-dev\n20261207001\n');future=save('wrong UTC day')
+    reject(lambda:check(module,future,root))
+    put('VERSION','0.2a.3-dev\n20261206005\n');corrected=save('correct UTC day')
+    ck(check(module,corrected,root)['build']==20261206005)
+    put('docs/README.md','Manifest refresh on later day');later=save('later docs','2026-12-07T12:00:00Z')
+    ck(check(module,later,root)['build']==20261206005)
+key=v['build_key'];allocate=runpy.run_path(str(ROOT/'docs/tools/allocate-build.py'))['next_build']
+ck(key(2026120799)<key(20261207100)<key(20261208001))
+ck(key(20261208001)==key(2026120801))
+ck(key(2026120801)>key(20261207105))
+ck(allocate(2026120799,date(2026,12,7))==20261207100)
+ck(allocate(2026120799,date(2026,12,7),104)==20261207105)
+ck(allocate(20261207105,date(2026,12,8))==20261208001)
+reject(lambda:allocate(2026120804,date(2026,12,7)))
+reject(lambda:allocate(20261207999,date(2026,12,7)))
+ck(compare('0.2a.3-dev','2026120799','0.2a.3-dev','20261207105',True)['build']==20261207105)
+reject(lambda:compare('0.2a.3-dev','2026120801','0.2a.3-dev','20261207105',True))
+reject(lambda:compare('0.2a.3-dev','2026120701','0.2a.3-dev','20261207001',True))
 print(f'PASS: {count} source version/build, calendar, ordering and exact Git-tree checks.')

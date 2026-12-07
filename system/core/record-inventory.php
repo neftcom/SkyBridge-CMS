@@ -67,7 +67,8 @@ function cms_inventory_records(string $site,?PDO $db): iterable {
     yield from cms_inventory_navigation($site,$db);
     if (!$db) return;
     yield from cms_inventory_record_table($db,$site);
-    foreach($db->query('SELECT kind,subject,version,snapshot FROM core_history_snapshots ORDER BY kind,subject,version') as $row) {
+    foreach($db->query('SELECT kind,subject,version,snapshot FROM core_history_snapshots ORDER BY '.cms_history_order_sql($db)) as $row) {
+        $row['version']=cms_history_row_version($row['kind'],$row['version']);
         $key=cms_history_key($row['kind'],$row['subject'],$row['version']);
         cms_history_decode($row['kind'],$row['subject'],$row['version'],$row['snapshot']);
         yield cms_inventory_logical_path($site,'history',$key)=>$row['snapshot'];

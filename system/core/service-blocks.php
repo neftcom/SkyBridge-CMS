@@ -33,9 +33,27 @@ function cms_core_service_block_validate(array $m): array {
         throw new RuntimeException('Invalid core service block catalogue.');
     foreach($m['blocks'] as $id=>$row) {
         if(!is_string($id)||!preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$id)||
-            !is_array($row)||array_diff(array_keys($row),['api','version','operations','dependencies','settings'])||($row['api']??null)!==1||!is_array($row['operations']??null)||
+            !is_array($row)||array_diff(array_keys($row),['api','version','operations','dependencies','settings','assets','sources'])||($row['api']??null)!==1||!is_array($row['operations']??null)||
             !is_array($row['dependencies']??null)||!cms_core_block_release_valid($row['version']??null))
             throw new RuntimeException('Invalid core service block descriptor.');
+        if(array_key_exists('sources',$row)) {
+            $sources=$row['sources'];
+            if(!is_array($sources)||!array_is_list($sources)||!$sources||count($sources)>64)
+                throw new InvalidArgumentException('Invalid thematic block sources.');
+            foreach($sources as $source)
+                if(!is_string($source)||!preg_match('/^[a-z][a-z0-9_-]*\.php$/D',$source)||
+                    in_array($source,['service.php','api.php'],true))
+                    throw new InvalidArgumentException('Invalid thematic block source path.');
+            if(count(array_unique($sources))!==count($sources)) throw new InvalidArgumentException('Duplicate thematic block source.');
+        }
+        if(array_key_exists('assets',$row)) {
+            $assets=$row['assets'];
+            if(!is_array($assets)||!array_is_list($assets)||!$assets||count($assets)>64)
+                throw new InvalidArgumentException('Invalid thematic block assets.');
+            foreach($assets as $asset) if(!is_string($asset)||!preg_match('/^[a-z][a-z0-9_-]*\.json$/D',$asset))
+                throw new InvalidArgumentException('Invalid thematic block asset path.');
+            if(count(array_unique($assets))!==count($assets)) throw new InvalidArgumentException('Duplicate thematic block asset.');
+        }
         if(array_key_exists('settings',$row)) $m['blocks'][$id]['settings']=cms_component_settings_contract($row['settings']);
         foreach($row['operations'] as $name=>$op)
             if(!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($op)||
@@ -105,7 +123,10 @@ function cms_core_service_block_member(string $id): string {
 }
 function cms_core_service_block_files(string $id): array {
     $entry=cms_core_service_block_member($id);
-    return cms_core_service_blocks()[$id]['operations']?[$entry,dirname($entry).'/api.php']:[$entry];
+    $block=cms_core_service_blocks()[$id];$files=$block['operations']?[$entry,dirname($entry).'/api.php']:[$entry];
+    foreach($block['sources']??[] as $source) $files[]=dirname($entry).'/'.$source;
+    foreach($block['assets']??[] as $asset) $files[]=dirname($entry).'/'.$asset;
+    return $files;
 }
 function cms_core_service_block_code_state(string $id): string {
     foreach(cms_core_service_block_files($id) as $relative) {
@@ -166,7 +187,10 @@ function cms_core_service_block_load(string $id,?PDO $db=null): void {
     if(cms_core_service_block_caller(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'')!==null)
         throw new DomainException('Direct thematic peer loading is forbidden.');
     if(cms_core_service_block_state($id,$db)!=='ready') throw new RuntimeException('Core service block unavailable: '.$id);
-    require_once dirname(__DIR__,2).'/'.cms_core_service_block_member($id);
+    $entry=cms_core_service_block_member($id);$root=dirname(__DIR__,2).'/';
+    require_once $root.$entry;
+    foreach(cms_core_service_blocks()[$id]['sources']??[] as $source)
+        require_once $root.dirname($entry).'/'.$source;
 }
 // Reuse module health's existing required-file projection; a missing
 // optional core service must not invalidate unrelated module manifests.
@@ -178,100 +202,4 @@ function cms_core_service_block_members(array $uses): array {
 }
 
 
-// Module requirements are independent of current activation. Validate the
-// declaration during manifest discovery, then check availability at review,
-// installation, upgrade and runtime. A compatible API + minimum release
-// permits fixes without forcing every consumer to change its manifest.
-function cms_core_module_block_pins(array $uses,$pins): array {
-    $known=cms_core_service_blocks();
-    $needed=array_values(array_intersect($uses,array_keys($known)));
-    if(!is_array($pins)||array_diff($needed,array_keys($pins))||array_diff(array_keys($pins),$needed))
-        throw new InvalidArgumentException('Each thematic service in uses requires one core_blocks pin.');
-    foreach($pins as $id=>$pin) {
-        if(!is_string($id)||!is_array($pin)||count($pin)!==2||
-            !is_int($pin['api']??null)||$pin['api']<1||
-            !is_string($pin['min_version']??null)||
-            !preg_match('/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/D',$pin['min_version']))
-            throw new InvalidArgumentException('Invalid thematic block version requirement: '.$id);
-    }
-    ksort($pins,SORT_STRING);
-    return $pins;
-}
-function cms_core_module_block_report(array $package,?array $selected=null): array {
-    $pins=cms_core_module_block_pins($package['uses']??[],$package['core_blocks']??[]);
-    if(!$pins) return [];
-    $known=cms_core_service_blocks();$selected??=array_values(array_intersect(cms_core_site_block_selection(),cms_core_service_block_selection()));$out=[];
-    $closure=cms_core_service_block_report(array_keys($pins),$selected);
-    foreach($pins as $id=>$pin) {
-        $block=$known[$id];$code=$closure[$id]['code'];
-        $enabled=$closure[$id]['selected'];$state=$closure[$id]['state'];
-        if($block['api']!==$pin['api']) $state='api_mismatch';
-        elseif(version_compare($block['version'],$pin['min_version'],'<')) $state='version_mismatch';
-        $operations=[];
-        foreach($package['api_operations']??[] as $name=>$version) {
-            $prefix='block.'.$id.'.';
-            if(!str_starts_with($name,$prefix)) continue;
-            $actual=$block['operations'][substr($name,strlen($prefix))]['version']??null;
-            $operations[$name]=['required'=>$version,'actual'=>$actual];
-            if($version!==$actual) $state='operation_mismatch';
-        }
-        ksort($operations,SORT_STRING);
-        $out[$id]=['state'=>$state,'selected'=>$enabled,'code'=>$code,'required'=>$pin,
-            'actual'=>['api'=>$block['api'],'version'=>$block['version']],'operations'=>$operations,
-            'dependencies'=>array_intersect_key($closure,array_fill_keys(array_diff(cms_core_service_block_order([$id],$known),[$id]),true))];
-    }
-    return $out;
-}
-function cms_core_module_blocks_ready(array $package,?array $selected=null): bool {
-    foreach(cms_core_module_block_report($package,$selected) as $row) if($row['state']!=='ready') return false;
-    return true;
-}
-function cms_core_require_module_blocks(array $package,?array $selected=null): array {
-    $report=cms_core_module_block_report($package,$selected);
-    foreach($report as $id=>$row) if($row['state']!=='ready')
-        throw new DomainException('Module '.($package['id']??'?').' requires thematic block '.$id.
-            ' API '.$row['required']['api'].' version >= '.$row['required']['min_version'].
-            '; actual API '.$row['actual']['api'].' version '.$row['actual']['version'].'; '.$row['state'].'.');
-    return $report;
-}
-// Include only verified, deployment-owned block files in a stable plan.
-// This is a receipt, not a replacement for the signed release inventory.
-function cms_core_distribution_block_preflight(array $packages): array {
-    $selected=cms_core_service_block_require_selection(cms_core_service_block_selection());$blocks=[];$modules=[];
-    foreach($selected as $id) {
-        $files=[];
-        foreach(cms_core_service_block_files($id) as $relative) {
-            $path=dirname(__DIR__,2).'/'.$relative;
-            $hash=hash_file('sha256',$path);
-            if(!is_string($hash)) throw new RuntimeException('Cannot hash thematic block: '.$id);
-            $files[$relative]=$hash;
-        }
-        $blocks[$id]=['contract'=>cms_core_service_blocks()[$id],'files'=>$files];
-    }
-    foreach($packages as $id=>$package) {
-        $report=cms_core_require_module_blocks($package,$selected);
-        if($report) $modules[$id]=$report;
-    }
-    ksort($blocks,SORT_STRING);ksort($modules,SORT_STRING);
-    return ['blocks'=>$blocks,'modules'=>$modules];
-}
-
-function cms_core_site_blocks_preflight(PDO $db,array $packages): array {
-    $selected=cms_core_site_block_selection($db);$deployed=cms_core_service_block_selection();
-    cms_core_service_block_require_selection($selected,$deployed);
-    require_once __DIR__.'/component-settings.php';
-    cms_component_block_settings_preflight($db,$selected);
-    $raw=$db->query("SELECT payload FROM core_records WHERE space='core' AND record_key='module-state.dat'")->fetchColumn();
-    $state=$raw===false?[]:json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-    if(!is_array($state)) throw new RuntimeException('Invalid requested module state.');
-    foreach($state as $id=>$on) {
-        if(!is_string($id)||!is_bool($on)) throw new RuntimeException('Invalid requested module state.');
-        if($on&&!isset($packages[$id])) throw new DomainException('Active module missing from target: '.$id);
-    }
-    $registry=cms_module_raw_registry();
-    foreach($packages as $id=>$p) {
-        $def=$registry[$id]??[];
-        if($def&&cms_module_requested_state($def,$state,$id)) cms_core_require_module_blocks($p,$selected);
-    }
-    return $selected;
-}
+require_once __DIR__.'/service-block-modules.php';

@@ -25,7 +25,7 @@ function cms_module_api_exports(array $package,$exports): array {
         throw new InvalidArgumentException('Module operations require the modules service.');
     foreach($exports as $name=>$spec) {
         if (!is_string($name)||!preg_match('/^[a-z][a-z0-9_]*$/D',$name)||!is_array($spec)||
-            array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result','ai_licensed'])||
+            array_diff(array_keys($spec),['version','access','effect','description','permission','fields','required','result','ai_licensed','ai_evidence'])||
             !is_int($spec['version']??null)||$spec['version']<1||($spec['effect']??null)!=='read'||
             !in_array($spec['access']??null,['public','account','owner'],true)||!is_string($spec['description']??null)||trim($spec['description'])==='')
             throw new InvalidArgumentException('Invalid module operation declaration.');
@@ -38,6 +38,10 @@ function cms_module_api_exports(array $package,$exports): array {
         if (!$result||!is_array($required)||!array_is_list($required)||
             array_filter($required,static fn($v)=>!is_string($v)||!isset($fields[$v]))||count(array_unique($required))!==count($required))
             throw new InvalidArgumentException('Invalid required or result fields.');
+        if(array_key_exists('ai_evidence',$spec)&&($spec['ai_evidence']!==true||$spec['access']!=='account'||
+            isset($spec['ai_licensed'])||!$required||array_diff(array_keys($fields),$required)||
+            array_filter($fields,static fn($type)=>!in_array($type,['string','positive','integer'],true))))
+            throw new InvalidArgumentException('Selected AI evidence requires an exact scalar account reference.');
         if ($spec['access']==='public') {
             if (array_key_exists('permission',$spec)) throw new InvalidArgumentException('Public operation cannot request account permission.');
         } elseif ($spec['access']==='owner') {
@@ -81,6 +85,7 @@ function cms_module_api_caller(string $file,string $root): ?string {
     return $m[1];
 }
 function cms_module_api_assert_caller(string $operation,string $file,?string $root=null): void {
+    if($operation==='evidence.read') {cms_module_api_assert_internal($file,$root);return;}
     if (!str_starts_with($operation,'module.')||$operation==='module.placement.render') return;
     $caller=cms_module_api_caller($file,$root??dirname(__DIR__,2));
     $parts=cms_module_api_name($operation);

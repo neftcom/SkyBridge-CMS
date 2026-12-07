@@ -66,3 +66,13 @@ Einige lange oder nicht verfügbare Felder fehlen; öffnen Sie die Quelle für a
 Nachricht wird gesendet…
 Speicherung nicht bestätigt. Ihr Text bleibt hier; prüfen Sie den Dialog vor einem erneuten Versuch.
 Verbindung unterbrochen oder Antwort unbestätigt. Behalten Sie dieselbe Anfrage bei und prüfen Sie den Dialog.
+Übermittlung dieses ausgewählten gespeicherten Berechnungsergebnisses erlauben (es kann personenbezogene Daten enthalten; die Antwort kann im Verlauf bleiben)
+Beleg des ausgewählten Ergebnisses (JSON, optional)
+Übermittlung einer ausgewählten Datenquelle an KI erlauben (personenbezogene oder vertrauliche Daten sind möglich; die Antwort kann im Verlauf bleiben)
+Beleg ausgewählter Daten (JSON, optional)
+Letzte Aufgaben auswählen (bis zu 12)
+Optionale Abhängigkeiten in Auswahlreihenfolge, z. B. 1>2,2>3
+Die Nummern beziehen sich auf die ausgewählten Aufgaben in Anzeigereihenfolge; 1 ist die erste ausgewählte. Abhängigkeiten dienen nur der Analyse, nicht der Ausführung. Oben zustimmen und den manuellen Beleg leer lassen. Keine Eingaben oder Rohresultate werden gesendet.
+Gespeichertes räumliches Ergebnis auswählen
+Sichtbare Zeilennummern (optional)
+Öffnen Sie vor der Auswahl die nummerierte Vorschau. Angezeigt werden die ersten 32 Punkte oder weniger bei kleineren Ergebnissen. Geben Sie sichtbare Zeilennummern durch Kommas getrennt ein oder lassen Sie das Feld für alle angezeigten Zeilen leer. Oben zustimmen; keine Aufgaben oder manuellen Belege auswählen.

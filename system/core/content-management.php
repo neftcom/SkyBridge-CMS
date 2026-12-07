@@ -30,7 +30,7 @@ function cms_content_manage_entry(PDO $db,string $type,$id): array {
 // A local policy narrows the type grant independently for each placement.
 function cms_content_manage_placements(PDO $db,int $actor,?int $id=null): array {
     require_once __DIR__.'/site-section-routes.php';
-    $sql='WITH instances AS ('.cms_site_section_instance_relation_sql().'), masks AS ('.cms_content_access_query(null).'), local_masks AS ('.cms_placement_access_query(null).')
+    $sql='WITH instances AS ('.cms_site_section_instance_relation_sql(false,$db).'), masks AS ('.cms_content_access_query(null).'), local_masks AS ('.cms_placement_access_query(null).')
         SELECT i.block_id AS id,i.revision,i.page_uid,i.type_key,i.config_json,s.route_path,
             s.host_origin,i.primary_id,p.title FROM instances i JOIN masks m ON m.type_key=i.type_key LEFT JOIN local_masks l ON l.block_id=i.block_id
         JOIN core_site_sections s ON s.page_uid=i.page_uid JOIN core_pages p ON p.uid=i.page_uid
@@ -141,6 +141,17 @@ function cms_content_manage_model(PDO $db,int $actor,array $query): array {
         $out['key']=$key;$out['title']=$types[$key]['title'];$type=cms_content_type($db,$key);
         if ($type===null) throw new DomainException('Access denied.');
         $out['settings']=['revision'=>(int)$type['revision']]+cms_content_rule_values($type);
+        // The normal settings view remains available even when a selected
+        // evidence preview exceeds its per-request budget.
+        if($db->inTransaction()) {
+            require_once __DIR__.'/api.php';
+            require_once __DIR__.'/evidence-sources.php';
+            try {
+                $input=['type_key'=>$key,'revision'=>(int)$type['revision']];
+                $result=cms_selected_type_read($db,$actor,$input);
+                $out['ai_evidence']=['result'=>$result,'receipt'=>cms_selected_evidence_receipt('structures.type_schema',1,$input,$result)];
+            } catch(DomainException|InvalidArgumentException $e) {}
+        }
     } elseif ($block!=='') {
         $id=cms_content_revision($block,1);
         if (!isset($placements[$id])) throw new DomainException('Access denied.');

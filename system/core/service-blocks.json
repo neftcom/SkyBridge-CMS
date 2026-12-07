@@ -3,7 +3,7 @@
   "blocks": {
     "geometry": {
       "api": 1,
-      "version": "0.1.0",
+      "version": "0.1.12",
       "operations": {
         "normalize": {
           "version": 1,
@@ -84,9 +84,792 @@
             "precision": "10 decimal places",
             "step_items": 4
           }
+        },
+        "normalize_exact": {
+          "version": 1,
+          "description": "Normalize finite binary64 angles without display rounding.",
+          "fields": {
+            "degrees": "string"
+          },
+          "required": [
+            "degrees"
+          ],
+          "result": {
+            "unsigned": "string",
+            "signed": "string"
+          }
+        },
+        "circular_partition": {
+          "version": 1,
+          "description": "Validate one ordered winding of half-open circular sectors and locate multiple angles, preserving caller order.",
+          "fields": {
+            "starts": {
+              "$list": "string"
+            },
+            "angles": {
+              "$list": "string"
+            },
+            "minimum_width": "string"
+          },
+          "required": [
+            "starts",
+            "angles",
+            "minimum_width"
+          ],
+          "result": {
+            "widths": {
+              "$list": "string"
+            },
+            "sectors": {
+              "$list": "positive"
+            }
+          }
+        },
+        "vector_metrics": {
+          "version": 1,
+          "description": "Compute two- or three-dimensional vector sums, differences, products, norms, distance, projection and angle.",
+          "fields": {
+            "a": {
+              "$list": "string"
+            },
+            "b": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "a",
+            "b"
+          ],
+          "result": {
+            "dimension": "positive",
+            "sum": {
+              "$list": "string"
+            },
+            "difference": {
+              "$list": "string"
+            },
+            "dot": "string",
+            "cross": {
+              "$list": "string"
+            },
+            "norm_a": "string",
+            "norm_b": "string",
+            "distance": "string",
+            "unit_a": {
+              "$list": "string"
+            },
+            "unit_b": {
+              "$list": "string"
+            },
+            "projection_a_on_b": {
+              "$list": "string"
+            },
+            "angle_degrees": "nullable_string"
+          }
+        },
+        "matrix_product": {
+          "version": 1,
+          "description": "Multiply two small square row-major matrices, using column-vector convention.",
+          "fields": {
+            "a": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "b": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          },
+          "required": [
+            "a",
+            "b"
+          ],
+          "result": {
+            "matrix": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          }
+        },
+        "affine_transform": {
+          "version": 1,
+          "description": "Apply or invert a two- or three-dimensional affine transform to a bounded list of points.",
+          "fields": {
+            "matrix": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "offset": {
+              "$list": "string"
+            },
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "mode": "string"
+          },
+          "required": [
+            "matrix",
+            "offset",
+            "points",
+            "mode"
+          ],
+          "result": {
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          },
+          "dataset_fields": [
+            "matrix",
+            "offset"
+          ]
+        },
+        "spherical_to_cartesian": {
+          "version": 1,
+          "description": "Convert abstract spherical longitude, latitude and radius to a right-handed Cartesian vector.",
+          "fields": {
+            "longitude": "string",
+            "latitude": "string",
+            "radius": "string"
+          },
+          "required": [
+            "longitude",
+            "latitude",
+            "radius"
+          ],
+          "result": {
+            "vector": {
+              "$list": "string"
+            }
+          }
+        },
+        "cartesian_to_spherical": {
+          "version": 1,
+          "description": "Convert a three-dimensional Cartesian vector to spherical radius and angles, withholding undefined angles.",
+          "fields": {
+            "vector": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "vector"
+          ],
+          "result": {
+            "radius": "string",
+            "longitude": "nullable_string",
+            "latitude": "nullable_string"
+          }
+        },
+        "line_line_2d": {
+          "version": 1,
+          "description": "Classify intersection of two infinite two-dimensional lines and report signed distances along their unit directions.",
+          "fields": {
+            "point_a": {
+              "$list": "string"
+            },
+            "direction_a": {
+              "$list": "string"
+            },
+            "point_b": {
+              "$list": "string"
+            },
+            "direction_b": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "point_a",
+            "direction_a",
+            "point_b",
+            "direction_b"
+          ],
+          "result": {
+            "state": "string",
+            "point": {
+              "$list": "string"
+            },
+            "distance_a": "nullable_string",
+            "distance_b": "nullable_string"
+          }
+        },
+        "line_plane": {
+          "version": 1,
+          "description": "Classify intersection of an infinite three-dimensional line and plane, with signed distance along the unit line direction.",
+          "fields": {
+            "point": {
+              "$list": "string"
+            },
+            "direction": {
+              "$list": "string"
+            },
+            "plane_point": {
+              "$list": "string"
+            },
+            "normal": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "point",
+            "direction",
+            "plane_point",
+            "normal"
+          ],
+          "result": {
+            "state": "string",
+            "point": {
+              "$list": "string"
+            },
+            "distance": "nullable_string"
+          }
+        },
+        "plane_plane": {
+          "version": 1,
+          "description": "Classify two infinite planes and return a point and unit direction for a well-conditioned intersection line.",
+          "fields": {
+            "point_a": {
+              "$list": "string"
+            },
+            "normal_a": {
+              "$list": "string"
+            },
+            "point_b": {
+              "$list": "string"
+            },
+            "normal_b": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "point_a",
+            "normal_a",
+            "point_b",
+            "normal_b"
+          ],
+          "result": {
+            "state": "string",
+            "point": {
+              "$list": "string"
+            },
+            "direction": {
+              "$list": "string"
+            }
+          }
+        },
+        "line_sphere": {
+          "version": 1,
+          "description": "Classify an infinite line and abstract sphere, with ordered intersections and signed distances; withhold near-tangent solutions.",
+          "fields": {
+            "point": {
+              "$list": "string"
+            },
+            "direction": {
+              "$list": "string"
+            },
+            "center": {
+              "$list": "string"
+            },
+            "radius": "string"
+          },
+          "required": [
+            "point",
+            "direction",
+            "center",
+            "radius"
+          ],
+          "result": {
+            "state": "string",
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "distances": {
+              "$list": "string"
+            }
+          }
+        },
+        "plane_sphere": {
+          "version": 1,
+          "description": "Classify an infinite plane and abstract sphere, returning a circle or tangent point when well-conditioned.",
+          "fields": {
+            "plane_point": {
+              "$list": "string"
+            },
+            "normal": {
+              "$list": "string"
+            },
+            "center": {
+              "$list": "string"
+            },
+            "radius": "string"
+          },
+          "required": [
+            "plane_point",
+            "normal",
+            "center",
+            "radius"
+          ],
+          "result": {
+            "state": "string",
+            "center": {
+              "$list": "string"
+            },
+            "normal": {
+              "$list": "string"
+            },
+            "radius": "nullable_string"
+          }
+        },
+        "polygon_topology": {
+          "version": 1,
+          "description": "Validate bounded planar shell and holes and classify points with a scale-relative boundary band.",
+          "fields": {
+            "rings": {
+              "$list": {
+                "$list": {
+                  "$list": "string"
+                }
+              }
+            },
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          },
+          "required": [
+            "rings",
+            "points"
+          ],
+          "result": {
+            "orientations": {
+              "$list": "string"
+            },
+            "classifications": {
+              "$list": "string"
+            }
+          }
+        },
+        "polygon_clip_slab": {
+          "version": 1,
+          "description": "Clip a bounded simple planar polygon with holes to a vertical slab, preserving disconnected components.",
+          "fields": {
+            "rings": {
+              "$list": {
+                "$list": {
+                  "$list": "string"
+                }
+              }
+            },
+            "min_x": "string",
+            "max_x": "string"
+          },
+          "required": [
+            "rings",
+            "min_x",
+            "max_x"
+          ],
+          "result": {
+            "polygons": {
+              "$list": {
+                "$list": {
+                  "$list": {
+                    "$list": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "spherical_polygon_topology": {
+          "version": 1,
+          "description": "Validate minor-great-circle polygons in a selected hemisphere and classify spherical vectors with boundary distances.",
+          "fields": {
+            "center": {
+              "$list": "string"
+            },
+            "rings": {
+              "$list": {
+                "$list": {
+                  "$list": "string"
+                }
+              }
+            },
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "boundary_degrees": "string"
+          },
+          "required": [
+            "center",
+            "rings",
+            "points",
+            "boundary_degrees"
+          ],
+          "result": {
+            "orientations": {
+              "$list": "string"
+            },
+            "classifications": {
+              "$list": "string"
+            },
+            "boundary_distance_degrees": {
+              "$list": "string"
+            }
+          }
+        },
+        "line_ellipsoid": {
+          "version": 1,
+          "description": "Intersect an infinite line with an origin-centred axis-aligned abstract ellipsoid; signed distances and conditioning states.",
+          "fields": {
+            "point": {
+              "$list": "string"
+            },
+            "direction": {
+              "$list": "string"
+            },
+            "semi_axes": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "point",
+            "direction",
+            "semi_axes"
+          ],
+          "result": {
+            "state": "string",
+            "points": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "distances": {
+              "$list": "string"
+            }
+          }
+        },
+        "sphere_tangent_cones": {
+          "version": 1,
+          "description": "Common tangent cones of two finite spheres and forward target-sphere relation; explicit apex and contact conditioning.",
+          "fields": {
+            "source_center": {
+              "$list": "string"
+            },
+            "target_center": {
+              "$list": "string"
+            },
+            "source_radius": "string",
+            "occluder_radius": "string",
+            "target_radius": "string"
+          },
+          "required": [
+            "source_center",
+            "target_center",
+            "source_radius",
+            "occluder_radius",
+            "target_radius"
+          ],
+          "result": {
+            "source_distance": "string",
+            "axial_distance": "string",
+            "radial_distance": "string",
+            "inner_apex_distance": "string",
+            "inner_half_angle_degrees": "string",
+            "outer_half_angle_degrees": "string",
+            "contact_band": "string",
+            "domain": "string",
+            "inner_region": "string",
+            "inner_margin": "nullable_string",
+            "outer_margin": "nullable_string",
+            "inner_state": "string",
+            "outer_state": "string"
+          }
+        },
+        "sampled_extrema": {
+          "version": 1,
+          "description": "Classify interior minima and maxima of ordered finite samples, including equal-valued runs; no interpolation.",
+          "fields": {
+            "values": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "values"
+          ],
+          "result": {
+            "coverage": "string",
+            "sample_count": "positive",
+            "extrema": {
+              "$list": {
+                "kind": "string",
+                "left_index": "integer",
+                "first_index": "integer",
+                "last_index": "integer",
+                "right_index": "integer",
+                "value": "string"
+              }
+            }
+          }
+        },
+        "tangent_cone_contours": {
+          "version": 1,
+          "description": "Sample forward finite-sphere tangent-cone generators against an axis-aligned ellipsoid; explicit missing rays and branches.",
+          "fields": {
+            "source_center": {
+              "$list": "string"
+            },
+            "occluder_center": {
+              "$list": "string"
+            },
+            "source_radius": "string",
+            "occluder_radius": "string",
+            "semi_axes": {
+              "$list": "string"
+            },
+            "samples_per_cone": "positive"
+          },
+          "required": [
+            "source_center",
+            "occluder_center",
+            "source_radius",
+            "occluder_radius",
+            "semi_axes",
+            "samples_per_cone"
+          ],
+          "result": {
+            "coverage": "string",
+            "samples_per_cone": "positive",
+            "axis": {
+              "$list": "string"
+            },
+            "basis_u": {
+              "$list": "string"
+            },
+            "basis_v": {
+              "$list": "string"
+            },
+            "contours": {
+              "$list": {
+                "kind": "string",
+                "slope_degrees": "string",
+                "reference_radius": "string",
+                "rays": {
+                  "$list": {
+                    "azimuth_degrees": "string",
+                    "state": "string",
+                    "branch": "nullable_string",
+                    "point": {
+                      "$list": "string"
+                    },
+                    "distance": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tangent_cone_contours_refined": {
+          "version": 1,
+          "description": "Refine observed state/branch changes between adjacent cyclic generator samples, with explicit angular brackets and bounded work.",
+          "fields": {
+            "source_center": {
+              "$list": "string"
+            },
+            "occluder_center": {
+              "$list": "string"
+            },
+            "source_radius": "string",
+            "occluder_radius": "string",
+            "semi_axes": {
+              "$list": "string"
+            },
+            "samples_per_cone": "positive",
+            "refinement_depth": "positive"
+          },
+          "required": [
+            "source_center",
+            "occluder_center",
+            "source_radius",
+            "occluder_radius",
+            "semi_axes",
+            "samples_per_cone",
+            "refinement_depth"
+          ],
+          "result": {
+            "coverage": "string",
+            "samples_per_cone": "positive",
+            "axis": {
+              "$list": "string"
+            },
+            "basis_u": {
+              "$list": "string"
+            },
+            "basis_v": {
+              "$list": "string"
+            },
+            "contours": {
+              "$list": {
+                "kind": "string",
+                "slope_degrees": "string",
+                "reference_radius": "string",
+                "rays": {
+                  "$list": {
+                    "azimuth_degrees": "string",
+                    "state": "string",
+                    "branch": "nullable_string",
+                    "point": {
+                      "$list": "string"
+                    },
+                    "distance": "nullable_string"
+                  }
+                },
+                "evaluations": "positive",
+                "transition_brackets": {
+                  "$list": {
+                    "from_azimuth_degrees": "string",
+                    "to_azimuth_degrees": "string",
+                    "from_state": "string",
+                    "to_state": "string",
+                    "from_branch": "nullable_string",
+                    "to_branch": "nullable_string"
+                  }
+                }
+              }
+            },
+            "refinement_depth": "positive",
+            "transition_step_degrees": "string"
+          }
+        },
+        "disc_overlap": {
+          "version": 1,
+          "description": "Planar circle overlap area and covered fractions with stable segment calculation and bounded radius conditioning.",
+          "fields": {
+            "radius_a": "string",
+            "radius_b": "string",
+            "center_distance": "string"
+          },
+          "required": [
+            "radius_a",
+            "radius_b",
+            "center_distance"
+          ],
+          "result": {
+            "model": "string",
+            "state": "string",
+            "overlap_area": "string",
+            "fraction_a": "string",
+            "fraction_b": "string"
+          }
+        },
+        "mesh_camera": {
+          "version": 1,
+          "description": "Project an oriented Cartesian triangle mesh through an orthographic camera with explicit yaw/elevation, calculating directional face illumination on original geometry.",
+          "fields": {
+            "vertices": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "values": {
+              "$list": "nullable_string"
+            },
+            "faces": {
+              "$list": {
+                "a": "integer",
+                "b": "integer",
+                "c": "integer"
+              }
+            },
+            "azimuth_degrees": "string",
+            "elevation_degrees": "string",
+            "vertical_scale": "string",
+            "light_direction": {
+              "$list": "string"
+            },
+            "ambient": "string"
+          },
+          "required": [
+            "vertices",
+            "values",
+            "faces",
+            "azimuth_degrees",
+            "elevation_degrees",
+            "vertical_scale",
+            "light_direction",
+            "ambient"
+          ],
+          "result": {
+            "algorithm": "string",
+            "vertices": {
+              "$list": {
+                "x": "string",
+                "y": "string",
+                "depth": "nullable_string",
+                "value": "nullable_string"
+              }
+            },
+            "faces": {
+              "$list": {
+                "a": "integer",
+                "b": "integer",
+                "c": "integer"
+              }
+            },
+            "illumination": {
+              "$list": "nullable_string"
+            },
+            "degenerate_faces": "integer"
+          }
+        },
+        "polar_points": {
+          "version": 1,
+          "description": "Convert bounded angle/radius pairs into display coordinates using the common circle geometry convention.",
+          "fields": {
+            "center_x": "string",
+            "center_y": "string",
+            "points": {
+              "$list": {
+                "angle_degrees": "string",
+                "radius": "string"
+              }
+            }
+          },
+          "required": [
+            "center_x",
+            "center_y",
+            "points"
+          ],
+          "result": {
+            "points": {
+              "$list": {
+                "x": "string",
+                "y": "string"
+              }
+            }
+          }
         }
       },
-      "dependencies": {}
+      "dependencies": {},
+      "sources": [
+        "intersections.php",
+        "polygon.php",
+        "spherical-polygon.php",
+        "ellipsoid-cones.php",
+        "sampled-contours.php",
+        "disc-overlap.php",
+        "mesh-camera.php"
+      ]
     }
   },
   "selected": [

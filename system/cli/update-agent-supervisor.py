@@ -55,7 +55,7 @@ def prepare_slot(c,home,proposal):
     trust=T['load'](state);openssl=p['openssl_cli']
     channel=T['offer']((proposal/'channel.json').read_bytes(),(proposal/'channel.sig').read_bytes(),trust,openssl)
     C['authorize_offer'](req,channel,baseline['build']);need((proposal/'bundle.zip').stat().st_size==channel['bytes'],'Privileged proposal size mismatch')
-    need(channel['build']>current['build'],'Privileged component downgrade')
+    need(C['build_key'](channel['build'])>C['build_key'](current['build']),'Privileged component downgrade')
     with tempfile.TemporaryDirectory(dir=state,prefix='agent-verify-') as name:
         work=Path(name);bundle=E['verified_bundle'](proposal/'bundle.zip',channel['sha256'],work)
         need((bundle['build'],bundle['version'])==(channel['build'],channel['version']),'Agent proposal build mismatch')

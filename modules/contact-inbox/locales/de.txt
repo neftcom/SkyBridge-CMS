@@ -56,3 +56,4 @@ Unbekannter Zustellkanal.
 Diese Zustellung wurde bereits verarbeitet.
 Zugestellte Anfrage konnte nicht gelöscht werden.
 Der ursprünglich festgelegte Empfänger wurde deaktiviert oder geändert. Die Zustellung ist gesperrt; die Anfrage bleibt erhalten.
+Der Eingangsbeleg des Kerns fehlt oder ist abgeschlossen. Zustellung ist gesperrt; prüfen Sie den Eintrag, bevor Sie ihn als bearbeitet markieren.

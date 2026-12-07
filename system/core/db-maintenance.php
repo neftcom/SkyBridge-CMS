@@ -5,18 +5,14 @@ require_once __DIR__.'/db.php';
 function cms_db_open_readonly(): PDO {
     if (!cms_db_exists()||!is_int($mode=fileperms(cms_db_path()))||($mode&0077)!==0)
         throw new RuntimeException('Database missing or unprotected.');
-    $db=new PDO('sqlite:'.cms_db_path(),null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY]);
-    $db->exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000');
-    return $db;
+    return cms_database_site_adapter()->connect(['path'=>cms_db_path(),'busy_timeout'=>1000],true);
 }
 // All observations are from one read snapshot. Full mode checks the deployed
 // core schema and receipts; module compatibility and logical ACL are separate.
-function cms_db_maintenance_report(PDO $db,bool $full=false): array {
-    if ($db->inTransaction()) throw new LogicException('Idle connection required.');
-    $db->beginTransaction();
-    try {
-        $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
+function cms_db_maintenance_report(PDO $db,bool $full=false,bool $modules=false,bool $smoke=false): array {
+    if(($modules||$smoke)&&!$full) throw new InvalidArgumentException('Module health requires full check.');
+    return cms_rollback_snapshot($db,static function(PDO $db) use($full,$modules,$smoke): array {
+        $version=cms_sqlite_schema_version($db);
         $checks=cms_db_checks($db,$full);$schema=null;
         if ($full&&$checks['integrity']&&$version>=CMS_DB_BASE&&$version<=CMS_DB_SCHEMA) {
             try {cms_core_verify_schema($db,$version);$schema=true;}
@@ -28,18 +24,39 @@ function cms_db_maintenance_report(PDO $db,bool $full=false): array {
         $free=(int)$db->query('PRAGMA freelist_count')->fetchColumn();
         if ($size<1||$pages<0||$free<0||$free>$pages||$pages>intdiv(PHP_INT_MAX,$size))
             throw new RuntimeException('Invalid SQLite page statistics.');
-        return $checks+['full'=>$full,'schema'=>$schema,'version'=>$version,'bytes'=>$pages*$size,
+        $extra=[];
+        if($modules) {
+            require_once __DIR__.'/diagnostics/database-checks.php';
+            $extra['modules']=null;
+            if($schema===true&&$checks['foreign_keys'])
+                try {$extra['modules']=cms_diag_db_module_health($db);}catch(Throwable) {}
+        }
+        if($full) {
+            $extra['title_index']=null;
+            if($schema===true&&$checks['integrity']&&$checks['foreign_keys']&&$version===CMS_DB_SCHEMA) {
+                require_once dirname(__DIR__).'/database/title-index-candidate.php';
+                try {$extra['title_index']=CmsTitleIndexCandidate::auditInstalledInside($db);}
+                catch(Throwable) {} // unavailable, not proof of corruption
+            }
+        }
+        if($smoke) {
+            $extra['smoke']=null;
+            if($schema===true&&$checks['integrity']&&$checks['foreign_keys']&&$version===CMS_DB_SCHEMA) {
+                require_once __DIR__.'/diagnostics/database-smoke.php';
+                $extra['smoke']=cms_diag_db_smoke($db,$version,cms_database_adapter('sqlite')->version($db));
+            }
+        }
+        return $extra+$checks+['full'=>$full,'schema'=>$schema,'version'=>$version,'bytes'=>$pages*$size,
             'reusable_bytes'=>$free*$size,'journal'=>(string)$db->query('PRAGMA journal_mode')->fetchColumn()];
-    } finally {if ($db->inTransaction()) $db->rollBack();}
+    });
 }
 // SQLite primary result codes: corruption and non-database files are definite
 // errors; a lock, I/O failure or unavailable driver is not proof of corruption.
 function cms_db_maintenance_corrupt(Throwable $e): bool {
-    return $e instanceof PDOException&&isset($e->errorInfo[1])&&is_int($e->errorInfo[1])
-        &&in_array($e->errorInfo[1]&255,[11,26],true);
+    return cms_database_failure_class($e)==='corrupt';
 }
-function cms_db_maintenance_read(bool $full=false): array {
-    return cms_db_maintenance_report(cms_db_open_readonly(),$full);
+function cms_db_maintenance_read(bool $full=false,bool $modules=false,bool $smoke=false): array {
+    return cms_db_maintenance_report(cms_db_open_readonly(),$full,$modules,$smoke);
 }
 // The hosting runner chooses an appropriate load ceiling for its environment.
 // This is an advisory load gate, not a guarantee of CPU/IO availability.

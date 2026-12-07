@@ -57,8 +57,17 @@ function sps_assistant_prune_inside(PDO $db,array &$state,int $now): int {
     if (!$db->inTransaction()) throw new LogicException('Assistant recovery transaction required.');
     $n=0;
     foreach($state['receipts'] as $id=>$row) if ($row['at']<$now-7*86400) {
-        if ($row['status']==='pending')
-            cms_external_receipt_inside($db,'telegram.assistant',$id,$row['attempt'],null,'expired',$now);
+        if ($row['status']==='pending') {
+            $phase=cms_external_attempt_phase($db,'telegram.assistant',$id,$row['attempt']);
+            if($phase==='started') {
+                if(!cms_external_expire_unclaimed_inside($db,'telegram.assistant',$id,$row['attempt'],null,$now,$now-7*86400))
+                    throw new DomainException('Assistant reservation changed during recovery.');
+            } elseif($phase==='claimed') {
+                // A claimed request may have reached Telegram. Retention
+                // cleanup never represents that request as provably unsent.
+                cms_external_receipt_inside($db,'telegram.assistant',$id,$row['attempt'],null,'abandoned',$now);
+            }
+        }
         unset($state['receipts'][$id]);++$n;
     }
     foreach($state['chats'] as $id=>$row) if ($row['last']<$now-30*86400) {unset($state['chats'][$id]);++$n;}
@@ -73,11 +82,15 @@ function sps_assistant_claim(array $message,array $cfg,?int $now=null): array {
     $receipt=hash('sha256',$bot.':'.$message['update']);
     $chat=hash_hmac('sha256',$bot.':'.$message['chat'],$cfg['secret']);
     return sps_assistant_state_change(static function(array &$state, PDO $db) use($message,$cfg,$now,$day,$receipt,$chat) {
-        sps_assistant_prune_inside($db,$state,$now);
+        // Prune once per minute (and via the existing recovery scheduler),
+        // not on every incoming message. Same bounded seven-day policy.
+        $minute=intdiv($now,60);
+        if($state['minute']!==$minute) {
+            sps_assistant_prune_inside($db,$state,$now);
+            $state['minute']=$minute;$state['requests']=0;
+        }
         if (isset($state['receipts'][$receipt])) return ['mode'=>'ignore'];
         if ($state['day']!==$day) {$state['day']=$day;$state['ai']=0;}
-        $minute=intdiv($now,60);
-        if ($state['minute']!==$minute) {$state['minute']=$minute;$state['requests']=0;}
         // Bound webhook abuse independently of the configurable model budget.
         if (($state['requests']>=120 || count($state['receipts'])>=100000) && $message['action']!=='stop') return ['mode'=>'ignore'];
         $state['requests']++;

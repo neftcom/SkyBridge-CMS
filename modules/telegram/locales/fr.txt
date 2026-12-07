@@ -107,3 +107,32 @@ ID de l’utilisateur Telegram
 J’ai vérifié l’identité et le consentement du titulaire du compte pour cette association.
 Associations de comptes vérifiées
 Révoquer l’association
+Bonjour ! Je suis l’assistant du site.
+Posez vos questions sur les services, publications et documents du site.
+/search requête — recherche sans IA.
+/ai — autoriser pendant 30 jours l’envoi du texte de vos questions à l’IA connectée. Ne transmettez pas de données personnelles ou confidentielles. Votre identifiant de chat n’est pas envoyé au modèle.
+/stop — retirer votre consentement à l’IA.
+/contact texte — envoyer une demande aux spécialistes du site ; indiquez vos coordonnées. La demande n’est pas envoyée à l’IA.
+L’IA peut se tromper ; vérifiez les informations importantes auprès des spécialistes.
+Saisissez /contact et votre demande (1800 caractères au maximum), avec vos coordonnées. Cette commande autorise la transmission de la demande à l’équipe du site.
+Indiquez une adresse e-mail ou un numéro de téléphone pour la réponse.
+Demande via l’assistant Telegram
+Votre demande a été acceptée par le canal de livraison configuré. Merci !
+Votre demande est enregistrée dans la file d’attente du site. La livraison n’est pas encore confirmée.
+La livraison des demandes n’est pas configurée. Consultez le site :
+L’IA est disponible.
+L’IA est actuellement désactivée ; la recherche reste disponible.
+Le consentement est conservé pendant 30 jours : vos questions peuvent être transmises au service d’IA externe choisi. N’envoyez pas de données personnelles. /stop — retirer le consentement.
+Consentement retiré. La recherche ordinaire reste disponible.
+La limite quotidienne de demandes est atteinte. Consultez le site :
+Saisissez une question ou une recherche de 1200 caractères au maximum.
+Ne transmettez pas de coordonnées personnelles à la recherche ou à l’IA. Pour une demande, utilisez /contact.
+Aucun contenu public correspondant. Précisez votre requête ou consultez le site :
+Réponse informative de l’IA. Vérifiez les informations importantes auprès des spécialistes.
+La limite quotidienne d’IA est atteinte. La recherche reste disponible.
+Aucune réponse IA étayée n’a pu être obtenue. Contenus correspondants :
+Contenus publics correspondants du site.
+Contenus du site :
+La demande n’a pas pu être traitée. Réessayez plus tard ou consultez le site :
+L’IA est désactivée ou le consentement a été retiré. Utilisez /search.
+L’IA est indisponible. Utilisez /search.

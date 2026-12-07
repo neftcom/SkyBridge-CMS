@@ -11,7 +11,7 @@ function cms_content_public_sets_sql(): string {
 function cms_content_group_gate_sql(): string {
     // A forum topic group has a companion catalog membership. Only a visible group may expose its topics.
     $placed="SELECT m.set_key FROM core_content_members m JOIN core_content_sets g USING(set_key)
-        WHERE m.entry_id=e.entry_id AND g.kind='category' AND m.set_key GLOB 'sf_*'";
+        WHERE m.entry_id=e.entry_id AND g.kind='category' AND substr(m.set_key,1,3)='sf_'";
     return '((NOT EXISTS('.$placed.') OR EXISTS(WITH RECURSIVE '.cms_content_public_sets_sql().'
         '.$placed.' AND m.set_key IN (SELECT set_key FROM visible_groups))) AND (t.catalog_required=0 OR EXISTS(WITH RECURSIVE '.cms_content_public_sets_sql().'
         SELECT 1 FROM core_content_members m JOIN visible_groups v USING(set_key) JOIN core_content_sets g USING(set_key)
@@ -42,11 +42,13 @@ function cms_content_placement_groups_many(PDO $db,array $blocks,string $locale,
     $views=cms_presentation_sql_keys(cms_presentation_capability_keys('nested_groups'));
     $visible=$public?cms_content_public_sets_sql().',':'';
     $gate=$public?' JOIN visible_groups v ON v.set_key=g.set_key':'';
+    $setSql=cms_database_json_text_sql($db,'b.config_json','set');
+    $viewSql=cms_database_json_text_sql($db,'b.config_json','view');
     foreach(array_chunk($blocks,400) as $batch) {
-        $sql="WITH RECURSIVE ".$visible."wanted(block_id) AS (VALUES ".implode(',',array_fill(0,count($batch),'(?)'))."), tree(block_id,set_key) AS (
-            SELECT b.id,g.set_key FROM wanted w CROSS JOIN core_page_blocks b ON b.id=w.block_id
-            JOIN core_content_sets g ON g.set_key=json_extract(b.config_json,'$.set')
-            WHERE b.module_id='@content' AND json_extract(b.config_json,'$.view') IN ($views) AND g.kind='catalog'
+        $sql="WITH RECURSIVE ".$visible."wanted(block_id) AS (VALUES ".cms_database_values(count($batch),['int'])."), tree(block_id,set_key) AS (
+            SELECT b.id,g.set_key FROM wanted w CROSS JOIN core_page_blocks b
+            JOIN core_content_sets g ON g.set_key=$setSql
+            WHERE b.id=w.block_id AND b.module_id='@content' AND $viewSql IN ($views) AND g.kind='catalog'
             UNION SELECT t.block_id,g.set_key FROM tree t JOIN core_content_sets g ON t.set_key=g.parent_key
         ) SELECT tree.block_id,g.set_key,g.parent_key,g.title,g.title_i18n,g.kind FROM tree JOIN core_content_sets g USING(set_key)".$gate." ORDER BY tree.block_id,g.title,g.set_key";
         foreach(cms_query($db,$sql,$batch) as $r)
@@ -111,7 +113,7 @@ function cms_forum_branch_activity(PDO $db,array $config,string $current,string 
         events AS (SELECT branch,entry_id,title,stamp,author_id,0 AS reply_no,0 AS position FROM owned
             UNION ALL SELECT o.branch,o.entry_id,o.title,r.created_at,r.author_id,r.reply_no,v.position FROM owned o
             JOIN replies v ON v.entry_id=o.entry_id JOIN core_content_entries r ON r.reply_no=v.id AND r.thread_id=v.entry_id),
-        ranked AS (SELECT *,sum(reply_no=0) OVER(PARTITION BY branch) AS topics,count(*) OVER(PARTITION BY branch) AS posts,
+        ranked AS (SELECT *,sum(CASE WHEN reply_no=0 THEN 1 ELSE 0 END) OVER(PARTITION BY branch) AS topics,count(*) OVER(PARTITION BY branch) AS posts,
             row_number() OVER(PARTITION BY branch ORDER BY stamp DESC,reply_no DESC,entry_id) AS ordinal FROM events)
         SELECT r.*,a.login AS author FROM ranked r LEFT JOIN core_accounts a ON a.id=r.author_id WHERE ordinal=1";
     return array_column(cms_query($db,$sql,[$current,...$args])->fetchAll(),null,'branch');

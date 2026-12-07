@@ -13,11 +13,7 @@ function sps_digest_source_url($url) {
 }
 function sps_digest_fetch_document($url,bool $manual=false,?callable $resolve=null,int $budgetMs=18000): array {
     if (!function_exists('curl_init')) throw new RuntimeException('Для чтения ленты требуется расширение PHP cURL.');
-    return sps_digest_network_fetch($url,$manual,$resolve??static fn($host)=>gethostbynamel($host) ?: [],
-        static function($url,$host,$ip,$timeout) {
-            return cms_net_attempt($url,'GET',[],null,['trust'=>'public-dns','ips'=>[$ip],'family'=>'IPv4',
-                'connect_ms'=>4000,'timeout_ms'=>$timeout,'limit'=>2097152,'agent'=>'SkyBridge CMS feed reader','decode'=>true]);
-        },null,$budgetMs);
+    return sps_digest_network_fetch($url,$manual,$resolve??static fn($host)=>gethostbynamel($host) ?: [],null,null,$budgetMs);
 }
 function sps_digest_parse($xml,$source) {
     if (!class_exists('DOMDocument')) throw new RuntimeException('Для чтения XML требуется PHP DOM.');

@@ -27,7 +27,12 @@ if(($argv[1]??'')==='absent') {
 require_once dirname(__DIR__).'/system/core/services.php';
 core_block_check(isset(cms_core_services()['geometry']),'Existing service catalogue');
 core_block_check(cms_core_service_block_state('geometry')==='ready','Installed block');
-core_block_check(cms_core_service_block_members(['files','geometry'])===['system/core/service-blocks/geometry/service.php','system/core/service-blocks/geometry/api.php'],'Module health members');
+core_block_check(cms_core_service_block_members(['files','geometry'])===['system/core/service-blocks/geometry/service.php','system/core/service-blocks/geometry/api.php','system/core/service-blocks/geometry/intersections.php','system/core/service-blocks/geometry/polygon.php','system/core/service-blocks/geometry/spherical-polygon.php','system/core/service-blocks/geometry/ellipsoid-cones.php','system/core/service-blocks/geometry/sampled-contours.php','system/core/service-blocks/geometry/disc-overlap.php','system/core/service-blocks/geometry/mesh-camera.php'],'Module health members');
+foreach([['../outside.php'],['api.php'],['service.php'],['polygon.php','polygon.php'],[]] as $sources) {
+    $bad=cms_core_service_block_catalogue();$bad['blocks']['geometry']['sources']=$sources;
+    try {cms_core_service_block_validate($bad);throw new LogicException('Invalid source manifest accepted');}
+    catch(InvalidArgumentException $e) {}
+}
 foreach(['unknown','../geometry','geometry/../geometry'] as $id) {
     try {cms_core_service_block_load($id);throw new LogicException('Unknown block loaded');}
     catch(InvalidArgumentException $e) {}

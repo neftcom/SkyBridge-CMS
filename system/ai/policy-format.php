@@ -86,8 +86,15 @@ function cms_ai_contract_revision(array $contracts): string {
     };
     return hash('sha256',json_encode($normalize($contracts),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
+function cms_ai_evidence_grant_catalogue(?array $decl): array {
+    if(!isset($decl['operations']['evidence.read'])) return [];
+    require_once dirname(__DIR__).'/core/module-evidence.php';
+    return cms_selected_evidence_catalogue(cms_module_discovery()['packages']);
+}
 function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
-    return hash('sha256',json_encode([$module,$task,$decl],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    $data=[$module,$task,$decl];
+    if(isset($decl['operations']['evidence.read'])) $data[]=cms_ai_evidence_grant_catalogue($decl);
+    return hash('sha256',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function cms_ai_profile_id($id): bool {
     return is_string($id)&&($id==='host'||preg_match('/^ai-[a-f0-9]{24}$/D',$id)===1);
@@ -183,7 +190,9 @@ function cms_ai_choice_revision(?array $decl,array $connections): string {
     foreach($connections as $id=>$connection)
         $map[$id]=[!empty($connection['ready']),sps_ai_fingerprint($connection)];
     ksort($map,SORT_STRING);
-    return hash('sha256',json_encode([$decl,$map],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    $data=[$decl,$map];
+    if(isset($decl['operations']['evidence.read'])) $data[]=cms_ai_evidence_grant_catalogue($decl);
+    return hash('sha256',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 
 // The primary connection is an administration shortcut, not an implicit
@@ -192,7 +201,10 @@ function cms_ai_primary_revision(array $requests,array $connections,string $prof
     ksort($requests,SORT_STRING);
     foreach($requests as &$tasks) ksort($tasks,SORT_STRING);
     unset($tasks);
-    return hash('sha256',json_encode([$requests,$profile,$epoch,cms_ai_choice_revision(null,$connections)],JSON_THROW_ON_ERROR));
+    $data=[$requests,$profile,$epoch,cms_ai_choice_revision(null,$connections)];
+    foreach($requests as $tasks) foreach($tasks as $decl)
+        if(isset($decl['operations']['evidence.read'])) {$data[]=cms_ai_evidence_grant_catalogue($decl);break 2;}
+    return hash('sha256',json_encode($data,JSON_THROW_ON_ERROR));
 }
 function cms_ai_primary_grants(array $requests,array $connections,string $profile): array {
     $c=$connections[$profile]??null;

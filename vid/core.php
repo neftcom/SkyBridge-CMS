@@ -284,6 +284,8 @@ try {
             require_once DR.'/system/runtime-check.php';$vm['runtime']=sps_runtime_report();break;
         case 'services':
             $vm['services']=cms_core_services();
+            $vm['thematic_blocks']=cms_transaction(cms_db(),static fn(PDO $db)=>
+                cms_core_service_block_inventory(cms_module_discovery()['packages'],cms_core_site_block_selection($db)));
             require_once DR.'/system/module-health.php';
             $report=sps_module_health_report();
             $vm['core_packages']=array_intersect_key($report['modules'],array_fill_keys(cms_core_packages(),true));

@@ -38,7 +38,7 @@ function base_minimal_account_menu(object $config): void {
     $owner=($GLOBALS['status']??'')==='admin';
     $user=$GLOBALS['User']??null;$authorized=$owner||($user->authorized??false);
     if (!$owner&&!cms_login_public_accounts($config)) return;
-    $label=cms_t('account');$account=static fn(string $query='')=>cms_h(cms_local_path('/account.php'.$query));
+    $label=cms_t('account');$account=static fn(string $query='')=>cms_h(cms_ui_path('/account.php'.$query));
     ?><details class="base-account" data-account-menu><summary aria-label="<?=cms_h($label)?>" title="<?=cms_h($label)?>"><?php if($authorized): ?><img class="base-account-menu-avatar" src="/account.php?avatar=1" alt="" width="32" height="32"><?php else: ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg><?php endif; ?></summary>
 <nav class="base-account-menu" aria-label="<?=cms_h($label)?>">
 <?php if($authorized): ?>
@@ -47,7 +47,7 @@ function base_minimal_account_menu(object $config): void {
 <a href="<?=$account('?tab=security')?>"><?=cms_h(cms_t('account_security'))?></a>
 <a href="<?=$account('?tab=chat')?>"><?=cms_h(cms_t('chat'))?></a>
 <?php if($owner): ?><a href="/vid/index.php"><?=cms_h(cms_t('account_admin_panel'))?></a><?php endif; ?>
-<form method="post" action="<?=$owner?'/vid/out.php':'/account.php'?>">
+<form method="post" action="<?=cms_h(cms_ui_path($owner?'/vid/out.php':'/account.php'))?>">
 <input type="hidden" name="act" value="logout"><input type="hidden" name="csrf" value="<?=cms_h($owner?($_SESSION['csrf']??''):cms_user_csrf())?>">
 <button type="submit"><?=cms_h(cms_t('logout'))?></button></form>
 <?php else: ?>

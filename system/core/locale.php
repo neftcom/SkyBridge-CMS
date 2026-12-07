@@ -97,6 +97,13 @@ function cms_content_locale(): string {
     // A cookie never silently changes the indexed content of an ordinary URL.
     return cms_request_locale(CMS_LANGUAGES,false);
 }
+// A returning visitor on a clean HTML URL may be redirected to an explicit
+// content language. Never vary the canonical content projection by cookie.
+function cms_preferred_public_language_query(string $method,array $query): ?string {
+    if (!in_array($method,['GET','HEAD'],true)||$query!==[]) return null;
+    $preference=cms_language_pick(CMS_UI_LANGUAGES,$_COOKIE['cms_lang']??null);
+    return $preference!==null&&$preference!==cms_content_locale()?cms_language_query([],$preference):null;
+}
 function cms_locale_http(): void {
     if (PHP_SAPI==='cli' || headers_sent()) return;
     $value=$_GET['lang'] ?? null;
@@ -214,3 +221,6 @@ function cms_local_path(string $path,?string $language=null): string {
     if (preg_match('/(?:\?|&)lang=/',$url)) return $path;
     return $url.(str_contains($url,'?')?'&':'?').'lang='.rawurlencode(cms_language($language)).$fragment;
 }
+// Private interface routes preserve the interface language, not the content
+// language of the current public page. Use the same safe local-path builder.
+function cms_ui_path(string $path): string {return cms_local_path($path,cms_ui_locale());}

@@ -37,9 +37,10 @@ foreach(['{}','{"mode":"invalid","revision":1}','{"mode":"gender","revision":0}'
 }
 $p=cms_module_package('avatars');$d=cms_module_extension_definition($p);
 av($p['storage']==='records'&&$d['optional']&&$d['purpose']==='component'&&$d['writes']===['index'],'optional settings module');
-av(!array_diff(['model.php','catalog.php','planets.php'],cms_module_required_members($p)),'all executable members declared');
+av(!array_diff(['model.php','catalog.php','planets.php','settings.php'],cms_module_required_members($p)),'all executable members declared');
+av($p['settings']===['version'=>1,'fields'=>['mode'=>['type'=>'enum','default'=>'neutral','values'=>cms_avatars_modes()]]],'one declared avatar mode catalogue');
 $owned=cms_module_template_files($p);
-av(count($owned)===42&&in_array('templates/base-minimal/modules/avatars/render.php',$owned,true),'declared template artwork and renderer');
+av(count($owned)===43&&in_array('templates/base-minimal/modules/avatars/render.php',$owned,true)&&in_array('templates/admin/modules/avatars/panel.php',$owned,true),'declared template artwork and renderer');
 foreach(cms_avatars_collections() as $group=>$items) foreach($items as $key=>$label) {
     if (str_starts_with((string)$key,'decade-')) continue;
     $path='templates/base-minimal/modules/avatars/'.$group.'/'.$key.'.svg';

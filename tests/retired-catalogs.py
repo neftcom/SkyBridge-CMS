@@ -75,7 +75,7 @@ for path in ("system/messaging/telegram.php", "system/messaging/max.php", "syste
     assert not re.search(r"newstape/list\.dat|/publication/catalog\.php|/newstape/related\.php|sps_feed_section\('newstape'\)|sps_messenger_receipt_path|sps_max_news_send", body), path
 assert "modules/news-digest/event-candidates.php" not in paths
 assert "modules/telegram/client.php" not in paths and "modules/max/client.php" not in paths
-for path in ("modules/max/admin.php", "modules/contact-inbox/delivery.php", "modules/news-digest/bot-connection.php", "system/core/delivery-scheduler.php", "system/core/branding.php"):
+for path in ("modules/max/admin.php", "modules/contact-inbox/delivery.php", "modules/contact-inbox/queue.php", "modules/news-digest/bot-connection.php", "system/core/delivery-scheduler.php", "system/core/branding.php"):
     body=(root/path).read_text(encoding="utf-8")
     assert not re.search(r"(?:modules/)?(?:telegram|max)/client\.php|modules/telegram/admin\.php|sps_tg_(?:settings|publish|auto_next|configure|resolve)\b|sps_max_content_send\b",body),path
 for path in paths:
@@ -125,7 +125,7 @@ for path in sorted(paths):
 print("PASS: physical legacy retirement and executable reference audit.")
 
 # Contact is a constructor placement and a delivery service, not a theme.
-for obsolete in ('modules/base-minimal', 'modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php'):
+for obsolete in ('modules/base-minimal', 'modules/base-minimal.contacts', 'modules/contact-inbox/send.php', 'modules/contact-inbox/form.php', 'templates/base-minimal/contact.php', 'templates/base-minimal/form-result.php', 'system/contact.php', 'templates/admin/components/contact-inbox-settings.php'):
     assert not (root / obsolete).exists(), obsolete
 
 # No parallel material storage or module-local classification implementation.

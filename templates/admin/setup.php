@@ -12,7 +12,7 @@
 <?php if(!empty($vm['runtime_features'])): ?><details><summary><?=cms_h(cms_t('settings_runtime_check'))?></summary><ul><?php foreach($vm['runtime_features'] as $check): ?><li><?=cms_h($check['label'])?> · <?=cms_h($check['detail'])?></li><?php endforeach; ?></ul></details><?php endif; ?>
 <nav class="panel-tabs" aria-label="<?=cms_h(cms_t('setup_mode'))?>">
 <a href="/install/" <?=!$vm['thematic']?'aria-current="page"':''?>><?=cms_h(cms_t('setup_manual'))?> · <?=cms_h($vm['themes']['base-minimal']['label'])?></a>
-<?php foreach($vm['recipes'] as $id=>$recipe): ?><a href="/install/?theme=<?=cms_h(rawurlencode($id))?>" <?=$vm['thematic']&&$id===$vm['theme']?'aria-current="page"':''?>><?=cms_h($recipe['product_name'])?></a><?php endforeach; ?>
+<?php foreach($vm['recipes'] as $id=>$recipe): ?><a href="/install/?theme=<?=cms_h(rawurlencode($id))?>" <?=$vm['thematic']&&$id===$vm['theme']?'aria-current="page"':''?>><?=cms_h(cms_tt($id,'title',null,$recipe['product_name']))?></a><?php endforeach; ?>
 </nav>
 <?php if(!empty($vm['component_error'])): ?><p role="alert"><?=cms_h($vm['component_error'])?></p><?php endif; ?>
 <form method="post" action="/install/<?=$vm['thematic']?'?theme='.cms_h(rawurlencode($vm['theme'])):''?>">
@@ -28,7 +28,7 @@
 <fieldset><legend><?=cms_h(cms_t('setup_components'))?></legend>
 <p><?=cms_h(cms_t('theme'))?>: <?=cms_h($vm['themes'][$vm['theme']]['label'])?></p>
 <h4><?=cms_h(cms_t('setup_blocks'))?></h4>
-<?php foreach($vm['setup']['core_blocks'] as $id=>$pin): ?><div><code><?=cms_h($id)?></code> · API <?=$pin['api']?> · <?=cms_h($pin['version'])?></div><?php endforeach; ?>
+<?php foreach($vm['setup']['core_blocks'] as $id=>$pin): ?><div><?=cms_h(cms_core_service_block_label($id,cms_ui_locale()))?> · <code><?=cms_h($id)?></code> · API <?=$pin['api']?> · <?=cms_h($pin['version'])?></div><?php endforeach; ?>
 <h4><?=cms_h(cms_t('modules'))?></h4>
 <?php foreach($vm['setup']['modules'] as $id=>$pin): ?><div><?=cms_h(cms_mt($id,'title',$id))?> · <?=cms_h($pin['min_version'])?> · <?=cms_h(cms_t($pin['activate']?'enabled':'disabled'))?></div><?php endforeach; ?>
 <h4><?=cms_h(cms_t('site_builder_sections'))?></h4>
@@ -39,12 +39,12 @@
 <input type="hidden" name="components_complete" value="1">
 <fieldset><legend><?=cms_h(cms_t('setup_blocks'))?></legend>
 <?php foreach($vm['available_blocks'] as $id=>$block): $available=in_array($id,cms_core_service_block_selection(),true)&&cms_core_service_block_code_state($id)==='ready'; ?>
-<label><input type="checkbox" name="core_blocks[]" value="<?=cms_h($id)?>" <?=in_array($id,$vm['selected_blocks'],true)?'checked':''?> <?=$available?'':'disabled'?>> <?=cms_h($id)?> · <?=cms_h($block['version'])?></label>
+<label><input type="checkbox" name="core_blocks[]" value="<?=cms_h($id)?>" <?=in_array($id,$vm['selected_blocks'],true)?'checked':''?> <?=$available?'':'disabled'?>> <?=cms_h(cms_core_service_block_label($id,cms_ui_locale()))?> · <code><?=cms_h($id)?></code> · <?=cms_h($block['version'])?></label>
 <?php endforeach; ?></fieldset>
 <fieldset><legend><?=cms_h(cms_t('modules'))?></legend>
 <?php foreach($vm['available_modules'] as $id=>$p): $name=cms_mt($id,'title',$id);$row=$vm['placements'][$id]??[]; ?>
 <div><label><input type="checkbox" name="modules[]" value="<?=cms_h($id)?>" <?=in_array($id,$vm['selected_modules'],true)?'checked':''?>> <?=cms_h($name)?> · <?=cms_h($p['version'])?></label>
-<?php if(!empty($p['core_blocks'])): ?><small><?=cms_h(cms_t('setup_blocks'))?>: <?=cms_h(implode(', ',array_keys($p['core_blocks'])))?></small><?php endif; ?>
+<?php if(!empty($p['core_blocks'])): ?><small><?=cms_h(cms_t('setup_blocks'))?>: <?=cms_h(implode(', ',array_map(static fn($id)=>cms_core_service_block_label($id,cms_ui_locale()),array_keys($p['core_blocks']))))?></small><?php endif; ?>
 <?php if(($p['block']??null)===true): $prefix='placements['.$id.']'; ?>
 <details><summary><?=cms_h(cms_t('setup_placement'))?></summary>
 <label><input type="checkbox" name="<?=cms_h($prefix.'[place]')?>" value="1" <?=($row['place']??null)==='1'?'checked':''?>> <?=cms_h(cms_t('setup_placement'))?></label>

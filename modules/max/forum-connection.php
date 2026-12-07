@@ -31,14 +31,24 @@ function sps_max_forum_control(string $action,string $expected,?callable $api=nu
             return ['registered'=>null,'other'=>null,'different'=>null];
         }
         if($token==='') throw new DomainException('MAX token unavailable.');
+        $bound=$old['bot_id']!=='';
+        if($action!=='status'&&$bound&&!hash_equals($old['token_sha256'],hash('sha256',$token)))
+            throw new DomainException('Restore the original MAX credential to reconcile its subscription.');
         $origin=$action==='connect'?sps_bot_default_origin():($old['origin']?:sps_bot_default_origin());
         $endpoint=sps_max_forum_endpoint($origin);
         $me=sps_max_forum_checked($api,'GET','/me',null,$token);
         if(($me['is_bot']??null)!==true) throw new DomainException('MAX bot identity not verified.');
         $bot=sps_max_forum_id($me['user_id']??null);
         $status=sps_max_forum_subscription_model(sps_max_forum_checked($api,'GET','/subscriptions',null,$token),$endpoint);
-        if($action==='status') return $status;
         $owned=$old['origin']===$origin&&$old['bot_id']===$bot&&hash_equals($old['token_sha256'],hash('sha256',$token));
+        if($action==='status') {
+            if(($bound&&!$owned)||($status['registered']&&!$owned)) return ['registered'=>null,'other'=>true,'different'=>$status['different']];
+            return $status;
+        }
+        // Never lose the last known binding by changing site origin or bot,
+        // even after an emergency local disable or uncertain remote delete.
+        if($bound&&!$owned) throw new DomainException('Reconcile the previous MAX subscription first.');
+
         if($status['registered']&&(!$owned||$status['different']))
             throw new DomainException('Existing MAX subscription is not owned by this receiver.');
         if($action==='connect') {
@@ -62,6 +72,11 @@ function sps_max_forum_control(string $action,string $expected,?callable $api=nu
         $status=sps_max_forum_subscription_model(sps_max_forum_checked($api,'GET','/subscriptions',null,$token),$endpoint);
         if(($action==='connect'&&(!$status['registered']||$status['other']||$status['different']))||
             ($action==='disconnect'&&$status['registered'])) throw new RuntimeException('MAX subscription state not confirmed.');
+        if($action==='disconnect') {
+            // Only a successful remote read confirming absence releases the
+            // credential/origin fence. Failed or ambiguous deletes retain it.
+            $write(['accept'=>false,'origin'=>'','secret'=>'','bot_id'=>'','token_sha256'=>'']);
+        }
         return $status;
     });
 }

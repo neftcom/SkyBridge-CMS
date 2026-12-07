@@ -27,6 +27,10 @@ ck(!str_contains(file_get_contents($path),'SAMPLE_SECRET'),'raw log absent from 
 ck(!str_contains(cms_diag_ai_messages($snapshot['facts'],'cli')[1]['content'],'SAMPLE_SECRET'),'raw log absent from AI payload');
 cms_diag_save(['enabled'=>'1','interval'=>'60','revision'=>$default['revision']]);$cfg=cms_diag_settings();
 ck($cfg['enabled']&&$cfg['interval']===60,'settings persisted');
+cms_diag_save_scope(['revision'=>$cfg['revision'],'db_optimize_load'=>'0','db_optimize_interval'=>'1440','db_full_interval'=>'120'],'database');$cfg=cms_diag_settings();
+ck($cfg['enabled']&&$cfg['db_full_interval']===120,'database schedule preserves monitor settings');
+cms_diag_save_scope(['revision'=>$cfg['revision'],'enabled'=>'1','interval'=>'60'],'monitor');$cfg=cms_diag_settings();
+ck($cfg['db_full_interval']===120,'monitor scope preserves database schedule');
 reject(fn()=>cms_diag_save(['enabled'=>'0','interval'=>'60','revision'=>$default['revision']]));
 reject(fn()=>cms_diag_save(['enabled'=>'1','interval'=>'0','revision'=>$cfg['revision']]));
 reject(fn()=>cms_diag_save(['enabled'=>'1','interval'=>'60','nvd'=>'yes','revision'=>$cfg['revision']]));
@@ -67,4 +71,21 @@ reject(fn()=>cms_diag_history_ids());unlink($link);ck(cms_diag_history_ids()===$
 $settings=cms_diag_path('settings.json');$bytes=file_get_contents($settings);unlink($settings);symlink($fixture,$settings);
 reject(fn()=>cms_diag_settings());unlink($settings);file_put_contents($settings,$bytes);chmod($settings,0600);
 ck(cms_diag_history_ids()===$before&&!cms_diag_settings()['enabled'],'linked settings rejected, history unchanged');
+// A quick check is never reused as fresh functional sample evidence.
+$now=time()+60;$sample=['suite'=>CMS_DIAG_SMOKE_VERSION,'schema'=>CMS_DB_SCHEMA,'build'=>20261207105,
+    'engine_version'=>'3.54.1','sample_limit'=>CMS_DIAG_SMOKE_LIMIT,'checks'=>[]];
+foreach(cms_diag_smoke_keys() as $key) $sample['checks'][$key]=['state'=>'ok','sampled'=>1,'failed'=>0,'skipped'=>0,'elapsed_us'=>50];
+$record=static function(int $at,array $facts): void {
+    cms_diag_publish_snapshot(cms_diag_next_id($at,cms_diag_latest_id()),['schema'=>1,'checked_at'=>$at,'scope'=>'cli',
+        'facts'=>$facts,'ai_status'=>'disabled','ai_summary'=>null]);
+};
+$lock=cms_diag_lock();try {
+    $record($now-30,['db_full_attempt'=>cms_diag_fact('ok',$now-30),'db_smoke'=>cms_diag_fact('ok',$sample)]);
+    $record($now-20,['db_full_attempt'=>cms_diag_fact('ok',$now-30),'db_quick_check'=>cms_diag_fact('ok',true)]);
+    ck(cms_diag_smoke_previous($now)===['at'=>$now-30,'sample'=>$sample],'prior full observation selected through quick snapshot');
+    $record($now-10,['db_full_attempt'=>cms_diag_fact('ok',$now-10),'db_smoke'=>cms_diag_fact('unavailable')]);
+    ck(cms_diag_smoke_previous($now)===null,'new unsuccessful full attempt blocks stale baseline');
+    $record($now,['db_full_attempt'=>cms_diag_fact('ok',$now),'db_smoke'=>cms_diag_fact('ok',$sample)]);
+    ck(cms_diag_smoke_previous($now)===null,'same timestamp or reversed clock not comparable');
+} finally {fclose($lock);}
 echo "PASS: $n runtime diagnostic scenarios (real filesystem and synthetic log; mock NVD; no live AI).\n";

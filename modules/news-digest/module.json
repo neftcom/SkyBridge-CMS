@@ -1,7 +1,7 @@
 {
   "id": "news-digest",
   "api": 1,
-  "version": "0.1.0-dev.8",
+  "version": "0.1.0-dev.10",
   "schema_version": 1,
   "storage": "records",
   "requires": [],
@@ -11,7 +11,8 @@
     "files",
     "messaging",
     "scheduler",
-    "events"
+    "events",
+    "network"
   ],
   "capabilities": {
     "backup": {

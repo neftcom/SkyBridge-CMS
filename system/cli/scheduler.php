@@ -12,11 +12,11 @@ try {
         if ($n===false) throw new InvalidArgumentException('Invalid numeric argument.');
         return $n;
     };
-    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'pending'=>$argc===2||$argc===3,default=>false})
-        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | pending [age]');
+    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'title-repair-queue'=>($argc===4||$argc===5)&&$argv[$argc-1]==='--approve','pending'=>$argc===2||$argc===3,default=>false})
+        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | title-repair-queue REVISION [AFTER] --approve | pending [age]');
     sps_maintenance_gate();sps_storage_assert_layout();
     if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
-    $schema=sps_storage_lock(dirname(cms_db_path()).'/schema.lock',false,false,true);
+    $schema=sps_storage_lock(dirname(cms_db_path()).'/schema.lock',$action==='title-repair-queue',false,true);
     try {
         $backup=sps_backup_lock(false);
         try {
@@ -24,6 +24,7 @@ try {
             if ($action==='system-list') $result=cms_scheduler_system_list($db);
             elseif ($action==='pending') $result=cms_external_open_attempts($db,$now-$integer($argv[2]??180,0));
             elseif ($action==='system-set') $result=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_system_set_inside($db,$argv[2],$integer($argv[3],1),$integer($argv[4],0),$now));
+            elseif ($action==='title-repair-queue') $result=cms_scheduler_title_repair_enqueue($db,$integer($argv[2],0),$argc===5?$argv[3]:null);
             elseif ($action==='system-pause') $result=cms_transaction($db,static fn(PDO $db)=>cms_scheduler_system_pause_inside($db,$argv[2],$integer($argv[3],1),$now));
             else {
                 $deadline=hrtime(true)/1e9+$integer($argv[2]??30,1);

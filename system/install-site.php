@@ -4,6 +4,8 @@ require_once __DIR__.'/core/owner.php';
 require_once __DIR__.'/core/site-builder.php';
 require_once __DIR__.'/site-templates.php';
 require_once __DIR__.'/core/theme-setup.php';
+require_once __DIR__.'/database/adapter.php';
+require_once __DIR__.'/install-localization.php';
 
 // The same constructor handles theme recipes and manual setup.
 function sps_install_profile_model(array $builder,string $language,bool $selected,array $config): array {
@@ -90,21 +92,13 @@ function sps_install_module_pages_inside(PDO $db,array $plan): void {
     }
 }
 
-// A preconfigured landing page may already contain editorial work.
-function sps_install_home_language(PDO $db,string $language,array $setup): void {
-    $seed=cms_page_seed();
-    $title=cms_t('settings_homepage',$language);
-    $body=json_decode($seed['body_json'],true,32,JSON_THROW_ON_ERROR);
-    $body['source_html']='<p>'.cms_h($setup['home'][$language]??$setup['home']['en']).'</p>';
-    cms_revision_record_reserve_inside($db,'page');
-    $old=cms_page_edit_snapshot($db,$seed['slug']);
-    if ($old!==null&&$old['uid']===$seed['uid']&&(int)$old['revision']===1&&$old['name']===$seed['name']&&$old['title']===$seed['title']&&$old['body_json']===$seed['body_json'])
-        cms_page_store_document_inside($db,$seed['uid'],1,['name'=>cms_h($title),'title'=>cms_h($title),'body_json'=>json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'modified'=>time()],$old);
-}
-
 // Manual selection starts with the base theme. All parameter values go
 // through the same module placement and site-builder validators.
 function sps_install_choice(array $input): array {
+    // Explicitly refuse an unqualified backend before composing the site,
+    // never silently initialize SQLite for a PostgreSQL request.
+    $engine=cms_database_install_engine(array_key_exists('database_engine',$input)?$input['database_engine']:'sqlite');
+    unset($input['database_engine']);
     $mode=$input['mode']??null;
     if($mode==='theme') {
         if(array_diff(array_keys($input),['mode','theme'])||!is_string($input['theme']??null))
@@ -147,7 +141,7 @@ function sps_install_choice(array $input): array {
     } else throw new InvalidArgumentException('Select a theme or manual setup.');
     $packages=cms_module_installation_packages();
     $selection=cms_theme_setup_component_plan($setup,$packages);
-    return ['theme'=>$theme,'setup'=>$setup,'selection'=>$selection,'packages'=>$packages,'settings_plan'=>cms_component_settings_plan($setup,$packages)];
+    return ['theme'=>$theme,'setup'=>$setup,'selection'=>$selection,'packages'=>$packages,'settings_plan'=>cms_component_settings_plan($setup,$packages),'database_engine'=>$engine];
 }
 function sps_install_components_inside(PDO $db,array $plan,string $origin): void {
     if(!$db->inTransaction()) throw new LogicException('Installation transaction required.');
@@ -219,6 +213,7 @@ function sps_install_site(string $site,string $title,string $email,string $origi
             cms_site_config_write_inside($db,$config);
             cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin));
             sps_install_module_pages_inside($db,$modulePages);
+            sps_install_section_translations_inside($db,$language,$setup);
         });
     } finally {fclose($lock);}
 }

@@ -42,8 +42,8 @@ function cms_recovery_full(string $archive,string $stage): array {
     }
     // Operational logs are not restored as live state.
     cms_recovery_write($data.'/logs/notifications.dat','');
-    $db=cms_db_connect($data.'/private/core/site.sqlite3');cms_db_require_version($db);
-    $plan=cms_db_update_plan($db);$db=null;
+    $db=cms_db_connect($data.'/private/core/site.sqlite3',true);cms_db_require_version($db);
+    $plan=cms_rollback_snapshot($db,static fn(PDO $db)=>cms_db_update_plan($db));$db=null;
     return ['schema'=>$manifest['schema']??$plan['from'],'update_required'=>$plan['changed'],'update_plan'=>$plan['id']];
 }
 function cms_recovery_publish(string $stage,string $dest,array $receipt): void {
@@ -159,7 +159,7 @@ function cms_recovery_verify_stage(string $name): array {
     $receipt=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
     if (!in_array($receipt['status']??null,['STAGED_FULL','STAGED_SELECTION'],true)||
         ($receipt['inventory']??null)!==cms_recovery_inventory($stage)) throw new RuntimeException('Recovery tree differs from its receipt.');
-    $db=cms_db_connect($stage.'/data/private/core/site.sqlite3');$db->exec('PRAGMA query_only=ON');
-    $plan=cms_db_update_plan($db);$db=null;
+    $db=cms_db_connect($stage.'/data/private/core/site.sqlite3',true);cms_db_require_version($db);
+    $plan=cms_rollback_snapshot($db,static fn(PDO $db)=>cms_db_update_plan($db));$db=null;
     return ['status'=>'VERIFIED_STAGED_DATA','directory'=>$name,'schema'=>$plan['from'],'update_required'=>$plan['changed'],'inventory'=>$receipt['inventory']];
 }

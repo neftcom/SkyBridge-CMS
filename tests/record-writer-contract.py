@@ -5,7 +5,7 @@ import re
 root = Path(__file__).resolve().parents[1]
 creators = {'core_pages': 'system/core/page-write.php',
             'core_page_blocks': 'system/core/placement-write.php',
-            'core_content_entries': 'system/core/content.php'}
+            'core_content_entries': 'system/core/content-object-write.php'}
 writes = re.compile(r'\b(INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_pages|core_page_blocks|core_content_entries)\b', re.I)
 file_writes = re.compile(r'\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(core_workspace_(?:nodes|versions)|core_file_payloads|core_file_payload_chunks)\b', re.I)
 file_internal = re.compile(r'\bcms_file_record_\w+\s*\(')

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/material-value.php';
+require_once dirname(__DIR__).'/database/adapter.php';
 function cms_content_id($value): string {
     if (!is_string($value)||!preg_match('/^c-[a-f0-9]{32}$/D',$value)) throw new InvalidArgumentException('Invalid content identity.');
     return $value;
@@ -36,9 +37,9 @@ function cms_content_sort_field(PDO $db,array $s): ?array {
     // Only the sort field's declared kind and public/archived state are used.
     // Do not load an entire field dictionary and all unrelated choice options.
     if (!str_starts_with($key,'@'))
-        return cms_query($db,'SELECT * FROM core_content_fields WHERE type_key=? AND field_key=?',
+        return cms_query($db,'SELECT type_key,field_key,parameter_key,field_type,public,archived FROM core_content_fields WHERE type_key=? AND field_key=?',
             [cms_content_key($s['type']),cms_material_field_key($key)])->fetch()?:null;
-    $sql="SELECT * FROM core_content_fields WHERE parameter_key=? AND public=1 AND archived=0 AND field_type IN ('date','number')";
+    $sql="SELECT type_key,field_key,parameter_key,field_type,public,archived FROM core_content_fields WHERE parameter_key=? AND public=1 AND archived=0 AND field_type IN ('date','number')";
     $args=[cms_content_parameter_key(substr($key,1))];
     if ($s['type']!=='') {$sql.=' AND type_key=?';$args[]=$s['type'];}
     return cms_query($db,$sql.' LIMIT 1',$args)->fetch()?:null;
@@ -49,12 +50,15 @@ function cms_content_activity_order(): string {
     require_once __DIR__.'/content-discussion.php';
     $visible=cms_content_comment_tree(cms_content_comment_root('thread_id=e.entry_id'));
     $opening='coalesce(nullif(e.publish_at,0),e.created_at)';
-    $reply="(WITH RECURSIVE $visible SELECT max(r.created_at) FROM visible v JOIN core_content_entries r ON r.reply_no=v.id)";
-    return "max($opening,coalesce(CASE WHEN t.comments=1 THEN $reply END,$opening)) DESC,e.created_at DESC,e.entry_id";
+    // Only a newer visible reply can change the opening timestamp. The
+    // scalar aggregate is portable and the join retains the thread identity.
+    $reply="(WITH RECURSIVE $visible SELECT max(r.created_at) FROM visible v JOIN core_content_entries r
+        ON r.reply_no=v.id AND r.thread_id=v.entry_id WHERE r.created_at>$opening)";
+    return "coalesce(CASE WHEN t.comments=1 THEN $reply END,$opening) DESC,e.created_at DESC,e.entry_id";
 }
 // Only fixed identifiers and SQL expressions; keys and pins are bound values.
 // A revoked/archived sort field falls back to publication order, never leaks a private value.
-function cms_content_order_clause(array $config,bool $localized,?array $field=null,?array $policy=null): array {
+function cms_content_order_clause(array $config,bool $localized,?array $field=null,?array $policy=null,?PDO $db=null): array {
     $c=cms_content_order_config($config);$args=[];
     if ($c['order']==='activity'&&isset($config['view'])) {
         require_once __DIR__.'/content-layout.php';
@@ -64,14 +68,14 @@ function cms_content_order_clause(array $config,bool $localized,?array $field=nu
         'activity'=>cms_content_activity_order(),
         'oldest'=>'e.publish_at,e.created_at,e.entry_id',
         'position'=>'e.position,e.entry_id',
-        'title'=>($localized?"coalesce(nullif(tr.title,''),e.title)":'e.title').' COLLATE NOCASE,e.entry_id',
+        'title'=>($localized?cms_database_ascii_order_sql($db,'tr.title','e.title'):cms_database_ascii_order_sql($db,'e.title')).',e.entry_id',
         default=>'e.publish_at DESC,e.created_at DESC,e.entry_id'
     };
     $prefix='';
     $pins=cms_content_pin_ids($c['pin']);
     if (count($pins)===1) {$prefix='CASE WHEN e.entry_id=? THEN 0 ELSE 1 END,';$args[]=$pins[0];}
     elseif ($pins) {
-        $prefix='coalesce((SELECT CAST(key AS INTEGER) FROM json_each(?) WHERE value=e.entry_id),'.count($pins).'),';
+        $prefix=cms_database_list_order_sql($db,'e.entry_id',count($pins)).',';
         $args[]=json_encode($pins,JSON_THROW_ON_ERROR);
     }
     if (str_starts_with($c['order'],'field_')&&cms_content_sort_field_valid($field)) {

@@ -61,9 +61,8 @@ function cms_db_update_plan_for_packages(PDO $db,array $packages): array {
 // The browser installer can use this read-only operation before an update;
 // it cannot use it to authorize a write or bypass the offline apply gate.
 function cms_db_update_preflight(): array {
-    $db=cms_db_open_readonly();cms_db_require_version($db);$db->beginTransaction();
-    try {return cms_db_update_plan($db);}
-    finally {if ($db->inTransaction()) $db->rollBack();}
+    $db=cms_db_open_readonly();cms_db_require_version($db);
+    return cms_rollback_snapshot($db,static fn(PDO $db)=>cms_db_update_plan($db));
 }
 function cms_db_checkpoint_id($id): string {
     if (!is_string($id)||!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{16}$/D',$id)) throw new InvalidArgumentException('Invalid checkpoint ID.');
@@ -72,15 +71,39 @@ function cms_db_checkpoint_id($id): string {
 function cms_db_checkpoint_directory(string $id): string {
     return sps_private_area('db-updates').'/'.cms_db_checkpoint_id($id);
 }
-function cms_db_checkpoint_check_file(string $file,array $meta): void {
-    clearstatcache(true,$file);
-    if (!is_file($file)||realpath($file)!==$file||(fileperms($file)&0077)!==0||
-        !is_int($meta['bytes']??null)||$meta['bytes']<=0||filesize($file)!==$meta['bytes']||
-        !is_string($meta['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256'])||
-        !hash_equals($meta['sha256'],hash_file('sha256',$file))||!is_int($meta['schema']??null))
-        throw new RuntimeException('Checkpoint bytes or permissions do not match.');
-    $db=cms_db_connect($file);$db->exec('PRAGMA query_only=ON');
-    cms_db_require_version($db);cms_core_verify_schema($db,$meta['schema']);cms_db_integrity($db,true);
+// A checkpoint is a sealed single database file. Reading an unmanifested
+// WAL/journal would invalidate the byte identity even on a read-only handle.
+function cms_db_checkpoint_no_sidecars(string $file): void {
+    foreach(['-wal','-shm','-journal'] as $suffix) {
+        $side=$file.$suffix;clearstatcache(true,$side);
+        if(file_exists($side)||is_link($side)) throw new RuntimeException('Unexpected checkpoint sidecar.');
+    }
+}
+function cms_db_checkpoint_bytes(string $file,array $meta,$sink=null): void {
+    require_once dirname(__DIR__).'/storage/file-stream.php';
+    cms_db_checkpoint_no_sidecars($file);$stat=cms_file_regular_stat($file);
+    if($stat===null||($stat['mode']&0077)!==0||!is_int($meta['bytes']??null)||$meta['bytes']<=0||
+        $stat['size']!==$meta['bytes']||!is_string($meta['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256'])||
+        !is_int($meta['schema']??null)) throw new RuntimeException('Checkpoint bytes or permissions do not match.');
+    $actual=cms_file_measure_regular($file,$meta['bytes'],$sink);
+    if($actual['bytes']!==$meta['bytes']||!hash_equals($meta['sha256'],$actual['sha256']))
+        throw new RuntimeException('Checkpoint digest mismatch.');
+    cms_db_checkpoint_no_sidecars($file);
+}
+function cms_db_checkpoint_check_file(string $file,array $meta,?Closure $inside=null): void {
+    require_once dirname(__DIR__).'/storage/file-stream.php';
+    $before=cms_file_regular_stat($file);cms_db_checkpoint_bytes($file,$meta);
+    $db=cms_db_connect($file,true);
+    try {
+        cms_db_require_version($db);
+        cms_rollback_snapshot($db,static function(PDO $db) use($meta,$inside): void {
+            cms_core_verify_schema($db,$meta['schema']);cms_db_integrity($db,true);
+            if($inside!==null) $inside($db);
+        });
+    } finally {unset($db);}
+    cms_db_checkpoint_no_sidecars($file);$after=cms_file_regular_stat($file);
+    if($before===null||$after===null||($after['mode']&0077)!==0||cms_file_stat_identity($before)!==cms_file_stat_identity($after))
+        throw new RuntimeException('Checkpoint changed during verification.');
 }
 function cms_db_checkpoint_verify(string $id): array {
     $dir=cms_db_checkpoint_directory($id);$path=$dir.'/checkpoint.json';
@@ -93,17 +116,17 @@ function cms_db_checkpoint_verify(string $id): array {
     $plan=$m['plan'];$digest=$plan['id']??null;unset($plan['id']);
     if (!is_string($digest)||!hash_equals($digest,hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)))||
         ($plan['from']??null)!==($m['database']['schema']??null)) throw new RuntimeException('Checkpoint plan mismatch.');
-    cms_db_checkpoint_check_file($dir.'/site.sqlite3',$m['database']);
-    $db=cms_db_connect($dir.'/site.sqlite3');$db->exec('PRAGMA query_only=ON');
-    $modules=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
-    if (!is_array($plan['modules']??null)||array_diff_key($modules,$plan['modules'])||array_diff_key($plan['modules'],$modules))
-        throw new RuntimeException('Checkpoint module inventory mismatch.');
-    foreach($modules as $id=>$row) {
-        $p=$plan['modules'][$id];
-        if (($p['from']??null)!==(int)$row['version']||($p['storage']??null)!==$row['storage']||
-            ($p['objects']??null)!==cms_module_owned_objects($db,$id))
-            throw new RuntimeException('Checkpoint module receipt mismatch.');
-    }
+    cms_db_checkpoint_check_file($dir.'/site.sqlite3',$m['database'],static function(PDO $db) use($plan): void {
+        $modules=array_column($db->query('SELECT * FROM core_module_schema ORDER BY module_id')->fetchAll(),null,'module_id');
+        if (!is_array($plan['modules']??null)||array_diff_key($modules,$plan['modules'])||array_diff_key($plan['modules'],$modules))
+            throw new RuntimeException('Checkpoint module inventory mismatch.');
+        foreach($modules as $id=>$row) {
+            $p=$plan['modules'][$id];
+            if (($p['from']??null)!==(int)$row['version']||($p['storage']??null)!==$row['storage']||
+                ($p['objects']??null)!==cms_module_owned_objects($db,$id))
+                throw new RuntimeException('Checkpoint module receipt mismatch.');
+        }
+    });
     return $m;
 }
 function cms_db_checkpoint_create(PDO $db,array $plan): array {
@@ -177,7 +200,12 @@ function cms_db_checkpoint_stage(string $id,string $name): string {
     if (file_exists($dest)||is_link($dest)||!mkdir($dest,0700)) throw new RuntimeException('Select a new recovery directory.');
     $path=$dest.'/site.sqlite3';$mask=umask(0077);
     try {
-        if (!copy(cms_db_checkpoint_directory($id).'/site.sqlite3',$path)||!chmod($path,0600)) throw new RuntimeException('Cannot stage recovery database.');
+        $out=fopen($path,'xb');if(!$out) throw new RuntimeException('Cannot stage recovery database.');
+        try {
+            if(!chmod($path,0600)) throw new RuntimeException('Cannot protect recovery database.');
+            cms_db_checkpoint_bytes(cms_db_checkpoint_directory($id).'/site.sqlite3',$manifest['database'],$out);
+            if(!fflush($out)||!fsync($out)) throw new RuntimeException('Cannot persist recovery database.');
+        } finally {fclose($out);}
         cms_db_checkpoint_check_file($path,$manifest['database']);
         return $path;
     } catch(Throwable $e) {if (is_file($path)&&!is_link($path)) unlink($path);rmdir($dest);throw $e;}

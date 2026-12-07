@@ -8,7 +8,10 @@ function mod_feeds__rss_chunks(array $model): iterable {
     foreach($model['items'] as $row) {
         $r=mod_feeds__item($row);
         $lang=$r['language']===null?'':' xml:lang="'.$x($r['language']).'"';
-        $xml='<item'.$lang.'><title>'.$x($r['title']).'</title><link>'.$x($r['url']).'</link>'.
+        // RSS item language follows its delivered text, but a separately
+        // localized title can explicitly override that inherited language.
+        $titleLang=$r['title_language']!==null&&$r['title_language']!==$r['language']?' xml:lang="'.$x($r['title_language']).'"':'';
+        $xml='<item'.$lang.'><title'.$titleLang.'>'.$x($r['title']).'</title><link>'.$x($r['url']).'</link>'.
             '<guid isPermaLink="false">'.$x($r['id']).'</guid><description>'.cms_content_feed_description($r['text']).'</description>'.
             '<pubDate>'.gmdate(DATE_RSS,$r['published']).'</pubDate>'.
             '<atom:updated>'.gmdate(DATE_ATOM,$r['modified']).'</atom:updated>';

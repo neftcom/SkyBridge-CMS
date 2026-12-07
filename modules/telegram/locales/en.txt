@@ -107,3 +107,32 @@ Telegram user ID
 I verified the local account holder's identity and consent to link the specified Telegram user.
 Verified account links
 Revoke link
+Hello! I am the site assistant.
+Ask about the site's services, publications and documents.
+/search query — search without AI.
+/ai — allow your question text to be sent to the connected AI for 30 days. Do not send personal or confidential data. Your chat ID is not sent to the model.
+/stop — withdraw AI consent.
+/contact text — send an inquiry to the site's specialists; include contact details. The inquiry is not sent to AI.
+AI can make mistakes; check important information with specialists.
+Enter /contact followed by your inquiry (up to 1800 characters) and contact details. Sending the command authorizes sharing the inquiry with the site's staff.
+Include an email address or phone number so a specialist can respond.
+Inquiry via the Telegram assistant
+Your inquiry was accepted by the configured delivery channel. Thank you!
+Your inquiry is stored in the site's queue. Delivery is not yet confirmed.
+Inquiry delivery is not configured. Visit the site for contacts:
+AI is available.
+AI is currently off; search is available.
+Consent is saved for 30 days: question text may be sent to the selected external AI service. Do not share personal data. /stop — withdraw consent.
+Consent withdrawn. Ordinary site search remains available.
+Today's inquiry limit has been reached. Visit the site:
+Enter a question or search phrase of up to 1200 characters.
+Do not include personal contact details in search or AI requests. To send an inquiry, use /contact.
+No matching information was found in the site's public materials. Refine your query or visit the site:
+Informational AI answer. Check important information with specialists.
+Today's AI limit has been reached. Search remains available.
+A supported AI answer could not be obtained. Matching materials:
+Matching public site materials.
+Site materials:
+The request could not be processed. Try again later or visit the site:
+AI is disabled or consent was withdrawn. Use /search.
+AI is unavailable. Use /search.

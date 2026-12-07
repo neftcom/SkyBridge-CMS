@@ -66,7 +66,7 @@ function sps_digest_telegram_update(array $update): int {
             $entry['excerpt']=sps_digest_text($plain,2400);
             $entry['permission_revision']=$permission['revision'];
         }
-        if (sps_digest_filter_reason($entry,$state)!=='') return 0;
+        if (sps_digest_filter_issue($entry,$state)!==null) return 0;
         // Reuse the old URL-based key, including after a channel username change.
         $key=$id;
         if (!isset($state['items'][$key])) foreach ($state['items'] as $candidate=>$existing) {

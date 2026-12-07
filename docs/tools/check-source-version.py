@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check completed source package version/build policy using exact Git trees."""
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 import runpy
 import subprocess
@@ -11,6 +12,7 @@ PACKAGE = runpy.run_path(str(ROOT / 'system/cli/package-site.py'))
 CONTRACT = runpy.run_path(str(ROOT / 'system/cli/update-agent-contract.py'))
 version_key = CONTRACT['version_key']
 validate_build = CONTRACT['validate_build']
+build_key = CONTRACT['build_key']
 METADATA = {'VERSION', 'system/build-id.txt'}
 
 
@@ -24,7 +26,7 @@ def compare(previous_version, previous_build, current_version, current_build, ru
     before, after = validate_build(previous_build), validate_build(current_build)
     require(new >= old, 'Application version regressed')
     if runtime_changed:
-        require(after > before, 'Changed runtime requires a strictly newer build')
+        require(build_key(after) > build_key(before), 'Changed runtime requires a strictly newer calendar build')
     else:
         require(current_version == previous_version and after == before,
                 'Documentation/tests/metadata-only changes must keep version and build')
@@ -74,6 +76,13 @@ def check(previous, current='HEAD', root=ROOT):
     old_version, old_build = identity(before,historical=True)
     new_version, new_build = identity(after)
     result=compare(old_version,str(old_build),new_version,str(new_build),bool(changes))
+    if changes:
+        # Validate against the commit that actually assigned VERSION. A later
+        # manifest-only or test commit must not invalidate a completed package.
+        stamp = git(root,'log','-1','--first-parent','--format=%ct',after,'--','VERSION').decode().strip()
+        require(bool(stamp), 'Missing build assignment commit')
+        assigned_day = datetime.fromtimestamp(int(stamp),timezone.utc).strftime('%Y%m%d')
+        require(str(new_build)[:8] == assigned_day, 'Build date differs from UTC assignment day')
     return result | {'previous':before,'current':after,'changed_runtime_paths':changes}
 
 

@@ -6,6 +6,7 @@ require_once __DIR__.'/content-components.php';
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/revision-records.php';
 require_once __DIR__.'/content-search.php';
+require_once __DIR__.'/content-admin-reference.php';
 require_once __DIR__.'/query-page.php';
 
 function cms_content_locale_label(array $row,string $locale): array {
@@ -43,23 +44,7 @@ function cms_editor_group_selection(PDO $db,array $post): array {
         throw new InvalidArgumentException(cms_t('editor_select_group_items'));
     $group=cms_content_key($target[0]);$groupRevision=cms_content_revision($target[1],1);
     return cms_transaction($db,static function(PDO $db) use($type,$source,$rows,$operation,$group,$groupRevision) {
-        $sets=cms_content_sets($db);
-        if ((int)($sets[$group]['revision']??0)!==$groupRevision||($source!==''&&!isset($sets[$source])))
-            throw new DomainException(cms_t('mt_stale'));
-        [$from,$args]=cms_content_from($db,['type'=>$type,'set'=>$source],false);
-        foreach($rows as $id=>$revision) {
-            $id=cms_content_id($id);$rev=cms_content_revision($revision,1);
-            if (cms_query($db,'SELECT 1'.$from.' AND e.entry_id=? AND e.revision=?',[...$args,$id,$rev])->fetchColumn()===false)
-                throw new DomainException(cms_t('editor_revision_changed'));
-            $old=cms_content_members($db,$id);
-            $next=$operation==='add'?array_values(array_unique([...$old,$group])):array_values(array_diff($old,[$group]));
-            if ($old===$next) continue;
-            $wasPublic=cms_core_event_public_material($db,$id);
-            if (cms_content_write_members($db,$id,$next,$old)) {
-                cms_revision_record_write_inside($db,'material',['entry_id'=>$id,'type_key'=>$type],$rev,['updated_at'=>time()]);
-                cms_content_finalize($db,$id,$wasPublic,syncMedia:false);
-            }
-        }
+        cms_content_group_selection_inside($db,$type,$source,$rows,$operation,$group,$groupRevision);
         return ['ctype'=>$type,'cset'=>$source];
     });
 }
@@ -100,32 +85,6 @@ function cms_content_admin_action(PDO $db,string $view,string $act,array $post):
         default: throw new InvalidArgumentException('Unknown content action.');
     }
 }
-// Owner-only read model. Source field, target type and exclusions come from
-// the database, not from a browser-provided target type or SQL expression.
-function cms_content_reference_choices(PDO $db,array $query): array {
-    $type=cms_content_key($query['ctype']??null);$key=cms_content_key($query['field']??null);
-    $field=cms_content_fields($db,$type)[$key]??null;
-    if (!$field||(int)$field['archived']||!cms_content_reference_type($field['field_type']))
-        throw new InvalidArgumentException('Reference field unavailable.');
-    $self=$query['entry_id']??'';if ($self!=='') {
-        $entry=cms_content_entry($db,cms_content_id($self));
-        if (!$entry||$entry['type_key']!==$type) throw new InvalidArgumentException('Invalid source object.');
-    }
-    $q=cms_plain_text($query['q']??'',16384,true);$number=cms_content_revision($query['p']??1,1);
-    $size=30;$where=['e.thread_id IS NULL','e.entry_id<>?'];$args=[$self];
-    if ($field['target_type']!==null) {$where[]='e.type_key=?';$args[]=$field['target_type'];}
-    if ($q!=='') {
-        [$match,$bind]=cms_content_title_match($db,$q);
-        $where[]=$match;array_push($args,...$bind);
-    }
-    $from=' FROM core_content_entries e WHERE '.implode(' AND ',$where);
-    return cms_query_page($db,'SELECT count(*)'.$from,'SELECT e.entry_id,e.type_key,e.title,e.state'.$from.' ORDER BY e.title COLLATE NOCASE,e.entry_id LIMIT ? OFFSET ?',$args,$number,$size);
-}
-function cms_content_incoming_model(PDO $db,string $id,int $number): array {
-    $id=cms_content_id($id);$size=30;
-    $from=' FROM core_content_links l JOIN core_content_entries e ON e.entry_id=l.entry_id JOIN core_content_fields f ON f.type_key=l.type_key AND f.field_key=l.field_key LEFT JOIN core_content_entries root ON root.entry_id=e.thread_id WHERE l.target_id=?';
-    return cms_query_page($db,'SELECT count(*)'.$from,'SELECT coalesce(e.thread_id,l.entry_id) AS entry_id,l.type_key,l.field_key,coalesce(root.title,e.title) AS title,e.reply_no,e.state,f.title AS field_title,f.archived'.$from.' ORDER BY l.type_key,l.field_key,l.entry_id LIMIT ? OFFSET ?',[$id],$number,$size);
-}
 // These parameters only control the owner's record list and PRG return path.
 function cms_editor_list_context(array $query): array {
     $out=[];
@@ -138,18 +97,15 @@ function cms_editor_list_context(array $query): array {
     return $out;
 }
 function cms_editor_record_page(PDO $db,string $type,string $group,array $context): array {
+    if(!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_editor_record_page($db,$type,$group,$context));
     [$from,$args]=cms_content_from($db,['type'=>$type,'set'=>$group],false);
     $now=time();$status=$context['record_status']??'';
     if (in_array($status,['scheduled','published'],true)) {
         $from.=" AND e.state='published' AND e.publish_at".($status==='scheduled'?'>?':'<=?');$args[]=$now;
     } elseif ($status!=='') {$from.=' AND e.state=?';$args[]=$status;}
-    if (isset($context['record_q'])) {
-        [$where,$bind]=cms_content_title_match($db,$context['record_q']);
-        $from.=' AND '.$where;array_push($args,...$bind);
-    }
     [$order]=cms_content_order_clause([],false);
-    ['items'=>$items,'total'=>$total,'pages'=>$pages,'number'=>$number]=cms_query_page($db,'SELECT count(*)'.$from,
-        'SELECT e.entry_id,e.title,e.state,e.publish_at,e.revision'.$from.' ORDER BY '.$order.' LIMIT ? OFFSET ?',$args,$context['p']??1,12);
+    ['items'=>$items,'total'=>$total,'pages'=>$pages,'number'=>$number]=cms_content_title_page($db,$context['record_q']??'',
+        'e.entry_id,e.title,e.state,e.publish_at,e.revision',$from,$args,$order,$context['p']??1,12);
     $published=[];
     foreach($items as &$row) {
         if ($row['state']==='published'&&(int)$row['publish_at']>$now) $row['state']='scheduled';

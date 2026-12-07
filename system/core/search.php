@@ -59,8 +59,8 @@ function cms_search_page_rows(?int $actor=null,?string $locale=null,?PDO $db=nul
     $columns=$locale===null?'':',l.locale AS search_locale,l.title AS search_title,l.summary AS search_description,l.body AS search_body';
     $join=$locale===null?'':' LEFT JOIN core_content_translations l ON l.subject=p.uid AND l.locale=?';
     $args=$locale===null?[]:[cms_language($locale)];
-    [$scope,$scopeArgs]=$actor===null?['1',[]]:cms_content_page_scope_predicate('p',$actor);
-    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".CMS_SEARCH_SECTION_MODE.$columns." FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
+    [$scope,$scopeArgs]=$actor===null?['1=1',[]]:cms_content_page_scope_predicate('p',$actor,$db);
+    $sql="SELECT p.uid,p.slug,p.name,p.title,p.description,p.modified,p.body_json,cp.entry_id,".cms_search_section_mode_sql($db).$columns." FROM core_page_document_rows p LEFT JOIN core_content_pages cp ON cp.page_uid=p.uid".CMS_SEARCH_SECTION_JOIN.$join."
         WHERE p.published=1 AND p.module='no/module' AND ".cms_search_page_access_sql($db,$actor)." AND ($scope) ORDER BY p.position,p.uid";
     $policy=cms_function_policy($db,$db->inTransaction());
     foreach(cms_query($db,$sql,[...$args,cms_site_section_host_key(),...$scopeArgs]) as $page) {

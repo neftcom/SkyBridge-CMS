@@ -62,7 +62,7 @@ function cms_account_avatar_write_inside(PDO $db,int $id,bool $owner,array $post
     }
     if (cms_query($db,'UPDATE core_accounts SET profile_json=?,revision=revision+1 WHERE id=? AND revision=?',
         [json_encode((object)$profile,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$id,(int)$row['revision']])->rowCount()!==1)
-        throw new DomainException(cms_t('settings_conflict'));
+        throw new CmsAccountPublicError('settings_conflict');
 }
 function cms_account_avatar_read(PDO $db,int $id,bool $owner): ?string {
     $profile=cms_account_self_profile(cms_account_self_row($db,$id,$owner));

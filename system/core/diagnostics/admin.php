@@ -1,20 +1,22 @@
 <?php
 if (($status??'')!=='admin'||!defined('DR')) {http_response_code(403);exit;}
 require_once __DIR__.'/monitor.php';
+require_once __DIR__.'/admin-view.php';
+$tr=static fn(string $key)=>cms_mt('diagnostics',$key);
 $h='cms_h';$notice='';$error=false;$secure=sps_admin_transport_allowed(HTTPS,$_SERVER);
 try {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') {
         sps_admin_post();
-        if (!$secure) throw new DomainException('Откройте панель управления по HTTPS.');
+        if (!$secure) throw new DomainException(cms_t('https_required'));
         if (($_POST['action']??null)==='save') cms_diag_save_scope($_POST,'monitor');
-        elseif (($_POST['action']??null)==='run') cms_diag_run(true);
+        elseif (in_array($_POST['action']??null,['run','run-full'],true)) cms_diag_run(true,$_POST['action']==='run-full');
         else throw new InvalidArgumentException('Unknown diagnostic action.');
-        header('Location: core.php?view=diagnostics&saved=1',true,303);exit;
+        header('Location: '.cms_diag_admin_url(['saved'=>1]),true,303);exit;
     }
     if (isset($_GET['saved'])) $notice=cms_t('saved');
 } catch(Throwable $e) {
     if (($_SERVER['REQUEST_METHOD']??'')==='POST') http_response_code($e instanceof InvalidArgumentException?422:($e instanceof DomainException?409:503));
-    $error=true;$notice='Не удалось выполнить операцию диагностики.';
+    $error=true;$notice=$tr('monitor_failed');
 }
 $cfg=null;$ids=[];$report=null;$page=1;$pages=1;
 try {
@@ -23,96 +25,80 @@ try {
     $page=min($pages,max(1,filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));
     $id=$_GET['snapshot']??($ids[0]??null);
     if ($id!==null) {if(!is_string($id)||!in_array($id,$ids,true)) throw new InvalidArgumentException('Invalid monitor snapshot.');$report=cms_diag_snapshot($id);}
-} catch(Throwable $e) {$error=true;$notice='Часть данных диагностики недоступна.';}
-$labels=[
-    'php_version'=>'Версия PHP','sqlite_version'=>'Версия SQLite','disk_free_percent'=>'Свободное место на разделе данных, %',
-    'host_load_1m'=>'Нагрузка окружения за 1 минуту (load average)','host_memory_used_percent'=>'Память окружения, использовано, %',
-    'db_private_mode'=>'Закрытые права файла БД','db_quick_check'=>'Быстрая проверка SQLite (quick_check)',
-    'db_full_check'=>cms_t('db_check_full'),'db_foreign_keys'=>cms_t('db_check_relations'),'db_schema'=>cms_t('schema_status'),'db_version'=>cms_t('schema_installed'),'db_optimization'=>cms_t('db_optimization_last'),
-    'db_bytes'=>cms_t('db_size_bytes'),'db_reusable_bytes'=>cms_t('db_reusable_bytes'),
-    'data_guard_present'=>'Наличие файла защиты data/.htaccess (не HTTP-проверка)',
-    'php_display_errors'=>'Вывод ошибок PHP в веб-ответ','php_error_sample'=>'Категории в последних 64 КиБ доступного журнала PHP (не счетчик за период)',
-    'backup_age_hours'=>'Возраст последнего архива по времени файла, часы (не проверка содержимого)',
-    'module_manifest_errors'=>'Ошибки обнаружения манифестов','theme_manifest_errors'=>cms_t('theme_manifest_errors'),'advisory_feed'=>'Сверка с актуальными бюллетенями CVE',
-    'http_probe'=>'Внешние проверки HTTP и защиты каталогов','backup_integrity'=>'Проверка содержимого архивов',
-    'source_integrity'=>'Сверка файлов с доверенной контрольной описью','previous_snapshot'=>'Чтение предыдущего снимка'
-];
-$states=['ok'=>'Проверено / показатель получен','warning'=>'Внимание','error'=>'Ошибка','unavailable'=>'Не проверено / недоступно'];
-$valueText=static function(string $key,$v): string {
-    if ($v===null) return '—';
-    if (is_bool($v)) return cms_t($v?'yes':'no');
-    if ($key==='db_optimization'&&is_int($v)) return gmdate('Y-m-d H:i:s',$v).' UTC';
-    if ($key==='source_integrity'&&($counts=cms_diag_source_counts($v))!==null)
-        return 'Проверено: '.$counts['checked'].'; изменено: '.$counts['changed'].'; отсутствует: '.$counts['missing'].'; лишних: '.$counts['unexpected'].'; не прочитано: '.$counts['unreadable'];
-    if ($key==='php_error_sample'&&is_array($v)) {
-        $parts=[];foreach(['fatal'=>'Критические','warning'=>'Предупреждения','notice'=>'Уведомления','deprecated'=>'Устаревшие вызовы'] as $id=>$label)
-            if (is_int($v[$id]??null)) $parts[]=$label.': '.$v[$id];
-        return implode('; ',$parts);
-    }
-    if ($key==='advisory_feed') return 'См. бюллетени ниже';
-    return is_scalar($v)?(string)$v:'—';
-};
+} catch(Throwable $e) {$error=true;$notice=$tr('monitor_data_partial');}
+$labels=cms_diag_admin_labels();$states=cms_diag_admin_states();
+// Do not advertise a live index measurement before schema admission.
+if(isset($report['facts']['db_title_index'])) $labels['db_title_index']=$tr('db_title_index');
+$valueText='cms_diag_admin_value_text';
+
 ?>
 <section class="content">
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$h($notice)?></p><?php endif; ?>
-<p>Локальные проверки работают без ИИ. Состояние «не проверено» не означает отсутствие ошибок или уязвимостей. Показатели CLI и веб-сервера могут отличаться, а данные ОС на общем хостинге не обязательно относятся к выделенным ресурсам сайта.</p>
+<p><?=$h($tr('monitor_help'))?></p>
 <?php if($cfg!==null): ?>
-<details<?=!$cfg['enabled']?' open':''?>><summary>Настройки мониторинга</summary>
-<form method="post" class="settings-fields" action="core.php?view=diagnostics">
+<details<?=!$cfg['enabled']?' open':''?>><summary><?=$h($tr('monitor_settings'))?></summary>
+<form method="post" class="settings-fields" action="<?=$h(cms_diag_admin_url())?>">
 <?=sps_admin_csrf_input()?><input type="hidden" name="revision" value="<?=$h($cfg['revision'])?>">
-<label><input type="checkbox" name="enabled" value="1" <?=$cfg['enabled']?'checked':''?>> Автоматический мониторинг (требуется планировщик хостинга)</label>
-<label>Интервал, минут <input type="number" name="interval" min="1" required value="<?=$h($cfg['interval'])?>"></label>
-<label><input type="checkbox" name="ai" value="1" <?=$cfg['ai']?'checked':''?>> Анализировать изменения с помощью подключенного ИИ</label>
-<label><input type="checkbox" name="nvd" value="1" <?=$cfg['nvd']?'checked':''?>> Сверять версии PHP и SQLite с базой CVE NIST NVD</label>
-<label><input type="checkbox" name="source" value="1" <?=$cfg['source']?'checked':''?>> Сверять файлы программы с доверенной описью</label>
-<label><input type="checkbox" name="backup" value="1" <?=$cfg['backup']?'checked':''?>> Проверять содержимое последнего архива (может занять время)</label>
-<p>Опись устанавливается владельцем через CLI из отдельно проверенного манифеста поставки. Нет описи — нет результата проверки.</p>
-<p>NVD получает только названия компонентов и номера версий (и обычные сетевые метаданные). Результат по каждой версии кэшируется до суток, при сбое повтор через час. Совпадения требуют проверки применимости с учетом исправлений дистрибутива. Первая страница до 50 идентификаторов на компонент; общее число и неполное покрытие показаны явно. Не является полным сканированием сервера.</p>
-<p>ИИ получает только сводные показатели. Для передачи необходимо разрешение diagnostics/health-analysis в разделе ИИ. Исходные журналы, ключи и данные пользователей не передаются. Анализ не выполняет исправления.</p>
-<button name="action" value="save"<?=$secure?'':' disabled'?>>Сохранить</button>
+<label><input type="checkbox" name="enabled" value="1" <?=$cfg['enabled']?'checked':''?>> <?=$h($tr('monitor_enabled'))?></label>
+<label><?=$h($tr('monitor_interval'))?> <input type="number" name="interval" min="1" required value="<?=$h($cfg['interval'])?>"></label>
+<label><input type="checkbox" name="ai" value="1" <?=$cfg['ai']?'checked':''?>> <?=$h($tr('monitor_ai'))?></label>
+<label><input type="checkbox" name="nvd" value="1" <?=$cfg['nvd']?'checked':''?>> <?=$h($tr('monitor_nvd'))?></label>
+<label><input type="checkbox" name="source" value="1" <?=$cfg['source']?'checked':''?>> <?=$h($tr('monitor_source'))?></label>
+<label><input type="checkbox" name="backup" value="1" <?=$cfg['backup']?'checked':''?>> <?=$h($tr('monitor_backup'))?></label>
+<p><?=$h($tr('monitor_inventory_help'))?></p>
+<p><?=$h($tr('monitor_nvd_help'))?></p>
+<p><?=$h($tr('monitor_ai_help'))?></p>
+<button name="action" value="save"<?=$secure?'':' disabled'?>> <?=$h(cms_t('save'))?></button>
 </form></details>
-<form method="post" action="core.php?view=diagnostics"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button></form>
+<form method="post" action="<?=$h(cms_diag_admin_url())?>"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button> <button name="action" value="run-full"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('db_check_full'))?></button></form>
 <?php endif; ?>
-<p>Для автоматической проверки настройте на хостинге запуск <code>php system/cli/diagnostics.php</code> от пользователя сайта, например каждую минуту. Интервал и отключение учитывает сама CMS; переключатель не устанавливает cron.</p>
+<p><?=cms_h(cms_mt('diagnostics','db_emergency_help'))?> <code>php system/cli/database-update.php emergency</code></p>
+<p><?=$h(sprintf($tr('monitor_cron_help'),'php system/cli/diagnostics.php'))?></p>
 <?php if(Module::enabled('site-diagnostics')): ?><p><a href="<?=cms_h(sps_admin_module_url('site-diagnostics'))?>"><?=cms_h(cms_mt('site-diagnostics','title'))?></a></p><?php endif; ?>
 <?php if($report!==null): ?>
-<p><a href="core.php?view=diagnostics&amp;diagnostic_export=<?=$h($id)?>"><?=cms_h(cms_mt('diagnostics','export_report'))?></a></p>
+<p><a href="<?=$h(cms_diag_admin_url(['diagnostic_export'=>$id]))?>"><?=cms_h(cms_mt('diagnostics','export_report'))?></a></p>
 <?php $totals=cms_diag_status_counts(array_intersect_key($report['facts'],$labels)+array_fill_keys(array_keys($labels),['status'=>'unavailable'])); ?>
 <div class="core-grid"><?php foreach($totals as $state=>$count): ?><p><strong><?=$h($count)?></strong> · <?=$h($states[$state])?></p><?php endforeach; ?></div>
-<h3>Снимок: <?=$h(gmdate('Y-m-d H:i:s',$report['checked_at']))?> UTC · <?=$h($report['scope'])?></h3>
-<table><thead><tr><th>Проверка</th><th>Состояние</th><th>Показатель</th></tr></thead><tbody>
+<h3><?=$h($tr('monitor_snapshot'))?>: <?=$h(gmdate('Y-m-d H:i:s',$report['checked_at']))?> UTC · <?=$h($tr($report['scope']==='cli'?'scope_cli':'scope_web'))?></h3>
+<table><thead><tr><th><?=$h(cms_t('settings_check'))?></th><th><?=$h(cms_t('status'))?></th><th><?=$h($tr('monitor_measurement'))?></th></tr></thead><tbody>
 <?php foreach($labels as $key=>$label): $row=$report['facts'][$key]??['status'=>'unavailable','value'=>null];$v=$row['value']??null; ?>
-<tr><td><?=$h($label)?></td><td><?=$h($states[$row['status']]??'Не проверено')?></td><td><?=$h($valueText($key,$v))?></td></tr>
+<tr><td><?=$h($label)?></td><td><?=$h($states[$row['status']]??$states['unavailable'])?></td><td><?=$h($valueText($key,$v))?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
 <?php $source=$report['facts']['source_integrity']['value']??null;
 if (cms_diag_source_counts($source)!==null): ?>
-<?php foreach(['changed'=>'Измененные файлы','missing'=>'Отсутствующие файлы','unexpected'=>'Лишние файлы','unreadable'=>'Недоступные файлы'] as $key=>$label): if (!$source[$key]) continue; ?>
-<details><summary><?=$h($label)?> (<?=count($source[$key])?>)</summary><ul>
+<?php foreach(['changed','missing','unexpected','unreadable'] as $key): if (!$source[$key]) continue; ?>
+<details><summary><?=$h($tr('source_'.$key))?> (<?=count($source[$key])?>)</summary><ul>
 <?php foreach($source[$key] as $path): if (is_string($path)): ?><li><?=$h($path)?></li><?php endif; endforeach; ?>
 </ul></details><?php endforeach; endif; ?>
 <?php $advisories=cms_diag_nvd_public($report['facts']['advisory_feed']['value']??null);
 if ($advisories): ?>
-<h3>Бюллетени NVD: возможные совпадения</h3>
+<h3><?=$h($tr('advisory_heading'))?></h3>
 <?php foreach($advisories as $component=>$item): ?>
 <p><strong><?=$h($component)?> <?=$h($item['version']??'—')?></strong>:
-<?=$h($item['total']===null?'Не удалось проверить':('Совпадений: '.$item['total']))?><?=$item['state']==='partial'?' (неполный список)':''?>.</p>
+<?=$h($item['total']===null?$tr('advisory_failed'):sprintf($tr('advisory_matches'),$item['total']))?><?=$item['state']==='partial'?' '.$h($tr('advisory_partial')):''?>.</p>
 <?php foreach($item['ids'] as $cve): ?>
 <a href="https://nvd.nist.gov/vuln/detail/<?=$h($cve)?>" target="_blank" rel="noopener noreferrer"><?=$h($cve)?></a>
 <?php endforeach; ?>
 <?php endforeach; ?>
-<p>Источник: NIST National Vulnerability Database. NVD не подтверждает наличие уязвимости в конкретной установке.</p>
+<p><?=$h($tr('advisory_source'))?></p>
 <?php endif; ?>
-<h3>Анализ ИИ</h3>
-<?php $aiLabels=['disabled'=>'Выключен','unchanged'=>'Нет значимых изменений; повторный запрос не отправлен','not-authorized'=>'Нет действующего разрешения','failed'=>'Анализ не получен','ok'=>'Получено заключение']; ?>
-<p><?=$h($aiLabels[$report['ai_status']]??'Неизвестно')?></p>
+<?php $actions=cms_diag_db_actions($report['facts']);if($actions): ?>
+<h3><?=$h(cms_mt('diagnostics','repair_plan'))?></h3>
+<p><?=$h(cms_mt('diagnostics','repair_plan_help'))?></p>
+<ul><?php foreach($actions as $action): ?><li><?=$h(cms_mt('diagnostics','repair_'.str_replace('-','_',$action)))?></li><?php endforeach; ?></ul>
+<p><a href="<?=$h(cms_ui_path('/vid/core.php?view=backups'))?>"><?=$h(cms_t('admin_database'))?></a></p>
+<?php endif; ?>
+<h3><?=$h($tr('monitor_ai_heading'))?></h3>
+<?php $aiLabels=cms_diag_admin_ai_labels(); ?>
+<p><?=$h($aiLabels[$report['ai_status']]??$states['unavailable'])?></p>
 <?php if(is_string($report['ai_summary']??null)): ?><p style="white-space:pre-wrap"><?=$h($report['ai_summary'])?></p><?php endif; ?>
-<?php if($report['ai_status']==='unchanged'): ?><p>Предыдущее заключение доступно в истории.</p><?php endif; ?>
+<?php if($report['ai_status']==='unchanged'): ?><p><?=$h($tr('monitor_ai_history'))?></p><?php endif; ?>
 <?php endif; ?>
-<h3>История проверок (<?=count($ids)?>)</h3>
+<h3><?=$h($tr('monitor_history'))?> (<?=count($ids)?>)</h3>
 <?php foreach(array_slice($ids,($page-1)*20,20) as $item): ?>
-<p><a href="core.php?view=diagnostics&amp;p=<?=$page?>&amp;snapshot=<?=$h($item)?>" <?=($id??null)===$item?'aria-current="page"':''?>><?=$h(substr($item,0,4).'-'.substr($item,4,2).'-'.substr($item,6,2).' '.substr($item,8,2).':'.substr($item,10,2).':'.substr($item,12,2).' UTC · '.substr($item,15))?></a></p>
+<p><a href="<?=$h(cms_diag_admin_url(['p'=>$page,'snapshot'=>$item]))?>" <?=($id??null)===$item?'aria-current="page"':''?>><?=$h(substr($item,0,4).'-'.substr($item,4,2).'-'.substr($item,6,2).' '.substr($item,8,2).':'.substr($item,10,2).':'.substr($item,12,2).' UTC · '.substr($item,15))?></a></p>
 <?php endforeach; ?>
-<?php if($page>1): ?><a href="core.php?view=diagnostics&amp;p=<?=$page-1?>">Назад</a><?php endif; ?>
-<?php if($page<$pages): ?><a href="core.php?view=diagnostics&amp;p=<?=$page+1?>">Далее</a><?php endif; ?>
+<?php if($page>1): ?><a href="<?=$h(cms_diag_admin_url(['p'=>$page-1]))?>"><?=$h(cms_t('previous'))?></a><?php endif; ?>
+<?php if($page<$pages): ?><a href="<?=$h(cms_diag_admin_url(['p'=>$page+1]))?>"><?=$h(cms_t('next'))?></a><?php endif; ?>
 </section>

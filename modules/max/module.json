@@ -1,1 +1,45 @@
-{"id":"max","api":1,"version":"0.2.0-dev.2","schema_version":1,"storage":"records","requires":[],"capabilities":{"backup":{"api":1,"shared":["delivery"]}},"uses":["messaging","delivery","scheduler","discussions","content_queries","content","access","users","locale","security","backups","events","hosts","network"],"package_files":["admin.php","forum.php","forum-format.php","forum-connection.php","forum-panel.php","forum-hook.php"],"delivery_provider":1,"group":"services"}
+{
+  "id": "max",
+  "api": 1,
+  "version": "0.2.0-dev.3",
+  "schema_version": 1,
+  "storage": "records",
+  "requires": [],
+  "capabilities": {
+    "backup": {
+      "api": 1,
+      "shared": [
+        "delivery"
+      ]
+    }
+  },
+  "uses": [
+    "messaging",
+    "delivery",
+    "scheduler",
+    "discussions",
+    "content_queries",
+    "content",
+    "access",
+    "users",
+    "locale",
+    "security",
+    "backups",
+    "events",
+    "hosts",
+    "network"
+  ],
+  "package_files": [
+    "admin.php",
+    "forum.php",
+    "forum-format.php",
+    "forum-connection.php",
+    "forum-panel.php",
+    "forum-hook.php"
+  ],
+  "delivery_provider": 1,
+  "group": "services",
+  "template_files": [
+    "templates/admin/modules/max/forum.php"
+  ]
+}

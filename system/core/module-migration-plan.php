@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/schema-locale.php';
+require_once __DIR__.'/module-schema-guard.php';
 // Explicit shared identity references for first-party module schemas.
 function cms_module_core_fk_allowed(string $table,string $target): bool {
     return in_array($target,['core_accounts','core_page_blocks','core_media_claims'],true)||($table==='mod_ai_chat__conversations'&&$target==='core_group_records')||
@@ -12,13 +13,22 @@ function cms_module_migration_plan(string $sql,string $prefix,bool $upgrade=fals
     if (preg_match_all($pattern,$sql,$matches,PREG_OFFSET_CAPTURE)===false) throw new InvalidArgumentException('Invalid SQL.');
     $parts=[];$start=0;
     foreach($matches[0] as [$token,$offset]) if ($token===';') {
-        $parts[]=substr($sql,$start,$offset-$start);$start=$offset+1;
+        $part=substr($sql,$start,$offset-$start);
+        $mask=trim(preg_replace($pattern,' ',$part));
+        // A guard has exactly one internal semicolon. Keep it with END;
+        // the closed guard grammar below rejects every other statement.
+        if(preg_match('/^CREATE\s+TRIGGER\b/i',$mask)&&!preg_match('/\bEND$/iD',$mask)) continue;
+        $parts[]=$part;$start=$offset+1;
     }
     $parts[]=substr($sql,$start);$out=[];
     $identifier='([a-z][a-z0-9_]*)';
     foreach($parts as $part) {
         $mask=trim(preg_replace($pattern,' ',$part));
         if ($mask==='') continue;
+        if(preg_match('/^CREATE\s+TRIGGER\b/i',$mask)) {
+            if($upgrade) throw new DomainException('Forward guard migrations are not qualified.');
+            $out[]=cms_module_guard_step($part,$prefix);continue;
+        }
         if (preg_match('/["\x60\[\]\'\x00]/',$mask)||
             preg_match('/\b(?:SELECT|PRAGMA|ATTACH|DETACH|VACUUM|REINDEX|TRIGGER|VIEW|VIRTUAL|INSERT|REPLACE|RETURNING|LOAD_EXTENSION|READFILE|WRITEFILE)\b/i',$mask))
             throw new InvalidArgumentException('Only approved module migration operations are allowed.');
@@ -52,10 +62,13 @@ function cms_module_ddl(string $sql,string $prefix): array {
 }
 // Check the target against registered ownership, including objects created
 // earlier in the same migration. Reject cross-module FK/trigger side effects.
-function cms_module_migration_boundary(PDO $db,string $prefix): void {
+function cms_module_migration_boundary(PDO $db,string $prefix,array $owned=[]): void {
     foreach($db->query("SELECT name,tbl_name,type FROM sqlite_schema WHERE type IN ('table','trigger') AND substr(name,1,7)<>'sqlite_'") as $row) {
         if ($row['type']==='trigger') {
-            if (str_starts_with(strtolower($row['tbl_name']),$prefix)) throw new DomainException('Unexpected trigger on module table.');
+            $target=str_starts_with(strtolower($row['tbl_name']),$prefix);
+            $named=str_starts_with(strtolower($row['name']),$prefix);
+            if(($target||$named)&&(!$target||!$named||($owned[$row['name']]['type']??null)!=='trigger'))
+                throw new DomainException('Unexpected or cross-boundary module trigger.');
         } elseif (!str_starts_with(strtolower($row['name']),$prefix)) {
             foreach($db->query('PRAGMA foreign_key_list('.$db->quote($row['name']).')') as $fk)
                 if (str_starts_with(strtolower($fk['table']),$prefix)) throw new DomainException('External foreign key into module schema.');
@@ -67,10 +80,11 @@ function cms_module_execute_plan(PDO $db,array $plan,array $owned): array {
     $dropped=[];
     foreach($plan as $step) {
         $op=$step['op'];$name=$step['name'];$table=$step['table'];
-        if ($op==='create-table'||$op==='create-index') {
+        if (in_array($op,['create-table','create-index','create-trigger'],true)) {
             if (isset($known[$name])) throw new DomainException('Module object already exists.');
-            $type=$op==='create-table'?'table':'index';
-            if ($type==='index'&&($known[$table]??null)!=='table') throw new DomainException('Index target is not an owned table.');
+            $type=match($op) {'create-table'=>'table','create-index'=>'index','create-trigger'=>'trigger'};
+            if($type!=='table'&&($known[$table]??null)!=='table') throw new DomainException('Object target is not an owned table.');
+            if($type==='trigger') cms_module_guard_columns($db,$step);
             if (isset($owned[$name])&&$owned[$name]['type']!==$type) throw new DomainException('Module object type changed.');
             $db->exec($step['sql']);$known[$name]=$type;
         } else {

@@ -7,7 +7,7 @@ if ($projects===null): ?>
 <?php else:
 $open=static function(string $operation,array $fields=[]) use($vm): void {
     $query=['tab'=>'projects'];if (isset($fields['group_id'])) $query['group']=$fields['group_id'];
-    echo '<form class="base-form base-account-form" method="post" action="'.cms_h(cms_local_path('/account.php?'.http_build_query($query))).'">';
+    echo '<form class="base-form base-account-form" method="post" action="'.cms_h(cms_ui_path('/account.php?'.http_build_query($query))).'">';
     echo cms_field_hidden(['act'=>'project_action','operation'=>$operation,'csrf'=>$vm['csrf']]+$fields);
 };
 $close=static function(): void {echo cms_field_hidden(['complete'=>'1']).'</form>';};
@@ -38,7 +38,7 @@ $selected=$projects['selected'];$admin=$projects['admin'];
 <?php if(!$projects['groups']): ?><p><?=cms_h(cms_t('project_empty'))?></p><?php else: ?>
 <ul class="base-account-links">
 <?php foreach($projects['groups'] as $g): ?>
-<li><a href="<?=cms_h(cms_local_path('/account.php?'.http_build_query(['tab'=>'projects','group'=>$g['group_id']])))?>"<?=($selected['group_id']??null)===$g['group_id']?' aria-current="true"':''?>><?=cms_h($g['title'])?></a>
+<li><a href="<?=cms_h(cms_ui_path('/account.php?'.http_build_query(['tab'=>'projects','group'=>$g['group_id']])))?>"<?=($selected['group_id']??null)===$g['group_id']?' aria-current="true"':''?>><?=cms_h($g['title'])?></a>
 <span class="base-account-note"> · <?=cms_h(cms_profile_project_status($g))?><?php if($g['roles']): ?> · <?=cms_h(implode(', ',array_column($g['roles'],'title')))?><?php endif; ?></span></li>
 <?php endforeach; ?>
 </ul><?php endif; ?>
@@ -55,7 +55,7 @@ $ref=['group_id'=>$selected['group_id'],'revision'=>(int)$selected['revision']];
 ?>
 <section class="base-account-card">
 <h2><?=cms_h($selected['title'])?></h2>
-<?php if ($selected['state']==='active'&&$selected['membership']==='active'): ?><p><a href="<?=cms_h(cms_local_path('/account.php?tab=files'))?>"><?=cms_h(cms_t('workspace_title'))?></a></p><?php endif; ?>
+<?php if ($selected['state']==='active'&&$selected['membership']==='active'): ?><p><a href="<?=cms_h(cms_ui_path('/account.php?tab=files'))?>"><?=cms_h(cms_t('workspace_title'))?></a></p><?php endif; ?>
 <p><?=cms_h(cms_profile_project_status($selected))?> · <?=cms_h(cms_t($selected['visibility']==='public'?'project_public':'project_private'))?></p>
 <?php if ($selected['roles']): ?><p><?=cms_h(cms_t('roles'))?>: <?=cms_h(implode(', ',array_column($selected['roles'],'title')))?></p><?php endif; ?>
 <?php if(!empty($projects['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($projects['ui_surfaces'],'project-'.$selected['group_id']);} ?>

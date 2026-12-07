@@ -54,8 +54,8 @@ module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(s
 $aiTabs=sps_panel_area_tabs('ai');
 module_tabs_check(array_keys($aiTabs)===['ai_connections','ai_permissions','ai_prompts','ai_research'],'permissions have a separate AI tab');
 $settings=sps_panel_context('setting','index');
-module_tabs_check(!isset(sps_panel_area_tabs('core')['blocks'])&&!isset(sps_panel_area_tabs('core')['widgets']),'display settings excluded from constructor');
-module_tabs_check(array_keys(sps_panel_area_tabs('display'))===['@blocks','blocks','widgets'],'display workspace');
+module_tabs_check(!isset(sps_panel_area_tabs('core')['blocks'])&&!isset(sps_panel_area_tabs('core')['widgets'])&&!isset(sps_panel_area_tabs('core')['visualizer']),'display settings excluded from constructor');
+module_tabs_check(array_keys(sps_panel_area_tabs('display'))===['@blocks','blocks','widgets','visualizer'],'display workspace');
 $_GET=['view'=>'site_builder','structure'=>'@blocks'];
 $ctx=sps_panel_context('core','index');
 module_tabs_check(sps_panel_active('core',null,null)==='display'&&$ctx['active']==='@blocks','placement catalog owner');

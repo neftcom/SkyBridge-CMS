@@ -11,10 +11,10 @@ function sps_digest_ai($topics,$item,$transport=null,$prompt=null,?array $state=
     if (!$topics) throw new RuntimeException('Сначала добавьте тему.');
     if (!sps_digest_ai_allowed($item)) throw new RuntimeException('Этот источник доступен только для ручного ознакомления.');
     $prompt ??= sps_ai_prompt('digest');
-    if ($state!==null && sps_digest_filter_reason($item,$state)!=='') throw new RuntimeException('Материал исключен настройками поиска.');
+    if ($state!==null && sps_digest_filter_issue($item,$state)!==null) throw new RuntimeException('Материал исключен настройками поиска.');
     $source=sps_digest_selection_input($item);
     $context=sps_digest_source_context($item);
-    $disabled=array_values(array_intersect_key(sps_digest_sections_labels(),array_filter(sps_digest_policy($state ?? [])['sections'],static fn($v)=>!$v)));
+    $disabled=array_values(array_intersect_key(sps_digest_sections_labels('ru'),array_filter(sps_digest_policy($state ?? [])['sections'],static fn($v)=>!$v)));
     $messages=[['role'=>'system','content'=>$prompt['text']."\nНе предлагай материалы, основной предмет которых входит в отключенные разделы. При таком предмете верни matches=[]."],
         ['role'=>'user','content'=>json_encode(['topics'=>$topics,'disabled_sections'=>$disabled,'source_context'=>$context]+$source,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]];
     if (strlen($messages[1]['content'])>120000) throw new RuntimeException('Слишком большой набор критериев отбора.');

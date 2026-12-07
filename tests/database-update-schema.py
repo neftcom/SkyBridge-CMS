@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "system/core"
 base = ["schema.sql","module-store.sql","access-schema.sql","content-schema.sql","content-language.sql",
-        "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql","project-groups.sql","workspaces.sql"]
+        "site-sections.sql","content-pages.sql","content-access.sql","content-delivery.sql","content-import.sql","branding.sql","project-groups.sql","workspaces.sql","paid-entitlements.sql","../database/title-index-sqlite.sql"]
 baseline = int(re.search(r'const CMS_DB_BASE=(\d+);',(root/'db-migrations.php').read_text())[1])
 target = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(root/'db.php').read_text())[1])
 n = 0
@@ -23,7 +23,7 @@ def base_db(db):
         db.executescript((root/schema_file).read_text())
     db.execute(f"PRAGMA user_version={target}")
     db.commit()
-check(baseline == target == 65)
+check(baseline == target == 69)
 contract=json.loads((root/'schema-contract.json').read_text())
 check(contract=={'format':1,'base':target,'target':target,'steps':{},'objects':{}})
 check(json.loads((root.parent.parent/'install/update/manifest.json').read_text())=={'format':1,'files':{}})

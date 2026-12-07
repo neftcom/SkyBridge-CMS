@@ -26,10 +26,12 @@ ck($event($m+['reply_to_message'=>$parent])===array_replace($expected,['parent'=
 ck($event($m+['reply_to_message'=>['chat'=>$m['chat'],'message_id'=>12]])===$expected);
 foreach([['from'=>['id'=>7,'is_bot'=>true]],['sender_chat'=>['id'=>$chat]],['forward_origin'=>[]],['is_automatic_forward'=>true],['via_bot'=>[]],['text'=>'/command'],['text'=>''],['text'=>str_repeat('a',16385)],['is_topic_message'=>false],['message_thread_id'=>1],['date'=>0],['date'=>'100'],['external_reply'=>[]],['quote'=>[]],['reply_to_message'=>array_replace($parent,['message_thread_id'=>13])],['reply_to_message'=>array_replace($parent,['message_id'=>42])],['reply_to_message'=>array_replace($parent,['chat'=>['type'=>'supergroup','id'=>'-1001234567891']])],['chat'=>['id'=>$chat,'type'=>'channel']]] as $bad) ck($event(array_replace($m,$bad))===null);
 ck(sps_tg_forum_event(['edited_message'=>$m])===null);
-$private=['chat'=>['id'=>7,'type'=>'private'],'from'=>['id'=>7,'is_bot'=>false],'message_id'=>55,'text'=>'/forumlink '.str_repeat('a',48)];
-ck($event($private)===['kind'=>'pair','actor'=>'7','message'=>'55','code'=>str_repeat('a',48)]);
-ck($event(array_replace($private,['text'=>'/forumunlink']))===['kind'=>'unlink','actor'=>'7','message'=>'55']);
+$private=['chat'=>['id'=>7,'type'=>'private'],'from'=>['id'=>7,'is_bot'=>false],'message_id'=>55,'date'=>100,'text'=>'/forumlink '.str_repeat('a',48)];
+ck($event($private)===['kind'=>'pair','actor'=>'7','message'=>'55','date'=>100,'code'=>str_repeat('a',48)]);
+ck($event(array_replace($private,['text'=>'/forumunlink']))===['kind'=>'unlink','actor'=>'7','message'=>'55','date'=>100]);
 ck($event(array_replace($private,['chat'=>['id'=>8,'type'=>'private']]))===null);
+ck($event(array_replace($private,['date'=>0]))===null);
+ck($event(array_replace($private,['date'=>'100']))===null);
 ck(sps_tg_forum_reserved_command(['message'=>['text'=>' /forumlink@bot wrong']])&&sps_tg_forum_reserved_command(['message'=>['text'=>'/FORUMUNLINK']]));
 ck(!sps_tg_forum_reserved_command(['message'=>['text'=>'/search forumlink']]));
 $link='https://example.test/forum?pi_1=c-123#block-1-comment-7';$body=cms_discussion_bridge_body(str_repeat('🙂',1700),$link);
@@ -41,4 +43,11 @@ $job=['chat'=>$chat,'thread'=>'12','parent'=>'23','text'=>$body];$params=sps_tg_
 ck($params['chat_id']===$chat&&$params['message_thread_id']===12&&$params['reply_parameters']===['message_id'=>23,'allow_sending_without_reply'=>false]&&!isset($params['parse_mode']));
 ck(!isset(sps_tg_forum_send_params(array_replace($job,['parent'=>null]))['reply_parameters']));
 reject(fn()=>sps_tg_forum_send_params(array_replace($job,['thread'=>'1'])));
+$confirmed=['ok'=>true,'result'=>['chat'=>['id'=>$chat],'message_thread_id'=>12,'message_id'=>42]];
+ck(sps_tg_forum_confirmation($job,$confirmed)==='42');
+ck(sps_tg_forum_confirmation($job,['ok'=>false])===null);
+foreach([null,[],['ok'=>true],['ok'=>'false'],array_replace_recursive($confirmed,['result'=>['chat'=>['id'=>'-1001234567891']]]),array_replace_recursive($confirmed,['result'=>['message_thread_id'=>13]]),array_replace_recursive($confirmed,['result'=>['message_id'=>0]])] as $bad) {
+    try {sps_tg_forum_confirmation($job,$bad);throw new LogicException('Ambiguous delivery accepted');}
+    catch(InvalidArgumentException|RuntimeException $e) {ck(true);}
+}
 echo "PASS: $n bridge identity, routing, command isolation and text projection checks.\n";

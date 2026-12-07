@@ -15,6 +15,9 @@ foreach ($expected as $mode=>$ids) {
     queue_check(sps_digest_sort_input($mode)===$mode,'accepted order');
     $sorted=sps_digest_sort_queue($items,$mode);
     queue_check(array_keys($sorted)===$ids,'correct order and stable ties: '.$mode);
+    $compact=array_map('sps_digest_queue_sort_key',$items);
+    queue_check(array_keys(sps_digest_sort_queue_keys($compact,$mode))===$ids,'compact keys preserve order: '.$mode);
+    queue_check($compact['b']===['added'=>300,'score'=>95],'single computed relevance key');
     foreach ($sorted as $id=>$item) queue_check($items[$id]===$item,'candidate unchanged');
 }
 foreach ([null,[],1,'','unknown'] as $invalid) {
@@ -24,4 +27,9 @@ foreach ([null,[],1,'','unknown'] as $invalid) {
 }
 queue_check(sps_digest_sort_queue([],'relevance')===[],'empty queue');
 queue_check(array_keys(sps_digest_sort_queue($items,'legacy'))===$expected['relevance'],'invalid stored preference fallback');
+foreach(['ru','en','de','fr','it','be'] as $lang) {
+    $options=sps_digest_sort_options($lang);
+    queue_check(array_keys($options)===sps_digest_sort_keys(),'stable sorting keys '.$lang);
+    foreach($options as $key=>$label) queue_check($label!==''&&$label!=='sort_'.$key,'localized ordering '.$lang);
+}
 echo "PASS: $n queue ordering, candidate identity and validation checks.\n";

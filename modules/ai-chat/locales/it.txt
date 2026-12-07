@@ -66,3 +66,13 @@ Alcuni campi lunghi o non disponibili sono omessi; aprire la fonte per i dettagl
 Invio del messaggio…
 Salvataggio non confermato. Il testo resta qui; verificare la conversazione prima di riprovare.
 Connessione interrotta o risposta non confermata. Conservare la stessa richiesta e verificare la conversazione.
+Consentire l’invio di questo singolo risultato di calcolo salvato (può contenere dati personali; la risposta può restare nella cronologia)
+Ricevuta del risultato selezionato (JSON, facoltativo)
+Consentire l’invio all’IA di una sola fonte di dati selezionata (può contenere dati personali o riservati; la risposta può restare nella cronologia)
+Ricevuta dei dati selezionati (JSON, facoltativo)
+Selezionare le attività recenti (fino a 12)
+Dipendenze facoltative nell’ordine visualizzato, es. 1>2,2>3
+I numeri si riferiscono alle attività selezionate nell’ordine visualizzato; 1 è la prima selezionata. Le dipendenze servono solo per l’analisi, non per l’esecuzione. Autorizzare sopra e lasciare vuota la ricevuta manuale. Nessun input o risultato grezzo viene inviato.
+Selezionare un risultato spaziale salvato
+Numeri delle righe visibili (facoltativo)
+Aprire l’anteprima numerata prima di scegliere. Sono mostrati i primi 32 punti, o meno se il risultato è più piccolo. Inserire i numeri delle righe visibili separati da virgole oppure lasciare vuoto per tutte le righe mostrate. Autorizzare sopra; non selezionare attività o ricevute manuali.

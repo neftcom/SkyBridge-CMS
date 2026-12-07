@@ -7,7 +7,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 module = root / 'modules/text-library'
 manifest = json.loads((module / 'module.json').read_text())
-assert manifest['schema_base'] == manifest['schema_version'] == 5
+assert manifest['schema_base'] == manifest['schema_version'] == 6
 assert not manifest.get('schema_steps')
 assert not (module / 'schema-current.sql').exists()
 assert not (module / 'migrations').exists()
@@ -87,4 +87,4 @@ c.execute("DELETE FROM core_content_entries WHERE entry_id='source'")
 assert c.execute('SELECT entry_id,entry_revision FROM mod_text_library__sections WHERE id=1').fetchone() == (None,1)
 assert not c.execute('PRAGMA foreign_key_check').fetchall()
 assert c.execute('PRAGMA integrity_check').fetchone() == ('ok',)
-print('PASS: complete schema 5 baseline, relationships, search postings, notes, AI rights, private identities, revisions, anchors and cascades (isolated SQLite).')
+print('PASS: complete schema 6 baseline, relationships, search postings, notes, AI rights, private identities, revisions, anchors and cascades (isolated SQLite).')

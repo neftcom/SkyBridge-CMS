@@ -3,7 +3,7 @@ require_once __DIR__.'/content-layout.php';
 // One fixed administration catalog. No request-derived include path.
 function cms_core_admin_catalog(): array {
     return [
-        'core_site_group'=>['site_builder'=>null,'content_types'=>null,'content_groups'=>null,'blocks'=>null,'widgets'=>null,'components'=>null,'hosts'=>null,'translations'=>null],
+        'core_site_group'=>['site_builder'=>null,'content_types'=>null,'content_groups'=>null,'blocks'=>null,'widgets'=>null,'visualizer'=>['visualizer/admin.php',true],'components'=>null,'hosts'=>null,'translations'=>null],
         'core_content_group'=>['content_records'=>null],
         'core_access_group'=>['accounts'=>null,'access'=>null,'section_access'=>null],
         'core_storage_group'=>['file_settings'=>['file_manager/storage-settings.php',false],'file_upload'=>['file_manager/storage-settings.php',true],
@@ -68,7 +68,7 @@ function cms_core_admin_group(string $view): string {
 // A controller has one functional navigation owner, independent of how it was linked.
 function cms_core_admin_area(string $view): string {
     if ($view==='backup_files') return 'index';
-    if (in_array($view,['blocks','widgets'],true)) return 'display';
+    if (in_array($view,['blocks','widgets','visualizer'],true)) return 'display';
     return match(cms_core_admin_group($view)) {
         'core_site_group'=>'core','core_content_group'=>'publications','core_editor_group'=>'theme_editor','core_access_group'=>'accounts',
         'core_storage_group'=>'files','core_ai_group'=>'ai','core_index_group'=>'discovery','applications'=>'applications',default=>'setting'

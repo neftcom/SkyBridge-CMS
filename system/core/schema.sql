@@ -10,7 +10,7 @@ CREATE TABLE core_accounts (
  created_at INTEGER NOT NULL
 ) STRICT;
 
--- One ephemeral confirmation store, excluded from persistent backup copies.
+-- Ephemeral confirmations; excluded from backups.
 CREATE TABLE core_account_challenges (
  email TEXT NOT NULL COLLATE NOCASE,
  purpose TEXT NOT NULL CHECK(purpose IN ('register','reset','email-change')),
@@ -155,7 +155,7 @@ CREATE TABLE core_module_migrations (
 CREATE TABLE core_module_objects (
  name TEXT PRIMARY KEY COLLATE NOCASE,
  module_id TEXT NOT NULL REFERENCES core_module_schema(module_id) ON DELETE CASCADE,
- object_type TEXT NOT NULL CHECK(object_type IN ('table','index')),
+ object_type TEXT NOT NULL CHECK(object_type IN ('table','index','trigger')),
  sha256 TEXT NOT NULL CHECK(length(sha256)=64)
 ) STRICT;
 

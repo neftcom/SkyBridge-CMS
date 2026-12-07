@@ -24,7 +24,7 @@ function cms_nav_contexts(?PDO $db,object $page,array $groups): array {
                 require_once __DIR__.'/site-section-routes.php';
                 $fallback=cms_query($db,'SELECT CASE WHEN count(DISTINCT i.page_uid)=1 THEN min(i.page_uid) ELSE NULL END
                     FROM core_content_pages p JOIN core_content_entries e ON e.entry_id=p.entry_id
-                    JOIN ('.cms_site_section_instance_relation_sql().') i ON i.type_key=e.type_key
+                    JOIN ('.cms_site_section_instance_relation_sql(false,$db).') i ON i.type_key=e.type_key
                     JOIN core_site_sections s ON s.page_uid=i.page_uid WHERE p.page_uid=? AND coalesce(s.host_origin,\'\')=?',[$scope,cms_site_section_host_key()])->fetchColumn()?:'';
                 $fallbackRead=true;
             }

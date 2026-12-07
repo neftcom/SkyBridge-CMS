@@ -24,7 +24,9 @@ rejected(static fn()=>sps_bot_save_token('telegram','3:bad',static function(){th
 check_bot(sps_bot_token('telegram')==='2:fixture','previous token preserved');
 sps_bot_save_token('max','test-key',static fn($token)=>null);
 check_bot(sps_bot_token('max')==='test-key','separate MAX token');
-check_bot((fileperms(DR.'/data/private/messengers/connection.json')&0777)===0600,'secret mode');
+check_bot(!file_exists(sps_data_path('private/messengers/connection.json')),'no retired filesystem credential copy');
+check_bot((fileperms(cms_db_path())&0777)===0600,'private database mode');
+check_bot((int)cms_query(cms_db(),"SELECT count(*) FROM core_records WHERE space='private' AND record_key='messengers/connection.json'")->fetchColumn()===1,'one core credential record');
 check_bot((fileperms(DR.'/data/private/messengers')&0777)===0700,'directory mode');
 rejected(static fn()=>sps_digest_bot_control('connect','2:other','https://example.test',static function(){throw new LogicException('API must not be called');}),'different Telegram bot IDs');
 $hooks=[];$calls=0;
@@ -91,10 +93,22 @@ $badModel=static fn()=>json_encode(['supported'=>true,'answer'=>'https://example
 check_bot(sps_assistant_ai_answer('Расчеты',$results,$badModel)===null,'model cannot generate links');
 $reply=sps_assistant_answer(['query'=>'геомеханические расчеты'],['mode'=>'search'],$cfg,$items,static function(){throw new LogicException('No model call');});
 check_bot(str_contains($reply,$origin.'/services'),'search without AI');
-$reply=sps_assistant_answer(['query'=>'геомеханические расчеты'],['mode'=>'question'],$cfg,$items,$model);
+$reply=sps_assistant_answer(['query'=>'геомеханические расчеты','language'=>'ru'],['mode'=>'question'],$cfg,$items,$model);
 check_bot(str_contains($reply,'Справочный ответ ИИ') && str_contains($reply,$origin.'/services'),'grounded reply');
 $reply=sps_assistant_answer(['query'=>'email test@example.test'],['mode'=>'question'],$cfg,static function(){throw new LogicException('No search');},static function(){throw new LogicException('No model');});
 check_bot(str_contains($reply,'/contact'),'contact information not passed to model');
+// Every supported language has a complete visitor message set; raw keys
+// and private contacts never reach the AI or the visitor response.
+foreach(CMS_LOCALE_IDS as $lang) {
+    $help=sps_assistant_help($origin,$lang);
+    check_bot(str_contains($help,'/search')&&str_contains($help,'/contact')&&str_contains($help,'/stop')&&str_contains($help,$origin),'localized command help');
+    $reply=sps_assistant_answer(['query'=>'','language'=>$lang],['mode'=>'search'],$cfg);
+    check_bot($reply===cms_mt('telegram','reply_invalid_query','',$lang)&&$reply!=='reply_invalid_query','localized validation');
+    $reply=sps_assistant_answer(['query'=>'email test@example.test','language'=>$lang],['mode'=>'question'],$cfg,static function(){throw new LogicException('No search');},static function(){throw new LogicException('No model');});
+    check_bot($reply===cms_mt('telegram','reply_private_query','',$lang)&&str_contains($reply,'/contact'),'localized private-text refusal');
+    check_bot(sps_assistant_links($results,[],$lang)==="\n\n".cms_mt('telegram','reply_sources','',$lang)."\n• ".$results[0]['title']."\n".$results[0]['url'],'localized sources');
+}
+check_bot(sps_assistant_locale('de-DE')==='de'&&sps_assistant_locale('en-US')==='en','client language normalization');
 $contact=static fn($m,$o,$receipt)=>$m['query']==='Текст обращения'?'Принято':'Ошибка';
 check_bot(sps_assistant_answer(['query'=>'Текст обращения'],['mode'=>'contact','receipt'=>'fixture'],$cfg,null,null,$contact)==='Принято','explicit contact handoff');
 $subject=cms_external_receipt_subject('telegram.assistant',$c['receipt'],$c['attempt']);
@@ -134,6 +148,13 @@ try {sps_assistant_run_reserved($unknownMessage,$unknown,$cfg,$answer,$unknownSe
 catch(DomainException $e) {check_bot($sendCalls===2,'uncertain delivery not repeated');}
 $state=sps_assistant_state_read(cms_db());
 check_bot(!str_contains(json_encode($state,JSON_UNESCAPED_UNICODE),'геомеханика'),'questions not persisted');
+$oldMessage=sps_assistant_message($make(10003,23,'/help'));
+$old=sps_assistant_claim($oldMessage,$cfg,$liveNow+3);
+$future=$liveNow+8*86400;
+sps_assistant_recover($future);
+check_bot(cms_external_attempt_phase(cms_db(),'telegram.assistant',$old['receipt'],$old['attempt'])==='expired','only unclaimed reservations expire');
+check_bot(cms_external_attempt_phase(cms_db(),'telegram.assistant',$unknown['receipt'],$unknown['attempt'])==='abandoned','claimed uncertain attempt abandoned, never classified unsent');
+
 sps_assistant_connection('disconnect',[],$api);
 check_bot(!sps_bot_assistant_config()['accept']&&!sps_bot_assistant_authorized($cfg['secret']),'disconnect revokes local secret');
 sps_digest_bot_control('disable-local','',null,$api);

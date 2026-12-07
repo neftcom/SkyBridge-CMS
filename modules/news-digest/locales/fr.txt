@@ -205,3 +205,22 @@ Source partiellement vérifiée
 Vérification de la source indisponible
 Vérification de la source interrompue
 Paramètres modifiés depuis la vérification
+Normes GOST et rectificatifs
+Codes de pratique russes (SP) et modifications
+Ministère russe de la Construction
+Rostekhnadzor (autorité de contrôle)
+Rosstandart (autres documents)
+Autres projets de réglementation
+Autres actes normatifs
+Publications scientifiques
+Événements et rencontres
+Autres actualités spécialisées
+Note IA, puis ordre d’arrivée
+Ordre d’arrivée : les plus récents d’abord
+Ordre d’arrivée : les plus anciens d’abord
+La rubrique de la source est désactivée
+Le canal ou le groupe est désactivé
+Rubrique désactivée : %s
+Entrée technique ou vide
+Mot-clé exclu : %s
+Les mots-clés requis sont absents

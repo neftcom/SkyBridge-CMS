@@ -107,3 +107,32 @@ ID utente Telegram
 Ho verificato l’identità e il consenso del titolare del conto per l’associazione.
 Associazioni dei conti verificate
 Revoca associazione
+Ciao! Sono l’assistente del sito.
+Chiedi informazioni su servizi, pubblicazioni e documenti del sito.
+/search ricerca — ricerca senza IA.
+/ai — autorizza per 30 giorni l’invio del testo delle domande all’IA collegata. Non inviare dati personali o riservati. L’identificativo della chat non viene inviato al modello.
+/stop — revoca il consenso all’IA.
+/contact testo — invia una richiesta agli specialisti del sito; includi i recapiti. Il testo non viene inviato all’IA.
+L’IA può sbagliare; verifica le informazioni importanti con gli specialisti.
+Digita /contact e la richiesta (fino a 1800 caratteri) con i recapiti. Il comando autorizza la trasmissione della richiesta al personale del sito.
+Indica un indirizzo email o un numero di telefono per ricevere una risposta.
+Richiesta tramite l’assistente Telegram
+La richiesta è stata accettata dal canale di consegna configurato. Grazie!
+La richiesta è nella coda del sito. La consegna non è ancora confermata.
+La consegna delle richieste non è configurata. Consulta il sito:
+L’IA è disponibile.
+L’IA è attualmente disattivata; la ricerca è disponibile.
+Il consenso vale 30 giorni: il testo delle domande può essere inviato al servizio di IA esterno scelto. Non inviare dati personali. /stop — revoca il consenso.
+Consenso revocato. La ricerca ordinaria resta disponibile.
+È stato raggiunto il limite giornaliero delle richieste. Consulta il sito:
+Inserisci una domanda o una ricerca di massimo 1200 caratteri.
+Non inserire recapiti personali nella ricerca o nell’IA. Per una richiesta usa /contact.
+Nessun contenuto pubblico corrispondente. Affina la ricerca o consulta il sito:
+Risposta informativa dell’IA. Verifica le informazioni importanti con gli specialisti.
+Limite giornaliero di IA raggiunto. La ricerca resta disponibile.
+Non è stato possibile ottenere una risposta IA supportata da fonti. Contenuti corrispondenti:
+Contenuti pubblici corrispondenti del sito.
+Contenuti del sito:
+Non è stato possibile elaborare la richiesta. Riprova più tardi o consulta il sito:
+IA disattivata o consenso revocato. Usa /search.
+IA non disponibile. Usa /search.

@@ -56,7 +56,25 @@ if (class_exists('DOMDocument')) {
 } else ck($r['status']==='unavailable'&&$r['reason']==='html-parser-unavailable','missing parser not a healthy check');
 ck(!str_contains(json_encode($r),'SECRET'),'no raw body or unknown query saved');
 // Exercise the exact production step on a durable, already validated plan.
-$lock=cms_diag_lock();$p=cms_diag_crawl_profile($o);ck($p['interval']===0&&$p['run']===null&&!$p['alerts'],'opt-in default');
+// The same catalogue includes dynamic module resources with exact query
+// selectors. Stream the accepted rows and keep only exact known URLs.
+$lock=cms_diag_lock();
+$planDir=cms_diag_crawl_work(str_repeat('d',32));mkdir($planDir,0700);
+$dynamic=$o.'/news/library?tlw_77=1&tle_77=2&tls_77=3';
+$visited=0;
+$rows=(static function()use($a,$dynamic,$o,&$visited): iterable {
+    foreach([$a,$dynamic,$dynamic,$o.'/robots.txt',$o.'/sitemap.xml',$o.'/elsewhere','https://outside.test/news/a',$o.'/vid/private.php'] as $url) {
+        ++$visited;yield ['url'=>$url];
+    }
+})();
+$meta=cms_diag_crawl_catalogue_plan($planDir,$rows,$o,'/news',true);
+ck($visited===8&&$meta===['page_total'=>4,'omitted'=>2,'catalog_pages'=>2],'streamed authoritative catalogue, scope, dedup and system documents');
+ck(cms_diag_crawl_known($planDir,$dynamic)&&!cms_diag_crawl_known($planDir,$dynamic.'&token=private'),'exact dynamic resource, no arbitrary query');
+[$first,$offset]=cms_diag_crawl_read_plan($planDir,'pages',0);
+[$second,$offset]=cms_diag_crawl_read_plan($planDir,'pages',$offset);
+ck($first===['url'=>$a,'kind'=>'page']&&$second===['url'=>$dynamic,'kind'=>'page'],'plan retains canonical resource order');
+cms_diag_crawl_work_remove($planDir);
+$p=cms_diag_crawl_profile($o);ck($p['interval']===0&&$p['run']===null&&!$p['alerts'],'opt-in default');
 $p['revision']=str_repeat('a',32);$run=str_repeat('b',32);$dir=cms_diag_crawl_work($run);mkdir($dir,0700);
 $items=[['url'=>$a,'kind'=>'page'],['url'=>$b,'kind'=>'page']];
 foreach($items as $item) sps_storage_atomic($dir.'/known-'.hash('sha256',$item['url']),$item['url']);
@@ -131,6 +149,15 @@ reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['final_url'=>'h
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['runtime'=>array_replace($runtime['runtime'],['trusted_types'=>'invented'])])));
 $page=mod_site_diagnostics_rows($v,'all','page',1,1);ck($page['total']===2&&count($page['items'])===1&&$page['pages']===2&&count($page['refs'])===1&&str_starts_with($page['refs'][0],'p-'),'bounded report page with original snapshot reference');
 $selected=mod_site_diagnostics_selection(['snapshot'=>cms_diag_export_model($id,$snapshot)],'all','page',1);ck($selected['selection']['returned']===2&&$selected['snapshot']['facts']['site_crawl']['value']['links']===[],'explicit filtered export');
+$fixture=['snapshot'=>['facts'=>['site_crawl'=>['value'=>['pages'=>[['kind'=>'sitemap','status'=>'ok','url'=>$o.'/sitemap.xml']],'links'=>[['kind'=>'sitemap','status'=>'error','url'=>$o.'/sitemap.xml?part=2']],'broken_links'=>[],'unverified_links'=>[],'duplicates'=>[]]]]]];
+$selected=mod_site_diagnostics_selection($fixture,'all','sitemap',1);
+$groups=$selected['snapshot']['facts']['site_crawl']['value'];
+ck($selected['selection']['references']===['p-0','l-0']&&count($groups['pages'])===1&&count($groups['links'])===1&&str_ends_with($groups['links'][0]['url'],'part=2'),'filtered export preserves original evidence group and references');
+$clamped=mod_site_diagnostics_rows($v,'all','page',999,1);
+ck($clamped['number']===2&&$clamped['total']===2&&$clamped['refs']===['p-1'],'out-of-range page uses exact final slice');
+$empty=mod_site_diagnostics_rows($v,'error','robots',999,1);
+ck($empty===['items'=>[],'refs'=>[],'number'=>1,'pages'=>1,'total'=>0],'empty filtered page');
+
 $large=['pages'=>[],'links'=>[]];for($i=0;$i<50000;++$i) $large['pages'][]=['kind'=>'page','status'=>$i%2===0?'ok':'error','url'=>$o.'/page-'.$i];
 $lastPage=mod_site_diagnostics_rows($large,'error','page',1000,25);ck($lastPage['total']===25000&&count($lastPage['items'])===25&&$lastPage['items'][24]['url']===$o.'/page-49999','large report selection');unset($large,$lastPage);
 $catalog=cms_diag_browser_text_catalog();$translated=cms_diag_browser_translation_decode(json_encode($catalog,JSON_THROW_ON_ERROR));ck($translated===$catalog,'exact translation keys and plain text');

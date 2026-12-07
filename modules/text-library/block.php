@@ -2,16 +2,7 @@
 require_once __DIR__.'/notes.php';
 // Optional generic collection labels are placement settings, not a module taxonomy.
 function mod_text_library__labels($raw): array {
-    $raw=cms_plain_text($raw,32768,true);$out=[];
-    foreach(explode("\n",str_replace(["\r\n","\r"],"\n",$raw)) as $line) {
-        if(trim($line)==='') continue;
-        $parts=explode('|',$line,2);
-        if(count($parts)!==2) throw new InvalidArgumentException('Use collection-key|Label.');
-        $key=mod_text_library__collection(trim($parts[0]));$label=cms_plain_text(trim($parts[1]),512);
-        if($key===''||isset($out[$key])) throw new InvalidArgumentException('Duplicate or empty collection key.');
-        $out[$key]=$label;
-    }
-    return $out;
+    return cms_keyed_labels($raw);
 }
 function mod_text_library__url(string $path,int $id,string $collection,int $work=0,int $edition=0,int $section=0,string $q='',int $number=1,int $comparison=1): string {
     $base=cms_block_url($path,$id,$number);$params=[];
@@ -20,6 +11,8 @@ function mod_text_library__url(string $path,int $id,string $collection,int $work
 }
 return [
     'options'=>static fn()=>[],
+    'search'=>'mod_text_library__discovery_rows',
+    'public_identity'=>'mod_text_library__public_identity',
     'fields'=>static fn(array $o)=>[
         ['key'=>'size','label'=>cms_t('j0478'),'type'=>'number','min'=>1,'max'=>50,'default'=>20,'required'=>true],
         ['key'=>'collection','label'=>cms_mt('text-library','collection'),'type'=>'text','default'=>'','required'=>false],

@@ -45,7 +45,7 @@ function cms_page_media_paths_many(PDO $db,array $uids,string $site,?int $actor)
     require_once __DIR__.'/site-section-routes.php';
     $out=array_fill_keys($uids,[]);
     if (!$out) return $out;
-    [$scope,$args]=cms_content_page_scope_predicate('p',$actor);
+    [$scope,$args]=cms_content_page_scope_predicate('p',$actor,$db);
     foreach(array_chunk(array_keys($out),400) as $ids) {
         $in=implode(',',array_fill(0,count($ids),'?'));
         foreach(cms_query($db,"SELECT p.uid,p.body_json FROM core_page_document_rows p WHERE p.uid IN ($in) AND p.document_subject IS NOT NULL AND ($scope)",[...$ids,...$args]) as $row)

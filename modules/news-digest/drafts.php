@@ -31,7 +31,7 @@ function sps_digest_draft_ai(array $item,$transport=null,$prompt=null): array {
 }
 function sps_digest_draft_current(array $item,?array $state=null,?string $scoreProfile=null,?string $draftRevision=null): bool {
     $state ??= sps_digest_header();
-    if (sps_digest_filter_reason($item,$state)!=='' || !sps_digest_ai_allowed($item,$state) || empty($item['draft'])
+    if (sps_digest_filter_issue($item,$state)!==null || !sps_digest_ai_allowed($item,$state) || empty($item['draft'])
         || !is_string($item['draft']['evidence'] ?? null)
         || !hash_equals($item['draft']['evidence'],sps_digest_evidence($item))
         || ($item['draft']['prompt_revision'] ?? '')!==($draftRevision??sps_ai_prompt('digest-draft')['revision'])) return false;
@@ -46,7 +46,7 @@ function sps_digest_candidate_revision(array $item,string $mode='ai'): string {
         sps_digest_source_revision($item),$item['url']??'',$item['source']??'',$item['permission_revision']??'',$item['dismissed']??false,$item['ai_generation']??null],JSON_THROW_ON_ERROR));
 }
 function sps_digest_source_ready(array $item,array $state): bool {
-    if (!empty($item['dismissed'])||sps_digest_filter_reason($item,$state)!==''||
+    if (!empty($item['dismissed'])||sps_digest_filter_issue($item,$state)!==null||
         sps_digest_event_inactive($item,date('Y-m-d'))) return false;
     if (str_starts_with((string)($item['kind']??''),'telegram')) return sps_digest_ai_allowed($item,$state);
     foreach(['url','source','submitted_url'] as $key) if (sps_digest_telegram_url($item[$key]??'')) return false;

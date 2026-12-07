@@ -7,7 +7,7 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===65&&CMS_DB_SCHEMA===CMS_DB_BASE);
+    ck(CMS_DB_BASE===69&&CMS_DB_SCHEMA===CMS_DB_BASE);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
     foreach([0,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
@@ -37,6 +37,15 @@ try {
     cms_query($db,'DELETE FROM core_schema_migrations WHERE version=44');
     $a=cms_db_checkpoint_create($db,$plan);$b=cms_db_checkpoint_create($db,$plan);
     ck($a['id']!==$b['id']&&cms_db_checkpoint_verify($a['id'])===$a);
+    require_once dirname(__DIR__).'/system/core/db-rehearsal.php';
+    $checkpointFile=cms_db_checkpoint_directory($a['id']).'/site.sqlite3';$checkpointHash=hash_file('sha256',$checkpointFile);
+    $drill=cms_db_rehearse('checkpoint',$a['id']);
+    ck($drill['status']==='ISOLATED_CHECKS_PASSED'&&!$drill['activated']&&!$drill['site_qualified']&&$drill['checks']['credentials_revoked']);
+    ck(hash_file('sha256',$checkpointFile)===$checkpointHash&&!glob(sps_data_path('temp/restore').'/rehearsal-*'));
+    ck((int)$db->query('SELECT count(*) FROM core_user_sessions')->fetchColumn()===1);
+    foreach(['-wal','-shm','-journal'] as $suffix) {
+        file_put_contents($checkpointFile.$suffix,'unexpected');reject(fn()=>cms_db_checkpoint_verify($a['id']));unlink($checkpointFile.$suffix);
+    }
     $result=cms_db_apply_update($db,$plan['id']);
     ck($result===['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null]);
     ck((int)$db->query('SELECT count(*) FROM core_schema_migrations')->fetchColumn()===0);
@@ -57,5 +66,7 @@ try {
     file_put_contents(cms_db_checkpoint_directory($b['id']).'/site.sqlite3','tampered',FILE_APPEND);
     reject(fn()=>cms_db_checkpoint_verify($b['id']));
     ck(cms_db_checkpoint_verify($a['id'])===$a);
+    require_once __DIR__.'/database-title-index-repair.php';
+    title_repair_scheduler_checks($db);
     echo "PASS: $n core baseline, schema rejection, receipts, checkpoint, lock and recovery scenarios.\n";
 } finally {unset($db,$copy);sps_backup_remove_tree(DR);}

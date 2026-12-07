@@ -33,6 +33,25 @@ ck(!str_contains($rss,'<script>')&&str_contains($rss,'&amp;lt;script&amp;gt;plai
 ck($json['items'][1]['content_text']===$second['summary']&&!isset($json['items'][1]['summary'])&&!isset($json['items'][1]['language'])&&
     str_contains($rss,'<item><title>Empty body</title>')&&str_contains($rss,'<description>Short &amp;amp; safe</description>'),'empty body uses available summary without assigning body language');
 ck($json['items'][0]['attachments']===[$a,$b]&&substr_count($rss,'<enclosure ')===1&&substr_count($rss,'<media:content ')===1,'same attachment filter and RSS enclosure rule');
+$translatedSummary=array_replace($second,['summary_language'=>'fr']);
+$translatedModel=$header+['items'=>[$translatedSummary]];
+$translatedJson=json_decode(collect($translatedModel,'json'),true,32,JSON_THROW_ON_ERROR);
+ck($translatedJson['items'][0]['language']==='fr'&&$translatedJson['items'][0]['content_text']===$second['summary']&&
+    str_contains(collect($translatedModel,'rss'),'<item xml:lang="fr">'),'fallback uses actual summary language in both protocols');
+// Field languages may differ after per-field translation fallback.
+$mixed=array_replace($first,['title_language'=>'de','summary_language'=>'fr']);
+$mixedModel=$header+['items'=>[$mixed]];
+$mixedJson=json_decode(collect($mixedModel,'json'),true,32,JSON_THROW_ON_ERROR)['items'][0];
+ck($mixedJson['language']==='en'&&$mixedJson['_skybridge_cms']===['title_language'=>'de','summary_language'=>'fr'],'JSON field languages remain distinct');
+ck(str_contains(collect($mixedModel,'rss'),'<item xml:lang="en"><title xml:lang="de">'),'RSS title overrides inherited text locale');
+$fallback=array_replace($mixed,['text'=>'']);
+$fb=$header+['items'=>[$fallback]];
+$fbJson=json_decode(collect($fb,'json'),true,32,JSON_THROW_ON_ERROR)['items'][0];
+ck($fbJson['language']==='fr'&&$fbJson['_skybridge_cms']===['title_language'=>'de']&&!isset($fbJson['summary']),'empty body uses summary and distinct title locale');
+$emptyText=$header+['items'=>[array_replace($mixed,['text'=>'','summary'=>''])]];
+$emptyJson=json_decode(collect($emptyText,'json'),true,32,JSON_THROW_ON_ERROR)['items'][0];
+ck($emptyJson['language']==='de'&&$emptyJson['content_text']===''&&!isset($emptyJson['_skybridge_cms']),'title-only entry does not claim empty body language');
+ck(str_contains(collect($emptyText,'rss'),'<item xml:lang="de"><title>'),'title-only RSS inherits actual title locale');
 ck(str_contains($rss,'<description>Feed &amp;amp; news</description>'),'required RSS description fallback');
 foreach(['rss','json'] as $format) {
     $generated=$header+['items'=>(static function()use($first,$second){yield $first;yield $second;})()];
@@ -41,7 +60,7 @@ foreach(['rss','json'] as $format) {
     ck($format==='rss'?!str_contains($empty,'<item')&&str_ends_with($empty,'</channel></rss>'):json_decode($empty,true)['items']===[],'empty feed');
     foreach([['title'=>''],['locale'=>'EN'],['url'=>'javascript:alert(1)'],['home'=>'https://user@example.test/'],['items'=>false],['description'=>[]]] as $bad)
         denied(fn()=>collect(array_replace($model,$bad),$format));
-    foreach([['id'=>''],['url'=>'//example.test/a'],['url'=>'https://user@example.test/a'],['published'=>'100'],['modified'=>null],['language'=>'en_US'],['text'=>[]],['summary'=>"\xff"],['attachments'=>'broken']] as $bad)
+    foreach([['id'=>''],['url'=>'//example.test/a'],['url'=>'https://user@example.test/a'],['published'=>'100'],['modified'=>null],['language'=>'en_US'],['summary_language'=>'en_US'],['title_language'=>'en_US'],['text'=>[]],['summary'=>"\xff"],['attachments'=>'broken']] as $bad)
         denied(fn()=>collect($header+['items'=>[array_replace($first,$bad)]],$format));
     $seen=0;$lazy=$header+['items'=>(static function()use(&$seen,$first){++$seen;yield $first;++$seen;throw new RuntimeException('fixture interrupted');})()];
     $chunks=$format==='rss'?mod_feeds__rss_chunks($lazy):mod_feeds__json_chunks($lazy);

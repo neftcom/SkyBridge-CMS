@@ -6,14 +6,14 @@ function cms_xml_escape(string $value): string {
 }
 // Each requested slice retains only its selected and current final page.
 // A single traversal handles different page sizes and out-of-range numbers.
-function cms_iterable_pages(iterable $rows,array $inputs): array {
+function cms_iterable_pages(iterable $rows,array $inputs,?int &$total=null): array {
     $out=[];$last=[];$count=0;
     foreach($inputs as $i=>$input) {
         if (!is_int($input['number']??null)||$input['number']<1||!is_int($input['size']??null)||$input['size']<1)
             throw new InvalidArgumentException('Invalid page slice.');
         $out[$i]=['items'=>[],'number'=>$input['number'],'pages'=>1];$last[$i]=[];
     }
-    if (!$out) return [];
+    if (!$out) {$total=0;return [];}
     foreach($rows as $row) {
         foreach($inputs as $i=>$input) {
             $size=$input['size'];$group=intdiv($count,$size)+1;
@@ -23,6 +23,7 @@ function cms_iterable_pages(iterable $rows,array $inputs): array {
         }
         ++$count;
     }
+    $total=$count;
     foreach($inputs as $i=>$input) {
         $window=cms_page_window($count,$input['number'],$input['size']);$pages=$window['pages'];$out[$i]['pages']=$pages;
         if ($input['number']>$pages) {$out[$i]['number']=$pages;$out[$i]['items']=$last[$i];}

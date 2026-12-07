@@ -140,6 +140,14 @@ try {
         $unavailablePage();return;
     }
 
+    // Only an authorized ordinary HTML page with no query is redirected.
+    if ($target['query']===''&&$MODULE_URI==='/'&&$page->module==='no/module') {
+        $languageQuery=cms_preferred_public_language_query($_SERVER['REQUEST_METHOD']??'GET',$_GET);
+        if ($languageQuery!==null) {
+            header('Cache-Control: private, no-store');
+            header('Location: '.$languageQuery,true,302);return;
+        }
+    }
     $Page=$page;
     if ($page->module!=='no/module') {
         if (Module::isIntegrationPage($page->module)) {

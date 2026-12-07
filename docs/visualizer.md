@@ -1,0 +1,102 @@
+# Common visualizer
+
+The visualizer is an always available core service, not an optional thematic block or application. See [architecture.md](architecture.md). Constructor owns data structure, selection and placement; editor owns authored content and templates; visualizer owns neutral graphical presentation. Technical blocks own mathematical/domain transformations, including map projections. No duplicate geometry, private store, SQL, external request or model connection is introduced here.
+
+## Integration-first rendering strategy
+
+Retain the deterministic SVG/table fallback. Evaluate maintained graphics libraries behind reviewed adapters, for example Three.js (MIT), Apache ECharts and CesiumJS (Apache-2.0) if a future geographic provider is admitted. No external renderer is included or qualified. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Adapters own display-only layout, camera, clipping and picking. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency. Require exact version, hashes, SBOM, notices, resource budgets and rollback.
+
+### Shared view and selection context
+
+Linked panes share authorized source revision, stable object identity, time cursor and applicable coordinate frame. A camera change never changes a source record. A spatial pane uses one rendering backend for projection and depth; independent panes can use different adapters. Generic operation must work without any optional block or module. A future geographic provider must supply its own authoritative frame and data; the renderer never substitutes a physical calculation.
+
+## Implemented foundation
+
+- Format 1 neutral scene: title and description, width/height, ordered layers with stable IDs and visibility, ordered objects with stable IDs. Coordinates are bounded decimal strings in an already projected display coordinate system.
+- Primitives: line, rectangle, circle, polyline, polygon and text. Styles: explicit hex colors or none, stroke width and opacity; text font size and anchor. No raw SVG/HTML/CSS, arbitrary URLs, scripts, executable callbacks or remote fonts. The bounded raster primitive accepts only canonical verified binary image data.
+- One deterministic SVG renderer with XML escaping, accessibility title/description, layer visibility and SHA-256 receipts for canonical scene and rendered bytes. It neither writes files nor changes source records.
+- Generic line-scene adapter consumes ordered display coordinates and splits at null values; no domain interpolation.
+- Internal typed core operations: visualizer.validate, visualizer.line_scene, visualizer.svg (viewer); visualizer.line_scene_private and visualizer.svg_private (account). Both ranks use the same validated scene and renderer. The existing core read graph rejects incompatible types, unauthorized source access and lower-rank bindings. No new native, AI or generic HTTP grants.
+- Bounded per-call resource use: 64 layers, 1024 objects, 16384 polyline/polygon vertices, 8192px viewport dimensions, 1 MiB canonical scene, 2 MiB SVG, 16 inputs and 4 MiB result budget per batch. These are execution budgets, not the source-file size policy.
+
+## Composition
+
+Static caller-owned values can be supplied directly. A registered core read job can bind an authorized typed result to a visualizer operation, with access ranks preserved. The scene itself contains only inert data, never an operation name, SQL, URL, credentials or actor ID. A scene returned from a private read is private; its digest is not a permission or proof of authenticity.
+
+Current scope includes authorized dynamic read plans, generic chart/table/map and orthographic surface previews, linked selections, saved view state, timelines and selected-data evidence. Remaining work: reviewed persistent source descriptors and general bindings, live authorization on refresh/export, shared history/file integration, advanced layout and graph diagrams, depth-tested interactive 3D and PNG/PDF export through the existing format service. Migrate remaining rendering paths only after equivalent behavior and acceptance. No duplicate renderer in templates. Qualify standalone use with no optional blocks/modules, native/browser rendering and ACL revocation.
+
+Test: `php tests/core-visualizer.php`.
+
+## Neutral datasets and display adapters
+
+The read graph may pass authorized record lists through `visualizer.project_rows` (viewer) or `visualizer.project_rows_private` (account). The built-in record_rows argument accepts only a bounded list of named records and permits a typed list-of-records or existing generic array result to bind to this specific checked type. All original access ranks, page-render exclusions, result-field and same-job checks remain unchanged. No general structured-to-array coercion. Projection maps explicit top-level field names to ordered columns (text, number, boolean), preserves null, refuses missing fields and discards unselected fields. Dataset format 1 is independently validated, bounded to 16 columns, 2048 rows, 16384 cells and 1 MiB. Decimal strings are preserved for table/receipt; numeric values are finite and bounded. No source SQL, URL, nested expression, credential, independent store or automatic source grant.
+
+`visualizer.chart_scene` and its account variant take the same dataset, explicit axes, selected series and presentation options. Line, scatter and grouped categorical bar charts use display-only linear coordinates and the existing primitives/SVG renderer. Unknown points split line runs or leave missing marks; bars require a zero-inclusive scale. Out-of-range values are rejected instead of silently clipped. A preview has bounded series, tick and viewport limits, fixed margins and legend; advanced label fitting and interaction remain open. No domain calculation is performed. `visualizer.table` and its account variant produce accessible HTML with escaped cell contents, explicit missing labels and optional row headings. Both formats return the same canonical dataset SHA-256; SVG and table bytes have separate receipts. The digest is not a permission or proof of authenticity.
+
+Tests: `php tests/core-visualizer.php` includes the neutral data, display, gap, injection and permission-rank fixtures. Real site integration and owner-specific/persistent refresh/export workflow remain open.
+
+## Shared live plans, view state and projected maps
+
+`cms_visualizer_read_plan` compiles a format-1 trusted core/application configuration into the existing typed read job: versioned source operation, literal inputs, selected result field, optional record projection, chart/table/map settings, viewer/account rank, and optional viewport settings. The caller executes the resulting job through the normal dispatcher with its own context. Refresh repeats compilation and the authorized read; the plan is not a grant. For a sampled Position terrain section, project its distance_m and height_m fields to the existing line chart; missing heights split runs. No new profile renderer. No arbitrary SQL, URL, callbacks, principal or page-render binding. Persistent configuration, owner editing and browser refresh remain open.
+
+`visualizer.view_svg` and its account variant take the same scene plus canonical display viewport (decimal x/y/width/height), explicitly visible layer IDs and one optional selected object ID tied to the exact scene digest. Validate the viewport within the original scene and the selection against visible objects; stale selection after a dynamic refresh is refused. Layer order follows the scene. The existing SVG renderer sets viewBox and marks the selected object with an inert data attribute. The original scene hash, canonical view hash and rendered-byte hash are separate. Visibility is presentation, not authorization: only supply an already authorized scene. The browser component below implements bounded focus/pan/zoom and selection over authorized layers; authenticated runtime acceptance remains open.
+
+`visualizer.map_scene` and its account variant adapt already projected markers, seam-split paths, labels and simple areas to the same neutral scene with base/relief/overlay/markers layer roles and an explicit source projection identifier. Relief may be rendered as source-supplied contour paths or bands. This is neither a raster/DEM importer nor a reprojection, tile, polygon-hole or 3D terrain engine. Use Position and Geometry for coordinates and topology; the display adapter does not invent them. Test via the common visualizer regression entrypoint, separately from optional Position surface tests. Native/browser integration and provider qualification remain open.
+
+
+## Reviewed raster tile preview
+
+The shared neutral scene and SVG renderer accept raster objects with explicit display extent, SHA-256, canonical base64 and a fixed PNG/JPEG/WebP MIME. A common byte-header validator is used by geographic acquisition and the visualizer. The renderer constructs only a fixed image data URI; no remote URL, file path, raw SVG or script. Limit: 256 KiB raw per embedded image, 900000 encoded bytes across a scene and existing scene/output budgets, maximum 1024 px source edge. Header validation is not full image decoding, static/animated qualification or a browser/CSP guarantee. The map adapter uses the same primitive. An offline tile preview reads and verifies the reviewed private staged bytes, renders whole XYZ placements (not cropped), and includes attribution in visible footer and description. No second map renderer or public file URL. Large interactive raster windows, normal shared-media registration, browser/CSP acceptance and access-controlled delivery remain open.
+
+## Linked views and projected surfaces
+
+`visualizer.chart_link_scene` and its account variant reuse the existing chart layout and add selectable marks for every available line sample (scatter and bar reuse their existing marks). Return row ordinal, series column, object ID, dataset digest and scene digest; no invented marks for null data. Dynamic plan kind chart-linked uses the same read executor. `visualizer.link_views` and its account variant validate both scenes and view states, exact source and target scene digests and an explicit bounded one-to-one link set of inert keys. A selected source object maps to a visible target object; clear the target for an unbound or hidden object without revealing layers. Refresh invalidates old links. The caller establishes semantic correspondence and current ACL; a digest or row ordinal is not authorization. Tests cover map/chart selection and the live Position route to a linked chart. The common browser component below implements local bidirectional synchronization; general source configuration and authenticated runtime acceptance remain open.
+
+`visualizer.surface_scene` and its account variant display already projected triangle vertices and face indices in the common SVG scene. Explicit scalar bands colour faces by mean vertex value (not exact filled contour polygons). Skip missing or zero projected area faces and reject duplicate/invalid faces, missing band coverage and out-of-bounds vertices. In planar mode depth is null; in depth-preview mode the source supplies camera depth for deterministic far-to-near painter ordering. This is a bounded projected surface preview, not a 3D camera, z-buffer, terrain interpolation or accurate visibility solution. Position/Geometry own the source projection and calculations. The separate camera and reviewed map composition described below extend this low-level adapter. Full depth-tested 3D, accurate clipping, physical shading and native/browser qualification remain open.
+
+## Orthographic camera and lit terrain
+
+The neutral `visualizer.camera_surface_scene` operation (and account rank variant) accepts already projected Cartesian vertices, faces, scalar bands and source-calculated per-face illumination. The common surface adapter fits a single isotropic scale with margin, uses existing SVG polygons/depth order, multiplies display RGB channels by the supplied factor 0–1, and skips faces with an unknown normal. Empty meshes remain empty. No calculation of normals, geographic coordinates, sun position or terrain in the renderer. The existing typed read graph can bind Position terrain_local_mesh → Geometry mesh_camera → visualizer.camera_surface_scene → visualizer.svg. Camera yaw/elevation and display-only vertical exaggeration are explicit Geometry inputs; rotation does not alter source lighting or terrain heights. This is a bounded orthographic painter preview (no z-buffer or cast shadows), not interactive WebGL. Common visualizer works without optional blocks using supplied projected data. Tests cover isotropic scaling, missing normals, invalid factors, and the complete typed route from a synthetic terrain mesh to SVG. Owner camera controls and linked regional previews are implemented; continuous interactive camera refresh, exact depth visibility, large streaming surfaces and real DEM acceptance remain open.
+
+## Common browser component
+
+The common browser model takes an explicitly authorized subset of scene layers and strips omitted layers before rendering; allowed initially hidden layers are emitted with display=none only in the interactive serialization. Static SVG keeps its original omission contract. The administration component supplies zoom, bounded pan, reset, layer visibility and object selection (pointer or selector), keyboard arrows/plus/minus/Home, and a revision-bound presentation event. No network, storage, calculation or ACL in JavaScript. General public integration, broader persistence beyond the saved-view contract below and DOM/CSP qualification remain open. Source model and JavaScript viewport tests are included.
+
+The owner-only view `core.php?view=visualizer` belongs to the existing display workspace, not the constructor or editor. Synthetic chart, map-layer and linked chart/map previews are available without optional blocks; a synthetic spatial camera preview is available with Geometry and uses the existing typed graph. Camera angles are submitted by a read-only preview form; explicit protected POST saves or clears single-view presentation state through the existing record service. All controls use the six core locale catalogs. Tests exercise the actual common preview builder and navigation ownership; full authenticated browser/DOM/CSP acceptance remains open.
+
+## Saved presentation state
+
+The common core uses the existing logical record store (config/visualizer.json, core_records), versioned format 1, up to 32 named slots. Only scene SHA-256, canonical viewport, authorized visible layer IDs and optional revision-bound selection are saved. No source inputs, scene bytes, arbitrary record addresses, credentials or grants are stored. Trusted server callers supply the current authorized scene; the shared writer reservation and existing record revision provide compare-and-set. A changed scene restores defaults rather than applying stale selection; an invalid submitted view is rejected. The owner-only visualizer preview supports explicit save and clear through the normal protected administration POST and backup lock, with no client-side durable storage. This first UI stores site-owner demo presentation preferences, not per-account or arbitrary source configurations. No schema change for SQLite/PostgreSQL. Tests exercise actual core record writes, stale CAS, scene change, browser restoration and decimal transport.
+
+
+## Linked browser panels
+
+The common linked-panel model filters both authorized scenes before validating their exact SHA-256 binding and object IDs. A reusable browser component synchronizes the existing selection event in both directions. Unknown/unbound selections clear the other view, stale scene digests are ignored, hidden target objects are not revealed, and a linked change does not emit a reciprocal event. No extra renderer, request transport or authorization is implemented in JavaScript. The synthetic map/chart pair is available to the administration adapter without optional blocks. The localized owner preview exposes the linked pair without write controls; linked-pair persistence, real geographic data integration and full browser acceptance remain open. The terrain-map CLI output uses the same scene/binding contract; the reviewed terrain fixture exercises the exact generic linked-browser model on its map and profile. Deployment browser integration of real geographic sources remains open.
+
+## Revision-bound temporal views
+
+A generic timeline model binds ordered explicit UTC seconds to existing object IDs in one to four authorized browser scenes, with exact scene digests, at most 512 epochs and 4096 bindings. Every bound object has one epoch. Empty frames remain empty. A shared browser time cursor highlights the exact sample in each pane, does not alter visibility or authorization, and can move to the epoch selected through the ordinary object selection event. No browser ephemeris, interpolation, timer polling or separate renderer. The sky timeline composes the existing sky scene and an altitude-versus-elapsed-seconds chart from the same ordered observer track, retaining exact UTC, engine identity and optional terrain profile. Below-window sky points remain available in the altitude chart. Both are linked by the common selection model; different time grids are refused. The owner browser preview below uses this same timeline; authenticated actual-provider UI qualification remains open.
+
+
+## Exact data selection for downstream analysis
+
+`visualizer.select_data` and `visualizer.select_data_private` use the existing neutral dataset format. The caller supplies the SHA-256 of the canonical source, a nonempty ordered list of unique column IDs, and a strictly increasing list of zero-based source row indices. Missing values and exact decimal strings are preserved. Omitted rows, columns and labels are not included. The selected dataset has its own digest; the source digest and selected row identities remain available to the trusted caller. The selection result is bounded to 16384 serialized dataset bytes; oversize or stale data is refused, not silently truncated. The account variant retains the private read-graph rank. These operations are pure selection, not data-source discovery, a network call or a direct AI grant.
+
+An application can register an explicitly reviewed account-owned module projection, re-read its live source and share a bounded selected dataset through the common `evidence.read` broker. The exact projection receipt and source selectors remain on the server in the AI dialogue, and independent user consent and module rights are required. The table renderer can preview the same canonical dataset before consent. The AI receives selected data and its declared conventions rather than SVG pixels, unrestricted source arguments or hidden rows. A result may still contain personal or confidential data. Map/mesh scene selections need their own reviewed domain projections; screen coordinates alone are not physical data. No direct rendering or editing authority for AI is introduced.
+
+### Browser preview of a saved Geometry result
+
+The private chat uses the existing neutral table renderer for a bounded,
+numbered preview of completed owned circle-point results. The row number
+is a display-only column; evidence contains only original X/Y data and
+the original zero-based source positions. Optional selection of visible
+rows is validated against the exact saved calculation revision and
+preview digest in a read snapshot before the selected-evidence broker is
+called. Unshown rows are not implicitly attached. The same source can be
+extended by reviewed projections in future reviewed geometry/provider work;
+neither screen-space selection nor an arbitrary browser dataset grants
+access to physical coordinates.
+
+## Optional provider boundary and remaining acceptance
+
+The standalone edition includes common projected map, raster, surface, chart, table, time and linked-scene contracts; geographic or other subject-specific providers are not installed. Provider-backed operations must fail closed when unavailable. Qualify generic datasets, Geometry, saved scenes, revocation, navigation and browser interaction on the exact candidate. Interactive scene editing, external rendering adapters, native resource/load checks and full 3D remain open.

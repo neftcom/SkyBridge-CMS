@@ -34,16 +34,23 @@ function cms_page_write_plan(string $uid,int $revision,array $input,bool $bound=
     }
     return compact('sql','args')+($document===null?[]:['document'=>$document]);
 }
-function cms_page_address_plan(string $uid,string $slug): array {
+function cms_page_address_plan(string $uid,string $slug,?PDO $db=null): array {
     // Internal section slugs are not the public address. Check both namespaces
     // in the writer transaction; another origin has its own managed routes.
     $sql='SELECT 1 FROM core_pages WHERE uid<>? AND slug=? COLLATE NOCASE
         UNION ALL SELECT 1 FROM core_site_sections WHERE page_uid<>? AND host_origin IS NULL AND route_path=? COLLATE NOCASE LIMIT 1';
+    if ($db!==null&&CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter) {
+        $sql='SELECT 1 FROM core_pages WHERE uid<>? AND '.cms_database_ascii_order_sql($db,'slug').' = ?
+            UNION ALL SELECT 1 FROM core_site_sections WHERE page_uid<>? AND host_origin IS NULL AND '.cms_database_ascii_order_sql($db,'route_path').' = ? LIMIT 1';
+        // PHP ASCII lowercasing matches the fixed database fold, independent
+        // of the host locale. Slug validation is still owned by the page writer.
+        $slug=strtolower($slug);
+    }
     return ['sql'=>$sql,'args'=>[$uid,$slug,$uid,'/'.$slug]];
 }
 function cms_page_address_guard_inside(PDO $db,string $uid,string $slug): void {
     if (!$db->inTransaction()) throw new LogicException('Page address transaction required.');
-    $plan=cms_page_address_plan($uid,$slug);
+    $plan=cms_page_address_plan($uid,$slug,$db);
     if (cms_query($db,$plan['sql'],$plan['args'])->fetchColumn()!==false)
         throw new DomainException('Page address already used.');
 }
@@ -54,7 +61,7 @@ function cms_page_store_inside(PDO $db,string $uid,int $revision,array $input,bo
     if (($refs!==null||$history!==null)&&($bound||!array_key_exists('body_json',$input)))
         throw new InvalidArgumentException('Document effects require authored content.');
     $plan=cms_page_write_plan($uid,$revision,$input,$bound);
-    // Obtain the SQLite writer lock before checking the other namespace.
+    // Reserve the shared writer before checking the other namespace.
     // The following CAS still rejects stale revision tokens.
     if (isset($input['slug'])) {
         cms_revision_record_reserve_inside($db,'page');

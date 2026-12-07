@@ -4,14 +4,15 @@ require_once dirname(__DIR__).'/storage-atomic.php';
 require_once __DIR__.'/module-lifecycle.php';
 require_once __DIR__.'/session-store.php';
 require_once __DIR__.'/input-number.php';
+require_once dirname(__DIR__).'/database/sqlite.php';
 
 const CMS_SQLITE_TARGET='3.54.1';
-const CMS_DB_SCHEMA=65;
+const CMS_DB_SCHEMA=69;
 require_once __DIR__.'/db-migrations.php';
 
 function cms_sqlite_version(): ?string {
-    if (!class_exists('PDO') || !in_array('sqlite',PDO::getAvailableDrivers(),true)) return null;
-    return (string)(new PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn();
+    $adapter=cms_database_adapter('sqlite');
+    return $adapter->available()?$adapter->version($adapter->connect(['path'=>':memory:'])):null;
 }
 function cms_sqlite_supported(?string $version): bool {
     return $version!==null && version_compare($version,CMS_SQLITE_TARGET,'>=');
@@ -23,25 +24,17 @@ function cms_db_exists(): bool {
     if (is_link($path)||(is_file($path)&&realpath($path)!==$path)) throw new RuntimeException('Invalid database location.');
     return is_file($path);
 }
+// The site-facing connection remains explicitly SQLite until its second
+// backend has passed schema, transaction and lifecycle qualification.
 function cms_db_connect(string $file,bool $readOnly=false): PDO {
-    $options=[
-        PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
-        PDO::ATTR_STRINGIFY_FETCHES=>false
-    ];
-    if ($readOnly) $options[PDO::SQLITE_ATTR_OPEN_FLAGS]=PDO::SQLITE_OPEN_READONLY;
-    $db=new PDO('sqlite:'.$file,null,null,$options);
-    $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000');
-    if ($readOnly) $db->exec('PRAGMA query_only=ON');
-    if ((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1) throw new RuntimeException('SQLite foreign keys unavailable.');
-    return $db;
+    return cms_database_site_adapter()->connect(['path'=>$file],$readOnly);
 }
 function cms_db_require_version(PDO $db): void {
-    if (!cms_sqlite_supported((string)$db->query('SELECT sqlite_version()')->fetchColumn()))
+    if (!cms_sqlite_supported(cms_database_adapter('sqlite')->version($db)))
         throw new RuntimeException('PDO_SQLITE '.CMS_SQLITE_TARGET.' or newer is required.');
 }
 function cms_db_initialize(PDO $db): void {
-    $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
+    $version=cms_sqlite_schema_version($db);
     if ($version===CMS_DB_SCHEMA) return;
     if ($version!==0 || (int)$db->query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")->fetchColumn()!==0)
         throw new RuntimeException('Database schema requires explicit maintenance; run system/cli/database-update.php plan.');
@@ -83,7 +76,7 @@ function cms_db_read_existing(string $site): ?PDO {
     clearstatcache(true,$path);$after=stat($path);
     if (!$after||[$after['dev'],$after['ino']]!==$identity||is_link($path)||realpath($path)!==$path||(fileperms($path)&0077)!==0)
         throw new RuntimeException('Read-only database changed during opening.');
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn()!==CMS_DB_SCHEMA)
+    if (cms_sqlite_schema_version($db)!==CMS_DB_SCHEMA)
         throw new RuntimeException('Unknown read-only database schema.');
     cms_core_check_receipts($db,CMS_DB_SCHEMA);
     $cache[$path]=['identity'=>$identity,'db'=>$db];return $db;
@@ -94,7 +87,7 @@ function cms_db(): PDO {
     $dir=sps_private_area('core');$path=cms_db_path();
     if (cms_db_exists()) {
         $candidate=cms_db_open_existing();
-        $version=(int)$candidate->query('PRAGMA user_version')->fetchColumn();
+        $version=cms_sqlite_schema_version($candidate);
         if ($version===CMS_DB_SCHEMA) {
             cms_core_check_receipts($candidate,$version);
             return $db=$candidate;
@@ -120,31 +113,78 @@ function cms_db(): PDO {
     } finally {fclose($lock);}
 }
 function cms_query(PDO $db,string $sql,array $args=[]): PDOStatement {
-    $q=$db->prepare($sql);
-    foreach (array_values($args) as $i=>$value) {
+    foreach ($args as $value) {
         if (!is_scalar($value) && $value!==null) throw new InvalidArgumentException('Invalid SQL value.');
-        $q->bindValue($i+1,$value,match(true) {
-            is_int($value)=>PDO::PARAM_INT,is_bool($value)=>PDO::PARAM_BOOL,$value===null=>PDO::PARAM_NULL,default=>PDO::PARAM_STR
-        });
     }
-    $q->execute();return $q;
+    $q=$db->prepare($sql);
+    if ($q===false) throw new RuntimeException('SQL prepare failed.');
+    foreach (array_values($args) as $i=>$value) {
+        if (!$q->bindValue($i+1,$value,match(true) {
+            is_int($value)=>PDO::PARAM_INT,is_bool($value)=>PDO::PARAM_BOOL,$value===null=>PDO::PARAM_NULL,default=>PDO::PARAM_STR
+        })) throw new RuntimeException('SQL parameter binding failed.');
+    }
+    if (!$q->execute()) throw new RuntimeException('SQL execution failed.');
+    return $q;
+}
+// Only fixed, trusted single-row INSERT statements with an integer id column.
+// RETURNING binds the generated identity to the statement, not the connection's
+// last sequence/rowid; both supported SQL dialects implement it.
+function cms_insert_id(PDO $db,string $sql,array $args=[]): int {
+    if (!$db->inTransaction()) throw new LogicException('Insert identity transaction required.');
+    $q=cms_query($db,$sql.' RETURNING id',$args);
+    try {
+        $raw=$q->fetchColumn();
+        $id=is_int($raw)?$raw:(is_string($raw)&&preg_match('/^[1-9][0-9]*$/D',$raw)&&(string)(int)$raw===$raw?(int)$raw:0);
+        if ($id<1||$q->fetchColumn()!==false) throw new RuntimeException('Invalid inserted identity.');
+        return $id;
+    } finally { $q->closeCursor(); }
 }
 // Trusted writers supply a fixed INSERT prefix and an optional fixed conflict
 // clause. Bound batches limit statement size, not the number of saved values.
 function cms_insert_batches(PDO $db,string $prefix,array $rows,string $suffix=''): void {
     if (!$db->inTransaction()) throw new LogicException('Batch transaction required.');
     if (!$rows) return;
+    $rows=array_values($rows);
+    if (!is_array($rows[0])) throw new InvalidArgumentException('Invalid batch row.');
     $width=count($rows[0]);
     if ($width<1||$width>800) throw new LogicException('Invalid row width.');
+    // Validate the entire input before issuing the first batch, including rows
+    // beyond the first SQL statement. A caught input error cannot leave a prefix.
+    foreach ($rows as $row) {
+        if (!is_array($row)||count($row)!==$width) throw new InvalidArgumentException('Invalid batch row.');
+        foreach ($row as $value) if (!is_scalar($value)&&$value!==null) throw new InvalidArgumentException('Invalid SQL value.');
+    }
     foreach(array_chunk($rows,intdiv(800,$width)) as $batch) {
         $tuple='('.implode(',',array_fill(0,$width,'?')).')';
-        cms_query($db,$prefix.implode(',',array_fill(0,count($batch),$tuple)).$suffix,array_merge(...$batch));
+        cms_query($db,$prefix.implode(',',array_fill(0,count($batch),$tuple)).$suffix,array_merge(...array_map('array_values',$batch)));
     }
 }
-function cms_transaction(PDO $db,callable $fn): mixed {
-    $db->beginTransaction();
-    try {$result=$fn($db);$db->commit();return $result;}
-    catch (Throwable $e) {if ($db->inTransaction()) $db->rollBack();throw $e;}
+// The owner starts and ends one transaction. Inside helpers never commit or
+// replay it; serialization/deadlock errors remain visible to the caller.
+function cms_transaction(PDO $db,callable $fn,bool $commit=true): mixed {
+    if ($db->inTransaction()) throw new LogicException('Top-level transaction required.');
+    if (!$db->beginTransaction()) throw new RuntimeException('Transaction start failed.');
+    try {
+        $result=$fn($db);
+        if (!$db->inTransaction()) throw new LogicException('Transaction callback ended its transaction.');
+        if ($commit&&!$db->commit()) throw new RuntimeException('Transaction commit failed.');
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            try {
+                if (!$db->rollBack()) throw new RuntimeException('Transaction rollback failed.');
+            } catch (Throwable $rollback) {
+                throw new RuntimeException('Transaction rollback failed; discard connection.',0,$e);
+            }
+        }
+        throw $e;
+    }
+    if (!$commit&&!$db->rollBack()) throw new RuntimeException('Snapshot rollback failed; discard connection.');
+    return $result;
+}
+// A rollback-only snapshot is used for read/maintenance reports and for
+// previews which deliberately perform tentative writes. Not a read-only ACL.
+function cms_rollback_snapshot(PDO $db,callable $fn): mixed {
+    return cms_transaction($db,$fn,false);
 }
 // Only an offline, checkpointed table rebuild suspends FK enforcement.
 // The final full check is inside the transaction, before COMMIT.
@@ -177,50 +217,11 @@ function cms_rate_reserve_inside(PDO $db,string $scope,string $actor,int $limit,
     $bucket=intdiv($now,$seconds)*$seconds;
     cms_query($db,'DELETE FROM core_rate_events WHERE scope=? AND bucket<?',[$scope,$bucket-$seconds]);
     $q=cms_query($db,'INSERT INTO core_rate_events(scope,actor,bucket,count) VALUES(?,?,?,1)
-        ON CONFLICT(scope,actor,bucket) DO UPDATE SET count=count+1 WHERE count<?',[$scope,$actor,$bucket,$limit]);
+        ON CONFLICT(scope,actor,bucket) DO UPDATE SET count=core_rate_events.count+1 WHERE core_rate_events.count<?',[$scope,$actor,$bucket,$limit]);
     return $q->rowCount()===1;
 }
 function cms_rate_reserve(string $scope,string $actor,int $limit,int $seconds): bool {
     return cms_transaction(cms_db(),static fn(PDO $db)=>cms_rate_reserve_inside($db,$scope,$actor,$limit,$seconds,time()));
 }
 // Shared by regular archives and independent pre-upgrade checkpoints.
-function cms_db_snapshot_file(PDO $db,string $path): array {
-    if ($db->inTransaction()||realpath(dirname($path))!==dirname($path)||file_exists($path)||is_link($path))
-        throw new RuntimeException('Invalid snapshot target.');
-    $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
-    cms_core_check_receipts($db,$version);
-    $mask=umask(0077);
-    try {
-        $db->exec('VACUUM INTO '.$db->quote($path));
-        if (!chmod($path,0600)) throw new RuntimeException('Cannot protect backup.');
-        $check=cms_db_connect($path);
-        $check->exec('DELETE FROM core_account_challenges');
-        cms_session_revoke($check,'all');
-        if ($check->query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mod_ai_chat__guest_sessions'")->fetchColumn()!==false)
-            $check->exec("DELETE FROM mod_ai_chat__conversations WHERE domain='guest' AND expires_at<=unixepoch(); DELETE FROM mod_ai_chat__guest_sessions");
-        // A restored pure calculation must never inherit an outstanding
-        // worker credential from the live database. Requeue only its copied
-        // lease; committed child checkpoints and other domain state survive.
-        require_once __DIR__.'/scheduler.php';
-        cms_transaction($check,static fn(PDO $db)=>cms_scheduler_snapshot_calculations_inside($db,time()));
-        // Eliminate deleted credentials from free pages of the snapshot.
-        $check->exec('VACUUM');
-        if ((int)$check->query('PRAGMA user_version')->fetchColumn()!==$version) throw new RuntimeException('Snapshot schema changed.');
-        cms_core_verify_schema($check,$version);
-        cms_db_integrity($check);
-        $check=null;
-        $file=fopen($path,'r+b');
-        if (!$file) throw new RuntimeException('Cannot open snapshot.');
-        try {if (!fsync($file)) throw new RuntimeException('Cannot sync snapshot.');}
-        finally {fclose($file);}
-        clearstatcache(true,$path);
-        $size=filesize($path);$digest=hash_file('sha256',$path);
-        if (!is_int($size)||$size<=0||!is_string($digest)) throw new RuntimeException('Cannot verify snapshot bytes.');
-        return ['schema'=>$version,'bytes'=>$size,'sha256'=>$digest];
-    } catch (Throwable $e) {if (is_file($path)&&!is_link($path)) unlink($path);throw $e;}
-    finally {umask($mask);}
-}
-function cms_db_snapshot(): string {
-    $path=sps_private_area('core-backups').'/core-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6)).'.sqlite3';
-    cms_db_snapshot_file(cms_db(),$path);return basename($path);
-}
+require_once __DIR__.'/db-snapshot.php';

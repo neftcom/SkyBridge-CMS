@@ -25,8 +25,10 @@ require_once dirname(__DIR__).'/modules/telegram/assistant-connection.php';
 network_check(!function_exists('sps_digest_bot_control'),'assistant independent of news module');
 require_once dirname(__DIR__).'/system/telegram-webhook.php';
 network_check(sps_tg_webhook_decode('{"update_id":9223372036854775808}')['update_id']==='9223372036854775808','shared webhook preserves large IDs');
-foreach(['null','bad','1'] as $bad) {try {sps_tg_webhook_decode($bad);throw new LogicException('bad webhook accepted');} catch(JsonException $e) {network_check(true,'invalid webhook rejected');}}
+foreach(['null','bad','1','[]','[{}]'] as $bad) {try {sps_tg_webhook_decode($bad);throw new LogicException('bad webhook accepted');} catch(JsonException $e) {network_check(true,'invalid webhook rejected');}}
 try {sps_tg_webhook_decode(str_repeat('x',SPS_TG_WEBHOOK_BYTES+1));throw new LogicException('oversize accepted');} catch(LengthException $e) {network_check(true,'oversize webhook rejected');}
 network_check(sps_tg_bot_checked(static fn()=>['ok'=>true,'result'=>['url'=>'']], '1:fixture','getWebhookInfo')===['url'=>''],'shared API result');
 try {sps_tg_bot_checked(static fn()=>['ok'=>false], '1:fixture','getWebhookInfo');throw new LogicException('invalid API result');} catch(RuntimeException $e) {network_check(true,'provider failure rejected');}
+network_check(sps_messaging_webhook_decode(' {"id":9223372036854775808} ',32)['id']==='9223372036854775808','MAX shared envelope preserves exact IDs');
+try {sps_messaging_webhook_decode(str_repeat('x',SPS_MESSAGING_WEBHOOK_BYTES+1),32);throw new LogicException('oversize accepted');} catch(LengthException $e) {network_check(true,'shared MAX size limit');}
 echo "PASS: $n network checks.\n";

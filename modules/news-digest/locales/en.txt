@@ -205,3 +205,22 @@ Partially checked source
 Source check unavailable
 Source check interrupted
 Settings changed since this check
+GOST standards and amendments
+Russian codes of practice (SP) and amendments
+Russian Ministry of Construction
+Rostekhnadzor
+Rosstandart (other documents)
+Other draft regulations
+Other regulatory acts
+Scientific publications
+Events and meetings
+Other relevant news
+AI score, then arrival time
+Arrival time: newest first
+Arrival time: oldest first
+The source’s section is disabled
+Channel or group is disabled
+Disabled section: %s
+Service or empty entry
+Excluded keyword: %s
+Required keywords are missing

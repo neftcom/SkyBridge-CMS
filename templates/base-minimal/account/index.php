@@ -12,7 +12,7 @@ base_minimal_surface_layout_start($shell);
 <?php $tabs=['profile'=>'account_profile','preferences'=>'settings','security'=>'account_security','chat'=>'chat'];
 if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups','native'=>'native_devices']; ?>
 <nav class="sps-tabs base-account-tabs" aria-label="<?=cms_h(cms_t('account'))?>">
-<?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_local_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
+<?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_ui_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
 </nav>
 <?php if($vm['profile']!==null&&in_array($vm['tab'],['profile','preferences','security'],true)): $profile=$vm['profile']; ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t($tabs[$vm['tab']]))?>">
@@ -20,17 +20,17 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <div class="base-account-avatar-row">
 <img class="base-account-avatar" src="/account.php?avatar=1&amp;r=<?=$profile['revision']?>" alt="<?=cms_h(cms_t('account_avatar'))?>">
 <div>
-<?php if($vm['avatar_upload']): ?><form class="base-form base-account-form" method="post" action="/account.php?tab=profile" enctype="multipart/form-data">
+<?php if($vm['avatar_upload']): ?><form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=profile'))?>" enctype="multipart/form-data">
 <?=cms_field_hidden(['act'=>'account_avatar','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <label><?=cms_h(cms_t('account_avatar'))?><input type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
 <button><?=cms_h(cms_t('account_avatar_save'))?></button></form>
 <?php else: ?><p class="base-account-note"><?=cms_h(cms_t('upload_disabled'))?></p><?php endif; ?>
-<?php if($profile['has_avatar']): ?><form method="post" action="/account.php?tab=profile" class="base-account-avatar-remove"><?=cms_field_hidden(['act'=>'account_avatar_remove','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?><button><?=cms_h(cms_t('account_avatar_remove'))?></button></form><?php endif; ?>
+<?php if($profile['has_avatar']): ?><form method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=profile'))?>" class="base-account-avatar-remove"><?=cms_field_hidden(['act'=>'account_avatar_remove','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?><button><?=cms_h(cms_t('account_avatar_remove'))?></button></form><?php endif; ?>
 </div></div>
 <dl class="base-account-facts"><dt><?=cms_h(cms_t('username'))?></dt><dd><?=cms_h($profile['login'])?></dd>
-<dt><?=cms_h(cms_t('email'))?></dt><dd><?=cms_h($profile['email'])?> <a href="<?=cms_h(cms_local_path('/account.php?tab=security#account-email'))?>"><?=cms_h(cms_t('account_change_email'))?></a></dd>
+<dt><?=cms_h(cms_t('email'))?></dt><dd><?=cms_h($profile['email'])?> <a href="<?=cms_h(cms_ui_path('/account.php?tab=security#account-email'))?>"><?=cms_h(cms_t('account_change_email'))?></a></dd>
 <dt><?=cms_h(cms_t('account_registered_at'))?></dt><dd><?=cms_h($profile['created'])?></dd></dl>
-<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=profile'))?>">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=profile'))?>">
 <?=cms_field_hidden(['act'=>'account_profile','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <div class="base-account-fields">
 <?php foreach(cms_account_profile_fields() as $key=>[$label,$max]): ?>
@@ -44,7 +44,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <button><?=cms_h(cms_t('save'))?></button></form>
 <?php if(!$vm['owner']) {require __DIR__.'/profile-sections.php';base_minimal_object_surfaces($vm['profile_surfaces']??[],'profile');} ?>
 <?php elseif($vm['tab']==='preferences'): ?>
-<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=preferences'))?>">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=preferences'))?>">
 <?=cms_field_hidden(['act'=>'account_preferences','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <div class="base-account-fields">
 <label><?=cms_h(cms_t('language'))?><select name="ui_language" required><?php foreach(cms_ui_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>"<?=($profile['language']?:cms_ui_locale())===$code?' selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>
@@ -70,7 +70,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <h2><?=cms_h(cms_t('account_change_email'))?></h2>
 <p><?=cms_h(cms_t('verified_email'))?>: <strong><?=cms_h($profile['email'])?></strong></p>
 <p class="base-account-note"><?=cms_h(cms_t('account_email_help'))?></p>
-<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=security'))?>">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=security'))?>">
 <?=cms_field_hidden(['csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <label><?=cms_h(cms_t('account_new_email'))?><input type="email" name="new_email" maxlength="254" autocomplete="email" value="<?=cms_h($vm['email_pending']??'')?>" required></label>
 <label><?=cms_h(cms_t('account_current_password'))?><input type="password" name="current_password" maxlength="4096" autocomplete="current-password" required></label>
@@ -80,14 +80,14 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 </section>
 <section class="base-account-section">
 <h2><?=cms_h(cms_t('account_change_password'))?></h2>
-<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_local_path('/account.php?tab=security'))?>">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=security'))?>">
 <?=cms_field_hidden(['act'=>'account_password','csrf'=>$vm['csrf'],'revision'=>$profile['revision']])?>
 <label><?=cms_h(cms_t('account_current_password'))?><input type="password" name="current_password" autocomplete="current-password" maxlength="4096" required></label>
 <label><?=cms_h(cms_t('account_new_password'))?><input type="password" name="new_password" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
 <label><?=cms_h(cms_t('confirm_password'))?><input type="password" name="confirm_password" autocomplete="new-password" minlength="<?=!empty($vm['owner'])?12:$passwordPolicy['userPasswordMin']?>" maxlength="4096" required></label>
 <p class="base-account-note"><?=cms_h((!empty($vm['owner'])?cms_t('account_password_rules'):cms_password_policy_hint($passwordPolicy)))?></p>
 <button><?=cms_h(cms_t('save'))?></button></form>
-<?php if($vm['owner']): ?><p><a href="/vid/setting.php?act=factor"><?=cms_h(cms_t('admin_factor'))?></a> · <a href="/vid/newpassword.php"><?=cms_h(cms_t('account_reset'))?></a></p><?php endif; ?>
+<?php if($vm['owner']): ?><p><a href="<?=cms_h(cms_ui_path('/vid/setting.php?act=factor'))?>"><?=cms_h(cms_t('admin_factor'))?></a> · <a href="<?=cms_h(cms_ui_path('/vid/newpassword.php'))?>"><?=cms_h(cms_t('account_reset'))?></a></p><?php endif; ?>
 </section></div>
 <?php endif; ?>
 </section>
@@ -95,12 +95,12 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <section class="base-account-card" aria-label="<?=cms_h(cms_t('native_devices'))?>">
 <h2><?=cms_h(cms_t('native_devices'))?></h2>
 <p><?=cms_h(cms_t('native_device_help'))?></p>
-<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=native'))?>">
 <?=cms_field_hidden(['act'=>'native_review','csrf'=>$vm['csrf']])?>
 <label><?=cms_h(cms_t('native_code'))?><input type="text" name="user_code" maxlength="9" placeholder="ABCD-EFGH" autocomplete="off" required></label>
 <button><?=cms_h(cms_t('native_review'))?></button></form>
 <?php if(!empty($vm['native_review'])): $r=$vm['native_review']; ?>
-<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=native'))?>">
 <?=cms_field_hidden(['act'=>'native_decide','csrf'=>$vm['csrf'],'user_code'=>$r['user_code'],'proof'=>$r['proof']])?>
 <h3><?=cms_h(cms_t('native_review'))?>: <?=cms_h($r['user_code'])?></h3>
 <p><?=cms_h($r['client_id'])?> · <?=cms_h($vm['login'])?></p>
@@ -113,7 +113,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <h3><?=cms_h(cms_t('native_authorized'))?></h3>
 <?php if(empty($vm['native_grants'])): ?><p><?=cms_h(cms_t('native_empty'))?></p><?php endif; ?>
 <?php foreach($vm['native_grants']??[] as $g): ?>
-<form class="base-form base-account-form" method="post" action="/account.php?tab=native">
+<form class="base-form base-account-form" method="post" action="<?=cms_h(cms_ui_path('/account.php?tab=native'))?>">
 <?=cms_field_hidden(['act'=>'native_revoke','csrf'=>$vm['csrf'],'grant_id'=>$g['grant_id']])?>
 <p><?=cms_h($g['client_id'])?> · <?=cms_h(gmdate('Y-m-d H:i',(int)$g['issued_at']))?> UTC</p>
 <ul><?php foreach(explode(' ',$g['scope']) as $s): ?><li><?=cms_h(cms_t(cms_native_scope_catalog()[$s]))?></li><?php endforeach; ?></ul>
@@ -123,7 +123,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 </section>
 <?php elseif($vm['tab']==='chat'): ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t('chat'))?>">
-<?php if($vm['owner']): ?><p><?=cms_h(cms_t('account_chat_owner'))?></p><p><a href="/vid/core.php?view=blocks"><?=cms_h(cms_t('account_chat_manage'))?></a></p>
+<?php if($vm['owner']): ?><p><?=cms_h(cms_t('account_chat_owner'))?></p><p><a href="<?=cms_h(cms_ui_path('/vid/core.php?view=blocks'))?>"><?=cms_h(cms_t('account_chat_manage'))?></a></p>
 <?php elseif(!$vm['chats']): ?><p><?=cms_h(cms_t('account_chat_unavailable'))?></p>
 <?php else: ?><ul class="base-account-links"><?php foreach($vm['chats'] as $chat): ?><li><a href="<?=cms_h($chat['href'])?>"><?=cms_h($chat['title'])?></a></li><?php endforeach; ?></ul><?php endif; ?>
 </section>
@@ -139,20 +139,20 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 <?php require __DIR__.'/workspaces.php'; ?>
 <?php endif; ?>
 <?php else: ?>
-<form class="base-form" method="post" action="/account.php" style="max-width:28rem">
+<form class="base-form" method="post" action="<?=cms_h(cms_ui_path('/account.php'))?>" style="max-width:28rem">
 <?=cms_field_hidden(['act'=>'login','csrf'=>$vm['csrf']])?>
 <label><?=cms_h(cms_t('j0387'))?><input name="login" autocomplete="username" required></label>
 <label><?=cms_h(cms_t('j0386'))?><input type="password" name="password" autocomplete="current-password" required></label>
 <?php if($vm['owner_login']??false): ?><label><?=cms_h(cms_t('j0062'))?><input name="factor_code" autocomplete="one-time-code"></label><?php endif; ?>
-<button><?=cms_h(cms_t('j0383'))?></button><?php if($vm['owner_login']??false): ?><a href="/vid/newpassword.php"><?=cms_h(cms_t('j0063'))?></a><?php endif; ?></form>
+<button><?=cms_h(cms_t('j0383'))?></button><?php if($vm['owner_login']??false): ?><a href="<?=cms_h(cms_ui_path('/vid/newpassword.php'))?>"><?=cms_h(cms_t('j0063'))?></a><?php endif; ?></form>
 <?php foreach(['register'=>'account_register','reset'=>'account_reset'] as $purpose=>$label): if(empty($vm[$purpose])) continue; ?>
 <details id="account-<?=$purpose?>"<?=str_starts_with($vm['challenge_action']??'',$purpose.'_')?' open':''?>>
 <summary><?=cms_h(cms_t($label))?></summary>
-<form class="base-form" method="post" action="/account.php">
+<form class="base-form" method="post" action="<?=cms_h(cms_ui_path('/account.php'))?>">
 <input type="hidden" name="act" value="<?=$purpose?>_request"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">
 <label><?=cms_h(cms_t('j0447'))?><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
 <button><?=cms_h(cms_t('j0041'))?></button></form>
-<form class="base-form" method="post" action="/account.php">
+<form class="base-form" method="post" action="<?=cms_h(cms_ui_path('/account.php'))?>">
 <input type="hidden" name="act" value="<?=$purpose?>_finish"><input type="hidden" name="csrf" value="<?=cms_h($vm['csrf'])?>">
 <label><?=cms_h(cms_t('j0447'))?><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
 <label><?=cms_h(cms_t('j0042'))?><input name="code" autocomplete="one-time-code" spellcheck="false" maxlength="64" required></label>

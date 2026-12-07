@@ -140,6 +140,16 @@ cms_block_delete($uid,$doc,1);
 require_once $source.'/system/core/public-addresses.php';
 require_once $source.'/system/core/api.php';
 $GLOBALS['cms_host']=['origin'=>'https://example.test','locale'=>'en','home_uid'=>'','primary'=>true];
+$kind='text-library.section';
+$type=['fields'=>['title'],'selectors'=>['tlw','tle','tls']];
+$record=['kind'=>$kind,'title'=>'Public section','params'=>['tls'=>3,'tlw'=>1,'tle'=>2],'modified'=>42];
+$placement=['id'=>77,'slug'=>'library','name'=>'Library','module_id'=>'text-library'];
+$projected=cms_search_block_result($placement,$record,$type);
+mod_check(str_contains($projected['url'],'tlw_77=1&tle_77=2&tls_77=3')&&$projected['modified']===42,'core builds stable module selector address');
+foreach([['tlw'=>1,'tle'=>2],['tlw'=>1,'tle'=>2,'tls'=>0],['tlw'=>1,'tle'=>2,'tls'=>3,'own'=>1],['tlw'=>1,'tle'=>2,'tls'=>'999999999999999999999999999']] as $bad) {
+    try {cms_search_block_result($placement,array_replace($record,['params'=>$bad]),$type);throw new LogicException('Invalid resource identity accepted');}
+    catch(LogicException $e) {mod_check($e->getMessage()!=='Invalid resource identity accepted','invalid module selector rejected');}
+}
 $rows=iterator_to_array(cms_public_address_rows(),false);
 mod_check(count($rows)===2&&$rows[0]['url']==='https://example.test/'&&str_contains($rows[1]['url'],'pi_'.$gallery.'='),'core sitemap page and gallery');
 $rev=cms_public_address_revision(cms_public_address_policy(),cms_public_address_catalog());

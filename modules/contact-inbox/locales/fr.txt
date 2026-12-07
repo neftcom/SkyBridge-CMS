@@ -56,3 +56,4 @@ Canal de transmission inconnu.
 Cet envoi a déjà été traité.
 Impossible de supprimer la demande transmise.
 Le destinataire initial a été désactivé ou modifié. L’envoi est bloqué ; la demande est conservée.
+Le reçu de réception du noyau est absent ou clôturé. La livraison est bloquée ; vérifiez la demande avant de la marquer comme traitée.

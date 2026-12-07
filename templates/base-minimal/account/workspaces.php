@@ -22,7 +22,7 @@ $rights=static function(int $mask): string {
     return $out?implode(', ',$out):cms_t('project_no_permissions');
 };
 $upload=static function(array $fields,bool $replace) use($vm): void {
-    echo '<form class="base-form base-account-form" action="'.cms_h(cms_local_path('/vid/upload.php')).'" method="post" enctype="multipart/form-data">';
+    echo '<form class="base-form base-account-form" action="'.cms_h(cms_ui_path('/vid/upload.php')).'" method="post" enctype="multipart/form-data">';
     echo cms_field_hidden(['scope'=>'workspace','mode'=>$replace?'replace':'create','csrf'=>$vm['csrf']]+$fields);
     if (!$replace) echo '<label>'.cms_h(cms_t('workspace_optional_name')).'<input name="name" placeholder="main.php"></label>';
     echo '<label>'.cms_h(cms_t('workspace_upload')).'<input type="file" name="file" required></label>';
@@ -60,6 +60,8 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 <?php else: ?>
 <?php if($item['kind']==='file'): ?>
 <?php if(($mask&CMS_WS_READ)&&$item['mime']==='text/plain'): ?><a href="<?=cms_h(cms_workspace_account_file_href($item['workspace_id'],$item['node_id'],'view'))?>"><?=cms_h(cms_t('workspace_view'))?></a><?php endif; ?>
+<?php if(($model['ai_owner_space']??'')===$item['workspace_id']&&cms_selected_file_candidate($item)): ?>
+<a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'ai','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('ai_selected_evidence'))?></a><?php endif; ?>
 <?php if($mask&CMS_WS_DOWNLOAD): ?><a href="<?=cms_h(cms_workspace_account_file_href($item['workspace_id'],$item['node_id'],'download'))?>"><?=cms_h(cms_t('workspace_download'))?></a><?php endif; ?>
 <?php if(($mask&CMS_WS_EDIT)&&$item['can_write_content']): ?>
 <?php if($item['mime']==='text/plain'): ?><a href="<?=cms_h($link(['space'=>$item['workspace_id'],'panel'=>'edit','node'=>$item['node_id']]))?>"><?=cms_h(cms_t('workspace_edit'))?></a><?php endif; ?>
@@ -91,10 +93,14 @@ $upload=static function(array $fields,bool $replace) use($vm): void {
 </section>
 <?php if ($model['selected']!==null): $item=$model['selected'];$itemRef=['workspace_id'=>$item['workspace_id'],'revision'=>$item['workspace_revision'],'node_id'=>$item['node_id'],'node_revision'=>$item['revision']]; ?>
 <section class="base-account-section workspace-panel">
-<h2><?=cms_h($item['name'])?> · <?=cms_h(cms_t(match($panel){'edit'=>'workspace_edit','move'=>'workspace_move','copy'=>'workspace_copy',default=>'workspace_access'}))?></h2>
+<h2><?=cms_h($item['name'])?> · <?=cms_h(cms_t(match($panel){'edit'=>'workspace_edit','move'=>'workspace_move','copy'=>'workspace_copy','ai'=>'ai_selected_evidence',default=>'workspace_access'}))?></h2>
 <p><a href="<?=cms_h($link())?>"><?=cms_h(cms_t('workspace_back'))?></a></p>
 <?php if(!empty($model['ui_surfaces'])) {require_once dirname(__DIR__).'/common/surfaces.php';base_minimal_object_surfaces($model['ui_surfaces'],'file-'.$item['node_id']);} ?>
-<?php if($panel==='edit'): $start('workspace.file.save_text',$itemRef); ?>
+<?php if($panel==='ai'): $e=$model['ai_evidence']; ?>
+<p><?=cms_h(cms_t('ai_selected_file_help'))?></p>
+<label><?=cms_h(cms_t('workspace_text'))?> · v<?=cms_h($e['result']['version'])?><textarea rows="18" readonly spellcheck="false"><?=cms_h($e['result']['text'])?></textarea></label>
+<label><?=cms_h(cms_t('ai_selected_receipt'))?><textarea rows="5" readonly><?=cms_h(json_encode($e['receipt'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></textarea></label>
+<?php elseif($panel==='edit'): $start('workspace.file.save_text',$itemRef); ?>
 <p class="base-account-note"><?=cms_h(cms_t('workspace_edit_help'))?></p>
 <label><?=cms_h(cms_t('workspace_text'))?><textarea class="workspace-editor" name="text" rows="22" spellcheck="false">
 <?=cms_h($model['text'])?></textarea></label>

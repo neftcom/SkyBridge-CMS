@@ -21,3 +21,19 @@ function cms_html_plain_text(string $html): string {
     if ($text===null) throw new RuntimeException('Invalid UTF-8 in HTML text.');
     return trim(preg_replace('/\n[ \t]*\n(?:[ \t]*\n)*/u',"\n\n",$text)??$text);
 }
+
+// Shared human-readable key/label list. Keys and order are stable identifiers,
+// not localized values; the parser is also used by ordinary placement edits.
+function cms_keyed_labels($raw): array {
+    $raw=cms_plain_text($raw,32768,true);$out=[];
+    foreach(explode("\n",str_replace(["\r\n","\r"],"\n",$raw)) as $line) {
+        if(trim($line)==='') continue;
+        $parts=explode('|',$line,2);
+        if(count($parts)!==2) throw new InvalidArgumentException('Use key|Label.');
+        $key=trim($parts[0]);$label=cms_plain_text(trim($parts[1]),512);
+        if(strlen($key)>80||!preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D',$key)||isset($out[$key]))
+            throw new InvalidArgumentException('Invalid or duplicate label key.');
+        $out[$key]=$label;
+    }
+    return $out;
+}

@@ -82,9 +82,9 @@ function cms_content_filter_fields(PDO $db,string $type,array $conditions,bool $
     $options=[];
     foreach(array_chunk(array_values($pairs),200) as $chunk) {
         $args=[];foreach($chunk as [$typeKey,$fieldKey]) {$args[]=$typeKey;$args[]=$fieldKey;}
-        $sql='WITH wanted(type_key,field_key) AS (VALUES '.implode(',',array_fill(0,count($chunk),'(?,?)')).')
+        $sql='WITH wanted(type_key,field_key) AS (VALUES '.cms_database_values(count($chunk),['string','string']).')
             SELECT o.type_key,o.field_key,o.option_key FROM wanted CROSS JOIN core_content_choice_options o
-            ON o.type_key=wanted.type_key AND o.field_key=wanted.field_key ORDER BY o.type_key,o.field_key,o.option_key';
+            WHERE o.type_key=wanted.type_key AND o.field_key=wanted.field_key ORDER BY o.type_key,o.field_key,o.option_key';
         foreach(cms_query($db,$sql,$args) as $row) $options[$row['type_key']."\0".$row['field_key']][$row['option_key']]=true;
     }
     foreach($targets as $key=>$rows) {

@@ -33,8 +33,9 @@ def prepare(root):
     path=templates/THEME/'template.json'
     manifest=json.loads(path.read_text())
     setup=manifest['setup']
+    geometry=json.loads((root/'system/core/service-blocks.json').read_text())['blocks']['geometry']
     setup.update(product_name='Composition fixture',home={lang:'Composition fixture' for lang in LANGS},
-                 core_blocks={'geometry':{'api':1,'version':'0.1.0'}},
+                 core_blocks={'geometry':{'api':geometry['api'],'version':geometry['version']}},
                  modules={'text-library':{'api':1,'min_version':'0.1.0-dev.8','activate':True},
                           'news-digest':{'api':1,'min_version':'0.1.0-dev.7','activate':True},
                           'feeds':{'api':1,'min_version':'0.2.0-dev.3','activate':True},

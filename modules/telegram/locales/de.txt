@@ -107,3 +107,32 @@ Telegram-Nutzer-ID
 Ich habe die Identität und Zustimmung des Kontoinhabers zur Verknüpfung geprüft.
 Verifizierte Kontoverknüpfungen
 Verknüpfung widerrufen
+Hallo! Ich bin der Assistent der Website.
+Fragen Sie nach Dienstleistungen, Veröffentlichungen und Dokumenten der Website.
+/search Suchanfrage — Suche ohne KI.
+/ai — erlauben Sie 30 Tage lang die Übermittlung Ihrer Fragetexte an die verbundene KI. Senden Sie keine personenbezogenen oder vertraulichen Daten. Ihre Chat-ID wird dem Modell nicht übermittelt.
+/stop — KI-Einwilligung widerrufen.
+/contact Text — Anfrage an die Fachleute der Website senden; geben Sie Kontaktdaten an. Der Anfragetext geht nicht an die KI.
+KI kann Fehler machen; klären Sie wichtige Angaben mit Fachleuten.
+Geben Sie /contact und Ihre Anfrage (bis 1800 Zeichen) mit Kontaktdaten ein. Mit dem Befehl erlauben Sie die Weitergabe an die Mitarbeiter der Website.
+Geben Sie eine E-Mail-Adresse oder Telefonnummer für die Antwort an.
+Anfrage über den Telegram-Assistenten
+Ihre Anfrage wurde vom eingerichteten Zustellkanal angenommen. Vielen Dank!
+Ihre Anfrage wurde in der Warteschlange gespeichert. Die Zustellung ist noch nicht bestätigt.
+Die Anfragezustellung ist nicht eingerichtet. Kontakte auf der Website:
+KI ist verfügbar.
+KI ist derzeit deaktiviert; die Suche ist verfügbar.
+Die Einwilligung gilt 30 Tage: Fragetexte können an den ausgewählten externen KI-Dienst übertragen werden. Keine persönlichen Daten senden. /stop — Einwilligung widerrufen.
+Einwilligung widerrufen. Die normale Website-Suche bleibt verfügbar.
+Das Tageslimit für Anfragen ist erreicht. Besuchen Sie die Website:
+Geben Sie eine Frage oder Suchphrase mit bis zu 1200 Zeichen ein.
+Senden Sie keine persönlichen Kontaktdaten an Suche oder KI. Für eine Anfrage nutzen Sie /contact.
+Keine passenden öffentlichen Inhalte gefunden. Präzisieren Sie die Suche oder besuchen Sie die Website:
+Informative KI-Antwort. Prüfen Sie wichtige Angaben mit Fachleuten.
+Das KI-Tageslimit ist erreicht. Die Suche bleibt verfügbar.
+Keine belegte KI-Antwort verfügbar. Passende Inhalte:
+Passende öffentliche Inhalte der Website.
+Inhalte der Website:
+Die Anfrage konnte nicht verarbeitet werden. Versuchen Sie es später oder besuchen Sie die Website:
+KI ist deaktiviert oder die Einwilligung wurde widerrufen. Nutzen Sie /search.
+KI ist nicht verfügbar. Nutzen Sie /search.

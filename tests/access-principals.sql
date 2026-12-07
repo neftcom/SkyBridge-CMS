@@ -1,4 +1,4 @@
-CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NULL, email_checked INTEGER, banned_until INTEGER);
+CREATE TABLE core_accounts(id INTEGER PRIMARY KEY, login TEXT NOT NULL, email_checked INTEGER, banned_until BIGINT);
 INSERT INTO core_accounts VALUES (1,'alice',1,0),(2,'bob',1,0),(3,'carol',1,0),(4,'dave',0,0),(5,'banned',1,4102444800),(6,'owner',1,0);
 CREATE TABLE core_site_owner(account_id INTEGER PRIMARY KEY);INSERT INTO core_site_owner VALUES(6);
 CREATE TABLE core_project_permissions(permission TEXT PRIMARY KEY);INSERT INTO core_project_permissions VALUES('project.files.read'),('project.files.edit');
@@ -13,7 +13,7 @@ INSERT INTO core_named_roles VALUES ('site','','editor','Editor',1),('site','','
 INSERT INTO core_named_role_permissions VALUES ('site','','member','files.private'),('site','','editor','files.upload'),('site','','editor','files.private'),('project','a','reader','project.files.read'),('project','a','writer','project.files.edit'),('project','b','reader','project.files.edit'),('project','c','reader','project.files.read');
 INSERT INTO core_named_role_assignments VALUES ('site','','account','1','editor',1,NULL),('site','','account','4','editor',4,NULL),('site','','group','members','member',NULL,'members'),('site','','group','staff','editor',NULL,'staff'),('project','a','account','2','reader',2,NULL),('project','a','account','3','writer',3,NULL),('project','a','account','5','writer',5,NULL),('project','a','account','6','reader',6,NULL),('project','b','account','2','reader',2,NULL),('project','c','account','2','reader',2,NULL);
 CREATE VIEW core_groups AS SELECT group_id,title,revision,quota_bytes FROM core_group_records WHERE kind='site';
-CREATE VIEW core_project_groups AS SELECT group_id,title,owner_account_id,state,revision FROM core_group_records WHERE kind='project';
+CREATE VIEW core_project_groups AS SELECT group_id,title,owner_account_id,state,revision,'private' AS visibility FROM core_group_records WHERE kind='project';
 CREATE VIEW core_account_groups AS SELECT account_id,group_id FROM core_group_memberships WHERE kind='site';
 CREATE VIEW core_project_members AS SELECT group_id,account_id,state FROM core_group_memberships WHERE kind='project';
 CREATE VIEW core_roles AS SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind='site' AND scope_key='';

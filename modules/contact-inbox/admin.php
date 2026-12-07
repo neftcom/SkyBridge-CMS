@@ -24,37 +24,23 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         }
     } catch (Throwable $e) {
         if ($e instanceof DomainException) http_response_code(409);
-        $message=$e instanceof RuntimeException || $e instanceof InvalidArgumentException || $e instanceof DomainException?$e->getMessage():cms_mt('contact-inbox','handle_failed');
+        // Keep user-facing validation local; never print database paths,
+        // provider responses or raw transport/storage exceptions.
+        $message=($e instanceof InvalidArgumentException||$e instanceof DomainException)?$e->getMessage():cms_mt('contact-inbox','handle_failed');
+        error_log('CMS: contact inbox action unavailable: '.get_class($e));
     }
 }
-[$cfg,$settingsRevision]=sps_contact_settings_snapshot();
+$cfg=[];$settingsRevision=0;
 $csrf='<input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'">';
 $hints=['mail'=>'contact@example.com','telegram'=>cms_mt('contact-inbox','telegram_hint'),'max'=>cms_mt('contact-inbox','max_hint')];
-?>
-<div class="content">
-<?php if ($message): ?><p role="status"><?=$h($message)?></p><?php endif; ?>
-<?php if(in_array($view,['cfg','public-contacts'],true)): require DR.'/templates/admin/components/contact-inbox-settings.php'; ?></div><?php return;endif; ?>
-<?php
-$files=array_filter(cms_store_glob(sps_contact_dir().'/*.dat') ?: [],static fn($f)=>preg_match('/^[a-f0-9]{32}\.dat$/D',basename($f)));
-if (!$files) echo '<p>'.$h(cms_mt('contact-inbox','empty_inbox')).'</p>';
-foreach ($files as $file) {
-    if (!cms_record_is_file($file)) continue;
-    try {$r=sps_contact_read($file,sps_contact_default_email($Config),$revision);}
-    catch (Throwable $error) {
-        if (cms_record_exists($file) || is_link($file)) echo '<p role="alert">'.$h(sprintf(cms_mt('contact-inbox','read_failed'),basename($file,'.dat'))).'</p>';
-        continue;
-    }
-    $id=$h(basename($file,'.dat'));$hidden=$csrf.'<input type="hidden" name="id" value="'.$id.'">'
-        .'<input type="hidden" name="delivery_revision" value="'.$h($revision).'">';
-    echo '<section><pre>'.$h($r['body']).'</pre>';
-    foreach ($r['targets'] as $key=>$target) {
-        $blocked=$target['state']!=='sent'&&!sps_contact_recipient_allowed($cfg,$key,$target['to']);
-        echo '<p>'.$h($labels[$key]).' · '.$h($target['to']).' · '.$h($states[$target['state']]).'</p>';
-        if ($blocked) echo '<p role="status">'.$h(cms_mt('contact-inbox','recipient_revoked')).'</p>';
-        if ($target['state']==='sending') echo '<form method="post">'.$hidden.'<input type="hidden" name="channel" value="'.$h($key).'">
-            <p>'.$h(sprintf(cms_mt('contact-inbox','reconcile_part'),1+$target['next'])).'</p>
-            <button name="action" value="found">'.$h(cms_mt('contact-inbox','received')).'</button> <button name="action" value="missing">'.$h(cms_mt('contact-inbox','resend_missing')).'</button></form>';
-    }
-    echo '<form method="post">'.$hidden.'<button name="action" value="retry">'.$h(cms_mt('contact-inbox','retry_undelivered')).'</button> <button name="handled" value="'.$id.'">'.$h(cms_mt('contact-inbox','delete_handled')).'</button></form></section>';
+$page=['items'=>[],'total'=>0,'number'=>1,'pages'=>1];
+$base=sps_admin_module_url('contact-inbox','index');
+if(($_GET['workspace']??'')==='contacts') $base.='&workspace=contacts';
+if(in_array($view,['cfg','public-contacts'],true)) {
+    [$cfg,$settingsRevision]=sps_contact_settings_snapshot();
+} else {
+    $number=filter_var($_GET['p']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+    // All bodies and CAS tokens on this page refer to one read snapshot.
+    [$cfg,$page]=cms_transaction(cms_db(),static fn(PDO $db)=>[sps_contact_settings(),sps_contact_queue_page($db,$number)]);
 }
-echo '</div>';
+require DR.'/templates/admin/modules/contact-inbox/panel.php';

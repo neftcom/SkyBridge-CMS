@@ -13,9 +13,9 @@ function cms_account_email_change_input(PDO $db,int $id,bool $owner,array $post)
     cms_account_self_revision($row,$post);
     cms_account_password_current($row,$post['current_password']??null);
     try {$email=cms_account_email($post['new_email']??null);}
-    catch(InvalidArgumentException $e) {throw new DomainException(cms_t('account_email_invalid'));}
+    catch(InvalidArgumentException $e) {throw new CmsAccountPublicError('account_email_invalid');}
     if ($email===$row['email']||cms_query($db,'SELECT 1 FROM core_accounts WHERE email=?',[$email])->fetchColumn()!==false)
-        throw new DomainException(cms_t('account_email_invalid'));
+        throw new CmsAccountPublicError('account_email_invalid');
     return [$row,$email];
 }
 function cms_account_email_change_request(PDO $db,int $id,bool $owner,array $post,string $origin,int $now,?callable $mail=null): void {
@@ -24,11 +24,11 @@ function cms_account_email_change_request(PDO $db,int $id,bool $owner,array $pos
         cms_account_challenge_expire_inside($db,$now);
         [$row,$email]=cms_account_email_change_input($db,$id,$owner,$post);
         $token=cms_account_challenge_issue_inside($db,'email-change',$email,$origin,$now,$row,$owner);
-        if ($token===null) throw new DomainException(cms_t('account_email_code_active'));
+        if ($token===null) throw new CmsAccountPublicError('account_email_code_active');
         return [$email,$token];
     });
     if (!cms_account_challenge_deliver($db,$email,cms_t('account_change_email'),cms_t('account_code_mail')."\n".$origin,$token,$mail))
-        throw new DomainException(cms_t('account_email_delivery_failed'));
+        throw new CmsAccountPublicError('account_email_delivery_failed');
 }
 function cms_account_email_change_finish(PDO $db,int $id,bool $owner,array $post,string $origin,int $now,?callable $mail=null,?callable $authorize=null): void {
     $origin=cms_account_challenge_origin($origin);
@@ -37,12 +37,12 @@ function cms_account_email_change_finish(PDO $db,int $id,bool $owner,array $post
         if ($authorize!==null) $authorize();
         [$row,$email]=cms_account_email_change_input($db,$id,$owner,$post);
         $proof=cms_account_challenge_lookup_inside($db,'email-change',$email,$origin,$post['code']??null,$now);
-        if (!$proof||!cms_account_challenge_bound($proof,$row,$owner)) throw new DomainException(cms_t('account_code_invalid'));
+        if (!$proof||!cms_account_challenge_bound($proof,$row,$owner)) throw new CmsAccountPublicError('account_code_invalid');
         // Rehash the verified, unchanged password to invalidate all old
         // administrator sessions, which bind the stored credential hash.
         $next=cms_account_password($post['current_password']);
         if (cms_query($db,'UPDATE core_accounts SET email=?,email_checked=1,password_hash=?,revision=revision+1 WHERE id=? AND revision=?',
-            [$email,$next,$id,(int)$row['revision']])->rowCount()!==1) throw new DomainException(cms_t('settings_conflict'));
+            [$email,$next,$id,(int)$row['revision']])->rowCount()!==1) throw new CmsAccountPublicError('settings_conflict');
         cms_account_revoke_security_inside($db,$id,[$row['email'],$email]);
         if ($owner) cms_query($db,"UPDATE core_site_owner SET recovery_hash='' WHERE account_id=?",[$id]);
         return $row['email'];

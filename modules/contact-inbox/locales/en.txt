@@ -56,3 +56,4 @@ Unknown delivery channel.
 This delivery has already been processed.
 Could not delete delivered inquiry.
 The pinned recipient is disabled or changed. Delivery is blocked; the inquiry is retained.
+The core intake receipt is missing or closed. Delivery is blocked; review the record before marking it handled.

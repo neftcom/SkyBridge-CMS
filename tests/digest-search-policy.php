@@ -48,4 +48,23 @@ $e=array_replace($a,['url'=>'https://publication.pravo.gov.ru/document/100']);$g
 check_policy(sps_digest_duplicate_ids(['e'=>$e,'g'=>$g],[])===[],'different official IDs retained');
 $q=sps_digest_queue_partition(['a'=>$a,'b'=>$b,'c'=>$c,'d'=>$d],['a'=>'receipt'],static fn($item)=>$item['added']===4,static fn($item,$id)=>$id==='b'?'Повтор':'');
 check_policy(isset($q['transferred']['a'],$q['excluded']['b'],$q['pending']['c'],$q['ready']['d']),'separate editorial stages');
-echo "PASS: $n policy, source, duplicate and queue checks.\n";
+$samples=[
+    [['source'=>'https://example.test/feed','title'=>'Rock mass'],$disabled,'probe_disabled'],
+    [['title'=>'Test'],[],'filter_service'],
+    [['title'=>'Rock mass and real estate'],$state,'filter_excluded_word'],
+    [['title'=>'Birock massing'],$state,'filter_missing_words'],
+    [['title'=>'Приказ Ростехнадзора № 41'],$state,'filter_section']
+];
+foreach(['ru','en','de','fr','it','be'] as $lang) {
+    $labels=sps_digest_sections_labels($lang);
+    check_policy(array_keys($labels)===sps_digest_section_keys(),'stable section keys '.$lang);
+    foreach($labels as $key=>$label) check_policy($label!==''&&$label!=='section_'.$key,'translated section '.$lang);
+    foreach($samples as [$item,$settings,$code]) {
+        $issue=sps_digest_filter_issue($item,$settings);
+        check_policy(($issue[0]??null)===$code,'stable filter identity '.$lang);
+        $message=sps_digest_filter_reason($item,$settings,$lang);
+        check_policy($message!==''&&$message!==$code&&!str_contains($message,'%s'),'localized filter reason '.$lang);
+        if($code==='filter_excluded_word') check_policy(str_contains($message,'real estate'),'keyword retained');
+    }
+}
+echo "PASS: $n policy, source, duplicate, queue and locale checks.\n";

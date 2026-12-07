@@ -1,7 +1,7 @@
 {
   "id": "ai-chat",
   "api": 1,
-  "version": "0.2.0-dev.7",
+  "version": "0.2.0-dev.12",
   "schema_version": 6,
   "storage": "sql",
   "requires": [],
@@ -19,7 +19,8 @@
     "site_builder",
     "scheduler",
     "content_queries",
-    "events"
+    "events",
+    "calculations"
   ],
   "capabilities": {
     "ai": {
@@ -34,7 +35,9 @@
             "structures.catalog": 1,
             "scheduler.metadata": 1,
             "content.placements.catalog": 1,
-            "content.placement.read": 1
+            "content.placement.read": 1,
+            "calculation.evidence": 1,
+            "evidence.read": 1
           }
         },
         "mixed-chat": {
@@ -96,7 +99,9 @@
     "structures.catalog": 1,
     "scheduler.metadata": 1,
     "content.placements.catalog": 1,
-    "content.placement.read": 1
+    "content.placement.read": 1,
+    "calculation.evidence": 1,
+    "evidence.read": 1
   },
   "group": "ai",
   "package_files": [
@@ -107,6 +112,20 @@
     "history.php",
     "message-store.php",
     "model.php",
-    "search.php"
-  ]
+    "search.php",
+    "schema-postgresql.sql"
+  ],
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 6,
+      "logical_git_blob_sha1": "ff0a43f743805c6a4720493fc3c4d6543c62e95e",
+      "tables": [
+        "mod_ai_chat__conversations",
+        "mod_ai_chat__guest_sessions",
+        "mod_ai_chat__messages",
+        "mod_ai_chat__jobs",
+        "mod_ai_chat__blocks"
+      ]
+    }
+  }
 }

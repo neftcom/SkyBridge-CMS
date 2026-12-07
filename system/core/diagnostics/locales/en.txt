@@ -8,3 +8,96 @@ Checked %d of %d; failed %d; unavailable %d
 Scanned %d files; candidates in %d; unavailable %d. Not browser acceptance.
 Run the CLI command as the site user to check syntax and source candidates for CSP/Trusted Types. Results appear in history; HTTP and browser tests are separate.
 Export JSON report
+Last full-check attempt (UTC)
+Installed module schemas
+Installed %d; current %d; update pending %d; detached %d; invalid %d; unavailable %d
+Full database check interval, minutes (0 disables scheduled full checks)
+Database recovery review
+Recommendations only. Recheck current data and authorize any repair separately.
+Review private database permissions.
+Isolate writes before recovery.
+Verify the recovery archive.
+Stage a verified backup separately; do not overwrite the live site.
+Perform a full read-only database check.
+Inspect core and module schema receipts.
+Review the offline update plan.
+Review available disk space and load.
+Review planner statistics and maintenance.
+The repair committed, but its completion receipt could not be saved. Check the recovery point; do not retry blindly.
+Rebuild only the derived search index, with a verified database checkpoint and post-check. Concurrent changes may defer the repair.
+Database probe state (technical code)
+Database check attempt, ms
+If the database or AI configuration is unavailable, the hosting owner can run a read-only emergency check:
+Check the installed database driver and supported runtime version.
+Inspect concurrent writers and lock contention; a lock is not corruption.
+Inspect the database location, storage layout, permissions and connection before any repair.
+Sampled functional database check (up to 32 rows per query)
+Queries without violations: %d of %d; rows: %d; violations: %d; skipped: %d; unavailable queries: %d
+Comparable sample timing review
+Comparable queries: %d; slower: %d; interval: %d s
+Inspect the observed relation and format violations on a separate copy. A sample failure does not prove physical corruption.
+Repeat a comparable measurement and inspect load, contention and query plans; one slower sample does not establish degradation.
+The diagnostic operation could not be completed.
+Some diagnostic data is unavailable.
+PHP version
+SQLite version
+Free space on the data volume, %
+Environment load average over one minute
+Environment memory used, %
+Private database file permissions
+SQLite quick check (quick_check)
+Presence of data/.htaccess protection file (not an HTTP test)
+PHP error display in web responses
+Categories in the last 64 KiB of the available PHP log (not a period total)
+Age of the latest archive by file time, hours (not a content check)
+Module manifest discovery errors
+Comparison with current CVE advisories
+External HTTP and directory protection checks
+Archive content verification
+File comparison with a trusted inventory
+Reading the previous snapshot
+Checked / measurement obtained
+Attention required
+Error detected
+No diagnostic measurement obtained / unavailable
+Checked: %d; changed: %d; missing: %d; unexpected: %d; unreadable: %d
+Fatal PHP errors
+PHP warnings
+PHP notices
+Deprecated PHP calls
+See the advisories below
+Local checks work without AI. “Not checked” does not mean there are no errors or vulnerabilities. CLI and web server measurements can differ; OS metrics on shared hosting may not describe the resources allocated to this site.
+Monitoring settings
+Automatic monitoring (hosting scheduler required)
+Monitoring interval, minutes
+Analyze changes with the connected AI
+Compare PHP and SQLite versions with NIST NVD CVE records
+Compare program files with a trusted inventory
+Verify the latest archive contents (may take time)
+The owner installs the inventory via CLI from a separately verified release manifest. Without an inventory there is no verification result.
+NVD receives only component names, version numbers and ordinary network metadata. Results per version are cached for up to a day; a failed check is retried after an hour. Matches require an applicability review including distribution patches. The first page contains up to 50 identifiers per component; totals and incomplete coverage are explicit. This is not a full server scan.
+AI receives only aggregate measurements. Sending requires diagnostics/health-analysis permission in the AI section. Raw logs, keys and user data are not sent. Analysis does not perform repairs.
+For automatic checks, schedule %s as the site user, for example every minute. The CMS enforces the interval and disabled state; the switch does not install cron.
+Diagnostic snapshot
+Diagnostic measurement
+Changed program files
+Missing program files
+Unexpected program files
+Unreadable program files
+NVD advisories: possible matches
+NVD comparison failed
+CVE matches: %d
+(incomplete CVE list)
+Source: NIST National Vulnerability Database. NVD does not establish that a specific installation is vulnerable.
+AI diagnostic analysis
+No significant changes; no repeat AI request was sent
+No active permission for diagnostic analysis
+AI assessment not received
+AI assessment received
+The previous assessment is available in history.
+Diagnostic check history
+Web server context
+Command-line context (CLI)
+Block placements
+Bounded exact title-index audit
+Checked: %d; current: %d; missing: %d; stale: %d; mismatched: %d; exact fallback: %d. Audited page only.

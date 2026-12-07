@@ -1550,7 +1550,7 @@ Ouvrez cette page vous-même et saisissez le code affiché par l’application �
 Code de l’appareil
 Examiner la demande
 Vérifiez le code et le compte. N’approuvez que les demandes que vous avez initiées sur votre propre appareil.
-Confirmer cette action
+
 Autoriser la connexion
 Refuser la connexion
 Autorisations actives des applications
@@ -1562,3 +1562,176 @@ Lire l’identité de votre compte
 Lire les structures auxquelles vous avez actuellement accès
 Lire les calculs disponibles et vos résultats enregistrés
 Exécuter des calculs, créer et gérer vos tâches de calcul
+
+Inventaire en lecture seule des bibliothèques compatibles avec le noyau, de la distribution, de la sélection du site, des dépendances et des exigences des modules. Les modifications passent par la vérification du manifeste du thème.
+Dans la distribution
+Sélectionné pour le site
+Code
+Opérations API
+Code non valide
+Dépendance indisponible
+API incompatible
+Version incompatible
+Opération incompatible
+Absent de la distribution
+Bloc inconnu
+Géométrie
+Géométrie mathématique, angles, vecteurs et calculs sphériques.
+Position, temps et cartographie
+Coordonnées géographiques, heure civile et outils cartographiques.
+Astronomie
+Éphémérides, coordonnées célestes et événements astronomiques.
+Astrologie
+Méthodes et conventions de calcul astrologique versionnées.
+Visualiseur
+Agrandir
+Réduire
+Déplacer à gauche
+Déplacer à droite
+Déplacer vers le haut
+Déplacer vers le bas
+Réinitialiser la vue
+Couches
+Visualisation : utiliser les flèches, plus, moins et Début
+Objet sélectionné
+Aucune sélection
+Graphique
+Couches cartographiques
+Surface spatiale
+Aperçu synthétique. Les cartes réelles et les données sources du site restent inchangées ; les réglages d’une vue de démonstration peuvent être enregistrés.
+Type d’aperçu
+Azimut de la caméra, degrés
+Élévation de la caméra, degrés
+Afficher l’aperçu
+Carte et graphique liés
+Sphère céleste
+Calcul à partir d’éphémérides vérifiées pour un observateur et une heure UTC explicites. Altitude au-dessus de l’ellipsoïde WGS84. L’horizon géométrique exclut la réfraction atmosphérique ; le relief facultatif est seulement échantillonné. Ce n’est pas une prévision de visibilité. Les données ne sont pas enregistrées.
+Hauteur au-dessus de l’horizon, degrés
+Secondes écoulées
+N|E|S|O
+La source astronomique vérifiée est indisponible.
+Début (UTC)
+Latitude, degrés
+Longitude, degrés
+Hauteur ellipsoïdale, m
+Durée, heures
+Pas, minutes
+Convention d’observation
+Topocentrique géométrique
+Géocentrique
+Corps célestes
+Soleil
+Lune
+Mercure
+Vénus
+Mars
+Jupiter
+Saturne
+Uranus
+Neptune
+Pluton
+SHA-256 du jeu de données de relief installé (facultatif)
+Rayon d’échantillonnage du relief, m
+Laisser le condensat vide pour l’horizon idéal. Utiliser un jeu installé et vérifié de relief ellipsoïdal pour l’horizon. Le relief exige le mode topocentrique géométrique. Les échantillons incomplets ne prouvent pas la visibilité.
+Relief : tous les échantillons demandés sont disponibles
+Relief : échantillonnage partiel
+Relief : indisponible
+Observateur sous la surface du relief
+Échantillons de relief disponibles / demandés
+Points d’horizon représentés
+Données sélectionnées pour l’IA
+Reçu des données sélectionnées (JSON)
+Vérifiez tout le texte enregistré du fichier avant de le transmettre. N’envoyez aucun mot de passe, jeton ou autre secret. Copiez le reçu dans le chat IA privé et autorisez explicitement l’envoi.
+Vérifiez les définitions de champs. Seules les définitions publiques actives sont incluses, sans les valeurs des contenus. Copiez le reçu dans le chat IA privé et autorisez explicitement l’envoi.
+Relief : profils et surfaces
+Sélectionnez un jeu DEM installé et vérifié pour l’opération choisie par son SHA-256. Les coordonnées du trajet et les paramètres de caméra sont transmis de manière privée. Les lacunes ne sont pas comblées par interpolation ; l’aperçu ne certifie pas une couverture continue du relief.
+Profil longitudinal
+Profil transversal
+Surface 3D métrique locale
+Points du trajet : latitude,longitude par ligne (2–32)
+Espacement maximal des échantillons ou stations (m)
+Demi-largeur du profil transversal (m)
+Échantillons par côté
+Numéro du profil transversal
+Station du trajet (m)
+Distance ou décalage signé (m)
+Altitude (m ; référence verticale source)
+État de couverture
+Origine du repère local
+Échelle verticale d’affichage
+Faces affichées
+Cellules de grille manquantes
+Table des échantillons exacts
+Carte de relief liée
+Facultatif pour les profils longitudinaux et transversaux. Sélectionnez une source cartographique vérifiée et valide dans le catalogue. L’opérateur doit d’abord placer ses tuiles dans le cache privé du site. Les échantillons exacts sont liés au profil ; les altitudes manquantes ne sont pas liées au graphique. Aucun téléchargement par le navigateur ni nouveau calcul géographique.
+Source cartographique vérifiée
+Aucune source cartographique vérifiée et valide disponible.
+Afficher les zones d’altitude du MNT
+Altitudes des courbes de niveau en mètres, par ordre croissant et séparées par des virgules (facultatif)
+Points d’échantillonnage liés
+Échantillons hors carte
+Couverture détaillée et objets omis
+Surface régionale du relief
+Utilisez la grille exacte du plan régional et les jeux de fenêtres terrain_heights installés. Jusqu’à 16 fenêtres sélectionnées partagent un repère ENU. Le pas de détail conserve les altitudes originales des sommets et omet toute zone grossière contenant un nœud fin manquant. Réduisez la zone ou le détail si nécessaire. La carte facultative utilise des tuiles vérifiées déjà préparées et relie les faces correspondantes. Cet aperçu ne réalise aucune installation ni sauvegarde.
+JSON de grille régionale : region, anchor_longitude, window_rows, window_columns
+Fenêtres installées : indice à partir de zéro:SHA-256 par ligne
+Pas de détail (cellules de grille)
+Détail automatique
+Fenêtres choisies / prévues
+Cellules sources représentées / totales
+Cellules sources non représentées
+Faces liées
+Indice de fenêtre
+Emprise du terrain (détail adaptatif)
+Déplacez ou zoomez la grille régionale. Chaque action recalcule le détail sur le serveur ; les commandes de projection de la caméra sont indépendantes.
+Altitude minimale / maximale échantillonnée (m)
+Montée / descente échantillonnée (m)
+Distance entre échantillons disponibles adjacents (m)
+Sélectionnez les numéros des échantillons et vérifiez l’aperçu exact avec les sources et les indicateurs. Le propriétaire du site n’est pas un compte public. L’enregistrement exige un compte privé connecté séparément et une seconde action explicite. L’IA exige un consentement distinct.
+Numéros des échantillons sélectionnés (à partir de 1, séparés par des virgules, 32 au maximum)
+Enregistrer dans le compte privé connecté
+Aucun compte public éligible n’est connecté. Vous pouvez copier la sélection vérifiée dans un fichier privé de votre compte distinct.
+Pente maximale échantillonnée en montée / descente (%)
+Angle de pente échantillonné signé maximal en valeur absolue (degrés ; numéros des échantillons)
+Carte des pentes
+Carte des orientations de versant
+Analyse des cellules natives du terrain
+Grille native (nord en haut ; carte non métrique).
+Zoomez sur au plus 256 cellules natives pour calculer la pente et l’orientation.
+Pente échantillonnée minimale / maximale
+Cellules omises sur la carte vérifiée
+Inconnu
+Plat (sans orientation)
+Sélectionnez des cellules natives sur la carte ou indiquez les numéros de lignes du tableau. Vérifiez les altitudes des coins, la pente, l’orientation et les sources avant l’enregistrement dans un compte privé connecté séparément. L’IA exige un consentement distinct.
+Numéros de cellules (à partir de 1, séparés par des virgules, 32 au maximum ; limite d’octets)
+Carte de l’incidence solaire
+Carte des ombres du relief échantillonnées
+Paramètres du calcul solaire
+Instant d’observation (UTC, ISO 8601)
+Distances radiales (m, croissantes, séparées par des virgules)
+Zoomer sur 64 cellules natives au maximum pour l’incidence ou 16 pour les ombres. Les ombres utilisent au maximum 128 distances.
+Fournisseur astronomique vérifié indisponible.
+Les couleurs ne décrivent que des échantillons radiaux limités. Le relief intermédiaire ou lointain peut manquer. Le facteur de lumière directe est indéfini pour les directions inconnues ou tangentes. Ce n’est pas un éclairement énergétique.
+Facteur de projection sans dimension au centre des cellules natives, sans occultation du relief, atmosphère ni lumière diffuse ; ce n’est pas un éclairement énergétique.
+Libre dans les échantillons
+Obstacle échantillonné
+Pente opposée au Soleil
+Contact échantillonné
+Hauteur du Soleil
+Facteur de lumière directe projetée (0–1)
+Distance au maximum (m) / fenêtres sources
+Sélectionner les cellules natives et vérifier l’instant UTC, les distances, l’identité des éphémérides, les reçus des sources et l’incertitude. Enregistrer uniquement dans le compte privé connecté séparément ; l’IA exige un consentement distinct.
+Carte de la durée estimée de lumière directe
+Fin de période (UTC, ISO 8601)
+Pas de temps (s)
+Pour la durée : au maximum 24 heures, 96 intervalles à point médian, 16 cellules, 256 couples cellule–intervalle et 8192 échantillons radiaux potentiels. Réduire la zone, la période ou les distances, ou augmenter le pas de temps.
+Période de calcul (UTC ; fin exclue)
+Échantillons cellule–intervalle connus
+Chaque intervalle est représenté par un échantillon à son milieu. Les durées pondérées sont des estimations, non une exposition continue ni des bornes certifiées. Les intervalles inconnus sont séparés de l’obscurité ; le relief intermédiaire, les événements brefs et l’atmosphère ne sont pas résolus.
+Couleurs : fraction estimée de temps éclairé (0–1), uniquement si tous les intervalles sont connus. Le gris comprend la couverture temporelle partielle ; consulter les secondes du tableau.
+Durée éclairée estimée (s)
+Durée estimée sans lumière directe (s)
+Durée des intervalles inconnus (s)
+Chronologie des échantillons solaires
+Instant médian de l’échantillon (UTC)
+Instant d’observation / début de période (UTC, ISO 8601)

@@ -38,3 +38,7 @@ Nella struttura scegliere vista, campi, layout, variante, ordine, paginazione e 
 | `agenda` | `event-detail` |
 
 [Comandi](commands.md) · [Presentation catalogue](../../system/core/presentation-functions.json) · [Theme manifest](../../templates/base-minimal/template.json) · [Development plan](../development-plan.md)
+
+## Manifesto di installazione e localizzazione
+
+Il file unico `template.json` contiene la presentazione e il profilo di installazione nel formato 2. Il nucleo verifica le versioni esatte dei blocchi tematici, le versioni minime dei moduli, l'attivazione, gli indirizzi univoci e le traduzioni complete nelle sei lingue. I campi localizzabili sono autorizzati da `setup_localized_fields` del modulo; impostazioni tecniche e identificatori restano invariati. Le etichette dei file usano il dizionario del tema scelto. Le modifiche a un sito esistente richiedono verifica e conferma esplicita.

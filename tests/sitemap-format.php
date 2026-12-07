@@ -47,4 +47,24 @@ sitemap_check($slices[0]===$slices[4]);
 sitemap_check(cms_iterable_pages([], [['number'=>9,'size'=>2]])===[['items'=>[],'number'=>1,'pages'=>1]]);
 try {cms_iterable_pages($source(),[['number'=>1,'size'=>0]]);throw new LogicException('Invalid size accepted');}catch(InvalidArgumentException $e){sitemap_check(true);}
 sitemap_check(cms_xml_escape('a&b<"')==='a&amp;b&lt;&quot;');
+$visits=0;
+$batch=cms_sitemap_documents($source(),$index,[null,2,2,1,99,null],2);
+sitemap_check($visits===5&&count($batch)===6&&$batch[0]===$batch[5]&&$batch[1]===$batch[2]&&$batch[4]['body']===null);
+foreach([null,2,2,1,99,null] as $i=>$part) sitemap_check($batch[$i]===cms_sitemap_document($rows,$index,$part,2));
+$visits=0;$batch=cms_sitemap_documents($source(),$index,[1,1],2);
+sitemap_check($visits===2&&$batch[0]===$batch[1]&&$batch[0]['included']===2);
+$visits=0;$batch=cms_sitemap_documents($source(),$index,[2,1],2);
+sitemap_check($visits===4&&$batch[0]['included']===2&&$batch[1]['included']===2);
+$empty=cms_sitemap_documents([],$index,[null,1,2],2);
+sitemap_check($empty[0]['body']===$empty[1]['body']&&$empty[2]['body']===null&&$empty[0]['total']===0);
+foreach([[0],[-1],['1'],[[]]] as $bad) {
+    try {cms_sitemap_documents($rows,$index,$bad,2);throw new LogicException('Invalid part accepted');}
+    catch(InvalidArgumentException $e){sitemap_check(true);}
+}
+// Common pagination retains its original result shape; optional total is
+// the number of visited rows, not just the requested slice.
+$total=-1;$rows=(static function(): iterable {foreach(range(1,7) as $n) yield $n;})();
+$pages=cms_iterable_pages($rows,[['number'=>99,'size'=>3],['number'=>1,'size'=>2]],$total);
+sitemap_check($total===7&&$pages===[['items'=>[7],'number'=>3,'pages'=>3],['items'=>[1,2],'number'=>1,'pages'=>4]]);
+sitemap_check(cms_iterable_pages([], [['number'=>9,'size'=>2]],$total)===[['items'=>[],'number'=>1,'pages'=>1]]&&$total===0);
 echo "PASS: $count sitemap XML, common pagination and escaping checks.\n";

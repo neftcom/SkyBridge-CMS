@@ -12,7 +12,7 @@ function cms_content_form_validate(PDO $db,array $c): array {
     $type=cms_content_type($db,$s['type']);
     if (!$type||!(int)$type['enabled']||!(int)$type['allow_create'])
         throw new DomainException('Enable submissions in the selected type.');
-    if ($s['set']!==''&&!isset(cms_content_sets($db)[$s['set']]))
+    if ($s['set']!==''&&!cms_content_group_defined($db,$s['set']))
         throw new DomainException('Grouping unavailable.');
     $d=cms_form_definition($c,cms_content_fields($db,$s['type']));
     if ($d['config']['form_audience']==='public'&&cms_query($db,

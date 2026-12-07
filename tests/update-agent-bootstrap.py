@@ -55,7 +55,7 @@ def bundle(path,build,agent=False,change=False):
 p={'format':C['PROFILE'],'site':'/srv/site','state':'/srv/state','php_cli':'/usr/bin/php',
    'openssl_cli':'/usr/bin/openssl','public_key':'/etc/cms/key.pub','service':{'manager':'systemd','unit':'php.service'},
    'roles':{'code':{'uid':0,'gid':0},'data':{'uid':82,'gid':82},'database':{'uid':82,'gid':82},'web':{'uid':82,'gid':82}}}
-req={'operation':'bootstrap','build':3,'sha256':'a'*64,'installer_sha256':None}
+req={'operation':'bootstrap','build':2026120103,'sha256':'a'*64,'installer_sha256':None}
 raw=json.dumps(req).encode();ck(C['request'](raw,0,p,operator=True)==req)
 reject(lambda:C['request'](raw,82,p));reject(lambda:C['request'](raw,82,p,operator=True));reject(lambda:C['request'](raw,0,p))
 for bad in ({**req,'path':'/etc'},{**req,'installer_sha256':'invalid'},{**req,'build':True}):

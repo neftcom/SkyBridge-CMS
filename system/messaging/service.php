@@ -58,7 +58,11 @@ function cms_messaging_telegram_token(string $token): void {
     }
 }
 function cms_messaging_max_token(string $token): void {
-    if (empty(sps_max_api('GET','/me',null,$token)['ok'])) throw new RuntimeException(cms_t('messaging_max_token_failed'));
+    $me=sps_max_api('GET','/me',null,$token);
+    $id=$me['result']['user_id']??null;
+    if(($me['ok']??null)!==true||($me['result']['is_bot']??null)!==true||
+        (!is_int($id)&&!is_string($id))||!preg_match('/^[1-9][0-9]{0,18}$/D',(string)$id)||(string)(int)$id!==(string)$id)
+        throw new RuntimeException(cms_t('messaging_max_token_failed'));
 }
 function cms_messaging_verify_token(string $service,string $token): void {
     cms_messaging_require_idle_db();
@@ -111,3 +115,7 @@ function cms_messaging_public_url($service,$url) {
     return $url;
 }
 
+// Both providers share the same one-work-item scheduling policy.
+function cms_messaging_delivery_choose(callable $publication,callable $discussion,int $now): ?string {
+    return intdiv($now,60)%2===0?($discussion()??$publication()):($publication()??$discussion());
+}

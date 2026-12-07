@@ -44,8 +44,8 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
         $c=cms_query($db,"SELECT *,CASE WHEN submit_seconds>0 AND submit_due<=? AND
             (monitor_seconds=0 OR monitor_due>? OR submit_due<=monitor_due) THEN 'submit' ELSE 'monitor' END AS due_action
             FROM mod_sitemap__connections WHERE provider<>'indexnow' AND enabled=1 AND blocked_until<=? AND ((submit_seconds>0 AND submit_due<=?) OR (monitor_seconds>0 AND monitor_due<=?))
-            ORDER BY min(CASE WHEN submit_seconds>0 THEN submit_due ELSE 9223372036854775807 END,
-                CASE WHEN monitor_seconds>0 THEN monitor_due ELSE 9223372036854775807 END),scope LIMIT 1",[$now,$now,$now,$now,$now])->fetch();
+            ORDER BY CASE WHEN submit_seconds=0 THEN monitor_due WHEN monitor_seconds=0 THEN submit_due
+                WHEN submit_due<=monitor_due THEN submit_due ELSE monitor_due END,scope LIMIT 1",[$now,$now,$now,$now,$now])->fetch();
         if (!$c) return $scan?['consumed'=>true]:null;
         $key=bin2hex(random_bytes(16));
         if (!mod_sitemap__insert_attempt($db,$c,$c['due_action'],'automatic',$key,$now)) throw new DomainException('Automatic attempt changed.');
@@ -128,8 +128,8 @@ function mod_sitemap__work(PDO $db,?callable $request=null): ?string {
             // A confirmed rejection or an unavailable read-only submit
             // prerequisite cannot be an ambiguous write. Retry after backoff;
             // unknown effects remain fingerprinted.
-            cms_query($db,'UPDATE mod_sitemap__connections SET blocked_until=max(blocked_until,?),attempted_hash=CASE WHEN ?=\'submit\' THEN \'\' ELSE attempted_hash END WHERE scope=? AND revision=?',
-                [$now+3600,$a['action'],$scope,(int)$c['revision']]);
+            cms_query($db,'UPDATE mod_sitemap__connections SET blocked_until=CASE WHEN blocked_until>=? THEN blocked_until ELSE ? END,attempted_hash=CASE WHEN ?=\'submit\' THEN \'\' ELSE attempted_hash END WHERE scope=? AND revision=?',
+                [$now+3600,$now+3600,$a['action'],$scope,(int)$c['revision']]);
         }
         $phase=in_array($result['state'],['accepted','observed','not_found','partial','unchanged'],true)?'completed':'failed';
         cms_external_receipt_inside($db,'sitemap.search-engine',$scope,$id,null,$phase,$now);

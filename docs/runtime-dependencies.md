@@ -1,6 +1,6 @@
 # Runtime dependencies
 
-Core PHP 8.4, qualification PHP 8.4.28+ in the 8.4 branch. SQLite 3.54.1+ must be the actual library used by PDO; the sqlite3 shell version does not prove that. The application uses its own core and standard PHP extensions, not a mandatory application framework.
+Core PHP 8.4, qualification PHP 8.4.28+ in the 8.4 branch. SQLite 3.54.1+ must be the actual library used by PDO; the sqlite3 shell version does not prove that. The application uses its own core and standard PHP extensions, not a mandatory application framework. PostgreSQL 16+ and PDO_PGSQL are used only for the separate connection-development candidate. They are not required for SQLite sites and do not yet enable PostgreSQL installation. See [database subsystem](database-scaling.md).
 
 | Scope | Dependencies | Purpose |
 |---|---|---|
@@ -9,7 +9,7 @@ Core PHP 8.4, qualification PHP 8.4.28+ in the 8.4 branch. SQLite 3.54.1+ must b
 | Archives | zip | ZIP packaging, backup and maintenance; unpacked core does not need ZIP to render |
 | Images | gd, exif, WebP | Verified derivatives and orientation; original and ACL remain authoritative |
 | Network | curl with HTTPS | AI, delivery, indexing, updates and diagnostics |
-| Unicode | mbstring | Full Unicode processing and search |
+| Unicode | mbstring, intl (ICU) | Canonical normalization and full Unicode case folding for shared search |
 | Migration recovery | sqlite3, SQLite3::backup | Independent snapshot recovery for the removable installer |
 | PDF indexing | proc_open and pdftotext in CLI | Derived search index, not required for ordinary page display |
 | Acceptance | Python with SQLite 3.54.1+, Node.js >=22, PCNTL, Playwright and Chromium, build tools if required | Real native/browser tests, not runtime requirements |
@@ -29,3 +29,5 @@ Browser import accepts an optional final language code (`ru`, `en`, `de`, `fr`, 
 
 
 Automatic PageSpeed collection is opt-in per site origin, using the common CLI scheduler and a fixed HTTPS endpoint without an API key. Only eligible, query-free catalogue pages are sent; known rate limits pause the cursor and interrupted requests are recorded without uncertain replay. Provider access and field-data availability must be qualified on the deployment. The isolated browser collector `python3 -B system/cli/browser-diagnostics.py URL --isolated-network --device desktop` requires Python Playwright, a matching Chromium build, a dedicated non-root browser host, and independently enforced egress restrictions. Save its JSON and import it using the same browser-import CLI. CSP inline execution, Trusted Types string-sink behavior, ambient policy violations and WebMCP API presence are separate observations; the collector does not certify every policy directive or a complete WebMCP tool lifecycle. A restricted browser run can block resources, so navigation timing is not equivalent to unrestricted field performance.
+
+Unicode search, editorial title matching and library index creation require both extensions. No reduced case-folding fallback is used. A worker with a different PHP/ICU/PCRE signature must not read old library postings as if current; rebuild the derived library index under the owner workflow after upgrading. Install ICU development libraries for the offline acceptance runtime builder; verify the actual web and CLI runtimes.

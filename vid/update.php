@@ -27,7 +27,7 @@ if ($method==='POST') {
             $offer=$agentRegistered?sps_agent_checked_offer(DR):sps_release_offer(sps_release_read('channel.json',65536));
             $_SESSION['release_offer']=$offer;$_SESSION['release_offer_agent']=$agentRegistered;
             header('Location: /vid/update.php',true,303);exit;
-        } elseif (($_POST['release']??null)==='apply_agent'&&$agentRegistered&&$agentVerified&&$offer&&$offer['build']>$build) {
+        } elseif (($_POST['release']??null)==='apply_agent'&&$agentRegistered&&$agentVerified&&$offer&&cms_build_compare($offer['build'],$build)>0) {
             if (!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
             $agentStatus=sps_agent_apply(DR,$offer,$_POST['build']??null,$_POST['sha']??null);
             if ($agentAjax) {
@@ -42,7 +42,7 @@ if ($method==='POST') {
                 sps_install_cleanup(DR,$package);
             $_SESSION['last_cleared_package']=$package;$_SESSION['install_cleared']=true;
             header('Location: /vid/update.php',true,303);exit;
-        } elseif (!$agentRegistered&&($_POST['release']??null)==='download'&&$offer&&$offer['build']>$build&&($_POST['sha']??null)===$offer['sha256']) {
+        } elseif (!$agentRegistered&&($_POST['release']??null)==='download'&&$offer&&cms_build_compare($offer['build'],$build)>0&&($_POST['sha']??null)===$offer['sha256']) {
             sps_release_download(DR,$offer);
             header('Location: /vid/update.php?steps=1#steps',true,303);exit;
         } else {

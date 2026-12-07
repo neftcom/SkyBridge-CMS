@@ -41,10 +41,14 @@ function cms_file_record_write_inside(PDO $db,string $workspace,string $node,int
     // hash alone never grants access; only an authorized writer can bind it.
     if (cms_query($db,'INSERT INTO core_file_payloads(sha256,bytes) VALUES(?,?) ON CONFLICT(sha256) DO NOTHING',[$digest,$bytes])->rowCount()===1) {
         $q=$db->prepare('INSERT INTO core_file_payload_chunks(sha256,ordinal,data) VALUES(?,?,?)');
-        $q->bindValue(1,$digest,PDO::PARAM_STR);$ordinal=0;
-        foreach($prepared->blocks() as $part) {
-            $q->bindValue(2,$ordinal++,PDO::PARAM_INT);$q->bindValue(3,$part,PDO::PARAM_LOB);$q->execute();
-        }
+        $ordinal=0;
+        try {
+            if (!$q->bindValue(1,$digest,PDO::PARAM_STR)) throw new RuntimeException('File payload identity binding failed.');
+            foreach($prepared->blocks() as $part) {
+                if (!$q->bindValue(2,$ordinal++,PDO::PARAM_INT)||!$q->bindValue(3,$part,PDO::PARAM_LOB)||!$q->execute())
+                    throw new RuntimeException('File payload block write failed.');
+            }
+        } finally {$q->closeCursor();}
     } else cms_file_record_payloads_verify($db,[$digest=>$bytes]);
     cms_query($db,'INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) VALUES(?,?,?,?,?,?,?,?)',
         [$workspace,$node,$version,$mime,$bytes,$digest,$actor,time()]);
@@ -110,13 +114,31 @@ function cms_file_record_payloads_verify(PDO $db,array $wanted): void {
         if (count($found)!==count($batch)) throw new RuntimeException('Stored file payload missing.');
     }
 }
-function cms_file_record_verify_all_payloads(PDO $db): void {
+// Optional bounded native scan for archive qualification. Use the same
+// ordered payload verifier; a keyset page never restarts its hash state.
+function cms_file_record_payload_pages(PDO $db,int $pageRows): iterable {
+    cms_file_record_transaction($db);
+    if($pageRows<1) throw new InvalidArgumentException('Invalid payload page size.');
+    $last=null;$base=cms_file_record_payload_scan_sql();
+    do {
+        $n=0;$q=cms_query($db,$base.($last===null?'':' WHERE (p.sha256,coalesce(c.ordinal,-1))>(?,?)').
+            ' ORDER BY p.sha256,coalesce(c.ordinal,-1) LIMIT ?',[...($last??[]),$pageRows]);
+        try {
+            while(($row=$q->fetch())!==false) {
+                $last=[$row['sha256'],$row['ordinal']===null?-1:(int)$row['ordinal']];
+                ++$n;yield $row;
+            }
+        } finally {$q->closeCursor();}
+    } while($n===$pageRows);
+}
+function cms_file_record_verify_all_payloads(PDO $db,?int $pageRows=null): void {
     if ($db->query('SELECT 1 FROM core_file_payloads p WHERE NOT EXISTS(SELECT 1 FROM core_workspace_versions v WHERE v.sha256=p.sha256) LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Unreferenced file payload.');
     // Do not assume foreign_key_check has already run at this call site.
     if ($db->query('SELECT 1 FROM core_workspace_versions v LEFT JOIN core_file_payloads p ON p.sha256=v.sha256 AND p.bytes=v.bytes WHERE p.sha256 IS NULL LIMIT 1')->fetchColumn()!==false)
         throw new RuntimeException('Stored file payload missing.');
-    foreach(cms_file_record_payload_rows($db->query(cms_file_record_payload_scan_sql().' ORDER BY p.sha256,c.ordinal')) as $verified) {}
+    $rows=$pageRows===null?$db->query(cms_file_record_payload_scan_sql().' ORDER BY p.sha256,c.ordinal'):cms_file_record_payload_pages($db,$pageRows);
+    foreach(cms_file_record_payload_rows($rows) as $verified) {}
 }
 // Mapping is source node => fresh destination node, supplied only by the
 // authorized tree writer. Read/validate ALL budgets, targets and byte receipts
@@ -135,7 +157,7 @@ function cms_file_record_copy_many_inside(PDO $db,string $from,string $to,array 
     $batches=[];$receipts=[];$payloads=[];
     // Two identities per row; the bound is a SQL batch size, not a file cap.
     foreach(array_chunk($mapping,300,true) as $batch) {
-        $bind=implode(',',array_fill(0,count($batch),'(?,?)'));$pairs=[];
+        $bind=cms_database_values(count($batch),['string','string']);$pairs=[];
         foreach($batch as $source=>$dest) {$pairs[]=$source;$pairs[]=$dest;}
         $wanted='WITH wanted(src,dst) AS (VALUES '.$bind.') ';
         $join=" FROM wanted w JOIN core_workspace_nodes s ON s.workspace_id=? AND s.node_id=w.src AND s.kind='file' AND s.deleted_at IS NULL
@@ -161,7 +183,7 @@ function cms_file_record_copy_many_inside(PDO $db,string $from,string $to,array 
     $now=time();
     foreach($batches as [$batch,$wanted,$pairs,$join]) {
         $sql='INSERT INTO core_workspace_versions(workspace_id,node_id,version,mime,bytes,sha256,actor_id,created_at) '.$wanted.
-            'SELECT ?,w.dst,1,v.mime,v.bytes,v.sha256,?,?'.$join;
+            'SELECT CAST(? AS TEXT),w.dst,1,v.mime,v.bytes,v.sha256,CAST(? AS BIGINT),CAST(? AS BIGINT)'.$join;
         if (cms_query($db,$sql,[...$pairs,$to,$actor,$now,$from])->rowCount()!==count($batch)) throw new DomainException('File version changed.');
         // The new authorized version references the same sealed payload.
         // No INSERT/SELECT of byte blocks, and no new physical copy.

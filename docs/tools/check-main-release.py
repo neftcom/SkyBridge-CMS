@@ -32,7 +32,7 @@ validate_build = VERSION_POLICY['validate_build']
 def validate_publication(old, version, raw_build, offer):
     build = validate_build(raw_build)
     require(version_key(version) >= version_key(old['version']), 'VERSION must not regress relative to the published release')
-    require(build > old['build'], 'Increase the build number over the release in main')
+    require(VERSION_POLICY['build_key'](build) > VERSION_POLICY['build_key'](old['build']), 'Increase the build number over the release in main')
     require((offer['version'], offer['build']) == (version, build), 'Channel and source versions differ')
     return build
 

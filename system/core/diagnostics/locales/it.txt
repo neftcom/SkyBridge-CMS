@@ -8,3 +8,96 @@ Verificati %d di %d; errori %d; non disponibili %d
 %d file analizzati; candidati in %d; %d non disponibili. Non è un collaudo nel browser.
 Eseguire il comando CLI come utente del sito. Le verifiche sintattiche e i candidati CSP/Trusted Types compaiono nella cronologia; i test HTTP e browser sono separati.
 Esporta rapporto JSON
+Ultimo tentativo di verifica completa (UTC)
+Schemi dei moduli installati
+Installati %d; aggiornati %d; aggiornamento in attesa %d; scollegati %d; non validi %d; non disponibili %d
+Intervallo della verifica completa del database, minuti (0 disattiva la pianificazione)
+Raccomandazioni per il ripristino del database
+Solo raccomandazioni. Verificare nuovamente lo stato attuale e autorizzare separatamente ogni riparazione.
+Verificare i permessi privati del database.
+Isolare le scritture prima del ripristino.
+Verificare l’archivio di ripristino.
+Preparare una copia verificata separatamente senza sovrascrivere il sito attivo.
+Eseguire una verifica completa in sola lettura.
+Verificare gli schemi del nucleo e dei moduli e le relative attestazioni.
+Esaminare il piano di aggiornamento offline.
+Verificare spazio libero e carico.
+Esaminare statistiche delle query e manutenzione.
+La riparazione è stata confermata, ma non è stato possibile salvare il rapporto finale. Verificare il punto di ripristino; non ripetere alla cieca.
+Ricostruire solo l’indice di ricerca derivato, con un checkpoint verificato e un controllo finale. Le modifiche concorrenti possono rinviare la riparazione.
+Stato del controllo del database (codice tecnico)
+Durata del tentativo di controllo, ms
+Se il database o la configurazione IA non sono disponibili, il proprietario dell’hosting può eseguire un controllo di emergenza in sola lettura:
+Verificare il driver del database e la versione di esecuzione supportata.
+Verificare scritture concorrenti e blocchi; un blocco non è un danneggiamento.
+Verificare posizione del database, struttura dello storage, permessi e connessione prima della riparazione.
+Controllo funzionale a campione del database (fino a 32 righe per query)
+Query senza anomalie: %d su %d; righe: %d; anomalie: %d; saltate: %d; non disponibili: %d
+Confronto dei tempi di campioni comparabili
+Query comparabili: %d; più lente: %d; intervallo: %d s
+Esaminare le anomalie di relazioni e formati su una copia separata. Un errore nel campione non dimostra un danno fisico.
+Ripetere una misurazione comparabile e controllare carico, blocchi e piani delle query; un solo rallentamento non dimostra un degrado.
+Impossibile completare l’operazione di diagnostica.
+Alcuni dati di diagnostica non sono disponibili.
+Versione di PHP
+Versione di SQLite
+Spazio libero sul volume dei dati, %
+Carico medio dell’ambiente su un minuto
+Memoria dell’ambiente utilizzata, %
+Permessi privati del file del database
+Controllo rapido SQLite (quick_check)
+Presenza del file di protezione data/.htaccess (non è un test HTTP)
+Visualizzazione degli errori PHP nelle risposte web
+Categorie negli ultimi 64 KiB del registro PHP disponibile (non un totale del periodo)
+Età dell’ultimo archivio secondo la data del file, ore (non verifica del contenuto)
+Errori di rilevamento dei manifesti dei moduli
+Confronto con gli avvisi CVE attuali
+Controlli HTTP esterni e della protezione delle directory
+Verifica del contenuto degli archivi
+Confronto dei file con un inventario attendibile
+Lettura dell’istantanea precedente
+Verificato / misura ottenuta
+Attenzione necessaria
+Errore rilevato
+Misura diagnostica non ottenuta / non disponibile
+Verificati: %d; modificati: %d; mancanti: %d; inattesi: %d; illeggibili: %d
+Errori fatali PHP
+Avvisi PHP
+Notifiche PHP
+Chiamate PHP obsolete
+Vedere gli avvisi qui sotto
+I controlli locali funzionano senza IA. «Non verificato» non indica assenza di errori o vulnerabilità. Le misure CLI e web possono differire; i dati del sistema in hosting condiviso possono non riguardare le risorse del sito.
+Impostazioni del monitoraggio
+Monitoraggio automatico (richiede lo scheduler dell’hosting)
+Intervallo di monitoraggio, minuti
+Analizzare le modifiche con l’IA connessa
+Confrontare le versioni PHP e SQLite con le voci CVE NIST NVD
+Confrontare i file del programma con un inventario attendibile
+Verificare il contenuto dell’ultimo archivio (può richiedere tempo)
+Il proprietario installa l’inventario tramite CLI da un manifesto di distribuzione verificato separatamente. Senza inventario non c’è un risultato.
+La NVD riceve solo nomi dei componenti, versioni e normali metadati di rete. I risultati per versione sono memorizzati fino a un giorno; in caso di errore si riprova dopo un’ora. Le corrispondenze richiedono una verifica di applicabilità, incluse le correzioni della distribuzione. La prima pagina contiene fino a 50 identificativi per componente; totale e copertura incompleta sono indicati. Non è una scansione completa del server.
+L’IA riceve solo misure aggregate. L’invio richiede l’autorizzazione diagnostics/health-analysis nella sezione IA. Registri grezzi, chiavi e dati utente non vengono inviati. L’analisi non esegue riparazioni.
+Per i controlli automatici, pianificare %s come utente del sito, per esempio ogni minuto. Il CMS gestisce intervallo e disattivazione; l’interruttore non configura cron.
+Istantanea diagnostica
+Misura diagnostica
+File del programma modificati
+File del programma mancanti
+File del programma inattesi
+File del programma illeggibili
+Avvisi NVD: possibili corrispondenze
+Confronto NVD non riuscito
+Corrispondenze CVE: %d
+(elenco CVE incompleto)
+Fonte: NIST National Vulnerability Database. La NVD non dimostra che una specifica installazione sia vulnerabile.
+Analisi diagnostica tramite IA
+Nessuna modifica significativa; nessuna nuova richiesta IA inviata
+Nessuna autorizzazione attiva per l’analisi diagnostica
+Valutazione IA non ricevuta
+Valutazione IA ricevuta
+La valutazione precedente è disponibile nella cronologia.
+Cronologia dei controlli diagnostici
+Contesto del server web
+Contesto da riga di comando (CLI)
+Posizionamenti dei blocchi
+Verifica esatta e limitata dell’indice dei titoli
+Verificati: %d; aggiornati: %d; mancanti: %d; obsoleti: %d; discordanti: %d; ricerca diretta: %d. Solo la pagina verificata.

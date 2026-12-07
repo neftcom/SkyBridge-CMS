@@ -33,16 +33,24 @@ def version_key(version):
 
 
 def validate_build(raw):
-    require(isinstance(raw, str) and re.fullmatch(r'[1-9][0-9]{9}', raw), 'Expected build YYYYMMDDNN')
+    require(isinstance(raw, str) and re.fullmatch(r'[1-9][0-9]{9,10}', raw), 'Expected calendar build YYYYMMDDNN[N]')
     date(int(raw[:4]), int(raw[4:6]), int(raw[6:8]))
-    require(1 <= int(raw[8:]) <= 99, 'Build sequence must be 01-99')
+    require(int(raw[8:]) > 0, 'Build sequence must be positive')
     return int(raw)
+
+
+def build_key(value):
+    """Calendar order across legacy 2-digit and current 3-digit sequences."""
+    require(type(value) in (str, int), 'Invalid build value')
+    raw = str(value)
+    validate_build(raw)
+    return int(raw[:8]), int(raw[8:])
 
 
 def release_identity(raw):
     """Current runtime identity: exactly two lines, not two files."""
     require(isinstance(raw, bytes) and len(raw) <= 256, 'Invalid application identity')
-    match = re.fullmatch(rb'([0-9]+\.[0-9]+[ab]?\.[0-9]+(?:-dev)?)\r?\n([1-9][0-9]{9})(?:\r?\n)?', raw)
+    match = re.fullmatch(rb'([0-9]+\.[0-9]+[ab]?\.[0-9]+(?:-dev)?)\r?\n([1-9][0-9]{9,10})(?:\r?\n)?', raw)
     require(match is not None, 'Invalid application identity')
     version, build = (x.decode('ascii') for x in match.groups())
     version_key(version)
@@ -212,10 +220,12 @@ def request(raw, peer_uid, profile, *, operator=False):
                 integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']) and
                 (obj['installer_sha256'] is None or isinstance(obj['installer_sha256'],str) and HEX.fullmatch(obj['installer_sha256'])),
                 'Only the operator can queue a pinned first update')
+        build_key(obj['build'])
         return obj
     require(set(obj) == {'operation','build','sha256'} and obj['operation'] == 'apply' and
             integer(obj['build']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']),
             'Only status, check or build-bound apply requests are allowed')
+    build_key(obj['build'])
     return obj
 
 
@@ -227,6 +237,7 @@ def parse_channel(raw):
             VERSION.fullmatch(obj['version']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']) and
             isinstance(obj['changes'],str) and obj['changes'].strip(), 'Invalid channel values')
     require(obj['file'] == f"SkyBridge-CMS-{obj['version']}.{obj['build']}-folder.zip", 'Non-canonical archive name')
+    build_key(obj['build'])
     return obj
 
 
@@ -248,7 +259,7 @@ def verify_channel(raw, signature, public_key, openssl):
 
 def authorize_offer(req, offer, installed_build):
     require(req.get('operation') == 'apply' and integer(installed_build) and
-            offer['build'] > installed_build and req.get('build') == offer['build'] and
+            build_key(offer['build']) > build_key(installed_build) and req.get('build') == offer['build'] and
             req.get('sha256') == offer['sha256'], 'Stale, mismatched or downgraded offer')
     return offer
 

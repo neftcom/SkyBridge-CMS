@@ -1,8 +1,14 @@
 # Nucleo — SkyBridge CMS
 
+SkyBridge CMS è una piattaforma indipendente dal dominio. Veda è una delle possibili realizzazioni tematiche; ogni sito seleziona blocchi tecnici, moduli, modelli e parametri compatibili.
+
+Il costruttore definisce strutture dei dati, relazioni, selezioni e posizionamenti. L’editor crea modelli e contenuti. Il visualizzatore è un sottosistema autonomo del nucleo per dati statici e dinamici autorizzati del database, del nucleo, dei blocchi tecnici, dei moduli e dei file. Può essere usato direttamente o integrato in modelli e posizionamenti. I formati generici e la loro elaborazione appartengono al nucleo, non alla biblioteca. Il visualizzatore universale e i gestori di formati aggiuntivi sono obiettivi di sviluppo e collaudo.
+
+[Architettura](../architecture.md).
+
 ## Installazione e amministrazione
 
-Verificare [l’ambiente](../runtime-dependencies.md) e preparare una radice separata e pulita con HTTPS valido e directory private protette. Usare il pacchetto verificato e `/install/` oppure `init-site.php`: lingua, nome, proprietario, origine e password via stdin. Creare solo le strutture vuote selezionate. Nuovo database: schema 65; non convertire né sovrascrivere database di sviluppo incompatibili. Il tema scelto definisce il profilo nella sezione setup di `template.json`; vengono installati solo i componenti e le strutture selezionati, senza contenuti dimostrativi. Accesso proprietario tramite `/vid/` o percorso configurato, sessione e fattore separati. La panoramica mostra versione, build, schema, strutture e manutenzione. Configurare lingua, domini, homepage, registrazione, password, file, moduli e connessioni.
+Verificare [l’ambiente](../runtime-dependencies.md) e preparare una radice separata e pulita con HTTPS valido e directory private protette. Usare il pacchetto verificato e `/install/` oppure `init-site.php`: lingua, nome, proprietario, origine e password via stdin. Creare solo le strutture vuote selezionate. Nuovo database: schema 69; non convertire né sovrascrivere database di sviluppo incompatibili. Il tema scelto definisce il profilo nella sezione setup di `template.json`; vengono installati solo i componenti e le strutture selezionati, senza contenuti dimostrativi. Accesso proprietario tramite `/vid/` o percorso configurato, sessione e fattore separati. La panoramica mostra versione, build, schema, strutture e manutenzione. Configurare lingua, domini, homepage, registrazione, password, file, moduli e connessioni.
 
 
 Connessioni di rete (Impostazioni → Servizi): profili in uscita riutilizzabili per Telegram, MAX e fornitori IA integrati. Sono disponibili ambiente, diretto, HTTP CONNECT, HTTPS CONNECT e SOCKS5; il test senza token non conferma i webhook in ingresso. Vedi il [piano API mobile e calcoli sul server](../mobile-api.md).
@@ -28,3 +34,5 @@ Gestire registrazione, conferma email, password e profilo nel conto comune. Diri
 [Comandi](commands.md) · [Moduli](modules.md) · [Temi](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
 
 Applicazioni connesse: un account ordinario conferma il codice della propria applicazione, verifica i permessi di lettura e può revocare l’autorizzazione. Usare il sito HTTPS principale. Vedi [API mobile](../mobile-api.md).
+
+Geometry 0.1.3: `polygon_topology` convalida i contorni e i fori dei poligoni piani e classifica i punti; `polygon_clip_slab` ritaglia i poligoni tra due limiti verticali preservando le componenti separate. Sono operazioni tipizzate interne, non API HTTP pubbliche. Vedere il [catalogo canonico](../en/core.md) e il [contratto](../core-service-blocks.md).

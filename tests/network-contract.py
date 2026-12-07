@@ -6,8 +6,9 @@ root = Path(__file__).resolve().parents[1]
 transport = 'system/network/transport.php'
 adapters = {
     'system/ai/client.php', 'system/bot-network.php',
-    'modules/news-digest/feeds.php', 'modules/sitemap/providers.php',
+    'modules/sitemap/providers.php',
     'system/admin-release.php', 'system/core/diagnostics/advisories.php', 'system/core/diagnostics/http.php',
+    'system/core/diagnostics/browser-worker.php', 'system/network/public-read.php',
 }
 found = set()
 count = 0
@@ -25,4 +26,5 @@ for path in paths:
         found.add(rel)
     assert not re.search(r'\b(?:cms_ai_public_addresses|sps_digest_public_ip)\s*\(', raw), rel
 assert count == 1 and found == adapters, (count, found)
+assert 'cms_net_public_read(' in (root / 'modules/news-digest/network-policy.php').read_text(encoding='utf-8')
 print(f'PASS: {count} PHP cURL executor and {len(found)} reviewed adapters; no retired DNS implementations.')

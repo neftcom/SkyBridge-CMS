@@ -44,7 +44,7 @@ function sps_digest_scan_collect(string $source,string $type,?int $limit,callabl
     $all=sps_digest_merge_listings($lists);
     $allowed=[];$filtered=0;$duplicates=0;$seen=[];
     foreach ($all as $entry) {
-        if (sps_digest_filter_reason($entry,$state)!=='') {++$filtered;continue;}
+        if (sps_digest_filter_issue($entry,$state)!==null) {++$filtered;continue;}
         $keys=sps_digest_import_keys($entry);$keys[]='raw:'.$entry['url'];
         if (array_intersect_key($seen,array_fill_keys($keys,true))) {++$duplicates;continue;}
         foreach ($keys as $key) $seen[$key]=true;
@@ -74,7 +74,7 @@ function sps_digest_scan_telegram(?int $limit): array {
     $s=sps_digest_header($db);$groups=[];$ids=[];$found=0;
     $context=sps_digest_queue_context($db,$s);$receipts=$context['receipts'];$blocked=$context['blocked'];
     foreach (sps_digest_items($db,$s) as $id=>$item) {
-        if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($receipts[$id]) || isset($blocked[$id]) || sps_digest_filter_reason($item,$s)!=='') continue;
+        if (!str_starts_with($item['kind'] ?? '','telegram-') || isset($receipts[$id]) || isset($blocked[$id]) || sps_digest_filter_issue($item,$s)!==null) continue;
         $groups[$item['telegram_channel_id'] ?? $item['source']][]=['telegram_message_id'=>$item['telegram_message_id']??0,'date'=>$item['date'],'scan_id'=>$id];
     }
     foreach ($groups as $items) {
@@ -94,11 +94,11 @@ function sps_digest_scan_item_status(string $id): array {
     if (!empty($item['dismissed'])) return ['status'=>'dismissed'];
     if (isset($snapshot['context']['blocked'][$id])) return ['status'=>'duplicate'];
     if (($item['kind'] ?? '')==='event') {
-        if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
+        if (sps_digest_filter_issue($item,$s)!==null) return ['status'=>'filtered'];
         $today=date('Y-m-d');
         return ['status'=>sps_digest_event_inactive($item,$today)?'inactive-event':'event'];
     }
-    if (sps_digest_filter_reason($item,$s)!=='') return ['status'=>'filtered'];
+    if (sps_digest_filter_issue($item,$s)!==null) return ['status'=>'filtered'];
     if (!sps_digest_ai_allowed($item,$s)) return ['status'=>'restricted'];
     $profile=sps_digest_profile($s['topics'],sps_ai_prompt('digest'),$s);
     if (!sps_digest_manual($item) && ($item['review']['profile'] ?? '')!==$profile) return ['status'=>'score'];

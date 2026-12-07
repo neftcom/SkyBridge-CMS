@@ -19,7 +19,7 @@ assert f'| Application version | [VERSION](../VERSION): {version} |' in readme
 assert f'| Build | [VERSION](../VERSION): {build} |' in readme
 for title, number in [('Core schema',schema),('Core migration base',base),('New installation schema',schema),('AI Chat schema',chat['schema_version'])]:
     assert f'| {title} | **{number}** |' in readme
-assert base == schema == 65
+assert base == schema == 69
 assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':base,'target':schema,'steps':{},'objects':{}}
 assert not list((root/'install/update').rglob('*.sql'))
 assert chat['schema_base'] == chat['schema_version'] == 6
@@ -111,5 +111,10 @@ assert 'en-US,en;q=0,de;q=0.8' in read('docs/en/core.md')
 # including compact candidates (PHP source is not executed from module ZIPs).
 api=json.loads(subprocess.check_output(['php','-r','require $argv[1]; echo json_encode(cms_core_builtin_api_definitions(), JSON_THROW_ON_ERROR);',str(root/'system/core/services.php')]))
 api_rows=re.findall(r'^\| `([^`]+)` \| (\d+) \| `([^`]+)` \| `([^`]+)`(?: / `([^`]+)`)? \|',read('docs/en/core.md'),re.M)
-assert api_rows==[(k,str(v['version']),v['access'],v['effect'],v.get('transport','')) for k,v in api.items()]
+expected_api=[(k,str(v['version']),v['access'],v['effect'],v.get('transport','')) for k,v in api.items()]
+assert api_rows==expected_api, {
+    'undocumented': [x for x in expected_api if x not in api_rows],
+    'obsolete_or_changed': [x for x in api_rows if x not in expected_api],
+    'first_order_mismatch': next(((a,b) for a,b in zip(api_rows,expected_api) if a!=b),None)
+}
 print(f'PASS: current documentation, {len(modes)} languages, {len(modules)} modules, {len(commands)} commands, {len(api)} API operations, {len(rows)} prioritized entries, 16 unification checks, {len(component_files)} components, {len(catalog["presets"])} profiles and local links.')

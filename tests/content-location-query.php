@@ -207,7 +207,7 @@ try {
         'search'=>iterator_to_array(cms_content_block_contract()['search']($db,$request['args'][0],'core-content')),
         'bound-page'=>cms_content_page($db,cms_content_placed_selection($request['args'][0])+($request['args'][1]??[]),1,100,true,null,null,$request['args'][2]??null),
         'bound-scope'=>cms_content_selection_scope(cms_content_placed_selection($request['args'][0])),
-        'feed-bound'=>iterator_to_array(cms_content_feed_rows($db,[['entry_id'=>$request['args'][1]]],[$request['args'][0]],'en',false),false),
+        'feed-bound'=>iterator_to_array(cms_content_feed_rows($db,$request['args'][0]['config'],[$request['args'][0]],'en',false,1,[],$request['args'][1]),false),
         'delivery-bound'=>(static function()use($db,$request){
             require_once dirname(__DIR__).'/system/core/content-delivery.php';
             $row=$request['args'][0];$source=$row+['source'=>'block-'.$row['id'],'block'=>$row['id']];

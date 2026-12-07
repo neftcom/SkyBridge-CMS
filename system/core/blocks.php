@@ -42,6 +42,9 @@ function cms_block_contract(string $module): array {
     $capabilities=cms_module_capabilities($module);
     if (isset($capabilities['search'])&&!is_callable($provider['search']??null))
         throw new RuntimeException('Declared search capability has no provider.');
+    foreach($capabilities['public_addresses']['types']??[] as $kind)
+        if(isset($capabilities['search']['types'][$kind]['selectors'])&&!is_callable($provider['public_identity']??null))
+            throw new RuntimeException('Declared dynamic address has no identity resolver.');
     if (isset($capabilities['search'])&&$capabilities['search']['deduplicate']==='scope'&&!is_callable($provider['scope']??null))
         throw new RuntimeException('Declared scope search has no scope resolver.');
     if (isset($capabilities['media'])&&!is_callable($provider['scope']??null))
@@ -366,8 +369,17 @@ function cms_block_models(object $page,?array &$navigation=null,?object $config=
         if ($model!==null) {
             $code=$_GET['br_'.$block['id']]??'';
             $model['notice']=is_string($code)&&in_array($code,['saved','pending','error','limit','busy','unavailable'],true)?cms_t('block_'.$code):'';
-            $out[]=['id'=>$block['id'],'view'=>$provider['view'],'module_output'=>$modes,'display_variant'=>$block['config']['display_variant']??null,
+            $row=['id'=>$block['id'],'view'=>$provider['view'],'module_output'=>$modes,'display_variant'=>$block['config']['display_variant']??null,
                 'pagination_variant'=>$block['config']['pagination_variant']??null,'data'=>$model];
+            if(isset($provider['public_identity'])&&cms_db_exists()) {
+                require_once __DIR__.'/search-blocks.php';
+                try {
+                    $requested=cms_discovery_requested_resources($_GET);
+                    $resource=cms_discovery_page_identity(cms_db(),$block,$provider,$model,$page,$modes,$requested[$block['id']]??[]);
+                    if($resource!==null) $row['public_resource']=$resource;
+                } catch(Throwable $e) {error_log('CMS: dynamic public identity unavailable: '.get_class($e));}
+            }
+            $out[]=$row;
         }
     }
     return $out;
