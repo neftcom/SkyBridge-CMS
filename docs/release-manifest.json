@@ -1,10 +1,10 @@
 {
   "schema": "sps.release.manifest",
   "version": 1,
-  "release": "0.2a.3-dev-avatars-theme-assets",
-  "base_code_commit": "91ddf3a9c83c5979daa3174c62cfd4253220483e",
-  "local_candidate": "CMS development build 2026120702: neutral avatar artwork moved from core to required static SVG in the registered template. Account selection and all modules, including the concurrent Avatars revision, unchanged. Shared changed core and SVG blobs match the locally tested Veda fixture; CMS-specific native SQLite/HTTP/browser acceptance remains pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "456cdcb6bb8aa3594a41edc54afbcf0fd672c2d076efb45dbd0655300cd0956a",
+  "release": "0.2a.3-dev-sitemap-dispatch-policy",
+  "base_code_commit": "0778a4c01ca9b48498ac989a0be6db6cca2b4a9e",
+  "local_candidate": "Development source candidate, not a signed release. Build 2026120703, core schema 65, Sitemap 0.2.0-dev.9. PHP 8.4.24: 53 isolated public-provenance and submission-backoff policy checks passed, with exact new policy and test blob hashes verified and lint passed for both. The isolated test uses the extracted identical provider URL validation functions and fixture public reader/PDO results. Python SQLite 3.46.1: eight exact provenance query scenarios plus foreign-key integrity passed with the unchanged module schema blob verified. No executable core or schema changes. Native PDO SQLite, full worker and core integration, browser, HTTPS, actual provider delivery and large-catalogue qualification remain open; no signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "4e0a34b0868c78a8db322054b91fecb9d1a93ae224c90358b966ca58689b4517",
   "files": [
     {
       "path": ".gitignore",
@@ -129,7 +129,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4351,
-      "git_blob_sha1": "01baa057b6953686f5b073bda6e37ffa6b8ce7d2"
+      "git_blob_sha1": "1a967b09e24fd99e44ebde3bf5e0a6469b613133"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -164,7 +164,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 5252,
-      "git_blob_sha1": "62e851cb4cd4e39eb0673242baccbfc4080c50e6"
+      "git_blob_sha1": "8478f905fd40ee1351bffc4ebdd2e38539434f9f"
     },
     {
       "path": "docs/be/templates.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 3830,
-      "git_blob_sha1": "37842eefa34a413420be670010af046606861fd5"
+      "git_blob_sha1": "fba82a69ddcf9128efaa8001227dcc878f27b956"
     },
     {
       "path": "docs/de/templates.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 100792,
-      "git_blob_sha1": "ad3b24dbafffd782dbe8ad8097ecc2618c4799cd"
+      "bytes": 102043,
+      "git_blob_sha1": "8267350dd0a67f4e78bb2f0e81f1ecd2eb6f9d42"
     },
     {
       "path": "docs/en/README.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/en/modules.md",
-      "bytes": 11194,
-      "git_blob_sha1": "1c9b8d1e84ab4f816cd2c169b3bfc33842e2c79b"
+      "bytes": 11580,
+      "git_blob_sha1": "ad1ce486075928c01c5d5cdf9932f9a5b5b3f1c1"
     },
     {
       "path": "docs/en/templates.md",
@@ -264,7 +264,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 3808,
-      "git_blob_sha1": "c1df91efac9cabecbe429953933bc74cb0bfd240"
+      "git_blob_sha1": "c04ba433cacbaa7793f4524033677b82adf242cd"
     },
     {
       "path": "docs/fr/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 3652,
-      "git_blob_sha1": "ecae7fd9cf7a8e52b6848b48e02d248e27451ef8"
+      "git_blob_sha1": "1eebbc78ea8fbc2f11cf3805f3c6ac66e179a5dc"
     },
     {
       "path": "docs/it/templates.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/ru/modules.md",
-      "bytes": 11931,
-      "git_blob_sha1": "33ddd4228f1be384a745020b9f60eced1e7af77d"
+      "bytes": 12537,
+      "git_blob_sha1": "e82e0a2444a96da91d1d5ff1462605b2f71697d3"
     },
     {
       "path": "docs/ru/templates.md",
@@ -1212,6 +1212,11 @@
       "git_blob_sha1": "6f21f1c585380061a072535e7b9ea24f1a4e2688"
     },
     {
+      "path": "modules/sitemap/dispatch-policy.php",
+      "bytes": 1203,
+      "git_blob_sha1": "358b67eef8e75bbb7161cae7c3f2f70005dbb78a"
+    },
+    {
       "path": "modules/sitemap/format.php",
       "bytes": 3894,
       "git_blob_sha1": "8998aacb970b023cf1aeda4528ff9c21992822a7"
@@ -1223,23 +1228,23 @@
     },
     {
       "path": "modules/sitemap/locales/be.txt",
-      "bytes": 5802,
-      "git_blob_sha1": "e86b83dad3cfa2b65cae84adbe185602f3ac3f15"
+      "bytes": 6013,
+      "git_blob_sha1": "be560487bde828d671aed1d568d1951be543ce87"
     },
     {
       "path": "modules/sitemap/locales/de.txt",
-      "bytes": 3664,
-      "git_blob_sha1": "4bff9fcaee8c23026b91012cbdf82d4cbf05394d"
+      "bytes": 3799,
+      "git_blob_sha1": "dc14a2b1ed7e99790f1a9eee6deb10d7d971bfe2"
     },
     {
       "path": "modules/sitemap/locales/en.txt",
-      "bytes": 3236,
-      "git_blob_sha1": "78ab6e97c289d885b83a566562fb1b708baed474"
+      "bytes": 3330,
+      "git_blob_sha1": "9b316408618f18813658c69214695b41eac21642"
     },
     {
       "path": "modules/sitemap/locales/fr.txt",
-      "bytes": 3795,
-      "git_blob_sha1": "59b70a08305fab82018173ee65b0bc4f29f93b93"
+      "bytes": 3924,
+      "git_blob_sha1": "9d55b2f2a892754d4d35a1005eaae120d9b993ef"
     },
     {
       "path": "modules/sitemap/locales/ids.json",
@@ -1248,18 +1253,18 @@
     },
     {
       "path": "modules/sitemap/locales/it.txt",
-      "bytes": 3599,
-      "git_blob_sha1": "4291a1dd9ed1e6934d6b433879235d0040c48df1"
+      "bytes": 3723,
+      "git_blob_sha1": "8eb7caa29e1af6beca6954ec37101d350d6af41d"
     },
     {
       "path": "modules/sitemap/locales/ru.txt",
-      "bytes": 6280,
-      "git_blob_sha1": "f08d6cb94f1a69b3b7a5f6ba75dd529232b40410"
+      "bytes": 6508,
+      "git_blob_sha1": "50527344311875f3039e16859a732a0f21263543"
     },
     {
       "path": "modules/sitemap/module.json",
-      "bytes": 3482,
-      "git_blob_sha1": "90de9b006e205e1f38988882bc5a47d9fddf89b3"
+      "bytes": 5271,
+      "git_blob_sha1": "3ce2dcb61d0d34a2c0ec8a2c2d28af98d335ea52"
     },
     {
       "path": "modules/sitemap/providers.php",
@@ -1283,13 +1288,13 @@
     },
     {
       "path": "modules/sitemap/state.php",
-      "bytes": 15611,
-      "git_blob_sha1": "2bcc3eb7219c00b94bd3b53172b9ddd527ecbbb5"
+      "bytes": 15673,
+      "git_blob_sha1": "c3f5f0c83b67ad254a3d362790e1bcfe2611e967"
     },
     {
       "path": "modules/sitemap/worker.php",
-      "bytes": 10209,
-      "git_blob_sha1": "9c0a51bd1be6e232efb855022c6236669bbfc734"
+      "bytes": 10690,
+      "git_blob_sha1": "218dbfedc049d1c8e28b4011188742208e653771"
     },
     {
       "path": "modules/telegram/README.md",
@@ -1659,7 +1664,7 @@
     {
       "path": "system/build-id.txt",
       "bytes": 11,
-      "git_blob_sha1": "5fb0494f62b966a1bfac0d4a56e687ed2e424bb3"
+      "git_blob_sha1": "938c8fdb8ecf75840471f8c51ec17efb76dc8563"
     },
     {
       "path": "system/classes/EngineStorage.dat",
@@ -4863,8 +4868,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 32728,
-      "git_blob_sha1": "eb3213e7c26e589c68d29247e9a927405463383d"
+      "bytes": 32822,
+      "git_blob_sha1": "8f62d15e9cb5becc73211331a3cba42fea12b753"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -6607,6 +6612,11 @@
       "git_blob_sha1": "cc9cdd498e3f5601a0253eda770097a591226393"
     },
     {
+      "path": "tests/sitemap-dispatch-policy.php",
+      "bytes": 3508,
+      "git_blob_sha1": "8d948ea9afc93aa2552ab7de007429e281bacd4e"
+    },
+    {
       "path": "tests/sitemap-format.php",
       "bytes": 3505,
       "git_blob_sha1": "a05942ac34e5499b88f8ba781196b29a09a74432"
@@ -6618,8 +6628,8 @@
     },
     {
       "path": "tests/sitemap-state.php",
-      "bytes": 12449,
-      "git_blob_sha1": "1e10f90d9b59085c58370f941b08f388b480965d"
+      "bytes": 13047,
+      "git_blob_sha1": "96d2741f16469fa0f4416900fb555801c23e1578"
     },
     {
       "path": "tests/sqlite-bridge.php",
