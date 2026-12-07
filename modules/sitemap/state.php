@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/providers.php';
 require_once __DIR__.'/sitemap.php';
+require_once __DIR__.'/dispatch-policy.php';
 require_once dirname(__DIR__,2).'/system/core/private-connections.php';
 require_once dirname(__DIR__,2).'/system/core/external-receipts.php';
 
@@ -121,7 +122,7 @@ function mod_sitemap__enqueue(PDO $db,string $origin,array $providers,string $ac
     cms_store_reserve_inside($db);mod_sitemap__registered($db,$origin);
     foreach($providers as $provider) mod_sitemap__validate_action($provider,$action,$target);
     if ($action==='inspect') mod_sitemap__public_target($db,$origin,$target);
-    elseif ($action==='notify') mod_sitemap__target($origin,$target);
+    elseif ($action==='notify') mod_sitemap__notification_target($db,$origin,$target);
     $rows=cms_query($db,'SELECT * FROM mod_sitemap__connections WHERE origin=? AND enabled=1 ORDER BY provider',[$origin])->fetchAll();
     $by=array_column($rows,null,'provider');$now=time();$n=0;
     foreach($providers as $provider) {

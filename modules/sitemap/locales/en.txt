@@ -99,7 +99,7 @@ Last notification
 IndexNow notifies about URL changes. Acceptance does not confirm indexing. Settings and history are part of the sitemap workspace.
 Sitemap and indexing
 Send notification
-Enter a public URL on this site, including a removed page. Acceptance does not mean indexing.
+Enter an exact current public URL, or a previously public URL retained in an automatic IndexNow scan or notification. Unverified addresses are not sent. Acceptance does not mean indexing.
 URL to notify
 Change scan interval, min (0 — manual)
 A key is created when enabled. Removing the key disables notifications. The first automatic scan establishes a checkpoint.

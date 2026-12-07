@@ -99,7 +99,7 @@ Dernière notification
 IndexNow notifie les changements d’URL. L’acceptation ne confirme pas l’indexation. Les réglages et l’historique font partie du plan du site.
 Plan du site et indexation
 Envoyer une notification
-Saisissez une URL publique du site, y compris une page supprimée. L’acceptation ne signifie pas l’indexation.
+Saisissez une URL publique actuelle exacte, ou une URL auparavant publique conservée par une analyse automatique ou une notification IndexNow. Les adresses non vérifiées ne sont pas envoyées. L’acceptation ne signifie pas l’indexation.
 URL à notifier
 Intervalle de vérification des changements, min (0 — manuel)
 Une clé est créée à l’activation. Sa suppression désactive les notifications. Le premier scan automatique établit un état de référence.

@@ -79,7 +79,12 @@ $pending=cms_query($db,"SELECT target_url,source FROM mod_sitemap__attempts WHER
 smq_check(array_column($pending,'target_url')===[$o.'/a',$o.'/b',$o.'/c']&&array_unique(array_column($pending,'source'))===['automatic'],'three canonical notifications');
 $notify=static fn(string $url,string $requestKey)=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['indexnow'],'notify',$requestKey,$url));
 smq_check($notify($o.'/a',str_repeat('1',32))===0,'same pending address coalesces');
-smq_check($notify($o.'/removed',str_repeat('2',32))===1,'explicit deleted address accepted');
+// An automatic removal has left its public-provenance receipt even though
+// the current checkpoint no longer contains b.
+smq_check(!cms_query($db,'SELECT 1 FROM mod_sitemap__indexnow_catalog WHERE scope=? AND url=?',[$indexScope,$o.'/b'])->fetchColumn(),'removed address absent from current checkpoint');
+smq_check($notify($o.'/b',str_repeat('2',32))===0,'previously public deletion allowed and coalesced');
+$tx(fn(PDO $db)=>cms_query($db,'INSERT INTO mod_sitemap__indexnow_catalog(scope,url,fingerprint) VALUES(?,?,?)',[$indexScope,$o.'/removed',str_repeat('b',64)]));
+smq_check($notify($o.'/removed',str_repeat('6',32))===1,'explicit notification of a recorded public address accepted');
 smq_reject(fn()=>$notify('https://other.example.test/secret',str_repeat('3',32)));
 smq_reject(fn()=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['indexnow'],'monitor',str_repeat('4',32))));
 smq_reject(fn()=>$tx(fn(PDO $db)=>mod_sitemap__enqueue($db,$o,['bing'],'notify',str_repeat('5',32),$o.'/a')));

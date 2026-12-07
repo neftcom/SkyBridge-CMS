@@ -277,6 +277,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "catalog-batch.php"
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "structure-discovery.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-providers.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-dispatch-policy.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-state.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-public-routes.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])

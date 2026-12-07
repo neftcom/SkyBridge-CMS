@@ -67,6 +67,7 @@ function mod_sitemap__reserve(PDO $db,int $now): ?array {
         mod_sitemap__registered($db,$c['origin']);
         mod_sitemap__secrets($c['provider'],cms_private_connection_read($db,'sitemap',$c['scope']));
         if ($a['action']==='inspect') mod_sitemap__public_target($db,$c['origin'],$a['target_url']);
+        elseif ($a['action']==='notify'&&$a['source']==='manual') mod_sitemap__notification_target($db,$c['origin'],$a['target_url']);
     }
     catch(InvalidArgumentException|DomainException $e) {
         mod_sitemap__complete_inside($db,$a['attempt_id'],mod_sitemap__result('authorization'),$now);
@@ -111,17 +112,22 @@ function mod_sitemap__work(PDO $db,?callable $request=null): ?string {
     };
     $transport=static function(array $input)use($db,$a,$c,$request): array {
         if ($input['unchanged']) return mod_sitemap__result('unchanged');
-        if ($a['action']==='inspect') {
-            try {cms_transaction($db,static fn(PDO $db)=>mod_sitemap__public_target($db,$c['origin'],$a['target_url']));}
+        // Recheck manual targets just before disclosure, outside provider I/O.
+        if ($a['action']==='inspect'||($a['action']==='notify'&&$a['source']==='manual')) {
+            try {cms_transaction($db,static function(PDO $db)use($a,$c): void {
+                if ($a['action']==='inspect') mod_sitemap__public_target($db,$c['origin'],$a['target_url']);
+                else mod_sitemap__notification_target($db,$c['origin'],$a['target_url']);
+            });}
             catch(InvalidArgumentException|DomainException $e) {return mod_sitemap__result('cancelled');}
         }
         return mod_sitemap__execute($c['provider'],$c['origin'],$c['property'],$input['secret'],$a['action'],$request,$a['target_url']);
     };
     $finish=static function(array $result)use($db,$scope,$id,$c,$a): void {
         $now=time();mod_sitemap__complete_inside($db,$id,$result,$now);
-        if (in_array($result['state'],['quota','authorization','rejected'],true)) {
-            // Known provider rejection is not an ambiguous send. Allow a
-            // later retry after backoff; unknown effects remain fingerprinted.
+        if (mod_sitemap__backoff_result($a['action'],$result['state'])) {
+            // A confirmed rejection or an unavailable read-only submit
+            // prerequisite cannot be an ambiguous write. Retry after backoff;
+            // unknown effects remain fingerprinted.
             cms_query($db,'UPDATE mod_sitemap__connections SET blocked_until=max(blocked_until,?),attempted_hash=CASE WHEN ?=\'submit\' THEN \'\' ELSE attempted_hash END WHERE scope=? AND revision=?',
                 [$now+3600,$a['action'],$scope,(int)$c['revision']]);
         }

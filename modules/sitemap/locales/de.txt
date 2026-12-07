@@ -99,7 +99,7 @@ Letzte Meldung
 IndexNow meldet URL-Änderungen. Annahme bestätigt keine Indexierung. Einstellungen und Verlauf gehören zur Sitemap.
 Sitemap und Indexierung
 Benachrichtigung senden
-Geben Sie eine öffentliche URL dieser Website ein, auch für eine entfernte Seite. Annahme bedeutet keine Indexierung.
+Geben Sie eine exakte aktuelle öffentliche URL oder eine zuvor öffentliche URL ein, die durch einen automatischen IndexNow-Scan oder eine Benachrichtigung belegt ist. Nicht bestätigte Adressen werden nicht gesendet. Annahme bedeutet keine Indexierung.
 URL für Benachrichtigung
 Änderungsprüfung in Minuten (0 — manuell)
 Beim Aktivieren wird ein Schlüssel erzeugt. Entfernen deaktiviert Benachrichtigungen. Der erste automatische Scan erstellt einen Ausgangsstand.

@@ -99,7 +99,7 @@ Ultima notifica
 IndexNow notifica le modifiche degli URL. L’accettazione non conferma l’indicizzazione. Impostazioni e cronologia fanno parte della mappa del sito.
 Mappa del sito e indicizzazione
 Invia notifica
-Inserire un URL pubblico del sito, anche di una pagina rimossa. L’accettazione non significa indicizzazione.
+Inserire un URL pubblico attuale esatto o un URL precedentemente pubblico conservato da una scansione automatica o una notifica IndexNow. Gli indirizzi non verificati non vengono inviati. L’accettazione non significa indicizzazione.
 URL da notificare
 Intervallo verifica modifiche, min (0 — manuale)
 La chiave viene creata all’attivazione. La rimozione disabilita le notifiche. La prima scansione automatica stabilisce un riferimento.
