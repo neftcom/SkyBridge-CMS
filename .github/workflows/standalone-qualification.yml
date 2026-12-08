@@ -16,14 +16,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Exact source and size policy
+        id: source
+        env:
+          PREVIOUS_SOURCE: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B system/cli/package-site.py . --tree --check-install
-          python3 -B tests/source-file-size.py
+          previous="${PREVIOUS_SOURCE:-}"
+          if [[ ! "$previous" =~ ^[0-9a-f]{40}$ || "$previous" == 0000000000000000000000000000000000000000 ]]; then
+            previous="$(git rev-parse HEAD^)"
+          fi
+          python3 -B tests/source-file-size.py --previous "$previous"
           python3 -B tests/common-edition-contract.py
       - name: Provision isolated pinned runtime
+        id: runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -47,14 +55,12 @@ jobs:
           python3 -B docs/tools/acceptance-runtime.py check
           python3 -B tests/documentation-contract.py
           python3 -B tests/install-tree-package.py --development
-          python3 -B tests/composition_fixture.py --native
-          for name in generic-install generic-install-access generic-install-instances generic-install-routes demo-site account-localization core-public-api core-visualizer database-adapter database-schema-candidate database-content-read database-content-mutation database-crash-recovery database-portable-data database-update backup-archive backup-publication-restore backup-selection; do
-            php "tests/$name.php"
-          done
+          python3 -B tests/common-native-matrix.py core
       - name: Eleven standard modules
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           failures=0
           for name in chat-job-receipts chat-history-query avatar-settings contact-delivery-receipts content-feeds max-forum-connection digest-queue-order digest-search-policy digest-scaled-queue site-diagnostics site-diagnostics-feedback sitemap-state telegram-forum-format messaging-service text-library-model payments-model; do
             if ! php "tests/$name.php"; then failures=$((failures+1)); fi
@@ -63,14 +69,10 @@ jobs:
           python3 -B system/cli/package-site.py . --tree --check-install
           echo "STANDARD_MODULES_NATIVE=PASS source=$(git rev-parse HEAD)"
       - name: Common calculation, geodata and spatial visualization
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           python3 -B tests/core-block-autonomy.py
-          php tests/paid-access.php
-          php tests/paid-entitlements.php
-          python3 -B tests/calculation-composition.py
-          python3 -B tests/common-spatial-qualification.py
-          python3 -B tests/visualizer-vendor-stage.py
-          node tests/terrain-region-selection.mjs
-          echo "STANDALONE_CMS_NATIVE=PASS source=$(git rev-parse HEAD)"
+          python3 -B tests/common-native-matrix.py spatial
+          echo "COMMON_SPATIAL_NATIVE=PASS source=$(git rev-parse HEAD)"

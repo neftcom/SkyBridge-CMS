@@ -421,7 +421,7 @@ Offline GeoTIFF preparation: `--dataset-output` with required `--source-label` a
 
 The offline tool accepts an explicit WGS84 target point-grid (`--target-grid SOUTH WEST DY DX --rows N --columns N`) from a verified WGS84 UTM GeoTIFF (EPSG:32601–32660/32701–32760). The initial target rectangle is restricted to the nominal zone and hemisphere. GDAL/PROJ transforms nodes to the source projection; bilinear weighting uses existing nodes with positive weights only, with missing or out-of-coverage supports producing null. The vertical datum is unchanged; do not assign original accuracy to the derived grid. The source raster window is additionally limited to 4194304 cells. This is separate explicit preparation, not implicit reprojection inside Position. Other CRSs and independent regional reference checks remain open.
 
-Each technical service uses explicitly registered same-owner executable companions under the 15,000-byte policy. The common file projection binds companion bytes to health, installation, update and calculation provenance. The manifest is a reviewed deployment descriptor, not a request path or runtime code upload.
+Each technical service uses explicitly registered same-owner executable companions under the 30,000-byte policy. The common file projection binds companion bytes to health, installation, update and calculation provenance. The manifest is a reviewed deployment descriptor, not a request path or runtime code upload.
 
 ### Position 0.1.16 — regional relief surface and cross-section
 

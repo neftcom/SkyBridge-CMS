@@ -6,8 +6,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = [
     "position-geodesy.php", "astro-cartography.php", "astro-observer-track.php",
     "astro-sky-terrain-dataset.php", "geodata-acquisition.php",
-    "geodata-catalog.php", "geodata-terrain-map.php", "geodata-tiles.php",
-    "geodata-astrocartography.php", "position-reviewed-terrain-routing.php",
+    "geodata-catalog.php", "geodata-tiles.php",  # includes terrain-map and astrocartography cases
+    "position-reviewed-terrain-routing.php",
     "position-terrain-dataset-preview.php", "position-terrain-region-evidence.php",
     "position-terrain-region-mesh.php", "position-terrain-region-metrics.php",
     "position-terrain-region-profiles.php", "position-terrain-region-view.php",
@@ -17,7 +17,13 @@ TESTS = [
     "position-terrain-surface.php", "position-terrain-window.php",
     "ai-integration-inventory.php",
 ]
+failures = []
 for name in TESTS:
-    subprocess.run(["php", "-d", "error_reporting=-1", str(ROOT / "tests" / name)],
-                   cwd=ROOT, check=True)
+    print("SPATIAL_CASE=" + name, flush=True)
+    result = subprocess.run(["php", "-d", "error_reporting=-1", str(ROOT / "tests" / name)], cwd=ROOT)
+    if result.returncode:
+        failures.append((name, result.returncode))
+print(f"SPATIAL_CASES={len(TESTS)} FAILURES={failures}", flush=True)
+if failures:
+    raise SystemExit(1)
 print("COMMON_SPATIAL_QUALIFICATION=PASS")

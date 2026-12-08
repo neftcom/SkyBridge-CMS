@@ -15,7 +15,7 @@ $catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'core.php';
 <?php else: ?><div class="table-scroll"><table class="tables"><thead><tr>
 <th scope="col"><?=cms_h(cms_t('name'))?></th><th scope="col"><?=cms_h(cms_t('description'))?></th>
 <th scope="col"><?=cms_h(cms_t('package_catalog_available'))?></th><th scope="col"><?=cms_h(cms_t('package_catalog_installed'))?></th>
-<th scope="col"><?=cms_h(cms_t('component_size'))?></th><th scope="col"><?=cms_h(cms_t('actions'))?></th>
+<th scope="col"><?=cms_h(cms_t('component_size'))?></th><th scope="col"><?=cms_h(cms_t('structure_actions'))?></th>
 </tr></thead><tbody>
 <?php $currentGroup=null;foreach($packageCatalog['rows'] as $offer): ?>
 <?php if($packageCatalog['kind']==='modules'&&$currentGroup!==$offer['group']): $currentGroup=$offer['group']; ?><tr><th colspan="6" scope="colgroup"><?=cms_h(cms_module_group_label($currentGroup))?></th></tr><?php endif; ?>

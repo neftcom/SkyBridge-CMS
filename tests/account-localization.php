@@ -120,8 +120,8 @@ echo 'ACCOUNT_LOCALIZATION=PASS theme='.$theme.' languages='.count(CMS_LOCALE_ID
 
 // Repository-wide inventory of *literal* core dictionary references. Dynamic
 // keys, text literals outside translation calls, module namespaces and live
-// browser output require separate audits. Existing non-account gaps remain
-// visible as findings, not silently counted as translated.
+// browser output require separate audits. Literal references must resolve in
+// all six core dictionaries, including outside account views.
 if($theme==='base-minimal') {
     $paths=glob(DR.'/*.php');
     foreach(['system','modules','templates','vid','install'] as $dir) {
@@ -142,4 +142,5 @@ if($theme==='base-minimal') {
     }
     echo 'LOCALE_SOURCE_REFERENCE_AUDIT='.json_encode(['files'=>count($paths),'unique_literal_core_keys'=>count($seen),
         'incomplete_keys'=>count($gaps),'findings'=>array_slice($gaps,0,100)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES).PHP_EOL;
+    al_check(!$gaps,'All literal core localization references resolve');
 }

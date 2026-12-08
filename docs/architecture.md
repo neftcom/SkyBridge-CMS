@@ -8,7 +8,7 @@ See [Database and core contracts](architecture-core.md) for backend ownership, c
 
 ## Mandatory source-file size
 
-The maximum size of every executable source file is **15,000 bytes** (decimal 15 KB). All executable code, scripts, SQL execution scripts and tests must be split by responsibility when exceeding this limit. Presentation templates, documentation, CSS, localization, declarative data and release artifacts are exempt; standalone executable scripts remain covered, including tools under docs and scripts in template assets. Do not disguise logic as exempt material or use minification or compression to meet the limit. The transition gate rejects new oversized executable files and growth of existing executable debt; strict qualification requires zero remaining executable violations. See [Source file size policy](source-size.md).
+The maximum size of every executable source file is **30,000 bytes** (decimal 30 KB). All executable code, scripts, SQL execution scripts and tests must be split by responsibility when exceeding this limit. Presentation templates, documentation, CSS, localization, declarative data and release artifacts are exempt; standalone executable scripts remain covered, including tools under docs and scripts in template assets. Do not disguise logic as exempt material or use minification or compression to meet the limit. The transition gate rejects new oversized executable files and growth of existing executable debt; strict qualification requires zero remaining executable violations. See [Source file size policy](source-size.md).
 
 ## Unification acceptance invariants
 

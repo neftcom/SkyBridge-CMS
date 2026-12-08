@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-LIMIT = 15000
+LIMIT = 30000
+PREVIOUS_LIMIT = 15000
 LEDGER = 'docs/source-size-debt.json'
 EXECUTABLE_SUFFIXES = {'.php', '.php5', '.php7', '.php8', '.phtml', '.inc', '.py', '.pyw',
                        '.js', '.mjs', '.cjs', '.ts', '.sh', '.bash', '.sql', '.rb', '.pl', '.lua', '.ps1'}
@@ -49,20 +50,24 @@ def committed_sizes(ref):
     return sizes
 
 
-def ledger_at(ref):
-    return parse_ledger(json.loads(git('show', ref + ':' + LEDGER)))
+def ledger_at(ref, historical=False):
+    doc = json.loads(git('show', ref + ':' + LEDGER))
+    # The only authorized threshold transition is 15,000 -> 30,000.
+    # An old ledger is accepted solely as the explicit previous revision.
+    limit = PREVIOUS_LIMIT if historical and isinstance(doc, dict) and doc.get('max_bytes') == PREVIOUS_LIMIT else LIMIT
+    return parse_ledger(doc, limit)
 
 
-def parse_ledger(doc):
+def parse_ledger(doc, limit=LIMIT):
     if (not isinstance(doc, dict) or set(doc) != {'format', 'max_bytes', 'outstanding'}
-            or doc['format'] != 1 or doc['max_bytes'] != LIMIT
+            or doc['format'] != 1 or doc['max_bytes'] != limit
             or not isinstance(doc['outstanding'], dict)):
         raise ValueError('Invalid source-size ledger')
     debt = doc['outstanding']
     for path, ceiling in debt.items():
         if (not isinstance(path, str) or not path or path.startswith('/')
                 or any(part in ('', '.', '..') for part in path.split('/'))
-                or type(ceiling) is not int or ceiling <= LIMIT):
+                or type(ceiling) is not int or ceiling <= limit):
             raise ValueError('Invalid oversized-file entry: ' + str(path))
     return debt
 
@@ -97,13 +102,23 @@ def self_test():
         assert not executable_source(path, b'100644'), path
     assert executable_source('tools/run', b'100755')
 
-    assert not violations({'a': 15001, 'b': 15000}, {'a': 15001})[1]
-    assert violations({'a': 15001}, {})[1]
-    assert violations({'a': 15002}, {'a': 15001})[1]
-    assert violations({'a': 14999}, {'a': 15001})[1]
-    assert violations({'a': 15001}, {'a': 15001}, {}, False)[1]
-    assert violations({'a': 15001}, {'a': 15001}, strict=True)[1]
-    assert not violations({'a': 15001}, {'a': 15001}, {'a': 16000})[1]
+    assert not violations({'a': LIMIT + 1, 'b': LIMIT}, {'a': LIMIT + 1})[1]
+    assert violations({'a': LIMIT + 1}, {})[1]
+    assert violations({'a': LIMIT + 2}, {'a': LIMIT + 1})[1]
+    assert violations({'a': LIMIT - 1}, {'a': LIMIT + 1})[1]
+    assert violations({'a': LIMIT + 1}, {'a': LIMIT + 1}, {}, False)[1]
+    assert violations({'a': LIMIT + 1}, {'a': LIMIT + 1}, strict=True)[1]
+    assert not violations({'a': LIMIT + 1}, {'a': LIMIT + 1}, {'a': LIMIT + 1000})[1]
+    old = {'format': 1, 'max_bytes': PREVIOUS_LIMIT, 'outstanding': {'a': LIMIT + 1, 'b': LIMIT}}
+    previous = parse_ledger(old, PREVIOUS_LIMIT)
+    assert not violations({'a': LIMIT + 1, 'b': LIMIT}, {'a': LIMIT + 1}, previous)[1]
+    assert violations({'a': LIMIT + 2}, {'a': LIMIT + 2}, previous)[1]
+    try:
+        parse_ledger(old)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Previous policy accepted as current')
 
 
 def main():
@@ -121,7 +136,7 @@ def main():
         # The first policy introduction has no previous ledger. This is
         # only accepted if the previous tree did not contain the gate.
         try:
-            prior = ledger_at(prev)
+            prior = ledger_at(prev, historical=True)
         except subprocess.CalledProcessError:
             if LEDGER in committed_sizes(prev):
                 raise

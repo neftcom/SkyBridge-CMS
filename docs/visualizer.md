@@ -462,5 +462,5 @@ selection across LOD/camera changes, matching profile values, canonical
 observer-frame and horizon checks, UTC changes and separately identified
 astrological layers, locale/legend/keyboard and tablet interaction,
 resource measurements and private evidence limits. All executable source
-files retain the 15000-byte ceiling. These targets remain open until
+files retain the 30000-byte ceiling. These targets remain open until
 their implementation and exact-source/native/browser qualification.

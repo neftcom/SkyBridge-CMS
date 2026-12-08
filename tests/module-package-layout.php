@@ -19,13 +19,14 @@ reject(fn()=>cms_module_template_files(array_replace($feeds,['template_files'=>n
 ck(cms_module_zip_members(['modules/feeds/module.json'=>1,'modules/feeds/rss.php'=>1,'modules/feeds/json.php'=>1,'modules/feeds/routes.php'=>1,'modules/feeds/document.php'=>1],$feeds,['rss.php','json.php','routes.php','document.php'])===['modules/feeds']);
 // Isolate the actual multi-root filesystem transaction from SQLite and ZIP I/O.
 $source=dirname(__DIR__);$root=sys_get_temp_dir().'/cms-root-package-'.bin2hex(random_bytes(12));
-mkdir($root.'/system/core',0700,true);mkdir($root.'/modules',0700);mkdir($root.'/templates/admin',0700,true);mkdir($root.'/packages',0700);
+mkdir($root.'/system/core',0700,true);mkdir($root.'/system/database',0700);mkdir($root.'/modules',0700);mkdir($root.'/templates/admin',0700,true);mkdir($root.'/packages',0700);
 register_shutdown_function(static function() use($root) {
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $entry)
         $entry->isDir()&&!$entry->isLink()?rmdir($entry->getPathname()):unlink($entry->getPathname());
     rmdir($root);
 });
-copy($source.'/system/core/module-attach.php',$root.'/system/core/module-attach.php');
+foreach(['core/module-attach.php','database/adapter.php','database/sqlite.php'] as $name)
+    copy($source.'/system/'.$name,$root.'/system/'.$name);
 foreach(['core/module-zip.php','private-storage.php'] as $name) file_put_contents($root.'/system/'.$name,"<?php\n");
 function sps_storage_atomic(string $path,string $value): void {if (file_put_contents($path,$value)!==strlen($value)) throw new RuntimeException('fixture write failed');}
 require $root.'/system/core/module-attach.php';

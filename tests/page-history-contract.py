@@ -72,9 +72,9 @@ echo json_encode(['passed'=>$n,'versions'=>$versions,'uid'=>$uid],JSON_THROW_ON_
 '''
 with tempfile.TemporaryDirectory() as work:
     p=Path(work)
-    for path in ('system/core/site-editor/history.php','system/core/history-store.php','system/core/site-editor/article.php','system/core/module-store.php','system/storage/paths.php','system/editor-revision.php'):
+    for path in ('system/core/site-editor/history.php','system/core/history-store.php','system/core/history-draft-backup.php','system/core/site-editor/article.php','system/core/module-store.php','system/storage/paths.php','system/editor-revision.php'):
         dest=p/path;dest.parent.mkdir(parents=True,exist_ok=True)
-        if path.endswith(('/history.php','/history-store.php')):shutil.copyfile(root/path,dest)
+        if path.endswith(('/history.php','/history-store.php','/history-draft-backup.php')):shutil.copyfile(root/path,dest)
         else:dest.write_text('<?php\n')
     db=sqlite3.connect(':memory:',isolation_level=None)
     db.execute('PRAGMA foreign_keys=ON')

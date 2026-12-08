@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Independent native suites. Keep every failure visible; never convert failures to passes."""
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = [
+    ('python3', 'composition_fixture.py', '--native'),
+    ('php', 'common-module-installation.php'),
+    *[('php', name + '.php') for name in (
+        'account-localization', 'module-package-layout', 'core-public-api', 'core-visualizer',
+        'database-adapter', 'database-schema-candidate', 'database-content-read',
+        'database-content-mutation', 'database-crash-recovery', 'database-portable-data',
+        'database-update', 'backup-archive', 'backup-publication-restore', 'backup-selection',
+        'core-security', 'module-groups', 'diagnostics-localization', 'core-block-datasets')],
+    ('python3', 'page-history-contract.py'),
+    ('python3', 'database-update-schema.py'),
+    ('python3', 'release-package.py'),
+]
+SPATIAL = [
+    ('php', 'paid-access.php'), ('php', 'paid-entitlements.php'),
+    ('python3', 'calculation-composition.py'), ('python3', 'common-spatial-qualification.py'),
+    ('python3', 'visualizer-vendor-stage.py'), ('node', 'terrain-region-selection.mjs'),
+]
+if len(sys.argv) != 2 or sys.argv[1] not in ('core', 'spatial'):
+    raise SystemExit('Specify core or spatial')
+suite = CORE if sys.argv[1] == 'core' else SPATIAL
+failed = []
+for interpreter, path, *args in suite:
+    flags = ['-B'] if interpreter == 'python3' else ['-d', 'error_reporting=-1'] if interpreter == 'php' else []
+    print('NATIVE_CASE=' + path, flush=True)
+    code = subprocess.run([interpreter, *flags, str(ROOT / 'tests' / path), *args], cwd=ROOT).returncode
+    if code:
+        failed.append((path, code))
+print(f'NATIVE_MATRIX={sys.argv[1]} checks={len(suite)} failed={failed}', flush=True)
+raise SystemExit(1 if failed else 0)
