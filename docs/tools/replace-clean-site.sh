@@ -126,18 +126,8 @@ unset REPEAT
 printf '%s\n' "$PASSWORD" | runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" \
     "$STAGE/system/cli/init-site.php" 'SkyBridge Veda' "$EMAIL" "$ORIGIN" --theme=veda
 unset PASSWORD EMAIL
-runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" -r '
-define("DR",$argv[1]);require DR."/system/install-site.php";require_once DR."/system/core/db-update.php";
-$db=cms_db();
-if(cms_owner_row($db)===null||cms_site_config($db)["template"]!=="veda"||
-    (int)$db->query("SELECT count(*) FROM core_accounts")->fetchColumn()!==1||
-    (int)$db->query("SELECT count(*) FROM core_content_entries")->fetchColumn()!==0||
-    cms_core_site_block_selection($db)!==["geometry","position","astronomy"])
-    throw new RuntimeException("Unexpected clean site state");
-foreach(["veda","astro-calculations","astro-calendar","astro-interpretation"] as $id)
-    if(!Module::enabled($id))throw new RuntimeException("Unavailable module: ".$id);
-cms_db_integrity($db,true);cms_core_verify_schema($db,CMS_DB_SCHEMA);
-echo "FRESH_SITE_DATABASE=PASS\n";' "$STAGE"
+runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" \
+    "$ROOT/docs/tools/check-clean-site.php" "$STAGE"
 [[ -f $STAGE/data/private/core/site.sqlite3 && $(stat -c %a "$STAGE/data/private/core/site.sqlite3") == 600 ]] || die 'New database permissions'
 # Only now stop the dedicated runtime, move old tree out of the web root and
 # activate the complete new directory. No old DB, assets, tokens or user files
