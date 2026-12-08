@@ -40,6 +40,17 @@ with tempfile.TemporaryDirectory() as work:
             accepted = False
         assert accepted == allowed, (version, extra)
         checks += 1
+    # The current offer path never accepts the old unnumbered format.
+    with zipfile.ZipFile(package, "w") as archive:
+        for name in sorted(worker.packaging.REQUIRED):
+            archive.writestr(name, b"0.2a.2-dev" if name == "VERSION" else
+                             b"<?php const CMS_DB_SCHEMA=54;" if name == "system/core/db.php" else b"fixture")
+    try:
+        worker.inventory(package)
+    except ValueError:
+        checks += 1
+    else:
+        raise AssertionError("Unnumbered current update offer accepted")
 
 for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
     with tempfile.TemporaryDirectory() as work:
@@ -50,7 +61,7 @@ for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
         install = site / "install"
         install.mkdir()
         (install / "index.php").write_bytes(b"fixture")
-        (site / "VERSION").write_text("0.2a.2-dev")
+        (site / "VERSION").write_text("0.2a.2-dev\n20261208001\n")
         sha = "a" * 64
         detached = state / ("accepted-install-" + sha)
         worker.save(state, "candidate-inventory", {"sha": sha, "files": {
@@ -81,7 +92,7 @@ for mode in ("normal", "unknown", "resume", "symlink", "foreign-update"):
             else:
                 assert (site / "update/local").read_text() == "preserve"
         assert "install/index.php" not in worker.record(state, "baseline")["files"]
-        assert (site / "VERSION").read_text() == "0.2a.2-dev"
+        assert (site / "VERSION").read_text() == "0.2a.2-dev\n20261208001\n"
         checks += 1
 
 print(f"PASS: {checks} isolated flat-package schema/cleanup scenarios")

@@ -63,7 +63,23 @@ PASSED=0 FAILED=0
 run_case() {
     local name=$1 rc=0; shift
     echo "RUN: $name"
-    "$@" >"$WORK/logs/$name.log" 2>&1 || rc=$?
+    if [[ $name == full-gate ]]; then
+        # Keep the complete log while displaying actual gate progress, including
+        # every failure. No second full run is needed to diagnose omitted cases.
+        local -a pipeline
+        if "$@" 2>&1 | tee "$WORK/logs/$name.log" | awk '
+            /^(PASS|FAIL|BLOCKED|NOT_RUN)[[:space:]]+[[:alnum:]_-]+:/ {
+                n++; if ($1 != "PASS" || n % 25 == 0) { print "GATE [" n "] " $0; fflush() }
+            }
+            /^ACCEPTANCE_EXIT=/ { print; fflush() }
+        '; then :; else
+            pipeline=("${PIPESTATUS[@]}")
+            rc=${pipeline[0]}
+            if [[ $rc == 0 ]]; then rc=1; fi
+        fi
+    else
+        "$@" >"$WORK/logs/$name.log" 2>&1 || rc=$?
+    fi
     if [[ $rc == 0 ]]; then PASSED=$((PASSED+1)); echo "PASS: $name" | tee -a "$SUMMARY";
     else FAILED=$((FAILED+1)); echo "FAIL: $name RC=$rc" | tee -a "$SUMMARY"; tail -n 20 "$WORK/logs/$name.log"; fi
     return "$rc"
