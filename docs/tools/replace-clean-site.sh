@@ -12,7 +12,7 @@ SQLITE_LIB="${CMS_TEST_SQLITE_LIB_DIR:-/opt/skybridge-cms/sqlite-3.54.1/lib}"
 die(){ echo "BLOCKED: $*" >&2; exit 1; }
 [[ $(id -u) == 0 ]] || die 'Run only as the deployment administrator'
 [[ $SHA =~ ^[0-9a-f]{40}$ && $OLD =~ ^[0-9]{10,11}$ ]] || die 'Invalid source or installed build'
-[[ $(git -C "$ROOT" rev-parse HEAD) == "$SHA" ]] || die 'Source SHA mismatch'
+[[ $(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse HEAD) == "$SHA" ]] || die 'Source SHA mismatch'
 [[ $ORIGIN =~ ^https://([a-z0-9][a-z0-9.-]*[a-z0-9])$ ]] || die 'Explicit HTTPS vhost required'
 HOST=$(basename -- "$SITE")
 [[ $ORIGIN == "https://$HOST" && $SITE == /* && $SITE == "$(realpath -e -- "$SITE")" && -d $SITE ]] || die 'Site path or vhost mismatch'
@@ -24,7 +24,7 @@ P=$(dirname -- "$SITE")
 [[ $QA_USER != "$SITE_USER" && $(id -u "$QA_USER") != 0 && $(id -u "$SITE_USER") != 0 ]] || die 'Separate non-root acceptance and site users required'
 [[ -x $PHP && -r $SQLITE_LIB/libsqlite3.so.0 ]] || die 'Verified existing PHP/SQLite runtime required'
 [[ $QA == "$(realpath -e -- "$QA")" && $CANDIDATE == "$(realpath -e -- "$CANDIDATE")" && -d $QA && -d $CANDIDATE ]] || die 'Canonical QA and candidate directories required'
-[[ $QA != "$SITE" && $QA != "$SITE/"* && $CANDIDATE != "$SITE" && $CANDIDATE != "$SITE/"* ]] || die 'Preparation must be independent of old installation'
+[[ $QA != "$SITE" && $QA != "$SITE/"* && $CANDIDATE != "$SITE" && $CANDIDATE != "$SITE/"* && $P != "$CANDIDATE" && $P != "$CANDIDATE/"* ]] || die 'Preparation must be independent of old installation'
 [[ -z $(find "$SITE" -type l -print -quit) ]] || die 'Old tree contains a link; inspect external storage before removal'
 python3 - "$SITE" <<'PY'
 import re,sys
@@ -60,6 +60,8 @@ require(report['failed'] is False and bool(report['results']) and
         not any(x['status'] in ('FAIL','BLOCKED') for x in report['results']),
         'Development gate failed or blocked')
 PY
+runuser -u "$QA_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" python3 -B "$ROOT/docs/tools/clean-site-candidate.py" \
+    --sha "$SHA" --check "$CANDIDATE" --php "$PHP"
 systemctl is-active --quiet "$FPM" || die 'Dedicated FPM service is not active'
 systemctl is-active --quiet apache2.service || die 'Apache is not active'
 exec 9>"$P/.cms-clean-replace-$HOST.lock"
