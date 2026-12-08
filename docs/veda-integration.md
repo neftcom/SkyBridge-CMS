@@ -1,6 +1,6 @@
 # Veda: thematic site composition
 
-Veda is a selectable open CMS composition. It uses the common core, Geometry, Position and Astronomy, four thematic application modules and the Veda theme. The traditional Astrology computation library belongs to `astro-calculations`; it is not a fourth core block. Each application has its own manifest, settings, locales and authorized surfaces. The core remains subject-neutral.
+Veda is a selectable open CMS composition. It uses the common core, four independently selectable technical blocks (Geometry, Position, Astronomy and Astrology), four thematic application modules and the Veda theme. Astrology owns reusable traditional computational methods; it does not depend on Veda or any application module. Each application has its own manifest, settings, locales and authorized surfaces. The core remains subject-neutral.
 
 ## Module and theme requirements
 
@@ -12,12 +12,12 @@ Veda is a selectable open CMS composition. It uses the common core, Geometry, Po
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.30, Astronomy 0.1.25, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.30, Astronomy 0.1.25 and Astrology 0.1.12, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.15 | yes |
-| `astro-calculations` | 0.1.0-dev.35 | yes |
+| `astro-calculations` | 0.1.0-dev.37 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
@@ -50,7 +50,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: [contract.json](../modules/astro-calculations/astrology/contract.json), version 0.1.12, API 1. Trusted module code invokes `mod_astro_calculations__astrology_dispatch($operation, $input, $version)` via its application adapter. The library validates argument keys, types, version and result shape. It uses the existing Geometry and Position operations for exact normalization and geographic transport. This is a private PHP library interface, not a registered `block.astrology.*` endpoint or a peer-module/AI grant.
+Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.12, API 1. All 35 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|

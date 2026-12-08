@@ -75,6 +75,8 @@ Raw Ashtakavarga: seven BAV rows, eight contributors, 12 signs, SAV total 337; n
 
 ## Thematic service boundary
 
+The module consumes the independently selectable Astrology 0.1.12 block through `block.astrology.*` API 1. Its manifest declares the consumed operations and normal block requirements; the module contains no private duplicate dispatcher or traditional-method solver. All subject blocks use the shared deployment and site-selection contract. The module retains its profile, chart and access responsibilities; the existing archive schema and result conventions are unchanged.
+
 The optional `astronomy` block owns the candidate verifier, fixed provider root, raw physical ephemeris, UT1/TT, ayanamsa samples, house geometry and geometric solar altitude. The module adapter preserves chart profiles, zodiac conversion, opposite-node convention, chart receipts and account/owner access. The canonical chart calls typed `block.astronomy.ephemeris_sample`; repeated event samples use the same verified in-process technical service to avoid compiling a read graph for every sample. The internal operations do not authorize an external, native or AI API. Actual provider parity, numerical qualification and licensing remain required.
 
 Event UTC parsing uses `block.position.utc` v1 (position >= 0.1.1); the application retains its existing event validation and error contract.
