@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "d78606f518a7a4b1d287182ef8faf561a2031d83",
-  "local_candidate": "Build 20261207145; standalone common source composition: eleven general modules, Geometry, Position and Astronomy, neutral template, geodata and spatial visualization. No thematic application, private data, original thematic history or unapproved third-party runtime/provider bytes. Exact tree inventory only; native installation, operation, recovery, browser, numerical and provenance qualification remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "6bdc62e0532ad85cd61dc12d4cd3aa6bb2d879e6c6dfa0e3b06e78eb98f89c39",
+  "base_code_commit": "ec7110948260da1d932111622095a3423e708ec5",
+  "local_candidate": "Build 20261208001; standalone CMS test repairs, localization corrections, expanded native qualification matrix, and authorized 30000-byte executable limit. Exact source inventory, not a signed release. Native target runtime, browser, PostgreSQL, live provider and production acceptance remain open. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "65dd292e3ad736146bda29652916918a09b178609c5542a769409d67acd8b08a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 4203,
-      "git_blob_sha1": "06cd1f3f8dfe9d573d8a8b0be9b4f9e9bd1c8938"
+      "bytes": 4086,
+      "git_blob_sha1": "9dfbafdb8ffe8d4e71aeda00a7ecf3b92c3c97dd"
     },
     {
       "path": ".gitignore",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "05aa4fa37203ef222e5a2edf1d07b34728fdc081"
+      "git_blob_sha1": "540a8460b17b53753a935639deaa34a1404feb6a"
     },
     {
       "path": "account.php",
@@ -144,7 +144,7 @@
     {
       "path": "docs/README.md",
       "bytes": 7039,
-      "git_blob_sha1": "41e4debd69449159845502463bdfb886b68d7339"
+      "git_blob_sha1": "3cdfda5eec21f7678e52ffa236ed5f39d7ac2441"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -169,7 +169,7 @@
     {
       "path": "docs/architecture.md",
       "bytes": 11160,
-      "git_blob_sha1": "0ca3d15e356c9fdc6c84dbfc4124f08581fe8aa7"
+      "git_blob_sha1": "f85372d16d09f97c2228177bcc823328bba90c38"
     },
     {
       "path": "docs/be/README.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/core-service-blocks.md",
       "bytes": 133185,
-      "git_blob_sha1": "fa858005759be99a1fa52e49c6fe795b8b7e347f"
+      "git_blob_sha1": "d2277124d590d907cfd5d2b589421b7ed62afbd8"
     },
     {
       "path": "docs/database-scaling.md",
@@ -243,8 +243,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 128357,
-      "git_blob_sha1": "c986c897515900e3eb5713193a48c1d603341d7b"
+      "bytes": 128399,
+      "git_blob_sha1": "363e12fb64d38b02dc0c47e9aa8b0b16c6c80f2d"
     },
     {
       "path": "docs/en/README.md",
@@ -393,18 +393,18 @@
     },
     {
       "path": "docs/source-size-debt.json",
-      "bytes": 3377,
-      "git_blob_sha1": "520eb3465909845b6120e7218a3e2cb9dad05626"
+      "bytes": 521,
+      "git_blob_sha1": "c1deed338426a07e3cd353d41886f383507cf5fa"
     },
     {
       "path": "docs/source-size.md",
-      "bytes": 3243,
-      "git_blob_sha1": "8dcc614cd3124a9a9b2fb6e9de5858bf93805fbb"
+      "bytes": 3451,
+      "git_blob_sha1": "f0299e6bb7bf43861c894358036724db4a118c9f"
     },
     {
       "path": "docs/standalone-transfer.md",
       "bytes": 2179,
-      "git_blob_sha1": "af70042316df945d0cbbf006a704e3e3e6a8f256"
+      "git_blob_sha1": "495d5cfb8be5a0b46a2568b9bb7ac4aabe497348"
     },
     {
       "path": "docs/tools/acceptance-runtime.py",
@@ -539,7 +539,7 @@
     {
       "path": "docs/visualizer.md",
       "bytes": 46304,
-      "git_blob_sha1": "c4a32ad1f3478e83082e00337e4f6b2285127e6d"
+      "git_blob_sha1": "ebc4a23e2f78de708130c47133e9a9e7475440cc"
     },
     {
       "path": "downloads/README.md",
@@ -3983,8 +3983,8 @@
     },
     {
       "path": "system/core/site-editor/theme-editor.php",
-      "bytes": 25030,
-      "git_blob_sha1": "459ea297bf022b42d6006ad91cb24ae4cdb93913"
+      "bytes": 25057,
+      "git_blob_sha1": "8b67372c4ed439cdd82bc8324519ac8f46a327fe"
     },
     {
       "path": "system/core/site-editor/theme-manifest.php",
@@ -5438,8 +5438,8 @@
     },
     {
       "path": "templates/admin/components/package-catalog.php",
-      "bytes": 2763,
-      "git_blob_sha1": "f7ae5524487fa21dd6f6b78cb1479d9a35815f11"
+      "bytes": 2773,
+      "git_blob_sha1": "dc48eedb1ef53df31446c0042ab3d02d5ae9e88f"
     },
     {
       "path": "templates/admin/components/panel-navigation.php",
@@ -6243,13 +6243,18 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 33269,
-      "git_blob_sha1": "cc31ea86a67a4207b38816f83d55db69ca74dd49"
+      "bytes": 26295,
+      "git_blob_sha1": "ceb5162c028c31f58ec2668af1442c2e3bc83bed"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
       "bytes": 3133,
       "git_blob_sha1": "83fff269d6a483d718511245c9c1d465054106d4"
+    },
+    {
+      "path": "tests/acceptance_storage_modules.py",
+      "bytes": 7903,
+      "git_blob_sha1": "a921dcca3dc28683bfe7fda094d2e6e6a483b4d5"
     },
     {
       "path": "tests/access-batch.py",
@@ -6298,13 +6303,13 @@
     },
     {
       "path": "tests/account-localization.php",
-      "bytes": 9623,
-      "git_blob_sha1": "f5b626aa57c4c6b8ca71dd6843389cd4258dc8a6"
+      "bytes": 9701,
+      "git_blob_sha1": "ffaf7f3cddae2a4ffa24071b39142ab75f14090f"
     },
     {
       "path": "tests/account-unification-bridge.py",
-      "bytes": 4068,
-      "git_blob_sha1": "6fefbf315ce801dba0f6d836e7f28ff7f24ba962"
+      "bytes": 4463,
+      "git_blob_sha1": "704d4dc3e20b78f24e176c71271eed6423adbbce"
     },
     {
       "path": "tests/account-unification.php",
@@ -6782,9 +6787,19 @@
       "git_blob_sha1": "1b12658865011b0982e0d68400453d87993c1336"
     },
     {
+      "path": "tests/common-module-installation.php",
+      "bytes": 2163,
+      "git_blob_sha1": "42c07e6da1f68b07acb1d5d7ad80d4c9dfbcc8c1"
+    },
+    {
+      "path": "tests/common-native-matrix.py",
+      "bytes": 1873,
+      "git_blob_sha1": "e9b385a7506b1ce04bd5d202a4aeb83ee9e94df7"
+    },
+    {
       "path": "tests/common-spatial-qualification.py",
-      "bytes": 1243,
-      "git_blob_sha1": "a5704f61708764e55a24ca0d5c1edf9f9539904a"
+      "bytes": 1456,
+      "git_blob_sha1": "a23be02ab175fcc8aad740a0dab01c25e2f82fff"
     },
     {
       "path": "tests/component-editor.mjs",
@@ -7988,8 +8003,8 @@
     },
     {
       "path": "tests/module-package-layout.php",
-      "bytes": 9998,
-      "git_blob_sha1": "1633c05f1ec855bdac844e7bdf1bbcc724a3faf4"
+      "bytes": 10097,
+      "git_blob_sha1": "89b12b3482903fe0f32e211c9a41502b51090410"
     },
     {
       "path": "tests/module-public-routes.php",
@@ -8108,8 +8123,8 @@
     },
     {
       "path": "tests/page-history-contract.py",
-      "bytes": 6043,
-      "git_blob_sha1": "609e68abf6a047aac21279be1e3f073396d08562"
+      "bytes": 6110,
+      "git_blob_sha1": "4d754f8b958c637fa05cb294cdb91e3fc285cd67"
     },
     {
       "path": "tests/page-removal-contract.py",
@@ -8503,8 +8518,8 @@
     },
     {
       "path": "tests/source-file-size.py",
-      "bytes": 6472,
-      "git_blob_sha1": "1627b95b5f5237b3c058661961d39b6c90aca052"
+      "bytes": 7340,
+      "git_blob_sha1": "e6e6121a7a4a6348cbc3472f219d08835679e162"
     },
     {
       "path": "tests/sqlite-bridge.php",
