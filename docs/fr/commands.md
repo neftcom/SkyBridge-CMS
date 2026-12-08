@@ -9,6 +9,7 @@ Les crochets signalent les arguments facultatifs ; choisir une seule action sép
 | Commande | Utilisation |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Environnement noyau/complet/release. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Plan de couverture du relief autour de l’observateur, points manquants ; sans téléchargement ni écriture en base. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Initialiser site propre ; mot de passe via stdin. |
 | `php system/cli/admin-login-path.php` | Afficher la route de connexion propriétaire. |
 | `php system/cli/admin-password.php` | Changer mot de passe propriétaire localement via stdin. |

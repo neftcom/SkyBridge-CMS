@@ -9,6 +9,7 @@
 | Каманда | Выкарыстанне |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Мінімальнае, поўнае або рэлізнае асяроддзе. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | План пакрыцця рэльефу па пункце і радыусе, адсутныя адлікі; без спампоўвання і запісу БД. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Чыстае ўсталяванне; пароль праз stdin. |
 | `php system/cli/admin-login-path.php` | Паказаць шлях уваходу ўладальніка. |
 | `php system/cli/admin-password.php` | Лакальная змена пароля ўладальніка праз stdin. |

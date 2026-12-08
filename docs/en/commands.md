@@ -9,6 +9,7 @@ Square brackets denote optional arguments; choose only one slash-separated actio
 | Command | Application |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Core/full/qualification environment. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Read-only observer terrain coverage and missing-sample plan; no download or database write. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Initialize clean site; password on stdin. |
 | `php system/cli/admin-login-path.php` | Show configured owner login path. |
 | `php system/cli/admin-password.php` | Local owner credential reset; new password on stdin. |

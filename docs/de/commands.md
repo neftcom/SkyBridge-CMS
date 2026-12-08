@@ -9,6 +9,7 @@ Eckige Klammern markieren optionale Argumente; nur eine mit Schrägstrich getren
 | Befehl | Anwendung |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Kern-/Voll-/Release-Umgebung. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Nur lesender Geländedeckungsplan am Beobachter mit fehlenden Abtastpunkten; kein Download oder DB-Schreibzugriff. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Neue Site; Passwort über stdin. |
 | `php system/cli/admin-login-path.php` | Anmeldepfad des Eigentümers anzeigen. |
 | `php system/cli/admin-password.php` | Lokales Betreiberpasswort über stdin ändern. |

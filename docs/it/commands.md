@@ -9,6 +9,7 @@ Le parentesi quadre indicano argomenti opzionali; scegliere una sola azione sepa
 | Comando | Utilizzo |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Ambiente nucleo/completo/release. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Piano di copertura del terreno attorno all’osservatore, campioni mancanti; nessun download o scrittura nel database. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Inizializzare sito pulito; password via stdin. |
 | `php system/cli/admin-login-path.php` | Mostrare percorso accesso proprietario. |
 | `php system/cli/admin-password.php` | Cambiare password proprietario via stdin. |

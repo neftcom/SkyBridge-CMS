@@ -9,6 +9,7 @@
 | Команда | Применение |
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Минимальная, полная или релизная среда. |
+| `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | План покрытия рельефа по точке и радиусу, недостающие отсчёты; без загрузки и записи БД. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Чистая установка; пароль через stdin. |
 | `php system/cli/admin-login-path.php` | Узнать путь входа владельца. |
 | `php system/cli/admin-password.php` | Локальная смена пароля владельца, stdin. |

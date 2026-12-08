@@ -19,9 +19,17 @@ explicit coverage, stride, face count and data digest. Missing cells are not
 fabricated. A rejected surface does not invalidate independent horizon data.
 The mesh is a bounded server-selected window, not a camera-driven LOD system.
 For the site owner, catalogue selection checks display permission, expiry,
-the reviewed terrain-height dataset, and coverage at the observer. It
-requires an ellipsoidal WGS84 DTM, and can resolve observer height from the
-surface plus an explicit above-ground offset. The same source supplies
+the reviewed terrain-height dataset, and actual height samples at the
+centre and all requested radial stations. The selected source maximizes
+complete angular rays, then measured sample count, then finer nominal
+angular grid spacing, with catalogue ID as the deterministic final tie.
+Spacing is not a claim about vertical accuracy. It requires a reviewed
+ellipsoidal WGS84 DTM, and can resolve observer height from the surface
+plus an explicit above-ground offset. The coverage plan lists missing
+WGS84 stations and reasons and binds the catalogue and selected source
+identity by digest. It does not publish raw terrain or request external
+data. The same read-only plan is available to the operator via
+`geodata-catalog.php plan-observer OBSERVER_JSON`. The same source supplies
 the terrain horizon, the surface and a sampled solar-centre transition
 scan. Daylight duration is an estimate over the selected UTC interval;
 unknown intervals are not counted as darkness. The vertical section
