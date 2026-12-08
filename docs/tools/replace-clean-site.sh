@@ -62,6 +62,11 @@ require(report['failed'] is False and bool(report['results']) and
 PY
 runuser -u "$QA_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" python3 -B "$ROOT/docs/tools/clean-site-candidate.py" \
     --sha "$SHA" --check "$CANDIDATE" --php "$PHP"
+# Optional physical provider is a separate, exact-pinned test dependency.
+if [[ -d $CANDIDATE/site/vendor/astronomy-php/library ]]; then
+    runuser -u "$QA_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" \
+        "$ROOT/tests/astro-calculations-provider.php" "$CANDIDATE/site/vendor/astronomy-php/library"
+fi
 systemctl is-active --quiet "$FPM" || die 'Dedicated FPM service is not active'
 systemctl is-active --quiet apache2.service || die 'Apache is not active'
 exec 9>"$P/.cms-clean-replace-$HOST.lock"
