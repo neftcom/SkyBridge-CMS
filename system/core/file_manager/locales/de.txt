@@ -7,7 +7,7 @@ Link kopiert.
 Kopieren Sie den markierten Link.
 Wählen Sie Dateien oder Ordner aus.
 Ausgewählte Elemente in den Papierkorb verschieben?
-Pause
+
 Dateigröße prüfen:
 Datei wird geprüft
 Melden Sie sich an und wählen Sie dieselbe Datei erneut.

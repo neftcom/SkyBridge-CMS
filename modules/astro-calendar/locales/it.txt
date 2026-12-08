@@ -1,14 +1,14 @@
 Vedic lunar calendar
 Named lunar transitions in local civil time
 Owner-only candidate. Paste a lunar-window receipt from the calculation tool. The calendar validates the structure and names and displays local times; it does not calculate ephemerides.
-IANA time zone
+
 Lunar-window JSON
 Show named transitions
 Manually supplied receipt; astronomical provenance not independently verified
 Civil weekday only; no sunrise-based vara, festival date or muhurta. Sampled crossings may be incomplete.
 At the window start
 Detected transitions
-Quantity
+
 Traditional name
 Index
 Lower time bound
@@ -38,15 +38,15 @@ Paste the typed local-day receipt from the calculation tool. Coordinates, zone a
 Local-day JSON
 Show local Panchang
 Invalid or incompatible solar-day receipt, including time-zone database version.
-Standard upper limb (−50 arcmin)
-Geometric centre (0°)
+
+
 Development candidate, sea-level horizon; sampled crossings can miss grazing events. Actual atmospheric refraction and terrain are not modeled.
-Rise then set
+
 No sampled crossing, above threshold
 No sampled crossing, below threshold
 Irregular crossings
-Sunrise
-Sunset
+
+
 Sunrise-to-sunrise day (boundary brackets)
 A unique sunrise-to-sunrise day cannot be established from the supplied two dates.
 Five limbs at sunrise

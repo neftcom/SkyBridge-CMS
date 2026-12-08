@@ -7,7 +7,7 @@ Link copiato.
 Copia il link selezionato.
 Seleziona file o cartelle.
 Spostare gli elementi selezionati nel cestino?
-Pausa
+
 Controlla la dimensione del file:
 Verifica del file
 Accedi e seleziona di nuovo lo stesso file.

@@ -1,7 +1,7 @@
 {
   "id": "astro-calendar",
   "api": 1,
-  "version": "0.1.0-dev.4",
+  "version": "0.1.0-dev.5",
   "schema_version": 1,
   "storage": "none",
   "requires": [],

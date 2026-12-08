@@ -8,7 +8,7 @@
   "copy_manual": 7,
   "select_items": 8,
   "trash_confirm": 9,
-  "pause": 10,
+  "pause": -1750,
   "size_check": 11,
   "checking_file": 12,
   "login_again": 13,
@@ -295,5 +295,6 @@
   "backup_placements": -1159,
   "folder": -1414,
   "reserved_0184": 184,
-  "backup_conflicts": -1503
+  "backup_conflicts": -1503,
+  "reserved_0010": 10
 }

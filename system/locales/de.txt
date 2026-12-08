@@ -1735,3 +1735,16 @@ Unbekannte Intervallzeit (s)
 Zeitleiste der Sonnenstichproben
 Mittelpunktzeit der Stichprobe (UTC)
 Beobachtungszeit / Periodenbeginn (UTC, ISO 8601)
+Berechnungsprofil
+IANA-Zeitzone
+Größe
+Ayanamsa
+Konvention des Sonnenaufgangs
+Standard-Oberrand (−50 Bogenminuten)
+Geometrischer Mittelpunkt (0°)
+Aufgang, dann Untergang
+Sonnenaufgang
+Sonnenuntergang
+Übereinstimmung
+Keine Übereinstimmung
+Pause

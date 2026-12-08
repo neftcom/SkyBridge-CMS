@@ -5,7 +5,7 @@ Le direzioni celesti sono rappresentate su una sfera schematica, non in scala de
 Terra
 Cielo locale
 Riproduci
-Pausa
+
 Campioni
 Corpo celeste
 Equatore celeste

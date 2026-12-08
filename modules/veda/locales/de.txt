@@ -5,7 +5,7 @@ Himmelsrichtungen werden auf einer schematischen Kugel dargestellt, nicht in phy
 Erde
 Lokaler Himmel
 Abspielen
-Pause
+
 Messpunkte
 Himmelskörper
 Himmelsäquator

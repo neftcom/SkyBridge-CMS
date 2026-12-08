@@ -770,7 +770,7 @@
       "copy_manual",
       "select_items",
       "trash_confirm",
-      "pause",
+      "reserved_0010",
       "size_check",
       "checking_file",
       "login_again",
@@ -1059,7 +1059,8 @@
       "images": -1175,
       "backup_placements": -1159,
       "folder": -1414,
-      "backup_conflicts": -1503
+      "backup_conflicts": -1503,
+      "pause": -1750
     }
   },
   "system/core/site-editor": {
@@ -1806,13 +1807,13 @@
       "invalid_ephemeris",
       "houses_unavailable",
       "calculation_failed",
-      "profile",
+      "reserved_0020",
       "local_time",
-      "zone",
+      "reserved_0022",
       "offset",
       "latitude",
       "longitude",
-      "ayanamsa",
+      "reserved_0026",
       "houses",
       "nodes",
       "calculate",
@@ -1986,12 +1987,12 @@
       "no_crossings",
       "bracket_from",
       "bracket_to",
-      "direction",
+      "reserved_0200",
       "direction_increasing",
       "direction_decreasing",
       "lunar_search",
       "lunar_search_help",
-      "lunar_kind",
+      "reserved_0205",
       "lunar_index",
       "invalid_civil_date",
       "civil_date_skipped",
@@ -2000,15 +2001,15 @@
       "panchang_search",
       "panchang_search_help",
       "civil_date",
-      "sunrise_convention",
-      "sunrise_standard-upper-limb",
-      "sunrise_geometric-centre",
-      "solar_rise-then-set",
+      "reserved_0214",
+      "reserved_0215",
+      "reserved_0216",
+      "reserved_0217",
       "solar_sampled-above",
       "solar_sampled-below",
       "solar_irregular-crossings",
-      "sunrise",
-      "sunset",
+      "reserved_0221",
+      "reserved_0222",
       "panchang_receipt",
       "month_search",
       "month_search_help",
@@ -2146,21 +2147,33 @@
       "ai_visual_positions",
       "ai_visual_aspects"
     ],
-    "shared": {}
+    "shared": {
+      "profile": -1738,
+      "zone": -1739,
+      "ayanamsa": -1741,
+      "direction": -1011,
+      "lunar_kind": -1740,
+      "sunrise_convention": -1742,
+      "sunrise_standard-upper-limb": -1743,
+      "sunrise_geometric-centre": -1744,
+      "solar_rise-then-set": -1745,
+      "sunrise": -1746,
+      "sunset": -1747
+    }
   },
   "modules/astro-calendar": {
     "slots": [
       "title",
       "description",
       "help",
-      "zone",
+      "reserved_0004",
       "window_json",
       "render",
       "manual_provenance",
       "civil_only",
       "initial",
       "transitions",
-      "quantity",
+      "reserved_0011",
       "name",
       "index",
       "lower_bound",
@@ -2190,15 +2203,15 @@
       "day_json",
       "render_panchang",
       "invalid_solar_day",
-      "sunrise_standard-upper-limb",
-      "sunrise_geometric-centre",
+      "reserved_0041",
+      "reserved_0042",
       "solar_limits",
-      "solar_rise-then-set",
+      "reserved_0044",
       "solar_sampled-above",
       "solar_sampled-below",
       "solar_irregular-crossings",
-      "sunrise",
-      "sunset",
+      "reserved_0048",
+      "reserved_0049",
       "traditional_day",
       "no_traditional_day",
       "five_limbs",
@@ -2236,7 +2249,15 @@
       "ingress_count",
       "invalid_month_window"
     ],
-    "shared": {}
+    "shared": {
+      "zone": -1739,
+      "quantity": -1740,
+      "sunrise_standard-upper-limb": -1743,
+      "sunrise_geometric-centre": -1744,
+      "solar_rise-then-set": -1745,
+      "sunrise": -1746,
+      "sunset": -1747
+    }
   },
   "modules/astro-interpretation": {
     "slots": [
@@ -2247,9 +2268,9 @@
       "empty",
       "set_key",
       "version",
-      "profile",
+      "reserved_0008",
       "state",
-      "state_draft",
+      "reserved_0010",
       "state_approved",
       "state_withdrawn",
       "approve",
@@ -2269,11 +2290,11 @@
       "explain",
       "results",
       "manual_unverified",
-      "matched",
-      "not_matched",
+      "reserved_0030",
+      "reserved_0031",
       "unknown",
       "rule",
-      "polarity",
+      "reserved_0034",
       "support",
       "counter",
       "context",
@@ -2317,7 +2338,13 @@
       "topic_property",
       "topic_personal-development"
     ],
-    "shared": {}
+    "shared": {
+      "profile": -1738,
+      "state_draft": -257,
+      "matched": -1748,
+      "not_matched": -1749,
+      "polarity": -1011
+    }
   },
   "modules/veda": {
     "slots": [
@@ -2328,7 +2355,7 @@
       "earth",
       "local",
       "play",
-      "pause",
+      "reserved_0008",
       "sample",
       "body",
       "equator",
@@ -2337,6 +2364,8 @@
       "loading",
       "fallback"
     ],
-    "shared": {}
+    "shared": {
+      "pause": -1750
+    }
   }
 }

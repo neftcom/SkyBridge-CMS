@@ -5,7 +5,7 @@ Les directions célestes sont représentées sur une sphère schématique, sans 
 Terre
 Ciel local
 Lecture
-Pause
+
 Échantillons
 Astre
 Équateur céleste

@@ -1735,3 +1735,16 @@ Tempo degli intervalli ignoti (s)
 Cronologia dei campioni solari
 Istante del campione al punto medio (UTC)
 Istante di osservazione / inizio periodo (UTC, ISO 8601)
+Profilo di calcolo
+Fuso orario IANA
+Grandezza
+Ayanamsa
+Convenzione dell’alba
+Lembo superiore standard (−50 minuti d’arco)
+Centro geometrico (0°)
+Sorgere, poi tramontare
+Alba
+Tramonto
+Corrispondenza
+Nessuna corrispondenza
+Pausa

@@ -1735,3 +1735,16 @@ Durée des intervalles inconnus (s)
 Chronologie des échantillons solaires
 Instant médian de l’échantillon (UTC)
 Instant d’observation / début de période (UTC, ISO 8601)
+Profil de calcul
+Fuseau horaire IANA
+Grandeur
+Ayanamsa
+Convention du lever du Soleil
+Bord supérieur standard (−50 minutes d’arc)
+Centre géométrique (0°)
+Lever, puis coucher
+Lever du Soleil
+Coucher du Soleil
+Correspondance
+Pas de correspondance
+Pause

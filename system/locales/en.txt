@@ -1735,3 +1735,16 @@ Unknown-bin time (s)
 Sampled solar timeline
 Midpoint sample time (UTC)
 Observation time / period start (UTC, ISO 8601)
+Calculation profile
+IANA time zone
+Quantity
+Ayanamsa
+Sunrise convention
+Standard upper limb (−50 arcmin)
+Geometric centre (0°)
+Rise then set
+Sunrise
+Sunset
+Matched
+Not matched
+Pause

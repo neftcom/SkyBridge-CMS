@@ -7,7 +7,7 @@ Lien copié.
 Copiez le lien sélectionné.
 Sélectionnez des fichiers ou dossiers.
 Mettre les éléments sélectionnés à la corbeille ?
-Pause
+
 Vérifiez la taille du fichier :
 Vérification du fichier
 Connectez-vous et sélectionnez à nouveau le même fichier.

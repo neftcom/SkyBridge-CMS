@@ -5,9 +5,9 @@ Rule sets
 No rule sets have been created.
 Stable set key
 Version
-Calculation profile
+
 State
-Draft
+
 Reviewed/approved
 Withdrawn
 Approve version
@@ -27,11 +27,11 @@ I separately authorize transmitting the matched reviewed rule context to the app
 Generate AI draft
 Deterministic rule results
 Manually supplied facts; astronomical provenance not verified. These are matched traditional rules, not verified predictions.
-Matched
-Not matched
+
+
 Unknown
 Rule
-Direction
+
 Supporting
 Countervailing
 Context

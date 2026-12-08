@@ -17,13 +17,13 @@ Choose a consistent school, zodiac, ayanamsa, house system and lunar node profil
 The ephemeris did not return valid finite positions and time scales.
 The chosen house geometry is unavailable or not ordered in this location and time.
 Calculation unavailable; no result was fabricated.
-Calculation profile
+
 Local date/time
-IANA time zone
+
 UTC offset (if ambiguous)
 Latitude, degrees
 Longitude, degrees (east positive)
-Ayanamsa
+
 House system
 Lunar nodes
 Calculate without saving
@@ -197,12 +197,12 @@ Open an owned saved Jyotisha natal chart to search its transits.
 No crossing found in sampled intervals; not a guarantee of absence.
 Lower UTC bound
 Upper UTC bound
-Direction
+
 Increasing
 Decreasing
 Lunar boundary search
 Up to seven UTC days. One Sun/Moon sampler supplies tithi, half-tithi, nakshatra and yoga transitions. Not a complete local Panchang; no sunrise or muhurta.
-Quantity
+
 New index
 Invalid civil date (1601–2399).
 This local date did not exist in the chosen zone.
@@ -211,15 +211,15 @@ Choose a supported sunrise convention.
 Calculate local solar and lunar day
 Owner candidate: two adjacent civil dates, explicit coordinates and time zone, sea-level geometric horizon. Five-minute solar sampling may miss grazing crossings; weather and terrain are not modeled.
 Local civil date
-Sunrise convention
-Standard upper limb (−50 arcmin)
-Geometric centre (0°)
-Rise then set
+
+
+
+
 Above threshold in sampled intervals
 Below threshold in sampled intervals
 Irregular or incomplete crossings
-Sunrise
-Sunset
+
+
 Copy typed local-day receipt for calendar
 Find lunar-month boundaries
 Owner candidate: new/full moons and sidereal solar ingresses within 70 days on each side of the selected UTC instant. Sampled crossings, no civil-date festival assignment.

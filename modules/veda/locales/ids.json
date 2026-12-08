@@ -1,1 +1,18 @@
-{"title":1,"description":2,"renderer_unavailable":3,"direction_notice":4,"earth":5,"local":6,"play":7,"pause":8,"sample":9,"body":10,"equator":11,"ecliptic":12,"longitude_grid":13,"loading":14,"fallback":15}
+{
+  "title": 1,
+  "description": 2,
+  "renderer_unavailable": 3,
+  "direction_notice": 4,
+  "earth": 5,
+  "local": 6,
+  "play": 7,
+  "pause": -1750,
+  "sample": 9,
+  "body": 10,
+  "equator": 11,
+  "ecliptic": 12,
+  "longitude_grid": 13,
+  "loading": 14,
+  "fallback": 15,
+  "reserved_0008": 8
+}

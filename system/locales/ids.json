@@ -1759,5 +1759,18 @@
   "visualizer_terrain_solar_unknown_seconds": 1734,
   "visualizer_terrain_solar_timeline": 1735,
   "visualizer_terrain_solar_sample_time": 1736,
-  "visualizer_terrain_solar_start_or_instant": 1737
+  "visualizer_terrain_solar_start_or_instant": 1737,
+  "calculation_profile": 1738,
+  "time_zone_iana": 1739,
+  "quantity": 1740,
+  "ayanamsa": 1741,
+  "solar_sunrise_convention": 1742,
+  "solar_standard_upper_limb": 1743,
+  "solar_geometric_centre": 1744,
+  "solar_rise_then_set": 1745,
+  "solar_sunrise": 1746,
+  "solar_sunset": 1747,
+  "rule_matched": 1748,
+  "rule_not_matched": 1749,
+  "playback_pause": 1750
 }

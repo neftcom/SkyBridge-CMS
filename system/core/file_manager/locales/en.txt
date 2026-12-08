@@ -7,7 +7,7 @@ Link copied.
 Copy the selected link.
 Select files or folders.
 Move selected items to trash?
-Pause
+
 Check file size:
 Checking file
 Sign in and select the same file again.

@@ -1,4 +1,4 @@
-Skip to content
+
 SkyBridge Veda
 Calm editorial theme for a library and community portal.
 Linked astrology workflows
@@ -7,10 +7,10 @@ Reviewed rules are not yet available for this profile.
 Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
 No approved rule sets for this profile.
 Rule evaluation
-Matched
-Not matched
+
+
 Unknown
-Sources
+
 Workflow unavailable. Check permissions, current data and module state.
 Veda calendar calculations
 Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
@@ -20,11 +20,11 @@ Lunar month
 Local date
 Latitude
 Longitude
-Sunrise convention
+
 Start (UTC, ISO 8601)
 End (UTC, ISO 8601)
 Anchor (UTC, ISO 8601)
-Ayanamsa
+
 Calculate and show
 Calendar workflow result
 Shadbala: Tribhaga
@@ -36,9 +36,9 @@ Day period
 Night period
 Shadbala remains incomplete. This is a traditional calculation, not a validated prediction.
 Veda tools
-Visualizer
-Astronomy
-Astrology
+
+
+
 Educational chart, map and spatial surface examples using synthetic data. These are not real maps or DEMs.
 Terrain and solar shadows (source management)
 Apply Veda manifest
