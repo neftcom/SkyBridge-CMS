@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1f13e2aee0bd198db7405dd99c823405c84f2cfd",
-  "local_candidate": "Build 20261208022; deployment-only clean site verification loads the module class in a separate PHP process; native locale installation matrix executes the same verifier. No runtime build change. Exact source requalification and live HTTPS acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "c373096ce6a226c7f0139e92d91b0466bf6f7ebe9e99c2592232a7f3cd09a3fa",
+  "base_code_commit": "d18aa26fe6a39ce8d85f2d5b0e221df7f230f401",
+  "local_candidate": "Build 20261208022; deployment-only clean site verification loads the module class in a separate PHP process through stdin across isolated accounts; native locale installation matrix executes the same verifier. No runtime build change. Exact source requalification and live HTTPS acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "510a18450a281c8f3e2760bd57079e3cd62ce4f8bf449fe1e87756ad2b40ca11",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -523,8 +523,8 @@
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
-      "bytes": 9863,
-      "git_blob_sha1": "6113d9c517a0ea91af2842fb0c6f72b68e9ea3c6"
+      "bytes": 10030,
+      "git_blob_sha1": "e8bd3cd6f07640cf9d3f47a092f2b21544915e48"
     },
     {
       "path": "docs/tools/run-native-gate.py",
@@ -12068,8 +12068,8 @@
     },
     {
       "path": "tests/veda-install-matrix.py",
-      "bytes": 2795,
-      "git_blob_sha1": "ae3a8a20a9a2b5af0248eea4e9058cfd4140481b"
+      "bytes": 2879,
+      "git_blob_sha1": "44314f7bc13ddef5f1f778eb6efe91daeeed03a2"
     },
     {
       "path": "tests/veda-module-astrology.php",
