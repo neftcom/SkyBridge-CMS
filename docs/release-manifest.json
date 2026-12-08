@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "8657c5a581599406f5d235ce2c5d258d16a8d6e7",
-  "local_candidate": "Build 20261208005; bounded exact-grant library research and public discovery (Text Library 0.1.0-dev.14); Geometry 0.1.13 reuses vector and face norms; Position 0.1.30 reuses compact exact-input radial summaries; unchanged schemas and API contracts. PostgreSQL content trigger SQL split without changing original bytes or order; new physical plan requires fresh native evidence. Source inventory, executable size ledger, API reference and ordered trigger fragments verified; exact-source CI/native, PostgreSQL, browser and performance qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "8e5efe90ac468f179eabe3136d05f243a2b05d331e77bb624ff76ef66768e33a",
+  "base_code_commit": "8fc8ecd065954255bd55974f076c43c9be77e0f1",
+  "local_candidate": "Build 20261208006; complete 30,000-byte committed executable-source size ledger (zero debt); split installer sources with six-member outer archive preserved by deterministic assembly; neutral CMS title; move existing bounded FastCGI probe and socket peer verification to the pinned updater executor without changing privileged inventory; split differential ACL and location fixtures and expand native qualification. Source inventory, executable size and unchanged file modes verified; exact-source CI/native, generated installer, privileged signed upgrade, PostgreSQL, browser and external hosting qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "eec7ede6d7e6da0071c20d12699ae384f5f824355edab0783df24a10fdf3f098",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "89c87ca9913bb5515b9c62b2d4a034e82708a7fa"
+      "git_blob_sha1": "d2313c3f092f0c00995e0c3132510e398249a3e6"
     },
     {
       "path": "account.php",
@@ -144,7 +144,7 @@
     {
       "path": "docs/README.md",
       "bytes": 7368,
-      "git_blob_sha1": "1420a32599d5696b23c7062cc575009454135215"
+      "git_blob_sha1": "7fa6a56b97dbdd2308a336a7de04c0cfdcdb2117"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -209,7 +209,7 @@
     {
       "path": "docs/core-api-reference.md",
       "bytes": 62883,
-      "git_blob_sha1": "f94d97bf1a33c7487af1b9d7766d990acb3af43a"
+      "git_blob_sha1": "dd28becc13796597211ab725548156f347f139e1"
     },
     {
       "path": "docs/core-service-blocks.md",
@@ -248,8 +248,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 135837,
-      "git_blob_sha1": "e37138a11d674cdfc20657266f6768fa2187b182"
+      "bytes": 137252,
+      "git_blob_sha1": "936ae8d8d685602bb744b3aa0aa12fd43c78d6b2"
     },
     {
       "path": "docs/en/README.md",
@@ -398,8 +398,8 @@
     },
     {
       "path": "docs/source-size-debt.json",
-      "bytes": 214,
-      "git_blob_sha1": "80c369e1695c4cdcfe063c2e837f09d80a223f20"
+      "bytes": 61,
+      "git_blob_sha1": "2fd8e155ffb4926a173b6cad40f10e5630f0996c"
     },
     {
       "path": "docs/source-size.md",
@@ -448,8 +448,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 6012,
-      "git_blob_sha1": "8fa9db4086ecbc612a449133c3bc290742717164"
+      "bytes": 6707,
+      "git_blob_sha1": "137b94d9628c6fbedb67e7f0ceca8ce8ed9172c9"
     },
     {
       "path": "docs/tools/managed-code-update.py",
@@ -523,8 +523,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 4922,
-      "git_blob_sha1": "383e8ce62989cf4e65f8fb35d5543eacfb68c253"
+      "bytes": 5551,
+      "git_blob_sha1": "8b1f7854660247ab32afad805a0e79470e5da704"
     },
     {
       "path": "docs/vendor-package-contract.md",
@@ -612,9 +612,14 @@
       "git_blob_sha1": "9409c2bbea9505abe16d753f1602181735884ba0"
     },
     {
+      "path": "install/folder-operations.php",
+      "bytes": 8596,
+      "git_blob_sha1": "0bee9e1cb0cd7c455b0f60fcd6a1ea8ad7ab4bea"
+    },
+    {
       "path": "install/folder.php",
-      "bytes": 42798,
-      "git_blob_sha1": "675c949d0b0218c96af61088f8bb66b612e3af8c"
+      "bytes": 23238,
+      "git_blob_sha1": "12f026d37f7619d049ca6e8e9c87f17a50e93ce8"
     },
     {
       "path": "install/index.php",
@@ -623,8 +628,8 @@
     },
     {
       "path": "install/template.php",
-      "bytes": 3619,
-      "git_blob_sha1": "3ec794a20fc5257ed7445c8d8a8d72b7a81f619c"
+      "bytes": 14769,
+      "git_blob_sha1": "b83e0dd63e245b6e52985b2afb5cfa28e3e79f4a"
     },
     {
       "path": "install/update/.htaccess",
@@ -2003,8 +2008,8 @@
     },
     {
       "path": "system/cli/update-agent-executor.py",
-      "bytes": 22275,
-      "git_blob_sha1": "5373484dcdafeb6900af999dccbef0f6c60553e9"
+      "bytes": 25568,
+      "git_blob_sha1": "7cc98e50664a5efa43f2174fa4ad61ce319cef44"
     },
     {
       "path": "system/cli/update-agent-supervisor.py",
@@ -2018,8 +2023,8 @@
     },
     {
       "path": "system/cli/update-agent.py",
-      "bytes": 32459,
-      "git_blob_sha1": "0fb17167bf2d13b17de0d5a6cd5c6a573301f889"
+      "bytes": 29315,
+      "git_blob_sha1": "2e16b7d3d46eb1212000ae105e51f02dff411f15"
     },
     {
       "path": "system/cli/vendor-package.php",
@@ -6267,9 +6272,14 @@
       "git_blob_sha1": "0b4d8b2d6dbab0082c81493fafcf74f6ed0542c6"
     },
     {
+      "path": "tests/access-batch-provider.php",
+      "bytes": 10864,
+      "git_blob_sha1": "5f3a47a9272c1a4005ef853fa6a0201318ab0e63"
+    },
+    {
       "path": "tests/access-batch.py",
-      "bytes": 40976,
-      "git_blob_sha1": "7a30b55a5dcd8c56f86f75489bd874c123aa9760"
+      "bytes": 28576,
+      "git_blob_sha1": "58c98898e6bd977bca700f132910711f1f0d7e62"
     },
     {
       "path": "tests/access-contract.py",
@@ -6290,6 +6300,11 @@
       "path": "tests/access-principals.sql",
       "bytes": 6149,
       "git_blob_sha1": "a46d8913d427fd655bea83147c7aef66503c1ef9"
+    },
+    {
+      "path": "tests/access_batch_fixture.py",
+      "bytes": 1869,
+      "git_blob_sha1": "a4fdfd4101bc406a92b6557a94b3f109fc1a27c6"
     },
     {
       "path": "tests/account-appearance-browser.py",
@@ -6803,8 +6818,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 2174,
-      "git_blob_sha1": "9d6c6565635e7788fb3057e5fd80bc19868a2563"
+      "bytes": 2407,
+      "git_blob_sha1": "b9e7f2d8f1c42d4d294fd781666fc9964fcaa9cb"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -7002,9 +7017,19 @@
       "git_blob_sha1": "273fca2e97a603ac6b381ae48adcbf0a3874c2b3"
     },
     {
+      "path": "tests/content-locations-bound.py",
+      "bytes": 16621,
+      "git_blob_sha1": "3b0dcc8b93efb87b42e3315241c5f438cbb4899d"
+    },
+    {
+      "path": "tests/content-locations-routing.py",
+      "bytes": 19903,
+      "git_blob_sha1": "b20824df560b7013c9d61239c3fb0a23d66d5e4f"
+    },
+    {
       "path": "tests/content-locations.py",
-      "bytes": 59343,
-      "git_blob_sha1": "c6f8f3d19041cc2b4ce1961c8439d7ad530149df"
+      "bytes": 23330,
+      "git_blob_sha1": "f76580b98e4041f22d0fd42531868b50affb5a11"
     },
     {
       "path": "tests/content-order-sql.py",
@@ -7698,8 +7723,13 @@
     },
     {
       "path": "tests/folder-package.py",
-      "bytes": 8707,
-      "git_blob_sha1": "faf388b941367fef6d86497c73b0f1991d2750de"
+      "bytes": 8871,
+      "git_blob_sha1": "0658cf5e2ec44ebb77913e2ec4dace1871cae481"
+    },
+    {
+      "path": "tests/folder-source-composition.py",
+      "bytes": 2573,
+      "git_blob_sha1": "cb0ba2ae53dbccb0de8d1bb0faff4d06fd4a1902"
     },
     {
       "path": "tests/form-config.php",
