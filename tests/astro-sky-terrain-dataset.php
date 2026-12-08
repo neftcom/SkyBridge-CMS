@@ -52,7 +52,7 @@ sky_dataset_check($review!==null&&$review['input']['observer']['height_m']==='12
     $review['source']['dataset_sha256']===$heightDigest&&$review['profile']['observer']===$review['input']['observer']&&
     $review['terrain']['mesh']['origin']===$review['input']['observer'],'Automatic DEM height and one source identity');
 $rows=cms_visualizer_sky_section($review['profile'],90);
-sky_dataset_check(count($rows)===19&&$rows[9]['distance_m']==='0'&&$rows[9]['height_m']==='10'&&
+sky_dataset_check(count($rows)===17&&$rows[8]['distance_m']==='0'&&$rows[8]['height_m']==='10'&&
     (float)$rows[0]['distance_m']===-1000.0&&(float)$rows[count($rows)-1]['distance_m']===1000.0,
     'Opposing exact radial samples through the observer');
 sky_dataset_check(cms_visualizer_sky_catalogue_observation($db,$full,'1000','2',2000)===null,

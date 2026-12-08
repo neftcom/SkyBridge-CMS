@@ -20,3 +20,16 @@ Accesso alla posizione negato. Inserisci le coordinate manualmente.
 Posizione del dispositivo non disponibile. Inserisci le coordinate manualmente.
 Coordinate ricevute; quota sconosciuta. Inserisci manualmente l’altezza ellissoidica.
 Le coordinate vengono inviate solo a questo sito per il calcolo; lo strumento non le memorizza.
+Sfera celeste centrata sull’osservatore. Seleziona tempo e corpi celesti; il proprietario può usare un terreno verificato. Senza DEM è mostrato solo l’orizzonte geometrico.
+Origine dell’altezza dell’osservatore
+Modello del terreno verificato
+Altezza ellissoidica assoluta (GPS o manuale)
+Altezza dell’osservatore sopra la superficie
+Sezione attraverso il punto di osservazione
+Nessun terreno verificato disponibile per questo punto o con i permessi attuali. Ombre e durata dell’illuminazione dovute al terreno non sono determinate.
+Durata stimata della visibilità diretta del centro solare nell’intervallo selezionato
+Non determinata (copertura incompleta o calcolo non disponibile)
+Stima da raggi del terreno e transizioni campionati. Nuvole, rifrazione atmosferica e ostacoli non campionati non sono inclusi.
+Il centro solare appare sopra il terreno
+Il centro solare scompare dietro il terreno
+L’ombra mobile sulla superficie 3D è un’approssimazione visiva dalla maglia mostrata, non un contorno continuo certificato dell’ombra.

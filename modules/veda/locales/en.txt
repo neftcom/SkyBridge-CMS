@@ -20,3 +20,16 @@ Location access was not allowed. Enter coordinates manually.
 Device location unavailable. Enter coordinates manually.
 Coordinates received; altitude unknown. Enter ellipsoidal height manually.
 Coordinates are submitted only to this site for calculation; this tool does not store them.
+Celestial sphere centred on the observer. Select time and bodies; the owner can use reviewed terrain. Without a DEM only the geometric horizon is shown.
+Observer height source
+Reviewed terrain model
+Absolute ellipsoidal height (GPS or manual)
+Observer height above the surface
+Section through the observation point
+No reviewed terrain is available at this point or under the current permissions. Terrain shadows and terrain-dependent daylight are not determined.
+Estimated duration of direct solar-centre visibility in the selected interval
+Undetermined (incomplete coverage or unavailable calculation)
+Estimate from sampled terrain rays and transitions. Cloud, atmospheric refraction and unsampled obstructions are not included.
+Solar centre appears above terrain
+Solar centre disappears behind terrain
+Moving shadow on the 3D surface is a visual approximation from the displayed mesh, not a certified continuous shadow boundary.

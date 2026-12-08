@@ -37,9 +37,8 @@ function veda_observation_projection(array $input,array $titles,array $names,Cms
         try {
             // The sky sphere is schematic; the terrain remains in real ENU
             // metres. Avoid hiding a local mesh inside a million-metre globe.
-            $radius=5000.0;
+            $radius=$profile===null?5000.0:max(1000.0,(float)$profile['maximum_distance_m']);
             if($terrain!==null) {
-                $radius=max(1000.0,(float)($profile['maximum_distance_m']??1000));
                 foreach($terrain['mesh']['vertices'] as $v)
                     $radius=max($radius,hypot(hypot((float)$v[0],(float)$v[1]),(float)$v[2]));
             }

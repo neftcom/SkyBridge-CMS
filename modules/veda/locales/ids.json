@@ -21,5 +21,18 @@
   "location_denied": 19,
   "location_unavailable": 20,
   "location_no_height": 21,
-  "location_privacy": 22
+  "location_privacy": 22,
+  "observer_help": 23,
+  "height_source": 24,
+  "height_terrain": 25,
+  "height_absolute": 26,
+  "ground_offset": 27,
+  "section_title": 28,
+  "terrain_missing": 29,
+  "daylight": 30,
+  "daylight_unknown": 31,
+  "daylight_notice": 32,
+  "sun_appearance": 33,
+  "sun_disappearance": 34,
+  "shadow_notice": 35
 }

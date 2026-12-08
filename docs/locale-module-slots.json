@@ -2369,7 +2369,20 @@
       "location_denied",
       "location_unavailable",
       "location_no_height",
-      "location_privacy"
+      "location_privacy",
+      "observer_help",
+      "height_source",
+      "height_terrain",
+      "height_absolute",
+      "ground_offset",
+      "section_title",
+      "terrain_missing",
+      "daylight",
+      "daylight_unknown",
+      "daylight_notice",
+      "sun_appearance",
+      "sun_disappearance",
+      "shadow_notice"
     ],
     "shared": {
       "pause": -1750

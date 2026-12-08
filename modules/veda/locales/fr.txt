@@ -20,3 +20,16 @@ Accès à la position refusé. Saisissez les coordonnées manuellement.
 Position de l’appareil indisponible. Saisissez les coordonnées manuellement.
 Coordonnées reçues ; altitude inconnue. Saisissez la hauteur ellipsoïdale manuellement.
 Les coordonnées ne sont envoyées qu’à ce site pour le calcul ; cet outil ne les conserve pas.
+Sphère céleste centrée sur l’observateur. Choisissez l’heure et les corps célestes ; le propriétaire peut utiliser un relief vérifié. Sans MNT, seul l’horizon géométrique est affiché.
+Source de la hauteur de l’observateur
+Modèle de terrain vérifié
+Hauteur ellipsoïdale absolue (GPS ou manuelle)
+Hauteur de l’observateur au-dessus du sol
+Coupe passant par le point d’observation
+Aucun relief vérifié n’est disponible pour ce point ou ces droits. Les ombres du terrain et la durée d’éclairage liée au relief ne sont pas déterminées.
+Durée estimée de visibilité directe du centre solaire dans l’intervalle choisi
+Indéterminée (couverture incomplète ou calcul indisponible)
+Estimation à partir des rayons et transitions échantillonnés du relief. Nuages, réfraction atmosphérique et obstacles non échantillonnés ne sont pas inclus.
+Le centre solaire apparaît au-dessus du relief
+Le centre solaire disparaît derrière le relief
+L’ombre mobile sur la surface 3D est une approximation visuelle du maillage affiché, non une limite d’ombre continue certifiée.

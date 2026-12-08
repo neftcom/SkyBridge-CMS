@@ -20,3 +20,16 @@ Standortzugriff nicht erlaubt. Koordinaten manuell eingeben.
 Gerätestandort nicht verfügbar. Koordinaten manuell eingeben.
 Koordinaten empfangen; Höhe unbekannt. Ellipsoidische Höhe manuell eingeben.
 Koordinaten werden nur zur Berechnung an diese Website gesendet und von diesem Werkzeug nicht gespeichert.
+Himmelskugel um den Beobachter. Wählen Sie Zeit und Himmelskörper; der Eigentümer kann geprüftes Gelände verwenden. Ohne DEM wird nur der geometrische Horizont angezeigt.
+Quelle der Beobachterhöhe
+Geprüftes Geländemodell
+Absolute ellipsoidische Höhe (GPS oder manuell)
+Beobachterhöhe über der Oberfläche
+Schnitt durch den Beobachtungspunkt
+Für diesen Punkt oder die aktuellen Rechte ist kein geprüftes Gelände verfügbar. Geländeschatten und geländeabhängige Tageslichtdauer sind nicht bestimmt.
+Geschätzte Dauer der direkten Sichtbarkeit des Sonnenzentrums im gewählten Intervall
+Unbestimmt (unvollständige Abdeckung oder Berechnung nicht verfügbar)
+Schätzung aus abgetasteten Geländestrahlen und Übergängen. Wolken, atmosphärische Refraktion und nicht erfasste Hindernisse sind nicht berücksichtigt.
+Sonnenzentrum erscheint über dem Gelände
+Sonnenzentrum verschwindet hinter dem Gelände
+Der bewegte Schatten auf der 3D-Oberfläche ist eine visuelle Näherung aus dem dargestellten Netz, keine zertifizierte kontinuierliche Schattengrenze.
