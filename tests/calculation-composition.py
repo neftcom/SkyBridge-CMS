@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from composition_fixture import neutralize, OPTIONAL_VEDA
 root=Path(__file__).resolve().parents[1]
 common=("ai-chat","avatars","contact-inbox","feeds","max","news-digest","payments","site-diagnostics","sitemap","telegram","text-library")
 for mode in ("consumer","open","neutral"):
@@ -33,14 +34,13 @@ return [
 ];
 """)
         else:
+            assert set(p.name for p in (base/"modules").iterdir() if p.is_dir())==set(common)|set(OPTIONAL_VEDA)
+            neutralize(base)
             assert set(p.name for p in (base/"modules").iterdir() if p.is_dir())==set(common)
-            for p in (base/"modules").iterdir():
-                if p.is_dir() and p.name not in common: shutil.rmtree(p)
             # Open CMS retains the same reusable technical blocks and catalogue.
             # Only the separate zero-provider autonomy fixture removes them.
             if mode=="neutral":
                 shutil.rmtree(base/"system/core/service-blocks")
                 (base/"system/core/service-blocks.json").write_text('{"format":2,"blocks":{},"selected":[]}')
-            (base/"templates/themes.json").write_text('{"base-minimal":"Minimal theme"}')
         subprocess.run(["php",str(base/"tests/calculation-composition.php"),mode],check=True)
 print("CALCULATION_COMPOSITION_INTEGRATION=PASS")
