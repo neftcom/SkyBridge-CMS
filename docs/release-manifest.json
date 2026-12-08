@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c923972b0c120244454eef9849c11eed87e6e698",
-  "local_candidate": "Build 20261208021; integrated development candidate with distinct source and clean-install renderer inventories, neutral physical absence and six-language Veda installation matrix. Full native and browser qualification pending; no signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "d20e32da45a16a3fcf777c5f22e85ee8567fe4e9b48e56ffb588fbec33defe83",
+  "base_code_commit": "c506ca092a70aa2fb7a3e0a2e6e273006e2c8f7a",
+  "local_candidate": "Build 20261208021; integrated clean test-install candidate with deterministic ZIP and separate verified renderer/provider staging; exact server gate and full replacement procedure, native and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "8264c99e3294b7047e18b8e9606600abc147b65ede5447227cc968acf6e44f9d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -437,6 +437,11 @@
       "git_blob_sha1": "9740eb722d2e4ddc6e78fdde9e41c382d661b41d"
     },
     {
+      "path": "docs/tools/clean-site-candidate.py",
+      "bytes": 10511,
+      "git_blob_sha1": "2066ea51591869c033ef2dde0b17aa7e34d453be"
+    },
+    {
       "path": "docs/tools/compare-storage.py",
       "bytes": 11587,
       "git_blob_sha1": "cef6e185420e1c5a780e2051463984413f30026d"
@@ -512,14 +517,19 @@
       "git_blob_sha1": "b6340654835ad71f0a39db36f9d4629f13d8e531"
     },
     {
+      "path": "docs/tools/replace-clean-site.sh",
+      "bytes": 10599,
+      "git_blob_sha1": "d626833b46e660c4a4b3692f83858ac10c149352"
+    },
+    {
       "path": "docs/tools/run-native-gate.py",
       "bytes": 5048,
       "git_blob_sha1": "0f57dfc16d241e88349e0c63f4f390584ea1acfc"
     },
     {
       "path": "docs/tools/server-qualification.sh",
-      "bytes": 5766,
-      "git_blob_sha1": "2def2a23d7fc8e9293c5d90e718de4f233c24cf0"
+      "bytes": 5850,
+      "git_blob_sha1": "53a3a384d8c83da1ac283b43b1489c24fdef06ca"
     },
     {
       "path": "docs/tools/sign-agent-control.py",
@@ -618,8 +628,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 9742,
-      "git_blob_sha1": "c4903fac42b6e0ed9bd66e95283edf1a61c177d0"
+      "bytes": 14580,
+      "git_blob_sha1": "2cfadf7372cd47406333f13079b0acb32ec467e4"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -9995,6 +10005,11 @@
       "path": "tests/chat-search.py",
       "bytes": 2174,
       "git_blob_sha1": "bd4d28f74d595b034369447e793a7e74eeb96faa"
+    },
+    {
+      "path": "tests/clean-site-candidate.py",
+      "bytes": 3296,
+      "git_blob_sha1": "8a876dc55d18e0b7c390a18e85e8ba40afa34986"
     },
     {
       "path": "tests/code-comparison-browser.py",
