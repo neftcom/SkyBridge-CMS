@@ -128,8 +128,7 @@ printf '%s\n' "$PASSWORD" | runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQL
 unset PASSWORD EMAIL
 # The source checkout is private to the QA user. Root opens the reviewed
 # helper and passes it via stdin; the site account needs no access to QA.
-runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" \\
-    -f /dev/stdin -- "$STAGE" < "$ROOT/docs/tools/check-clean-site.php"
+runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" -- "$STAGE" < "$ROOT/docs/tools/check-clean-site.php"
 [[ -f $STAGE/data/private/core/site.sqlite3 && $(stat -c %a "$STAGE/data/private/core/site.sqlite3") == 600 ]] || die 'New database permissions'
 # Only now stop the dedicated runtime, move old tree out of the web root and
 # activate the complete new directory. No old DB, assets, tokens or user files

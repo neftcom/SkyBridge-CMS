@@ -47,7 +47,7 @@ for case in args.case or CASES:
             # every real locale install, not only the in-process assertions.
             if rc == 0 and case != 'components':
                 with (ROOT/'docs/tools/check-clean-site.php').open('rb') as verifier:
-                    rc = subprocess.run([php,'-d','error_reporting=-1','-f','/dev/stdin','--',str(site)],
+                    rc = subprocess.run([php,'-d','error_reporting=-1','--',str(site)],
                                         stdin=verifier, cwd=site, timeout=300).returncode
         except subprocess.TimeoutExpired:
             rc = 124
