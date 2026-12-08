@@ -60,7 +60,7 @@ $choice=sps_install_choice(['mode'=>'manual','blocks'=>$open?['geometry','positi
     'module:news-digest'=>['version'=>1,'values'=>['sort_order'=>'newest']]
 ]]);
 $tx(fn(PDO $db)=>sps_install_components_inside($db,$choice,$origin));
-ck(cms_core_site_blocks_preflight($db,$packages)===($open?['geometry','position','astronomy','astrology']:[]),'Exact site composition fixture');
+ck(cms_core_site_blocks_preflight($db,$packages)===($open?['geometry','position','astrology','astronomy']:[]),'Exact site composition fixture');
 ck(cms_module_installed($db,'text-library')!==null&&sps_digest_header($db)['sort_order']==='newest','Universal module setup and settings');
 $catalog=cms_core_api_call('calculation.catalog',[],$ctx,1);
 $input=['operation'=>'block.geometry.normalize','operation_version'=>1,'inputs'=>[['degrees'=>'-30']]];

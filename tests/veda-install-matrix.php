@@ -23,7 +23,7 @@ function matrix_active(PDO $db,array $wanted): void {
             'Current module schema: '.$id);
 }
 $optional=['astro-calculations','astro-calendar','astro-interpretation','veda'];
-$allBlocks=['geometry','position','astronomy','astrology'];
+$allBlocks=['geometry','position','astrology','astronomy'];
 $origin='https://veda-install.example.test';
 if($argv[1]==='components'){
     $cases=[
@@ -43,6 +43,14 @@ if($argv[1]==='components'){
         cms_transaction($db,static fn(PDO $db)=>cms_core_install_inside($db));
         cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,$origin));
         matrix_active($db,$modules);
+        $ready=in_array('astrology',$blocks,true);
+        matrix_check((cms_core_service_block_state('astrology',$db)==='ready')===$ready,'Independent Astrology readiness: '.$name);
+        if($ready) {
+            matrix_check(count(cms_core_api_call('block.astrology.divisions',[],CmsCoreApiContext::session($db),1)['divisions'])===16,'Shared Astrology usable without an application module');
+        } else {
+            try {cms_core_api_call('block.astrology.divisions',[],CmsCoreApiContext::session($db),1);throw new LogicException('Disabled Astrology operation accepted');}
+            catch(DomainException $e) {}
+        }
         matrix_check(cms_core_site_block_selection($db)===$blocks,'Exact selected blocks: '.$name);
         foreach($optional as $id){
             $want=in_array($id,$modules,true);

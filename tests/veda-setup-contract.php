@@ -11,7 +11,7 @@ veda_check(array_keys(cms_theme_setup_catalogue())===['base-minimal','veda'],'Bo
 veda_check(array_keys(sps_site_template_catalog())===['base-minimal','veda']&&!sps_site_template_discovery()['errors'],'Theme catalogue');
 veda_check(sps_site_template_root('unknown')===realpath($source.'/templates/base-minimal'),'Safe visual fallback');
 $plan=sps_install_choice(['mode'=>'theme','theme'=>'veda']);
-veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astronomy','astrology']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');
+veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astrology','astronomy']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');
 foreach(['astro-calculations','astro-calendar','astro-interpretation','veda'] as $candidate)
     veda_check(in_array($candidate,$plan['selection']['modules'],true)&&in_array($candidate,$plan['selection']['activate'],true),'Thematic module available; calculation grant remains separate');
 $manual=sps_install_choice(['mode'=>'manual']);
