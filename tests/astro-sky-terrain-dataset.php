@@ -51,7 +51,10 @@ $full=$input+['start_utc'=>1704067200,'end_utc'=>1704074400,'step_seconds'=>900,
 $review=cms_visualizer_sky_catalogue_observation($db,$full,'1000','2',1000);
 sky_dataset_check($review!==null&&$review['input']['observer']['height_m']==='12'&&
     $review['source']['dataset_sha256']===$heightDigest&&$review['profile']['observer']===$review['input']['observer']&&
-    $review['terrain']['mesh']['origin']===$review['input']['observer'],'Automatic DEM height and one source identity');
+    $review['terrain']['mesh']['origin']===$review['input']['observer']&&
+    $review['terrain_coverage']['available_samples']===$review['profile']['available_samples']&&
+    $review['terrain_coverage']['complete_rays']===72&&
+    preg_match('/^[a-f0-9]{64}$/D',$review['terrain_plan_sha256']),'Automatic DEM height and one source identity');
 $rows=cms_visualizer_sky_section($review['profile'],90);
 sky_dataset_check(count($rows)===17&&$rows[8]['distance_m']==='0'&&$rows[8]['height_m']==='10'&&
     (float)$rows[0]['distance_m']===-1000.0&&(float)$rows[count($rows)-1]['distance_m']===1000.0,
