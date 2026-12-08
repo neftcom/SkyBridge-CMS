@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Real staged vendor browser fixture; no live site, data, or external network."""
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import mimetypes
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright
+from browser_runtime import executable
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSET = '/modules/veda/assets/'
+UI = '/templates/admin/modules/veda/'
+CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
+       "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
+       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+LABELS = ('title notice earth sky play pause sample body azimuth distance '
+          'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
+          'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude')
+
+
+def run(*args):
+    return subprocess.check_output([str(x) for x in args], cwd=ROOT, timeout=300)
+
+
+def browser_check(origin, model):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=executable(), headless=True,
+            args=['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle',
+                  '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        try:
+            page = browser.new_page(viewport={'width': 1400, 'height': 1080})
+            outside, errors, responses = [], [], []
+            def route(r):
+                if r.request.url.startswith(origin + '/') or r.request.url.startswith(('data:', 'blob:')):
+                    r.continue_()
+                else:
+                    outside.append(r.request.url)
+                    r.abort()
+            page.route('**/*', route)
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.on('response', lambda r: responses.append((r.status, r.url)) if r.status >= 400 else None)
+            page.goto(origin + '/', wait_until='load')
+            page.locator('[data-renderer-state]').wait_for(state='attached', timeout=90000)
+            assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
+            assert page.evaluate('() => fixture.engines') == {'cesium':'ready','three':'ready','chart':'ready'}
+            assert page.locator('.pane canvas').count() >= 3
+            assert page.locator('[data-sky-legend] .key').count() == 2
+            assert page.locator('[data-sky-samples] tr').count() == 2
+            assert page.locator('[data-sky-surface]').is_visible()
+            assert model['observation']['terrain_surface']['faces'] == 8
+            def frame(index):
+                assert page.evaluate('() => fixture.timeline.index()') == index
+                assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.timeObjects().length)') == [2,2,2]
+            frame(0)
+            slider = page.locator('[data-sky-time]')
+            slider.press('End')
+            frame(len(model['timeline']['frames']) - 1)
+            page.locator('[data-sky-step="-1"]').click()
+            frame(len(model['timeline']['frames']) - 2)
+            slider.press('Home')
+            frame(0)
+            page.locator('[data-sky-samples] button').first.click()
+            assert page.evaluate('() => fixture.selection.key') == 'sky-point-0-0'
+            assert page.evaluate('() => [fixture.adapters.cesium.selected(),fixture.adapters.three.selected()]') == ['sky-point-0-0'] * 2
+            assert page.evaluate('''() => fixture.controller.select(0,{
+                observation_sha256:fixture.models.binding.observation_sha256,
+                scene_sha256:fixture.adapters.cesium.scene_sha256,selected:'face-0'})''')
+            assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.selected())') == ['face-0','face-0',None]
+            frame(0)
+            for key in ('cesium','three'):
+                assert page.evaluate('(k)=>fixture.adapters[k].objectIds().has("face-0")', key)
+                page.locator('[data-camera-reset="'+key+'"]').click()
+            assert not page.evaluate('() => fixture.violations')
+            assert not outside and not errors and not responses, (outside,errors,responses)
+            page.evaluate('() => fixture.dispose()')
+            assert page.locator('.pane canvas').count() == 0
+            assert not page.evaluate('() => fixture.controller.select(0,{})')
+            print('VEDA_REAL_RENDERER_BROWSER=PASS browser='+browser.version)
+        finally:
+            browser.close()
+
+
+with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
+    work = Path(name).resolve()
+    verified, site = work / 'verified', work / 'site'
+    module = site / 'modules/veda'
+    module.mkdir(parents=True)
+    shutil.copyfile(ROOT / 'VERSION', site / 'VERSION')
+    shutil.copyfile(ROOT / 'modules/veda/module.json', module / 'module.json')
+    build = (site / 'VERSION').read_text(encoding='ascii').splitlines()[1]
+    run(sys.executable, '-B', ROOT / 'docs/tools/import-veda-vendors.py', '--output', verified)
+    run('php', ROOT / 'docs/tools/stage-veda-renderers.php', verified, site, build)
+    raw = run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-model')
+    model = json.loads(raw)
+    assert model['observation']['engine']['provider'] == 'fixture'
+    markup = run('php', '-r',
+                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); require $argv[2];',
+                 LABELS, ROOT / 'templates/admin/modules/veda/workspace.php')
+    html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
+            b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
+            b'<link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
+            + markup + b'<script type="module" src="/fixture.js"></script></html>')
+    script = b"""import {mountVisualizerWorkspace} from '/templates/admin/modules/veda/workspace.js';
+const state=window.fixture={};
+try{
+    const response=await fetch('/models');
+    if(!response.ok)throw new Error('Model unavailable');
+    await mountVisualizerWorkspace(document.querySelector('[data-visualizer-workspace]'),await response.json(),{state});
+}catch(e){
+    state.error=String(e);
+    document.querySelector('[data-visualizer-workspace]').dataset.rendererState='error';
+    throw e;
+}"""
+    assets = module / 'assets'
+    receipt = json.loads((assets / 'receipt.json').read_bytes())
+    # Serve only exact staged members and declared static program files.
+    files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
+    manifest = json.loads((module / 'module.json').read_bytes())
+    files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css')})
+    files['/templates/admin/assets/core/visualizer.js'] = ROOT / 'templates/admin/assets/core/visualizer.js'
+    memory = {'/':(html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
+              '/fixture.js':(script,'text/javascript; charset=utf-8')}
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+        def do_GET(self):
+            if self.path in memory:
+                data, kind = memory[self.path]
+            elif self.path in files:
+                p = files[self.path]
+                data = p.read_bytes()
+                kind = {'.js':'text/javascript','.wasm':'application/wasm'}.get(p.suffix,
+                       mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Security-Policy', CSP)
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+    with ThreadingHTTPServer(('127.0.0.1',0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        origin = 'http://127.0.0.1:'+str(server.server_port)
+        try:
+            with urlopen(origin+ASSET+'cesiumjs/Build/Cesium/SkyBridgeWorkers.js',timeout=10) as r:
+                assert hashlib.sha256(r.read()).hexdigest() == 'b10e9add125eb483d7937cc0ea3565a677b77a3ced81dbdce803295ac9a2ac9a'
+            for path in (ASSET+'receipt.json',ASSET+'threejs/receipt.json',
+                         ASSET+'echarts/dist%2fecharts.min.js','/vendor/echarts/library/dist/echarts.min.js'):
+                try:
+                    urlopen(origin+path,timeout=5)
+                except HTTPError as e:
+                    assert e.code == 404
+                else:
+                    raise AssertionError('Unexpected fixture exposure: '+path)
+            browser_check(origin, model)
+        finally:
+            server.shutdown()
+            thread.join(timeout=10)
