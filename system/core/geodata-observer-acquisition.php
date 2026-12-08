@@ -86,7 +86,7 @@ function cms_geodata_observer_dem_contains(array $f,array $p): bool {
     $lat=(float)$p['latitude'];$lon=(float)$p['longitude'];
     if($lat<(float)$f['south']||$lat>(float)$f['north'])return false;
     $span=(float)$f['east']-(float)$f['west'];if($span<0)$span+=360;
-    $dx=$lon-(float)$f['west'];if($dx<0)$dx+=360;
+    $dx=fmod($lon-(float)$f['west']+360.0,360.0);
     return $dx<=$span;
 }
 
