@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 // Independent synthetic observation fixture; no optional ephemeris bytes.
-if(PHP_SAPI!=='cli'||$argc!==1)exit(2);
+if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model']],true))exit(2);
 require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
 $obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
 $names=['sun'=>'Sun','moon'=>'Moon','mercury'=>'Mercury','venus'=>'Venus','mars'=>'Mars','jupiter'=>'Jupiter','saturn'=>'Saturn'];
@@ -68,4 +68,6 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     $bad=$track;$bad['tracks'][0]['samples'][0]['enu_unit']=['2','0','0'];
     try {cms_visualizer_spatial_sky($bad,null,$options,$labels,'1000000');throw new LogicException('Invalid direction accepted');}
     catch(InvalidArgumentException $e){++$n;}
-    echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";
+    // Browser qualification uses the same checked model, including real Position mesh.
+    if($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+    else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";
