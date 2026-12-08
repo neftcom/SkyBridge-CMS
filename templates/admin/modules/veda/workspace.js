@@ -82,6 +82,10 @@ function attachTimeline(root,models,panels,select,signal){
         if(!byEpoch.has(sample.epoch))byEpoch.set(sample.epoch,[]);
         byEpoch.get(sample.epoch).push(sample);
     }
+    // Only the site view owns the section calculation form. A numerical
+    // layer remains tied to its exact UTC sample, never the moving mesh.
+    const scope=root.closest('[data-veda-observer]'),section=scope?.querySelector('[data-section-solar]'),
+        sectionTime=scope?.querySelector('input[name="sky_section_time"]'),stale=section?.querySelector('[data-section-stale]');
     const count=models.timeline.frames.length,format=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
     slider.max=String(count-1);let timer=null,closed=false;
     function stop(){
@@ -90,6 +94,8 @@ function attachTimeline(root,models,panels,select,signal){
     }
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
+        if(sectionTime)sectionTime.value=clock.textContent.slice(0,19);
+        if(stale)stale.hidden=section.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
         if(v.index===count-1)stop();
         tbody.replaceChildren();
@@ -120,7 +126,9 @@ function attachTimeline(root,models,panels,select,signal){
         stop();select(0,panels[0].scene_sha256,b.dataset.skyObject);
     },{signal});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
-    if(!timeline.setFrame(0))throw new Error('Initial observation frame rejected');
+    const selected=section?.dataset.sectionEpoch;
+    const initial=selected?models.timeline.frames.findIndex(f=>String(f.epoch)===selected):-1;
+    if(!timeline.setFrame(Math.max(0,initial)))throw new Error('Initial observation frame rejected');
     return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();}};
 }
 

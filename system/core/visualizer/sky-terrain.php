@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Owner-only selection of an already reviewed and installed Position dataset.
 // No new storage, browser-supplied grid, filesystem path or network fetch.
+require_once __DIR__.'/sky-section-solar.php';
 function cms_visualizer_sky_terrain_request(array $post,array $input): ?array {
     $digest=$post['sky_terrain_sha256']??'';
     $radius=$post['sky_terrain_radius']??'5000';
@@ -46,27 +47,29 @@ function cms_visualizer_sky_installed_surface(PDO $db,array $input,array $select
     });
 }
 function cms_visualizer_sky_surface_from_tile(PDO $db,array $input,array $tile,string $digest): array {
-    $g=$tile['grid'];
-    $rows=count($g['values_m']);$columns=count($g['values_m'][0]);
-    $region=array_intersect_key($g,array_fill_keys(['latitude_south','longitude_west','latitude_step','longitude_step'],true));
-    $region+=compact('rows','columns');
-    $mesh=cms_core_api_call('block.position.terrain_region_mesh',[
-        'region'=>$region,'anchor_longitude'=>$g['longitude_west'],'window_rows'=>$rows,'window_columns'=>$columns,
-        'tiles'=>[['index'=>0,'terrain'=>$tile]],'origin'=>$input['observer'],'stride'=>0,'face_limit'=>1000],
-        CmsCoreApiContext::session($db),1);
+    $mesh=cms_core_api_call('block.position.terrain_region_mesh',cms_visualizer_sky_tile_region($tile)+[
+        'origin'=>$input['observer'],'stride'=>0,'face_limit'=>1000],CmsCoreApiContext::session($db),1);
     return ['dataset_sha256'=>$digest,'mesh'=>$mesh];
 }
 
 // Read the installed, reviewed DTM catalogue using the existing owner
 // guard. Source selection is server-owned; no browser DEM, remote URL,
 // private-data grant or new storage. Height is ellipsoidal surface + offset.
-function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $radius,?string $offset,int $now): ?array {
+function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $radius,?string $offset,int $now,
+    ?array $sectionRequest=null): ?array {
     require_once dirname(__DIR__).'/geodata-site-map.php';
     if($now<1)throw new InvalidArgumentException('visualizer_observer_clock');
     if($input['mode']!=='topocentric-geometric'||abs((float)$input['observer']['latitude'])===90.0)return null;
     $grid=cms_visualizer_sky_terrain_grid($radius);
     $above=$offset===null?null:cms_visualizer_sky_number($offset,0,100);
-    return cms_transaction($db,static function(PDO $db)use($input,$grid,$above,$now):?array {
+    if($sectionRequest!==null) {
+        cms_visualizer_keys($sectionRequest,['azimuth','utc']);
+        if(!is_int($sectionRequest['azimuth'])||$sectionRequest['azimuth']<0||
+            $sectionRequest['azimuth']>=180||$sectionRequest['azimuth']%5!==0||!is_int($sectionRequest['utc'])||
+            $sectionRequest['utc']<$input['start_utc']||$sectionRequest['utc']>=$input['end_utc'])
+            throw new InvalidArgumentException('visualizer_section_time');
+    }
+    return cms_transaction($db,static function(PDO $db)use($input,$grid,$above,$now,$sectionRequest):?array {
         $snapshot=cms_geodata_site_map_snapshot_inside($db);
         $ctx=CmsCoreApiContext::session($db);
         $point=array_intersect_key($input['observer'],['latitude'=>true,'longitude'=>true]);
@@ -104,8 +107,23 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
                     // remains valid, and no replacement flat mesh is used.
                 }
             }
+            $section=[];$sectionSolar=null;
+            if($sectionRequest!==null) {
+                $section=cms_visualizer_sky_section($profile,$sectionRequest['azimuth']);
+                if($section&&$solar!==null) {
+                    try {
+                        $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx);
+                        if($sectionSolar['engine']!==$solar['engine'])throw new LogicException('Section ephemeris identity changed.');
+                    } catch(InvalidArgumentException|LengthException $e) {
+                        // Geometry and observer daylight survive an independent
+                        // unavailable section layer; never substitute a mesh shadow.
+                        $sectionSolar=null;
+                    }
+                }
+            }
             if(PHP_SAPI!=='cli'&&time()>=$s['valid_until'])throw new DomainException('Terrain source review expired.');
             return ['input'=>$resolved,'profile'=>$profile,'terrain'=>$terrain,'solar'=>$solar===null?null:$solar['scan'],
+                'section'=>$section,'section_solar'=>$sectionSolar,
                 'source'=>['id'=>$s['id'],'dataset_sha256'=>$s['dataset_sha256'],'catalogue_sha256'=>$snapshot['sha256'],
                     'attribution'=>$s['attribution'],'license'=>$s['license'],'surface_height_m'=>$sample['height_m']]];
         }
