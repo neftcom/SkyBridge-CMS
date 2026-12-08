@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0c61a90804ddfc2d6d95eb26dbdb19b66c9699c7",
-  "local_candidate": "Build 20261208022; isolated synthetic locale dictionaries, retired-catalog ownership checks after source split, and negative module dependency fixtures separated from valid schema maintenance; no runtime build change. Exact server rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "34431267352f0a81ce30d8de94530b85f6858de84a249114c4a34b6b1fb5dbf7",
+  "base_code_commit": "9dbeba97345be019a935cceae0fb3c8b4d65ae0b",
+  "local_candidate": "Build 20261208022; update retired-catalog fixture to verify digest policy delegation to the shared HTTPS reader and unique transport after source separation; no runtime build change. Exact server rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "6ec3f053bf03e5922a359be9ff09fee8135f9a157b5f3ec807f6d486c1b14316",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11683,8 +11683,8 @@
     },
     {
       "path": "tests/retired-catalogs.py",
-      "bytes": 12458,
-      "git_blob_sha1": "3578e7f5ba2a75e0f55d21bf99e97349ef9d9835"
+      "bytes": 14397,
+      "git_blob_sha1": "bbd4a73ffdc0e3a551d19787978b6edee57421b0"
     },
     {
       "path": "tests/revision-records.php",
