@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "d2f84c69beaca2ba006cfb25e9614c23b88d6da0",
-  "local_candidate": "Build 20261208003; early managed-file conflict rejection, shared OpenSSL CLI detached-signature verification (strict Sodium evidence retained), eight standalone application vendor candidates, no excluded vendor acquisition scripts, smaller test fixture and expanded native qualification. Source inventory verified; exact native/browser and deployment acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "62165395e842c063ed47f11485a59a2625a4371ed70559d529d5121e3453658d",
+  "base_code_commit": "1070f2de5c5382ad22435bb9d0d3b092a80612ce",
+  "local_candidate": "Build 20261208003; early managed-file conflict rejection, shared OpenSSL CLI detached-signature verification (strict Sodium evidence retained), eight standalone application vendor candidates, no excluded vendor acquisition scripts, smaller test fixture and expanded native qualification. Source inventory verified; exact native/browser and deployment acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline. Documentation-only revision: thematic block roadmap and unified API reference; runtime bytes and build unchanged.",
+  "inventory_sha256": "5c3cd53b5831f21ffd1a3173cd7f555f8d03a97338586e7c7d74a18795b02552",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -143,8 +143,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 7039,
-      "git_blob_sha1": "12722adcb0c7936b875dedb0fbc89beb21852ea8"
+      "bytes": 7368,
+      "git_blob_sha1": "9790f18dd6894d874fcd1569efb648e39bc88be1"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/architecture-composition.md",
-      "bytes": 9993,
-      "git_blob_sha1": "319087f095dc99a325e15ebb5cdfc3e2790c606b"
+      "bytes": 10826,
+      "git_blob_sha1": "36108afb0cfa5d3ce75d089ba2756ef61ef5727d"
     },
     {
       "path": "docs/architecture-core.md",
@@ -207,9 +207,14 @@
       "git_blob_sha1": "af21c8e4dd60bd2ec620761ba2cfdd08576401cf"
     },
     {
+      "path": "docs/core-api-reference.md",
+      "bytes": 62883,
+      "git_blob_sha1": "430d1b816b2a480941fa3f657057dd9da6c90fbc"
+    },
+    {
       "path": "docs/core-service-blocks.md",
-      "bytes": 133185,
-      "git_blob_sha1": "d2277124d590d907cfd5d2b589421b7ed62afbd8"
+      "bytes": 138832,
+      "git_blob_sha1": "84c8a22445e3fcd6f7efa993c7bb8a472385233d"
     },
     {
       "path": "docs/database-scaling.md",
@@ -243,8 +248,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 130316,
-      "git_blob_sha1": "8544eb30ea21e5eecef45be687f7a8696f1ac5f5"
+      "bytes": 133367,
+      "git_blob_sha1": "882299b09e0ee5cae9865291150e0b39ac22ebd0"
     },
     {
       "path": "docs/en/README.md",
