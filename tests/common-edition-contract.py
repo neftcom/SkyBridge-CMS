@@ -43,6 +43,8 @@ assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".ht
 for name in ("prepare-astro-provider.py", "prepare-visualizer-vendors.py", "visualizer-vendors.json"):
     assert not (ROOT / "docs/tools" / name).exists(), name
 assert not (ROOT / "tests/visualizer-vendor-stage.py").exists()
+assert not (ROOT / "vid/visualizer-workspace.php").exists()
+assert not (ROOT / "vid/visualizer-assets.php").exists()
 assert not (ROOT / "docs/veda").exists()
 assert not (ROOT / "templates/veda").exists()
 assert not (ROOT / "system/core/service-blocks/astrology").exists()

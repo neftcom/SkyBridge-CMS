@@ -33,3 +33,25 @@ function cms_visualizer_sky_installed_horizon(PDO $db,array $input,array $select
         throw new LogicException('visualizer_sky_terrain_observer');
     return $profile;
 }
+
+/** Use the exact same immutable horizon dataset for a bounded physical DEM surface. */
+function cms_visualizer_sky_installed_surface(PDO $db,array $input,array $selection): array {
+    require_once dirname(__DIR__).'/block-datasets.php';
+    $s=cms_visualizer_sky_terrain_request(['sky_terrain_sha256'=>$selection['sha256'],
+        'sky_terrain_radius'=>$selection['radius_m']],$input);
+    if($s===null)throw new InvalidArgumentException('visualizer_sky_terrain_request');
+    return cms_transaction($db,static function(PDO $db)use($s,$input):array {
+        $review=cms_block_dataset_load($db,'block.position.terrain_horizon',$s['sha256']);
+        $tile=$review['record']['data']['terrain'];$g=$tile['grid'];
+        // A single reviewed non-periodic grid is a single regional window.
+        // Position selects the finest admissible stride and omits no-data cells.
+        $rows=count($g['values_m']);$columns=count($g['values_m'][0]);
+        $region=array_intersect_key($g,array_fill_keys(['latitude_south','longitude_west','latitude_step','longitude_step'],true));
+        $region+=compact('rows','columns');
+        $mesh=cms_core_api_call('block.position.terrain_region_mesh',[
+            'region'=>$region,'anchor_longitude'=>$g['longitude_west'],'window_rows'=>$rows,'window_columns'=>$columns,
+            'tiles'=>[['index'=>0,'terrain'=>$tile]],'origin'=>$input['observer'],'stride'=>0,'face_limit'=>1000],
+            CmsCoreApiContext::session($db),1);
+        return ['dataset_sha256'=>$s['sha256'],'mesh'=>$mesh];
+    });
+}

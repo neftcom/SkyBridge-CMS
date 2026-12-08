@@ -76,13 +76,13 @@ def inventory(package, *, allow_legacy=False):
         # Only registration of a verified installed baseline may read an
         # old unnumbered archive. New offers require the current identity.
         parser = packaging.IDENTITY["archived_release_identity" if allow_legacy else "release_identity"]
-        version, _build = parser(raw, unnumbered=True) if allow_legacy else parser(raw)
+        version, build = parser(raw, unnumbered=True) if allow_legacy else parser(raw)
         match = re.search(rb"\bconst\s+CMS_DB_SCHEMA\s*=\s*(\d+)\s*;", archive.read("system/core/db.php"), re.M)
         if not match:
             raise ValueError("Invalid version metadata")
         if int(match[1]) < 54:
             raise ValueError("Unsupported database schema below 54")
-        return result, version, int(match[1])
+        return result, version, build, int(match[1])
 
 
 def cli(site, *args):
@@ -193,7 +193,7 @@ def publish_package(command, package, checksum, site, state):
         archive = Path(temp.name)
         if file_hash(archive) != checksum:
             raise ValueError("Package changed during staging")
-        files, version, schema = inventory(archive, allow_legacy=command == "register")
+        files, version, build, schema = inventory(archive, allow_legacy=command == "register")
         if command == "register":
             if record(state, "baseline"):
                 raise ValueError("Deployment already registered")
@@ -216,7 +216,7 @@ def publish_package(command, package, checksum, site, state):
             previous = record(state, "update")
             save(state, "offer-review", {"sha": checksum, "changes": review_package(site, current["files"], files)})
             save(state, "update", {"phase": "ready", "ticket": secrets.token_hex(16),
-                                    "sha": checksum, "version": version, "schema": schema})
+                                    "sha": checksum, "version": version, "build": build, "schema": schema})
             old_sha = previous.get("sha", "")
             if re.fullmatch(r"[a-f0-9]{64}", old_sha) and old_sha != checksum:
                 (state / ("candidate-" + old_sha + ".zip")).unlink(missing_ok=True)
@@ -274,7 +274,7 @@ def trial(site, state, update):
         archive = state / "candidate.zip"  # Pending offer from an earlier worker.
     if file_hash(archive) != update["sha"]:
         raise ValueError("Candidate changed")
-    files, _, schema = inventory(archive)
+    files, _, build, schema = inventory(archive)
     if site.stat().st_dev != state.stat().st_dev:
         raise ValueError("Live site and private staging must use the same filesystem")
     baseline = record(state, "baseline")["files"]

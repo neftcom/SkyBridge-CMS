@@ -65,4 +65,17 @@ with tempfile.TemporaryDirectory() as tmp:
         denied(lambda: api['build'](directory, directory, 1))
         denied(lambda: api['build'](directory, root/'private-build', 1))
     check(not (root/'private-build').exists())
+    # A private build must not accidentally pick up a previously exported SQLite.
+    own=directory/'lib';own.mkdir();(own/'libsqlite3.so.0').write_bytes(b'own fixture')
+    with patch.dict(os.environ, {'CMS_TEST_SQLITE_LIB_DIR':str(library),'LD_LIBRARY_PATH':'old'}):
+        selected=api['env_for'](directory)
+        check(selected['LD_LIBRARY_PATH']==str(own))
+        check(selected['CMS_TEST_SQLITE_LIB_DIR']==str(own))
+        check(os.environ['CMS_TEST_SQLITE_LIB_DIR']==str(library))
+    base=api['php_configure_args'](directory)
+    pg=api['php_configure_args'](directory,True)
+    check(pg==base+['--with-pdo-pgsql=shared'])
+    check('--with-pdo-pgsql=shared' not in base)
+    check(all(v in base for v in ('--disable-mbregex','--enable-mbstring','--enable-intl','--with-sodium',
+        '--without-openssl','--with-pdo-sqlite=shared','--with-sqlite3=shared','--disable-simplexml')))
 print(f'PASS: {n} runtime input, hash, archive, environment and account boundary checks (not a compiler run).')

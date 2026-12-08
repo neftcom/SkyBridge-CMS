@@ -9,27 +9,8 @@ function cms_visualizer_sky_timeline(array $track,?array $profile,array $options
     ?CmsCoreApiContext $context=null): array {
     cms_visualizer_keys($labels,['altitude_title','elapsed_seconds','description']);
     $sky=cms_visualizer_sky_preview($track,$profile,$options,$context);
-    $series=$options['series'];$epochs=array_column($track['tracks'][0]['samples'],'utc');
-    if(!$epochs) throw new InvalidArgumentException('visualizer_sky_epochs');
-    $columns=[['id'=>'time','label'=>$labels['elapsed_seconds'],'kind'=>'number']];$colors=[];$values=[];
-    $styles=array_column($series,null,'id');
-    foreach($track['tracks'] as $s) {
-        $id=$s['id'];$style=$styles[$id];
-        if(array_column($s['samples'],'utc')!==$epochs) throw new InvalidArgumentException('visualizer_sky_shared_epochs');
-        $columns[]=['id'=>$id,'label'=>$style['label'],'kind'=>'number'];
-        $colors[]=['column'=>$id,'color'=>$style['color']];
-        $values[]=array_column($s['samples'],'altitude_degrees');
-    }
-    $rows=[];
-    foreach($epochs as $i=>$epoch) {
-        $row=[(string)($epoch-$epochs[0])];
-        foreach($values as $v) $row[]=$v[$i];$rows[]=$row;
-    }
-    $end=max(1,end($epochs)-$epochs[0]);
-    $altitude=cms_visualizer_chart_scene(['dataset'=>['format'=>1,'columns'=>$columns,'rows'=>$rows],
-        'kind'=>'line','x_column'=>'time','series'=>$colors,'width'=>720,'height'=>360,
-        'title'=>$labels['altitude_title'],'description'=>$labels['description'],'axis_color'=>'#334155',
-        'x_bounds'=>['min'=>'0','max'=>(string)$end],'y_bounds'=>['min'=>'-90','max'=>'90'],'ticks'=>4],true);
+    $projection=cms_visualizer_sky_altitude_input($track,$options['series'],$labels);
+    $epochs=$projection['epochs'];$altitude=cms_visualizer_chart_scene($projection['input'],true);
     $a=$sky['scene'];$b=$altitude['scene'];$aHash=$sky['scene_sha256'];$bHash=$altitude['scene_sha256'];
     $binding=['source_sha256'=>$aHash,'target_sha256'=>$bHash,'links'=>[]];$time=[];$lookup=[];
     foreach($sky['links'] as $link) {
@@ -46,4 +27,29 @@ function cms_visualizer_sky_timeline(array $track,?array $profile,array $options
     $timeline=cms_visualizer_timeline_model([$pair['source'],$pair['target']],$epochs,$time);
     return ['pair'=>$pair,'timeline'=>$timeline,'sky'=>$sky,'altitude'=>$altitude,
         'coverage'=>'sampled-epochs-only','engine'=>$track['engine']];
+}
+
+function cms_visualizer_sky_altitude_input(array $track,array $series,array $labels): array {
+    $epochs=array_column($track['tracks'][0]['samples'],'utc');
+    if(!$epochs) throw new InvalidArgumentException('visualizer_sky_epochs');
+    $columns=[['id'=>'time','label'=>$labels['elapsed_seconds'],'kind'=>'number']];$colors=[];$values=[];
+    $styles=array_column($series,null,'id');
+    foreach($track['tracks'] as $s) {
+        $id=$s['id'];$style=$styles[$id];
+        if(array_column($s['samples'],'utc')!==$epochs) throw new InvalidArgumentException('visualizer_sky_shared_epochs');
+        $columns[]=['id'=>$id,'label'=>$style['label'],'kind'=>'number'];
+        $colors[]=['column'=>$id,'color'=>$style['color']];
+        $values[]=array_column($s['samples'],'altitude_degrees');
+    }
+    $rows=[];
+    foreach($epochs as $i=>$epoch) {
+        $row=[(string)($epoch-$epochs[0])];
+        foreach($values as $v) $row[]=$v[$i];$rows[]=$row;
+    }
+    $end=max(1,end($epochs)-$epochs[0]);
+    $input=['dataset'=>['format'=>1,'columns'=>$columns,'rows'=>$rows],
+        'kind'=>'line','x_column'=>'time','series'=>$colors,'width'=>720,'height'=>360,
+        'title'=>$labels['altitude_title'],'description'=>$labels['description'],'axis_color'=>'#334155',
+        'x_bounds'=>['min'=>'0','max'=>(string)$end],'y_bounds'=>['min'=>'-90','max'=>'90'],'ticks'=>4];
+    return ['epochs'=>$epochs,'input'=>$input];
 }

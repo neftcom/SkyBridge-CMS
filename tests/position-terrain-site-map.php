@@ -56,6 +56,10 @@ cms_geodata_catalog_replace($db,$bytes,$catalogue,hash('sha256',''));
 $inventory=cms_geodata_site_map_inventory($db,$now);
 terrain_map_check($inventory['sha256']===$catalogue&&array_column($inventory['sources'],'id')===['maps']&&
     !str_contains($encode($inventory),'https://'),'Owner inventory omits URLs and raw descriptors');
+require_once $source.'/system/core/visualizer/sky-map.php';
+$observer=['latitude'=>'0','longitude'=>'0.01','height_m'=>'40'];
+$skySelection=cms_visualizer_sky_map_request(['sky_map_source'=>'maps','sky_map_catalogue'=>$catalogue]);
+terrain_map_reject(fn()=>cms_visualizer_sky_map($db,$observer,$skySelection,null,$now),'Observation map requires staged bytes');
 $mapPost=$post+['terrain_map_source'=>'maps','terrain_map_catalogue'=>$catalogue,
     'terrain_map_relief'=>'1','terrain_map_levels'=>'15,25'];
 $request=cms_visualizer_terrain_request($mapPost);
@@ -69,6 +73,20 @@ $read=static function($url,$authorize,...$args)use($png,&$calls):array {
 };
 $staged=cms_geodata_catalog_stage_map($db,$extent,'maps',$dir,$read,static fn():int=>$now);
 terrain_map_check($calls===1&&$staged['downloaded']===1&&$staged['reused']===3,'Shared immutable tile bytes staged once');
+$skyMesh=cms_core_api_call('block.position.terrain_region_mesh',[
+    'region'=>['latitude_south'=>'-0.01','longitude_west'=>'0','latitude_step'=>'0.01','longitude_step'=>'0.01','rows'=>3,'columns'=>3],
+    'anchor_longitude'=>'0','window_rows'=>3,'window_columns'=>3,'tiles'=>[['index'=>0,'terrain'=>$terrain]],
+    'origin'=>$observer,'stride'=>1],null,1);
+$skyTerrain=['mesh'=>$skyMesh];
+$skyMap=cms_visualizer_sky_map($db,$observer,$skySelection,$skyTerrain,$now);
+terrain_map_check($skyMap['observer_state']==='ok'&&$skyMap['terrain_state']==='complete'&&$skyMap['drawn_faces']===8&&
+    $skyMap['terrain_sha256']===hash('sha256',cms_visualizer_dataset_bytes($skyMesh))&&
+    substr_count($skyMap['svg'],'data:image/png;base64,')===4&&str_contains($skyMap['svg'],'data-object-id="observer"')&&
+    str_contains($skyMap['svg'],'Synthetic &amp; reviewed')&&!str_contains($skyMap['svg'],'maps.example.test')&&$calls===1,
+    'Observation map binds exact observer, same terrain, reviewed imagery and attribution');
+terrain_map_reject(fn()=>cms_visualizer_sky_map($db,array_replace($observer,['height_m'=>'41']),$skySelection,$skyTerrain,$now),
+    'Reject a different DEM origin');
+terrain_map_reject(fn()=>cms_visualizer_sky_map($db,$observer,$skySelection,null,$valid),'Expired observation map refused');
 $model=cms_visualizer_terrain_owner_model($db,$request,$labels);
 $map=$model['map'];$pair=$map['pair'];
 terrain_map_check($model['result_sha256']===$plain['result_sha256']&&
@@ -110,12 +128,14 @@ terrain_map_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_geodata_sit
 $record['sources'][0]['allow_download']=false;$bytes=$encode($record);$next=hash('sha256',$bytes);
 cms_geodata_catalog_replace($db,$bytes,$next,$catalogue);
 terrain_map_reject(fn()=>cms_visualizer_terrain_owner_model($db,$request,$labels),'Stale catalogue receipt refused');
+terrain_map_reject(fn()=>cms_visualizer_sky_map($db,$observer,$skySelection,null,$now),'Stale observation map receipt refused');
 $nextRequest=cms_visualizer_terrain_request(array_replace($mapPost,['terrain_map_catalogue'=>$next]));
 terrain_map_check(cms_visualizer_terrain_owner_model($db,$nextRequest,$labels)['map']['coverage']['linked_points']===5&&$calls===1,
     'Display permission independent of download permission');
 $file=$dir.'/'.$receipt['sha256'].'.png';$tampered=$png;$tampered[20]=chr(ord($tampered[20])^1);
 file_put_contents($file,$tampered);
 terrain_map_reject(fn()=>cms_visualizer_terrain_owner_model($db,$nextRequest,$labels),'Same-size corrupt cache refused');
+terrain_map_reject(fn()=>cms_visualizer_sky_map($db,$observer,['id'=>'maps','catalogue_sha256'=>$next],null,$now),'Corrupt observation imagery refused');
 $record['sources'][0]['allow_display']=false;$bytes=$encode($record);$last=hash('sha256',$bytes);
 cms_geodata_catalog_replace($db,$bytes,$last,$next);
 terrain_map_check(cms_geodata_site_map_inventory($db,$now)['sources']===[],'Display revocation removes source');

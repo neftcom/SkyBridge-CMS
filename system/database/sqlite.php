@@ -52,6 +52,11 @@ final class CmsSqliteAdapter implements CmsDatabaseAdapter {
         $expr="(CASE WHEN json_type($column,'$.".$field."')='text' THEN json_extract($column,'$.".$field."') END)";
         return ($guardInvalid?"(CASE WHEN json_valid($column) THEN $expr END)":$expr).' COLLATE BINARY';
     }
+    public function jsonObjectSql(string $column,string $field): string {
+        $column=cms_database_sql_column($column);$field=cms_database_json_field($field);
+        $path="'$.".$field."'";
+        return "(CASE WHEN $column IS NULL THEN '{}' WHEN json_valid($column) THEN CASE WHEN json_type($column)='object' THEN CASE WHEN json_type($column,$path) IS NULL THEN '{}' WHEN json_type($column,$path)='object' THEN json_extract($column,$path) END END END)";
+    }
     public function placementTypeSql(): string {
         return "(CASE WHEN json_valid(config_json) THEN json_extract(config_json,'$.type') END)";
     }

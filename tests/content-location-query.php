@@ -7,6 +7,7 @@ require_once dirname(__DIR__).'/system/core/content-media.php';
 require_once dirname(__DIR__).'/system/core/content-block.php';
 require_once dirname(__DIR__).'/system/core/selection-block.php';
 require_once dirname(__DIR__).'/system/core/content-api-read.php';
+require_once dirname(__DIR__).'/system/core/content-feeds.php';
 define('DR',dirname(__DIR__));
 $_GET['lang']='de';
 class LocationFixturePDO extends PDO {
@@ -27,6 +28,7 @@ class LocationFixtureStatement extends PDOStatement {
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return array_shift($this->rows)??false;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[$args[0]??0],$this->rows):$this->rows;}
     public function fetchColumn(int $column=0): mixed {$row=$this->fetch();return $row===false?false:array_values($row)[$column];}
+    public function closeCursor(): bool {$this->rows=[];return true;}
 }
 class LocationNativePDO extends PDO {
     public array $queries=[];
@@ -166,7 +168,7 @@ try {
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
         $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
     } else $db=new LocationFixturePDO();
-    if ($db instanceof LocationNativePDO&&in_array($request['mode'],['api-placement-catalog','api-placement-read'],true)) $db->beginTransaction();
+    if ($db instanceof LocationNativePDO&&in_array($request['mode'],['api-placement-catalog','api-placement-read','feed-bound'],true)) $db->beginTransaction();
     $out=match($request['mode']) {
         'scope'=>cms_content_selection_scope($request['args'][0]),
         'location'=>cms_content_public_locations($db,...$request['args']),

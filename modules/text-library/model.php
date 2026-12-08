@@ -50,7 +50,7 @@ function mod_text_library__source_key(array $row): string {
 }
 // Bounded batches use the same live anonymous ACL and exact source revision.
 // No result or permission cache survives the owning operation.
-function mod_text_library__public_sources(PDO $db,array $rows): array {
+function mod_text_library__public_sources(PDO $db,array $rows,bool $metadataOnly=false): array {
     $out=[];
     foreach(array_chunk($rows,128) as $batch) {
         $wanted=[];
@@ -61,7 +61,7 @@ function mod_text_library__public_sources(PDO $db,array $rows): array {
         $blocks=[];
         foreach($locations as $location) if($location['block']!==null) $blocks[]=(int)$location['block'];
         $placements=cms_content_public_placements($db,$blocks,true);
-        $entries=cms_content_entries_many($db,array_keys($locations));
+        $entries=cms_content_entries_many($db,array_keys($locations),$metadataOnly);
         foreach($batch as $row) {
             $id=$row['entry_id'];$rev=$row['entry_revision'];
             if(!is_string($id)||$rev===null||!isset($locations[$id],$entries[$id])) continue;
@@ -81,11 +81,13 @@ function mod_text_library__public_source(PDO $db,array $r): ?array {
 }
 function mod_text_library__batches(iterable $rows): iterable {
     $batch=[];
-    foreach($rows as $row) {
-        $batch[]=$row;
-        if(count($batch)===128) {yield $batch;$batch=[];}
-    }
-    if($batch) yield $batch;
+    try {
+        foreach($rows as $row) {
+            $batch[]=$row;
+            if(count($batch)===128) {yield $batch;$batch=[];}
+        }
+        if($batch) yield $batch;
+    } finally {if($rows instanceof PDOStatement) $rows->closeCursor();}
 }
 function mod_text_library__save_work(PDO $db,array $p): int {
     mod_text_library__transaction($db);$id=mod_text_library__integer($p['id']??0);$rev=mod_text_library__integer($p['revision']??0);

@@ -23,6 +23,10 @@ $selection=['sha256'=>$digest,'radius_m'=>'1000'];
 $horizon=cms_visualizer_sky_installed_horizon($db,$input,$selection);
 sky_dataset_check($horizon['observer']===$obs&&$horizon['state']==='sampled-complete'&&count($horizon['rays'])===72&&
     $horizon['available_samples']===$horizon['requested_samples'],'Installed terrain and exact observer');
+$surface=cms_visualizer_sky_installed_surface($db,$input,$selection);
+$mesh=$surface['mesh'];
+sky_dataset_check($surface['dataset_sha256']===$digest&&$mesh['origin']===$obs&&$mesh['state']==='complete'&&
+    count($mesh['faces'])===8&&$mesh['stride']===1,'Same installed source supplies physical surface');
 $below=$input;$below['observer']['height_m']='0';
 sky_dataset_check(cms_visualizer_sky_installed_horizon($db,$below,$selection)['state']==='observer-below-sampled-surface',
     'Below terrain is not a geometric fallback');

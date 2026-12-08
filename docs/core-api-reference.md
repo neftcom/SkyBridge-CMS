@@ -1,6 +1,6 @@
 # Unified core and thematic block API reference
 
-Reference for the standalone SkyBridge CMS source (engine 0.2a.3-dev, build 20261208006). This is a human-readable map of the current registered API, not an additional runtime registry, public HTTP contract, or acceptance receipt. The source definitions and live availability checks remain authoritative.
+Reference for the standalone SkyBridge CMS source (engine 0.2a.3-dev, build 20261208007). This is a human-readable map of the current registered API, not an additional runtime registry, public HTTP contract, or acceptance receipt. The source definitions and live availability checks remain authoritative.
 
 ## API architecture
 

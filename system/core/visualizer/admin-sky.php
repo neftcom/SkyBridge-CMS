@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: MIT
 // Called only by the fixed owner visualizer controller after authorization.
 require_once __DIR__.'/sky-request.php';
+require_once __DIR__.'/sky-map.php';
 $skyFields=['sky_start'=>gmdate('Y-m-d\TH:i'),'sky_hours'=>'24','sky_minutes'=>'60',
     'sky_latitude'=>'','sky_longitude'=>'','sky_height_m'=>'','sky_mode'=>'topocentric-geometric',
-    'sky_bodies'=>['sun','moon'],'sky_terrain_sha256'=>'','sky_terrain_radius'=>'5000'];
-$skyError='';$visualizerTimeline=null;$skyProfile=null;
+    'sky_bodies'=>['sun','moon'],'sky_terrain_sha256'=>'','sky_terrain_radius'=>'5000','sky_map_source'=>''];
+$skyError='';$visualizerTimeline=null;$skyProfile=null;$skyMap=null;$skyMapError='';
+$skyMapInventory=['sha256'=>'','sources'=>[]];
+try {$skyMapInventory=cms_geodata_site_map_inventory(cms_db(),time());}
+catch(Throwable $e){error_log('CMS: observation map inventory unavailable: '.get_class($e));}
 $bodyLabels=[];foreach(cms_visualizer_sky_bodies() as $body) $bodyLabels[$body]=cms_t('visualizer_sky_'.$body);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
@@ -13,12 +17,24 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         if(($_POST['visualizer_action']??null)!=='sky-preview') throw new InvalidArgumentException('visualizer_sky_action');
         $input=cms_visualizer_sky_request($_POST);
         $selection=cms_visualizer_sky_terrain_request($_POST,$input);
+        $mapSelection=cms_visualizer_sky_map_request($_POST);
         // Keep only successfully validated values in the form. Never put
         // location/time in a URL, durable record, or exception log.
         $skyFields=array_replace($skyFields,array_intersect_key($_POST,$skyFields));
         $titles=['sky_title'=>cms_t('visualizer_sky'),'description'=>cms_t('visualizer_sky_help'),
             'altitude_title'=>cms_t('visualizer_sky_altitude'),'elapsed_seconds'=>cms_t('visualizer_sky_elapsed'),
             'cardinal_labels'=>explode('|',cms_t('visualizer_sky_cardinals'))];
+        if($mapSelection!==null) {
+            // Map preview uses the same validated observer and, when selected,
+            // the same installed horizon dataset. It never acquires imagery.
+            try {
+                $surface=$selection===null?null:cms_visualizer_sky_installed_surface(cms_db(),$input,$selection);
+                $skyMap=cms_visualizer_sky_map(cms_db(),$input['observer'],$mapSelection,$surface,time());
+            } catch(Throwable $e) {
+                $skyMapError=cms_t('visualizer_terrain_map_unavailable');
+                error_log('CMS: observation map unavailable: '.get_class($e));
+            }
+        }
         if($selection!==null) $skyProfile=cms_visualizer_sky_installed_horizon(cms_db(),$input,$selection);
         $visualizerTimeline=cms_visualizer_sky_owner_model($input,$titles,$bodyLabels,null,$skyProfile);
     } catch(Throwable $e) {
@@ -64,6 +80,16 @@ $skyH='cms_h';$skyT=static fn($k)=>cms_h(cms_t($k));
             </select></label>
         </div>
         <p><?=$skyT('visualizer_sky_terrain_help')?></p>
+        <details <?=$skyFields['sky_map_source']!==''?'open':''?>>
+            <summary><?=$skyT('visualizer_terrain_map')?></summary>
+            <input type="hidden" name="sky_map_catalogue" value="<?=$skyH($skyMapInventory['sha256'])?>">
+            <label><?=$skyT('visualizer_terrain_map_source')?> <select name="sky_map_source"><option value="">—</option>
+            <?php foreach($skyMapInventory['sources'] as $source): ?>
+            <option value="<?=$skyH($source['id'])?>" <?=$skyFields['sky_map_source']===$source['id']?'selected':''?>><?=$skyH($source['id'].' — '.$source['provider'].' / '.$source['revision'].' (z='.$source['zoom'].')')?></option>
+            <?php endforeach; ?>
+            </select></label>
+            <?php if(!$skyMapInventory['sources']): ?><p><?=$skyT('visualizer_terrain_map_unavailable')?></p><?php endif; ?>
+        </details>
         <button><?=$skyT('visualizer_preview')?></button>
     </form>
     <?php if($visualizerTimeline!==null): ?>
@@ -83,4 +109,11 @@ $skyH='cms_h';$skyT=static fn($k)=>cms_h(cms_t($k));
     </p>
     <?php endif; ?>
     <?php require DR.'/templates/admin/components/visualizer-timeline.php'; endif; ?>
+    <?php if($skyMapError!==''): ?><p role="alert"><?=$skyH($skyMapError)?></p><?php endif; ?>
+    <?php if($skyMap!==null): ?>
+    <p><?=$skyT('visualizer_terrain_map')?>: <?=$skyH($skyMap['attribution'])?> — <?=$skyH($skyMap['license'])?>.</p>
+    <p><?=$skyT('visualizer_terrain_faces')?>: <?=$skyH((string)$skyMap['drawn_faces'])?> —
+        <?=$skyT('visualizer_terrain_map_coverage')?>: <?=$skyH($skyMap['terrain_state'])?>.</p>
+    <?php $visualizerModel=$skyMap['browser'];unset($visualizerSave);require DR.'/templates/admin/components/visualizer-panel.php'; ?>
+    <?php endif; ?>
 </section>

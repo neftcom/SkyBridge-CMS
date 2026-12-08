@@ -30,13 +30,13 @@ with tempfile.TemporaryDirectory() as work:
                     f"<?php const CMS_DB_SCHEMA={schema};".encode() if name == "system/core/db.php" else b"fixture")
                 archive.writestr(name, data)
     current = (ROOT / "VERSION").read_bytes()
-    version, _ = worker.packaging.IDENTITY["release_identity"](current)
+    version, build_id = worker.packaging.IDENTITY["release_identity"](current)
     build(current)
-    assert worker.inventory(package)[1:] == (version, 69)
-    assert worker.inventory(package, allow_legacy=True)[1:] == (version, 69)
+    assert worker.inventory(package)[1:] == (version, build_id, 69)
+    assert worker.inventory(package, allow_legacy=True)[1:] == (version, build_id, 69)
     build(b"0.1b.7-dev\n")
     reject(package)
-    assert worker.inventory(package, allow_legacy=True)[1:] == ("0.1b.7-dev", 69)
+    assert worker.inventory(package, allow_legacy=True)[1:] == ("0.1b.7-dev", None, 69)
     for raw in (b"0.2a.3-dev\n", b"0.2a.3-dev\n\n", b"0.2a.3-dev\n20261301001\n",
                 b"0.2a.3-dev\n20261208000\n", b"0.2a.3-dev\n20261208001\nextra\n",
                 b" 0.2a.3-dev\n20261208001\n", b"invalid\n20261208001\n"):

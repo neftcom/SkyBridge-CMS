@@ -6,11 +6,13 @@ function cms_content_object(PDO $db,string $id,bool $rootOnly=false): ?array {
 }
 function cms_content_entry(PDO $db,string $id): ?array {return cms_content_object($db,$id,true);}
 // Root material retrieval only; the owning operation establishes ACL separately.
-function cms_content_entries_many(PDO $db,array $ids): array {
+function cms_content_entries_many(PDO $db,array $ids,bool $metadataOnly=false): array {
     $out=[];
+    // Preserve root/document identity; metadata readers need no body.
+    $columns=$metadataOnly?'e.entry_id,e.revision,e.title,e.summary,e.updated_at':'e.*,d.body';
     foreach(array_chunk(array_values(array_unique(array_map('cms_content_id',$ids))),400) as $batch) {
         $in=implode(',',array_fill(0,count($batch),'?'));
-        foreach(cms_query($db,"SELECT * FROM core_material_document_rows WHERE thread_id IS NULL AND entry_id IN ($in)",$batch) as $row)
+        foreach(cms_query($db,"SELECT $columns FROM core_content_entries e JOIN core_content_documents d ON d.subject=e.entry_id WHERE e.thread_id IS NULL AND e.entry_id IN ($in)",$batch) as $row)
             $out[$row['entry_id']]=$row;
     }
     return $out;

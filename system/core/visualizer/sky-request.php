@@ -38,17 +38,21 @@ function cms_visualizer_sky_request(array $post): array {
     return ['start_utc'=>$date->getTimestamp(),'end_utc'=>$date->getTimestamp()+$duration,
         'step_seconds'=>$step,'bodies'=>$bodies,'mode'=>$mode,'observer'=>$observer];
 }
-function cms_visualizer_sky_owner_model(array $input,array $titles,array $bodyLabels,
-    ?CmsCoreApiContext $context=null,?array $profile=null): array {
+function cms_visualizer_sky_owner_options(array $input,array $titles,array $bodyLabels): array {
     $colors=['#b7791f','#64748b','#64748b','#c24187','#b91c1c','#925b23','#6d28d9','#0891b2','#1d4ed8','#475569'];
     $palette=array_combine(cms_visualizer_sky_bodies(),$colors);$series=[];
     foreach($input['bodies'] as $body) {
         if(!isset($palette[$body],$bodyLabels[$body])) throw new InvalidArgumentException('visualizer_sky_body');
         $series[]=['id'=>$body,'label'=>$bodyLabels[$body],'color'=>$palette[$body]];
     }
-    $track=cms_core_api_call('block.astronomy.observer_track',$input,$context,1);
-    return cms_visualizer_sky_timeline($track,$profile,['title'=>$titles['sky_title'],'description'=>$titles['description'],
+    return ['options'=>['title'=>$titles['sky_title'],'description'=>$titles['description'],
         'size'=>400,'minimum_altitude_degrees'=>'-60','maximum_horizon_gap_degrees'=>'10',
         'cardinal_labels'=>$titles['cardinal_labels'],'series'=>$series],
-        ['altitude_title'=>$titles['altitude_title'],'elapsed_seconds'=>$titles['elapsed_seconds'],'description'=>$titles['description']],$context);
+        'labels'=>['altitude_title'=>$titles['altitude_title'],'elapsed_seconds'=>$titles['elapsed_seconds'],'description'=>$titles['description']]];
+}
+function cms_visualizer_sky_owner_model(array $input,array $titles,array $bodyLabels,
+    ?CmsCoreApiContext $context=null,?array $profile=null): array {
+    $presentation=cms_visualizer_sky_owner_options($input,$titles,$bodyLabels);
+    $track=cms_core_api_call('block.astronomy.observer_track',$input,$context,1);
+    return cms_visualizer_sky_timeline($track,$profile,$presentation['options'],$presentation['labels'],$context);
 }

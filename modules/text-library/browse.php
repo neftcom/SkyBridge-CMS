@@ -14,13 +14,30 @@ function mod_text_library__work_models(PDO $db,array $works): array {
         $in=implode(',',array_fill(0,count($ids),'?'));
         $published=array_fill_keys(cms_query($db,"SELECT DISTINCT work_id FROM mod_text_library__editions WHERE state='published' AND work_id IN ($in)",$ids)->fetchAll(PDO::FETCH_COLUMN),true);
         $eligible=array_values(array_filter($batch,static fn($w)=>isset($published[(int)$w['id']])));
-        $sources=mod_text_library__public_sources($db,$eligible);
+        $sources=mod_text_library__public_sources($db,$eligible,true);
         foreach($eligible as $w) {
             $source=$sources[mod_text_library__source_key($w)]??null;
             if($source!==null) $out[(int)$w['id']]=mod_text_library__work_projection($w,$source);
         }
     }
     return $out;
+}
+// The catalogue and discovery use the same published-existence predicate.
+// Filter before hydration and never read a work body for metadata only.
+function mod_text_library__work_batches(PDO $db,string $collection,bool $catalog): iterable {
+    mod_text_library__transaction($db);
+    $published=" FROM mod_text_library__editions e WHERE e.work_id=w.id AND e.state='published'";
+    $sql='SELECT w.*'.($catalog?'':",(SELECT max(e.reviewed_at)$published) AS latest_reviewed_at").' FROM mod_text_library__works w';
+    if($catalog) $sql.=' JOIN core_content_entries e ON e.entry_id=w.entry_id';
+    $sql.=" WHERE EXISTS(SELECT 1$published)".($collection===''?'':' AND w.collection=?').($catalog?' ORDER BY e.title,w.id':' ORDER BY w.id');
+    foreach(mod_text_library__batches(cms_query($db,$sql,$collection===''?[]:[$collection])) as $batch) {
+        $sources=mod_text_library__public_sources($db,$batch,true);$visible=[];
+        foreach($batch as $w) {
+            $source=$sources[mod_text_library__source_key($w)]??null;
+            if($source!==null) $visible[(int)$w['id']]=['work'=>$w,'source'=>$source];
+        }
+        if($visible) yield $visible;
+    }
 }
 function mod_text_library__work_model(PDO $db,array $w): ?array {
     return mod_text_library__work_models($db,[$w])[(int)$w['id']]??null;
@@ -45,14 +62,18 @@ function mod_text_library__visibility_batch(PDO $db,array $sections,array &$cach
         UNION SELECT s.id,s.edition_id,s.parent_id FROM mod_text_library__sections s JOIN a ON s.id=a.parent_id AND s.edition_id=a.edition_id
     ) SELECT s.* FROM a JOIN mod_text_library__sections s USING(id)";
     $by=array_column(cms_query($db,$sql,$ids)->fetchAll(),null,'id');
-    $needed=[];
+    $needed=[];$full=[];
     foreach($by as $r) {
         if($r['entry_id']===null&&$r['entry_revision']===null) continue;
         $key=mod_text_library__source_key($r);
-        if(!array_key_exists($key,$cache)||($includeSources&&isset($targets[(int)$r['id']]))) $needed[$key]=$r;
+        if($includeSources&&isset($targets[(int)$r['id']])) $full[$key]=$r;
+        elseif(!array_key_exists($key,$cache)) $needed[$key]=$r;
     }
-    $sources=mod_text_library__public_sources($db,array_values($needed));
-    foreach($needed as $key=>$r) $cache[$key]=isset($sources[$key]);
+    $needed=array_diff_key($needed,$full);
+    $metadata=mod_text_library__public_sources($db,array_values($needed),true);
+    $sources=mod_text_library__public_sources($db,array_values($full));
+    foreach($needed as $key=>$r) $cache[$key]=isset($metadata[$key]);
+    foreach($full as $key=>$r) $cache[$key]=isset($sources[$key]);
     $paths=[];
     foreach($sections as $s) {
         $id=(int)$s['id'];$edition=(int)$s['edition_id'];$path=[];$seen=[];
@@ -70,8 +91,10 @@ function mod_text_library__visible_path(PDO $db,array $s,array &$cache): ?array 
     return mod_text_library__visibility_batch($db,[$s],$cache)['paths'][(int)$s['id']]??null;
 }
 function mod_text_library__reading(PDO $db,array $s,array $e,string $relation,array &$cache): ?array {
-    if($e['state']!=='published'||(int)$s['edition_id']!==(int)$e['id']||mod_text_library__visible_path($db,$s,$cache)===null) return null;
-    $source=$s['entry_id']===null?null:mod_text_library__public_source($db,$s);
+    if($e['state']!=='published'||(int)$s['edition_id']!==(int)$e['id']) return null;
+    $visible=mod_text_library__visibility_batch($db,[$s],$cache,true);
+    if(!isset($visible['paths'][(int)$s['id']])) return null;
+    $source=$s['entry_id']===null?null:($visible['sources'][mod_text_library__source_key($s)]??null);
     if($s['entry_revision']!==null&&$source===null) return null;
     $text=$source===null?'':cms_html_plain_text($source['source']['body']);
     $files=$source===null?['files'=>[],'unavailable_files'=>0]:mod_text_library__files($db,$s,$source['source']);
@@ -127,9 +150,8 @@ function mod_text_library__browse(PDO $db,array $in): array {
     }
     if(!$work) {
         $rows=(static function()use($db,$collection): iterable {
-            $sql='SELECT w.* FROM mod_text_library__works w JOIN core_content_entries e ON e.entry_id=w.entry_id'.($collection===''?'':' WHERE w.collection=?').' ORDER BY e.title,w.id';
-            foreach(mod_text_library__batches(cms_query($db,$sql,$collection===''?[]:[$collection])) as $batch)
-                foreach(mod_text_library__work_models($db,$batch) as $model) yield $model;
+            foreach(mod_text_library__work_batches($db,$collection,true) as $batch)
+                foreach($batch as $row) yield mod_text_library__work_projection($row['work'],$row['source']);
         })();$page=mod_text_library__page($rows,$number,$size);
         return array_replace($blank,['mode'=>'catalog','works'=>$page['items'],'number'=>$page['number'],'pages'=>$page['pages']]);
     }
@@ -182,39 +204,39 @@ function mod_text_library__discovery_rows(PDO $db,array $block,string $kind): it
     $kinds=['text-library.work','text-library.edition','text-library.section'];
     if($kind!=='all'&&!in_array($kind,$kinds,true)) return;
     $want=static fn(string $type): bool=>$kind==='all'||$kind===$type;
-    $sql="SELECT w.* FROM mod_text_library__works w WHERE EXISTS(SELECT 1 FROM mod_text_library__editions e WHERE e.work_id=w.id AND e.state='published')";
-    if($collection!=='') $sql.=' AND w.collection=?';
-    foreach(mod_text_library__batches(cms_query($db,$sql.' ORDER BY w.id',$collection===''?[]:[$collection])) as $works) {
-        $sources=mod_text_library__public_sources($db,$works);$eligible=[];
-        foreach($works as $w) if(isset($sources[mod_text_library__source_key($w)])) $eligible[(int)$w['id']]=$w;
-        if(!$eligible) continue;
-        $ids=array_keys($eligible);$in=implode(',',array_fill(0,count($ids),'?'));
-        // Stream the edition rows by work so a batch of works does not
-        // retain an unbounded number of editions. Work timestamps use
-        // the same published set and preserve the original ordering.
-        $latest=[];
-        if($want('text-library.work')) foreach(cms_query($db,"SELECT work_id,max(reviewed_at) AS latest FROM mod_text_library__editions WHERE state='published' AND work_id IN ($in) GROUP BY work_id",$ids) as $row)
-            $latest[(int)$row['work_id']]=(int)$row['latest'];
-        $rows=cms_query($db,"SELECT * FROM mod_text_library__editions WHERE state='published' AND work_id IN ($in) ORDER BY work_id,id",$ids);
-        $previous=null;
-        foreach($rows as $e) {
-            $wid=(int)$e['work_id'];$w=$eligible[$wid];
-            $source=$sources[mod_text_library__source_key($w)];$modified=(int)$source['source']['updated_at'];
-            if($previous!==$wid&&$want('text-library.work'))
-                yield ['kind'=>'text-library.work','title'=>$source['source']['title'],'modified'=>max($modified,$latest[$wid]??0),'params'=>['tlw'=>$wid]];
-            $previous=$wid;
-            $eid=(int)$e['id'];$stamp=max($modified,(int)$e['reviewed_at']);
-            if($want('text-library.edition'))
-                yield ['kind'=>'text-library.edition','title'=>$e['title'],'modified'=>$stamp,'params'=>['tlw'=>$wid,'tle'=>$eid]];
-            if(!$want('text-library.section')) continue;
-            $cache=[];
-            foreach(mod_text_library__batches(cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[$eid])) as $batch) {
-                $visible=mod_text_library__visibility_batch($db,$batch,$cache)['paths'];
-                foreach($batch as $s) {
-                    if(!isset($visible[(int)$s['id']])) continue;
-                    yield ['kind'=>'text-library.section','title'=>$e['title'].' · '.$s['label'],'modified'=>$stamp,
-                        'params'=>['tlw'=>$wid,'tle'=>$eid,'tls'=>(int)$s['id']]];
-                }
+    $sections=$want('text-library.section');$editions=$want('text-library.edition');
+    foreach(mod_text_library__work_batches($db,$collection,false) as $works) {
+        $workItem=static function(int $id,array $row): array {
+            $w=$row['work'];$source=$row['source']['source'];
+            return ['kind'=>'text-library.work','title'=>$source['title'],
+                'modified'=>max((int)$source['updated_at'],(int)$w['latest_reviewed_at']),'params'=>['tlw'=>$id]];
+        };
+        // Work-only discovery never enumerates editions or sections.
+        if(!$sections&&!$editions) {
+            foreach($works as $id=>$row) yield $workItem($id,$row);
+            continue;
+        }
+        $ids=array_keys($works);$in=implode(',',array_fill(0,count($ids),'?'));
+        $fields=$sections?'s.id AS section_id,s.label AS section_label':'NULL AS section_id,NULL AS section_label';
+        $join=$sections?' LEFT JOIN mod_text_library__sections s ON s.edition_id=e.id':'';
+        $sql="SELECT e.work_id,e.id AS edition_id,e.title AS edition_title,e.reviewed_at,$fields FROM mod_text_library__editions e$join
+            WHERE e.work_id IN ($in) AND e.state='published' ORDER BY e.work_id,e.id".($sections?',s.id':'');
+        $previousWork=null;$previousEdition=null;$cache=[];
+        foreach(mod_text_library__batches(cms_query($db,$sql,$ids)) as $batch) {
+            $targets=[];
+            foreach($batch as $row) if($row['section_id']!==null)
+                $targets[]=['id'=>(int)$row['section_id'],'edition_id'=>(int)$row['edition_id']];
+            $visible=mod_text_library__visibility_batch($db,$targets,$cache)['paths'];
+            foreach($batch as $row) {
+                $wid=(int)$row['work_id'];$eid=(int)$row['edition_id'];$source=$works[$wid]['source']['source'];
+                $stamp=max((int)$source['updated_at'],(int)$row['reviewed_at']);
+                if($previousWork!==$wid&&$want('text-library.work')) yield $workItem($wid,$works[$wid]);
+                if($previousEdition!==$eid&&$editions)
+                    yield ['kind'=>'text-library.edition','title'=>$row['edition_title'],'modified'=>$stamp,'params'=>['tlw'=>$wid,'tle'=>$eid]];
+                $previousWork=$wid;$previousEdition=$eid;
+                if($sections&&$row['section_id']!==null&&isset($visible[(int)$row['section_id']]))
+                    yield ['kind'=>'text-library.section','title'=>$row['edition_title'].' · '.$row['section_label'],'modified'=>$stamp,
+                        'params'=>['tlw'=>$wid,'tle'=>$eid,'tls'=>(int)$row['section_id']]];
             }
         }
     }

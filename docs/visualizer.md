@@ -340,3 +340,7 @@ astrological layers, locale/legend/keyboard and tablet interaction,
 resource measurements and private evidence limits. All executable source
 files retain the 30000-byte ceiling. These targets remain open until
 their implementation and exact-source/native/browser qualification.
+
+## Shared spatial model and observation-map implementation
+
+The neutral internal spatial model prepares bounded Earth-fixed and local ENU data and common source/time identities for linked presentations. Reference rings and physical longitude marks use the shared technical transformations. Terrain frame conversion preserves the same reviewed mesh, source digest and coverage; the sky model uses the shared timeline. The owner observation preview can display an authorized reviewed local map through the existing SVG panel with optional terrain surface data and the exact observer. Missing or unavailable reviewed map data is reported separately from the numerical observation. No new public endpoint, remote tile acquisition, external renderer, or thematic interpretation is included. The synthetic spatial test and native terrain/map cases qualify the server-side model; actual interactive 3D browser rendering and independent vendor review remain outstanding.

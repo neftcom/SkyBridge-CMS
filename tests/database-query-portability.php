@@ -117,6 +117,14 @@ function cr_query_portability_checks(PDO $db): void {
         $state=cms_database_json_text_sql($db,'payload',['targets','mail','state'],true);
         cr_check(array_map('intval',cms_query($db,"SELECT id FROM cms_portability_probe WHERE $keySql AND $state='ready' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN))===[0],'nested guarded JSON and exact record identity');
         cr_check((int)cms_query($db,'SELECT octet_length(?)',['Карта'])->fetchColumn()===10,'UTF-8 byte budget');
+        $object=cms_database_json_object_sql($db,'payload','module_output');
+        foreach([null,'{}','{"module_output":{}}','{"module_output":{"output:content-blocks:body":"0"}}',
+            '{"module_output":null}','{"module_output":[]}','{"module_output":"{}"}','[]','{broken'] as $i=>$raw) {
+            cms_query($db,'INSERT INTO cms_portability_probe VALUES(?,?,?)',[10+$i,$key,$raw]);
+            $value=cms_query($db,"SELECT $object FROM cms_portability_probe WHERE id=?",[10+$i])->fetchColumn();
+            $expectedPolicy=$i<3?[]:($i===3?['output:content-blocks:body'=>'0']:null);
+            cr_check(($value===null?null:json_decode($value,true,32,JSON_THROW_ON_ERROR))===$expectedPolicy,'portable object policy projection '.$i);
+        }
         $db->exec('DROP TABLE cms_portability_probe');
         $plans=cr_query_fixture_plans($db);
         $timing=cr_query_timings(static function() use($page,$expected): void {

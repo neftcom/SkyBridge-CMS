@@ -91,6 +91,11 @@ final class CmsPostgresqlAdapter implements CmsDatabaseAdapter {
         // already resolves to NULL, including when a guarded read is requested.
         return "cms_site.core_json_text($column,$fields) COLLATE \"C\"";
     }
+    public function jsonObjectSql(string $column,string $field): string {
+        $column=cms_database_sql_column($column);$field=cms_database_json_field($field);
+        $path="cms_site.core_json_path($column,'$field')";
+        return "(CASE WHEN $column IS NULL THEN '{}' WHEN $column IS JSON OBJECT THEN CASE WHEN $path IS NULL THEN '{}' WHEN json_typeof($path)='object' THEN CAST($path AS TEXT) END END)";
+    }
     public function placementTypeSql(): string {
         return $this->jsonTextSql('config_json','type',true);
     }

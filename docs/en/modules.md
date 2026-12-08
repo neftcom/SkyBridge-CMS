@@ -12,7 +12,7 @@
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Resumable diagnostics, scheduled PageSpeed, imported Chromium/Lighthouse evidence, AI translation, alerts, filtered reports and history. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram delivery and assistant using common connections and receipts. |
-| `text-library` | `0.1.0-dev.14` | `sql` | 6 | `materials` | Works, manuscript witnesses, nested sections, linked editions and parallel reading. |
+| `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Works, manuscript witnesses, nested sections, linked editions and parallel reading. |
 
 ## Installation, configuration and use
 

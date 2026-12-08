@@ -8,7 +8,7 @@ require_once __DIR__.'/site-section-routes.php';
 // A single indexed join serves listings, including pages with multiple providers.
 const CMS_SEARCH_SECTION_JOIN=' LEFT JOIN core_site_sections ss ON ss.page_uid=p.uid LEFT JOIN core_page_blocks primary_block ON primary_block.id=ss.block_id ';
 function cms_search_section_mode_sql(?PDO $db=null): string {
-    $mode=cms_database_json_text_sql($db,'primary_block.config_json','search_index');
+    $mode=cms_database_json_text_sql($db,'primary_block.config_json','search_index',true);
     return "CASE WHEN ss.page_uid IS NOT NULL THEN coalesce($mode,'auto') END AS section_search";
 }
 function cms_search_section_allowed(array $row,?array $policy=null): bool {

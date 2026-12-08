@@ -1,0 +1,71 @@
+<?php
+// SPDX-License-Identifier: MIT
+// Independent synthetic observation fixture; no optional ephemeris bytes.
+if(PHP_SAPI!=='cli'||$argc!==1)exit(2);
+require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
+$obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
+$names=['sun'=>'Sun','moon'=>'Moon','mercury'=>'Mercury','venus'=>'Venus','mars'=>'Mars','jupiter'=>'Jupiter','saturn'=>'Saturn'];
+$colors=['#f5b429','#d2d8e6','#9f90d8','#e887bc','#f36b57','#d0a268','#6bb8ad'];
+$series=[];foreach($names as $id=>$label)$series[]=['id'=>$id,'label'=>$label,'color'=>array_shift($colors)];
+    $series=array_slice($series,0,2);
+    $row=static fn(int $i,string $alt,?string $az,array $unit):array=>['utc'=>$start+$i*3600,'state'=>$az===null?'vertical':'ok',
+        'altitude_degrees'=>$alt,'azimuth_degrees'=>$az,'distance_km'=>'10000','enu_unit'=>$unit];
+    $a=[$row(0,'0','90',['1','0','0']),$row(1,'90',null,['0','0','1']),$row(2,'0','270',['-1','0','0']),$row(3,'-90',null,['0','0','-1'])];
+    $b=[$row(0,'0','0',['0','1','0']),$row(1,'0','180',['0','-1','0']),$row(2,'90',null,['0','0','1']),$row(3,'0','90',['1','0','0'])];
+    $track=['engine'=>['provider'=>'fixture','version'=>'1','commit'=>'fixture','data_sha256'=>str_repeat('a',64),'frame'=>'fixture'],
+        'algorithm'=>'sampled-observer-enu-track-v1','coverage'=>'sampled-directions-only','coordinate_frame'=>'WGS84-geodetic-ENU',
+        'mode'=>'topocentric-geometric','observer'=>$obs,'start_utc'=>$start,'end_utc_exclusive'=>$start+14400,'step_seconds'=>3600,
+        'epochs'=>4,'tracks'=>[['id'=>'sun','samples'=>$a],['id'=>'moon','samples'=>$b]]];
+$options=['title'=>'Local celestial sphere','description'=>'Physical observer directions','size'=>400,'minimum_altitude_degrees'=>'-60',
+    'maximum_horizon_gap_degrees'=>'10','cardinal_labels'=>['N','E','S','W'],'series'=>$series];
+$labels=['altitude_title'=>'Altitude over time','elapsed_seconds'=>'Elapsed seconds','description'=>'Same sampled source'];
+$model=cms_visualizer_spatial_sky($track,null,$options,$labels,'1000000');
+$n=0;function sky_spatial_check(bool $v,string $why):void {global $n;if(!$v)throw new LogicException($why);++$n;}
+$epochs=$track['epochs'];$bodies=count($series);$sampleCount=$epochs*$bodies;
+sky_spatial_check(count($model['samples'])===$sampleCount&&count($model['timeline']['frames'])===$epochs,'Exact sampled coverage');
+sky_spatial_check($model['observation']['engine']===$track['engine']&&$model['observation']['track_sha256']===
+    hash('sha256',cms_visualizer_dataset_bytes($track)),'Actual source receipt retained');
+$local=$model['local'];$global=$model['earth'];$points=array_column($local['points'],null,'id');
+$extraPoints=0;$extraAux=0;$extraObjects=0;$extraPaths=0;
+sky_spatial_check($local['paths']===$global['paths']&&count($local['paths'])===3+$bodies+$extraPaths,'Same three complete circles and all body tracks');
+sky_spatial_check(count($points)===113+$sampleCount+$extraPoints&&count(array_filter($local['appearance']['points'],static fn($p)=>!$p['marker']))===108+$extraAux,
+    'Auxiliary ring coordinates are not rendered as sample markers');
+$panels=cms_visualizer_spatial_panels([$global,$local,$model['chart']]);
+sky_spatial_check(count($panels[1]['objects'])===5+$sampleCount+3+$bodies+$extraObjects&&
+    !in_array('grid-horizon-0',array_column($panels[1]['objects'],'id'),true),'Auxiliary vertices are not selectable');
+foreach($track['tracks'] as $j=>$s)foreach($s['samples'] as $i=>$row) {
+    $id='sky-point-'.$j.'-'.$i;
+    $want=array_map(static fn($v)=>sprintf('%.17H',(float)$v*1000000),$row['enu_unit']);
+    sky_spatial_check($points[$id]['position']===$want,'Display radius preserves exact source direction');
+}
+foreach($model['timeline']['frames'] as $frame)
+    sky_spatial_check(count($frame['objects'])===$bodies*3,'Same real sample epoch across all panes');
+sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObjects,'Source-linked selection for every sample');
+    // Compose a physical surface from the existing Position contracts; it
+    // must share identity across frames and never enter the sky timeline.
+    $tile=['model_id'=>'sky-mesh-fixture','revision'=>'1','source_sha256'=>str_repeat('c',64),'source_kind'=>'dtm',
+        'horizontal_frame'=>'WGS84','vertical_reference'=>'ellipsoidal','vertical_datum'=>'WGS84-ellipsoid',
+        'grid_registration'=>'point','vertical_accuracy_m'=>null,'grid'=>['latitude_south'=>'51.4679','longitude_west'=>'-0.01',
+        'latitude_step'=>'0.01','longitude_step'=>'0.01','periodic_longitude'=>false,'values_m'=>[['10','11','12'],['11','12','13'],['12','13','14']]]];
+    $profile=cms_core_api_call('block.position.terrain_horizon',['terrain'=>$tile,'observer'=>$obs,
+        'azimuths_degrees'=>['0','90','180','270'],'distances_m'=>['25','100']],null,1);
+    $mesh=cms_core_api_call('block.position.terrain_region_mesh',[
+        'region'=>['latitude_south'=>'51.4679','longitude_west'=>'-0.01','latitude_step'=>'0.01','longitude_step'=>'0.01','rows'=>3,'columns'=>3],
+        'anchor_longitude'=>'-0.01','window_rows'=>3,'window_columns'=>3,'tiles'=>[['index'=>0,'terrain'=>$tile]],
+        'origin'=>$obs,'stride'=>0,'face_limit'=>1000],null,1);
+    $fallback=null;$digest=str_repeat('d',64);
+    $combined=cms_visualizer_spatial_sky($track,$profile,$options,$labels,'1000000',null,$fallback,false,
+        ['dataset_sha256'=>$digest,'mesh'=>$mesh]);
+    sky_spatial_check($combined['observation']['terrain_surface']['dataset_sha256']===$digest&&
+        $combined['observation']['terrain_surface']['faces']===8,'Combined observation retains mesh receipt');
+    sky_spatial_check($combined['earth']['surface']['faces']===$combined['local']['surface']['faces']&&
+        $combined['earth']['surface']['source_sha256']===$combined['local']['surface']['source_sha256'],'Same terrain identity in both frames');
+    $face=array_column($combined['binding']['groups'],null,'key')['face-0'];
+    sky_spatial_check($face['members']===[['panel'=>0,'object_id'=>'face-0'],['panel'=>1,'object_id'=>'face-0']],
+        'Terrain links only between spatial panes');
+    foreach($combined['timeline']['frames'] as $frame)
+        sky_spatial_check(count($frame['objects'])===$bodies*3,'Terrain is not a time sample');
+    $bad=$track;$bad['tracks'][0]['samples'][0]['enu_unit']=['2','0','0'];
+    try {cms_visualizer_spatial_sky($bad,null,$options,$labels,'1000000');throw new LogicException('Invalid direction accepted');}
+    catch(InvalidArgumentException $e){++$n;}
+    echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";

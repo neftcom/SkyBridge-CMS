@@ -27,6 +27,8 @@ CORE = [
     ('python3', 'access-batch.py', '--native'),
     ('python3', 'content-locations.py', '--native'),
     ('python3', 'acceptance-runtime-tool.py'),
+    ('python3', 'database-query-fragments.py'),
+    ('php', 'text-library-batch.php'),
     ('python3', 'install-maintenance.py'),
     ('python3', 'locale-dictionaries.py'),
 ]

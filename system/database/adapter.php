@@ -10,6 +10,8 @@ interface CmsDatabaseAdapter {
     public function failureClass(Throwable $error): string;
     public function containsSql(string $column): string;
     public function jsonTextSql(string $column,string|array $field,bool $guardInvalid=false): string;
+    // Missing member/SQL NULL -> empty object; malformed or non-object -> SQL NULL.
+    public function jsonObjectSql(string $column,string $field): string;
     public function hexKeySql(string $column,int $digits,string $suffix): string;
     public function placementTypeSql(): string;
     public function asciiOrderSql(string $column,?string $fallback=null): string;
@@ -151,6 +153,9 @@ function cms_database_contains_sql(?PDO $db,string $column): string {
 }
 function cms_database_json_text_sql(?PDO $db,string $column,string|array $field,bool $guardInvalid=false): string {
     return CmsDatabaseConnections::adapter($db)->jsonTextSql(cms_database_sql_column($column),cms_database_json_fields($field),$guardInvalid);
+}
+function cms_database_json_object_sql(?PDO $db,string $column,string $field): string {
+    return CmsDatabaseConnections::adapter($db)->jsonObjectSql(cms_database_sql_column($column),cms_database_json_field($field));
 }
 // Indexed placement type lookup: preserve the native expression index on
 // both engines. The only accepted column is the fixed core placement column.

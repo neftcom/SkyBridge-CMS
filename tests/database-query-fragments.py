@@ -15,11 +15,13 @@ foreach(['sqlite','postgresql'] as $engine) {
         'key'=>$db->hexKeySql('record_key',32,'.dat'),
         'state'=>$db->jsonTextSql('payload',['targets','mail','state'],true),
         'target'=>$db->jsonTextSql('payload',['targets','mail','to'],true),
-        'result'=>$db->jsonTextSql('payload','state',true)
+        'result'=>$db->jsonTextSql('payload','state',true),
+        'object'=>$db->jsonObjectSql('payload','module_output')
     ];
     foreach([fn()=>$db->hexKeySql('record_key',32,".x'"),fn()=>$db->hexKeySql('record_key',0,'.dat'),
         fn()=>$db->jsonTextSql('payload',['targets','x.y']),fn()=>$db->jsonTextSql('payload',[]),
-        fn()=>$db->jsonTextSql('payload',['targets',1])] as $bad) {
+        fn()=>$db->jsonTextSql('payload',['targets',1]),
+        fn()=>$db->jsonObjectSql('payload',"x'"),fn()=>$db->jsonObjectSql('payload OR 1=1','state')] as $bad) {
         try {$bad();throw new LogicException('Invalid fragment accepted.');} catch(InvalidArgumentException $e) {}
     }
 }
@@ -46,4 +48,11 @@ assert [r[0] for r in db.execute(f'SELECT id FROM fixture WHERE {sql["key"]} ORD
 assert [r[0] for r in db.execute(f"SELECT id FROM fixture WHERE {sql['key']} AND format='json' AND {sql['state']}='ready' AND {sql['target']}=? ORDER BY id",('x@example.test',))]==[1,10]
 assert db.execute(f"SELECT count(CASE WHEN {sql['result']}='accepted' THEN 1 END),count(CASE WHEN {sql['result']} IN ('rejected','authorization','quota') THEN 1 END) FROM fixture").fetchone()==(1,2)
 assert db.execute('SELECT octet_length(?)',('Карта',)).fetchone()==(10,)
+assert "cms_site.core_json_path(payload,'module_output')" in pg['object']
+for raw, expected in [(None, {}), ('{}', {}), ('{"module_output":{}}', {}),
+                      ('{"module_output":{"output:content-blocks:body":"0"}}', {'output:content-blocks:body':'0'}),
+                      ('{"module_output":null}', None), ('{"module_output":[]}', None),
+                      ('{"module_output":"{}"}', None), ('[]', None), ('{broken', None)]:
+    value = db.execute(f'SELECT {sql["object"]} FROM (SELECT ? AS payload)', (raw,)).fetchone()[0]
+    assert (None if value is None else json.loads(value)) == expected, (raw, value)
 print('DATABASE_QUERY_FRAGMENTS=PASS (PHP fragments; SQLite execution; PostgreSQL generation only)')
