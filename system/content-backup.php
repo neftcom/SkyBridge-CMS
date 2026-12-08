@@ -7,11 +7,11 @@ require_once __DIR__.'/storage/media-location.php';
 require_once __DIR__.'/storage/file-tree-disk.php';
 require_once __DIR__.'/core/backup-selection-format.php';
 
-function sps_backup_lock($exclusive) {
+function sps_backup_lock($exclusive,bool $nonblocking=false,bool $skipBusy=false) {
     $dir=sps_data_path('temp');
     // A first CLI run or a freshly unpacked site need not have temp yet.
     if (!is_dir($dir)) sps_private_mkdir($dir);
-    return sps_storage_lock($dir.'/content-backup.lock',(bool)$exclusive);
+    return sps_storage_lock($dir.'/content-backup.lock',(bool)$exclusive,false,$nonblocking,$skipBusy);
 }
 // A missing policy (including an upgrade from an older release) is disabled.
 function sps_backup_categories(): array {
