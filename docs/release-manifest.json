@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "1070f2de5c5382ad22435bb9d0d3b092a80612ce",
-  "local_candidate": "Build 20261208003; early managed-file conflict rejection, shared OpenSSL CLI detached-signature verification (strict Sodium evidence retained), eight standalone application vendor candidates, no excluded vendor acquisition scripts, smaller test fixture and expanded native qualification. Source inventory verified; exact native/browser and deployment acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline. Documentation-only revision: thematic block roadmap and unified API reference; runtime bytes and build unchanged.",
-  "inventory_sha256": "5c3cd53b5831f21ffd1a3173cd7f555f8d03a97338586e7c7d74a18795b02552",
+  "base_code_commit": "7adbcb192be10e2cc482156bf2f4e6819b427954",
+  "local_candidate": "Build 20261208004; bounded library catalogue, search, hierarchy, alignment and index-source reads; exact ACL/revision and file-pin semantics retained. Text Library 0.1.0-dev.13, Astronomy 0.1.25, schemas and operation contracts unchanged. Split core content renderer and four oversized PHP test fixtures. Source inventory verified; isolated recursive SQL fixture verified; full native/browser, database recovery, performance and deployment qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "79196d5a9b71bff4047a78f1368549146a0c3c323717701cff9b4ffdf2933086",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "a4d9258eed03d4bf3237480aeb3fecb6e7e69069"
+      "git_blob_sha1": "9c58f3242a7a2c1c9207ed0fa6931c0fb40f0596"
     },
     {
       "path": "account.php",
@@ -144,7 +144,7 @@
     {
       "path": "docs/README.md",
       "bytes": 7368,
-      "git_blob_sha1": "9790f18dd6894d874fcd1569efb648e39bc88be1"
+      "git_blob_sha1": "8e01fecf300e5b06f2974a5fc016d565dd6aeaca"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -189,7 +189,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 5435,
-      "git_blob_sha1": "5e525bbbf778a8029f30043b5131110ce18d10f8"
+      "git_blob_sha1": "c71d9d99f8a1d42c6b95cb7fc01bcf0049d062b3"
     },
     {
       "path": "docs/be/templates.md",
@@ -209,12 +209,12 @@
     {
       "path": "docs/core-api-reference.md",
       "bytes": 62883,
-      "git_blob_sha1": "430d1b816b2a480941fa3f657057dd9da6c90fbc"
+      "git_blob_sha1": "baf7fd752a299cc31430c2ab7ac2cfb76c5e0145"
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 138832,
-      "git_blob_sha1": "84c8a22445e3fcd6f7efa993c7bb8a472385233d"
+      "bytes": 139305,
+      "git_blob_sha1": "ee067d5a71851dc98b1633eb67f8a3a4696a2500"
     },
     {
       "path": "docs/database-scaling.md",
@@ -239,7 +239,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 3972,
-      "git_blob_sha1": "985299b2c9a9a7ef6bbed76339fdd0a63a6f1e7d"
+      "git_blob_sha1": "66fe8d62046d3b98d81e48c53556a6ab0acd3fb1"
     },
     {
       "path": "docs/de/templates.md",
@@ -248,8 +248,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 133367,
-      "git_blob_sha1": "882299b09e0ee5cae9865291150e0b39ac22ebd0"
+      "bytes": 134334,
+      "git_blob_sha1": "db70103e68b25eeddc9e7d62efbc03c135eb01e1"
     },
     {
       "path": "docs/en/README.md",
@@ -269,7 +269,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 12693,
-      "git_blob_sha1": "f683c507eb712e0f5f929a9983808e96c90a9d7a"
+      "git_blob_sha1": "df7d099d00c9fcb2519d9c0e50fcafbc0b58c23e"
     },
     {
       "path": "docs/en/templates.md",
@@ -294,7 +294,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 3929,
-      "git_blob_sha1": "e41b9ce4f6a4afe639a7b5cb46e264a5b56fbfe1"
+      "git_blob_sha1": "6b223457e9c0122ff853efa1160aeb0dfa78bafc"
     },
     {
       "path": "docs/fr/templates.md",
@@ -319,7 +319,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 3770,
-      "git_blob_sha1": "4b2a5c1a1efa240e13718ad7899e0bb0e6610af9"
+      "git_blob_sha1": "21e12f78ff713c611c1d2847f16e3d3ebbeffafe"
     },
     {
       "path": "docs/it/templates.md",
@@ -384,7 +384,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 14132,
-      "git_blob_sha1": "c6d366f7d3be493acedcc4b4b2caf9767928a696"
+      "git_blob_sha1": "d1d91029578989873ab070ce94cefab2b70d9513"
     },
     {
       "path": "docs/ru/templates.md",
@@ -398,8 +398,8 @@
     },
     {
       "path": "docs/source-size-debt.json",
-      "bytes": 484,
-      "git_blob_sha1": "fc4184f025c116f839d05768289cca8ab05fe58a"
+      "bytes": 276,
+      "git_blob_sha1": "0c3b21152188676e881367cb47c217f3920092bf"
     },
     {
       "path": "docs/source-size.md",
@@ -1583,8 +1583,8 @@
     },
     {
       "path": "modules/text-library/README.md",
-      "bytes": 9316,
-      "git_blob_sha1": "a22dc3da3c959aa3fda1672ddef23018ba040ae1"
+      "bytes": 10352,
+      "git_blob_sha1": "bab9fbad1356ee408a3ea27c63f646a4503fce82"
     },
     {
       "path": "modules/text-library/admin.php",
@@ -1613,8 +1613,8 @@
     },
     {
       "path": "modules/text-library/browse.php",
-      "bytes": 13286,
-      "git_blob_sha1": "7327d4a8f6105dd16e6ec208262bdb55f60db818"
+      "bytes": 16626,
+      "git_blob_sha1": "485aa87db8cac66ddd9599cdcaaf703881b37142"
     },
     {
       "path": "modules/text-library/locales/be.txt",
@@ -1653,13 +1653,13 @@
     },
     {
       "path": "modules/text-library/model.php",
-      "bytes": 18272,
-      "git_blob_sha1": "706fe62fcefacc1f825e23d855c45c53cfdfffd5"
+      "bytes": 20066,
+      "git_blob_sha1": "3933e076b18e07f0497a8bea534bfb7a89156a3a"
     },
     {
       "path": "modules/text-library/module.json",
       "bytes": 15254,
-      "git_blob_sha1": "7e8e147f67587c193bb0b0aca912bf099e46ba2a"
+      "git_blob_sha1": "bd80c6a507dd20b97daf277a9a820c4fcba5dbe7"
     },
     {
       "path": "modules/text-library/notes.php",
@@ -1693,8 +1693,8 @@
     },
     {
       "path": "modules/text-library/search-index.php",
-      "bytes": 6822,
-      "git_blob_sha1": "1d1b50543bd65c6bfaf963e26833faf628981242"
+      "bytes": 7100,
+      "git_blob_sha1": "b40792ae323d8ca8abe6af0431ba6de098316378"
     },
     {
       "path": "package.json",
@@ -2367,9 +2367,14 @@
       "git_blob_sha1": "8acda2d13be8c878ccf8320b52c398de8360583e"
     },
     {
+      "path": "system/core/content-block-read.php",
+      "bytes": 20010,
+      "git_blob_sha1": "f74638dc333da6d7787893ab14b347b63512a365"
+    },
+    {
       "path": "system/core/content-block.php",
-      "bytes": 41185,
-      "git_blob_sha1": "7fa9fca96ccff00cdab11d50af7560bdb41a8ca3"
+      "bytes": 21314,
+      "git_blob_sha1": "d3f435da59b464f57118fbbd4e6e4529e8b01dc8"
     },
     {
       "path": "system/core/content-blocks/block.php",
@@ -2528,8 +2533,8 @@
     },
     {
       "path": "system/core/content-object-values.php",
-      "bytes": 8233,
-      "git_blob_sha1": "0798884128421c588ae8a19a0c8f7eec9ae34ae2"
+      "bytes": 8755,
+      "git_blob_sha1": "4f2ea28dfd20237226c3dc7fc2cee3af9622e7f8"
     },
     {
       "path": "system/core/content-object-write.php",
@@ -3554,7 +3559,7 @@
     {
       "path": "system/core/service-blocks.json",
       "bytes": 233064,
-      "git_blob_sha1": "a767a58f2199204f0538f030c975b7f4049a0d79"
+      "git_blob_sha1": "ecfc63faf271ae873b6796bce98f2c2edf6c495f"
     },
     {
       "path": "system/core/service-blocks.php",
@@ -3588,8 +3593,8 @@
     },
     {
       "path": "system/core/service-blocks/astronomy/celestial-frames.php",
-      "bytes": 8785,
-      "git_blob_sha1": "fe89ddb65f333560d8d46b9df7dba3944f884d4c"
+      "bytes": 8927,
+      "git_blob_sha1": "e5eee2b18362f905a71e2d6358580df0c5d7b849"
     },
     {
       "path": "system/core/service-blocks/astronomy/disc-pairs.php",
@@ -3603,8 +3608,8 @@
     },
     {
       "path": "system/core/service-blocks/astronomy/observer.php",
-      "bytes": 6009,
-      "git_blob_sha1": "b2150fe9b08797f25d580a872effe2d2ba5c04d8"
+      "bytes": 6485,
+      "git_blob_sha1": "08e48c8fe2a1e5089202beb1923b5a2855aa919f"
     },
     {
       "path": "system/core/service-blocks/astronomy/provider-pin.json",
@@ -6523,8 +6528,8 @@
     },
     {
       "path": "tests/astro-cartography-frames.php",
-      "bytes": 8038,
-      "git_blob_sha1": "7df91adbb2d7f623251563fc8aaf2b7db61c52e7"
+      "bytes": 9237,
+      "git_blob_sha1": "20e8b62d9abfb9c2d1150b1136c4c8318f124877"
     },
     {
       "path": "tests/astro-cartography-solar-terrain.php",
@@ -6887,9 +6892,14 @@
       "git_blob_sha1": "7e88a549796cc0ad29bb37278c923561eac7b7f1"
     },
     {
+      "path": "tests/content-core-references.php",
+      "bytes": 24421,
+      "git_blob_sha1": "8bb3d3d0edc78e9cfcd596e0543fa91170c23feb"
+    },
+    {
       "path": "tests/content-core.php",
-      "bytes": 51347,
-      "git_blob_sha1": "733705434dfcb929eb1c49c92cded1a595ebde9d"
+      "bytes": 27044,
+      "git_blob_sha1": "529eb26f30200bea1eb1d7a54d6a127913d73f64"
     },
     {
       "path": "tests/content-delivery-format.php",
@@ -7227,9 +7237,14 @@
       "git_blob_sha1": "105a8e70576b7302f502c3c287bcc3aabeb55003"
     },
     {
+      "path": "tests/database-adapter-dialect.php",
+      "bytes": 5604,
+      "git_blob_sha1": "34fb6e0c14628ad239c452fe53f6a9221fe1699c"
+    },
+    {
       "path": "tests/database-adapter.php",
-      "bytes": 32460,
-      "git_blob_sha1": "d935331a551f77ac0376666f08fd78dadb457f92"
+      "bytes": 26979,
+      "git_blob_sha1": "19a10f6cd82afae9c26451b4e694e06fe063acc0"
     },
     {
       "path": "tests/database-content-mutation.php",
@@ -7322,9 +7337,19 @@
       "git_blob_sha1": "c51cd4a4050cba3cf24ff4cb943093a30975ca1e"
     },
     {
+      "path": "tests/database-schema-candidate-objects.php",
+      "bytes": 17548,
+      "git_blob_sha1": "d04f3b9285ca3a3f5e2ff3f6f0f9d21a7fd2fcb9"
+    },
+    {
+      "path": "tests/database-schema-candidate-run.php",
+      "bytes": 24436,
+      "git_blob_sha1": "f9264939a21351a0d7999d12240805489beed113"
+    },
+    {
       "path": "tests/database-schema-candidate.php",
-      "bytes": 65660,
-      "git_blob_sha1": "3278aa6d73d2a4ef3144674d71bb4fc2493af582"
+      "bytes": 23954,
+      "git_blob_sha1": "83a411c629dfce7ac8f7e4dd604e3ba39f2a5cbf"
     },
     {
       "path": "tests/database-smoke.php",
@@ -7528,8 +7553,8 @@
     },
     {
       "path": "tests/documentation-contract.py",
-      "bytes": 9198,
-      "git_blob_sha1": "93d602a7f83a81b57abf5d01ff2ba6e3741507af"
+      "bytes": 10929,
+      "git_blob_sha1": "42e98024203e5f642da08adaedc5fca267d98a76"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -7902,9 +7927,14 @@
       "git_blob_sha1": "2ec57e4b1c2507ac679fe7efdb2b143e886b5644"
     },
     {
+      "path": "tests/media-batch-records.php",
+      "bytes": 13568,
+      "git_blob_sha1": "c45a736cd6d43900a7b26bd1f8a8ed0fab3156e1"
+    },
+    {
       "path": "tests/media-batch.php",
-      "bytes": 32637,
-      "git_blob_sha1": "698dff195bba9eedebab05c852a40cd6b9c0e90f"
+      "bytes": 19182,
+      "git_blob_sha1": "5b10f61816492dd6863b0943e26871b9af6c793e"
     },
     {
       "path": "tests/media-identity.php",
@@ -8603,13 +8633,13 @@
     },
     {
       "path": "tests/text-library-model-search.php",
-      "bytes": 11497,
-      "git_blob_sha1": "735920680cc5e5dacd910568d01c9343c71442d3"
+      "bytes": 11910,
+      "git_blob_sha1": "507360b99d3911f4e140dfb49778408546e0ecb3"
     },
     {
       "path": "tests/text-library-model.php",
-      "bytes": 8469,
-      "git_blob_sha1": "6ce63c3e927469731e85fe0af81710fac84a2e20"
+      "bytes": 11295,
+      "git_blob_sha1": "a220db0dc504006f56eb4d7fd9a4bb6bf5e31db0"
     },
     {
       "path": "tests/text-library-reader-fixture.php",
