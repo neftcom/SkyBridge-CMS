@@ -167,6 +167,12 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "telegram-forum-for
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "discussion-bridge-model.php")])
 check(["python3", str(root / "tests/retired-catalogs.py")])
 check([sys.executable, "-B", str(root / "tests/documentation-contract.py")])
+check([sys.executable, "-B", str(root / "tests/common-edition-contract.py")])
+check([sys.executable, "-B", str(root / "tests/veda-vendor-offline.py")])
+check([node, str(root / "tests/vendor-localization.mjs")])
+check([node, str(root / "tests/visualizer-vendor-links.mjs")])
+for test in ("veda-module-astrology.php", "veda-setup-contract.php", "veda-avatars.php", "astro-calculations-archive.php", "astro-calendar.php", "astro-panchang.php", "astro-months.php", "astro-interpretation.php", "astro-ai-evidence.php"):
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([sys.executable, "-B", str(root / "tests/versioning-contract.py")])
 check([sys.executable, "-B", str(root / "tests/release-identity.py"), php])
 check(["python3", str(root / "tests/license-provenance.py")])
