@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "9dbeba97345be019a935cceae0fb3c8b4d65ae0b",
-  "local_candidate": "Build 20261208022; update retired-catalog fixture to verify digest policy delegation to the shared HTTPS reader and unique transport after source separation; no runtime build change. Exact server rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "6ec3f053bf03e5922a359be9ff09fee8135f9a157b5f3ec807f6d486c1b14316",
+  "base_code_commit": "1f13e2aee0bd198db7405dd99c823405c84f2cfd",
+  "local_candidate": "Build 20261208022; deployment-only clean site verification loads the module class in a separate PHP process; native locale installation matrix executes the same verifier. No runtime build change. Exact source requalification and live HTTPS acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "c373096ce6a226c7f0139e92d91b0466bf6f7ebe9e99c2592232a7f3cd09a3fa",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -427,6 +427,11 @@
       "git_blob_sha1": "cecdbd3c89544ef41d6db745429777d25ba0ea42"
     },
     {
+      "path": "docs/tools/check-clean-site.php",
+      "bytes": 1374,
+      "git_blob_sha1": "64b6d5aeaa5db06c91449d0576bc31883e9550ea"
+    },
+    {
       "path": "docs/tools/check-main-release.py",
       "bytes": 5712,
       "git_blob_sha1": "e74acccc002db16b801f237370ba0e1681c774d4"
@@ -518,8 +523,8 @@
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
-      "bytes": 10599,
-      "git_blob_sha1": "d626833b46e660c4a4b3692f83858ac10c149352"
+      "bytes": 9863,
+      "git_blob_sha1": "6113d9c517a0ea91af2842fb0c6f72b68e9ea3c6"
     },
     {
       "path": "docs/tools/run-native-gate.py",
@@ -12063,8 +12068,8 @@
     },
     {
       "path": "tests/veda-install-matrix.py",
-      "bytes": 2319,
-      "git_blob_sha1": "f7c8852fcc49077f0ad824ba839508531d0fa577"
+      "bytes": 2795,
+      "git_blob_sha1": "ae3a8a20a9a2b5af0248eea4e9058cfd4140481b"
     },
     {
       "path": "tests/veda-module-astrology.php",
