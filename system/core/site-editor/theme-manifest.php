@@ -15,11 +15,15 @@ if(($_SERVER['REQUEST_METHOD']??'')==='POST') {
         if(!$secure||($_POST['action']??null)!=='apply'||($_POST['confirm_recipe']??null)!=='1'||
             !is_string($_POST['stamp']??null)||!is_array($_POST['changes']??null))
             throw new InvalidArgumentException('Confirmation required.');
+        // Never retain a shared bootstrap barrier when entering the exclusive recipe writer.
+        if(isset($contentBackupGate)&&is_resource($contentBackupGate)) {
+            fclose($contentBackupGate);$contentBackupGate=null;
+        }
         $receipt=cms_theme_reconfigure_apply($db,$theme,$origin,$language,$_POST['stamp'],$_POST['changes']);
         $_SESSION['theme_recipe_receipt']=$receipt;
         header('Location: '.$url,true,303);exit;
     } catch(Throwable $e) {
-        $error=true;$notice=cms_t('theme_manifest_rejected');
+        $error=true;$notice=cms_t($e instanceof CmsThemeReconfigureBusy?'block_busy':'theme_manifest_rejected');
         error_log('CMS theme recipe application rejected: '.get_class($e));
         http_response_code(409);
     }
