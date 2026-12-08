@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6be17467f1390badf3448544b9082346293baa40",
-  "local_candidate": "Build 20261208022; integrated clean test-install candidate with reconciled neutral composition fixtures and normalized shared locale positions; strict server qualification and full replacement procedure. Native rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "de46792415888c25c52bb70e205a434ee01e7d29e9e66672931d4035b5b8a34f",
+  "base_code_commit": "1193e9e85f4806b0bcbc9c1dafff56632b6a21f0",
+  "local_candidate": "Build 20261208022; acceptance fixture and documentation corrections after server qualification, including locale references, module ownership, actual editor locale assets, current release identity and snapshot SQL; no runtime build change. Rerun and remaining failure diagnostics pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "83281f7fc6e1b4ed11a2504744b75e18af757bff5b4ff4ce453882b69863c888",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/architecture-composition.md",
-      "bytes": 10003,
-      "git_blob_sha1": "7b5eaceeb68a2d6d052394e8dfe6921ab1652fca"
+      "bytes": 9976,
+      "git_blob_sha1": "ece6ef86b3380585ca55358417baf81634d0929d"
     },
     {
       "path": "docs/architecture-core.md",
@@ -189,7 +189,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6039,
-      "git_blob_sha1": "46da62da8f97e768eaa228aa93059be9761bff94"
+      "git_blob_sha1": "2e2631abae7af9574ed697aef4a905eae2a9112e"
     },
     {
       "path": "docs/be/templates.md",
@@ -239,7 +239,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4448,
-      "git_blob_sha1": "91f7f64d371ed1ba55e66f697d9858d4374e6df6"
+      "git_blob_sha1": "f54d657298ec58b51d9e473b87f2d9e32f577ac9"
     },
     {
       "path": "docs/de/templates.md",
@@ -269,7 +269,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13134,
-      "git_blob_sha1": "c42275d7ecb8a584e098be07b5d66ca26cc7a9ea"
+      "git_blob_sha1": "607b04e1311b9f4988fba0312c87c87d3c715400"
     },
     {
       "path": "docs/en/templates.md",
@@ -294,7 +294,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4450,
-      "git_blob_sha1": "98f803706452e6aa375d1ef615bc93d381a320ec"
+      "git_blob_sha1": "9b13b5715cf2c8a5f6b6633bfcae650d5eccef62"
     },
     {
       "path": "docs/fr/templates.md",
@@ -319,7 +319,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4303,
-      "git_blob_sha1": "391cee302ec88920131f083ee269d92a5327ac05"
+      "git_blob_sha1": "7831e5f19358481a6d3e8fd2e036ec88ccd8acc7"
     },
     {
       "path": "docs/it/templates.md",
@@ -354,7 +354,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 21340,
-      "git_blob_sha1": "abb0e82cb440da51e01b03a94a26487d95c992f4"
+      "git_blob_sha1": "26faaff8a8052321cef134896ab4d01b536ae429"
     },
     {
       "path": "docs/paid-access.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 14668,
-      "git_blob_sha1": "e62a476e24ae6e090c79ddc46cabd16d4cdfd470"
+      "git_blob_sha1": "9725c623200f6b6aae3c0f0732fc2fd751f57edd"
     },
     {
       "path": "docs/ru/templates.md",
@@ -528,8 +528,8 @@
     },
     {
       "path": "docs/tools/server-qualification.sh",
-      "bytes": 5850,
-      "git_blob_sha1": "53a3a384d8c83da1ac283b43b1489c24fdef06ca"
+      "bytes": 6537,
+      "git_blob_sha1": "38d9b78068809b9d61029db5b299093ea9978570"
     },
     {
       "path": "docs/tools/sign-agent-control.py",
@@ -9573,8 +9573,8 @@
     },
     {
       "path": "tests/admin-settings-scope.php",
-      "bytes": 3324,
-      "git_blob_sha1": "4b98a4de48e7b605337fd093a479046b231531eb"
+      "bytes": 3512,
+      "git_blob_sha1": "f1652947a598668025102a5b56c7e78ab331c7e3"
     },
     {
       "path": "tests/admin-settings-security.php",
@@ -9648,13 +9648,13 @@
     },
     {
       "path": "tests/alternate-editors-browser.py",
-      "bytes": 7329,
-      "git_blob_sha1": "6c3306cc2e05e1d4589d3411455d5490302f2106"
+      "bytes": 7949,
+      "git_blob_sha1": "92723abfad6914d6f0036a386441ac65030273a2"
     },
     {
       "path": "tests/alternate-frame.mjs",
-      "bytes": 3455,
-      "git_blob_sha1": "1848122eea6e877025edc6619333ba6f4f2e0ac1"
+      "bytes": 4609,
+      "git_blob_sha1": "6473273b3c8d05d845469911aec20c81aab25d34"
     },
     {
       "path": "tests/api-cleanup.php",
@@ -9763,8 +9763,8 @@
     },
     {
       "path": "tests/astro-interpretation.php",
-      "bytes": 21033,
-      "git_blob_sha1": "723fef6fd21558ac02f6f2b8c97e73eadd8c07d6"
+      "bytes": 20855,
+      "git_blob_sha1": "9223ecb267629b7732dbb1c6907e97ce2065ef6a"
     },
     {
       "path": "tests/astro-months.php",
@@ -10293,8 +10293,8 @@
     },
     {
       "path": "tests/content-unified-chain.py",
-      "bytes": 11209,
-      "git_blob_sha1": "b9e143ddb92482f078e7bdb7d7eeaccb3b7db2e8"
+      "bytes": 11215,
+      "git_blob_sha1": "0f9d492da2c1f23ae802cb46bc5688aecc302bef"
     },
     {
       "path": "tests/content-values.py",
@@ -10338,8 +10338,8 @@
     },
     {
       "path": "tests/core-block-dependencies.py",
-      "bytes": 4874,
-      "git_blob_sha1": "d27bd1335d6735051c74111c9cab7f286771511d"
+      "bytes": 4911,
+      "git_blob_sha1": "4414b353ac893d792e392db5999cc90d8b3f5682"
     },
     {
       "path": "tests/core-block-installation.php",
@@ -10408,8 +10408,8 @@
     },
     {
       "path": "tests/core-structure.py",
-      "bytes": 3341,
-      "git_blob_sha1": "0a8e266983a75397176b3d6f401186428fc86d67"
+      "bytes": 3762,
+      "git_blob_sha1": "70a073fc46e930f4089dbf291ac4a42641b1cc23"
     },
     {
       "path": "tests/core-visualizer-admin.php",
@@ -11053,8 +11053,8 @@
     },
     {
       "path": "tests/index-plans.py",
-      "bytes": 15065,
-      "git_blob_sha1": "a4b191c17ac1a24d3522a2c41b29e1d762624594"
+      "bytes": 15381,
+      "git_blob_sha1": "4331bb3cc4dba3860d99906812e62754bc2dbb3a"
     },
     {
       "path": "tests/install-cleanup.php",
@@ -11097,6 +11097,11 @@
       "git_blob_sha1": "8e134712cb44c12c63854669a9c449a53d145816"
     },
     {
+      "path": "tests/locale-module-contract.php",
+      "bytes": 876,
+      "git_blob_sha1": "2b74147e70c8ed3b84acd2c29cbc0faca02f0f25"
+    },
+    {
       "path": "tests/locale-packed.php",
       "bytes": 4653,
       "git_blob_sha1": "6766a8eb814990a6951f5a640bbcfc468349a0b6"
@@ -11118,8 +11123,8 @@
     },
     {
       "path": "tests/locale-unified.php",
-      "bytes": 11983,
-      "git_blob_sha1": "62873bb51339adeb7b45d552103373f3a5c2a26d"
+      "bytes": 12359,
+      "git_blob_sha1": "ac0addb56dadf7af71e0f5cb89a421e78ddb9bc9"
     },
     {
       "path": "tests/localized-text.php",
@@ -11278,8 +11283,8 @@
     },
     {
       "path": "tests/module-lifecycle.php",
-      "bytes": 25778,
-      "git_blob_sha1": "3d1343f18a3d1da858ca50847e3bf57d09f64fb8"
+      "bytes": 25879,
+      "git_blob_sha1": "b6fe9761a4a7b2a89fc1e1d5080877812d9baf07"
     },
     {
       "path": "tests/module-migration-plan.php",
@@ -11478,8 +11483,8 @@
     },
     {
       "path": "tests/placement-identity.py",
-      "bytes": 8229,
-      "git_blob_sha1": "424e6391a883c9968612f00a0d900449a46ba794"
+      "bytes": 8235,
+      "git_blob_sha1": "aae06b4c59d1abe76257dcb542abe8f66d523534"
     },
     {
       "path": "tests/position-geodesy-part-2.php",
@@ -11678,8 +11683,8 @@
     },
     {
       "path": "tests/retired-catalogs.py",
-      "bytes": 11614,
-      "git_blob_sha1": "1ff576283d4b063dedacdc7989b088a999111ade"
+      "bytes": 11722,
+      "git_blob_sha1": "d88f964c653d56bae79d9c4983ff6f92ddb89d42"
     },
     {
       "path": "tests/revision-records.php",
@@ -12043,8 +12048,8 @@
     },
     {
       "path": "tests/update-flat-worker.py",
-      "bytes": 3867,
-      "git_blob_sha1": "a0c8e0d566edf02a43169e07723b21cec003d0d7"
+      "bytes": 4443,
+      "git_blob_sha1": "fba0207e967af6f36ae30d4ccd989acffbf8e52e"
     },
     {
       "path": "tests/veda-avatars.php",
@@ -12063,8 +12068,8 @@
     },
     {
       "path": "tests/veda-module-astrology.php",
-      "bytes": 12216,
-      "git_blob_sha1": "955d5756d118010d8c5ee44270daa415d7d06653"
+      "bytes": 12053,
+      "git_blob_sha1": "e961a321859c78ee7d0d27990d4508ff7155e5d9"
     },
     {
       "path": "tests/veda-renderer-browser.py",
