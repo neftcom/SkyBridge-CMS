@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "49980ab934c340bfd70ea0b4ae3a852ed54e0843",
+  "base_code_commit": "cc9e1011446f391a656eb5b23248f8ea35ddeb4f",
   "local_candidate": "Build 20261208024; site observer with device location, reviewed terrain selection and height, sampled solar transitions and section display; exact source and browser regression qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "cf5a5ecc70730d42264a573c196dacb002e436b9af94a96f953d48cd8c3e8384",
+  "inventory_sha256": "9365044bcafdbeec69e1f50b18bad705b321fac615d7355b542ad27a0d6f25f6",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -9798,8 +9798,8 @@
     },
     {
       "path": "tests/astro-sky-terrain-dataset.php",
-      "bytes": 5225,
-      "git_blob_sha1": "4fde7d002ab836b0caacd570bfc7a03292fcb00e"
+      "bytes": 5301,
+      "git_blob_sha1": "651e9d119e949a1704f676e36e7a11116ed5249d"
     },
     {
       "path": "tests/astro-sky-visualizer.php",
