@@ -26,9 +26,13 @@ function mod_text_library__index_sections(PDO $db,array $scope): iterable {
     [$e,$w,$workSource]=$scope;$mark=cms_search_index_revision();
     $rows=cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[(int)$e['id']]);
     try {
-        foreach($rows as $s) {
-            $source=mod_text_library__source($db,$s['entry_id'],$s['entry_revision']===null?null:(int)$s['entry_revision']);
-            yield (int)$s['id']=>[$mark,...cms_search_index_grams(mod_text_library__index_text($s,$w,$e,$source,$workSource))];
+        foreach(mod_text_library__batches($rows) as $batch) {
+            $entries=cms_content_entries_many($db,array_values(array_filter(array_column($batch,'entry_id'),'is_string')));
+            foreach($batch as $s) {
+                $source=$entries[$s['entry_id']??'']??null;
+                if($s['entry_revision']===null||($source!==null&&(int)$source['revision']!==(int)$s['entry_revision'])) $source=null;
+                yield (int)$s['id']=>[$mark,...cms_search_index_grams(mod_text_library__index_text($s,$w,$e,$source,$workSource))];
+            }
         }
     } finally {$rows->closeCursor();}
 }

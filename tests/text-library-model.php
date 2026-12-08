@@ -7,8 +7,26 @@ require_once DR.'/system/core/module-catalog.php';
 require_once DR.'/system/core/module-migration-plan.php';
 require_once DR.'/system/storage/media-http.php';
 require_once DR.'/tests/media-record-fixture.php';
-if(($argv[1]??'')==='--bridge') {require __DIR__.'/sqlite-bridge.php';$db=new CmsFixturePDO();}
-else {$db=cms_db_connect(':memory:');foreach(cms_core_base_sql() as $sql)$db->exec($sql);}
+// Count actual prepared reads on both fixture transports, without adding a
+// production query observer or weakening native PDO qualification.
+trait LibraryFixtureReadCounter {
+    public int $reads=0;
+    public function prepare(string $query,array $options=[]): PDOStatement|false {
+        if(preg_match('/^\s*(SELECT|WITH)\b/i',$query)) ++$this->reads;
+        return parent::prepare($query,$options);
+    }
+}
+if(($argv[1]??'')==='--bridge') {
+    require __DIR__.'/sqlite-bridge.php';
+    class LibraryFixturePDO extends CmsFixturePDO {use LibraryFixtureReadCounter;}
+    $db=new LibraryFixturePDO();
+} else {
+    class LibraryFixturePDO extends PDO {use LibraryFixtureReadCounter;}
+    $db=new LibraryFixturePDO('sqlite::memory:',null,null,cms_database_pdo_options());
+    $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000');
+    CmsDatabaseConnections::remember($db,cms_database_adapter('sqlite'));
+    foreach(cms_core_base_sql() as $sql)$db->exec($sql);
+}
 $m=cms_module_manifest_validate(json_decode(file_get_contents(DR.'/modules/text-library/module.json'),true,32,JSON_THROW_ON_ERROR),'text-library');
 foreach(cms_module_ddl(file_get_contents(DR.'/modules/text-library/schema.sql'),'mod_text_library__') as $sql)$db->exec($sql);
 $n=0;function ck($v,string $why): void {global $n;if(!$v)throw new LogicException($why);++$n;}
@@ -57,6 +75,35 @@ $tx(fn(PDO $db)=>mod_text_library__publish($db,$ed,35,'1'));
 $tx(fn(PDO $db)=>mod_text_library__publish($db,$tr,2,'1'));
 ck(count($browse()['works'])===1,'visible work');
 ck($generation()===$beforePublish+2,'published editions signal common catalogue in their transaction');
+// Independently traverse each ancestor chain, then compare the bounded
+// recursive union and real SQL query counts in the same live snapshot.
+$tx(function(PDO $db)use($ed,$tr,$leaf,$a,$source): void {
+    $sections=cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id IN (?,?) ORDER BY id',[$ed,$tr])->fetchAll();
+    $before=$db->reads;$expected=[];
+    foreach($sections as $section) {
+        $by=array_column(mod_text_library__ancestors($db,(int)$section['edition_id'],(int)$section['id']),null,'id');
+        $id=(int)$section['id'];$path=[];$seen=[];
+        while($id!==0) {
+            if(!isset($by[$id])||isset($seen[$id])) continue 2;
+            $seen[$id]=true;$r=$by[$id];
+            if(($r['entry_id']!==null||$r['entry_revision']!==null)&&mod_text_library__public_source($db,$r)===null) continue 2;
+            $path[]=mod_text_library__section_model($r);$id=(int)($r['parent_id']??0);
+        }
+        $expected[(int)$section['id']]=array_reverse($path);
+    }
+    $scalarReads=$db->reads-$before;
+    $before=$db->reads;$cache=[];
+    $batch=mod_text_library__visibility_batch($db,$sections,$cache,true);
+    $batchReads=$db->reads-$before;
+    ck($batch['paths']===$expected&&count($batch['paths'][$leaf])===34,'batched paths equal independent multi-edition traversal');
+    ck($batchReads<$scalarReads,'batch reduces actual prepared reads');
+    echo "LIBRARY_VISIBILITY_READS=$scalarReads->$batchReads\n";
+    $pins=[['entry_id'=>$a,'entry_revision'=>1],['entry_id'=>$a,'entry_revision'=>999],['entry_id'=>$source,'entry_revision'=>1]];
+    $sources=mod_text_library__public_sources($db,$pins);
+    ck(count($sources)===2&&!isset($sources[mod_text_library__source_key($pins[1])]),'batch rejects stale pinned revision');
+    $entries=cms_content_entries_many($db,[$a,$source,$a]);
+    ck(count($entries)===2&&$entries[$a]===cms_content_entry($db,$a)&&$entries[$source]===cms_content_entry($db,$source),'shared root lookup matches scalar rows and deduplicates');
+});
 $discovered=$discovery();
 ck(count(array_filter($discovered,static fn($r)=>$r['kind']==='text-library.work'))===1,'one work in common discovery');
 ck(count(array_filter($discovered,static fn($r)=>$r['kind']==='text-library.edition'))===2,'published editions');

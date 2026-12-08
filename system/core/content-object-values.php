@@ -5,6 +5,16 @@ function cms_content_object(PDO $db,string $id,bool $rootOnly=false): ?array {
     return cms_query($db,'SELECT * FROM core_material_document_rows WHERE entry_id=?'.($rootOnly?' AND thread_id IS NULL':''),[cms_content_id($id)])->fetch()?:null;
 }
 function cms_content_entry(PDO $db,string $id): ?array {return cms_content_object($db,$id,true);}
+// Root material retrieval only; the owning operation establishes ACL separately.
+function cms_content_entries_many(PDO $db,array $ids): array {
+    $out=[];
+    foreach(array_chunk(array_values(array_unique(array_map('cms_content_id',$ids))),400) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        foreach(cms_query($db,"SELECT * FROM core_material_document_rows WHERE thread_id IS NULL AND entry_id IN ($in)",$batch) as $row)
+            $out[$row['entry_id']]=$row;
+    }
+    return $out;
+}
 function cms_content_members_many(PDO $db,array $ids): array {
     $out=array_fill_keys(array_map('cms_content_id',$ids),[]);
     foreach(array_chunk(array_keys($out),800) as $batch) {

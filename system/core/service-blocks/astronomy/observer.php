@@ -41,9 +41,17 @@ function cms_astronomy_local_rotate(array $vectors,array $obs,string $direction)
     return cms_core_api_call('block.position.local_vectors',['latitude_origin'=>$obs['latitude'],
         'longitude_origin'=>$obs['longitude'],'direction'=>$direction,'vectors'=>$vectors],null,1)['vectors'];
 }
-function cms_astronomy_unsigned(float $angle): string {
-    $v=cms_core_api_call('block.geometry.normalize_exact',['degrees'=>cms_astronomy_decimal($angle)],null,1)['unsigned'];
-    return (float)$v>=360.0?'0':$v;
+// Preserve the original decimal transport and upper-circle correction.
+// One Geometry batch for non-axial directions; retain their original indices.
+function cms_astronomy_unsigned_many(array $angles): array {
+    if(!$angles) return [];
+    $requests=array_map(static fn(float $a):array=>['degrees'=>cms_astronomy_decimal($a)],array_values($angles));
+    $rows=cms_core_api_read_many('block.geometry.normalize_exact',$requests);
+    $out=[];
+    foreach(array_keys($angles) as $i=>$key) {
+        $v=$rows[$i]['unsigned'];$out[$key]=(float)$v>=360.0?'0':$v;
+    }
+    return $out;
 }
 function cms_astronomy_local_directions(array $in,?array $prepared=null): array {
     [$mode,$gast,$obs,$origin,$observerRadius]=cms_astronomy_local_context($in,$prepared);
@@ -65,16 +73,17 @@ function cms_astronomy_local_directions(array $in,?array $prepared=null): array 
     $enu=cms_astronomy_local_rotate($vectors,$obs,'ecef_to_enu');
     $norms=cms_core_api_read_many('block.geometry.vector_metrics',array_map(static fn($v)=>['a'=>$v,'b'=>['1','0','0']],$enu));
     $angles=cms_core_api_read_many('block.geometry.cartesian_to_spherical',array_map(static fn($v)=>['vector'=>$v],$enu));
-    $out=[];
+    $out=[];$azimuths=[];
     foreach($angles as $i=>$p) {
         if($p['latitude']===null||!$norms[$i]['unit_a']) throw new CmsAstronomyUnavailable('local_direction_conditioning');
         $alt=(float)$p['latitude'];$vertical=abs($alt)>=90.0-1e-10||$p['longitude']===null;
-        $az=$vertical?null:cms_astronomy_unsigned(90.0-(float)$p['longitude']);
+        if(!$vertical) $azimuths[$i]=90.0-(float)$p['longitude'];
         $d=$directions[$i]['distance'];
         $out[]=['id'=>$directions[$i]['id'],'state'=>$vertical?'vertical':'ok','altitude_degrees'=>$p['latitude'],
-            'azimuth_degrees'=>$az,'distance_km'=>$d===null?null:cms_astronomy_decimal($d*($mode==='geocentric'?1.0:(float)$norms[$i]['norm_a'])),
+            'azimuth_degrees'=>null,'distance_km'=>$d===null?null:cms_astronomy_decimal($d*($mode==='geocentric'?1.0:(float)$norms[$i]['norm_a'])),
             'enu_unit'=>$norms[$i]['unit_a']];
     }
+    foreach(cms_astronomy_unsigned_many($azimuths) as $i=>$azimuth) $out[$i]['azimuth_degrees']=$azimuth;
     return ['algorithm'=>'equatorial-to-local-enu-v1','coordinate_frame'=>'WGS84-geodetic-ENU','mode'=>$mode,'observer'=>$obs,'directions'=>$out];
 }
 function cms_astronomy_observer_request(array $in): array {

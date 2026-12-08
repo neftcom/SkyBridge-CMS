@@ -4,13 +4,8 @@
   "outstanding": {
     "install/folder.php": 42798,
     "system/cli/update-agent.py": 32459,
-    "system/core/content-block.php": 41185,
     "system/database/postgresql/content-triggers.sql": 47448,
     "tests/access-batch.py": 40976,
-    "tests/content-core.php": 51347,
-    "tests/content-locations.py": 59343,
-    "tests/database-adapter.php": 32460,
-    "tests/database-schema-candidate.php": 65660,
-    "tests/media-batch.php": 32637
+    "tests/content-locations.py": 59343
   }
 }

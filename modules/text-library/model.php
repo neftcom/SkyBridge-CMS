@@ -22,9 +22,18 @@ function mod_text_library__enum($v,array $values): string {
 function mod_text_library__work_kinds(): array {return ['book','manuscript','article','multivolume','periodical','audio','dictionary','document'];}
 function mod_text_library__edition_kinds(): array {return ['original','witness','facsimile','transcription','transliteration','translation','commentary','edition'];}
 function mod_text_library__transaction(PDO $db): void {if(!$db->inTransaction()) throw new LogicException('Library snapshot required.');}
-function mod_text_library__row(PDO $db,string $kind,int $id): ?array {
+function mod_text_library__rows(PDO $db,string $kind,array $ids): array {
     $table=match($kind){'work'=>'works','edition'=>'editions','section'=>'sections'};
-    return cms_query($db,'SELECT * FROM mod_text_library__'.$table.' WHERE id=?',[$id])->fetch()?:null;
+    $out=[];
+    foreach(array_chunk(array_values(array_unique($ids)),400) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        foreach(cms_query($db,'SELECT * FROM mod_text_library__'.$table." WHERE id IN ($in)",$batch) as $row)
+            $out[(int)$row['id']]=$row;
+    }
+    return $out;
+}
+function mod_text_library__row(PDO $db,string $kind,int $id): ?array {
+    return mod_text_library__rows($db,$kind,[$id])[$id]??null;
 }
 function mod_text_library__source(PDO $db,?string $id,?int $revision): ?array {
     if ($id===null||$revision===null) return null;
@@ -36,16 +45,47 @@ function mod_text_library__source_input(PDO $db,array $p,bool $optional): array 
     if(!mod_text_library__source($db,$id,$rev)) throw new DomainException('Source revision unavailable.');return [$id,$rev];
 }
 // Current core public placement and exact material revision are mandatory.
-function mod_text_library__public_source(PDO $db,array $r): ?array {
-    $id=$r['entry_id'];$rev=$r['entry_revision'];if(!is_string($id)||$rev===null) return null;
-    $location=cms_content_public_location($db,$id,null,true);
-    if(!$location) return null;
-    if($location['block']!==null) {
-        $placement=cms_content_public_placement($db,(int)$location['block'],true);
-        if(!$placement||!isset(cms_presentation_catalog()['collections'][$placement['config']['view']??''])) return null;
+function mod_text_library__source_key(array $row): string {
+    return serialize([$row['entry_id'],$row['entry_revision']===null?null:(int)$row['entry_revision']]);
+}
+// Bounded batches use the same live anonymous ACL and exact source revision.
+// No result or permission cache survives the owning operation.
+function mod_text_library__public_sources(PDO $db,array $rows): array {
+    $out=[];
+    foreach(array_chunk($rows,128) as $batch) {
+        $wanted=[];
+        foreach($batch as $row)
+            if(is_string($row['entry_id'])&&$row['entry_revision']!==null) $wanted[$row['entry_id']]=true;
+        if(!$wanted) continue;
+        $locations=cms_content_public_locations($db,array_keys($wanted),null,true);
+        $blocks=[];
+        foreach($locations as $location) if($location['block']!==null) $blocks[]=(int)$location['block'];
+        $placements=cms_content_public_placements($db,$blocks,true);
+        $entries=cms_content_entries_many($db,array_keys($locations));
+        foreach($batch as $row) {
+            $id=$row['entry_id'];$rev=$row['entry_revision'];
+            if(!is_string($id)||$rev===null||!isset($locations[$id],$entries[$id])) continue;
+            $location=$locations[$id];$entry=$entries[$id];
+            if($location['block']!==null) {
+                $placement=$placements[(int)$location['block']]??null;
+                if(!$placement||!isset(cms_presentation_catalog()['collections'][$placement['config']['view']??''])) continue;
+            }
+            if((int)$entry['revision']!==(int)$rev) continue;
+            $out[mod_text_library__source_key($row)]=['source'=>$entry,'location'=>$location];
+        }
     }
-    $source=mod_text_library__source($db,$id,(int)$rev);
-    return $source?['source'=>$source,'location'=>$location]:null;
+    return $out;
+}
+function mod_text_library__public_source(PDO $db,array $r): ?array {
+    return mod_text_library__public_sources($db,[$r])[mod_text_library__source_key($r)]??null;
+}
+function mod_text_library__batches(iterable $rows): iterable {
+    $batch=[];
+    foreach($rows as $row) {
+        $batch[]=$row;
+        if(count($batch)===128) {yield $batch;$batch=[];}
+    }
+    if($batch) yield $batch;
 }
 function mod_text_library__save_work(PDO $db,array $p): int {
     mod_text_library__transaction($db);$id=mod_text_library__integer($p['id']??0);$rev=mod_text_library__integer($p['revision']??0);

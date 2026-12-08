@@ -21,7 +21,7 @@ The intended administrative surface belongs to the core: a read-only inventory o
 
 ## Technical block roadmap and implementation scope
 
-This standalone distribution contains Geometry 0.1.12, Position 0.1.29 and Astronomy 0.1.24 (API 1), as declared in the [authoritative service catalogue](../system/core/service-blocks.json). Position owns geographic reference systems, geodesy, civil time, projections, maps and terrain. Astronomy owns physical celestial and observer computations. Both use the declared Geometry/Position dependencies. The common visualizer renders authorized data. No thematic application or rules are bundled; no provider data is admitted by this source transfer.
+This standalone distribution contains Geometry 0.1.12, Position 0.1.29 and Astronomy 0.1.25 (API 1), as declared in the [authoritative service catalogue](../system/core/service-blocks.json). Position owns geographic reference systems, geodesy, civil time, projections, maps and terrain. Astronomy owns physical celestial and observer computations. Both use the declared Geometry/Position dependencies. The common visualizer renders authorized data. No thematic application or rules are bundled; no provider data is admitted by this source transfer.
 
 ### Prospective thematic service catalogue and ownership
 
@@ -873,3 +873,8 @@ The result identity and the common 12000-byte selected-evidence budget
 are unchanged. Oversized selections are still refused; no truncation
 or implicit disclosure. Provider-backed regression checks decode the
 rows and compare canonical digests with the exact source result.
+
+
+### Astronomy 0.1.25 — batch local direction normalization
+
+Forward and inverse observer transformations batch non-axial angle normalization through the existing declared Geometry `normalize_exact` v1 dependency. Preserve exact decimal input/output and direction order; axial/vertical null values remain null. No new operation, coordinate convention, provider data or external authorization. The current numerical and exact-source runtime acceptance gates still apply.

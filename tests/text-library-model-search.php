@@ -108,6 +108,11 @@ ck(count($browse($sel)['readings'])===1,'withdrawn translation hidden');
 ck(count($browse(['q'=>'рукописи'])['hits'])===0,'withdrawn search posting hidden');
 $tx(fn(PDO $db)=>cms_query($db,'UPDATE core_content_entries SET revision=revision+1 WHERE entry_id=?',[$a]));
 ck($browse($sel)['mode']==='missing','changed material revision hidden');
+$tx(function(PDO $db)use($ed,$leaf): void {
+    $sections=cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? ORDER BY id',[$ed])->fetchAll();
+    $cache=[];$batch=mod_text_library__visibility_batch($db,$sections,$cache,true);
+    ck(!isset($batch['paths'][$leaf])&&count($batch['paths'])===count($sections)-1,'fresh batch rejects changed material while keeping structural ancestors');
+});
 ck($tx(fn(PDO $db)=>mod_text_library__note_target($db,'history',$work,$ed,$leaf))===null,'revoked note target unavailable');
 ck(!in_array($leaf,array_column(array_column($browse(['q'=>'Folio'])['hits'],'section'),'id'),true),'stale source excluded from search');
 ck($db->query('PRAGMA foreign_key_check')->fetch()===false,'FK integrity');

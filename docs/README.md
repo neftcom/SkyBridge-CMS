@@ -9,7 +9,7 @@ Own-core PHP CMS with one shared logical relational model, independent modules a
 | Current source | Value |
 |---|---|
 | Application version | [VERSION](../VERSION): 0.2a.3-dev |
-| Build | [VERSION](../VERSION): 20261208003 |
+| Build | [VERSION](../VERSION): 20261208004 |
 | Core schema | **69** |
 | Core migration base | **69** |
 | New installation schema | **69** |

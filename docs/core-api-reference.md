@@ -1,6 +1,6 @@
 # Unified core and thematic block API reference
 
-Reference for the standalone SkyBridge CMS source (engine 0.2a.3-dev, build 20261208003). This is a human-readable map of the current registered API, not an additional runtime registry, public HTTP contract, or acceptance receipt. The source definitions and live availability checks remain authoritative.
+Reference for the standalone SkyBridge CMS source (engine 0.2a.3-dev, build 20261208004). This is a human-readable map of the current registered API, not an additional runtime registry, public HTTP contract, or acceptance receipt. The source definitions and live availability checks remain authoritative.
 
 ## API architecture
 
@@ -170,7 +170,7 @@ All three technical blocks are present in the standalone source catalogue, API g
 |---|---|---:|---|---:|
 | `geometry` | 0.1.12 | 1 | None | 26 |
 | `position` | 0.1.29 | 1 | `geometry` | 57 |
-| `astronomy` | 0.1.24 | 1 | `geometry`, `position` | 40 |
+| `astronomy` | 0.1.25 | 1 | `geometry`, `position` | 40 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 

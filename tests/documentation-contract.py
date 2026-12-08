@@ -117,4 +117,29 @@ assert api_rows==expected_api, {
     'obsolete_or_changed': [x for x in api_rows if x not in expected_api],
     'first_order_mismatch': next(((a,b) for a,b in zip(api_rows,expected_api) if a!=b),None)
 }
+# The unified reference has one independently checkable index over the same
+# catalogue. Keep full nested types in the canonical definitions, not another
+# runtime schema. Compare both ordinary and block operations without relying
+# on manually maintained counts.
+reference=read('docs/core-api-reference.md')
+assert f'build {build}' in reference
+common_rows=re.findall(r'^\| `([^`]+)` \| (\d+) \| (read|write) / (public|viewer|account|owner) \| `([^`]+)` \|',reference,re.M)
+common_expected=[(k,str(v['version']),v['effect'],v['access'],v.get('transport','internal'))
+                 for k,v in api.items() if not k.startswith('block.')]
+assert common_rows==common_expected,'Unified common API reference is stale'
+blocks=json.loads(read('system/core/service-blocks.json'))['blocks']
+def documented_fields(cell):
+    return re.findall(r'`([^`]+)`',cell)
+for block_id, block in blocks.items():
+    header=f'### {block_id} — `block.{block_id}.*`'
+    assert reference.count(header)==1,block_id
+    section=reference.split(header,1)[1].split('\n### ',1)[0]
+    documented=re.findall(r'^\| `([^`]+)` \| (\d+) \| (.*?) \| (.*?) \| (.*?) \| (Yes|—) \| ',section,re.M)
+    actual=[(name,int(ver),documented_fields(req),documented_fields(opt),documented_fields(result),calc=='Yes')
+            for name,ver,req,opt,result,calc in documented]
+    expected=[(name,spec['version'],spec['required'],
+               [k for k in spec['fields'] if k not in spec['required']],list(spec['result']),'calculation' in spec)
+              for name,spec in block['operations'].items()]
+    assert actual==expected,('Unified thematic API reference is stale',block_id)
+    assert f'| `{block_id}` | {block["version"]} | {block["api"]} |' in reference
 print(f'PASS: current documentation, {len(modes)} languages, {len(modules)} modules, {len(commands)} commands, {len(api)} API operations, {len(rows)} prioritized entries, 16 unification checks, {len(component_files)} components, {len(catalog["presets"])} profiles and local links.')

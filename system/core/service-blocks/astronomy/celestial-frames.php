@@ -118,7 +118,7 @@ function cms_astronomy_local_to_equatorial(array $in): array {
     $vectors=cms_astronomy_local_rotate($vectors,$obs,'enu_to_ecef');
     if($mode==='topocentric-geometric') $vectors=cms_astronomy_local_shift($vectors,$directions,$origin,'forward');
     $angles=cms_core_api_read_many('block.geometry.cartesian_to_spherical',array_map(static fn($v)=>['vector'=>$v],$vectors));
-    $out=[];
+    $out=[];$rightAscensions=[];
     foreach($angles as $i=>$p) {
         if($p['latitude']===null) throw new CmsAstronomyInput('invalid_local_direction_distance');
         $d=$directions[$i]['distance'];
@@ -127,10 +127,12 @@ function cms_astronomy_local_to_equatorial(array $in): array {
             if($d*1000.0<=$observerRadius||$d>1e12) throw new CmsAstronomyInput('invalid_local_direction_distance');
         }
         $axial=$p['longitude']===null||abs((float)$p['latitude'])>=90.0-1e-10;
+        if(!$axial) $rightAscensions[$i]=(float)$p['longitude']+$gast;
         $out[]=['id'=>$directions[$i]['id'],'state'=>$axial?'axial':'ok',
-            'right_ascension_degrees'=>$axial?null:cms_astronomy_unsigned((float)$p['longitude']+$gast),
+            'right_ascension_degrees'=>null,
             'declination_degrees'=>$p['latitude'],'distance_km'=>$d===null?null:cms_astronomy_decimal($d)];
     }
+    foreach(cms_astronomy_unsigned_many($rightAscensions) as $i=>$ra) $out[$i]['right_ascension_degrees']=$ra;
     return ['algorithm'=>'local-enu-to-equatorial-v1','equatorial_frame'=>'geocentric-true-equator-of-date',
         'mode'=>$mode,'observer'=>$obs,'directions'=>$out];
 }

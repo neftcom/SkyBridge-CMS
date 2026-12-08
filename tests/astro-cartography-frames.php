@@ -16,6 +16,12 @@ foreach(['east'=>90,'north'=>0,'west'=>270] as $id=>$az) {
     ac_near((float)$r[$id]['azimuth_degrees'],$az,1e-9,'Cardinal azimuth');
 }
 ac_check($r['zenith']['azimuth_degrees']===null&&$r['nadir']['azimuth_degrees']===null,'Vertical azimuth undefined');
+// Mixed vertical and nonvertical directions preserve exact order and output
+// bytes when azimuth normalization changes from scalar to dependency batch.
+foreach($local['directions'] as $direction) {
+    $single=$localRun(array_replace($local,['directions'=>[$direction]]))['directions'][0];
+    ac_check($r[$direction['id']]===$single,'Mixed forward batch equals scalar direction');
+}
 ac_near((float)$r['zenith']['altitude_degrees'],90,1e-9,'Zenith altitude');
 ac_near((float)$r['nadir']['altitude_degrees'],-90,1e-9,'Nadir altitude');
 $moon=$local['directions'][1];$moon['distance_km']='384400';
@@ -96,6 +102,17 @@ $inv=['observer'=>$local['observer'],'mode'=>'geocentric','gast_degrees'=>'0',
 $r=$inverse($inv)['directions'][0];
 ac_near((float)$r['right_ascension_degrees'],0,1e-10,'Local inverse zenith RA');
 ac_near((float)$r['declination_degrees'],0,1e-10,'Local inverse zenith declination');
+$mixed=array_replace($inv,['directions'=>[
+    ['id'=>'east','altitude_degrees'=>'0','azimuth_degrees'=>'90','distance_km'=>null],
+    ['id'=>'north','altitude_degrees'=>'0','azimuth_degrees'=>'0','distance_km'=>null],
+    ['id'=>'west','altitude_degrees'=>'0','azimuth_degrees'=>'270','distance_km'=>null],
+    ['id'=>'south','altitude_degrees'=>'0','azimuth_degrees'=>'180','distance_km'=>null]]]);
+$mixedRows=$inverse($mixed)['directions'];
+foreach($mixed['directions'] as $i=>$direction) {
+    $single=$inverse(array_replace($mixed,['directions'=>[$direction]]))['directions'][0];
+    ac_check($mixedRows[$i]===$single,'Mixed inverse batch equals scalar direction');
+}
+ac_check($mixedRows[1]['right_ascension_degrees']===null&&$mixedRows[3]['right_ascension_degrees']===null,'Axial inverse RA remains null');
 $bad=$inv;$bad['directions'][0]['altitude_degrees']='0';ac_reject(fn()=>$inverse($bad));
 ac_reject(fn()=>$inverse(array_replace($inv,['mode'=>'topocentric-geometric'])));
 echo "ASTRO_LOCAL_EQUATORIAL_ROUNDTRIPS=PASS cases=$roundTrips\n";
