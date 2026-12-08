@@ -17,7 +17,10 @@ ctx=ssl.create_default_context()
 
 def read(path):
     with urllib.request.urlopen(origin+path,timeout=20,context=ctx) as r:
-        assert r.status==200 and urllib.parse.urlsplit(r.geturl()).netloc==p.netloc
+        final=urllib.parse.urlsplit(r.geturl())
+        assert r.status==200 and final.netloc==p.netloc and not final.path.startswith('/vid/')
+        if 'veda_tool=visualizer' in path or 'veda_tool=astronomy' in path:
+            assert 'geolocation=(self)' in (r.headers.get('Permissions-Policy') or ''), 'Observer location policy'
         data=r.read(2*1024*1024+1)
         assert len(data)<=2*1024*1024
         return data
@@ -26,9 +29,10 @@ def read(path):
 home=read('/?lang=ru')
 assert all(('veda_tool='+mode).encode() in home for mode in ('visualizer','astronomy','astrology'))
 visual=read('/?veda_tool=visualizer&lang=ru')
-assert b'data-visualizer-panel' in visual and b'data-visualizer-save' not in visual
+assert b'data-veda-observer' in visual and b'data-visualizer-save' not in visual and b'/vid/module.php?module=veda' not in visual
+assert b'name="sky_latitude"' not in visual, 'Guest has no calculation grant'
 sky=read('/?veda_tool=astronomy&lang=ru')
-assert b'veda-workspace' in sky and b'name="sky_latitude"' not in sky
+assert b'data-veda-observer' in sky and b'name="sky_latitude"' not in sky
 charts=read('/?veda_tool=astrology&lang=ru')
 assert b'veda-workspace' in charts and b'/vid/core.php?view=theme_manifest' not in charts
 if args.charts:
@@ -36,4 +40,5 @@ if args.charts:
     read('/astrology?lang=ru')
 assert read('/templates/admin/assets/core/visualizer.css')
 assert read('/templates/admin/assets/core/visualizer.js')
+assert read('/templates/admin/modules/veda/observer-location.js')
 print('VEDA_PUBLIC_WORKSPACES_HTTPS_GUEST=PASS')

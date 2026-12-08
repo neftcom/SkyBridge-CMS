@@ -148,7 +148,7 @@ for mode in visualizer astronomy astrology; do
     grep -Fq "veda_tool=$mode" "$RETIRE/home.html" || die "Missing Veda link: $mode"
     [[ $(http "/?veda_tool=$mode&lang=ru" "$mode.html") == 200 ]] || die "Workspace failed: $mode"
 done
-grep -Fq 'data-visualizer-panel' "$RETIRE/visualizer.html" || die 'Missing neutral visualizer'
+grep -Fq 'data-veda-observer' "$RETIRE/visualizer.html" || die 'Missing site observer workspace'
 grep -Fq 'veda-workspace' "$RETIRE/astronomy.html" || die 'Missing astronomy view'
 grep -Fq 'veda-workspace' "$RETIRE/astrology.html" || die 'Missing astrology view'
 [[ $(http '/library?lang=ru' library.html) == 200 ]] || die 'Library failed'
