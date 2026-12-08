@@ -820,6 +820,10 @@
       "astronomy": {
         "api": 1,
         "version": "0.1.25"
+      },
+      "astrology": {
+        "api": 1,
+        "version": "0.1.12"
       }
     },
     "modules": {
@@ -830,7 +834,7 @@
       },
       "astro-calculations": {
         "api": 1,
-        "min_version": "0.1.0-dev.35",
+        "min_version": "0.1.0-dev.37",
         "activate": true
       },
       "astro-calendar": {

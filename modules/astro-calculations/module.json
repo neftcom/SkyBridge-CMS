@@ -1,7 +1,7 @@
 {
   "id": "astro-calculations",
   "api": 1,
-  "version": "0.1.0-dev.36",
+  "version": "0.1.0-dev.37",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -18,7 +18,8 @@
     "geometry",
     "position",
     "astronomy",
-    "visualizer"
+    "visualizer",
+    "astrology"
   ],
   "core_blocks": {
     "geometry": {
@@ -32,6 +33,10 @@
     "astronomy": {
       "api": 1,
       "min_version": "0.1.14"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.12"
     }
   },
   "title": "Astrology calculations",
@@ -69,24 +74,7 @@
     "ashtakavarga.php",
     "western.php",
     "drishti.php",
-    "schema-postgresql.sql",
-    "astrology/service.php",
-    "astrology/api.php",
-    "astrology/classical-rules.php",
-    "astrology/bala-kernel.php",
-    "astrology/shadbala.php",
-    "astrology/ashtakavarga.php",
-    "astrology/yogas.php",
-    "astrology/ashtakuta.php",
-    "astrology/aspects.php",
-    "astrology/bala-evidence.php",
-    "astrology/yoga-qualification.php",
-    "astrology/calendar-strength.php",
-    "astrology/yuddha.php",
-    "astrology/neecha-bhanga.php",
-    "astrology/ashtakuta-v1.json",
-    "astrology/contract.json",
-    "astrology/dispatch.php"
+    "schema-postgresql.sql"
   ],
   "provides_operations": {
     "calculate": {
@@ -903,7 +891,42 @@
     "block.geometry.circular_partition": 1,
     "block.astronomy.solar_period": 1,
     "block.geometry.normalize_exact": 1,
-    "block.position.coordinate_exact": 1
+    "block.position.coordinate_exact": 1,
+    "block.astrology.divisions": 1,
+    "block.astrology.longitude_units": 1,
+    "block.astrology.varga_sign": 1,
+    "block.astrology.varga_table": 1,
+    "block.astrology.vimshottari": 1,
+    "block.astrology.yogini": 1,
+    "block.astrology.classical_rules": 1,
+    "block.astrology.compound_relation": 1,
+    "block.astrology.varga_dignities": 1,
+    "block.astrology.mutual_domicile": 1,
+    "block.astrology.bala_position": 1,
+    "block.astrology.bala_saptavarga": 1,
+    "block.astrology.sphuta_drishti": 1,
+    "block.astrology.bala_nathonatha": 1,
+    "block.astrology.bala_paksha": 1,
+    "block.astrology.cheshta_kendra": 1,
+    "block.astrology.bala_tribhaga": 1,
+    "block.astrology.shadbala_partial": 1,
+    "block.astrology.ashtakavarga_raw": 1,
+    "block.astrology.ashtakavarga_reduce_row": 1,
+    "block.astrology.ashtakavarga_reductions": 1,
+    "block.astrology.yoga_conditions": 1,
+    "block.astrology.graha_drishti": 1,
+    "block.astrology.ashtakuta": 1,
+    "block.astrology.longitude_aspect_pairs": 1,
+    "block.astrology.bala_tribhaga_bracketed": 1,
+    "block.astrology.shadbala_solar": 1,
+    "block.astrology.bala_ayana": 1,
+    "block.astrology.bala_kala_lords": 1,
+    "block.astrology.shadbala_evidence": 1,
+    "block.astrology.yoga_qualification": 1,
+    "block.astrology.bala_calendar": 1,
+    "block.astrology.bala_yuddha": 1,
+    "block.astrology.shadbala_kala": 1,
+    "block.astrology.neecha_bhanga": 1
   },
   "database_candidates": {
     "postgresql": {

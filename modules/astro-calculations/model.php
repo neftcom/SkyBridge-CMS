@@ -42,8 +42,7 @@ function mod_astro_calculations__block_call(string $operation,array $input): arr
     return mod_astro_calculations__adapt_call(static fn()=>cms_core_api_call($operation,$input,null,1));
 }
 function mod_astro_calculations__traditional_call(string $operation,array $input): array {
-    require_once __DIR__.'/astrology/dispatch.php';
-    return mod_astro_calculations__adapt_call(static fn()=>mod_astro_calculations__astrology_dispatch($operation,$input));
+    return mod_astro_calculations__block_call('block.astrology.'.$operation,$input);
 }
 function mod_astro_calculations__adapt_call(callable $run): array {
     try {return $run();}
