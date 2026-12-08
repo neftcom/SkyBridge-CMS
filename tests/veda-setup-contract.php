@@ -1,0 +1,65 @@
+<?php
+if(PHP_SAPI!=='cli') exit(2);
+require dirname(__DIR__).'/system/install-site.php';
+$source=dirname(__DIR__);
+function veda_check($ok,$label): void {if(!$ok) throw new LogicException($label);}
+function setup_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){return;}throw new LogicException('Expected setup rejection.');}
+$origin='https://veda.example.test';
+$config=cms_theme_setup('veda');$base=cms_theme_setup('base-minimal');
+veda_check(!is_file($source.'/system/core/veda-setup.json')&&!is_file($source.'/install/demo/site.json')&&!is_file($source.'/system/core/composition-profiles.json'),'One source per template');
+veda_check(array_keys(cms_theme_setup_catalogue())===['base-minimal','veda'],'Both recipes registered');
+veda_check(array_keys(sps_site_template_catalog())===['base-minimal','veda']&&!sps_site_template_discovery()['errors'],'Theme catalogue');
+veda_check(sps_site_template_root('unknown')===realpath($source.'/templates/base-minimal'),'Safe visual fallback');
+$plan=sps_install_choice(['mode'=>'theme','theme'=>'veda']);
+veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astronomy']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');
+foreach(['astro-calculations','astro-calendar','astro-interpretation','veda'] as $candidate)
+    veda_check(in_array($candidate,$plan['selection']['modules'],true)&&in_array($candidate,$plan['selection']['activate'],true),'Thematic module available; calculation grant remains separate');
+$manual=sps_install_choice(['mode'=>'manual']);
+veda_check($manual['database_engine']==='sqlite'&&sps_install_choice(['mode'=>'manual','database_engine'=>'sqlite'])['database_engine']==='sqlite','Explicit database installation contract');
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','database_engine'=>'postgresql']));
+setup_reject(fn()=>sps_install_choice(['mode'=>'theme','theme'=>'veda','database_engine'=>'postgresql']));
+veda_check($manual['theme']==='base-minimal'&&$manual['selection']===['blocks'=>[],'modules'=>[],'activate'=>[]],'Manual setup has no implicit optional activation');
+$chosen=sps_install_choice(['mode'=>'manual','blocks'=>['geometry','position','astronomy'],'modules'=>['astro-calculations']]);
+veda_check($chosen['selection']['activate']===['astro-calculations'],'Manual selected component');
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','modules'=>['astro-calculations']]));
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','blocks'=>['geometry'],'modules'=>['astro-calculations']]));
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','blocks'=>['geometry','geometry']]));
+setup_reject(fn()=>sps_install_choice(['mode'=>'theme','theme'=>'../veda']));
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','modules'=>['file_manager']]));
+$withPage=sps_install_choice(['mode'=>'manual','modules'=>['text-library'],'module_pages'=>[
+    ['module'=>'text-library','slug'=>'books','title'=>'Books','config'=>['size'=>30,'collection'=>'']]]]);
+$pages=sps_install_module_plan($origin,'en',$withPage['setup'],$withPage['selection']);
+veda_check(count($pages)===1&&$pages[0]['slug']==='books'&&$pages[0]['config']['size']===30,'Manual output parameters');
+setup_reject(fn()=>sps_install_choice(['mode'=>'manual','module_pages'=>[['module'=>'text-library','slug'=>'books','title'=>'Books','config'=>[]]]]));
+$builder=cms_site_builder_model(null,$origin);
+foreach(['ru','en','de','fr','it','be'] as $locale) {
+    $library=sps_install_module_plan($origin,$locale,$config,$plan['selection']);
+    veda_check(count($library)===2&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
+    veda_check(str_contains($library[0]['config']['collection_labels'],'vedas|'),'Localized collections');
+    veda_check($library[1]['module']==='astro-calculations'&&$library[1]['slug']==='astrology'&&
+        $library[1]['config']['candidate_mode']==='off'&&$library[1]['title']===$config['module_pages'][1]['titles'][$locale],
+        'Native personal chart page, no public candidate grant');
+    $full=sps_install_profile_model($builder,$locale,true,$config);
+    $quick=sps_install_profile_plan($builder,['profiles_complete'=>'1','profiles'=>array_keys($config['profiles'])],$locale,$config);
+    foreach($config['profiles'] as $id=>$p) {
+        $key='new-'.$id;$row=$full['rows'][$key];
+        veda_check($row===$quick['sections'][$key]&&$row['address']===$p['address']&&$row['title']===$p['titles'][$locale]&&$row['active']===1,'Localized section');
+    }
+    $empty=sps_install_profile_model($builder,$locale,true,$base);
+    veda_check(!array_filter($empty['rows'],static fn($r)=>$r['active']),'Manual sections initially off');
+}
+$root=sps_site_template_root('veda');$neutral=sps_site_template_root('base-minimal');
+veda_check(isset(cms_theme_manifest($root)['files']['admin/dashboard-links.php'])&&
+    cms_theme_file($root,'admin/dashboard-links.php')!==null,'Theme owns optional owner dashboard link');
+veda_check(!isset(cms_theme_manifest($neutral)['files']['admin/dashboard-links.php'])&&
+    cms_theme_file($neutral,'admin/dashboard-links.php')===null,'Neutral theme does not carry thematic link');
+veda_check(!str_contains(file_get_contents($source.'/templates/admin/dashboard.php'),'veda-astro')&&
+    !str_contains(file_get_contents($source.'/vid/index.php'),'astro-calendar'),'Common dashboard and controller contain no thematic route');
+foreach($config['core_blocks'] as $id=>$pin) veda_check($pin['version']===cms_core_service_blocks()[$id]['version'],'Current thematic version pin');
+foreach($config['modules'] as $id=>$pin) veda_check(version_compare(cms_module_package($id)['version'],$pin['min_version'],'>='),'Compatible module pin: '.$id);
+foreach(CMS_LOCALE_IDS as $lang) {
+    veda_check(cms_theme_editor_label('site/astro-workflows.php','veda_workflows_file','veda',$lang)===cms_tt('veda','veda_workflows_file',$lang),'Theme editor uses selected theme locale');
+    veda_check(cms_theme_editor_label('admin/dashboard-links.php','veda_calendar_workflow','veda',$lang)===cms_tt('veda','veda_calendar_workflow',$lang),'Localized Veda dashboard file label');
+    veda_check(cms_theme_editor_label('site/workspaces.php','veda_workspace_title','veda',$lang)===cms_tt('veda','veda_workspace_title',$lang),'Localized workspace file label');
+}
+echo "VEDA_SETUP_CONTRACT=PASS\n";
