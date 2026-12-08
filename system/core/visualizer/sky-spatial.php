@@ -31,8 +31,8 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
     // Reuse full typed validation, horizon identity and existing SVG fallback.
     $fallback=cms_visualizer_sky_timeline($track,$profile,$options,$labels,$context);
     $fallbackOut=$fallback;
-    $r=cms_visualizer_sky_number($radius,1000,10000000);
-    $radius=sprintf('%.17H',$r);$observer=$track['observer'];
+    $sphereRadius=cms_visualizer_sky_number($radius,1000,10000000);
+    $radius=sprintf('%.17H',$sphereRadius);$observer=$track['observer'];
     $rows=[];$pointStyles=[];$paths=[];$pathStyles=[];$samples=[];
     $point=static function(string $id,array $v,bool $marker,string $label,string $color,int $size,bool $timed=false)
         use(&$rows,&$pointStyles):string {
@@ -104,7 +104,7 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
             if(abs(hypot(hypot($v[0],$v[1]),$v[2])-1)>1e-8)
                 throw new InvalidArgumentException('visualizer_spatial_sky_unit');
             $id='sky-point-'.$j.'-'.$i;
-            $ids[]=$point($id,array_map(static fn($x)=>sprintf('%.17H',$x*$r),$v),true,$style['label'],$style['color'],5,true);
+            $ids[]=$point($id,array_map(static fn($x)=>sprintf('%.17H',$x*$sphereRadius),$v),true,$style['label'],$style['color'],5,true);
             $samples[]=['object_id'=>$id,'body'=>$series['id'],'epoch'=>$sample['utc'],'altitude_degrees'=>$sample['altitude_degrees'],
                 'azimuth_degrees'=>$sample['azimuth_degrees'],'distance_km'=>$sample['distance_km']];
         }
@@ -123,8 +123,8 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
             $localInputs=array_map(static fn($r)=>['ellipsoid'=>'WGS84',
                 'latitude_origin'=>$observer['latitude'],'longitude_origin'=>$observer['longitude'],
                 'height_origin_m'=>$observer['height_m'],'direction'=>'ecef_to_enu','vector_m'=>$r['vector_m']],$ecef);
-            foreach(cms_core_api_read_many('block.position.local_frame',$localInputs,$context) as $j=>$r)
-                $vectors[$indices[$j]]=$r['vector_m'];
+            foreach(cms_core_api_read_many('block.position.local_frame',$localInputs,$context) as $j=>$localFrame)
+                $vectors[$indices[$j]]=$localFrame['vector_m'];
         }
         $run=[];$runId=0;
         $flush=static function()use(&$run,&$runId,&$sharedObjects,$path):void {
@@ -142,7 +142,7 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
     $vectors=array_map(static fn($row)=>array_slice($row,1),$rows);
     $ecef=cms_visualizer_spatial_sky_ecef($vectors,$observer,$context);
     foreach($rows as $i=>$row)$earth['rows'][]=[$row[0],...$ecef[$i]];
-    $camera=['position'=>array_map(static fn($x)=>sprintf('%.17H',$x*$r),[1.6,-2.2,2.4]),
+    $camera=['position'=>array_map(static fn($x)=>sprintf('%.17H',$x*$sphereRadius),[1.6,-2.2,2.4]),
         'target'=>['0','0','0'],'up'=>['0','0','1']];
     [$eye,$target]=cms_visualizer_spatial_sky_ecef([$camera['position'],$camera['target']],$observer,$context);
     $up=cms_core_api_call('block.position.local_vectors',['latitude_origin'=>$observer['latitude'],

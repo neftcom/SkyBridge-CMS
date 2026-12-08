@@ -79,6 +79,9 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     sky_spatial_check(isset($selected['observation']['section_sha256'])&&
         in_array('terrain-section-0',array_column($selected['local']['paths'],'id'),true)&&
         in_array('terrain-section-0',array_column($selected['earth']['paths'],'id'),true),'Section bound to both spatial frames');
+    sky_spatial_check($selected['local']['camera']===$combined['local']['camera']&&
+        $selected['earth']['camera']===$combined['earth']['camera'],
+        'A terrain section must not change the numeric sphere scale or camera');
     // Browser qualification uses the same checked model, including real Position mesh.
     if($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";
