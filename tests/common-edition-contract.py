@@ -37,7 +37,12 @@ payment = modules["payments"]
 assert payment["storage"] == "sql" and payment["schema_version"] == 1
 assert set(payment["database_candidates"]["postgresql"]["tables"]) == {
     "mod_payments__services", "mod_payments__orders"}
-assert not (ROOT / "vendor/astronomy-php").exists()
+approved_vendors = {"phpmailer", "photoswipe", "suneditor", "jodit",
+                    "highlight.js", "sortablejs", "glightbox", "video.js"}
+assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".htaccess"}
+for name in ("prepare-astro-provider.py", "prepare-visualizer-vendors.py", "visualizer-vendors.json"):
+    assert not (ROOT / "docs/tools" / name).exists(), name
+assert not (ROOT / "tests/visualizer-vendor-stage.py").exists()
 assert not (ROOT / "docs/veda").exists()
 assert not (ROOT / "templates/veda").exists()
 assert not (ROOT / "system/core/service-blocks/astrology").exists()

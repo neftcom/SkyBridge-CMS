@@ -6,6 +6,7 @@ function cms_vendor_candidates(): array {
         'phpmailer'=>['name'=>'PHPMailer','category'=>'admin_vendor_mail','target'=>'','adapter'=>null],
         'video.js'=>['name'=>'Video.js','category'=>'admin_vendor_player','target'=>'10.x','adapter'=>null],
         'photoswipe'=>['name'=>'PhotoSwipe','category'=>'admin_vendor_photo','target'=>'','adapter'=>null],
+        'glightbox'=>['name'=>'GLightbox','category'=>'admin_vendor_photo','target'=>'','adapter'=>null],
         'highlight.js'=>['name'=>'Highlight.js','category'=>'admin_vendor_highlight','target'=>'','adapter'=>null],
         'sortablejs'=>['name'=>'SortableJS','category'=>'admin_vendor_sortable','target'=>'','adapter'=>null],
     ];
@@ -32,6 +33,7 @@ function cms_vendor_apps(array $editors,?string $root=null): array {
     // and from the owner's authorization of a local file fingerprint.
     // No real vendor binary has a completed qualification receipt yet.
     foreach($editors['rows'] as $row) {
+        if (!in_array($row['id']??null,['jodit','suneditor'],true)) continue;
         $local=cms_vendor_local_metadata($root.'/'.$row['id']);
         $rows[$row['id']]=array_replace($row,[
             'category'=>'editors','adapter'=>'editor','target'=>(string)$row['major'].'.x',
@@ -44,15 +46,8 @@ function cms_vendor_apps(array $editors,?string $root=null): array {
         $rows[$id]=$spec+['id'=>$id,'directory'=>'vendor/'.$id,'version'=>$local['version'],
             'qualified_version'=>'','state'=>$local['present']?'admin_vendor_no_adapter':'admin_vendor_candidate'];
     }
-    if (is_dir($root)&&realpath($root)===$root) foreach(new FilesystemIterator($root,FilesystemIterator::SKIP_DOTS) as $entry) {
-        $id=$entry->getFilename();$path=$entry->getPathname();
-        if ($id==='native'||isset($rows[$id])||!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/D',$id)) continue;
-        $local=cms_vendor_local_metadata($path);
-        if (!$local['present']) continue;
-        $rows[$id]=['id'=>$id,'name'=>$id,'directory'=>'vendor/'.$id,'version'=>$local['version'],
-            'target'=>'','qualified_version'=>'','category'=>'module_purpose_library',
-            'state'=>'admin_vendor_no_adapter','adapter'=>null];
-    }
+    // Do not turn arbitrary local folders into CMS integration candidates.
+    // Unknown files remain on disk for operator audit; they are not activated.
     uasort($rows,static fn($a,$b)=>strcasecmp($a['name'],$b['name'])?:strcmp($a['id'],$b['id']));
     return array_values($rows);
 }

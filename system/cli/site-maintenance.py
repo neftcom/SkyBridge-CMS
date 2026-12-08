@@ -277,6 +277,10 @@ def trial(site, state, update):
     files, _, schema = inventory(archive)
     if site.stat().st_dev != state.stat().st_dev:
         raise ValueError("Live site and private staging must use the same filesystem")
+    baseline = record(state, "baseline")["files"]
+    conflicts = review_package(site, baseline, files)["conflict"]
+    if conflicts:
+        raise LocalConflict(conflicts[0])
     update["operation"] = "source_db"
     current = cli(site, "check")
     if current.get("version") != schema or schema < 54:
@@ -287,7 +291,7 @@ def trial(site, state, update):
     stage = Path(tempfile.mkdtemp(prefix="revision-", dir=state))
     try:
         shutil.copytree(site, stage, dirs_exist_ok=True, copy_function=copy_verified, ignore=validate_dirs)
-        overlay(stage, archive, record(state, "baseline")["files"], files)
+        overlay(stage, archive, baseline, files)
         update["operation"] = "migration"
         plan = cli(stage, "plan")
         if plan.get("from") != schema or plan.get("target") != schema or plan.get("changed") is not False:

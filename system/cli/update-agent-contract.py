@@ -241,19 +241,36 @@ def parse_channel(raw):
     return obj
 
 
-def verify_channel(raw, signature, public_key, openssl):
-    require(isinstance(signature, bytes) and len(signature) == 64, 'Invalid Ed25519 signature')
-    # Explicit Ed25519 SPKI check, not an arbitrary algorithm supplied by a release.
+def ed25519_der(raw):
+    require(isinstance(raw, bytes) and len(raw) == 44 and raw.startswith(ED25519_SPKI),
+            'Expected pinned Ed25519 public key')
+    return raw
+
+
+def read_ed25519_public(public_key, openssl):
     der = subprocess.run([openssl,'pkey','-pubin','-in',str(public_key),'-outform','DER'],
                          check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
-    require(len(der) == 44 and der.startswith(ED25519_SPKI), 'Expected pinned Ed25519 public key')
-    with tempfile.TemporaryDirectory(prefix='cms-channel-') as name:
-        message, sig = Path(name)/'channel', Path(name)/'signature'
-        message.write_bytes(raw); sig.write_bytes(signature)
-        result = subprocess.run([openssl,'pkeyutl','-verify','-pubin','-inkey',str(public_key),
+    return ed25519_der(der)
+
+
+def verify_ed25519(raw, signature, der, openssl):
+    """Existing CLI trust policy for enrolled operator keys; not a Sodium replacement."""
+    require(isinstance(raw, bytes) and isinstance(signature, bytes) and len(signature) == 64,
+            'Invalid Ed25519 signature or message')
+    der = ed25519_der(der)
+    with tempfile.TemporaryDirectory(prefix='cms-ed25519-') as name:
+        d = Path(name)
+        key, message, sig = d/'key.der', d/'message', d/'signature'
+        key.write_bytes(der); message.write_bytes(raw); sig.write_bytes(signature)
+        result = subprocess.run([openssl,'pkeyutl','-verify','-pubin','-keyform','DER','-inkey',str(key),
                                  '-rawin','-in',str(message),'-sigfile',str(sig)],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        require(result.returncode == 0, 'Invalid channel signature')
+        require(result.returncode == 0, 'Invalid Ed25519 signature')
+
+
+def verify_channel(raw, signature, public_key, openssl):
+    require(isinstance(signature, bytes) and len(signature) == 64, 'Invalid Ed25519 signature')
+    verify_ed25519(raw, signature, read_ed25519_public(public_key, openssl), openssl)
     return parse_channel(raw)
 
 

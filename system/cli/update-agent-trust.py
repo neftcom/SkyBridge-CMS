@@ -5,8 +5,6 @@ import json
 from pathlib import Path
 import re
 import runpy
-import subprocess
-import tempfile
 
 HERE=Path(__file__).resolve().parent
 C=runpy.run_path(str(HERE/'update-agent-contract.py'))
@@ -22,13 +20,11 @@ DER=re.compile(r'[a-f0-9]{88}\Z')
 
 def key(value):
     need(isinstance(value,str) and DER.fullmatch(value),'Invalid Ed25519 key encoding')
-    raw=bytes.fromhex(value);need(raw.startswith(C['ED25519_SPKI']),'Not an Ed25519 SPKI key')
-    return raw
+    return C['ed25519_der'](bytes.fromhex(value))
 
 
 def read_public(path,openssl):
-    der=subprocess.run([openssl,'pkey','-pubin','-in',str(path),'-outform','DER'],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
-    key(der.hex());return der.hex()
+    return C['read_ed25519_public'](path,openssl).hex()
 
 
 def public_der(path,openssl):
@@ -37,11 +33,7 @@ def public_der(path,openssl):
 
 
 def verify(raw,signature,public,openssl):
-    need(isinstance(signature,bytes) and len(signature)==64,'Invalid signature size')
-    with tempfile.TemporaryDirectory(prefix='cms-trust-') as name:
-        d=Path(name);(d/'key').write_bytes(key(public));(d/'message').write_bytes(raw);(d/'sig').write_bytes(signature)
-        result=subprocess.run([openssl,'pkeyutl','-verify','-pubin','-keyform','DER','-inkey',str(d/'key'),'-rawin','-in',str(d/'message'),'-sigfile',str(d/'sig')],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-        need(result.returncode==0,'Signature verification failed')
+    C['verify_ed25519'](raw,signature,key(public),openssl)
 
 
 def trust_record(value):

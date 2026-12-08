@@ -4,7 +4,7 @@ The visualizer is an always available core service, not an optional thematic blo
 
 ## Integration-first rendering strategy
 
-Retain the deterministic SVG/table fallback. Evaluate maintained graphics libraries behind reviewed adapters, for example Three.js (MIT), Apache ECharts and CesiumJS (Apache-2.0) after independent geographic provider and renderer review. No external renderer is included or qualified. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Adapters own display-only layout, camera, clipping and picking. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency. Require exact version, hashes, SBOM, notices, resource budgets and rollback.
+Retain the deterministic SVG/table fallback and one neutral rendering contract. The standalone CMS uses its existing built-in rendering implementation; external spatial-rendering vendors are outside the approved CMS integration scope. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
 
 ### Shared view and selection context
 
@@ -102,133 +102,9 @@ access to physical coordinates.
 The standalone edition includes common projected map, raster, surface, chart, table, time and linked-scene contracts; geographic or other subject-specific providers are not installed. Provider-backed operations must fail closed when unavailable. Qualify generic datasets, Geometry, saved scenes, revocation, navigation and browser interaction on the exact candidate. Interactive scene editing, external rendering adapters, native resource/load checks and full 3D remain open.
 
 
-### Vendor acquisition and implementation gates
+### Standalone CMS rendering scope
 
-The exact development selection is defined in
-[visualizer-vendors.json](tools/visualizer-vendors.json). The preparation
-tool verifies npm registry SHA-512 integrity, the pinned acquisition archive SHA-256 and exact name/version/license,
-rejects unsafe archive entries, and records the archive SHA-256 and
-every selected member's SHA-256. It copies into a fresh private directory
-outside the source checkout, under vendor/cesiumjs/library,
-vendor/threejs/library and vendor/echarts/library. No npm installation,
-build hooks, code execution, source maps, examples or complete upstream
-source archives enter the result. For Cesium retain the required
-Workers, ThirdParty, Assets and Widgets closure, omitting bundled
-NaturalEarthII imagery; provide separately reviewed local geographic
-data or an ellipsoid-only mode. Retain the original attribution and
-license documents and metadata. Three retains the module/core pair
-and OrbitControls; ECharts retains one browser bundle and licenses.
-This is a minimal initial capability closure to qualify in the browser,
-not a claim that every optional library asset is indispensable.
-
-Run offline fixture tests first, then explicit acquisition in a
-nonprivileged development checkout:
-
-```sh
-python3 -B tests/visualizer-vendor-stage.py
-python3 -B docs/tools/prepare-visualizer-vendors.py --acquire --output /private/new-visualizer-review
-```
-
-For offline staging pass --input DIRECTORY instead, with exact npm
-tarballs and corresponding name-version.json registry metadata.
-GitHub Actions runs the same preparation and stores a private review
-artifact. No runtime network access is added. Registry SRI checks
-transfer integrity, not independent upstream signature verification.
-A successful first acquisition produced 16,027,963 bytes of selected library and license files; this measured reference excludes provenance metadata, new adapters and separately sourced data. Repeated acquisition requires the same archive SHA-256 pins, not just the same npm version. Receipts mark STAGED_NOT_QUALIFIED, require a completed bundled dependency
-SBOM/license review, exact artifact digest approval, browser tests and
-an explicit third-party source-size/packaging decision. Do not extract
-unapproved large executable files into the tracked application or serve
-them through a widened vendor web-server rule. Existing vendor ZIP
-format lacks visualization capabilities; extend that common reviewed
-contract before producing installable packages.
-
-Implement in this order; acceptance gates remain independent:
-
-1. Acquire exact minimal review packages; verify license and bundled
-   dependency inventory, artifact bytes, offline resource closure and
-   the measured footprint. Keep datasets separate.
-2. Extend the shared vendor capability and lifecycle contracts for
-   spatial, local 3D and analytical adapters; add checked local asset
-   delivery and CSP/worker/MIME policy with no arbitrary URLs or scripts.
-   Test disable/revoke, tampering, absence, update/rollback and fallback.
-3. Define a versioned neutral observation/render input and common
-   browser controller using existing typed API, revisions and access.
-   Test UTC, WGS84/ECEF/ENU, exact source identities, event feedback,
-   cancellation and stale responses independently of vendors.
-4. Qualify Cesium first in a local no-network viewer: disable ion
-   default imagery, terrain, geocoder and remote services; use approved
-   geometry for observer and axes, then physical sky directions, horizon
-   and reviewed local terrain. Do not calculate authoritative ephemerides
-   in rendering code. Measure depth, picking, clipping, GPU and memory.
-5. Link existing astrological wheel/table and an ECharts profile or
-   timeline using source IDs, time and the exact observation. Qualify
-   separately the Three.js camera/orientation adapter and only load it
-   for a separate spatial view. Do not overlay two independent canvases.
-6. Connect reviewed regional DEM and imagery through the common source
-   pipeline, then constellations/catalogues if rights and accuracy permit.
-   Implement responsive tile/scene LOD, local caching and measured
-   concurrency. No global dataset preload.
-7. Test actual Android tablet touch and WebGL limits, all six locales,
-   keyboard and accessible SVG/table fallback, permissions, history,
-   exports, selected AI evidence, cancellation, update and restoration.
-   Preserve the closed Alpha 1 gates; application method development
-   continues in parallel without depending on a completed 3D renderer.
-
-
-### One observation context and combined spatial output
-
-One canonical observation revision anchors all linked views: location/event
-identity, WGS84 latitude/longitude, coordinate source/accuracy, ellipsoidal
-observer height or explicit unknown, original vertical datum/conversion
-provenance, separate terrain height and height above surface, UTC instant
-and precision, display time zone, physical frame/epoch, provider/model
-versions, optional terrain/catalogue revisions, authorized calculation
-snapshots. The user's device location is an explicit consented input with
-manual and map alternatives; it never replaces a historical or saved event
-without an explicit change. Changing camera/style/zoom does not mutate
-the observation. Persist private data only through authorized core storage.
-
-One spatial pane has one backend responsible for projection, depth and
-picking. Do not superimpose independent Cesium and Three.js GPU canvases
-with unrelated cameras/depth buffers. Feed approved neutral geometry to
-the selected combined backend. Use Three.js for separate full-space or
-local 3D views when advantageous; use ECharts and SVG for linked analysis.
-Switch between globe, local observer, sky, space and split views.
-A shared controller synchronizes observation revision, UTC/time cursor,
-stable source object IDs, visible layers and mapped camera target where
-meaningful. Distinguish camera from observation position; prevent event
-feedback loops and stale asynchronous updates. Comparisons retain each
-event's own context. Streaming and export use existing rights and
-bounded requests; selected AI evidence comes from exact authorized data,
-never a screenshot or arbitrary vendor callback.
-
-First end-to-end milestone: one reviewed location and instant, real
-reviewed terrain, observer marker, ENU axes, geometric/sampled horizons,
-Sun/Moon/planet directions and equator/ecliptic in a single depth-tested
-pane; existing chart/table and one linked altitude/aspect timeline.
-Change time and location, select a body, verify all views use the
-same source revision; exercise missing data, cancellation, revocation,
-six locales, touch/keyboard, fallback, orientation, occlusion,
-near/far clipping, resource use and browser compatibility.
-
-
-### Preliminary deployment footprint
-
-Planning estimate only, not measured integrated artifacts: CesiumJS
-browser runtime and necessary assets 12–16 MB; Three.js and selected
-extensions 1–3 MB; ECharts 1–2 MB; integration reserve 1–3 MB. Total
-additional runtime files approximately 15–24 MB (decimal units).
-Build 20261207143's tracked manifest contains 15.2 MB overall, including
-tests, documentation and archived downloads; excluding those groups and
-CI configuration leaves roughly 8 MB of potentially deployable source.
-A provisional combined application footprint is 23–32 MB before other
-vendor dependencies, PHP/database runtime, datasets, user records and
-backups. Measure exact pinned deployment bundles and compressed transfer
-on the target device before acceptance. DEM, imagery, catalogues and
-ephemerides have separate licensed manifests and configurable cache
-budgets; use bounded regional streaming, on-demand loading and explicit
-offline selections rather than installing world-wide datasets by default.
-
+Use the shared built-in visualizer, authorized typed sources, Geometry and Position operations, neutral scene, SVG/table fallback and common linked selection and time state. Third-party astronomical ephemeris and external rendering library acquisition (CesiumJS, Three.js, ECharts) is outside the standalone CMS scope. Historical staging measurements are not the current deployment footprint. No new vendor capability, runtime download or arbitrary script serving is authorized. The common astronomical technical contracts remain available for neutral inputs; provider-dependent operations require a separately qualified provider in an appropriate distribution. Actual browser/tablet interaction, bounded regional data, performance and accessibility remain acceptance requirements.
 
 ## Reviewed terrain-map composition
 

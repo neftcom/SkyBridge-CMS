@@ -14,18 +14,21 @@ CORE = [
         'database-crash-recovery', 'database-portable-data',
         'database-update', 'backup-archive', 'backup-publication-restore', 'backup-selection',
         'core-security', 'module-groups', 'diagnostics-localization', 'core-block-datasets',
-        'core-modules', 'search-policy-regression', 'signed-evidence')],
+        'core-modules', 'search-policy-regression', 'signed-evidence', 'wysiwyg-packages', 'vendor-zip')],
     ('python3', 'page-history-contract.py'),
     ('python3', 'database-update-schema.py'),
     ('python3', 'release-package.py'),
     ('python3', 'flat-update-identity.py'),
+    ('python3', 'update-agent-contract.py'),
+    ('python3', 'update-agent-lifecycle.py'),
+    ('python3', 'acceptance-runtime-tool.py'),
     ('python3', 'install-maintenance.py'),
     ('python3', 'locale-dictionaries.py'),
 ]
 SPATIAL = [
     ('php', 'paid-access.php'), ('php', 'paid-entitlements.php'),
     ('python3', 'calculation-composition.py'), ('python3', 'common-spatial-qualification.py'),
-    ('python3', 'visualizer-vendor-stage.py'), ('node', 'terrain-region-selection.mjs'),
+    ('node', 'terrain-region-selection.mjs'),
 ]
 if len(sys.argv) != 2 or sys.argv[1] not in ('core', 'spatial'):
     raise SystemExit('Specify core or spatial')

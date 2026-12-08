@@ -9,7 +9,6 @@
     "tests/access-batch.py": 40976,
     "tests/content-core.php": 51347,
     "tests/content-locations.py": 59343,
-    "tests/core-modules.php": 30365,
     "tests/database-adapter.php": 32460,
     "tests/database-schema-candidate.php": 65660,
     "tests/media-batch.php": 32637

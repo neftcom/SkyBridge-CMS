@@ -135,13 +135,18 @@ with tempfile.TemporaryDirectory() as work:
     offer()
     local=site/'VERSION'
     version=local.read_bytes()
-    local.write_text('0.1b.77-dev\n')
-    request('update','apply')
-    assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
-    assert row('update')['phase']=='failed' and schema()==target_schema and site.stat().st_ino==original
-    assert row('update')['reason']=='conflict' and row('update')['conflict']=='VERSION'
-    local.write_bytes(version)
-    offer()
+    # Even invalid local identity must be reported as a file conflict before
+    # the existing site's PHP database preflight is executed.
+    for local_identity in ('0.1b.77-dev\n', '0.1b.77-dev\n20261101002\n'):
+        local.write_text(local_identity)
+        request('update','apply')
+        assert subprocess.run(worker+['run'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env).returncode
+        failed=row('update')
+        assert failed['phase']=='failed' and schema()==target_schema and site.stat().st_ino==original
+        assert failed['reason']=='conflict' and failed['conflict']=='VERSION', failed
+        assert local.read_text()==local_identity and media.read_text()=='local attachment'
+        local.write_bytes(version)
+        offer()
     request('update','apply')
     command('run')
     # The owner confirms on time, but the scheduler starts after the deadline.
