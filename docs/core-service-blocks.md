@@ -23,6 +23,39 @@ The intended administrative surface belongs to the core: a read-only inventory o
 
 This standalone distribution contains Geometry 0.1.12, Position 0.1.29 and Astronomy 0.1.24 (API 1), as declared in the [authoritative service catalogue](../system/core/service-blocks.json). Position owns geographic reference systems, geodesy, civil time, projections, maps and terrain. Astronomy owns physical celestial and observer computations. Both use the declared Geometry/Position dependencies. The common visualizer renders authorized data. No thematic application or rules are bundled; no provider data is admitted by this source transfer.
 
+### Prospective thematic service catalogue and ownership
+
+The mandatory CMS foundation must remain subject-neutral and operable with zero optional blocks. Extend the existing typed internal API with independently selectable reusable technical services, not with a separate application platform. The following roadmap is architectural direction, not a declaration of installed providers or a commitment to implement every candidate. Only the deployed service catalogue is authoritative for runtime availability.
+
+| Candidate service ID | Responsibility | Roadmap status |
+|---|---|---|
+| `geometry` | Domain-neutral vectors, matrices, geometric and spatial topology, intersections, projections in abstract coordinate space. | Existing; qualify |
+| `position` | Terrestrial coordinates, geodesy, civil time/time scales, geographic projections, maps, elevation, terrain and observer location. | Existing; qualify |
+| `astronomy` | Physical celestial coordinates, ephemerides, motion, visibility, observer transformations and celestial events. | Existing; qualify |
+| `numerics` | General interpolation, integration, numerical equation solving, optimization, convergence and error estimation. | First expansion; review overlap |
+| `statistics` | Probability, descriptive/inferential statistics, correlation, regression, uncertainty and reproducible analysis. | First expansion |
+| `graphs` | Abstract graph relations, connectivity, paths, networks and dependency analysis. | First expansion |
+| `time-series` | Ordered observations, resampling, trends, seasonality and time-series models. | First expansion; review overlap |
+| `signals` | Signal filtering, transforms, spectra and sampling methods. | Subsequent candidate |
+| `physics` | Physical quantities, mechanics, optics, electrical and thermal models. | Subsequent candidate |
+| `chemistry` | Chemical compositions, reaction and substance balances. | Subsequent candidate |
+| `geology` | Geological structures, stratigraphy, borehole and subsurface models, geological sections. | Subsequent candidate |
+| `engineering` | Reusable engineering calculations, loads, strength and hydraulics. | Subsequent candidate |
+| `energy` | Energy balances, conversion and efficiency. | Subsequent candidate |
+| `economics` | Economic models, indicators and scenario calculations. | Subsequent candidate |
+| `finance` | Cash-flow models, discounting and reusable financial mathematics. | Subsequent candidate |
+| `logistics` | Allocation, scheduling and route optimization models. | Subsequent candidate |
+| `linguistics` | Linguistic analysis, morphology and text alignment. | Subsequent candidate |
+| `knowledge` | Formal logic, ontology relations and inference algorithms. | Subsequent candidate |
+
+Do not register speculative IDs in the runtime catalogue, ship empty providers, or imply these domains are implemented. The candidate names are planning identifiers only; validate final IDs against the current registry and manifest grammar before implementation (in particular the proposed time-series name). Before selecting a new block, establish concrete reusable operations and consumers, audit overlap with existing core and block operations, define its direct dependency DAG and compare reviewed existing libraries against an in-house implementation. An existing operation has one authoritative implementation: extract shared formulas only when justified by reuse; preserve or deliberately version the consuming contracts. In particular, audit Numerics against Geometry and Statistics, Time Series against Statistics and Signals, and domain routing against Graphs/Position before allocating operations. Do not duplicate geographic or terrain math in Geology, celestial math in application-specific interpretation, optimization kernels in Logistics, or the scheduler in any block.
+
+Common storage, data selection, ACL, accounts, files, search, format services, constructor, editor, visualizer, localization, network access, AI, events, backup/restore and execution scheduling remain core responsibilities. Application modules own domain workflows, persisted domain records, application-specific terminology and interpretation. For example, a geology application combines Geometry, Position, Statistics and Geology to calculate a cross-section; the shared visualizer displays it. An astrology application may consume physical Astronomy results but owns its distinct traditional interpretations; no astrology package is admitted into the open CMS by this plan.
+
+Every admitted block must have a reviewed identity/API/version, a declared typed operation catalogue (including exact operation versions, required fields and results), units, precision, validity domain and error semantics, direct dependencies and pinned provider/data provenance where applicable, resource limits, reference vectors and regression tests. Document the execution modes actually supported (scalar/batch, synchronous/scheduled/remote through the common calculation service only when explicitly declared), localization through the core and the independently approved AI/external access projection. Absence of such approval means internal use only. No raw database, arbitrary network, provider secrets, peer module access or automatic code acquisition. Use the existing verified deployment, composition, calculation and vendor-review infrastructure. Each new executable source file follows the current size policy.
+
+See [Unified API reference](core-api-reference.md) for the actual core and implemented block operations, schema sources and transport boundaries; synchronize the reference whenever an operation or contract changes.
+
 ## Common visualization editor — core ownership
 
 The general visualizer is an independent functional subsystem of the common core, available even when no optional technical blocks or applications are installed. It consumes authorized static or dynamic datasets: database projections, core and application data, technical calculation results, or file-derived data. It owns visual scenes, visual bindings, general primitives, labels, layers, charts, diagrams, tables, timelines, map presentation, 2D/3D views, interaction, rendering and export integration. It does not define the database structure or selection policy (constructor), author site templates (editor), or perform domain calculations (technical blocks). It may be invoked directly, embedded in a template, or composed with a constructor placement via the same core data contract. Use shared access, revision, file, format, localization and event services. See [architecture.md](architecture.md). The foundation is implemented in the common core; see [visualizer.md](visualizer.md). Advanced views and integration remain open.

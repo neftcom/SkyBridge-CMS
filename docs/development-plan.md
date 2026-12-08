@@ -340,7 +340,22 @@ Apply the release-owned compatibility and localization contract in [core-service
 
 ### Technical tool ownership and geographic extensions
 
-Use the current block catalogue and ownership in [core-service-blocks.md](core-service-blocks.md). Geometry owns abstract math and the core visualizer renders authorized neutral data. Other domain libraries, including Position, are future independent reviewed packages; none is required or installed in this edition. Qualify Geometry alone and the zero-block installation.
+Use the current block catalogue and ownership in [core-service-blocks.md](core-service-blocks.md). Geometry, Position and Astronomy are present in the open source distribution and optional at site level subject to dependency closure. Geometry owns abstract math, Position owns terrestrial/geographic models and Astronomy owns physical celestial calculations. The common visualizer renders authorized neutral data. Qualify both the zero-block installation and the dependency-closed combinations; distinguish source presence, provider availability and exact runtime qualification.
+
+#### Thematic service development sequence (architecture roadmap)
+
+This sequence refines the existing technical block and calculation/visualization acceptance work, without creating a competing status register. The prospective catalogue and responsibility boundaries are authoritative in [core-service-blocks.md](core-service-blocks.md#prospective-thematic-service-catalogue-and-ownership). Only the runtime registry declares installed operations. All expansion work below is planned, not implemented.
+
+| Order | Work package | Exit criterion |
+|---|---|---|
+| 0 | Finish Alpha 1 common-core, database, restore/update, native/browser and localization qualification; qualify existing Geometry, Position and Astronomy. | Independent numerical references, dependency closure and zero-block installation; exact SHA evidence. No new domain blocks required for Alpha 1. |
+| 1 | Audit reusable numerical operations; design Numerics only where independent shared kernels are justified. | No duplicated Geometry/Statistics formulas; approved units, precision, stability and compatibility contracts. |
+| 2 | Statistics: probability, descriptive statistics, correlation, regression and uncertainty. | Reference datasets, edge cases, batch parity, reproducibility and error bounds. |
+| 3 | Graphs: connectivity, dependencies, abstract paths and network algorithms. | Reference graphs, cycle/disconnected cases and bounded resource consumption; no second scheduler or geographic route engine. |
+| 4 | Time Series: irregular/missing observations, resampling, trends, seasonality and models. | Clear Statistics/Signals boundary, explicit time semantics, independent reference data and reproducibility. |
+| 5 | Evaluate Signals, Physics, Chemistry, Geology, Engineering, Energy, Economics, Finance, Logistics, Linguistics and Knowledge according to actual application demand. | Each candidate has a reviewed consumer/use case, responsibility/dependency map, implementation or vendor decision, and separately approved acceptance plan. |
+
+For every package: audit actual current source and existing open libraries; avoid reimplementing proven libraries unless justified; review provenance/license, dependency and data inventory before physically admitting vendor bytes. Record exact operations and schema versions in the existing registry, expose only reviewed transports, update the [unified API reference](core-api-reference.md), add six-locale core administrative labels, and qualify dependency selection, missing/disabled providers, exact-version arguments and results, ACL, resource budgets, scalar/batch parity and restoration/upgrade. Verify no optional provider is mandatory for neutral CMS. Register defects and fix them alongside development. Preserve the current Alpha 1 priorities and do not claim new block implementation merely from documentation.
 
 ### Baseline visualization editor
 
