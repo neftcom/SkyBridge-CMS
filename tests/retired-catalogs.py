@@ -102,9 +102,33 @@ for path in sorted(paths):
     assert not re.search(r"sps_site_picks\b|sps_site_write_picks\b|sps_home_hero_|sps_theme_settings_",body),path
     for area, name in re.findall(r"\b(modules|templates)/([A-Za-z0-9][A-Za-z0-9._-]*)/", body):
         assert name in (shipped_modules if area == "modules" else shipped_theme_roots), (path, area, name)
+# The digest owns feed policy; the shared reader and transport own HTTPS.
+# Preserve the original user-agent and verify the complete delegation chain
+# after the source split, rather than expecting obsolete local cURL code.
 feed_reader = (root / "modules/news-digest/feeds.php").read_text(encoding="utf-8")
-assert "'agent'=>'SkyBridge CMS feed reader'" in feed_reader
-assert 'cms_net_attempt(' in feed_reader and 'curl_exec(' not in feed_reader
+feed_policy = (root / "modules/news-digest/network-policy.php").read_text(encoding="utf-8")
+public_reader = (root / "system/network/public-read.php").read_text(encoding="utf-8")
+transport = (root / "system/network/transport.php").read_text(encoding="utf-8")
+assert occurrences(php_tokens(feed_reader),
+                   php_tokens("<?php require_once __DIR__.'/network-policy.php';")) == 1
+assert occurrences(php_tokens(feed_reader),
+                   php_tokens("<?php return sps_digest_network_fetch($url,$manual,$resolve??static fn($host)=>gethostbynamel($host) ?: [],null,null,$budgetMs);")) == 1
+assert occurrences(php_tokens(feed_policy),
+                   php_tokens("<?php require_once dirname(__DIR__,2).'/system/network/transport.php';")) == 1
+assert occurrences(php_tokens(feed_policy),
+                   php_tokens("<?php return cms_net_public_read($url,$authorize,$budgetMs,2097152,'SkyBridge CMS feed reader','IPv4',$resolve,$attempt,$clock);")) == 1
+assert occurrences(php_tokens(transport),
+                   php_tokens("<?php require_once __DIR__.'/public-read.php';")) == 1
+assert "cms_net_attempt(" in public_reader and "'agent'=>$agent" in public_reader
+assert "'trust'=>'public-dns'" in public_reader and "curl_exec(" not in public_reader
+assert "CURLOPT_USERAGENT" in transport and "curl_exec(" in transport
+# Other digest sources may call the shared public reader but cannot bypass
+# it with a low-level HTTP executor. The global network contract checks the
+# unique cURL executor and the full set of reviewed transport adapters.
+for path in sorted(paths):
+    if path.startswith("modules/news-digest/") and Path(path).suffix == ".php":
+        raw = (root / path).read_text(encoding="utf-8")
+        assert not re.search(r"\b(?:cms_net_attempt|curl_(?:init|exec|setopt|setopt_array|multi_init|multi_exec))\s*\(", raw), path
 # Feed and showcase management are no longer independently installable.
 assert not occurrences(registry_tokens,["'publication'",'=>'])
 assert "modules/publication/module.json" not in paths
