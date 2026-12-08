@@ -11,6 +11,7 @@ assert.equal(observerDeviceLocation({latitude:0,longitude:0,altitude:0}).height,
 assert.equal(observerDeviceLocation({latitude:0,longitude:0,altitude:Infinity}).height,null);
 const node=(value='')=>({value,events:{},disabled:false,textContent:'',addEventListener(k,fn){this.events[k]=fn;}});
 const lat=node(),lon=node(),height=node('300'),button=node(),status=node(),pending=[];
+height.required=true;
 const form={elements:{namedItem(k){return {sky_latitude:lat,sky_longitude:lon,sky_height_m:height}[k];}},
     querySelector:k=>k.includes('request')?button:status,dataset:{autoLocation:'1',locationReady:'ok',locationPending:'pending',
         locationDenied:'denied',locationUnavailable:'unavailable',locationNoHeight:'no height'}};
@@ -24,4 +25,6 @@ button.events.click();lat.value='7';lat.events.input();pending[2].ok({coords:{la
 assert.equal(lat.value,'7');assert.equal(button.disabled,false);
 attachObserverLocation(form,geo,true);assert.equal(pending.length,3,'No repeated automatic location on a filled form');
 attachObserverLocation(form,geo,false);button.events.click();assert.equal(status.textContent,'unavailable');
+height.required=false;attachObserverLocation(form,geo,true);button.events.click();pending[3].ok({coords:{latitude:0,longitude:0,altitude:null}});
+assert.equal(status.textContent,'ok','Automatic reviewed terrain can resolve missing device altitude');
 console.log('VEDA_DEVICE_LOCATION=PASS');

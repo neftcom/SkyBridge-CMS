@@ -33,6 +33,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         if(!is_string($height)||!in_array($heightMode,['terrain','absolute'],true)||
             !is_string($radius)||!is_string($offset)||!is_string($angle)||!preg_match('/^(?:0|[1-9][0-9]{0,2})$/D',$angle)||
             (int)$angle>=180||(int)$angle%5!==0)throw new InvalidArgumentException('Observer fields.');
+        if($height===''&&$heightMode==='absolute')throw new InvalidArgumentException('observer_height_missing');
         if($height==='')$post['sky_height_m']='0';
         $input=cms_visualizer_sky_request($post);
         if(!cms_rate_reserve('veda-workspace-sky',$actor['id'],6,60)) {http_response_code(429);throw new DomainException('Rate limit.');}
@@ -123,6 +124,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <p>SHA-256 <?=$h($source['dataset_sha256'])?></p>
 <p><?=$t('daylight')?>: <strong><?=$seconds===null?$t('daylight_unknown'):$h(sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60)))?></strong></p>
 <p><?=$t('daylight_notice')?></p>
+<?php if($reviewed['terrain']!==null): ?><p><?=$t('shadow_notice')?></p><?php endif; ?>
 <?php if($solar!==null&&$solar['events']): ?><ul>
 <?php foreach($solar['events'] as $event): ?><li><?=$t($event['kind']==='appearance'?'sun_appearance':'sun_disappearance')?>: <?=$h(gmdate('Y-m-d H:i:s',$event['from_epoch']))?> – <?=$h(gmdate('H:i:s',$event['to_epoch']))?> UTC</li><?php endforeach; ?>
 </ul><?php endif; ?>

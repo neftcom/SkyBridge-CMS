@@ -93,7 +93,9 @@ function attachTimeline(root,models,panels,select,signal){
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
         if(v.index===count-1)stop();
         tbody.replaceChildren();
-        for(const s of byEpoch.get(v.epoch)??[]){
+        const samples=byEpoch.get(v.epoch)??[];
+        panels[1].setSolarSample?.(samples.find(s=>s.body==='sun')??null);
+        for(const s of samples){
             const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');
             button.type='button';button.textContent=names.get(s.body)??s.body;button.dataset.skyObject=s.object_id;
             cell.append(button);tr.append(cell);

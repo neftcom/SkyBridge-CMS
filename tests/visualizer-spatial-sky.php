@@ -68,6 +68,17 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     $bad=$track;$bad['tracks'][0]['samples'][0]['enu_unit']=['2','0','0'];
     try {cms_visualizer_spatial_sky($bad,null,$options,$labels,'1000000');throw new LogicException('Invalid direction accepted');}
     catch(InvalidArgumentException $e){++$n;}
+    // A real selected section belongs to the same observation digest and
+    // both coordinate frames. Missing samples split paths instead of bridging gaps.
+    $section=[
+        ['distance_m'=>'-25','latitude'=>'51.4779','longitude'=>'-0.001','height_m'=>'11','state'=>'ok'],
+        ['distance_m'=>'0','latitude'=>'51.4779','longitude'=>'0','height_m'=>'12','state'=>'ok'],
+        ['distance_m'=>'25','latitude'=>'51.4779','longitude'=>'0.001','height_m'=>'13','state'=>'ok']];
+    $selected=cms_visualizer_spatial_sky($track,$profile,$options,$labels,'1000000',null,$fallback,false,
+        ['dataset_sha256'=>$digest,'mesh'=>$mesh],$section);
+    sky_spatial_check(isset($selected['observation']['section_sha256'])&&
+        in_array('terrain-section-0',array_column($selected['local']['paths'],'id'),true)&&
+        in_array('terrain-section-0',array_column($selected['earth']['paths'],'id'),true),'Section bound to both spatial frames');
     // Browser qualification uses the same checked model, including real Position mesh.
     if($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";

@@ -34,4 +34,36 @@ try {
     cms_visualizer_sky_installed_horizon($db,$input,['sha256'=>str_repeat('0',64),'radius_m'=>'1000']);
     throw new LogicException('Missing dataset was accepted');
 } catch(DomainException $e) {}
+// The site selects only a reviewed, currently display-enabled source.
+// The geometry fixture is deliberately synthetic and never installed on a live site.
+require_once dirname(__DIR__).'/system/core/geodata-catalog.php';
+$heightEnvelope=['format'=>1,'operation'=>'block.position.terrain_heights','version'=>1,
+    'provenance'=>$terrain['provenance'],'data'=>['terrain'=>$tile],
+    'probe'=>['points'=>[['latitude'=>'0','longitude'=>'0']]]];
+$raw=json_encode($heightEnvelope,JSON_THROW_ON_ERROR);$heightDigest=hash('sha256',$raw);
+cms_block_dataset_install($db,$raw,$heightDigest);
+$record=['format'=>1,'sources'=>[['id'=>'fixture-dem','kind'=>'terrain-heights','valid_until'=>2000,
+    'allow_display'=>true,'dataset_sha256'=>$heightDigest,'license'=>'fixture','attribution'=>'Synthetic fixture']]];
+$raw=json_encode($record,JSON_THROW_ON_ERROR);$catalogue=hash('sha256',$raw);
+cms_geodata_catalog_replace($db,$raw,$catalogue,hash('sha256',''));
+$full=$input+['start_utc'=>1704067200,'end_utc'=>1704074400,'step_seconds'=>900,'bodies'=>['sun']];
+$review=cms_visualizer_sky_catalogue_observation($db,$full,'1000','2',1000);
+sky_dataset_check($review!==null&&$review['input']['observer']['height_m']==='12'&&
+    $review['source']['dataset_sha256']===$heightDigest&&$review['profile']['observer']===$review['input']['observer']&&
+    $review['terrain']['mesh']['origin']===$review['input']['observer'],'Automatic DEM height and one source identity');
+$rows=cms_visualizer_sky_section($review['profile'],90);
+sky_dataset_check(count($rows)===19&&$rows[9]['distance_m']==='0'&&$rows[9]['height_m']==='10'&&
+    (float)$rows[0]['distance_m']===-1000.0&&(float)$rows[count($rows)-1]['distance_m']===1000.0,
+    'Opposing exact radial samples through the observer');
+sky_dataset_check(cms_visualizer_sky_catalogue_observation($db,$full,'1000','2',2000)===null,
+    'Expired source unavailable');
+$outside=$full;$outside['observer']['latitude']='10';
+sky_dataset_check(cms_visualizer_sky_catalogue_observation($db,$outside,'1000','2',1000)===null,
+    'No coverage is not synthetic zero-height terrain');
+$scan=['state'=>'sampled-complete','gaps'=>[],'start_utc'=>0,'end_utc_exclusive'=>100,
+    'initial_above'=>false,'final_above'=>false,'events'=>[
+        ['kind'=>'appearance','from_epoch'=>19,'to_epoch'=>20],['kind'=>'disappearance','from_epoch'=>79,'to_epoch'=>80]]];
+sky_dataset_check(cms_visualizer_sky_daylight($scan)===60,'Duration from sampled transitions');
+$scan['gaps']=[['from_epoch'=>40,'to_epoch'=>50]];
+sky_dataset_check(cms_visualizer_sky_daylight($scan)===null,'Unknown daylight is not darkness');
 echo "ASTRO_SKY_TERRAIN_DATASET=PASS\n";

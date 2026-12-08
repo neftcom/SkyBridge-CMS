@@ -244,6 +244,15 @@ export function visualizerThree(T,host,model,OrbitControls){
     const enu=a=>new T.Vector3(a[0],a[2],-a[1]);
     const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene();
     const positions=new Map([...points].map(([id,a])=>[id,enu(a)]));
+    // A translucent visual sphere at the actual model's schematic radius.
+    // It is neither a physical celestial distance nor a selectable object.
+    let sphereMaterial=null;
+    const radius=positions.get('grid-horizon-0')?.length();
+    if(Number.isFinite(radius)&&radius>0) {
+        sphereMaterial=new T.MeshBasicMaterial({color:0x7295b9,wireframe:true,transparent:true,opacity:.08,depthWrite:false});
+        const shell=new T.Mesh(new T.SphereGeometry(radius,36,18),sphereMaterial);
+        shell.raycast=()=>{};scene.add(shell);
+    }
     const eye=enu(camera.position),target=enu(camera.target),distance=eye.distanceTo(target);
     const surfacePositions=surface?.vertices.map(enu)??[];
     const far=Math.max(1,distance,...[...positions.values(),...surfacePositions].map(p=>p.distanceTo(eye)))*4;
@@ -286,6 +295,7 @@ export function visualizerThree(T,host,model,OrbitControls){
         line.userData.id=p.id;scene.add(line);pathById.set(p.id,line);
     }
     let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
+    let solarLight=null,lightCenter=null,lightExtent=0;
     if(surface?.faces.length){
         const xyz=[],rgb=[];
         surface.faces.forEach((f,i)=>{
@@ -297,8 +307,23 @@ export function visualizerThree(T,host,model,OrbitControls){
         const geometry=new T.BufferGeometry();
         geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
         geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-        terrainMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+        geometry.computeVertexNormals();geometry.computeBoundingSphere();
+        terrainMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
         terrain=new T.Mesh(geometry,terrainMaterial);scene.add(terrain);
+        // Display-only shadows on this reviewed, possibly decimated mesh.
+        // Astronomy remains the authority for sampled visibility/daylight.
+        lightCenter=geometry.boundingSphere.center.clone();
+        lightExtent=Math.max(1,geometry.boundingSphere.radius);
+        renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+        terrain.castShadow=true;terrain.receiveShadow=true;
+        scene.add(new T.AmbientLight(0xffffff,.48));
+        solarLight=new T.DirectionalLight(0xffedc9,0);
+        solarLight.castShadow=true;solarLight.shadow.mapSize.set(1024,1024);
+        const sc=solarLight.shadow.camera;
+        sc.left=-lightExtent;sc.right=lightExtent;sc.top=lightExtent;sc.bottom=-lightExtent;
+        sc.near=Math.max(.001,lightExtent*.01);sc.far=lightExtent*7;sc.updateProjectionMatrix();
+        solarLight.shadow.bias=-.0001;solarLight.shadow.normalBias=lightExtent*.00001;
+        solarLight.target.position.copy(lightCenter);scene.add(solarLight,solarLight.target);
     }
     const paint=(id,active)=>{
         if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
@@ -330,13 +355,24 @@ export function visualizerThree(T,host,model,OrbitControls){
     const inverse=p=>[p.x,-p.z,p.y];
     return {...selection,cameraState(){cam.updateMatrixWorld();return {model_sha256:model.model_sha256,frame:model.frame,
             position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
+        setSolarSample(sample){
+            if(!solarLight)return;
+            const p=sample?.body==='sun'?positions.get(sample.object_id):null;
+            const above=p&&Number.isFinite(Number(sample.altitude_degrees))&&Number(sample.altitude_degrees)>0;
+            solarLight.intensity=above?1.8:0;
+            if(above){
+                solarLight.position.copy(lightCenter).addScaledVector(p.clone().normalize(),lightExtent*3);
+                solarLight.target.updateMatrixWorld();
+            }
+            render();
+        },
         resetCamera(){controls.reset();render();},project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
         pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
             for(const hit of ray.intersectObjects(scene.children,false)){
                 const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
                 if(ids.has(id))return {model_sha256:model.model_sha256,object_id:id};
             }return null;},
-        resize,dispose(){selection.endSelection();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }
 export function visualizerECharts(E,host,model,onSelect=()=>{},locale='EN',numberLocale='en'){
     if(E.version!=='6.1.0'||model?.format!==1||!['line','scatter'].includes(model.kind)||!validDigest(model.scene_sha256)||!validDigest(model.dataset_sha256)) throw new Error('Invalid chart model');
