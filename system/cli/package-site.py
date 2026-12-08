@@ -162,12 +162,24 @@ def archive_members(src):
     return members
 
 
+# Original visualization distributions are reviewed source, not installed
+# program files. The Veda module stages its separately verified browser subset.
+REVIEW_RENDERERS = ('cesiumjs', 'threejs', 'echarts')
+
+
+def review_renderer_source(path):
+    return any(path.startswith('vendor/' + vendor + '/') for vendor in REVIEW_RENDERERS)
+
+
 def install_records(expected):
     # Exclude development-only files. Preserve data placeholders, .htaccess,
     # the CLI tools and every other file from the verified source inventory.
     selected = {path: record for path, record in expected.items()
                 if path not in ('.gitignore', 'package.json') and path.split('/', 1)[0] not in ('docs', 'tests', 'downloads', 'update', 'demo', '.github')
-                and not path.startswith(('install/demo/', 'install/update/'))}
+                and not path.startswith(('install/demo/', 'install/update/'))
+                and not review_renderer_source(path)}
+    if any(path.startswith('modules/veda/assets/') for path in selected):
+        raise ValueError('Staged Veda browser assets are not clean source members')
     if any(path.startswith('system/core/locales/') for path in selected):
         raise ValueError('Obsolete shared locale directory is not permitted')
     logical_inventory(selected)
