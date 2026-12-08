@@ -2,9 +2,9 @@
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/site-templates.php';
 function template_check($ok,$message) {if (!$ok) throw new LogicException($message);}
-template_check(array_keys(sps_site_template_catalog())===['base-minimal'],'open theme catalogue');
+template_check(array_keys(sps_site_template_catalog())===['base-minimal','veda'],'integrated open theme catalogue');
 $themeRoots=array_map('basename',glob(dirname(__DIR__).'/templates/*',GLOB_ONLYDIR));sort($themeRoots,SORT_STRING);
-template_check($themeRoots===['admin','base-minimal'],'open theme and admin views in distribution');
+template_check($themeRoots===['admin','base-minimal','veda'],'neutral and thematic views in distribution');
 require_once dirname(__DIR__).'/system/core/theme-contract.php';
 $root=dirname(__DIR__).'/templates';
 $components=array_map('basename',glob($root.'/base-minimal/components/*.php'));sort($components,SORT_STRING);
@@ -34,4 +34,4 @@ template_check(sps_site_layout_valid('def/template','base-minimal')&&!sps_site_l
 template_check(sps_site_layout_options('base-minimal')===['def/template'=>cms_t('theme_default_layout')],'localized ordinary layout');
 $registry=require dirname(__DIR__).'/system/module-registry.php';
 template_check(!isset($registry['base-minimal'])&&!isset(cms_module_discovery()['packages']['base-minimal']),'theme is not a module');
-echo "PASS: neutral template, no corporate assets, safe theme resolution.\n";
+echo "PASS: neutral and optional Veda templates, safe theme resolution.\n";
