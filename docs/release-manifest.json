@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "084a37be30937a949db394683682c23cc662f533",
-  "local_candidate": "Build 20261208019; integrated development source inventory; no signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "9b090b9dc479e14ea09bd9ae84cee75fdc2216de9a8f08cbeea46754714425ec",
+  "base_code_commit": "692b6c6d7472bee4759f02b1d7270a9896107641",
+  "local_candidate": "Build 20261208019; integrated development source inventory with provider and renderer qualification procedures; no signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "020dfc84d5ae6777f3893b22972954ea0d2579f89de8dcdc937801609fc71966",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -618,8 +618,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 3099,
-      "git_blob_sha1": "fbc30952e212488fb2ead91856909f5706bd4ebb"
+      "bytes": 6952,
+      "git_blob_sha1": "a377044c1a318d7475ec6fbbaa68181b7b443e5b"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -9383,8 +9383,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 26958,
-      "git_blob_sha1": "eb262a19a23ad063db9e4efc7d6603810ae8e1cc"
+      "bytes": 27034,
+      "git_blob_sha1": "e09f4c7621bb0b38a3ec4609dbf31b87d1f5c1cd"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -9707,9 +9707,19 @@
       "git_blob_sha1": "e165ccf78827f14aa4475ddb9f4d5bb8969ca9b8"
     },
     {
+      "path": "tests/astro-calculations-provider-events.php",
+      "bytes": 16531,
+      "git_blob_sha1": "d3759935af25fb98c2f891dfca21155d79b0d780"
+    },
+    {
       "path": "tests/astro-calculations-provider-terrain.php",
       "bytes": 7779,
       "git_blob_sha1": "861aaec323043b9e203c892fb2e9f018b4cf46e6"
+    },
+    {
+      "path": "tests/astro-calculations-provider.php",
+      "bytes": 25226,
+      "git_blob_sha1": "73655774effc6037a78e639180ebadbdfc1e28ae"
     },
     {
       "path": "tests/astro-calendar.php",
@@ -12030,6 +12040,11 @@
       "path": "tests/veda-module-astrology.php",
       "bytes": 12216,
       "git_blob_sha1": "955d5756d118010d8c5ee44270daa415d7d06653"
+    },
+    {
+      "path": "tests/veda-renderer-staging.py",
+      "bytes": 4062,
+      "git_blob_sha1": "8209bba1043ac3998488209b06339b3e31f2087b"
     },
     {
       "path": "tests/veda-setup-contract.php",
