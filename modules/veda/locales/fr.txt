@@ -33,3 +33,13 @@ Estimation à partir des rayons et transitions échantillonnés du relief. Nuage
 Le centre solaire apparaît au-dessus du relief
 Le centre solaire disparaît derrière le relief
 L’ombre mobile sur la surface 3D est une approximation visuelle du maillage affiché, non une limite d’ombre continue certifiée.
+Visibilité solaire le long de la coupe
+Les couleurs indiquent la visibilité échantillonnée du centre solaire à 1 cm au-dessus du terrain. Les limites sont encadrées par des points voisins. Nuages, réfraction et pente de la surface ne sont pas pris en compte.
+La couche solaire numérique de la coupe est indisponible. La géométrie du relief est conservée.
+La chronologie a changé : la couche numérique correspond à l’instant UTC affiché. Recalculez la coupe pour le nouvel instant.
+Recalculer la couche solaire de la coupe
+Angle d’élévation maximal de l’obstacle
+Dégagement angulaire au-dessus de l’obstacle
+Intervalles possibles de transition lumière/ombre
+Instant de calcul de la coupe (UTC ; vide = milieu de l’intervalle)
+Choisissez un instant de la grille UTC actuelle ou laissez le champ vide.

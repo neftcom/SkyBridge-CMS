@@ -2382,7 +2382,17 @@
       "daylight_notice",
       "sun_appearance",
       "sun_disappearance",
-      "shadow_notice"
+      "shadow_notice",
+      "section_solar_heading",
+      "section_solar_notice",
+      "section_solar_unavailable",
+      "section_solar_stale",
+      "section_solar_recalculate",
+      "section_solar_horizon",
+      "section_solar_clearance",
+      "section_solar_boundary",
+      "section_solar_time",
+      "section_solar_time_error"
     ],
     "shared": {
       "pause": -1750

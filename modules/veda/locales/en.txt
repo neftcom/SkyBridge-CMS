@@ -33,3 +33,13 @@ Estimate from sampled terrain rays and transitions. Cloud, atmospheric refractio
 Solar centre appears above terrain
 Solar centre disappears behind terrain
 Moving shadow on the 3D surface is a visual approximation from the displayed mesh, not a certified continuous shadow boundary.
+Solar visibility along the section
+Colors show sampled solar-centre visibility at points 1 cm above terrain. Boundaries are bracketed by adjacent samples. Clouds, refraction and surface slope are not included.
+The numerical solar section layer is unavailable. Terrain geometry is retained.
+The timeline changed: the numerical layer belongs to its displayed UTC instant. Recalculate the section for the new time.
+Recalculate the solar section layer
+Maximum obstacle elevation angle
+Angular clearance above obstacle
+Possible light/shadow transition brackets
+Section calculation time (UTC; blank = middle of interval)
+Choose a sample time on the current UTC grid or leave the field blank.

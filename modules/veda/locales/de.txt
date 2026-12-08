@@ -33,3 +33,13 @@ Schätzung aus abgetasteten Geländestrahlen und Übergängen. Wolken, atmosphä
 Sonnenzentrum erscheint über dem Gelände
 Sonnenzentrum verschwindet hinter dem Gelände
 Der bewegte Schatten auf der 3D-Oberfläche ist eine visuelle Näherung aus dem dargestellten Netz, keine zertifizierte kontinuierliche Schattengrenze.
+Sonnensichtbarkeit entlang des Schnitts
+Farben zeigen die abgetastete Sichtbarkeit des Sonnenzentrums 1 cm über dem Gelände. Grenzen liegen zwischen benachbarten Abtastpunkten. Wolken, Refraktion und Oberflächenneigung sind nicht berücksichtigt.
+Die numerische Sonnenschicht des Schnitts ist nicht verfügbar. Die Geländegeometrie bleibt erhalten.
+Die Zeitskala wurde geändert: Die numerische Schicht gehört zum angezeigten UTC-Zeitpunkt. Berechnen Sie den Schnitt für die neue Zeit.
+Solare Schnittschicht neu berechnen
+Maximaler Höhenwinkel des Hindernisses
+Winkelabstand über dem Hindernis
+Mögliche Licht-Schatten-Übergangsintervalle
+Berechnungszeit des Schnitts (UTC; leer = Intervallmitte)
+Wählen Sie einen Abtastzeitpunkt der aktuellen UTC-Skala oder lassen Sie das Feld leer.

@@ -34,5 +34,15 @@
   "daylight_notice": 32,
   "sun_appearance": 33,
   "sun_disappearance": 34,
-  "shadow_notice": 35
+  "shadow_notice": 35,
+  "section_solar_heading": 36,
+  "section_solar_notice": 37,
+  "section_solar_unavailable": 38,
+  "section_solar_stale": 39,
+  "section_solar_recalculate": 40,
+  "section_solar_horizon": 41,
+  "section_solar_clearance": 42,
+  "section_solar_boundary": 43,
+  "section_solar_time": 44,
+  "section_solar_time_error": 45
 }

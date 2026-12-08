@@ -33,3 +33,13 @@ Stima da raggi del terreno e transizioni campionati. Nuvole, rifrazione atmosfer
 Il centro solare appare sopra il terreno
 Il centro solare scompare dietro il terreno
 L’ombra mobile sulla superficie 3D è un’approssimazione visiva dalla maglia mostrata, non un contorno continuo certificato dell’ombra.
+Visibilità solare lungo la sezione
+I colori mostrano la visibilità campionata del centro solare a 1 cm sopra il terreno. I confini sono compresi tra campioni adiacenti. Nuvole, rifrazione e pendenza della superficie non sono incluse.
+Lo strato solare numerico della sezione non è disponibile. La geometria del terreno viene mantenuta.
+La linea temporale è cambiata: lo strato numerico si riferisce all’istante UTC visualizzato. Ricalcola la sezione per il nuovo istante.
+Ricalcola lo strato solare della sezione
+Angolo massimo di elevazione dell’ostacolo
+Distanza angolare sopra l’ostacolo
+Intervalli di possibile transizione luce/ombra
+Istante di calcolo della sezione (UTC; vuoto = centro dell’intervallo)
+Seleziona un istante della griglia UTC corrente o lascia il campo vuoto.
