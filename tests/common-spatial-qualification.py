@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = [
     "position-geodesy.php", "astro-cartography.php", "astro-observer-track.php",
     "astro-sky-terrain-dataset.php", "geodata-acquisition.php",
-    "geodata-catalog.php", "geodata-observer-terrain.php", "geodata-tiles.php",  # includes terrain-map and astrocartography cases
+    "geodata-catalog.php", "geodata-observer-terrain.php", "geodata-observer-acquisition.php", "geodata-tiles.php",  # includes terrain-map and astrocartography cases
     "position-reviewed-terrain-routing.php",
     "position-terrain-dataset-preview.php", "position-terrain-region-evidence.php",
     "position-terrain-region-mesh.php", "position-terrain-region-metrics.php",
