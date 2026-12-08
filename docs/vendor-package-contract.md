@@ -29,3 +29,5 @@ Candidate libraries for independent review: PHPMailer, PhotoSwipe, SunEditor, Jo
 ## Composition and rendering requirements
 
 The neutral CMS has no required external renderer or ephemeris provider. Veda uses its separately reviewed renderer adapters. The source package, reviewed runtime package and browser asset receipt are distinct objects; a vendor may not replace core files or activate itself. Preserve original license and NOTICE files, provenance, fixed source versions and modification notices. See [Veda](veda-integration.md#renderer-and-data-requirements).
+
+The clean installation archive excludes `vendor/cesiumjs/`, `vendor/threejs/`, `vendor/echarts/` and the development transport under `downloads/`; the source inventory still verifies their exact members. The optional module and template remain installable without these programs. Prepare renderer assets separately from a complete verified source checkout. A source manifest containing already staged `modules/veda/assets/` is rejected for clean installation; the operator stages and qualifies those bytes for the exact build rather than treating them as source.
