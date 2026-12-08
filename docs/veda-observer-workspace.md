@@ -99,3 +99,29 @@ an exact input for the next numerical calculation and identifies stale
 results; it does not interpolate, silently relabel or automatically
 submit an old section at a different epoch. The owner explicitly
 requests the next server calculation through the existing guarded form.
+
+
+## Reviewed DEM acquisition and offline preparation
+
+The shared read-only observer coverage plan can be routed against an
+operator-reviewed local inventory of exact GeoTIFF source files and their
+declared bounded preparation footprints. The acquisition plan retains the
+installed catalogue revision, reviewed descriptor digest and missing
+station assignment; a footprint is not measured coverage. Selection is
+bounded to eight windows and 64 MiB of unique files. The explicit plan
+confirmation is rechecked before fetching, with expiry and catalogue
+guards around network reads. Downloads use the existing public HTTPS
+transport and private immutable file publication. They contain no
+user-location API request. Already verified bytes are rechecked and
+reused; corrupt files are not silently replaced.
+
+Offline raster preparation calls the existing Position importer with
+explicit horizontal CRS, registration and vertical datum information.
+It validates the actual prepared footprint against the review and retains
+NoData. GDAL/rasterio and PROJ are operator tools, not CMS runtime
+dependencies. Orthometric DEMs require a matching reviewed geoid and
+typed Position vertical normalization before becoming ellipsoidal
+dataset candidates. Preparation receipts do not install data or grant
+display rights; installation uses the existing dataset and catalogue
+commands, with independently reviewed source rights. No automatically
+downloaded or unreviewed DEM becomes a trusted installed source.

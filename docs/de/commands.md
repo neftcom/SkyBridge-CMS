@@ -10,6 +10,10 @@ Eckige Klammern markieren optionale Argumente; nur eine mit Schrägstrich getren
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Kern-/Voll-/Release-Umgebung. |
 | `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Nur lesender Geländedeckungsplan am Beobachter mit fehlenden Abtastpunkten; kein Download oder DB-Schreibzugriff. |
+| `php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256` | Beschaffung fehlender Geländepunkte aus geprüften DEM-Quellen planen. |
+| `php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY` | Bestätigte Quelldateien im privaten Verzeichnis bereitstellen und erneut prüfen. |
+| `python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY` | Geprüfte DEM-Fenster offline vorbereiten; benötigt rasterio. |
+| `php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON` | Höhen mit passendem geprüftem Geoid normalisieren; nur Kandidat. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Neue Site; Passwort über stdin. |
 | `php system/cli/admin-login-path.php` | Anmeldepfad des Eigentümers anzeigen. |
 | `php system/cli/admin-password.php` | Lokales Betreiberpasswort über stdin ändern. |

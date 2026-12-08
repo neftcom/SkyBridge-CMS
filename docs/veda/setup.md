@@ -209,3 +209,79 @@ php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON
 запросы, не устанавливает источники и не расширяет права. Подготовка
 источника по этому плану требует отдельной проверки лицензии, исходных
 байтов и приведения высот к эллипсоиду WGS84.
+
+
+### Получение и подготовка недостающих DEM
+
+Разработанный в ядре конвейер использует собственные операции Position
+и общие сетевые и файловые сервисы CMS. GDAL/rasterio/PROJ требуются
+только на отдельном рабочем месте подготовки GeoTIFF, не на веб-сервере
+CMS для выполнения обычных расчётов.
+
+Оператор предварительно проверяет право загрузки, условия использования,
+исходные URL, размеры, SHA-256 и сведения о системах координат и высот.
+Локальный проверенный файл `REVIEW_JSON` имеет поля `format: 1` и
+`sources` (до 32 записей). Каждая запись имеет поля:
+
+- `id`, `valid_until` (Unix UTC), `allow_download` (boolean);
+- `footprint`: `south`, `north`, `west`, `east`, строки в градусах WGS84
+  внутри подготовляемого окна; возможна граница через 180-й меридиан;
+- `review`: `format: 1`, `kind: terrain-geotiff`, точный HTTPS `url`
+  без query, `bytes`, `sha256`, `source`, `license`, `attribution`;
+- `preparation`: `model_id`, `revision`, `source_kind: dtm`,
+  `vertical_reference`, `vertical_datum`, `tide_system`, `registration`
+  (Point или Area), `row`, `column`, `rows`, `columns`, `target_grid`.
+  Для прямого окна WGS84 укажите индексы и null в target_grid. Для
+  поддерживаемого WGS84 UTM укажите null для row/column и четыре строки
+  `[south, west, latitude_step, longitude_step]` для целевой сетки.
+  Высоты должны быть явно ellipsoidal / WGS84-ellipsoid / not-applicable
+  или orthometric с указанным вертикальным датумом и системой приливов.
+
+Используйте закрытые каталоги (0700), файлы (0600), абсолютные пути,
+`umask 077` и непривилегированную учётную запись оператора. Команды
+планирования и загрузки выполняются из корня установленной CMS:
+
+```sh
+php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256
+php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY
+```
+
+Сохраните вывод второй команды в закрытый файл STAGING_JSON, только при
+успешном завершении. PLAN_SHA256 — результат отдельного просмотра и
+подтверждения плана; SHA-256 доказывает неизменность, не право на
+распространение. Выбирается до 8 окон и не более 64 MiB уникальных
+исходников (до 16 MiB на файл). Проверенные локальные файлы используются
+повторно. При изменении каталога или истечении проверки старый план
+отклоняется. Координаты устройства не отправляются внешнему API:
+сетевые запросы направляются только по заранее рассмотренным URL файлов.
+
+На рабочем месте с установленными numpy/rasterio:
+
+```sh
+python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY
+```
+
+Повторно проверяются staged-опись, исходные файлы и фактические границы
+подготовленных окон. Значения NoData остаются null. Полная опись
+prepared.json публикуется последней; её отсутствие означает неполный
+кандидат. Для ортометрических высот сначала подготовьте согласованный
+геоид существующим `prepare-position-geoid.py`, затем из корня CMS:
+
+```sh
+php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON
+```
+
+Эта команда использует `block.position.terrain_normalize` v1, проверяет
+соответствие датума и системы приливов, сохраняет отсутствующие высоты,
+проверяет пробу и публикует новый неизменяемый dataset-кандидат.
+Результаты подготовки и нормализации не являются установленными
+источниками. После проверки описи и лицензий используйте существующие
+`block-dataset.php install` и `geodata-catalog.php install` с точным
+SHA-256 и текущей ревизией каталога. Не устанавливайте синтетические
+испытательные данные на сайт. Объединение нескольких окон в единый
+наблюдательский регион выполняется отдельно существующими Position API.
+
+Локальные испытания импорта с optional GDAL/rasterio:
+`python3 -B tests/position-observer-dem-import.py`; стандартная нативная
+матрица запускает `tests/geodata-observer-acquisition.php` без сети и
+без зависимости от GDAL. Реальный источник требует отдельного review.

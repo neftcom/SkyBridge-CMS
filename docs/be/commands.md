@@ -10,6 +10,10 @@
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Мінімальнае, поўнае або рэлізнае асяроддзе. |
 | `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | План пакрыцця рэльефу па пункце і радыусе, адсутныя адлікі; без спампоўвання і запісу БД. |
+| `php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256` | План атрымання адсутных адлікаў з правераных крыніц DEM. |
+| `php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY` | Пацверджаная загрузка і паўторная праверка файлаў у закрытым каталогу. |
+| `python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY` | Падрыхтоўка правераных вокнаў DEM афлайн; патрабуе rasterio. |
+| `php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON` | Прывядзенне вышынь да эліпсоіда па правераным геоідзе; толькі кандыдат. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Чыстае ўсталяванне; пароль праз stdin. |
 | `php system/cli/admin-login-path.php` | Паказаць шлях уваходу ўладальніка. |
 | `php system/cli/admin-password.php` | Лакальная змена пароля ўладальніка праз stdin. |

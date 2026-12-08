@@ -10,6 +10,10 @@ Les crochets signalent les arguments facultatifs ; choisir une seule action sép
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Environnement noyau/complet/release. |
 | `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Plan de couverture du relief autour de l’observateur, points manquants ; sans téléchargement ni écriture en base. |
+| `php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256` | Planifier les données de relief manquantes à partir de MNT vérifiés. |
+| `php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY` | Préparer les fichiers sources approuvés dans un dossier privé et vérifier leur intégrité. |
+| `python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY` | Préparer hors ligne les fenêtres MNT vérifiées ; nécessite rasterio. |
+| `php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON` | Normaliser les hauteurs avec un géoïde vérifié compatible ; candidat uniquement. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Initialiser site propre ; mot de passe via stdin. |
 | `php system/cli/admin-login-path.php` | Afficher la route de connexion propriétaire. |
 | `php system/cli/admin-password.php` | Changer mot de passe propriétaire localement via stdin. |

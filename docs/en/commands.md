@@ -10,6 +10,10 @@ Square brackets denote optional arguments; choose only one slash-separated actio
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Core/full/qualification environment. |
 | `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Read-only observer terrain coverage and missing-sample plan; no download or database write. |
+| `php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256` | Plan acquisition of missing terrain samples from reviewed DEM sources. |
+| `php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY` | Stage exact approved source files in a private directory; verify reused bytes. |
+| `python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY` | Prepare reviewed DEM windows offline; requires rasterio. |
+| `php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON` | Normalize heights with a matching reviewed geoid; candidate only. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Initialize clean site; password on stdin. |
 | `php system/cli/admin-login-path.php` | Show configured owner login path. |
 | `php system/cli/admin-password.php` | Local owner credential reset; new password on stdin. |

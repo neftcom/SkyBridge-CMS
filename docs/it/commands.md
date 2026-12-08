@@ -10,6 +10,10 @@ Le parentesi quadre indicano argomenti opzionali; scegliere una sola azione sepa
 |---|---|
 | `php system/cli/runtime-check.php [--full or --release]` | Ambiente nucleo/completo/release. |
 | `php system/cli/geodata-catalog.php plan-observer OBSERVER_JSON` | Piano di copertura del terreno attorno all’osservatore, campioni mancanti; nessun download o scrittura nel database. |
+| `php system/cli/geodata-catalog.php plan-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256` | Pianificare i campioni mancanti da fonti DEM verificate. |
+| `php system/cli/geodata-catalog.php stage-observer-dem OBSERVER_JSON REVIEW_JSON REVIEW_SHA256 PLAN_SHA256 PRIVATE_DIRECTORY` | Acquisire i file approvati in una directory privata e verificarli nuovamente. |
+| `python3 -B docs/tools/prepare-observer-dem.py --receipt STAGING_JSON --sha256 STAGING_SHA256 --rasters PRIVATE_DIRECTORY --output NEW_PRIVATE_DIRECTORY` | Preparare offline le finestre DEM verificate; richiede rasterio. |
+| `php system/cli/geodata-catalog.php normalize-observer-dem PREPARED_JSON PREPARED_SHA256 GEOID_JSON GEOID_SHA256 PRIVATE_OUTPUT_JSON` | Normalizzare le altezze con un geoide verificato compatibile; solo candidato. |
 | `php system/cli/init-site.php NAME EMAIL HTTPS_ORIGIN [SECTIONS_JSON]` | Inizializzare sito pulito; password via stdin. |
 | `php system/cli/admin-login-path.php` | Mostrare percorso accesso proprietario. |
 | `php system/cli/admin-password.php` | Cambiare password proprietario via stdin. |
