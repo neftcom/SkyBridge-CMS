@@ -195,13 +195,20 @@ function cms_theme_reconfigure_inside(PDO $db,string $theme,string $origin,strin
 }
 // The ordinary backup writer creates a private verified SQLite snapshot,
 // not an automatic restore over a live site. All changes then commit together.
+class CmsThemeReconfigureBusy extends RuntimeException {}
 function cms_theme_reconfigure_apply(PDO $db,string $theme,string $origin,string $language,string $stamp,array $ids): array {
     if($db->inTransaction()) throw new LogicException('Idle configuration database required.');
     require_once dirname(__DIR__).'/content-backup.php';
-    $schema=sps_storage_lock(sps_private_area('core').'/schema.lock',true);$backup=null;$modules=null;
+    // The recipe owns its full lock chain. A competing operation is a conflict,
+    // not an unbounded PHP worker wait; maintain schema -> backup -> modules.
+    $schema=sps_storage_lock(sps_private_area('core').'/schema.lock',true,false,true,true);
+    if($schema===null) throw new CmsThemeReconfigureBusy('Schema operation busy.');
+    $backup=null;$modules=null;
     try {
-        $backup=sps_backup_lock(true);
-        $modules=sps_storage_lock(sps_data_path('config/module-state.lock'),true);
+        $backup=sps_backup_lock(true,true,true);
+        if($backup===null) throw new CmsThemeReconfigureBusy('Content backup barrier busy.');
+        $modules=sps_storage_lock(sps_data_path('config/module-state.lock'),true,false,true,true);
+        if($modules===null) throw new CmsThemeReconfigureBusy('Module operation busy.');
         $plan=cms_transaction($db,static fn(PDO $db)=>cms_theme_reconfigure_review($db,$theme,$origin,$language));
         if(!hash_equals($plan['stamp'],$stamp)) throw new DomainException('Site or manifest changed; review again.');
         cms_theme_reconfigure_choose($plan,$ids);
