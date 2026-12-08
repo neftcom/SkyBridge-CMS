@@ -26,6 +26,8 @@ Core code-view service `templates/admin/assets/core/code-view.js` supplies plain
 
 Candidate libraries for independent review: PHPMailer, PhotoSwipe, SunEditor, Jodit MIT, Highlight.js, SortableJS, GLightbox; Video.js only after compatibility and composition review. Core editor remains available. Verify `tests/package-archive.php`, `tests/vendor-zip.php`, real library version and browser Apply/save/cancel/round-trip, absence/disable/failure, protected uploads and CSP/Trusted Types. Use the single requirement register for planned additions.
 
-## Visualization candidate preparation
+## Out-of-scope visualization candidate preparation
 
 The development-only visualizer staging tool selects exact upstream CesiumJS, Three.js and ECharts runtime subsets and records registry integrity, archive and member digests, original licensing material and package metadata. See [visualizer.md](visualizer.md#vendor-acquisition-and-implementation-gates). Its receipts are not format-1 vendor manifests or activation grants; the current capability list is unchanged. Packages remain in a private review directory or CI artifact until the common contract, completed SBOM/license review, browser resource closure, size-policy decision and controlled lifecycle are qualified. No arbitrary vendor static-file serving or runtime download is introduced.
+
+The standalone CMS integration scope is restricted to the eight named application candidates above. Existing development-only visualizer staging evidence is not an acquisition or activation plan for CMS; CesiumJS, Three.js, ECharts and astronomical vendor packages are outside its integration scope. Built-in generic service interfaces are retained.

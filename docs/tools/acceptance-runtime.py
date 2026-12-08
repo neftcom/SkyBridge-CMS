@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Release tarballs, verified against the upstream release pages on 2026-12-02.
 PHP = ('php-8.4.28.tar.xz', 'sha256', '0c8ec360e5dd8154f270b2fd50cd44ecc824e6ee39c85f911312b80d4daecd72')
 SQLITE = ('sqlite-autoconf-3540100.tar.gz', 'sha3_256', 'b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4')
-LIBS = ('libxml-2.0', 'zlib', 'libcurl', 'libzip', 'oniguruma', 'libpng', 'libjpeg', 'libwebp', 'icu-uc', 'icu-i18n', 'libsodium')
+LIBS = ('libxml-2.0', 'zlib', 'libcurl', 'libzip', 'libpng', 'libjpeg', 'libwebp', 'icu-uc', 'icu-i18n', 'libsodium')
 TOOLS = ('cc', 'make', 'pkg-config', 'bison', 're2c')
 
 
@@ -90,10 +90,11 @@ def check_runtime(prefix=None):
         raise RuntimeError('PCNTL probe failed: ' + pcntl.stderr)
     if pcntl.stdout == 'no':
         extra.append('PHP PCNTL')
-    sodium = subprocess.run([php, '-r', 'exit(function_exists("sodium_crypto_sign_keypair") ? 0 : 1);'], env=env, check=False)
-    if sodium.returncode:
-        extra.append('PHP Sodium (signed backup and release tests)')
-    for tool in ('node', 'pdftotext'):
+    sodium = subprocess.run([php, str(ROOT/'tests/signed-evidence.php')], env=env,
+                            capture_output=True, text=True, check=False)
+    if sodium.returncode or sodium.stderr.strip() or 'SIGNED_EVIDENCE=PASS' not in sodium.stdout:
+        extra.append('PHP Sodium (strict Ed25519 checkpoint verification): '+(sodium.stderr.strip() or sodium.stdout.strip())[:500])
+    for tool in ('node', 'pdftotext', 'openssl'):
         if shutil.which(tool, path=env['PATH']) is None:
             extra.append(tool)
     if 'node' not in extra:
@@ -140,7 +141,7 @@ def build(archives, work, jobs):
     env['LDFLAGS'] = '-Wl,-rpath,' + str(prefix/'lib')
     run(['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
          '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--enable-cli',
-         '--without-openssl', '--with-sodium', '--with-zlib', '--with-curl', '--enable-mbstring', '--enable-intl', '--enable-gd',
+         '--without-openssl', '--with-sodium', '--with-zlib', '--with-curl', '--enable-mbstring', '--disable-mbregex', '--enable-intl', '--enable-gd',
          '--with-jpeg', '--with-webp', '--with-zip', '--with-pdo-sqlite=shared', '--with-sqlite3=shared',
          '--enable-exif', '--enable-pcntl', '--enable-dom', '--disable-simplexml'], php, env)
     run(['make', '-j'+str(jobs)], php, env)

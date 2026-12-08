@@ -31,13 +31,14 @@ jobs:
           python3 -B tests/source-file-size.py --previous "$previous"
           python3 -B tests/common-edition-contract.py
           bash -n docs/tools/server-qualification.sh
+          bash -n docs/tools/provision-sodium-extension.sh
       - name: Provision isolated pinned runtime
         id: runtime
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils
           work="$(mktemp -d "$RUNNER_TEMP/cms-native.XXXXXXXX")"
           chmod 700 "$work"
           mkdir "$work/archives"
@@ -53,6 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           php system/cli/runtime-check.php --release
+          php -r 'exit(!function_exists("mb_ereg") && function_exists("mb_convert_case") ? 0 : 1);'
+          echo 'MBREGEX=DISABLED; MBSTRING=AVAILABLE'
           python3 -B docs/tools/acceptance-runtime.py check
           python3 -B tests/documentation-contract.py
           python3 -B tests/install-tree-package.py --development

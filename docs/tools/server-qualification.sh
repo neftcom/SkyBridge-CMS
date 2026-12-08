@@ -18,8 +18,10 @@ ORIGINAL_HOME=${QA_ORIGINAL_HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}
 export HOME="$WORK/home" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 unset PHPRC PHP_INI_SCAN_DIR
 PHP_PREFIX=${CMS_TEST_PHP_PREFIX:-/opt/skybridge-cms/php-8.4.28}
-PY_PREFIX=/opt/skybridge-cms/acceptance-tools/playwright-1.65.3
-SQLITE_LIB=/opt/skybridge-cms/sqlite-3.54.1/lib
+PY_PREFIX=${CMS_TEST_PY_PREFIX:-/opt/skybridge-cms/acceptance-tools/playwright-1.65.3}
+NODE_PREFIX=${CMS_TEST_NODE_PREFIX:-/opt/skybridge-cms/acceptance-tools/node-v22.22.0-linux-x64}
+[[ ! -x $NODE_PREFIX/bin/node ]] || export PATH="$NODE_PREFIX/bin:$PATH"
+SQLITE_LIB=${CMS_TEST_SQLITE_LIB_DIR:-/opt/skybridge-cms/sqlite-3.54.1/lib}
 [[ ! -x $PHP_PREFIX/bin/php ]] || export PATH="$PHP_PREFIX/bin:$PATH"
 [[ ! -x $PY_PREFIX/bin/python3 ]] || export PATH="$PY_PREFIX/bin:$PATH"
 if [[ -r $SQLITE_LIB/libsqlite3.so.0 ]]; then
@@ -31,29 +33,29 @@ if ! node_ok "$(command -v node || true)"; then
         if [[ -x $candidate ]] && node_ok "$candidate"; then export PATH="$(dirname "$candidate"):$PATH"; break; fi
     done < <(find /opt "$ORIGINAL_HOME/.nvm/versions/node" -maxdepth 6 -type f -path '*/bin/node' -print0 2>/dev/null || true)
 fi
-if [[ ${BUILD_RUNTIME:-0} == 1 ]]; then
-    # Build a new private runtime; never overwrite the existing installation.
-    pkg-config --exists libsodium || { echo 'BLOCKED: libsodium development files missing'; exit 2; }
-    node_ok "$(command -v node || true)" || { echo 'BLOCKED: Node.js >=22 missing'; exit 2; }
-    mkdir -m 700 "$WORK/archives"
-    curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 180 https://www.php.net/distributions/php-8.4.28.tar.xz -o "$WORK/archives/php-8.4.28.tar.xz"
-    curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 180 https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz -o "$WORK/archives/sqlite-autoconf-3540100.tar.gz"
-    unset CMS_TEST_SQLITE_LIB_DIR LD_LIBRARY_PATH
-    export CPPFLAGS='-DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_DBSTAT_VTAB'
-    python3 -B docs/tools/acceptance-runtime.py build --archives "$WORK/archives" --work "$WORK/build" --jobs 2 2>&1 | tee "$WORK/logs/runtime-build.log"
-    export PATH="$WORK/build/runtime/bin:$PATH"
-    export CMS_TEST_SQLITE_LIB_DIR="$WORK/build/runtime/lib" LD_LIBRARY_PATH="$WORK/build/runtime/lib"
+# Server qualification must reuse installed tools. Provisioning is separate.
+if [[ ${BUILD_RUNTIME:-0} == 1 || ${INSTALL_BROWSER:-0} == 1 ]]; then
+    echo 'BLOCKED: provision tools separately; server qualification only reuses installed runtimes.' >&2
+    exit 2
 fi
-if [[ -d $ORIGINAL_HOME/.cache/ms-playwright ]]; then
+# Do not edit the installed PHP configuration or load an extension twice.
+if ! php -r 'exit(extension_loaded("sodium") ? 0 : 1);'; then
+    SODIUM_EXTENSION=${CMS_TEST_SODIUM_EXTENSION:-$ORIGINAL_HOME/.local/lib/skybridge-cms/php-8.4.28/sodium.so}
+    if [[ -f $SODIUM_EXTENSION && -r $SODIUM_EXTENSION ]]; then
+        [[ $SODIUM_EXTENSION =~ ^/[a-zA-Z0-9_./-]+$ ]] || exit 2
+        mkdir -m 700 "$WORK/php-conf.d"
+        printf 'extension="%s"\n' "$SODIUM_EXTENSION" > "$WORK/php-conf.d/90-acceptance-sodium.ini"
+        export PHP_INI_SCAN_DIR=":$WORK/php-conf.d"
+    fi
+fi
+if [[ -n ${CMS_TEST_CHROMIUM:-} ]]; then
+    : # Explicit operator selection takes precedence over automatic discovery.
+elif [[ -d $ORIGINAL_HOME/.cache/ms-playwright ]]; then
     export PLAYWRIGHT_BROWSERS_PATH="$ORIGINAL_HOME/.cache/ms-playwright" CMS_TEST_CHROMIUM=managed
 elif command -v chromium >/dev/null; then
     export CMS_TEST_CHROMIUM="$(command -v chromium)"
 elif command -v chromium-browser >/dev/null; then
     export CMS_TEST_CHROMIUM="$(command -v chromium-browser)"
-fi
-if [[ ${INSTALL_BROWSER:-0} == 1 ]]; then
-    export PLAYWRIGHT_BROWSERS_PATH="$WORK/browser-cache" CMS_TEST_CHROMIUM=managed
-    python3 -m playwright install chromium >"$WORK/logs/browser-install.log" 2>&1 || { tail -n 25 "$WORK/logs/browser-install.log"; exit 2; }
 fi
 SUMMARY="$WORK/summary.txt"
 PASSED=0 FAILED=0
@@ -70,6 +72,7 @@ run_case package python3 -B system/cli/package-site.py . --tree --check-install 
 run_case source-size python3 -B tests/source-file-size.py --previous "$PREV" || true
 run_case composition python3 -B tests/common-edition-contract.py || true
 run_case search-policy php tests/search-policy-regression.php || true
+run_case signed-evidence php tests/signed-evidence.php || true
 run_case flat-update-identity python3 -B tests/flat-update-identity.py || true
 run_case locales python3 -B tests/locale-dictionaries.py || true
 ENV_OK=0; run_case environment python3 -B docs/tools/acceptance-runtime.py check && ENV_OK=1 || true

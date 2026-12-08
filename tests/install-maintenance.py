@@ -44,17 +44,19 @@ with tempfile.TemporaryDirectory() as work:
     manifest = json.loads((source/'docs/release-manifest.json').read_bytes())
     # The current source is verified by the independent inventory gate.
     names = {r['path'] for r in manifest['files'] if r['path'].split('/')[0] not in {'.gitignore', 'package.json', 'docs', 'tests', 'downloads', 'update', 'demo'} and not r['path'].startswith(('install/demo/', 'install/update/'))}
+    # The fixture contains current executable code, so both identities must
+    # be numbered. Legacy archive admission is covered by flat-update-identity.py.
     packages = []
-    for legacy in (True, False):
-        pkg = private/('baseline.zip' if legacy else 'candidate.zip')
+    for baseline in (True, False):
+        pkg = private/('baseline.zip' if baseline else 'candidate.zip')
         with zipfile.ZipFile(pkg,'w',zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 data = (source/name).read_bytes()
                 if name=='system/core/db.php':
                     target_schema=int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',data)[1])
                     assert target_schema>=40
-                if legacy and name=='VERSION':
-                    data = b'0.1b.7-dev\n'
+                if baseline and name=='VERSION':
+                    data = b'0.1b.7-dev\n20261101001\n'
                 z.writestr(name,data)
         packages.append(pkg)
     with zipfile.ZipFile(packages[0]) as z:
