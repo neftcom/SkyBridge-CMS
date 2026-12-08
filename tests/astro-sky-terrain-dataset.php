@@ -3,6 +3,7 @@
 // Independent native technical-block regression.
 if(PHP_SAPI!=='cli') exit(2);
 require_once dirname(__DIR__).'/system/core/block-datasets.php';
+require_once dirname(__DIR__).'/system/core/visualizer/sky-projection.php';
 require_once dirname(__DIR__).'/system/core/visualizer/sky-terrain.php';
 function sky_dataset_check(bool $ok,string $why): void {if(!$ok) throw new LogicException($why);}
 $db=cms_db_connect(':memory:');
