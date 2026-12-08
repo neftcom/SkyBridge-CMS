@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
+import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 
 // The caller supplies an already authorized, immutable server model.
 // The loader accepts only the fixed local resource prefix; no URL from data.
@@ -51,9 +52,11 @@ function attachTimeline(root,models,panels,select,signal){
         previous=root.querySelector('[data-sky-step="-1"]'),next=root.querySelector('[data-sky-step="1"]'),
         play=root.querySelector('[data-sky-play]');
     if(!slider||!clock||!legend||!tbody||!previous||!next||!play)throw new Error('Observation controls unavailable');
-    const o=models.observation,locale=root.lang||document.documentElement.lang||'en';
+    const o=models.observation,locale=vedaLocale(root.lang||document.documentElement.lang||'en');
+    const decimal=new Intl.NumberFormat(locale,{minimumFractionDigits:3,maximumFractionDigits:3,useGrouping:false});
+    const coordinate=new Intl.NumberFormat(locale,{maximumFractionDigits:8,useGrouping:false});
     root.querySelector('[data-sky-source]').textContent=o.engine.provider+' '+o.engine.version+
-        ' · WGS84 '+o.observer.latitude+'°, '+o.observer.longitude+'° · '+o.mode;
+        ' · WGS84 '+coordinate.format(Number(o.observer.latitude))+'°, '+coordinate.format(Number(o.observer.longitude))+'° · '+(o.mode==='topocentric-geometric'?root.dataset.modeTopocentric:root.dataset.modeGeocentric);
     const reference=root.querySelector('[data-sky-reference]'),surface=root.querySelector('[data-sky-surface]');
     if(reference&&o.reference_rings){
         const r=o.reference_rings;
@@ -63,7 +66,7 @@ function attachTimeline(root,models,panels,select,signal){
     }
     if(surface&&o.terrain_sha256){
         const t=o.terrain_surface;
-        surface.textContent=t?.faces?surface.dataset.label+' · '+t.state+' · '+t.faces+' △ · ×'+t.stride+
+        surface.textContent=t?.faces?surface.dataset.label+' · '+({complete:surface.dataset.complete,partial:surface.dataset.partial,unavailable:surface.dataset.unavailable}[t.state]??surface.dataset.unavailable)+' · '+t.faces+' △ · ×'+t.stride+
             ' · SHA-256 '+t.dataset_sha256:surface.dataset.unavailable;
         surface.hidden=false;
     }
@@ -94,8 +97,8 @@ function attachTimeline(root,models,panels,select,signal){
             const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');
             button.type='button';button.textContent=names.get(s.body)??s.body;button.dataset.skyObject=s.object_id;
             cell.append(button);tr.append(cell);
-            for(const value of [Number(s.altitude_degrees).toFixed(3),
-                s.azimuth_degrees===null?'—':Number(s.azimuth_degrees).toFixed(3),
+            for(const value of [decimal.format(Number(s.altitude_degrees)),
+                s.azimuth_degrees===null?'—':decimal.format(Number(s.azimuth_degrees)),
                 s.distance_km===null?'—':format.format(Number(s.distance_km))]){
                 const td=document.createElement('td');td.textContent=value;tr.append(td);
             }tbody.append(tr);
@@ -141,7 +144,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/
         const r=loadRuntime(assetBase);
         await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth));
         await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls);});
-        await attempt('chart',async()=>visualizerECharts(await r.chart,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id)));
+        await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
         const panels=[adapters.cesium,adapters.three,adapters.chart];
         controller=state.controller=visualizerVendorController(models.binding,panels,v=>{

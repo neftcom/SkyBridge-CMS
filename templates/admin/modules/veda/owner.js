@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {mountVisualizerWorkspace} from './visualizer-workspace.js';
+import {mountVisualizerWorkspace} from './workspace.js';
 const root=document.querySelector('[data-visualizer-workspace]'),template=document.querySelector('template[data-visualizer-model]'),
     fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
 let state=null,leaving=false;

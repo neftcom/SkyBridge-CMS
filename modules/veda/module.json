@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.1",
+  "version": "0.1.0-dev.2",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -52,6 +52,14 @@
     "templates/admin/modules/veda/workspace.css",
     "templates/admin/modules/veda/workspace.js",
     "templates/admin/modules/veda/renderer-adapters.js",
-    "templates/admin/modules/veda/owner.js"
+    "templates/admin/modules/veda/owner.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-de.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-fr.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-it.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-ru.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-be.js",
+    "templates/admin/modules/veda/vendor-locale.js",
+    "templates/admin/modules/veda/vendor-i18n/NOTICE.txt",
+    "templates/admin/modules/veda/vendor-i18n/LICENSE.txt"
   ]
 }

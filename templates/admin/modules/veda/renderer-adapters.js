@@ -338,7 +338,7 @@ export function visualizerThree(T,host,model,OrbitControls){
             }return null;},
         resize,dispose(){selection.endSelection();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();renderer.dispose();renderer.domElement.remove();}};
 }
-export function visualizerECharts(E,host,model,onSelect=()=>{}){
+export function visualizerECharts(E,host,model,onSelect=()=>{},locale='EN',numberLocale='en'){
     if(E.version!=='6.1.0'||model?.format!==1||!['line','scatter'].includes(model.kind)||!validDigest(model.scene_sha256)||!validDigest(model.dataset_sha256)) throw new Error('Invalid chart model');
     const known=new Map();let total=0;
     const series=model.series.map((s,i)=>{
@@ -351,8 +351,9 @@ export function visualizerECharts(E,host,model,onSelect=()=>{}){
                 known.set(p.object_id,[i,j]);return {id:p.object_id,value:[Number(p.x),Number(p.y)]};
             })};
     });
-    const axis=b=>({type:'value',min:Number(b.min),max:Number(b.max)});
-    const chart=E.init(host,null,{renderer:'canvas'});
+    const numberFormat=new Intl.NumberFormat(numberLocale,{maximumFractionDigits:6});
+    const axis=b=>({type:'value',min:Number(b.min),max:Number(b.max),axisLabel:{formatter:v=>numberFormat.format(v)}});
+    const chart=E.init(host,null,{renderer:'canvas',locale});
     chart.setOption({animation:false,title:{text:model.title},tooltip:{show:false},xAxis:{...axis(model.x_bounds),name:model.x_label},yAxis:axis(model.y_bounds),
         dataZoom:[{type:'inside',xAxisIndex:0}],series});
     chart.on('click',e=>{const id=e.data?.id,where=known.get(id);if(where&&where[0]===e.seriesIndex&&where[1]===e.dataIndex)onSelect({scene_sha256:model.scene_sha256,object_id:id});});

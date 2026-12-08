@@ -1,0 +1,8 @@
+ECharts localization data: Apache ECharts 6.1.0, Apache-2.0.
+Original upstream commit: c5a48f5f97d23e5379720870b8444cd05b50ffb4
+src/i18n/langDE.ts 3f0b9e2474ddfa320ad91855d804258874255315
+src/i18n/langFR.ts 362226a8ef2cda27923b95dc47940a1045f0ab6a
+src/i18n/langIT.ts 1007db008fffb6208e42f0a5324e1bba8f504edb
+src/i18n/langRU.ts e778d76e16c77b90d04e62536c91642fc2852a50
+Only an attribution line and the .js packaging filename were added.
+See vendor/echarts/library/LICENSE and NOTICE. Belarusian locale is SkyBridge-authored MIT.

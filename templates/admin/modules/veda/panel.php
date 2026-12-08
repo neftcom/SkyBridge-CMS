@@ -48,6 +48,8 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'sample'=>cms_mt('veda','sample'),'body'=>cms_mt('veda','body'),'azimuth'=>cms_t('visualizer_azimuth'),'distance'=>cms_t('visualizer_terrain_distance'),
     'reference_equator'=>cms_mt('veda','equator'),'reference_ecliptic'=>cms_mt('veda','ecliptic'),'reference_longitude'=>cms_mt('veda','longitude_grid'),
     'surface'=>cms_t('visualizer_terrain_mesh'),'surface_unavailable'=>cms_t('visualizer_terrain_map_unavailable'),
+    'surface_complete'=>cms_t('visualizer_sky_terrain_complete'),'surface_partial'=>cms_t('visualizer_sky_terrain_partial'),
+    'mode_topocentric'=>cms_t('visualizer_sky_topocentric'),'mode_geocentric'=>cms_t('visualizer_sky_geocentric'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>

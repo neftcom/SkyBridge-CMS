@@ -9,13 +9,14 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
     return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 };
 ?>
-<div class="cms-observation-workspace" data-visualizer-workspace>
+<div class="cms-observation-workspace" data-visualizer-workspace
+    data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">
     <header><h1><?=$vw('title')?></h1><p data-sky-source></p><p><?=$vw('notice')?></p>
         <p data-sky-reference hidden data-equator="<?=isset($visualizerWorkspaceLabels['reference_equator'])?$vw('reference_equator'):'δ = 0°'?>"
             data-ecliptic="<?=isset($visualizerWorkspaceLabels['reference_ecliptic'])?$vw('reference_ecliptic'):'β = 0°'?>"
             data-zodiac="<?=$vw('reference_longitude')?>"></p>
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
-            data-unavailable="<?=isset($visualizerWorkspaceLabels['surface_unavailable'])?$vw('surface_unavailable'):'DEM surface unavailable'?>"></p></header>
+            data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p></header>
     <main class="workspace">
         <section>
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
