@@ -43,4 +43,25 @@ with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringI
     clean.record("package", "development", "NOT_RELEASE")
     clean.record("functional", "ok", "PASS")
     assert not clean.failed
-print("PASS: independent subprocess failure, warnings, skipped requirements, missing tools, stdin, summaries, development status and optional fail-fast.")
+with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as log:
+    gate = Gate(Path(tmp))
+    first = "CMS: calculation slice failed: DomainException"
+    second = "CMS: calculation slice failed: CmsCalculationBusy"
+    transcript = first + "\n" + second + "\n"
+    contract = ((first, second), ("FIXTURE=PASS checks=",))
+    def run(name, stderr, stdout="FIXTURE=PASS checks=2", rc=0, expected=contract):
+        code = f"import sys; sys.stdout.write({stdout+chr(10)!r}); sys.stderr.write({stderr!r}); sys.exit({rc})"
+        return gate.run("functional", name, [sys.executable, "-c", code], expected_diagnostics=expected)
+    assert run("exact", transcript) == "PASS"
+    assert run("unconfigured", transcript, expected=None) == "FAIL"
+    assert run("missing", first+"\n") == "FAIL"
+    assert run("additional warning", transcript+"warning\n") == "FAIL"
+    assert run("wrong sequence", second+"\n"+first+"\n") == "FAIL"
+    assert run("duplicate", first+"\n"+transcript) == "FAIL"
+    assert run("missing completion", transcript, stdout="no marker") == "FAIL"
+    assert run("fatal output", transcript, stdout="FIXTURE=PASS checks=2\nFatal error: synthetic") == "FAIL"
+    assert run("nonzero exit", transcript, rc=1) == "FAIL"
+    assert run("blocked", "BLOCKED: fixture\n", stdout="", rc=1) == "BLOCKED"
+    assert run("blocked with warning", "BLOCKED: fixture\n"+first+"\n", stdout="", rc=1) == "FAIL"
+    assert "EXPECTED DIAGNOSTICS (stderr):" in log.getvalue() and second in log.getvalue()
+print("PASS: independent subprocess failure, warnings, skipped requirements, missing tools, stdin, summaries, development status, optional fail-fast and exact diagnostic transcripts.")

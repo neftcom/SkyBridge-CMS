@@ -34,6 +34,25 @@ except (OSError, KeyError, ValueError, TypeError) as exc:
 php = shutil.which("php") or "php"
 node = shutil.which("node") or "node"
 
+# Exact transcripts of deliberate refusal/retry cases. These are assertions,
+# not a global stderr whitelist; all other test output remains strict.
+_slice = "CMS: calculation slice failed: "
+_repair = "CMS: scheduled title repair not confirmed: "
+_expected_diagnostics = {
+    "calculations.php": (
+        [_slice + "DomainException"] * 4 + [_slice + "CmsCalculationBusy"],
+        ["CALCULATION_SCHEDULER_FIXTURE=PASS checks="]),
+    "calculation-continuation.py": (
+        [_slice + cls for cls in ("DomainException", "LogicException", "DomainException", "DomainException", "DomainException")],
+        ["CALCULATION_CONTINUATION_FIXTURE=PASS checks=", "CALCULATION_CONTINUATION_INTEGRATION=PASS"]),
+    "calculation-remote.php": (
+        [_slice + cls for cls in ("DomainException", "RuntimeException", "DomainException", "DomainException")],
+        ["CALCULATION_REMOTE_FIXTURE=PASS checks="]),
+    "database-update.php": (
+        [_repair + "RuntimeException", _repair + "DomainException"],
+        ["DATABASE_TITLE_INDEX_REPAIR_SCHEDULER=PASS ", "PASS: "]),
+}
+
 def check(command):
     name = Path(command[-1]).name
     if name.endswith((".php", ".py", ".mjs")):
@@ -42,7 +61,7 @@ def check(command):
                  else "functional")
     else:
         group = "functional"
-    gate.run(group, name, command)
+    gate.run(group, name, command, expected_diagnostics=_expected_diagnostics.get(name))
 
 php_files = [root / "install/index.php", root / "index.php", root / "account.php", root / "workspace-file.php", root / "block-action.php", root / "error.php"]
 for folder in ("system", "modules", "templates", "vid", "tests"):

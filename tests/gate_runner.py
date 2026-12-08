@@ -28,7 +28,7 @@ class Gate:
             raise SystemExit(1)
         return status
 
-    def run(self, group, name, command, *, input_text=None, quiet=False):
+    def run(self, group, name, command, *, input_text=None, quiet=False, expected_diagnostics=None):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
         try:
             r = subprocess.run(command, cwd=self.root, env=env, input=input_text,
@@ -43,6 +43,20 @@ class Gate:
         unexpected_stderr = any(line.strip() and not line.startswith(("SKIP:", "BLOCKED:"))
                                 for line in r.stderr.splitlines())
         crash = any("Traceback (most recent call last)" in line or "Fatal error:" in line for line in lines)
+        # Negative fixtures may deliberately exercise logged refusals. Require the
+        # exact ordered stderr transcript AND every completion marker on stdout.
+        # Never filter arbitrary warnings, crashes, changed counts or nonzero exits.
+        if expected_diagnostics is not None and not declared_block:
+            expected, markers = expected_diagnostics
+            if not expected or not markers:
+                raise ValueError("An explicit diagnostic contract requires messages and completion markers")
+            matches = (r.stderr.splitlines() == list(expected) and
+                       all(any(line.startswith(marker) for line in r.stdout.splitlines())
+                           for marker in markers))
+            if r.returncode == 0 and not crash and matches:
+                return self.record(group, name, "PASS", r.stdout + "EXPECTED DIAGNOSTICS (stderr):\n" + r.stderr,
+                                   quiet=False)
+            return self.record(group, name, "FAIL", f"exit={r.returncode}\nExpected diagnostic transcript or completion check failed.\n" + r.stdout + r.stderr)
         if r.returncode or r.stderr.strip() or crash:
             status = "BLOCKED" if explicit_block and r.returncode in (0, 1) and not unexpected_stderr and not crash else "FAIL"
         else:
