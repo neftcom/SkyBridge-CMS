@@ -35,3 +35,9 @@
 @media(max-width:850px){.cms-observation-workspace .local-observation .pane{height:clamp(340px,58vh,600px)}}
 .veda-observer-location{grid-column:1/-1;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
 .veda-observer-location output{min-width:0;overflow-wrap:anywhere}
+
+/* Measured solar section is a sibling of the spatial workspace. */
+[data-section-solar] .table-wrap{overflow:auto;max-width:100%}
+[data-section-solar] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+[data-section-solar] th,[data-section-solar] td{text-align:left;padding:.45rem;border-bottom:1px solid #d5dce5;white-space:nowrap}
+[data-section-solar] [data-section-stale]{border-inline-start:3px solid #b7791f;padding-inline-start:.6rem}

@@ -91,4 +91,17 @@ if($root===mod_astro_calculations__candidate_root()) {
         $gapCell['sampled_dark_bin_seconds']===0&&$gapCell['sampled_lit_fraction']===null,
         'Missing distant terrain never becomes darkness or sampled clearance');
     fwrite(STDERR,"ASTRO_REGIONAL_SOLAR_DURATION=PASS\n");
+    require_once dirname(__DIR__).'/system/core/visualizer/sky-section-solar.php';
+    $section=[
+        ['distance_m'=>'-100','latitude'=>'0','longitude'=>'-0.001','height_m'=>'10','state'=>'ok'],
+        ['distance_m'=>'0','latitude'=>'0','longitude'=>'0','height_m'=>'10','state'=>'ok'],
+        ['distance_m'=>'100','latitude'=>'0','longitude'=>'0.001','height_m'=>'10','state'=>'ok']];
+    $sunSection=cms_visualizer_sky_section_solar($section,$terrainFixture,['10','50','100'],$noon,$terrainContext);
+    astro_provider_check($sunSection['engine']===$raw->angularIdentity()&&$sunSection['utc']===$noon&&
+        array_column($sunSection['rows'],'solar_state')===array_fill(0,3,'sampled-clear')&&
+        !$sunSection['boundaries'],'Pinned provider solar section at equatorial noon');
+    $darkSection=cms_visualizer_sky_section_solar($section,$terrainFixture,['10','50','100'],$noon-43200,$terrainContext);
+    astro_provider_check(array_column($darkSection['rows'],'solar_state')===array_fill(0,3,'sampled-obstructed'),
+        'Pinned provider solar section at equatorial midnight');
+    fwrite(STDERR,"ASTRO_SECTION_SOLAR=PASS\n");
 }

@@ -114,7 +114,7 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
                     try {
                         $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx);
                         if($sectionSolar['engine']!==$solar['engine'])throw new LogicException('Section ephemeris identity changed.');
-                    } catch(InvalidArgumentException|LengthException $e) {
+                    } catch(InvalidArgumentException|LengthException|CmsAstronomyUnavailable $e) {
                         // Geometry and observer daylight survive an independent
                         // unavailable section layer; never substitute a mesh shadow.
                         $sectionSolar=null;

@@ -67,4 +67,45 @@ $scan=['state'=>'sampled-complete','gaps'=>[],'start_utc'=>0,'end_utc_exclusive'
 sky_dataset_check(cms_visualizer_sky_daylight($scan)===60,'Duration from sampled transitions');
 $scan['gaps']=[['from_epoch'=>40,'to_epoch'=>50]];
 sky_dataset_check(cms_visualizer_sky_daylight($scan)===null,'Unknown daylight is not darkness');
+// Section calculation keeps the native terrain ray kernel and shares one
+// physical equatorial direction. This synthetic ephemeris is test-only.
+$ctx=CmsCoreApiContext::session($db);
+$epoch=cms_visualizer_sky_section_epoch($full,'');
+sky_dataset_check($epoch===$full['start_utc']+3600&&
+    cms_visualizer_sky_section_epoch($full,gmdate('Y-m-d\\TH:i:s',$full['end_utc']-1))===$full['end_utc']-1,
+    'Section UTC is a real observer track frame, including last second');
+foreach([gmdate('Y-m-d\\TH:i:s',$epoch+1),'2024-02-30T00:00:00',gmdate('Y-m-d\\TH:i:s',$full['end_utc'])] as $wrong) {
+    try {cms_visualizer_sky_section_epoch($full,$wrong);throw new LogicException('Invalid section epoch accepted.');}
+    catch(InvalidArgumentException $e) {}
+}
+$eq=['utc'=>$epoch,'engine'=>['provider'=>'fixture'],'gast_degrees'=>'0','positions'=>[
+    ['body'=>'sun','right_ascension_degrees'=>'45','declination_degrees'=>'0','distance_km'=>'149597870.7']]];
+$checked=cms_visualizer_sky_section_solar_projection($rows,$tile,['25','50','100'],$eq,$ctx);
+sky_dataset_check($checked['utc']===$epoch&&$checked['section_sha256']===hash('sha256',cms_visualizer_dataset_bytes($rows))&&
+    count($checked['rows'])===count($rows)&&$checked['boundaries']===[],'Section receipt and exact station count');
+foreach($checked['rows'] as $i=>$r) {
+    sky_dataset_check($r['distance_m']===$rows[$i]['distance_m']&&$r['height_m']===$rows[$i]['height_m']&&
+        $r['solar_state']==='sampled-clear'&&$r['available_samples']===3&&
+        (float)$r['sampled_clearance_degrees']>0,'Known daylight at native sampled station');
+}
+$eq['positions'][0]['right_ascension_degrees']='135';
+$night=cms_visualizer_sky_section_solar_projection($rows,$tile,['25','50','100'],$eq,$ctx);
+sky_dataset_check(count(array_filter($night['rows'],static fn($r)=>$r['solar_state']==='sampled-obstructed'))===count($rows),
+    'Known obstruction is not an unknown point');
+$eq['positions'][0]['right_ascension_degrees']='45';
+$gap=cms_visualizer_sky_section_solar_projection($rows,$tile,['5000'],$eq,$ctx);
+sky_dataset_check(count(array_filter($gap['rows'],static fn($r)=>$r['solar_state']==='unknown'))===count($rows)&&
+    !$gap['boundaries'],'No coverage never becomes dark or clear');
+$sample=$checked['rows'];
+$sample[0]['solar_state']='sampled-obstructed';$sample[2]['solar_state']='unknown';
+$sample[3]['solar_state']='sampled-obstructed';
+$brackets=cms_visualizer_sky_section_boundaries(array_slice($sample,0,5));
+sky_dataset_check(count($brackets)===2&&$brackets[0]['from_m']===$rows[0]['distance_m']&&
+    $brackets[1]['from_m']===$rows[3]['distance_m'],'Do not bridge unknown interval');
+$labels=['title'=>'Solar section','description'=>'Sampled station overlay','distance'=>'Distance (m)','height'=>'Height (m)',
+    'sampled-clear'=>'Clear','sampled-obstructed'=>'Obstructed','sampled-contact'=>'Contact','unknown'=>'Unknown'];
+$chart=cms_visualizer_sky_section_solar_chart($checked,$labels);
+sky_dataset_check($chart!==null&&count($chart['links'])===2*count($rows)&&
+    count(array_filter($chart['links'],static fn($r)=>$r['column']==='sampled-clear'))===count($rows),
+    'The height profile and colored markers use identical station rows');
 echo "ASTRO_SKY_TERRAIN_DATASET=PASS\n";
