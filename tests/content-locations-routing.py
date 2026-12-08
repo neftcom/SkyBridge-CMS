@@ -1,0 +1,215 @@
+# Follow the generated URL through the actual section resolver and ordinary
+# page parser, checking UID rather than trusting a selected material ID.
+from urllib.parse import urlsplit, parse_qs
+# The same visible path identifies a direct primary page and a foreign section.
+db.execute("UPDATE core_pages SET slug='catalog' WHERE uid=?",(uid,))
+db.execute("UPDATE core_site_sections SET route_path='/catalog' WHERE page_uid=?",(foreign,))
+def links(ids,host='',prefer=True):
+    return call('links',[ids,'de',False,None,False,prefer],host)
+def follow(url,host=''):
+    return call('route',[url],host)[0]
+foreign_result,_=links([direct,items[1]],foreign_host)
+ck(foreign_result[direct]['href']=='https://primary.example.test/catalog?lang=de','direct page points to primary origin')
+ck(follow(foreign_result[direct]['href'],foreign_host)==uid,'follow direct cross-host URL to exact UID')
+ck(follow('/catalog?lang=de',foreign_host)==foreign,'reproduced old relative URL selects different section')
+section_url=foreign_result[items[1]]['href']
+ck(urlsplit(section_url).path=='/catalog' and not urlsplit(section_url).netloc and parse_qs(urlsplit(section_url).query)=={f'pi_{fb}':[items[1]],'lang':['de']},'managed route and parameters from snapshot')
+ck(follow(section_url,foreign_host)==foreign,'follow local managed section to exact UID')
+primary_result,_=links([direct,items[1]])
+ck(primary_result[direct]['href']=='/catalog?lang=de' and follow(primary_result[direct]['href'])==uid,'primary relative direct page')
+ck(primary_result[items[1]]['href'].startswith(foreign_host+'/catalog?') and follow(primary_result[items[1]]['href'])==foreign,'follow foreign managed section to exact UID')
+# A registered host may override the homepage. That does not change the
+# primary page's canonical root, even if the alias uses the same root path.
+root_entry=entry(507);root_uid=page(11,'primary-home',11)
+db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(root_uid,root_entry))
+alias_uid=page(12,'alias-home',12)
+db.execute('UPDATE core_site_hosts SET home_uid=? WHERE origin=?',(alias_uid,foreign_host))
+root_link,_=links([root_entry],foreign_host)
+ck(root_link[root_entry]['href']=='https://primary.example.test/?lang=de' and follow(root_link[root_entry]['href'],foreign_host)==root_uid,'primary home unaffected by alias home')
+ck(follow('/?lang=de',foreign_host)==alias_uid,'old relative root resolves different UID')
+# Local-only is about the canonical destination, not an ordinary-page slug
+# that happens to be visible on the requesting alias.
+out,_=resolve([root_entry],local=True,host=foreign_host);ck(not out,'local-only does not return primary-only direct route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(lb,))
+db.execute('UPDATE core_pages SET position=0 WHERE uid=?',(local,))
+out,_=links([items[1]],foreign_host);ck(out[items[1]]['block']==fb,'local managed route outranks primary ordinary placement')
+out,_=resolve([items[1]],local=True,host=foreign_host);ck(out[items[1]]['block']==fb,'local-only chooses canonical host')
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(fb,))
+out,_=resolve([items[1]],local=True,host=foreign_host);ck(not out,'local-only cannot silently use a foreign ordinary placement')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(fb,))
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(lb,))
+# Count queries through the real public field projection, including the final
+# hrefs. Use different targets, not repeated references to a single object.
+add_type('reference-fixture');source=entry(601,'reference-fixture')
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('reference-fixture','related','Related','references',1)")
+db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",(items[0],))
+for amount in (1,20,401):
+    db.execute("DELETE FROM core_content_links WHERE entry_id=?",(source,))
+    db.executemany("INSERT INTO core_content_links VALUES('reference-fixture',?,'related',?,?)",[(source,target,i) for i,target in enumerate(items[:amount])])
+    out,queries=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+    actual=out['reference-fixture'][source]['related']['links']
+    ck(len(actual)==amount and all(x['href']==f'/catalog?pi_{fb}={target}&lang=de#block-{fb}' for x,target in zip(actual,items[:amount])),'all final projected URLs preserve target and route')
+    if amount==1: projection_one=len(queries)
+    if amount==20: ck(len(queries)==projection_one,'no extra SQL for formatting 20 final URLs')
+    if amount==401: ck(len(queries)<=projection_one+3,'bounded SQL through formatting 401 URLs')
+    ck(not any('SELECT s.route_path FROM core_site_sections' in sql for sql,_ in queries),'no per-link path read')
+    print(f'Projection {amount} targets: {len(queries)} SQL queries including href formatting.')
+# Field projection must keep ACL and current route state at the next read.
+db.execute("INSERT INTO core_content_links VALUES('reference-fixture',?,'related',?,401)",(source,secret))
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+ck(len(out['reference-fixture'][source]['related']['links'])==401,'private target removed from final links')
+db.execute("INSERT INTO core_scoped_role_assignments(scope_kind,scope_key,principal_kind,principal_key,role_key) VALUES('type','private','account',1,'reader')")
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',1,'*'],foreign_host)
+private_link=out['reference-fixture'][source]['related']['links'][-1]['href']
+ck(len(out['reference-fixture'][source]['related']['links'])==402 and private_link.startswith('https://primary.example.test/private?') and follow(private_link,foreign_host)==private,'authorized foreign reference keeps canonical destination')
+db.execute("DELETE FROM core_scoped_role_assignments WHERE scope_kind='type' AND principal_kind='account' AND type_key='private' AND account_id=1")
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',1,'*'],foreign_host)
+ck(len(out['reference-fixture'][source]['related']['links'])==401,'revoked rights disappear from actual href projection')
+db.execute("UPDATE core_site_sections SET route_path='/renamed-catalog' WHERE page_uid=?",(foreign,))
+out,_=call('projection',[[{'type_key':'reference-fixture','entry_id':source}],'de',None,'*'],foreign_host)
+ck(all(x['href'].startswith('/renamed-catalog?') for x in out['reference-fixture'][source]['related']['links']),'route changes visible without persistent cache')
+# Independently sized fixtures: the batch and scalar projections must agree,
+# including live state changes, not merely return the expected row count.
+db = schema['fresh'](schema['target']); db.row_factory = sqlite3.Row
+add_type('fixture')
+config={'type':'fixture','set':'fixture','view':'list'}
+db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES('fixture','Fixture','catalog')")
+scope,_=call('scope',[config])
+ids=[entry(i+1) for i in range(100)]
+uids=[]; blocks=[]
+for i,id in enumerate(ids):
+    uid=page(i+1,'item-'+str(i+1),i+1);uids.append(uid)
+    blocks.append(db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled,scope_key) VALUES(?,'@content',0,?,1,?)",(uid,json.dumps(config),scope)).lastrowid)
+    db.execute("INSERT INTO core_content_members VALUES('fixture',?)",(id,))
+    db.execute('UPDATE core_content_documents SET body=? WHERE subject=?',(f'<a href="/files/body-{i}.txt">File</a>',id))
+    db.execute("INSERT INTO core_content_translations(subject,locale,title,body) VALUES(?,'de','Translated',?)",(id,f'<a href="/files/de-{i}.txt">File</a>'))
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public,searchable) VALUES('fixture','label','Label','text',1,1)")
+db.execute("INSERT INTO core_content_fields(type_key,field_key,title,field_type,public) VALUES('fixture','file','File','file',1)")
+for i,id in enumerate(ids):
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'label',?)",(id,'Search '+str(i)))
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'file',?)",(id,f'/files/field-{i}.txt'))
+    db.execute("INSERT INTO core_media_claims(path) VALUES(?)",(f'/files/field-{i}.txt',))
+    db.execute("INSERT INTO core_media_references(module_id,scope_key,record_key,field_key,path,public) VALUES('@content','catalog',?,'file',?,1)",(id,f'/files/field-{i}.txt'))
+for count in (1,20,100):
+    selected=blocks[:count][::-1]
+    result,new=call('placements',[selected,True]); old,scalar=call('placements-single',[selected,True])
+    ck(result==old and [r['id'] for r in result]==selected,'placement projection and priority')
+    ck(len(new)==3 and len(scalar)==3*count,'placement query budget')
+    result,new_media=call('media',[ids[:count],None]);old,scalar_media=call('media-single',[ids[:count],None])
+    ck(result==old and len(result)==count,'authorized current media projection')
+    ck(all(len(v)==3 for v in result.values()),'localized, base and field file references')
+    if count==1: media_one=len(new_media);media_scalar_one=len(scalar_media)
+    ck(len(new_media)==media_one and len(scalar_media)==media_scalar_one*count,'media query budget')
+    print(f'SQL-OPT-05 {count} owners/sources: placements {len(scalar)} -> {len(new)}; media {len(scalar_media)} -> {len(new_media)}.')
+for count in (1,20,100):
+    db.execute('DELETE FROM core_content_members')
+    db.executemany("INSERT INTO core_content_members VALUES('fixture',?)",[(x,) for x in ids[:count]])
+    row=dict(db.execute('SELECT * FROM core_page_blocks WHERE id=?',(blocks[0],)).fetchone());row['config']=config
+    out,queries=call('search',[row]);ck(len(out)==count,'search returns all selected records')
+    ck(all('Search '+str(i) in row['text'] and '/files/field-'+str(i)+'.txt' in [f['url'] for f in row['files']] for i,row in enumerate(out)),'search keeps text and attachment projection')
+    ck(len(queries)==1+2*((count+31)//32),'search grows by batch, not by record')
+    marks,queries=call('marks',[[f'field-{i}.txt' for i in range(count)]]);ck(len(marks)==count and all(marks.values()),'live delivery marks all authorized files')
+    if count==1: marks_one=len(queries)
+    ck(len(queries)==marks_one,'file authorization budget')
+    print(f'SQL-OPT-05 {count} search records: {1+2*count} scalar -> {1+2*((count+31)//32)} SQL; file marks: {len(queries)} SQL.')
+db.execute("UPDATE core_content_fields SET public=0 WHERE type_key='fixture' AND field_key='file'")
+marks,_=call('marks',[['field-0.txt']]);ck(marks=={'/files/field-0.txt':False},'historical public claim cannot override private field')
+db.execute("UPDATE core_content_fields SET public=1 WHERE type_key='fixture' AND field_key='file'")
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE id=?',(blocks[0],))
+out,_=call('placements',[blocks[:2],True]);ck([r['id'] for r in out]==blocks[1:2],'disabled source revoked')
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='fixture'")
+out,_=call('placements',[blocks[:2],True]);ck(not out,'private source excluded')
+out,_=call('media',[ids[:2],None]);ck(not out,'media revoked with type access')
+db.execute("UPDATE core_content_access SET visibility='public' WHERE type_key='fixture'")
+db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(ids[0],))
+out,_=call('media',[ids[:2],None]);ck(ids[0] not in out and ids[1] in out,'media revoked with archive')
+db.execute("UPDATE core_content_entries SET state='published' WHERE entry_id=?",(ids[0],))
+# Nested reply files are visible only through a live root and visible ancestry.
+reply_ids=['c-'+format(i,'032x') for i in (1001,1002)]
+for i,r in enumerate(reply_ids):
+    insert_document(db,"INSERT INTO core_content_entries(entry_id,type_key,title,body,locale,state,publish_at,created_at,updated_at,thread_id,reply_no,parent_reply) VALUES(?,'fixture','','Reply','en','published',0,1,1,?,?,?)",(r,ids[0],i+1,i or None))
+    db.execute("INSERT INTO core_content_values(type_key,entry_id,field_key,value) VALUES('fixture',?,'file',?)",(r,f'/files/reply-{i}.txt'))
+out,_=call('media',[reply_ids,None]);old,_=call('media-single',[reply_ids,None]);ck(out==old and len(out)==2,'visible nested reply attachments')
+db.execute("UPDATE core_content_entries SET state='archived' WHERE entry_id=?",(reply_ids[0],))
+out,_=call('media',[reply_ids,None]);ck(not out,'hidden ancestor revokes all reply media')
+for uid,id in zip(uids,ids): db.execute("INSERT INTO core_content_pages VALUES(?,?,'card')",(uid,id))
+for count in (1,20,100):
+    args=[uids[:count],'de',None];out,new=call('page-entries',args);old,scalar=call('page-entries-single',args)
+    ck(out==old and len(out)==count and all(x['title']=='Translated' for x in out.values()),'typed page translation projection')
+    ck(len(new)==1 and len(scalar)==count,'typed page query budget')
+    print(f'SQL-OPT-05 {count} typed pages: {len(scalar)} -> {len(new)}.')
+out,queries=call('discussion',[ids[0],1,10,True]);ck(out=={'items':[],'total':0,'pages':1,'number':1} and len(queries)==1,'public discussion empty result and one query')
+# VM counts are sampled in steps of 100 on exactly the SQL emitted by PHP.
+# Native tests separately check counts and results on target PDO SQLite.
+def vm_budget(queries):
+    if native: return 'native (VM not measured)'
+    steps=0
+    def tick():
+        nonlocal steps
+        steps+=100
+        return 0
+    db.set_progress_handler(tick,100)
+    try:
+        for sql,args in queries: db.execute(sql,args).fetchall()
+    finally: db.set_progress_handler(None,0)
+    return steps
+
+# U2: stable managed placement identity; reuse of a data definition in an
+# ordinary view does not create an independent route or hide the definition.
+db = schema['fresh'](schema['target']); db.row_factory = sqlite3.Row
+for key in ('forum','root','secondary','ordinary','private','gallery'):
+    add_type(key)
+    db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key))
+uid=page(1,'managed',1); gallery=page(2,'photos',2); ordinary=page(3,'ordinary-page',3)
+def place(uid,pos,kind,group,view='forum',enabled=1):
+    c={'type':kind,'set':group,'view':view,'title':kind}
+    return db.execute("INSERT INTO core_page_blocks(page_uid,module_id,position,config_json,enabled) VALUES(?,'@content',?,?,?)",(uid,pos,json.dumps(c),enabled)).lastrowid
+primary=place(uid,0,'root','root');g=place(gallery,0,'gallery','gallery','gallery')
+db.execute("INSERT INTO core_site_sections VALUES(?,?, 'forum','root','root',NULL,'/managed')",(uid,primary))
+db.execute("INSERT INTO core_site_sections VALUES(?,?, 'gallery','gallery','gallery',NULL,'/photos')",(gallery,g))
+second=place(uid,1,'secondary','secondary')
+db.execute('INSERT INTO core_site_instances VALUES(?,?)',(second,uid))
+for i in range(2,101):
+    key=f'instance-{i}'
+    add_type(key);db.execute("INSERT INTO core_content_sets(set_key,title,kind) VALUES(?,?,'catalog')",(key,key));instance=place(uid,i,key,key)
+    db.execute('INSERT INTO core_site_instances VALUES(?,?)',(instance,uid))
+# Independent instances are shown by the same classifier used by route ACL.
+rows,new=call('place-catalog',['forum']);old,scalar=call('place-catalog-reference',[])
+normalized=[{k:r[k] for k in ('id','available','public_route')} for r in rows]
+ck(normalized==old and len(rows)==100 and all(r['instance_block'] for r in rows),'canonical secondary instance list equals previous valid list')
+ck(len(new)==1 and len(scalar)==401,'100 secondary catalog rows read in one SQL')
+print(f'SQL-OPT-14 100 valid secondary instances: {len(scalar)} -> {len(new)} SELECT; VM {vm_budget(scalar)} -> {vm_budget(new)}.')
+# Batch recursive trees keep independent roots, visible branches and translations.
+for row in rows:
+    key=json.loads(row['config_json'])['set']
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'catalog')",(key+'-child',key,'Child'))
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind,public) VALUES(?,?,?,'category',0)",(key+'-hidden',key,'Hidden'))
+    db.execute("INSERT INTO core_content_sets(set_key,parent_key,title,kind) VALUES(?,?,?,'category')",(key+'-desc',key+'-hidden','Hidden descendant'))
+ids=[r['id'] for r in rows]
+for count in (1,20,100):
+    for public in (False,True):
+        args=[ids[:count],'de',public];out,batch=call('place-groups',args);old,scalar=call('place-groups-reference',args)
+        ck(out==old and len(out)==count,'batch group projection identical to scalar')
+        ck(len(batch)==1 and len(scalar)==count,'group tree SQL budget')
+        ck(all(len(tree)==(2 if public else 4) for tree in out.values()),'closed ancestors stay closed')
+    print(f'SQL-OPT-14 {count} public group trees: {len(scalar)} -> {len(batch)} SELECT; VM {vm_budget(scalar)} -> {vm_budget(batch)}.')
+ck(call('place-groups',[[],'de',True])==([],[]),'empty group tree list reads nothing')
+# A copy of the primary's source and a forum view on a non-forum route
+# remain ordinary blocks. They must not acquire independent route identity.
+copy=place(uid,101,'root','root');sameSet=place(uid,102,'ordinary','root');foreignType=place(uid,103,'gallery','gallery');wrongRoute=place(gallery,1,'ordinary','ordinary');freeView=place(ordinary,0,'private','private');db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='private'")
+rows,new=call('place-catalog',['forum']);ck(len(rows)==100 and not set([copy,sameSet,foreignType,wrongRoute,freeView])&{r['id'] for r in rows},'ordinary view cannot be classified as independent instance')
+ordinaryRows,_=call('place-catalog',[None]);ck({r['id'] for r in ordinaryRows}=={copy,sameSet,foreignType,wrongRoute,freeView},'all reused views remain accessible from block catalog')
+ck(next(r for r in ordinaryRows if r['id']==freeView)['visibility']=='assigned','private type remains private in ordinary catalog')
+definitions,_=call('place-definitions',[]);ck('ordinary' in definitions and 'secondary' not in definitions and 'root' not in definitions,'only actual managed instances consume definitions')
+# Live route and scoped gate have the same meaning as the two previous
+# checks; unknown identities fail closed. No rights are stored in the list.
+for target,host,actor in [(uid,'',None),(gallery,'',None),(ordinary,'',None),(uid,'https://wrong.test',None)]:
+    args=[target,actor,host];new,nq=call('place-scope',args);old,oq=call('place-gate-reference',args)
+    ck(new==old and len(nq)==1,'combined route and scope agrees with previous checks')
+    if target==uid and host=='': print(f'SQL-OPT-14 combined route/scope: {len(oq)} -> {len(nq)} SELECT; VM {vm_budget(oq)} -> {vm_budget(nq)}.')
+    result,nq=call('place-route',[target,host]);old,oq=call('place-route-reference',[target,host]);ck(result==old and len(nq)==1,'single route gate agrees with previous route check')
+db.execute('UPDATE core_page_blocks SET enabled=0 WHERE page_uid=?',(uid,));ck(call('place-scope',[uid,None,''])[0] is False,'all managed instances disabled close the route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(copy,));ck(call('place-scope',[uid,None,''])[0] is False,'reused view cannot reopen disabled route')
+db.execute('UPDATE core_page_blocks SET enabled=1 WHERE id=?',(second,));ck(call('place-scope',[uid,None,''])[0] is True,'enabled independent instance restores route')
+db.execute("UPDATE core_content_access SET visibility='assigned' WHERE type_key='secondary'");ck(call('place-scope',[uid,None,''])[0] is False,'private surviving instance does not open anonymous route')
+ck(call('place-scope',['f'*32,None,''])[0] is False,'unknown page denies')

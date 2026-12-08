@@ -1,10 +1,5 @@
 {
   "format": 1,
   "max_bytes": 30000,
-  "outstanding": {
-    "install/folder.php": 42798,
-    "system/cli/update-agent.py": 32459,
-    "tests/access-batch.py": 40976,
-    "tests/content-locations.py": 59343
-  }
+  "outstanding": {}
 }

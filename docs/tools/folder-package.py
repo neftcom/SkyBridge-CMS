@@ -63,6 +63,18 @@ def update_inventory(root, records):
     return {n:(root/'install'/n).read_bytes() for n in sorted(selected)}
 
 
+def folder_launcher_source(root):
+    """Assemble the fixed launcher member without changing the published ZIP layout."""
+    launcher = (root / 'install/folder.php').read_bytes()
+    marker = b"require_once __DIR__.'/folder-operations.php';\n\n"
+    header = (b"<?php\n// Internal folder state machine; loaded only by the installer.\n"
+              b"if (!defined('SPS_FOLDER_PACKAGE')) {http_response_code(404);exit;}\n\n")
+    operations = (root / 'install/folder-operations.php').read_bytes()
+    if launcher.count(marker) != 1 or not operations.startswith(header):
+        raise ValueError('Invalid reviewed folder source composition')
+    return launcher.replace(marker, operations[len(header):], 1)
+
+
 def build(destination):
     pkg['verify_tree'](ROOT)
     records = pkg['manifest_records']((ROOT / pkg['MANIFEST']).read_bytes())
@@ -84,7 +96,7 @@ def build(destination):
     launcher = (ROOT / 'install/index.php').read_bytes().replace(
         b'<?php\n', b"<?php\ndefine('SPS_FOLDER_PACKAGE', '" + hashlib.sha256(meta).hexdigest().encode() + b"');\n"
         + f"define('SPS_FOLDER_BASE', {base});\ndefine('SPS_FOLDER_TARGET', {target});\n".encode(), 1)
-    bundle = pack({'index.php': launcher, 'folder.php': (ROOT / 'install/folder.php').read_bytes(),
+    bundle = pack({'index.php': launcher, 'folder.php': folder_launcher_source(ROOT),
                    'template.php': (ROOT / 'install/template.php').read_bytes(),
                    '.htaccess': (ROOT / 'install/.htaccess').read_bytes(), 'release.json': meta, 'release.zip': payload})
     with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as out:

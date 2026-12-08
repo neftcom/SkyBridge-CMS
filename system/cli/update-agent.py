@@ -11,7 +11,6 @@ import shutil
 import socket
 import ssl
 import stat
-import struct
 import subprocess
 import sys
 import tempfile
@@ -66,7 +65,7 @@ def in_unit(pid,unit):
     return any(p==group or p.startswith(group+'/') for p in paths)
 
 
-def peer(sock): return struct.unpack('3i',sock.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,struct.calcsize('3i')))
+peer=E['peer']
 
 
 def guard_file(config_path,unit):
@@ -75,71 +74,8 @@ def guard_file(config_path,unit):
     return E['guard'](p['state'],p['site'],unit,fpm)
 
 
-def record(kind,data=b''):
-    need(len(data)<=65535,'Oversized FastCGI record')
-    return struct.pack('!BBHHBB',1,kind,1,len(data),0,0)+data
-
-
-def param(name,value):
-    a,b=name.encode(),str(value).encode()
-    def size(n): return bytes([n]) if n<128 else struct.pack('!I',n|0x80000000)
-    return size(len(a))+size(len(b))+a+b
-
-
-def exact(s,n):
-    b=bytearray()
-    while len(b)<n:
-        part=s.recv(n-len(b));need(part,'Truncated socket response');b.extend(part)
-    return bytes(b)
-
-
-def connect_fpm(path,check_peer,timeout=30):
-    """Type=simple may be active before FPM has bound and started listening.
-
-    Retry only transient socket startup failures. Never retry a wrong peer,
-    invalid socket path, permission failure or application/protocol failure.
-    """
-    p=Path(path);deadline=time.monotonic()+timeout;last=None
-    while True:
-        remaining=deadline-time.monotonic()
-        if remaining<=0:
-            raise TimeoutError(f'FPM socket not ready within {timeout:g}s: {p}') from last
-        s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
-        try:
-            need(p.is_absolute() and p.resolve(strict=False)==p,'Invalid FPM socket path')
-            need(stat.S_ISSOCK(p.lstat().st_mode),'Invalid FPM socket')
-            s.settimeout(min(1,remaining));s.connect(str(p))
-        except (FileNotFoundError,ConnectionRefusedError,BlockingIOError,TimeoutError) as error:
-            s.close();last=error
-            time.sleep(min(.1,max(0,deadline-time.monotonic())))
-            continue
-        except BaseException:
-            s.close();raise
-        try:
-            need(check_peer(peer(s)),'FPM socket belongs to another service')
-            s.settimeout(30);return s
-        except BaseException:
-            s.close();raise
-
-
-def fcgi_probe(path,site,check_peer,timeout=30):
-    script=str(site/'system/update-agent-probe.php')
-    params={'SCRIPT_FILENAME':script,'SCRIPT_NAME':'/system/update-agent-probe.php','REQUEST_METHOD':'GET','REQUEST_URI':'/system/update-agent-probe.php','DOCUMENT_ROOT':str(site),'SERVER_PROTOCOL':'HTTP/1.1','REMOTE_ADDR':'127.0.0.1','SKYBRIDGE_UPDATE_PROBE':'1'}
-    with connect_fpm(path,check_peer,timeout) as s:
-        s.sendall(record(1,struct.pack('!HB5x',1,0))+record(4,b''.join(param(k,v) for k,v in params.items()))+record(4)+record(5))
-        out=bytearray();err=bytearray()
-        while True:
-            v,t,r,n,pad,res=struct.unpack('!BBHHBB',exact(s,8));need(v==1 and r==1,'Invalid FastCGI response')
-            b=exact(s,n);exact(s,pad)
-            if t==6: out.extend(b)
-            elif t==7: err.extend(b)
-            elif t==3:
-                need(len(b)==8 and struct.unpack('!IB3x',b)==(0,0),'FPM probe failed');break
-            else: raise ValueError('Unexpected FastCGI response')
-            need(len(out)+len(err)<=65536,'Oversized FPM probe response')
-        need(not err,'FPM probe emitted errors')
-        h,sep,body=bytes(out).partition(b'\r\n\r\n');need(sep and all(not line.lower().startswith(b'status:') or line.split()[1]==b'200' for line in h.split(b'\r\n')),'FPM probe HTTP failure')
-        return C['decode'](body)
+record=E['record'];param=E['param'];exact=E['exact']
+connect_fpm=E['connect_fpm'];fcgi_probe=E['fcgi_probe']
 
 
 class Backend:
