@@ -67,3 +67,27 @@ or automatic execution of downloaded packages.
 CMS labels and native library language resources remain separate.
 See [Veda integration](veda-integration.md), [vendor localization](vendor-localization.md),
 [setup](veda/setup.md) and [common visualizer](visualizer.md).
+
+## Numerical solar layer along a selected section
+
+The site observer reuses the already computed opposing terrain rays for
+its cross-section stations. At a selected UTC track epoch it obtains one
+pinned physical equatorial Sun sample, transforms it through the typed
+Astronomy local-direction operation for every available station 0.01 m
+above the measured surface, and calls the existing Position regional
+ray-check operation in bounded batches. The same catalogue revision and
+terrain reference apply to the surface, horizon and numerical layer.
+The layer stores no private observer records. Missing measurements,
+undefined azimuths and incomplete rays remain unknown unless the native
+ray result establishes a sampled obstruction.
+
+The height chart overlays the exact sampled states; the table exposes
+altitude, obstacle elevation, clearance, peak distance and the result
+SHA-256. Only adjacent, opposite known states bracket a possible
+light/shadow transition. These are not continuous shadow contours or
+irradiance, slope-incidence or atmospheric corrections. The WebGL shadow
+still represents a visual mesh approximation. The time cursor selects
+an exact input for the next numerical calculation and identifies stale
+results; it does not interpolate, silently relabel or automatically
+submit an old section at a different epoch. The owner explicitly
+requests the next server calculation through the existing guarded form.
