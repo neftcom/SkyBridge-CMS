@@ -5,6 +5,8 @@
   if(!engines.length)return;
   const strings=script.dataset;
   const names={jodit:'Jodit',suneditor:'SunEditor'};
+  const locale=(document.documentElement.lang||'en').toLowerCase().split(/[-_]/,1)[0];
+  const language=['en','ru','be','de','fr','it'].includes(locale)?locale:'en';
   const base='/templates/admin/assets/wysiwyg/';
   function button(text,click){const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',click);return b;}
   function open(source,id){
@@ -17,7 +19,7 @@
     const status=document.createElement('p');status.setAttribute('role','status');
     const frame=document.createElement('iframe');frame.title=names[id];frame.setAttribute('sandbox','allow-scripts');
     frame.style.cssText='display:block;width:100%;height:55vh;border:1px solid #ddd';
-    const send=(type,html)=>frame.contentWindow?.postMessage({type,html},'*');
+    const send=(type,html)=>frame.contentWindow?.postMessage({type,html,language},'*');
     let ready=false,pending=false,initialized=false,timer=null;
     const stop=()=>{clearTimeout(timer);timer=null;};
     const fail=()=>{stop();ready=false;pending=false;apply.disabled=true;status.textContent=strings.unavailable;};
@@ -47,7 +49,7 @@
     window.addEventListener('message',receive);
     dialog.addEventListener('close',()=>{stop();window.removeEventListener('message',receive);dialog.remove();},{once:true});
     frame.addEventListener('error',fail);
-    document.body.append(dialog);frame.src=base+'alternate.html?engine='+id;
+    document.body.append(dialog);frame.src=base+'alternate.html?engine='+id+'&v=20261208018';
     dialog.showModal();wait();
   }
   function init(root){

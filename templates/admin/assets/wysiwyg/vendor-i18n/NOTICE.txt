@@ -1,0 +1,11 @@
+Native editor locale data (separate from CMS dictionaries). Upstream sources under MIT; the license text is included with each locale group. Adaptation replaces the original export/loader with a fixed global dictionary; original locale strings retained. Belarusian overlay is CMS-authored, not a complete upstream translation.
+jodit 4.21.2 ff35b50b2e191c1438020f6e2ae9bdfdd12fb320 src/langs/en.js a30e7d559eb306a5665255383b724ba8b08d4146
+jodit 4.21.2 ff35b50b2e191c1438020f6e2ae9bdfdd12fb320 src/langs/ru.js 57d5df6bb8fa67c71080af04054ea7906045e8a9
+jodit 4.21.2 ff35b50b2e191c1438020f6e2ae9bdfdd12fb320 src/langs/de.js 17f3ba8dfae391944b6df296d20ed440fef31f9b
+jodit 4.21.2 ff35b50b2e191c1438020f6e2ae9bdfdd12fb320 src/langs/fr.js 43ef6985ecae2d07e956e8c3345bc2d264c704e9
+jodit 4.21.2 ff35b50b2e191c1438020f6e2ae9bdfdd12fb320 src/langs/it.js 7d03cdd1bd263a004ead7950a2e6063e14ba56bb
+suneditor 3.4.3 abbac1731dbffbb11b5fcee4df4b86f3dc386a58 src/langs/en.js 41944dc78c068325d36398c71b438ecc12e740de
+suneditor 3.4.3 abbac1731dbffbb11b5fcee4df4b86f3dc386a58 src/langs/ru.js c0061f9358686f1054c5cf3ea30242fed4fe7e7a
+suneditor 3.4.3 abbac1731dbffbb11b5fcee4df4b86f3dc386a58 src/langs/de.js 93262476b9d6374cce306b8975ddad5b26b826aa
+suneditor 3.4.3 abbac1731dbffbb11b5fcee4df4b86f3dc386a58 src/langs/fr.js c01cd886955933a6a8b0d6b49ee8d9ce870b0e33
+suneditor 3.4.3 abbac1731dbffbb11b5fcee4df4b86f3dc386a58 src/langs/it.js c921d28c17e09269a1768180e64240a507d02dcb
