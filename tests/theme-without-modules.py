@@ -14,7 +14,7 @@ define('DR',getcwd());
 require_once DR.'/system/site-templates.php';
 function ck($ok,$msg){if (!$ok) throw new LogicException($msg);}
 ck(!class_exists('Module',false),'no module class needed');
-ck(array_keys(sps_site_template_catalog())===['base-minimal'],'neutral theme available with empty modules directory');
+ck(array_keys(sps_site_template_catalog())===['base-minimal','veda'],'theme discovery independent of module files');
 ck(sps_site_template_root('base-minimal')===DR.'/templates/base-minimal','Independent theme available');
 ck(sps_site_template_root('unknown')===DR.'/templates/base-minimal','safe registered fallback');
 require_once DR.'/system/core/account-avatar.php';
@@ -49,7 +49,10 @@ $d=sps_site_template_discovery();echo json_encode([array_keys($d['themes']),coun
         return json.loads(subprocess.check_output(['php','-r',probe],cwd=site))
     themes=site/'templates/themes.json'
     # Exercise independent synthetic theme registration and invalid-catalog scenarios.
+    # Exercise physical absence of the optional theme in the same disposable tree.
+    shutil.rmtree(site/'templates/veda')
     themes.write_text(json.dumps({'base-minimal':'Minimal'}));original=themes.read_bytes()
+    assert catalog()==[['base-minimal'],0],'neutral-only deployment remains discoverable'
     shutil.copytree(site/'templates/base-minimal',site/'templates/second')
     assert catalog()==[['base-minimal'],0],'undeclared theme hidden'
     themes.write_text(json.dumps({'base-minimal':'Minimal','second':'Second','../system':'Bad','admin':'Bad'}))
