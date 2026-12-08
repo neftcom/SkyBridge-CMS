@@ -46,9 +46,9 @@ for case in args.case or CASES:
             # PHP processes. Exercise exactly the deployment verifier after
             # every real locale install, not only the in-process assertions.
             if rc == 0 and case != 'components':
-                rc = subprocess.run([php,'-d','error_reporting=-1',
-                    str(ROOT/'docs/tools/check-clean-site.php'),str(site)],
-                    cwd=site, timeout=300).returncode
+                with (ROOT/'docs/tools/check-clean-site.php').open('rb') as verifier:
+                    rc = subprocess.run([php,'-d','error_reporting=-1','-f','/dev/stdin','--',str(site)],
+                                        stdin=verifier, cwd=site, timeout=300).returncode
         except subprocess.TimeoutExpired:
             rc = 124
         if rc:
