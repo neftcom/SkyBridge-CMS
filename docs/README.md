@@ -1,7 +1,7 @@
 # SkyBridge CMS — technical reference
 
 The core is a single subject-neutral engine. Its optional technical libraries
-are Geometry, Position and Astronomy. Application modules own domain
+are Geometry, Position, Astronomy and Astrology. Application modules own domain
 behavior and data; templates own presentation and setup recipes. The neutral
 theme and Veda are two selectable compositions of this same platform.
 
@@ -33,7 +33,7 @@ The authoritative application identity is [VERSION](../VERSION).
 | [Module catalogue and API](modules-reference.md) | Module functions, rights and operations |
 | [Module package contract](module-package-layout.md) | Required files, manifest, schema, package lifecycle |
 | [Presentation blocks and template requirements](presentation-reference.md) | Collection/detail views, block functions, variants, setup |
-| [Veda composition](veda-integration.md) | Thematic modules, workspace output, local Astrology API, renderer requirements |
+| [Veda composition](veda-integration.md) | Thematic modules, workspace output, shared Astrology API, renderer requirements |
 | [Common visualizer](visualizer.md) | Scene and dataset contracts, map and spatial views |
 | [Calculations](calculations.md) | Typed execution, scheduling, result evidence |
 | [AI API](ai-core-api.md) | Access, scopes, conversation and evidence |

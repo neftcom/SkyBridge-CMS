@@ -77,6 +77,6 @@ Setup format 2 declares `core_api`, `core_blocks`, `modules`, `profiles`, `modul
 | Theme | Setup format | Default locale | Required blocks | Module placements |
 |---|---:|---|---|---|
 | [base-minimal](../templates/base-minimal/template.json) | 2 | ru | — | none |
-| [veda](../templates/veda/template.json) | 2 | ru | `geometry`, `position`, `astronomy` | `/library`, `/astrology` |
+| [veda](../templates/veda/template.json) | 2 | ru | `geometry`, `position`, `astronomy`, `astrology` | `/library`, `/astrology` |
 
 The four preset directions (news, forum, gallery, blog) are shared structures. Theme configuration never creates a second core or a new access mechanism.

@@ -1,6 +1,6 @@
 # Optional core service blocks
 
-The common CMS catalogue contains three selectable technical libraries. The core owns registration, dependency validation, site selection, versioned dispatch, rights and data admission. A technical block is not a user-facing module and owns no account, business records, network connection or UI. A theme selects existing compatible blocks through setup. A module declares its direct requirements in `uses`, `core_blocks` and `api_operations`. Adding application-specific calculations does not require extending the core catalogue.
+The common CMS catalogue contains four selectable technical libraries. The core owns registration, dependency validation, site selection, versioned dispatch, rights and data admission. A technical block is not a user-facing module and owns no account, business records, network connection or UI. A theme selects existing compatible blocks through setup. A module declares its direct requirements in `uses`, `core_blocks` and `api_operations`. Every technical block follows the same registration, dependency and selection contract. Adding a block changes the deployment declaration and the block's own files, not the executable core.
 
 The authoritative declaration is [service-blocks.json](../system/core/service-blocks.json); every operation, input and result is indexed in the [unified API reference](core-api-reference.md).
 
@@ -11,8 +11,9 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.30 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.25 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
+| Astrology | 1 | 0.1.12 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
-The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy uses Geometry and Position. The neutral theme can operate without any of them.
+The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
 
 ## Composition and selection
 
@@ -164,10 +165,62 @@ Direct dependencies: `geometry` API 1, minimum 0.1.10; `normalize_exact` v1, `pl
 | `terrain_region_solar_shadows` | 1 | Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model. |
 | `terrain_region_solar_duration` | 1 | Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance. |
 
+### astrology
+
+Direct dependencies: Geometry `normalize_exact` v1 and Position `coordinate_exact` v1.
+These are bounded traditional methods on supplied values; the shared dispatcher validates types, versions and dependency availability. The block owns the fixed Kuta data asset, not chart archives or account access.
+
+| Operation | Version | Description |
+|---|---:|---|
+| `divisions` | 1 | List the candidate Parashari sign-map divisions. |
+| `longitude_units` | 1 | Convert a canonical longitude to exact ten-decimal integer units. |
+| `varga_sign` | 1 | Classify a canonical longitude by the selected Parashari sign map. |
+| `varga_table` | 1 | Classify multiple canonical longitudes in all supported Parashari divisions. |
+| `vimshottari` | 1 | Calculate traditional Vimshottari periods from a canonical lunar longitude and birth epoch. |
+| `yogini` | 1 | Calculate traditional Yogini periods; withhold them when the snapshot nakshatra disagrees. |
+| `classical_rules` | 1 | Return bounded classical sign rulership, distance, relation and dignity tables under the current sign-level convention. |
+| `compound_relation` | 1 | Directional natural, temporary and combined five-class relation for distinct classical planets. |
+| `varga_dignities` | 1 | Classify up to sixteen divisional signs for one classical planet using seven natal signs and the existing sign-only Moolatrikona convention. |
+| `mutual_domicile` | 1 | Find unique reciprocal classical sign rulership pairs in caller order, without interpretation. |
+| `bala_position` | 1 | Classical Uchcha, directional Dig and fixed Naisargika Bala, exact decimal transport. |
+| `bala_saptavarga` | 1 | Saptavargaja strength in the current seven-division D1 relationship convention. |
+| `sphuta_drishti` | 1 | Directional Raman-style candidate aspect grade in virupas. |
+| `bala_nathonatha` | 1 | Mean-solar Nathonatha component using UT1 and east-positive longitude. |
+| `bala_paksha` | 1 | Paksha component under the existing explicit negative-body convention. |
+| `cheshta_kendra` | 1 | Cheshta Kendra component from explicit mean, true and sighrochcha longitudes. |
+| `bala_tribhaga` | 1 | Candidate third-of-day/night strength from a supplied actual half-open solar interval in integer UTC seconds. |
+| `shadbala_partial` | 1 | Compute the existing partial seven-planet Shadbala from minimal validated sidereal natal facts, without claiming a complete total. |
+| `ashtakavarga_raw` | 1 | Compute the existing seven Bhinna, eight-contributor Prastara and raw Sarva Ashtakavarga tables from classical signs and ascendant. |
+| `ashtakavarga_reduce_row` | 1 | Apply the explicit worksheet Trikona, Ekadhipatya and Pinda convention to one supplied twelve-sign Bhinna row and seven classical positions. |
+| `ashtakavarga_reductions` | 1 | Compute separately reduced Bhinna rows and weighted Pindas for the existing raw Ashtakavarga convention, retaining each intermediate row. |
+| `yoga_conditions` | 1 | Evaluate the existing seventeen structural whole-sign yoga predicates for seven classical positions; not cancellation, interpretation or complete yoga qualification. |
+| `graha_drishti` | 1 | Compute thirteen directed whole-sign full aspect rows for the seven classical planets; no nodes, longitude-weighted grades or Western aspect orbs. |
+| `ashtakuta` | 1 | Compute both directions of the existing eight-factor candidate lunar compatibility method, withholding scores on a rounded boundary disagreement. |
+| `longitude_aspect_pairs` | 1 | Apply one reviewed longitude orb profile to up to one hundred pairs, returning matching input indices, exact legacy decimal results and relative-motion phase. |
+| `bala_tribhaga_bracketed` | 1 | Tribhaga strength from explicitly supplied solar boundary brackets; withhold scores for ambiguous membership or thirds. |
+| `shadbala_solar` | 1 | Extend the partial Shadbala with Tribhaga only for an unambiguous supplied bracketed solar interval; keep missing terms explicit. |
+| `bala_ayana` | 1 | Classical BPHS 27.15-18 tropical khanda Ayana strength, not measured declination. |
+| `bala_kala_lords` | 1 | Assign BPHS 27.13 temporal weights to explicit lords; null means undetermined calendar evidence. |
+| `shadbala_evidence` | 1 | Extend the partial solar Shadbala with explicit tropical positions, motion inputs and calendar lords; no invented total or calendar selection. |
+| `yoga_qualification` | 1 | Candidate explicit Gajakesari qualifiers and one reported Kemadruma exception tradition; no prediction. |
+| `bala_calendar` | 1 | Raman condensed Ahargana and explicit bracketed sunrise day partition; no inferred epoch or civil clock. |
+| `bala_yuddha` | 1 | Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths. |
+| `shadbala_kala` | 1 | Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total. |
+| `neecha_bhanga` | 1 | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
+
 ## Deployment-owned data assets
 
 Astronomy ephemeris data, terrain grids, map tiles and geoid inputs are separately reviewed and versioned. The source catalogue and provider pins are not the data themselves. Validate hashes, reference frame, units, coverage and permitted use. Unknown terrain cells, unreviewed sources and absent providers remain explicitly unavailable. No default external source, data upload or implicit credential grant.
 
-## Prospective thematic service catalogue and ownership
+## Shared thematic service contract and ownership
 
-The general rule for additional mathematical or domain functionality is to reuse the existing services first and place subject-specific computations in independent module-owned libraries. Astrology is such a library under `modules/astro-calculations/astrology/`; it is not a registered core block. See [Veda](veda-integration.md). No future catalogue entries are implied by this rule.
+Reuse existing blocks for common calculations. A new technical block declares its
+API, version, pure operations, exact dependency pins, source files and fixed data
+assets in the same catalogue. The deployment declares which blocks are present;
+the site selects compatible blocks through the existing composition mechanism.
+No block is mandatory for the neutral core. A block never depends on a particular
+application module or theme. Application-specific workflows, personal records,
+access policy and presentation remain in autonomous modules and templates.
+Extend the common mechanism only through general contracts applicable to all
+blocks, not special-case branches for one subject. See [Veda](veda-integration.md)
+for one composition.

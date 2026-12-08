@@ -113,7 +113,7 @@ for mid,m in sorted(modules.items()):
 presentation = read('docs/presentation-reference.md')
 for name in catalog['collections']: assert f'| `{name}` |' in presentation
 for name in catalog['output']: assert f'| `{name}` |' in presentation
-astrology = json.loads(read('modules/astro-calculations/astrology/contract.json'))
+astrology = json.loads(read('system/core/service-blocks.json'))['blocks']['astrology']
 veda = read('docs/veda-integration.md')
 for name,spec in astrology['operations'].items(): assert f'| `{name}` | {spec["version"]} |' in veda
 

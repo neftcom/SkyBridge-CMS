@@ -162,15 +162,16 @@ Schema source: [`system/core/visualizer/api.php`](../system/core/visualizer/api.
 | `visualizer.camera_surface_scene` | 1 | read / viewer | `internal` | Fit an orthographic mesh and apply source-calculated face lighting. |
 | `visualizer.camera_surface_scene_private` | 1 | read / account | `internal` | Fit an orthographic mesh and apply source-calculated face lighting. |
 
-## Implemented thematic block extensions (123 operations)
+## Implemented thematic block extensions (158 operations)
 
-All three technical blocks are present in the standalone source catalogue, API generation 1, selected in the distribution descriptor; site selection, compatible dependency closure, code/data presence and runtime readiness are separate checks. Only the canonical registry and live state determine availability. Block providers return typed neutral data and receive no database handle, account identity or arbitrary I/O authority. No astrology block or thematic site package is included.
+All four technical blocks are present in the standalone source catalogue, API generation 1, selected in the distribution descriptor; site selection, compatible dependency closure, code/data presence and runtime readiness are separate checks. Only the canonical registry and live state determine availability. Block providers return typed neutral data and receive no database handle, account identity or arbitrary I/O authority. The optional Astrology block follows the same service contract; it owns no account, chart archive, provider or theme.
 
 | Block | Library version | API generation | Direct block dependencies | Registered operations |
 |---|---|---:|---|---:|
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.30 | 1 | `geometry` | 57 |
 | `astronomy` | 0.1.25 | 1 | `geometry`, `position` | 40 |
+| `astrology` | 0.1.12 | 1 | `geometry`, `position` | 35 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -312,6 +313,46 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `terrain_region_solar_shadows` | 1 | `utc`, `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport`, `distances_m` | — | `algorithm`, `coverage`, `shadow_model`, `engine`, `utc`, `viewport`, `references`, `total_cells`, `available_cells`, `state`, `cells`, `observer_offset_m`, `maximum_distance_m`, `requested_radial_samples`, `sampled_clear_cells`, `sampled_obstructed_cells`, `back_facing_cells`, `unknown_cells` | — | Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model. |
 | `terrain_region_solar_duration` | 1 | `start_utc`, `end_utc`, `step_seconds`, `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport`, `distances_m` | — | `algorithm`, `coverage`, `shadow_model`, `engine`, `start_utc`, `end_utc_exclusive`, `step_seconds`, `duration_seconds`, `time_bins`, `viewport`, `references`, `total_cells`, `available_cells`, `total_cell_bins`, `known_cell_bins`, `state`, `observer_offset_m`, `maximum_distance_m`, `requested_radial_samples`, `cells` | — | Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance. |
 
+### astrology — `block.astrology.*`
+
+| Operation | Version | Required input | Optional input | Result fields | Calculation | Description |
+|---|---:|---|---|---|---|---|
+| `divisions` | 1 | — | — | `divisions` | — | List the candidate Parashari sign-map divisions. |
+| `longitude_units` | 1 | `longitude` | — | `units` | — | Convert a canonical longitude to exact ten-decimal integer units. |
+| `varga_sign` | 1 | `longitude`, `division` | — | `sign` | — | Classify a canonical longitude by the selected Parashari sign map. |
+| `varga_table` | 1 | `longitudes` | — | `divisions`, `rows` | — | Classify multiple canonical longitudes in all supported Parashari divisions. |
+| `vimshottari` | 1 | `birth_epoch`, `moon_longitude` | — | `algorithm`, `year_seconds`, `moon_nakshatra`, `birth_balance_years`, `periods` | — | Calculate traditional Vimshottari periods from a canonical lunar longitude and birth epoch. |
+| `yogini` | 1 | `birth_epoch`, `moon_longitude`, `moon_nakshatra` | — | `state`, `algorithm`, `year_seconds`, `cycle_years`, `display_cycles`, `moon_nakshatra`, `first`, `birth_balance_years`, `periods` | — | Calculate traditional Yogini periods; withhold them when the snapshot nakshatra disagrees. |
+| `classical_rules` | 1 | — | — | `convention`, `signs`, `planets` | — | Return bounded classical sign rulership, distance, relation and dignity tables under the current sign-level convention. |
+| `compound_relation` | 1 | `a`, `b`, `sign_a`, `sign_b` | — | `natural`, `temporary`, `combined`, `condition` | — | Directional natural, temporary and combined five-class relation for distinct classical planets. |
+| `varga_dignities` | 1 | `body`, `signs`, `natal` | — | `rows` | — | Classify up to sixteen divisional signs for one classical planet using seven natal signs and the existing sign-only Moolatrikona convention. |
+| `mutual_domicile` | 1 | `positions` | — | `pairs` | — | Find unique reciprocal classical sign rulership pairs in caller order, without interpretation. |
+| `bala_position` | 1 | `body`, `longitude`, `ascendant`, `midheaven` | — | `uchcha`, `dig`, `naisargika` | — | Classical Uchcha, directional Dig and fixed Naisargika Bala, exact decimal transport. |
+| `bala_saptavarga` | 1 | `body`, `signs`, `natal` | — | `virupas`, `divisions` | — | Saptavargaja strength in the current seven-division D1 relationship convention. |
+| `sphuta_drishti` | 1 | `body`, `difference` | — | `virupas` | — | Directional Raman-style candidate aspect grade in virupas. |
+| `bala_nathonatha` | 1 | `body`, `jd_ut1`, `geographic_longitude` | — | `virupas` | — | Mean-solar Nathonatha component using UT1 and east-positive longitude. |
+| `bala_paksha` | 1 | `body`, `phase`, `negative` | — | `virupas` | — | Paksha component under the existing explicit negative-body convention. |
+| `cheshta_kendra` | 1 | `mean`, `true_longitude`, `sighrochcha` | — | `virupas` | — | Cheshta Kendra component from explicit mean, true and sighrochcha longitudes. |
+| `bala_tribhaga` | 1 | `period`, `start_epoch`, `end_epoch`, `birth_epoch` | — | `convention`, `period`, `third`, `ruler`, `rows` | — | Candidate third-of-day/night strength from a supplied actual half-open solar interval in integer UTC seconds. |
+| `shadbala_partial` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement` | — | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows` | — | Compute the existing partial seven-planet Shadbala from minimal validated sidereal natal facts, without claiming a complete total. |
+| `ashtakavarga_raw` | 1 | `positions`, `asc_sign` | — | `version`, `convention`, `state`, `signs`, `rows`, `sarva`, `total`, `asc_sign`, `reduced` | — | Compute the existing seven Bhinna, eight-contributor Prastara and raw Sarva Ashtakavarga tables from classical signs and ascendant. |
+| `ashtakavarga_reduce_row` | 1 | `points`, `positions` | — | `convention`, `row` | — | Apply the explicit worksheet Trikona, Ekadhipatya and Pinda convention to one supplied twelve-sign Bhinna row and seven classical positions. |
+| `ashtakavarga_reductions` | 1 | `positions`, `asc_sign` | — | `version`, `convention`, `raw_convention`, `state`, `signs`, `asc_sign`, `occupied_signs`, `rows` | — | Compute separately reduced Bhinna rows and weighted Pindas for the existing raw Ashtakavarga convention, retaining each intermediate row. |
+| `yoga_conditions` | 1 | `positions`, `asc_sign` | — | `version`, `convention`, `rows`, `exchange_pairs` | — | Evaluate the existing seventeen structural whole-sign yoga predicates for seven classical positions; not cancellation, interpretation or complete yoga qualification. |
+| `graha_drishti` | 1 | `positions`, `asc_sign` | — | `version`, `convention`, `rows` | — | Compute thirteen directed whole-sign full aspect rows for the seven classical planets; no nodes, longitude-weighted grades or Western aspect orbs. |
+| `ashtakuta` | 1 | `reference`, `other` | — | `state`, `convention`, `qualification`, `moons`, `directions` | — | Compute both directions of the existing eight-factor candidate lunar compatibility method, withholding scores on a rounded boundary disagreement. |
+| `longitude_aspect_pairs` | 1 | `profile`, `pairs` | — | `rows` | — | Apply one reviewed longitude orb profile to up to one hundred pairs, returning matching input indices, exact legacy decimal results and relative-motion phase. |
+| `bala_tribhaga_bracketed` | 1 | `period`, `start_bracket`, `end_bracket`, `birth_epoch` | — | `convention`, `boundary_policy`, `period`, `birth_epoch`, `start_bracket`, `end_bracket`, `state`, `possible_thirds`, `third`, `ruler`, `rows` | — | Tribhaga strength from explicitly supplied solar boundary brackets; withhold scores for ambiguous membership or thirds. |
+| `shadbala_solar` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals` | — | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence` | — | Extend the partial Shadbala with Tribhaga only for an unambiguous supplied bracketed solar interval; keep missing terms explicit. |
+| `bala_ayana` | 1 | `body`, `tropical_longitude` | — | `virupas` | — | Classical BPHS 27.15-18 tropical khanda Ayana strength, not measured declination. |
+| `bala_kala_lords` | 1 | `varsha`, `masa`, `dina`, `hora` | — | `convention`, `rows` | — | Assign BPHS 27.13 temporal weights to explicit lords; null means undetermined calendar evidence. |
+| `shadbala_evidence` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals`, `tropical_positions`, `motion_positions`, `calendar_lords` | — | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence`, `ayana_convention`, `calendar_convention`, `cheshta_convention` | — | Extend the partial solar Shadbala with explicit tropical positions, motion inputs and calendar lords; no invented total or calendar selection. |
+| `yoga_qualification` | 1 | `positions`, `asc_sign`, `jupiter_combust`, `jupiter_benefic_contact` | — | `convention`, `gajakesari`, `kemadruma` | — | Candidate explicit Gajakesari qualifiers and one reported Kemadruma exception tradition; no prediction. |
+| `bala_calendar` | 1 | `condensed_ahargana`, `sunrise_weekday`, `birth_epoch`, `sunrise_bracket`, `next_sunrise_bracket` | — | `convention`, `state`, `condensed_ahargana`, `sunrise_weekday`, `birth_epoch`, `sunrise_bracket`, `next_sunrise_bracket`, `possible_hours`, `lords`, `rows` | — | Raman condensed Ahargana and explicit bracketed sunrise day partition; no inferred epoch or civil clock. |
+| `bala_yuddha` | 1 | `positions` | — | `convention`, `units`, `complete`, `pairs`, `rows` | — | Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths. |
+| `shadbala_kala` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals`, `tropical_positions`, `motion_positions`, `calendar_lords` | — | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence`, `ayana_convention`, `calendar_convention`, `cheshta_convention`, `yuddha_evidence` | — | Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total. |
+| `neecha_bhanga` | 1 | `positions`, `asc_sign` | — | `convention`, `rows` | — | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
+
 ### Example: explicit contract and consumer declaration
 
 Geometry's `block.geometry.normalize` operation v1 accepts a decimal string `degrees`; its result contains decimal strings `unsigned` and `signed`. A module must declare its direct service dependency, minimum library version and exact operation version. Fragment only:
@@ -327,11 +368,11 @@ Geometry's `block.geometry.normalize` operation v1 accepts a decimal string `deg
 
 A trusted declared consumer may call the existing dispatcher with `cms_core_api_call('block.geometry.normalize', ['degrees'=>'-30'], $context, 1)`. The illustrative normalized angles are 330 and -30 degrees; rely on the returned decimal strings and the canonical precision contract, not hardcoded formatting.
 
-Only operations with a `calculation` declaration may enter the common calculation execution facade. In this snapshot Geometry declares 3 such operations: `block.geometry.normalize`, `block.geometry.separation`, `block.geometry.circle_points`. Position and Astronomy have no such declaration in this source catalogue. Scheduler/remote eligibility is subject to the reviewed execution, scope, resource and deployment policy. Availability and domain validity must be established separately from the presence of a declaration.
+Only operations with a `calculation` declaration may enter the common calculation execution facade. In this snapshot Geometry declares 3 such operations: `block.geometry.normalize`, `block.geometry.separation`, `block.geometry.circle_points`. Position, Astronomy and Astrology have no such declaration in this source catalogue. Scheduler/remote eligibility is subject to the reviewed execution, scope, resource and deployment policy. Availability and domain validity must be established separately from the presence of a declaration.
 
 ## Application-owned API extension boundary
 
-Application-owned operations are listed in the [module reference](modules-reference.md), including exact access, required fields and owning manifests. `module.placement.render` is a core-owned internal projection, not a peer module grant. Applications cannot import or call other application modules directly. The traditional Astrology library has its own [module-local API](veda-integration.md#typed-astrology-library-api), outside the core registry.
+Application-owned operations are listed in the [module reference](modules-reference.md), including exact access, required fields and owning manifests. `module.placement.render` is a core-owned internal projection, not a peer module grant. Applications cannot import or call other application modules directly. Traditional computations use the optional [Astrology block](#astrology--blockastrology) through the same typed API. The application adapter retains chart-specific validation and access policy.
 
 ## External and AI access
 

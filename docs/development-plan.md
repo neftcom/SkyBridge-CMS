@@ -27,11 +27,13 @@ introduce direct peer-module imports or silently enable unrelated packages.
 See [module package requirements](module-package-layout.md) and the
 [module reference](modules-reference.md).
 
-Geometry, Position and Astronomy are optional registered technical blocks
-with exact operation versions and declared dependency closure.
-Application-specific calculations belong in a module-owned library unless
-a separate common-platform contract explicitly requires otherwise. The
-core dispatcher coordinates typed calls; it does not duplicate formulas.
+Geometry, Position, Astronomy and Astrology are optional registered technical
+blocks with the same exact operation versions and declared dependency closure.
+Shared technical computations belong to independently selectable blocks;
+application workflows and records belong to modules. A new subject uses
+the existing declaration, loader and dispatcher. If the common contract
+requires development, the change must apply generally to every block.
+The core dispatcher coordinates typed calls; it does not duplicate formulas.
 See [technical blocks](core-service-blocks.md) and [unified API](core-api-reference.md).
 
 ## Templates and output blocks
