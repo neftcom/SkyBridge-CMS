@@ -37,9 +37,21 @@ SPATIAL = [
     ('python3', 'calculation-composition.py'), ('python3', 'common-spatial-qualification.py'),
     ('node', 'terrain-region-selection.mjs'),
 ]
-if len(sys.argv) != 2 or sys.argv[1] not in ('core', 'spatial'):
-    raise SystemExit('Specify core or spatial')
-suite = CORE if sys.argv[1] == 'core' else SPATIAL
+VEDA = [
+    ('python3', 'veda-install-matrix.py'),
+    ('python3', 'veda-vendor-offline.py'),
+    ('python3', 'veda-renderer-staging.py'),
+    ('node', 'vendor-localization.mjs'),
+    ('node', 'visualizer-vendor-links.mjs'),
+    *[('php', name+'.php') for name in (
+        'veda-module-astrology', 'veda-setup-contract', 'veda-avatars',
+        'astro-calculations-archive', 'astro-calendar', 'astro-panchang',
+        'astro-months', 'astro-interpretation', 'astro-ai-evidence')],
+]
+SUITES = {'core': CORE, 'spatial': SPATIAL, 'veda': VEDA}
+if len(sys.argv) != 2 or sys.argv[1] not in SUITES:
+    raise SystemExit('Specify core, spatial or veda')
+suite = SUITES[sys.argv[1]]
 failed = []
 for interpreter, path, *args in suite:
     flags = ['-B'] if interpreter == 'python3' else ['-d', 'error_reporting=-1'] if interpreter == 'php' else []
