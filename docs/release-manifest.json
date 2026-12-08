@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "319c0a34500c47123fc903f56dbdb67307f9a1b1",
-  "local_candidate": "Build 20261208026; observer terrain coverage planning with actual WGS84 radial samples, deterministic reviewed-source selection, read-only missing-data receipt and six-language operator documentation. Source inventory verified; server and browser qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "685b3fa42addc0f7680e3af0ccb7ce8f99421d934bdc72105b76b5f84f6085de",
+  "base_code_commit": "d692434cd6b325004221b00abd3bdef8b859ad99",
+  "local_candidate": "Build 20261208027; reviewed observer DEM acquisition and offline raster preparation, native Position geoid normalization, operator documentation, and correction of the spatial camera scale regression observed in build 20261208026. Source inventory verified; new native, optional raster and browser qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "bce9882d1cf3328e738a96ca0207b46b32c1cff224f24ff203bc84eaeabe0d73",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "fd7d0acae7f9ee1409bd952878ec637a6d3f0aea"
+      "git_blob_sha1": "430170f0a11ca7475096385e00ec995125802051"
     },
     {
       "path": "account.php",
@@ -178,8 +178,8 @@
     },
     {
       "path": "docs/be/commands.md",
-      "bytes": 9542,
-      "git_blob_sha1": "6a30b7a7e7b1c9406580c868548cda363b52d92e"
+      "bytes": 10544,
+      "git_blob_sha1": "9ff2f7489b323201be929bfbdff49de4a0a9623d"
     },
     {
       "path": "docs/be/core.md",
@@ -228,8 +228,8 @@
     },
     {
       "path": "docs/de/commands.md",
-      "bytes": 7206,
-      "git_blob_sha1": "07113cf689bd3fe8cb9fb2efaa4e53aaea48c5ff"
+      "bytes": 8024,
+      "git_blob_sha1": "42407920daf2c640afc889aca38547b2afe571ee"
     },
     {
       "path": "docs/de/core.md",
@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/en/commands.md",
-      "bytes": 7353,
-      "git_blob_sha1": "3ca23f1a9efdfb9e48b5f2adf07756a7e45730ce"
+      "bytes": 8159,
+      "git_blob_sha1": "94f3603789f36066cfc4f015f3c5734c80b8fc90"
     },
     {
       "path": "docs/en/core.md",
@@ -283,8 +283,8 @@
     },
     {
       "path": "docs/fr/commands.md",
-      "bytes": 7442,
-      "git_blob_sha1": "44e288f4325f2678c2cfddd5f706052237ee1037"
+      "bytes": 8303,
+      "git_blob_sha1": "c87fe78d39b2b57d59d356918f0c32a7d5228115"
     },
     {
       "path": "docs/fr/core.md",
@@ -308,8 +308,8 @@
     },
     {
       "path": "docs/it/commands.md",
-      "bytes": 7191,
-      "git_blob_sha1": "1266aa00f5f17e66358f551db63483c15e0198c4"
+      "bytes": 8002,
+      "git_blob_sha1": "bf5b15856fe0084d0b137840829f071af0dea935"
     },
     {
       "path": "docs/it/core.md",
@@ -383,8 +383,8 @@
     },
     {
       "path": "docs/ru/commands.md",
-      "bytes": 10176,
-      "git_blob_sha1": "ec2f140601146f035d6ce528495dba3f68b5dcd7"
+      "bytes": 11228,
+      "git_blob_sha1": "b6fa1ce48eba8f462835343312cb7cc23e212660"
     },
     {
       "path": "docs/ru/core.md",
@@ -492,6 +492,11 @@
       "git_blob_sha1": "e5bb895e6009e0ce45c2853b2e95ca45d0cceef4"
     },
     {
+      "path": "docs/tools/prepare-observer-dem.py",
+      "bytes": 9980,
+      "git_blob_sha1": "3b39e4ad3389214cfe6cb826e52bb0ccef9d59d3"
+    },
+    {
       "path": "docs/tools/prepare-position-geoid.py",
       "bytes": 7957,
       "git_blob_sha1": "b15559e52a03deaa825113dd13b7c55547e04cdc"
@@ -583,13 +588,13 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 16035,
-      "git_blob_sha1": "1368e4eda22634f5b80e3a286690c7921afb2189"
+      "bytes": 16414,
+      "git_blob_sha1": "55a0ca9f289c61d2d316a6bd186d590643775edb"
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 6002,
-      "git_blob_sha1": "e0e663b6072f55321b4574cc79b10b40f125d978"
+      "bytes": 7496,
+      "git_blob_sha1": "574b4a5fbf6dbf11ef6b5a9a3bfd649af29edf62"
     },
     {
       "path": "docs/veda/README.md",
@@ -633,8 +638,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 19607,
-      "git_blob_sha1": "365752b626af4cdd1f4fbbececd13523cbbbc7fd"
+      "bytes": 25642,
+      "git_blob_sha1": "5ad715552d92296da6f164448b0b82c3f6e7f551"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -4213,8 +4218,8 @@
     },
     {
       "path": "system/cli/geodata-catalog.php",
-      "bytes": 4321,
-      "git_blob_sha1": "de1c06dc864aea8afc0eb7d8d305465b622d4fc4"
+      "bytes": 5536,
+      "git_blob_sha1": "f3bad935b06b9d9ff450537fcc647d909cb42b40"
     },
     {
       "path": "system/cli/geodata-fetch.php",
@@ -5290,6 +5295,16 @@
       "path": "system/core/geodata-catalog.php",
       "bytes": 7578,
       "git_blob_sha1": "1b2e46aa8e4b2d0cd0409cbfe114a1f23530f019"
+    },
+    {
+      "path": "system/core/geodata-observer-acquisition.php",
+      "bytes": 11249,
+      "git_blob_sha1": "172e9a56aef66a31f47f35e9220ca65584bceb38"
+    },
+    {
+      "path": "system/core/geodata-observer-normalize.php",
+      "bytes": 5447,
+      "git_blob_sha1": "67f251c402fabf9012eed4bd0e53ac49cc3556b8"
     },
     {
       "path": "system/core/geodata-observer-terrain.php",
@@ -6533,8 +6548,8 @@
     },
     {
       "path": "system/core/visualizer/sky-spatial.php",
-      "bytes": 12340,
-      "git_blob_sha1": "5c084a8968ea2a30dfc48082c6c5cb72644d073e"
+      "bytes": 12402,
+      "git_blob_sha1": "c88a694571e03e3f71072047b70cb88cf58db205"
     },
     {
       "path": "system/core/visualizer/sky-terrain.php",
@@ -10068,8 +10083,8 @@
     },
     {
       "path": "tests/common-spatial-qualification.py",
-      "bytes": 1518,
-      "git_blob_sha1": "14f9d79123be65bc53ae2f8ac4b840326f4a54bd"
+      "bytes": 1554,
+      "git_blob_sha1": "94b3b5579157277335c06dae8425ced126d29f25"
     },
     {
       "path": "tests/component-editor.mjs",
@@ -11042,6 +11057,11 @@
       "git_blob_sha1": "aa9b696dd2081d7445fada542bbd385ad811a404"
     },
     {
+      "path": "tests/geodata-observer-acquisition.php",
+      "bytes": 8068,
+      "git_blob_sha1": "33d088a046c45edd3f0d5753a4e117c430071aeb"
+    },
+    {
       "path": "tests/geodata-observer-terrain.php",
       "bytes": 6769,
       "git_blob_sha1": "a666dbffb5adc661c383f7b0a4319a4086fcb94b"
@@ -11540,6 +11560,11 @@
       "path": "tests/position-geodesy.php",
       "bytes": 12713,
       "git_blob_sha1": "787f0e04cff0e918053fe0123c855e4630d4433c"
+    },
+    {
+      "path": "tests/position-observer-dem-import.py",
+      "bytes": 4325,
+      "git_blob_sha1": "24234aa7c4d95cfca063fcf660c22387ea9c069f"
     },
     {
       "path": "tests/position-reviewed-terrain-routing.php",
@@ -12158,8 +12183,8 @@
     },
     {
       "path": "tests/visualizer-spatial-sky.php",
-      "bytes": 7809,
-      "git_blob_sha1": "6c9a5e08e62ff9f9cecf16b22761fbd188fb3105"
+      "bytes": 8043,
+      "git_blob_sha1": "e0953e9a778fbd4e7d9634283e3c610ea9190264"
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
