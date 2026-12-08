@@ -2,6 +2,7 @@
 """Exact committed file sizes; the ledger is a shrinking migration queue."""
 import argparse
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -48,6 +49,45 @@ def committed_sizes(ref):
             raise ValueError('Duplicate tracked path: ' + name)
         sizes[name] = int(count)
     return sizes
+
+
+def exact_vendor_exemptions(ref, sizes):
+    """Allow only original complete vendor trees pinned by the source lock."""
+    lock_path = 'docs/veda/vendor-git-lock.json'
+    if not git('ls-tree', '--name-only', ref, lock_path).strip():
+        return set()
+    doc = json.loads(git('show', ref + ':' + lock_path))
+    if doc.get('format') != 1 or set(doc.get('vendors', {})) != {'cesiumjs','threejs','echarts'}:
+        raise ValueError('Invalid vendor source lock')
+    actual = {}
+    for entry in git('ls-tree','-r','-l','-z','--full-tree',ref,'vendor').split(b'\0'):
+        if not entry:
+            continue
+        header, path = entry.split(b'\t',1)
+        mode, kind, sha, count = header.split()
+        name = path.decode('utf-8','strict')
+        actual[name] = (mode.decode(), kind.decode(), sha.decode(), count.decode())
+    exempt = set()
+    for vendor, spec in doc['vendors'].items():
+        prefix = 'vendor/' + vendor + '/'
+        expected = {}
+        for row in spec['files']:
+            path = row['path']
+            if (not isinstance(path,str) or not path or '\\' in path or
+                    any(p in ('','.','..') for p in path.split('/')) or
+                    row['mode'] != '100644' or type(row['bytes']) is not int or row['bytes'] < 0 or
+                    not re.fullmatch('[a-f0-9]{40}',row['git_blob_sha1']) or prefix+path in expected):
+                raise ValueError('Invalid vendor source member')
+            expected[prefix+path] = (row['mode'],'blob',row['git_blob_sha1'],str(row['bytes']))
+        present = {p:v for p,v in actual.items() if p.startswith(prefix)}
+        if not present:
+            continue
+        if present != expected:
+            raise ValueError('Vendor source tree differs from exact lock: '+vendor)
+        if prefix+'receipt.json' not in expected or not any(prefix+'library/'+n in expected for n in ('LICENSE','LICENSE.md','LICENSE.txt')):
+            raise ValueError('Missing vendor license/receipt')
+        exempt.update(p for p in present if p in sizes and sizes[p] > LIMIT and p.startswith(prefix+'library/'))
+    return exempt
 
 
 def ledger_at(ref, historical=False):
@@ -145,8 +185,10 @@ def main():
             # Initial adoption records exact sizes of the new source tree.
             # Later revisions cannot introduce or enlarge a debt entry.
             prior = None
-    large, errors = violations(committed_sizes(ref), debt, prior, args.strict)
-    print(f'SOURCE_FILE_SIZE: scope=executable, limit={LIMIT}, outstanding={len(large)}, '
+    sizes = committed_sizes(ref)
+    exempt = exact_vendor_exemptions(ref, sizes)
+    large, errors = violations({p:n for p,n in sizes.items() if p not in exempt}, debt, prior, args.strict)
+    print(f'SOURCE_FILE_SIZE: scope=executable, limit={LIMIT}, outstanding={len(large)}, vendor_exempt={len(exempt)}, '
           f'oversized_bytes={sum(large.values())}, mode={"strict" if args.strict else "transition"}')
     if errors:
         print('\n'.join(errors), file=sys.stderr)

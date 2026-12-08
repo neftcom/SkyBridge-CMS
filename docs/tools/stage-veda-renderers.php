@@ -1,0 +1,61 @@
+<?php
+// SPDX-License-Identifier: MIT
+// Deployment-only preparation of verified public program assets. Never a web controller.
+if(PHP_SAPI!=='cli'||$argc!==4)exit(2);
+$root=realpath($argv[1]);$dest=realpath($argv[2]);$build=$argv[3];
+if(!$root||!$dest||$root===$dest||str_starts_with($dest,$root.'/')||
+    !preg_match('/^[0-9]{11}$/D',$build)||file_exists($dest.'/modules/veda/assets')||
+    !is_file($dest.'/modules/veda/module.json')||trim(explode("\n",file_get_contents($dest.'/VERSION'))[1]??'')!==$build)
+    throw new InvalidArgumentException('Use a new private composition staging tree.');
+require $root.'/modules/veda/vendor-assets.php';
+$target=$dest.'/modules/veda/assets';if(!mkdir($target,0755))throw new RuntimeException('Asset directory.');
+$rows=[];
+$write=static function(string $name,string $bytes)use($target,&$rows):void{
+    if(!preg_match('~^(cesiumjs|threejs|echarts)/[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$~D',$name)||isset($rows[$name]))
+        throw new InvalidArgumentException('Asset member.');
+    $file=$target.'/'.$name;$dir=dirname($file);
+    if(!is_dir($dir)&&!mkdir($dir,0755,true))throw new RuntimeException('Asset directory.');
+    if(file_put_contents($file,$bytes)!==strlen($bytes))throw new RuntimeException('Asset write.');
+    $rows[$name]=['path'=>$name,'bytes'=>strlen($bytes),'sha256'=>hash('sha256',$bytes)];
+};
+foreach(cms_visualizer_vendor_pins() as $id=>$pin){
+    $receipt=$root.'/vendor/'.$id.'/receipt.json';
+    if(realpath($receipt)!==$receipt||!hash_equals($pin['receipt'],hash_file('sha256',$receipt)))throw new RuntimeException('Vendor receipt.');
+    $r=json_decode(file_get_contents($receipt),true,32,JSON_THROW_ON_ERROR);
+    foreach($r['files'] as $entry){
+        if(!str_starts_with($entry['path'],'library/'))continue;
+        $member=substr($entry['path'],8);
+        // Keep original redistribution notices next to staged program bytes.
+        if(preg_match('~^(?:LICENSE(?:\.md|\.txt)?|NOTICE(?:\.md|\.txt)?|ThirdParty\.json|(?:licenses|LICENSES)/[A-Za-z0-9._/-]+)$~D',$member)){
+            $path=$root.'/vendor/'.$id.'/'.$entry['path'];
+            if(realpath($path)!==$path||!is_file($path)||filesize($path)!==$entry['bytes']||
+                $entry['bytes']>1048576||!hash_equals($entry['sha256'],hash_file('sha256',$path)))
+                throw new RuntimeException('Vendor license member.');
+            $raw=file_get_contents($path);
+            if(!is_string($raw))throw new RuntimeException('Vendor license read.');
+            $write($id.'/'.$member,$raw);continue;
+        }
+        $allowed=match($id){
+            'cesiumjs'=>str_starts_with($member,'Build/Cesium/')&&$member!=='Build/Cesium/Cesium.js'&&in_array(pathinfo($member,PATHINFO_EXTENSION),['js','css','json','wasm','png','jpg','gif','svg'],true),
+            'threejs'=>in_array($member,['build/three.module.js','build/three.core.js','examples/jsm/controls/OrbitControls.js'],true),
+            'echarts'=>$member==='dist/echarts.min.js',
+        };
+        if(!$allowed)continue;
+        $asset=cms_visualizer_vendor_asset($root,$id,$member);$bytes=$asset['bytes'];
+        if($id==='threejs'&&$member==='examples/jsm/controls/OrbitControls.js'){
+            // No import-map or special route in the common administration page.
+            $bytes=preg_replace("~\\bfrom\\s+(['\"])three\\1~","from '../../../build/three.module.js'",$bytes,-1,$count);
+            if(!is_string($bytes)||$count!==1)throw new RuntimeException('OrbitControls import changed.');
+        }
+        $write($id.'/'.$member,$bytes);
+    }
+}
+foreach(['Cesium.csp.js','SkyBridgeWorkers.js'] as $name){
+    $member='Build/Cesium/'.$name;$asset=cms_visualizer_vendor_browser_asset($root,'cesiumjs',$member);
+    $write('cesiumjs/'.$member,$asset['bytes']);
+}
+ksort($rows,SORT_STRING);
+$receipt=json_encode(['format'=>1,'build'=>$build,'pins'=>cms_visualizer_vendor_pins(),'files'=>array_values($rows)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+if(file_put_contents($target.'/receipt.json',$receipt)!==strlen($receipt))throw new RuntimeException('Asset receipt.');
+file_put_contents($target.'/.htaccess',"Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n");
+echo 'VEDA_RENDERER_STAGE='.count($rows).PHP_EOL;

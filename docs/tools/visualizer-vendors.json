@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "state": "CANDIDATES_NOT_APPROVED",
+  "registry": "https://registry.npmjs.org",
+  "packages": [
+    {
+      "id": "cesiumjs",
+      "npm": "cesium",
+      "version": "1.148.1",
+      "license": "Apache-2.0",
+      "required": [
+        "Build/Cesium/Workers/",
+        "Build/Cesium/ThirdParty/",
+        "Build/Cesium/Assets/",
+        "Build/Cesium/Widgets/"
+      ],
+      "choose": [
+        [
+          "Build/Cesium/Cesium.min.js",
+          "Build/Cesium/Cesium.js"
+        ],
+        [
+          "Build/Cesium/Widgets/widgets.min.css",
+          "Build/Cesium/Widgets/widgets.css"
+        ]
+      ],
+      "files": [],
+      "prefixes": [
+        "Build/Cesium/Workers/",
+        "Build/Cesium/ThirdParty/",
+        "Build/Cesium/Assets/",
+        "Build/Cesium/Widgets/"
+      ],
+      "exclude": [
+        "Build/Cesium/Assets/Textures/NaturalEarthII/"
+      ],
+      "license_names": [
+        "LICENSE",
+        "LICENSE.md",
+        "NOTICE",
+        "NOTICE.md",
+        "ThirdParty.json"
+      ],
+      "license_prefixes": [
+        "LICENSES/",
+        "licenses/"
+      ],
+      "upstream_sha256": "296007749d5e2bc6797636d01aa37069dead33e1426bb945ddfbb411eab9c5c0"
+    },
+    {
+      "id": "threejs",
+      "npm": "three",
+      "version": "0.187.0",
+      "license": "MIT",
+      "required": [],
+      "choose": [
+        [
+          "build/three.module.min.js",
+          "build/three.module.js"
+        ],
+        [
+          "build/three.core.min.js",
+          "build/three.core.js"
+        ]
+      ],
+      "files": [
+        "examples/jsm/controls/OrbitControls.js"
+      ],
+      "prefixes": [],
+      "exclude": [],
+      "license_names": [
+        "LICENSE",
+        "LICENSE.md",
+        "NOTICE",
+        "NOTICE.md"
+      ],
+      "license_prefixes": [
+        "LICENSES/",
+        "licenses/"
+      ],
+      "upstream_sha256": "ff540832ded0cfe919764d24a3d88f3e2a05f23303f876423e4f893841e90728"
+    },
+    {
+      "id": "echarts",
+      "npm": "echarts",
+      "version": "6.1.0",
+      "license": "Apache-2.0",
+      "required": [],
+      "choose": [
+        [
+          "dist/echarts.min.js"
+        ]
+      ],
+      "files": [
+        "NOTICE"
+      ],
+      "prefixes": [],
+      "exclude": [],
+      "license_names": [
+        "LICENSE",
+        "LICENSE.md",
+        "NOTICE",
+        "NOTICE.md"
+      ],
+      "license_prefixes": [
+        "licenses/",
+        "LICENSES/"
+      ],
+      "upstream_sha256": "681aff88cc1038c3fa941a3a53d1b177a52250b05335efc607d6105ae13be481"
+    }
+  ]
+}

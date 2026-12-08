@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "bytes": 1081,
+      "path": "library/LICENSE",
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "bytes": 1474799,
+      "path": "library/build/three.core.js",
+      "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578"
+    },
+    {
+      "bytes": 658900,
+      "path": "library/build/three.module.js",
+      "sha256": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341"
+    },
+    {
+      "bytes": 40918,
+      "path": "library/examples/jsm/controls/OrbitControls.js",
+      "sha256": "e7fca2fe9e7670a828af9b28084669a5909445b7f36f1f26cee9bf8f2961c32c"
+    },
+    {
+      "bytes": 3818,
+      "path": "provenance/package.json",
+      "sha256": "87f2c99a8718e5fdd6f5e51427fde52c6075f2f698ddf8f7b4e162882df93940"
+    },
+    {
+      "bytes": 4246,
+      "path": "provenance/registry.json",
+      "sha256": "f1f31e078e0b7a7ce587d6a1ecec3d02d9ccc741c72390533bbc158cf11bb669"
+    }
+  ],
+  "format": 1,
+  "id": "threejs",
+  "independent_upstream_signature_verified": false,
+  "library_bytes": 2175698,
+  "license": "MIT",
+  "name": "three",
+  "registry_integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+  "registry_integrity_verified": true,
+  "runtime_enabled": false,
+  "sbom_status": "REVIEW_REQUIRED",
+  "state": "STAGED_NOT_QUALIFIED",
+  "upstream_sha256": "ff540832ded0cfe919764d24a3d88f3e2a05f23303f876423e4f893841e90728",
+  "upstream_url": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+  "version": "0.187.0"
+}
