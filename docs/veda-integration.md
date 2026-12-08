@@ -26,7 +26,7 @@ The module manager installs and enables the components through normal CMS contra
 | `contact-inbox` | 0.1.0-dev.7 | yes |
 | `telegram` | 0.2.0-dev.5 | yes |
 | `max` | 0.2.0-dev.3 | yes |
-| `veda` | 0.1.0-dev.4 | yes |
+| `veda` | 0.1.0-dev.5 | yes |
 
 A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library` and `/astrology` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
@@ -37,7 +37,8 @@ A neutral installation needs none of the Veda modules. The theme is selected exp
 | Site visualizer and astronomy (`/?veda_tool=visualizer` or `astronomy`) | Shared observer form with automatic device geolocation over HTTPS, manual fallback, UTC interval and physical sky. No redirect to administration. | Owner or explicitly authorized account; same-origin CSRF and explicit candidate confirmation. Device coordinates are not stored or sent to external endpoints by this tool. |
 | Observer workspace | Earth-fixed globe, local sky, reference equator/ecliptic/longitude, time cursor and linked selection. | Shared `block.astronomy.observer_track` v1; optional verified renderer assets. |
 | Timeline | Altitude chart and body/altitude/azimuth/distance table; 2D fallback. | Same observer track, no renderer-side recalculation. |
-| Terrain preview | Reviewed surface/map and longitudinal or transverse cut from the observation point. | Exact reviewed DEM/source digest; missing data is unavailable, not zero elevation. |
+| Terrain preview | Automatic selection of a reviewed ellipsoidal DTM for the observer, with height offset, radial section through the point and animated display shadows on the local mesh. | Owner HTTPS preview only; exact approved dataset and source receipt, missing values are not fabricated. |
+| Daylight | Sampled solar-centre appearances/disappearances and estimated direct visibility duration over the selected UTC interval. | Existing Astronomy terrain solar window; unknown gaps make duration undetermined. Mesh shading is illustrative, not a continuous shadow-boundary certificate. |
 | `/astrology` | Chart workspace, chart visualization, pagination and comparison. | Account permission `interact`; calculation requires separate `candidate_calculate`. |
 | Administration → Astro calendar | Lunar boundary, Panchang and month rendering. | Typed astronomical window supplied to owner operations; no repeated ephemeris. |
 | Administration → Astro interpretation | Rule set administration and evaluation. | Approved versioned rules, exact source evidence and separate `evaluate` account permission. |

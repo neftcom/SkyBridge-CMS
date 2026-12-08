@@ -1,9 +1,13 @@
 # Veda observation workspace
 
-The owner-only Veda module combines the common typed observer track,
-geometry and prepared geographic data. It requires the ordinary owner HTTPS
-session, CSRF validation, declared module activation and selected compatible
-technical services. No personal observation data is saved by preview.
+The Veda observation workspace opens on the public-facing site route, not
+the administration controller. The owner or explicitly authorized account
+uses the shared typed observer track, geometry and renderer. The owner
+may additionally use the approved geographical catalogue and private DEM
+preview; ordinary accounts do not inherit that grant. HTTPS, CSRF,
+module activation and compatible technical services remain required.
+The device location is requested through the browser permission API and
+never inferred from IP. No observation is stored by preview.
 
 ## Spatial and temporal model
 
@@ -14,6 +18,18 @@ may also provide a bounded regional DEM mesh, with a 1000-face limit and
 explicit coverage, stride, face count and data digest. Missing cells are not
 fabricated. A rejected surface does not invalidate independent horizon data.
 The mesh is a bounded server-selected window, not a camera-driven LOD system.
+For the site owner, catalogue selection checks display permission, expiry,
+the reviewed terrain-height dataset, and coverage at the observer. It
+requires an ellipsoidal WGS84 DTM, and can resolve observer height from the
+surface plus an explicit above-ground offset. The same source supplies
+the terrain horizon, the surface and a sampled solar-centre transition
+scan. Daylight duration is an estimate over the selected UTC interval;
+unknown intervals are not counted as darkness. The vertical section
+through the observer uses two opposing sampled radial profiles and the
+same WGS84 frame; missing rows split its 3D path. The current solar
+direction also drives display-only Three.js mesh shadows. These shadows
+are a rendering approximation, not the native cell-level scientific
+shadow computation or a certified continuous shadow boundary.
 
 The common Astronomy and Position services generate the equator and
 ecliptic of date and twelve tropical longitude boundaries at the initial
