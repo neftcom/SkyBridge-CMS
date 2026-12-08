@@ -104,12 +104,18 @@ def checkpoint(site, stage, db, owner):
     subprocess.run([sys.executable, '-I', '-c', """
 import pathlib, sqlite3, sys
 source = sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+'?mode=ro', uri=True)
-dest = sqlite3.connect(sys.argv[2])
-source.backup(dest)
-assert dest.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
-assert not dest.execute('PRAGMA foreign_key_check').fetchall()
-dest.close()
-source.close()
+try:
+    dest = sqlite3.connect(sys.argv[2])
+    try:
+        source.backup(dest)
+        if dest.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+            raise RuntimeError('SQLite integrity check failed')
+        if dest.execute('PRAGMA foreign_key_check').fetchall():
+            raise RuntimeError('SQLite foreign key check failed')
+    finally:
+        dest.close()
+finally:
+    source.close()
 """, db, core/'site.sqlite3'], check=True, umask=0o077, **owner)
 
 

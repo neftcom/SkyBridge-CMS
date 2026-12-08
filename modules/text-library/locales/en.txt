@@ -85,7 +85,7 @@ Allow
 Revoke permission
 AI-assisted reading
 Choose approved text sources from the current comparison. Each request processes one text window (about 8 KB) per selected source. Scans, files and private notes are not sent.
-Sources
+
 Text windows:
 Text window number
 Question about the text

@@ -181,7 +181,7 @@ Archive: %d · Gesamtgröße: %s.
 Wiederherstellungsplan
 Fehlend
 Identisch
-Konflikte
+
 Inkompatibles Schema
 Externe Abhängigkeit fehlt
 Anhangkonflikte

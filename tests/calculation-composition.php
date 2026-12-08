@@ -54,7 +54,7 @@ $expected=['ai-chat','avatars','contact-inbox','feeds','max','news-digest','paym
 $actual=array_keys(array_filter($packages,static fn($p)=>($p['storage']??null)!=='core'));sort($actual,SORT_STRING);
 ck($actual===$expected,'Exactly the approved open applications');
 $plan=cms_core_distribution_block_preflight($packages);
-ck(array_keys($plan['blocks'])===($open?['geometry','position','astronomy']:[])&&$plan['modules']===[],'Distribution includes approved providers, universal modules require no excluded provider');
+ck(array_keys($plan['blocks'])===($open?['astronomy','geometry','position']:[])&&$plan['modules']===[],'Distribution includes approved providers, universal modules require no excluded provider');
 $choice=sps_install_choice(['mode'=>'manual','blocks'=>$open?['geometry','position','astronomy']:[],'modules'=>['text-library','news-digest'],'component_settings'=>[
     'core:language'=>['version'=>1,'values'=>['digest'=>'en']],
     'module:news-digest'=>['version'=>1,'values'=>['sort_order'=>'newest']]

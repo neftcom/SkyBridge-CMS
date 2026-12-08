@@ -28,18 +28,19 @@ function cms_search_block_result(array $block,array $item,array $type): array {
     $id=(int)$block['id'];$kind=$item['kind']??null;
     if (!is_string($kind)||!is_string($item['title']??null)) throw new LogicException('Invalid search record.');
     $params=[];
-    if (!is_array($item['params']??[])) throw new LogicException('Invalid search selectors.');
+    $itemParams=$item['params']??[];
+    if (!is_array($itemParams)) throw new LogicException('Invalid search selectors.');
     $custom=$type['selectors']??null;
     $keys=$custom??['pi','ft','bp'];
-    if($custom!==null&&(array_diff($custom,array_keys($item['params']))||array_diff(array_keys($item['params']),$custom)))
+    if($custom!==null&&(array_diff($custom,array_keys($itemParams))||array_diff(array_keys($itemParams),$custom)))
         throw new LogicException('Incomplete resource identity.');
     // Use the declaration order, not provider insertion order, for stable URLs.
-    $values=$custom===null?$item['params']:array_replace(array_fill_keys($custom,null),$item['params']);
+    $values=$custom===null?$itemParams:array_replace(array_fill_keys($custom,null),$itemParams);
     foreach($values as $key=>$value) {
         if (!in_array($key,$keys,true)||(!is_string($value)&&!is_int($value))) throw new LogicException('Invalid selector.');
         $value=(string)$value;
         if ($key==='pi'?!sps_page_slug_valid($value):!preg_match('/^[1-9]\d*$/D',$value)) throw new LogicException('Invalid selector.');
-        if($custom!==null&&filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])===false)
+        if(($custom!==null||$key!=='pi')&&filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])===false)
             throw new LogicException('Resource identity overflow.');
         $params[$key.'_'.$id]=$value;
     }
@@ -88,8 +89,9 @@ function cms_search_block_items(string $kind='all',bool $publicAddresses=false,a
     [$scope,$scopeArgs]=$actor===null?['1=1',[]]:cms_content_page_scope_predicate('p',$actor,$db);
     // Anonymous public discovery must also honor the live placement ACL.
     $placementGate=$publicAddresses?' AND '.cms_placement_access_read_predicate('b.id')[0]:'';
-    $moduleOutput=cms_database_json_text_sql($db,'primary_block.config_json','module_output');
-    $sql="SELECT b.*,p.slug,p.name,p.sitemap,$moduleOutput AS section_modules,".cms_search_section_mode_sql($db)." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
+    // module_output is a JSON object, not a scalar text value. Read the
+    // same configuration through the common policy parser; no extra query.
+    $sql="SELECT b.*,p.slug,p.name,p.sitemap,ss.page_uid AS section_uid,primary_block.config_json AS section_config,".cms_search_section_mode_sql($db)." FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid".CMS_SEARCH_SECTION_JOIN."
           WHERE p.published=1 AND p.module='no/module' AND b.enabled=1 AND ".cms_search_page_access_sql($db,$actor)." AND ($scope)$placementGate ORDER BY p.position,b.position,b.id";
     $seen=[];$seenEntries=[];$seenResources=[];
     foreach(cms_query($db,$sql,[cms_site_section_host_key(),...$scopeArgs]) as $block) {
@@ -98,7 +100,7 @@ function cms_search_block_items(string $kind='all',bool $publicAddresses=false,a
         if (!$cap||($publicAddresses&&(!(int)$block['sitemap']||in_array($block['slug'],$excluded,true)))) continue;
         try {
             if ($module!=='@content'&&!cms_presentation_provider_ready($module)) continue;
-            $modes=json_decode($block['section_modules']??'{}',true,32,JSON_THROW_ON_ERROR);
+            $modes=$block['section_uid']===null?[]:cms_section_output_modes_from_config($block['section_config']);
             $types=$publicAddresses?array_intersect_key($cap['types'],array_flip(cms_tool_capabilities($module)['public_addresses']['types']??[])):$cap['types'];
             $types=cms_search_project_types($module,$types,!$publicAddresses&&$fileSink!==null&&$cap['files'],$modes,$policy);
             $files=(bool)array_filter(array_column($types,'files'));

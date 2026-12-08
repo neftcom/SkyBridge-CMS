@@ -85,7 +85,7 @@ Erlauben
 Berechtigung widerrufen
 KI-gestützte Lektüre
 Wählen Sie freigegebene Textquellen des aktuellen Vergleichs. Eine Anfrage verarbeitet ein Textfenster (etwa 8 KB) je Quelle. Scans, Dateien und private Notizen werden nicht gesendet.
-Quellen
+
 Textfenster:
 Nummer des Textfensters
 Frage zum Text

@@ -181,7 +181,7 @@ Archives: %d · Total size: %s.
 Restoration plan
 Absent
 Identical
-Conflicts
+
 Incompatible schema
 External dependency missing
 Attachment conflicts

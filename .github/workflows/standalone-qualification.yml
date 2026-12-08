@@ -30,13 +30,14 @@ jobs:
           fi
           python3 -B tests/source-file-size.py --previous "$previous"
           python3 -B tests/common-edition-contract.py
+          bash -n docs/tools/server-qualification.sh
       - name: Provision isolated pinned runtime
         id: runtime
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev poppler-utils
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libonig-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils
           work="$(mktemp -d "$RUNNER_TEMP/cms-native.XXXXXXXX")"
           chmod 700 "$work"
           mkdir "$work/archives"

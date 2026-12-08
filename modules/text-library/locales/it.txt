@@ -85,7 +85,7 @@ Consenti
 Revoca autorizzazione
 Lettura assistita da IA
 Scegli le fonti testuali autorizzate nel confronto corrente. Una richiesta elabora un frammento (circa 8 KB) per fonte. Scansioni, file e note private non vengono inviati.
-Fonti
+
 Frammenti:
 Numero del frammento di testo
 Domanda sul testo

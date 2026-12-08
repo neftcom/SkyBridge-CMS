@@ -60,7 +60,7 @@ def lock(directory, name):
     return stream
 
 
-def inventory(package):
+def inventory(package, *, allow_legacy=False):
     with zipfile.ZipFile(package) as archive:
         members = packaging.archive_members(archive)
         if not packaging.REQUIRED - {packaging.MANIFEST} <= set(packaging.logical_inventory(members)):
@@ -72,9 +72,13 @@ def inventory(package):
         for name, info in members.items():
             with archive.open(info) as reader:
                 result[name] = digest(reader)
-        version = archive.read("VERSION").decode().strip()
+        raw = archive.read("VERSION")
+        # Only registration of a verified installed baseline may read an
+        # old unnumbered archive. New offers require the current identity.
+        parser = packaging.IDENTITY["archived_release_identity" if allow_legacy else "release_identity"]
+        version, _build = parser(raw, unnumbered=True) if allow_legacy else parser(raw)
         match = re.search(rb"\bconst\s+CMS_DB_SCHEMA\s*=\s*(\d+)\s*;", archive.read("system/core/db.php"), re.M)
-        if not match or not re.fullmatch(r"[0-9]+(?:\.[0-9]+[ab]?){1,2}(?:-[a-z0-9.-]+)?", version):
+        if not match:
             raise ValueError("Invalid version metadata")
         if int(match[1]) < 54:
             raise ValueError("Unsupported database schema below 54")
@@ -189,7 +193,7 @@ def publish_package(command, package, checksum, site, state):
         archive = Path(temp.name)
         if file_hash(archive) != checksum:
             raise ValueError("Package changed during staging")
-        files, version, schema = inventory(archive)
+        files, version, schema = inventory(archive, allow_legacy=command == "register")
         if command == "register":
             if record(state, "baseline"):
                 raise ValueError("Deployment already registered")

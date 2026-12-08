@@ -573,7 +573,7 @@
       "assistant_disable_local",
       "commands",
       "specialist_link",
-      "technical.forum",
+      "reserved_0078",
       "forum_heading",
       "forum_help",
       "forum_connect_first",
@@ -638,7 +638,8 @@
     "shared": {
       "title": -549,
       "technical.cfg": -421,
-      "technical.assistant": -422
+      "technical.assistant": -422,
+      "technical.forum": -390
     }
   },
   "system/core/content-blocks": {
@@ -943,7 +944,7 @@
       "backup_restore_plan",
       "backup_absent",
       "backup_identical",
-      "backup_conflicts",
+      "reserved_0184",
       "backup_incompatible",
       "backup_dependency_missing",
       "backup_attachment_conflicts",
@@ -1057,7 +1058,8 @@
       "technical.backups": -429,
       "images": -1175,
       "backup_placements": -1159,
-      "folder": -1414
+      "folder": -1414,
+      "backup_conflicts": -1503
     }
   },
   "system/core/site-editor": {
@@ -1702,7 +1704,7 @@
       "ai_revoke",
       "ai_reading",
       "ai_scope_help",
-      "ai_sources",
+      "reserved_0088",
       "ai_text_pages",
       "ai_text_page",
       "ai_question",
@@ -1740,7 +1742,8 @@
       "edit": -324,
       "language": -373,
       "pages": -404,
-      "edition_title": -454
+      "edition_title": -454,
+      "ai_sources": -414
     }
   },
   "modules/payments": {

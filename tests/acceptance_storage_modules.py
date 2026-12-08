@@ -55,6 +55,7 @@ def run_storage_modules(check, gate, root, php, node):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-job-receipts.php")])
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "account-appearance.php")])
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "content-history-view.php")])
+    check([php, "-d", "error_reporting=-1", str(root / "tests" / "search-policy-regression.php")])
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-modules.php")])
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "chat-format.php")])
     check([php, "-d", "error_reporting=-1", str(root / "tests" / "paid-access.php")])

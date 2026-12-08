@@ -79,7 +79,6 @@
   "reserved_messaging_verify_before_retry": 54,
   "reserved_messaging_publication_found": 55,
   "reserved_messaging_publication_missing": 56,
-  "technical.forum": 78,
   "forum_heading": 79,
   "forum_help": 80,
   "forum_connect_first": 81,
@@ -139,5 +138,7 @@
   "reply_sources": 135,
   "reply_error": 136,
   "reply_revoked": 137,
-  "reply_ai_unavailable": 138
+  "reply_ai_unavailable": 138,
+  "reserved_0078": 78,
+  "technical.forum": -390
 }

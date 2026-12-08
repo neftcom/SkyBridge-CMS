@@ -75,7 +75,7 @@ Assistent verbinden und speichern
 Nachrichtenempfang lokal stoppen
 Befehle: /start, /search Anfrage, /ai (KI-Einwilligung), /stop (Einwilligung widerrufen), /contact Anfragetext.
 Zustellkanäle für Anfragen an Fachkräfte
-Forum
+
 Forumsynchronisierung
 Verbinden Sie ein öffentliches CMS-Thema mit einem eigenen Telegram-Forumsthema. Nur neue Textantworten werden ausgetauscht; die Website bleibt maßgeblich. Verlauf, Änderungen, Löschungen und Anhänge werden nicht synchronisiert. Prüfen Sie die genaue Themen-ID selbst. Der Bot muss Administrator der Supergruppe sein.
 Aktivieren Sie zuerst den gemeinsamen Telegram-Webhook auf der primären HTTPS-Adresse der Website.

@@ -181,7 +181,7 @@ Archivi: %d · Dimensione totale: %s.
 Piano di ripristino
 Assenti
 Identici
-Conflitti
+
 Schema incompatibile
 Dipendenza esterna mancante
 Conflitti allegati

@@ -11,12 +11,16 @@ CORE = [
     *[('php', name + '.php') for name in (
         'account-localization', 'module-package-layout', 'core-public-api', 'core-visualizer',
         'database-adapter', 'database-schema-candidate', 'database-content-read',
-        'database-content-mutation', 'database-crash-recovery', 'database-portable-data',
+        'database-crash-recovery', 'database-portable-data',
         'database-update', 'backup-archive', 'backup-publication-restore', 'backup-selection',
-        'core-security', 'module-groups', 'diagnostics-localization', 'core-block-datasets')],
+        'core-security', 'module-groups', 'diagnostics-localization', 'core-block-datasets',
+        'core-modules', 'search-policy-regression')],
     ('python3', 'page-history-contract.py'),
     ('python3', 'database-update-schema.py'),
     ('python3', 'release-package.py'),
+    ('python3', 'flat-update-identity.py'),
+    ('python3', 'install-maintenance.py'),
+    ('python3', 'locale-dictionaries.py'),
 ]
 SPATIAL = [
     ('php', 'paid-access.php'), ('php', 'paid-entitlements.php'),

@@ -78,9 +78,25 @@ function cms_content_preset_keys(): array {return array_keys(cms_content_presets
 
 // Module output slots are scoped to the page's managed structure. Ordinary
 // pages inherit the registered output of their enabled providers.
+function cms_section_output_modes_from_config(string $raw): array {
+    // Decode the stored JSON object in PHP on both database backends.
+    // Malformed persisted policy must never become an unrestricted default.
+    $config=json_decode($raw,false,32,JSON_THROW_ON_ERROR);
+    if(!$config instanceof stdClass) throw new RuntimeException('Invalid structure configuration.');
+    if(!property_exists($config,'module_output')) return [];
+    $modes=$config->module_output;
+    if($modes===[]) return []; // Canonical empty PHP map may be encoded as [].
+    if(!$modes instanceof stdClass) throw new RuntimeException('Invalid structure output policy.');
+    $out=(array)$modes;
+    foreach($out as $key=>$value) {
+        if(!is_string($key)||!preg_match('/^(?:provider:[a-z][a-z0-9_.-]*|output:[a-z][a-z0-9_.-]*:[a-z][a-z0-9_]*)$/D',$key)||
+            !in_array($value,['auto','0','1'],true)) throw new RuntimeException('Invalid structure output mode.');
+    }
+    return $out;
+}
 function cms_section_output_modes(PDO $db,string $uid): array {
     $raw=cms_query($db,'SELECT b.config_json FROM core_site_sections s JOIN core_page_blocks b ON b.id=s.block_id WHERE s.page_uid=?',[$uid])->fetchColumn();
-    return $raw===false?[]:(json_decode($raw,true,32,JSON_THROW_ON_ERROR)['module_output']??[]);
+    return $raw===false?[]:cms_section_output_modes_from_config($raw);
 }
 function cms_module_placement_allowed(array $modes,string $module,?array $policy=null): bool {
     if (str_starts_with($module,'@')) return true;

@@ -85,7 +85,7 @@ Autoriser
 Révoquer l’autorisation
 Lecture assistée par IA
 Choisissez les sources textuelles autorisées dans la comparaison actuelle. Une demande traite un fragment (environ 8 Ko) par source. Les scans, fichiers et notes privées ne sont pas transmis.
-Sources
+
 Fragments :
 Numéro du fragment de texte
 Question sur le texte

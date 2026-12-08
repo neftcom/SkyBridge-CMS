@@ -35,7 +35,7 @@ For an already appropriate system SQLite, omit the private library exports. Pyth
 
 ## Runtime provisioning when required
 
-Use an isolated machine with compiler, make, pkg-config, bison, re2c, development libraries for libxml2, zlib, cURL/TLS, libzip, oniguruma, PNG/JPEG/WebP, Python with tarfile.data_filter, Node and pdftotext. For Debian/Ubuntu these include build-essential, libxml2-dev, zlib1g-dev, libcurl4-openssl-dev, libzip-dev, libonig-dev, libpng-dev, libjpeg-dev and libwebp-dev. The pinned inputs of `docs/tools/acceptance-runtime.py build` are:
+Use an isolated machine with compiler, make, pkg-config, bison, re2c, development libraries for libxml2, zlib, cURL/TLS, libzip, oniguruma, PNG/JPEG/WebP, Python with tarfile.data_filter, Node and pdftotext. For Debian/Ubuntu these include build-essential, libxml2-dev, zlib1g-dev, libcurl4-openssl-dev, libzip-dev, libonig-dev, libpng-dev, libjpeg-dev, libwebp-dev and libsodium-dev. Sodium is required by the signed-backup and release tests. Use Node.js >=22 and the dedicated account's existing Playwright Chromium cache or an explicit reviewed Chromium executable. The pinned inputs of `docs/tools/acceptance-runtime.py build` are:
 
 | Official archive | Digest |
 |---|---|
@@ -159,3 +159,7 @@ material writer batch gate and value projection gate in the exact-source
 qualification. Verify referenced-option rollback, no-op writes, all-selected
 revision preflight, exact membership deltas and history/event counts,
 and direct/pinned placement reference protection on both engines.
+
+## Dedicated server regression run
+
+From a clean checkout of the exact candidate under the existing non-root acceptance account, use `bash docs/tools/server-qualification.sh SHA PREVIOUS_SHA NEW_PRIVATE_RESULTS_DIR`. The results directory must already exist, be owned by that account and be outside the source checkout. The runner searches existing private PHP/SQLite, Node >=22 and the account's existing Playwright Chromium cache. `BUILD_RUNTIME=1` explicitly requests a new pinned source build under the results directory; it requires the compiler and all development libraries including libsodium and never replaces an existing runtime. `INSTALL_BROWSER=1` explicitly downloads matching Chromium into the private result directory. Use a new directory each time. Failed prerequisites block the complete browser gate and do not become PASS; the other independent cases retain their logs. Never point the runner at a deployed site.

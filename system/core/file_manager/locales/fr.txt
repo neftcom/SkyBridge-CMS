@@ -181,7 +181,7 @@ Archives : %d · Taille totale : %s.
 Plan de restauration
 Absents
 Identiques
-Conflits
+
 Schéma incompatible
 Dépendance externe manquante
 Conflits de pièces jointes

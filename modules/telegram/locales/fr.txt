@@ -75,7 +75,7 @@ Connecter et enregistrer l’assistant
 Arrêter la réception locale des messages
 Commandes : /start, /search requête, /ai (consentement IA), /stop (retrait du consentement), /contact texte de la demande.
 Canaux de transmission des demandes aux spécialistes
-Forum
+
 Synchronisation du forum
 Reliez un sujet public du CMS à un sujet dédié du forum Telegram. Seules les nouvelles réponses textuelles sont échangées ; le site reste la source de référence. Historique, modifications, suppressions et pièces jointes ne sont pas synchronisés. Vérifiez l’identifiant exact du sujet. Le bot doit administrer le supergroupe.
 Activez d’abord le webhook Telegram commun sur l’adresse HTTPS principale du site.

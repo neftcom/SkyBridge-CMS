@@ -25,6 +25,8 @@ Complete the common database subsystem and current installed-site localization b
 
 In parallel, qualify common visualizer adapters and the Geometry contract in [visualizer.md](visualizer.md) and [core-service-blocks.md](core-service-blocks.md). Evaluate existing graphics libraries behind reviewed adapters, preserve SVG/table fallback and keep optional domain providers separate. Prioritize regression fixes, six-language installation, actual browser navigation, native data parity and recoverable HTTPS acceptance. Exact-source status and current blockers are described in [README.md](README.md); execution evidence remains in CI receipts identified by their SHA.
 
+Prioritize the common search output-policy and selector regressions, flat-update identity and rollback, signed checkpoint/restore with Sodium, and full native/browser qualification. The current source uses one structure JSON-policy decoder on both backends and the common current release-identity parser; old unnumbered archives are accepted only for verified baseline registration. Recheck exact result/ACL equivalence and the full update path on the native engines. Text Library query-count batching, remaining stale fixtures and structured expected-error reporting, complete size-debt elimination, PostgreSQL, initialized HTTPS and external E2E remain open. No thematic astrological baseline is part of this standalone distribution.
+
 ## Requirement register
 
 `IMPLEMENTED / ACCEPTANCE OPEN`: code exists; remaining qualification is required. `PARTIAL / OPEN`: implementation or required scenario remains incomplete. `OPEN`: planned. `PROPOSED / OPEN`: proposal, not an approved runtime/library. No status is closed solely by a unit test, file presence or previous SHA's evidence.

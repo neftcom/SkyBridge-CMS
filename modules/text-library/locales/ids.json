@@ -95,7 +95,6 @@
   "ai_revoke": 85,
   "ai_reading": 86,
   "ai_scope_help": 87,
-  "ai_sources": 88,
   "ai_text_pages": 89,
   "ai_text_page": 90,
   "ai_question": 91,
@@ -122,5 +121,7 @@
   "research_delete": 112,
   "collections": 113,
   "all_works": 114,
-  "collection_labels": 115
+  "collection_labels": 115,
+  "reserved_0088": 88,
+  "ai_sources": -414
 }
