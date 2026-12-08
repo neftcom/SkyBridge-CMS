@@ -4,7 +4,6 @@
   "outstanding": {
     "install/folder.php": 42798,
     "system/cli/update-agent.py": 32459,
-    "system/database/postgresql/content-triggers.sql": 47448,
     "tests/access-batch.py": 40976,
     "tests/content-locations.py": 59343
   }

@@ -184,18 +184,25 @@ function mod_text_library__discovery_rows(PDO $db,array $block,string $kind): it
     $want=static fn(string $type): bool=>$kind==='all'||$kind===$type;
     $sql="SELECT w.* FROM mod_text_library__works w WHERE EXISTS(SELECT 1 FROM mod_text_library__editions e WHERE e.work_id=w.id AND e.state='published')";
     if($collection!=='') $sql.=' AND w.collection=?';
-    foreach(cms_query($db,$sql.' ORDER BY w.id',$collection===''?[]:[$collection]) as $w) {
-        $source=mod_text_library__public_source($db,$w);
-        if($source===null) continue;
-        $wid=(int)$w['id'];$modified=(int)$source['source']['updated_at'];
-        $editions=cms_query($db,"SELECT * FROM mod_text_library__editions WHERE work_id=? AND state='published' ORDER BY id",[$wid])->fetchAll();
-        if(!$editions) continue;
-        if($want('text-library.work')) {
-            $latest=$modified;
-            foreach($editions as $e) $latest=max($latest,(int)$e['reviewed_at']);
-            yield ['kind'=>'text-library.work','title'=>$source['source']['title'],'modified'=>$latest,'params'=>['tlw'=>$wid]];
-        }
-        foreach($editions as $e) {
+    foreach(mod_text_library__batches(cms_query($db,$sql.' ORDER BY w.id',$collection===''?[]:[$collection])) as $works) {
+        $sources=mod_text_library__public_sources($db,$works);$eligible=[];
+        foreach($works as $w) if(isset($sources[mod_text_library__source_key($w)])) $eligible[(int)$w['id']]=$w;
+        if(!$eligible) continue;
+        $ids=array_keys($eligible);$in=implode(',',array_fill(0,count($ids),'?'));
+        // Stream the edition rows by work so a batch of works does not
+        // retain an unbounded number of editions. Work timestamps use
+        // the same published set and preserve the original ordering.
+        $latest=[];
+        if($want('text-library.work')) foreach(cms_query($db,"SELECT work_id,max(reviewed_at) AS latest FROM mod_text_library__editions WHERE state='published' AND work_id IN ($in) GROUP BY work_id",$ids) as $row)
+            $latest[(int)$row['work_id']]=(int)$row['latest'];
+        $rows=cms_query($db,"SELECT * FROM mod_text_library__editions WHERE state='published' AND work_id IN ($in) ORDER BY work_id,id",$ids);
+        $previous=null;
+        foreach($rows as $e) {
+            $wid=(int)$e['work_id'];$w=$eligible[$wid];
+            $source=$sources[mod_text_library__source_key($w)];$modified=(int)$source['source']['updated_at'];
+            if($previous!==$wid&&$want('text-library.work'))
+                yield ['kind'=>'text-library.work','title'=>$source['source']['title'],'modified'=>max($modified,$latest[$wid]??0),'params'=>['tlw'=>$wid]];
+            $previous=$wid;
             $eid=(int)$e['id'];$stamp=max($modified,(int)$e['reviewed_at']);
             if($want('text-library.edition'))
                 yield ['kind'=>'text-library.edition','title'=>$e['title'],'modified'=>$stamp,'params'=>['tlw'=>$wid,'tle'=>$eid]];

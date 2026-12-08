@@ -160,6 +160,22 @@ $radial=$rayRun($radialInput);
 regional_profile_check(array_column($radial['queries'],'state')===['sampled-obstructed','sampled-clear']&&
     $radial['requested_samples']===6&&$radial['queries'][0]['peak_window_indices']===[0],
     'Known ridge and sampled clearance preserve peak provenance');
+// Repeated exact rays with independent altitude comparisons retain their
+// input order, including an intervening different azimuth/observer. Compare
+// complete output rows with independently executed single-query requests.
+$distinct=array_replace($q,['id'=>7,'azimuth_degrees'=>'270']);
+$reused=array_replace($q,['id'=>8,'altitude_degrees'=>'45']);
+$lower=array_replace($q,['id'=>9,'observer'=>array_replace($q['observer'],['height_m'=>'0'])]);
+$queries=[$q,$distinct,$reused,$lower];
+foreach([$ridge['tiles'],[$ridge['tiles'][0]]] as $tiles) {
+    $input=array_replace($radialInput,['queries'=>$queries,'tiles'=>$tiles]);
+    $combined=$rayRun($input);
+    regional_profile_check($combined['requested_samples']===count($queries)*count($input['distances_m']),
+        'Logical budget is not reduced by repeated ray optimization');
+    foreach($queries as $i=>$query)
+        regional_profile_check($combined['queries'][$i]===$rayRun(array_replace($input,['queries'=>[$query]]))['queries'][0],
+            'Exact repeated and independent ray output parity');
+}
 $partialRays=$rayRun(array_replace($radialInput,['tiles'=>[$ridge['tiles'][0]]]));
 regional_profile_check(array_column($partialRays['queries'],'state')===['sampled-obstructed','unknown'],
     'Missing window cannot certify clearance but known obstruction remains');

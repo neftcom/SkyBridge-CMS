@@ -81,10 +81,12 @@ function cms_geometry_dot(array $a,array $b): float {
 function cms_geometry_norm(array $a): float {
     $norm=0.0;foreach($a as $v) $norm=hypot($norm,$v);return $norm;
 }
-function cms_geometry_unit(array $a): array {
-    $norm=cms_geometry_norm($a);
+function cms_geometry_unit_from_norm(array $a,float $norm): array {
     if($norm===0.0) throw new InvalidArgumentException('geometry_zero_direction');
     return array_map(static fn($x)=>$x/$norm,$a);
+}
+function cms_geometry_unit(array $a): array {
+    return cms_geometry_unit_from_norm($a,cms_geometry_norm($a));
 }
 function cms_geometry_cross(array $a,array $b): array {
     return [$a[1]*$b[2]-$a[2]*$b[1],$a[2]*$b[0]-$a[0]*$b[2],$a[0]*$b[1]-$a[1]*$b[0]];
@@ -94,7 +96,9 @@ function cms_geometry_det2(array $a,array $b): float {
 }
 function cms_geometry_vector_metrics(array $a,array $b): array {
     $na=cms_geometry_norm($a);$nb=cms_geometry_norm($b);
-    $ua=$na===0.0?[]:cms_geometry_unit($a);$ub=$nb===0.0?[]:cms_geometry_unit($b);
+    $ua=$na===0.0?[]:cms_geometry_unit_from_norm($a,$na);
+    $ub=$nb===0.0?[]:cms_geometry_unit_from_norm($b,$nb);
+    $difference=cms_geometry_subtract($a,$b);
     $cross=count($a)===2?[0.0,0.0,cms_geometry_det2($a,$b)]:cms_geometry_cross($a,$b);
     $angle=null;
     if($ua&&$ub) {
@@ -102,10 +106,10 @@ function cms_geometry_vector_metrics(array $a,array $b): array {
         $angle=cms_geometry_exact_text(rad2deg(atan2($s,cms_geometry_dot($ua,$ub))));
     }
     return ['dimension'=>count($a),'sum'=>cms_geometry_vector_text(cms_geometry_add($a,$b)),
-        'difference'=>cms_geometry_vector_text(cms_geometry_subtract($a,$b)),
+        'difference'=>cms_geometry_vector_text($difference),
         'dot'=>cms_geometry_exact_text(cms_geometry_dot($a,$b)),'cross'=>cms_geometry_vector_text($cross),
         'norm_a'=>cms_geometry_exact_text($na),'norm_b'=>cms_geometry_exact_text($nb),
-        'distance'=>cms_geometry_exact_text(cms_geometry_norm(cms_geometry_subtract($a,$b))),
+        'distance'=>cms_geometry_exact_text(cms_geometry_norm($difference)),
         'unit_a'=>cms_geometry_vector_text($ua),'unit_b'=>cms_geometry_vector_text($ub),
         'projection_a_on_b'=>$ub?cms_geometry_vector_text(cms_geometry_scale($ub,cms_geometry_dot($a,$ub))):[],
         'angle_degrees'=>$angle];

@@ -21,7 +21,7 @@ The intended administrative surface belongs to the core: a read-only inventory o
 
 ## Technical block roadmap and implementation scope
 
-This standalone distribution contains Geometry 0.1.12, Position 0.1.29 and Astronomy 0.1.25 (API 1), as declared in the [authoritative service catalogue](../system/core/service-blocks.json). Position owns geographic reference systems, geodesy, civil time, projections, maps and terrain. Astronomy owns physical celestial and observer computations. Both use the declared Geometry/Position dependencies. The common visualizer renders authorized data. No thematic application or rules are bundled; no provider data is admitted by this source transfer.
+This standalone distribution contains Geometry 0.1.13, Position 0.1.30 and Astronomy 0.1.25 (API 1), as declared in the [authoritative service catalogue](../system/core/service-blocks.json). Position owns geographic reference systems, geodesy, civil time, projections, maps and terrain. Astronomy owns physical celestial and observer computations. Both use the declared Geometry/Position dependencies. The common visualizer renders authorized data. No thematic application or rules are bundled; no provider data is admitted by this source transfer.
 
 ### Prospective thematic service catalogue and ownership
 
@@ -878,3 +878,12 @@ rows and compare canonical digests with the exact source result.
 ### Astronomy 0.1.25 — batch local direction normalization
 
 Forward and inverse observer transformations batch non-axial angle normalization through the existing declared Geometry `normalize_exact` v1 dependency. Preserve exact decimal input/output and direction order; axial/vertical null values remain null. No new operation, coordinate convention, provider data or external authorization. The current numerical and exact-source runtime acceptance gates still apply.
+
+
+### Geometry 0.1.13 — reuse of vector and mesh norms
+
+The existing vector-metrics and orthographic mesh-camera implementations reuse already computed norms and vector differences. The same sequential hypot kernel, division, cross products, precision transport, zero-vector semantics, face degeneracy threshold and illumination model remain authoritative. No new operation or API version. The norm reuse helper is internal, not a new caller-supplied norm contract.
+
+### Position 0.1.30 — repeated sampled radial evidence
+
+The existing terrain_region_ray_checks v1 operation shares a compact validated horizon summary for exactly matching observer/azimuth inputs within one invocation. Region, tiles and radial distance sequence are fixed by that invocation. Query IDs and comparison altitudes remain separate, in original order. Preserve logical requested-sample budgets, below-surface/missing-window and sampled-clearance semantics and exact peak provenance. Do not retain a cross-call terrain or authorization cache. Repeated and distinct-ray results are checked against individual calls; no continuous line-of-sight claim or external API grant is added.

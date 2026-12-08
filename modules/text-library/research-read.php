@@ -27,23 +27,36 @@ function mod_text_library__research_scope(PDO $db,int $actor,int $id): array {
     if(!hash_equals($s['prompt_revision'],sps_ai_prompt('library-research',$s['locale'])['revision'])) throw new DomainException('Research prompt changed.');
     return $s;
 }
-function mod_text_library__research_edition(PDO $db,array $study,int $id): ?array {
-    $e=mod_text_library__row($db,'edition',$id);
-    if(!$e||$e['state']!=='published'||((int)$study['work_id']!==0&&(int)$e['work_id']!==(int)$study['work_id'])) return null;
-    $w=mod_text_library__row($db,'work',(int)$e['work_id']);
-    if(!$w||($study['collection']!==''&&$w['collection']!==$study['collection'])) return null;
-    $wm=mod_text_library__work_model($db,$w);
-    if(!$wm) return null;
-    $g=cms_query($db,'SELECT generation FROM mod_text_library__ai_grants WHERE edition_id=? AND edition_revision=?',[$id,$e['revision']])->fetchColumn();
-    return $g===false?null:[$e,$w,$wm,(string)$g];
+// The same current published edition, work visibility and exact AI grant
+// predicates are used for scalar, catalogue and search/section projections.
+function mod_text_library__research_editions(PDO $db,array $study,array $ids): array {
+    mod_text_library__transaction($db);$out=[];
+    foreach(array_chunk(array_values(array_unique(array_map('intval',$ids))),128) as $batch) {
+        $in=implode(',',array_fill(0,count($batch),'?'));
+        $sql="SELECT e.*,g.generation AS grant_generation FROM mod_text_library__editions e
+            JOIN mod_text_library__ai_grants g ON g.edition_id=e.id AND g.edition_revision=e.revision
+            WHERE e.state='published' AND e.id IN ($in)";
+        if((int)$study['work_id']!==0) {$sql.=' AND e.work_id=?';$batch[]=(int)$study['work_id'];}
+        $rows=cms_query($db,$sql,$batch)->fetchAll();
+        $works=mod_text_library__rows($db,'work',array_column($rows,'work_id'));
+        if($study['collection']!=='')
+            $works=array_filter($works,static fn($w)=>$w['collection']===$study['collection']);
+        $models=mod_text_library__work_models($db,array_values($works));
+        foreach($rows as $e) {
+            $wid=(int)$e['work_id'];
+            if(!isset($works[$wid],$models[$wid])) continue;
+            $generation=(string)$e['grant_generation'];unset($e['grant_generation']);
+            $out[(int)$e['id']]=[$e,$works[$wid],$models[$wid],$generation];
+        }
+    }
+    return $out;
 }
-function mod_text_library__research_source(PDO $db,array $study,array $s,?array $ed=null,array &$cache=[]): ?array {
-    $ed??=mod_text_library__research_edition($db,$study,(int)$s['edition_id']);
-    if(!$ed||mod_text_library__visible_path($db,$s,$cache)===null) return null;
+function mod_text_library__research_edition(PDO $db,array $study,int $id): ?array {
+    return mod_text_library__research_editions($db,$study,[$id])[$id]??null;
+}
+function mod_text_library__research_projection(array $s,array $ed,?array $src): ?array {
     [$e,$w,$wm,$generation]=$ed;
-    if((int)$e['id']!==(int)$s['edition_id']) return null;
-    $src=$s['entry_id']===null?null:mod_text_library__public_source($db,$s);
-    if($s['entry_revision']!==null&&$src===null) return null;
+    if((int)$e['id']!==(int)$s['edition_id']||($s['entry_revision']!==null&&$src===null)) return null;
     $body=$src===null?'':cms_html_plain_text($src['source']['body']);
     $p=['work'=>(int)$w['id'],'edition'=>(int)$e['id'],'section'=>(int)$s['id'],'parent'=>(int)($s['parent_id']??0),'position'=>(int)$s['position'],
         'edition_revision'=>(int)$e['revision'],'section_revision'=>(int)$s['revision'],'entry_revision'=>(int)($s['entry_revision']??0),
@@ -51,6 +64,29 @@ function mod_text_library__research_source(PDO $db,array $study,array $s,?array 
         'pages'=>max(1,(int)ceil(strlen($body)/MOD_TEXT_LIBRARY_AI_WINDOW)),'has_text'=>$body!==''];
     $p['source_token']=mod_text_library__ai_hash([$p,$generation,(int)$w['revision'],hash('sha256',$body)]);
     return ['source'=>$p,'body'=>$body,'entry'=>$src['source']??null];
+}
+// The caller's edition set has already passed the live study/grant check.
+// Reuse the public reader's ancestor/source batch; never cache text, grants
+// or source tokens between snapshots.
+function mod_text_library__research_sources(PDO $db,array $sections,array $editions,array &$cache): array {
+    mod_text_library__transaction($db);
+    if(count($sections)>128) throw new InvalidArgumentException('Library research batch too large.');
+    $eligible=array_values(array_filter($sections,static fn($s)=>isset($editions[(int)$s['edition_id']])));
+    $visible=mod_text_library__visibility_batch($db,$eligible,$cache,true);$out=[];
+    foreach($eligible as $s) {
+        $id=(int)$s['id'];
+        if(!isset($visible['paths'][$id])) continue;
+        $src=$s['entry_id']===null?null:($visible['sources'][mod_text_library__source_key($s)]??null);
+        $p=mod_text_library__research_projection($s,$editions[(int)$s['edition_id']],$src);
+        if($p!==null) $out[$id]=$p;
+    }
+    return $out;
+}
+function mod_text_library__research_source(PDO $db,array $study,array $s,?array $ed=null,array &$cache=[]): ?array {
+    $id=(int)$s['edition_id'];
+    $ed??=mod_text_library__research_edition($db,$study,$id);
+    if(!$ed) return null;
+    return mod_text_library__research_sources($db,[$s],[$id=>$ed],$cache)[(int)$s['id']]??null;
 }
 function mod_text_library__research_page(iterable $rows,int $page): array {
     // All candidates pass current rights before the shared paginator counts.
@@ -63,11 +99,14 @@ function mod_text_library__research_catalog(PDO $db,array $study,int $page): arr
         $args=[];
         if($study['collection']!=='') {$sql.=' AND w.collection=?';$args[]=$study['collection'];}
         if((int)$study['work_id']!==0) {$sql.=' AND w.id=?';$args[]=(int)$study['work_id'];}
-        foreach(cms_query($db,$sql.' ORDER BY w.id,e.id',$args) as $row) {
-            $ed=mod_text_library__research_edition($db,$study,(int)$row['id']);
-            if(!$ed) continue;[$e,$w,$wm]=$ed;
-            yield ['work'=>(int)$w['id'],'edition'=>(int)$e['id'],'edition_revision'=>(int)$e['revision'],
-                'title'=>$wm['title'].' · '.$e['title'],'author'=>$w['author'],'kind'=>$e['kind'],'language'=>$e['language']];
+        foreach(mod_text_library__batches(cms_query($db,$sql.' ORDER BY w.id,e.id',$args)) as $batch) {
+            $editions=mod_text_library__research_editions($db,$study,array_column($batch,'id'));
+            foreach($batch as $row) {
+                $ed=$editions[(int)$row['id']]??null;
+                if(!$ed) continue;[$e,$w,$wm]=$ed;
+                yield ['work'=>(int)$w['id'],'edition'=>(int)$e['id'],'edition_revision'=>(int)$e['revision'],
+                    'title'=>$wm['title'].' · '.$e['title'],'author'=>$w['author'],'kind'=>$e['kind'],'language'=>$e['language']];
+            }
         }
     })();
     return mod_text_library__research_page($rows,$page);
@@ -76,15 +115,19 @@ function mod_text_library__research_search(PDO $db,array $study,string $query,in
     $terms=sps_search_terms($query);
     if(!$terms) throw new InvalidArgumentException('Search words required.');
     $rows=(static function()use($db,$study,$terms): iterable {
-        $eds=[];$cache=[];
-        foreach(mod_text_library__index_candidates($db,$study['collection'],(int)$study['work_id'],0,$terms,true) as $s) {
-            $eid=(int)$s['edition_id'];
-            if(!array_key_exists($eid,$eds)) $eds[$eid]=mod_text_library__research_edition($db,$study,$eid);
-            if(!$eds[$eid]||!($p=mod_text_library__research_source($db,$study,$s,$eds[$eid],$cache))) continue;
-            [$e,$w,$wm]=$eds[$eid];
-            $fold=sps_search_fold(mod_text_library__index_text($s,$w,$e,$p['entry'],['title'=>$wm['title']]));
-            foreach($terms as $term) if(!str_contains($fold,$term)) continue 2;
-            yield $p['source'];
+        $cache=[];
+        $rows=mod_text_library__index_candidates($db,$study['collection'],(int)$study['work_id'],0,$terms,true);
+        foreach(mod_text_library__batches($rows) as $batch) {
+            $eds=mod_text_library__research_editions($db,$study,array_column($batch,'edition_id'));
+            $sources=mod_text_library__research_sources($db,$batch,$eds,$cache);
+            foreach($batch as $s) {
+                $p=$sources[(int)$s['id']]??null;
+                if(!$p) continue;
+                [$e,$w,$wm]=$eds[(int)$s['edition_id']];
+                $fold=sps_search_fold(mod_text_library__index_text($s,$w,$e,$p['entry'],['title'=>$wm['title']]));
+                foreach($terms as $term) if(!str_contains($fold,$term)) continue 2;
+                yield $p['source'];
+            }
         }
     })();
     return mod_text_library__research_page($rows,$page);
@@ -98,8 +141,11 @@ function mod_text_library__research_sections(PDO $db,array $study,int $edition,i
         if(!$s||(int)$s['edition_id']!==$edition||!mod_text_library__research_source($db,$study,$s,$ed,$cache)) throw new DomainException('Parent unavailable.');
     }
     $rows=(static function()use($db,$study,$edition,$parent,$ed,&$cache): iterable {
-        foreach(cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? AND parent_id IS ? ORDER BY position,id',[$edition,$parent?:null]) as $s)
-            if($p=mod_text_library__research_source($db,$study,$s,$ed,$cache)) yield $p['source'];
+        $rows=cms_query($db,'SELECT * FROM mod_text_library__sections WHERE edition_id=? AND parent_id IS ? ORDER BY position,id',[$edition,$parent?:null]);
+        foreach(mod_text_library__batches($rows) as $batch) {
+            $sources=mod_text_library__research_sources($db,$batch,[$edition=>$ed],$cache);
+            foreach($batch as $s) if(isset($sources[(int)$s['id']])) yield $sources[(int)$s['id']]['source'];
+        }
     })();
     return mod_text_library__research_page($rows,$page);
 }

@@ -119,6 +119,10 @@
       "tables": []
     },
     {
+      "path": "system/database/postgresql/content-page-triggers.sql",
+      "tables": []
+    },
+    {
       "path": "system/database/postgresql/workspaces.sql",
       "tables": [
         "core_workspaces",

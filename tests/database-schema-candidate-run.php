@@ -57,6 +57,14 @@ $selected=[];
 foreach(glob($root.'/modules/*/module.json')?:[] as $path) $selected[]=basename(dirname($path));
 $plan=CmsPostgresqlSchemaPlan::create($selected);
 $ddl=$plan->ddl;$expected=array_keys($plan->tables);
+// Physical trigger fragments stay consecutive and preserve the reviewed SQL.
+// The logical schema version remains unchanged; a new physical plan digest
+// requires fresh native PostgreSQL candidate evidence before admission.
+$triggerParts=['system/database/postgresql/content-triggers.sql','system/database/postgresql/content-page-triggers.sql'];
+$ddlPaths=array_keys($ddl);$first=array_search($triggerParts[0],$ddlPaths,true);
+sc_check(is_int($first)&&array_slice($ddlPaths,$first,2)===$triggerParts,'ordered content trigger fragments');
+foreach($triggerParts as $path)
+    sc_check(strlen($ddl[$path])<=30000,'bounded physical trigger source '.$path);
 sc_check(!cms_database_backends()['postgresql']['installable'],'honest candidate status');
 sc_check(CmsPostgresqlSchemaPlan::create(array_reverse($selected))->sha256===$plan->sha256,'physical plan independent of module selection order');
 try {CmsPostgresqlSchemaPlan::create([...$selected,$selected[0]]);throw new LogicException('Duplicate module accepted.');}

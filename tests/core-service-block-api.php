@@ -103,6 +103,14 @@ $v=$g('vector_metrics',['a'=>['0','0'],'b'=>['0','0']]);
 block_api_check($v['angle_degrees']===null&&$v['unit_a']===[]&&$v['projection_a_on_b']===[],'Undefined zero-vector operations');
 $v=$g('vector_metrics',['a'=>['1e-100','0'],'b'=>['-1e-100','0']]);
 block_api_check($near($v['angle_degrees'],180)&&$v['unit_a']===['1','0'],'Small vector normalization');
+$v=$g('vector_metrics',['a'=>['0','0','0'],'b'=>['3','4','12']]);
+block_api_check($v['norm_a']==='0'&&$v['norm_b']==='13'&&$v['unit_a']===[]&&
+    $v['angle_degrees']===null&&$v['distance']==='13'&&$vecNear($v['unit_b'],[3/13,4/13,12/13]),
+    'Reuse of norm preserves zero/nonzero vector semantics');
+$v=$g('vector_metrics',['a'=>['3','4','12'],'b'=>['3','4','12']]);
+block_api_check($v['norm_a']==='13'&&$v['norm_b']==='13'&&$v['unit_a']===$v['unit_b']&&
+    $v['difference']===['0','0','0']&&$v['distance']==='0'&&$v['angle_degrees']==='0',
+    'Exact repeated vector norm and difference');
 foreach([['a'=>['1']],['b'=>['1','2','3']],['a'=>['NaN','0']],['a'=>['1e13','0']],['a'=>['1e-101','0']]] as $bad)
     block_api_reject(fn()=>$g('vector_metrics',array_replace(['a'=>['1','0'],'b'=>['0','1']],$bad)));
 $matrix=[['0','-2','0'],['3','0','0'],['0','0','4']];

@@ -35,10 +35,12 @@ function cms_geometry_mesh_camera(array $in): array {
         $seen[$key]=true;$faces[]=$f;
         [$a,$b,$c]=array_map(static fn($id)=>$v[$id],$ids);
         $u=cms_geometry_subtract($b,$a);$w=cms_geometry_subtract($c,$a);
-        if(cms_geometry_norm($u)===0.0||cms_geometry_norm($w)===0.0) {$illumination[]=null;++$degenerate;continue;}
-        $normal=cms_geometry_cross(cms_geometry_unit($u),cms_geometry_unit($w));
-        if(cms_geometry_norm($normal)<=1e-12) {$illumination[]=null;++$degenerate;continue;}
-        $diffuse=max(0.0,min(1.0,cms_geometry_dot(cms_geometry_unit($normal),$light)));
+        $nu=cms_geometry_norm($u);$nw=cms_geometry_norm($w);
+        if($nu===0.0||$nw===0.0) {$illumination[]=null;++$degenerate;continue;}
+        $normal=cms_geometry_cross(cms_geometry_unit_from_norm($u,$nu),cms_geometry_unit_from_norm($w,$nw));
+        $nn=cms_geometry_norm($normal);
+        if($nn<=1e-12) {$illumination[]=null;++$degenerate;continue;}
+        $diffuse=max(0.0,min(1.0,cms_geometry_dot(cms_geometry_unit_from_norm($normal,$nn),$light)));
         $illumination[]=cms_geometry_exact_text($ambient+(1.0-$ambient)*$diffuse);
     }
     return ['algorithm'=>'orthographic-directional-face-light-v1','vertices'=>$projected,'faces'=>$faces,
