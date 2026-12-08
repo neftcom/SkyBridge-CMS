@@ -158,6 +158,23 @@ life_check(cms_module_dependency_order('fixture-notes')===['fixture-notes'],'ind
 life_reject(fn()=>Module::setEnabled('fixture-dependent',true,false));
 life_check(!isset(Module::registry()['fixture-dependent'])&&!life_table($db,'mod_fixture_dependent__records'),'foreign manifest rejected before activation');
 life_reject(fn()=>cms_module_dependency_order('fixture-cycle-a'));
+// All three invalid fixtures must be rejected by the fresh deployment scan,
+// not silently ignored by maintenance. Only the disposable negative fixtures
+// are removed from discovery before testing independent valid upgrades.
+$invalidPackages=['fixture-dependent','fixture-cycle-a','fixture-cycle-b'];
+$scan=cms_module_scan_packages();
+foreach($invalidPackages as $id) {
+    life_check(!isset($scan['packages'][$id])&&($scan['errors'][$id]??null)==='Modules may depend only on core services.',
+        'foreign dependency rejected by fresh scanner: '.$id);
+}
+life_reject(fn()=>cms_db_update_plan($db));
+$negativeArea=DR.'/rejected-fixture-packages';
+if(!mkdir($negativeArea,0700)) throw new RuntimeException('Cannot create rejected fixture directory.');
+foreach($invalidPackages as $id) {
+    if(!rename(DR.'/modules/'.$id,$negativeArea.'/'.$id)) throw new RuntimeException('Cannot isolate invalid fixture.');
+}
+$scan=cms_module_scan_packages();
+life_check(!$scan['errors']&&isset($scan['packages']['fixture-notes']),'valid distribution remains eligible for schema maintenance');
 require_once DR.'/system/core/module-zip.php';
 $archive=$root.'/inspect.zip';$writer=new ZipArchive();$writer->open($archive,ZipArchive::CREATE);
 $manifest=['id'=>'zip-demo','api'=>1,'version'=>'1.2.0','schema_version'=>1,'storage'=>'none','title'=>'Demo','description'=>'Review','group'=>'services','admin'=>true];

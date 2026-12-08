@@ -19,7 +19,10 @@ foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/t
 // masquerade as a localization defect.
 foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/system',FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
     $relative=substr($entry->getPathname(),strlen($source)+1);
-    if ($relative==='system/locales'||str_starts_with($relative,'system/locales/')) continue;
+    // Both the common and internal module locale catalogues are synthetic
+    // below; do not copy installed translations into either fixture.
+    if ($relative==='system/locales'||str_starts_with($relative,'system/locales/')||
+        $relative==='system/core/diagnostics/locales'||str_starts_with($relative,'system/core/diagnostics/locales/')) continue;
     if ($entry->isLink()) throw new LogicException('Unexpected fixture link.');
     $target=$root.'/'.$relative;
     if ($entry->isDir()) {if(!is_dir($target)) mkdir($target,0700);}

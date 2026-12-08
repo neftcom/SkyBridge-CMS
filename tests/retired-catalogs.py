@@ -56,8 +56,21 @@ assert all(spec["view"] in catalog["collections"] and 0 <= spec["author_profile"
 assert "module_views" not in catalog
 # The declaration has exactly one runtime owner, rather than a second PHP list.
 declaration="<?php function cms_content_presets(): array {return array_map(static fn($spec)=>$spec['view'],cms_presentation_catalog()['presets']);}"
-assert occurrences(php_tokens((root / "system/core/presentation-functions.php").read_text()),php_tokens(declaration))==1
-assert not occurrences(php_tokens((root / "system/core/content.php").read_text()),['function','cms_content_presets','('])
+owner = "system/core/presentation-module-functions.php"
+assert occurrences(php_tokens((root / owner).read_text()),php_tokens(declaration))==1
+assert occurrences(php_tokens((root / "system/core/presentation-functions.php").read_text()),
+                   php_tokens("<?php require_once __DIR__.'/presentation-module-functions.php';"))==1
+# Check the declaration's uniqueness across deployment-owned PHP, not just
+# the former owner and one consumer; the split must not permit parallel lists.
+owners = []
+for path in sorted(paths):
+    if not path.startswith(("system/", "modules/", "templates/", "vid/")) or Path(path).suffix not in (".php", ".dat"):
+        continue
+    body = (root / path).read_text(encoding="utf-8")
+    if re.search(r"\bfunction\s+cms_content_presets\s*\(", body, re.I):
+        tokens = [token.lower() for token in php_tokens(body)]
+        owners.extend([path]*occurrences(tokens, ['function','cms_content_presets','(']))
+assert owners == [owner], owners
 # The removed fragment catalog must not reappear through a global or old source.
 for path in sorted(paths):
     if path.startswith(("docs/", "tests/")) or Path(path).suffix not in (".php", ".dat", ".js", ".json"):
