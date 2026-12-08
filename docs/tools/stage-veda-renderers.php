@@ -8,8 +8,22 @@ if(!$root||!$dest||$root===$dest||str_starts_with($dest,$root.'/')||
     !is_file($dest.'/modules/veda/module.json')||trim(explode("\n",file_get_contents($dest.'/VERSION'))[1]??'')!==$build)
     throw new InvalidArgumentException('Use a new private composition staging tree.');
 require $root.'/modules/veda/vendor-assets.php';
-$target=$dest.'/modules/veda/assets';if(!mkdir($target,0755))throw new RuntimeException('Asset directory.');
+// Check the complete input set before creating any destination directory.
+// A missing optional source must not prevent a later, corrected attempt.
+$pins=cms_visualizer_vendor_pins();
+foreach($pins as $id=>$pin){
+    $receipt=$root.'/vendor/'.$id.'/receipt.json';
+    if(realpath($receipt)!==$receipt||!is_file($receipt)||
+        !hash_equals($pin['receipt'],hash_file('sha256',$receipt)))
+        throw new RuntimeException('Vendor source unavailable: '.$id);
+}
+$final=$dest.'/modules/veda/assets';
+if(file_exists($final)||is_link($final)||realpath(dirname($final))!==dirname($final))
+    throw new RuntimeException('Asset destination unavailable.');
+$target=dirname($final).'/.veda-assets-'.bin2hex(random_bytes(12));
+if(!mkdir($target,0700))throw new RuntimeException('Asset staging directory.');
 $rows=[];
+try {
 $write=static function(string $name,string $bytes)use($target,&$rows):void{
     if(!preg_match('~^(cesiumjs|threejs|echarts)/[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$~D',$name)||isset($rows[$name]))
         throw new InvalidArgumentException('Asset member.');
@@ -57,5 +71,20 @@ foreach(['Cesium.csp.js','SkyBridgeWorkers.js'] as $name){
 ksort($rows,SORT_STRING);
 $receipt=json_encode(['format'=>1,'build'=>$build,'pins'=>cms_visualizer_vendor_pins(),'files'=>array_values($rows)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
 if(file_put_contents($target.'/receipt.json',$receipt)!==strlen($receipt))throw new RuntimeException('Asset receipt.');
-file_put_contents($target.'/.htaccess',"Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n");
+$access="Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n";
+if(file_put_contents($target.'/.htaccess',$access)!==strlen($access))throw new RuntimeException('Asset access policy.');
+if(!chmod($target,0755)||file_exists($final)||is_link($final)||!rename($target,$final))
+    throw new RuntimeException('Asset publication failed.');
 echo 'VEDA_RENDERER_STAGE='.count($rows).PHP_EOL;
+} finally {
+    if(is_dir($target)&&!is_link($target)){
+        $entries=new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($target,FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST);
+        foreach($entries as $entry){
+            if($entry->isDir()&&!$entry->isLink())rmdir($entry->getPathname());
+            else unlink($entry->getPathname());
+        }
+        rmdir($target);
+    }
+}
