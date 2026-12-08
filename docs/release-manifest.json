@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1193e9e85f4806b0bcbc9c1dafff56632b6a21f0",
-  "local_candidate": "Build 20261208022; acceptance fixture and documentation corrections after server qualification, including locale references, module ownership, actual editor locale assets, current release identity and snapshot SQL; no runtime build change. Rerun and remaining failure diagnostics pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "83281f7fc6e1b4ed11a2504744b75e18af757bff5b4ff4ce453882b69863c888",
+  "base_code_commit": "4ae2b517c97bea086873f4d52793688a0ad503e3",
+  "local_candidate": "Build 20261208022; acceptance fixture and documentation corrections after server qualification; strict exact diagnostic transcript checks for intentional negative scenarios; no runtime build change. Rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "890a46d2cff9e558e447b644f39466e2e523cda14ee8ff0bd192e7173d9c371e",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -9393,8 +9393,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 27226,
-      "git_blob_sha1": "aad9c19f75c22367edec22f6899e03d44c8da695"
+      "bytes": 28352,
+      "git_blob_sha1": "69147700b61f15a869d4aa78b748fa8c31f5d067"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -10968,13 +10968,13 @@
     },
     {
       "path": "tests/gate-runner-test.py",
-      "bytes": 2789,
-      "git_blob_sha1": "2ef41c11ca6d1d0bf5733360cb336425bfee1706"
+      "bytes": 4349,
+      "git_blob_sha1": "182fdad706960b4a7138a006fb74c9d619e75d2d"
     },
     {
       "path": "tests/gate_runner.py",
-      "bytes": 3581,
-      "git_blob_sha1": "e81f9dfcfa18c121aeef29e6cc7ead27a0b65384"
+      "bytes": 4721,
+      "git_blob_sha1": "0c50596de05faf92c536ae17a80dbce02d32bf59"
     },
     {
       "path": "tests/generic-install-access.php",
