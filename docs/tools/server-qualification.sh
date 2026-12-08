@@ -71,6 +71,7 @@ run_case() {
 run_case package python3 -B system/cli/package-site.py . --tree --check-install || exit 1
 run_case source-size python3 -B tests/source-file-size.py --previous "$PREV" || true
 run_case composition python3 -B tests/common-edition-contract.py || true
+run_case clean-install-preparation python3 -B tests/clean-site-candidate.py || true
 run_case search-policy php tests/search-policy-regression.php || true
 run_case signed-evidence php tests/signed-evidence.php || true
 run_case flat-update-identity python3 -B tests/flat-update-identity.py || true
