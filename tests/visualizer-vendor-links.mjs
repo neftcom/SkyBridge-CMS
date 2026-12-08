@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {visualizerVendorController,visualizerVendorTimeline} from '../templates/admin/modules/veda/renderer-adapters.js';
+import {readFileSync} from 'node:fs';
+// Execute the real browser modules in Node without requiring a web root.
+// Rewrite only their fixed absolute import, not their selection logic.
+const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const core=readFileSync(new URL('../templates/admin/assets/core/visualizer.js',import.meta.url),'utf8');
+let source=readFileSync(new URL('../templates/admin/modules/veda/renderer-adapters.js',import.meta.url),'utf8');
+const browserImport="'/templates/admin/assets/core/visualizer.js'";
+assert.equal(source.split(browserImport).length,2,'One fixed shared browser import');
+source=source.replace(browserImport,JSON.stringify(dataUrl(core)));
+const {visualizerVendorController,visualizerVendorTimeline}=await import(dataUrl(source));
 const digests=['a','b','c'].map(x=>x.repeat(64)),observation='d'.repeat(64);
 const binding={format:1,scene_sha256:digests,observation_sha256:observation,groups:[
     {key:'sample',members:[{panel:0,object_id:'a'},{panel:1,object_id:'b'},{panel:2,object_id:'c'}]},
