@@ -16,6 +16,30 @@ if(($argv[1]??'')==='native') {
     $before=cms_query($db,'SELECT * FROM core_page_blocks WHERE page_uid=?',[$page['uid']])->fetch();
     $plan=cms_transaction($db,static fn(PDO $db)=>cms_theme_reconfigure_review($db,'fixture-theme',$origin,$language));
     recipe_check($plan['actions']['placement:library']['kind']==='placement','Existing placement reviewed');
+    // Each competing lock must return a typed conflict before a checkpoint
+    // or DB change, and the next retry must be able to take the whole chain.
+    require_once DR.'/system/content-backup.php';
+    $backups=sps_private_area('core-backups');
+    $inventory=glob($backups.'/*.sqlite3')?:[];
+    $locks=[
+        fn()=>sps_storage_lock(sps_private_area('core').'/schema.lock',true),
+        fn()=>sps_backup_lock(false),
+        fn()=>sps_backup_lock(true),
+        fn()=>sps_storage_lock(sps_data_path('config/module-state.lock'),true),
+    ];
+    foreach($locks as $hold) {
+        $busy=$hold();
+        try {
+            $blocked=false;
+            try {cms_theme_reconfigure_apply($db,'fixture-theme',$origin,$language,$plan['stamp'],['placement:library','block:geometry','section:news']);}
+            catch(CmsThemeReconfigureBusy $e){$blocked=true;}
+            recipe_check($blocked,'Competing operation must return a typed busy conflict');
+            recipe_check((glob($backups.'/*.sqlite3')?:[])===$inventory,'Conflict creates no checkpoint');
+            recipe_check(!$db->inTransaction(),'Conflict leaves no transaction');
+        } finally {fclose($busy);}
+        recipe_check(cms_transaction($db,static fn(PDO $db)=>cms_theme_reconfigure_review($db,'fixture-theme',$origin,$language))['stamp']===$plan['stamp'],'No mutation after contention');
+    }
+    echo "THEME_RECONFIGURE_LOCKS=PASS cases=4\\n";
     $receipt=cms_theme_reconfigure_apply($db,'fixture-theme',$origin,$language,$plan['stamp'],['placement:library','block:geometry','section:news']);
     recipe_check(count($receipt['applied'])===3&&is_file(sps_private_area('core-backups').'/'.$receipt['backup']),'Verified checkpoint and selected apply');
     $after=cms_query($db,'SELECT * FROM core_page_blocks WHERE id=?',[$before['id']])->fetch();
