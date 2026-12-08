@@ -29,3 +29,9 @@
 
 .cms-observation-map{margin-top:16px;background:#fff;color:#152338;border:1px solid #d5dce5;border-radius:12px;padding:12px;overflow:auto}
 .cms-observation-map svg{display:block;max-width:100%;height:auto}
+
+/* The local scene is the primary workspace, not a dashboard thumbnail. */
+.cms-observation-workspace .local-observation .pane{height:clamp(380px,65vh,760px)}
+@media(max-width:850px){.cms-observation-workspace .local-observation .pane{height:clamp(340px,58vh,600px)}}
+.veda-observer-location{grid-column:1/-1;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.veda-observer-location output{min-width:0;overflow-wrap:anywhere}

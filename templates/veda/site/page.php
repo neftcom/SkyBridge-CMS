@@ -1,6 +1,12 @@
 <?php
 if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
 $workspaceMode=veda_workspace_primary_home($page,$Config)?veda_workspace_mode($_GET['veda_tool']??null):null;
+// Location capability is restricted to the same-origin observer page.
+// Other pages retain the restrictive deployment policy.
+if(in_array($workspaceMode,['visualizer','astronomy'],true)&&defined('HTTPS')&&HTTPS) {
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
+    header('Cache-Control: private, no-store');
+}
 base_minimal_head($Config,$workspaceMode===null?$vm['title']:cms_tt('veda','veda_workspace_'.$workspaceMode),
     $vm['description'],$vm['url'],$vm['private']||$workspaceMode!==null);
 $currentLabel=null;

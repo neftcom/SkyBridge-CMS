@@ -22,15 +22,33 @@ function veda_observation(PDO $db,array $post,array $titles,array $names,?array 
         try {$map=cms_visualizer_sky_map($db,$input['observer'],$mapSelection,$terrain,time());}
         catch(Throwable $e){$mapUnavailable=true;error_log('Veda: reviewed map unavailable: '.get_class($e));}
     }
+    $projection=veda_observation_projection($input,$titles,$names,$ctx,$fallback,$profile,$terrain);
+    return $projection+compact('input','map','surfaceUnavailable','mapUnavailable');
+}
+
+// Both the site workspace and owner administration use the SAME validated
+// astronomy track, display model and fallback. Caller authorizes the actor.
+function veda_observation_projection(array $input,array $titles,array $names,CmsCoreApiContext $ctx,
+    ?array &$fallback=null,?array $profile=null,?array $terrain=null): array {
     $options=cms_visualizer_sky_owner_options($input,$titles,$names);
     $track=cms_core_api_call('block.astronomy.observer_track',$input,$ctx,1);
-    $model=null;
+    $model=null;$rendererUnavailable=false;
     if(veda_renderer_ready(DR)) {
-        try {$model=cms_visualizer_spatial_sky($track,$profile,$options['options'],$options['labels'],'1000000',$ctx,$fallback,true,$terrain);}
-        catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
+        try {
+            // The sky sphere is schematic; the terrain remains in real ENU
+            // metres. Avoid hiding a local mesh inside a million-metre globe.
+            $radius=5000.0;
+            if($terrain!==null) {
+                $radius=max(1000.0,(float)($profile['maximum_distance_m']??1000));
+                foreach($terrain['mesh']['vertices'] as $v)
+                    $radius=max($radius,hypot(hypot((float)$v[0],(float)$v[1]),(float)$v[2]));
+            }
+            $model=cms_visualizer_spatial_sky($track,$profile,$options['options'],$options['labels'],
+                sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain);
+        } catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
     } else $rendererUnavailable=true;
     $fallback??=cms_visualizer_sky_timeline($track,$profile,$options['options'],$options['labels'],$ctx);
-    return compact('input','model','map','surfaceUnavailable','mapUnavailable','rendererUnavailable');
+    return compact('model','rendererUnavailable');
 }
 
 // The source must have a reviewed route/cross-section operation receipt.

@@ -69,29 +69,6 @@ function veda_workspace_owner_links(): void {
     foreach($links as $key=>$url) echo '<a href="'.cms_h($url).'">'.veda_workspace_text($key).'</a> ';
     echo '</p>';
 }
-function veda_workspace_visualizer(): void {
-    require_once DR.'/system/core/visualizer/admin-preview.php';
-    require_once DR.'/system/core/visualizer/browser-panel.php';
-    $demo=$_GET['demo']??'chart';
-    $choices=['chart'=>'visualizer_demo_chart','map'=>'visualizer_demo_map','camera'=>'visualizer_demo_camera','linked'=>'visualizer_demo_linked'];
-    if(!is_string($demo)||!isset($choices[$demo])) $demo='chart';
-    if(cms_core_service_block_state('geometry',cms_db())!=='ready') {unset($choices['camera']);if($demo==='camera') $demo='chart';}
-    echo '<p>'.veda_workspace_text('synthetic').'</p><nav class="veda-workspace-links">';
-    foreach($choices as $kind=>$label) echo '<a href="'.cms_h(veda_workspace_url('visualizer').'&demo='.$kind).'"'.($kind===$demo?' aria-current="page"':'').'>'.cms_h(cms_t($label)).'</a> ';
-    echo '</nav>';
-    try {
-        $description=cms_tt('veda','veda_workspace_synthetic');
-        if($demo==='linked') {
-            $visualizerPair=cms_visualizer_admin_linked_preview(cms_t('visualizer_demo_chart'),cms_t('visualizer_demo_map'),$description);
-            require DR.'/templates/admin/components/visualizer-linked.php';return;
-        }
-        // Fixed synthetic sources only; no request-provided scenes, data
-        // digests, files, source IDs or owner save controls.
-        $r=cms_visualizer_admin_preview($demo,cms_t($choices[$demo]),$description);
-        $visualizerModel=cms_visualizer_browser_model($r['scene'],array_column($r['scene']['layers'],'id'));
-        unset($visualizerSave);require DR.'/templates/admin/components/visualizer-panel.php';
-    } catch(Throwable $e) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';}
-}
 function veda_workspace_astrology(): void {
     $row=veda_workspace_placement(cms_db());
     $user=$GLOBALS['User']??null;
@@ -103,12 +80,10 @@ function veda_workspace_astrology(): void {
     echo '<p>'.veda_workspace_text('candidate').'</p>';
 }
 function veda_workspace_render(string $mode): void {
-    echo '<section class="veda-workspace"><h2>'.veda_workspace_text($mode).'</h2>';
+    echo '<section class="veda-workspace"'.(in_array($mode,['visualizer','astronomy'],true)?' data-veda-observer':'').'><h2>'.veda_workspace_text($mode).'</h2>';
     try {
-        if($mode==='visualizer') veda_workspace_visualizer();
-        elseif($mode==='astrology') veda_workspace_astrology();
-        elseif($mode==='astronomy') require __DIR__.'/workspace-sky.php';
-        veda_workspace_owner_links();
+        if($mode==='astrology') {veda_workspace_astrology();veda_workspace_owner_links();}
+        else require __DIR__.'/workspace-sky.php';
     } catch(Throwable $e) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';error_log('Veda workspace: '.get_class($e));}
     echo '</section>';
 }

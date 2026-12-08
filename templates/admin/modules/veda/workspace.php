@@ -17,14 +17,14 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             data-zodiac="<?=$vw('reference_longitude')?>"></p>
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p></header>
-    <main class="workspace">
-        <section>
-            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
-            <div class="pane" id="globe" data-renderer="cesium"></div>
-        </section>
-        <section>
+    <div class="workspace">
+        <section class="wide local-observation">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
+        </section>
+        <section class="wide">
+            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <div class="pane" id="globe" data-renderer="cesium"></div>
         </section>
         <section class="wide">
             <div class="time">
@@ -44,5 +44,5 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
                 <th scope="col"><?=$vw('azimuth')?></th><th scope="col"><?=$vw('distance')?></th>
             </tr></thead><tbody data-sky-samples></tbody></table></div>
         </section>
-    </main>
+    </div>
 </div>
