@@ -183,7 +183,7 @@ def prepare_receipt(receipt_path, expected, raster_dir, output, clock=time.time)
         known = sum(v is not None for line in grid['values_m'] for v in line)
         row = {'id': s['id'], 'review': spec, 'valid_until': s['valid_until'],
                'known_nodes': known, 'total_nodes': p['rows'] * p['columns'],
-               'prepared': write_private(output / (s['id'] + '.prepared.json'), canonical(prepared)),
+               'prepared': write_private(output / (s['id'] + '-prepared.json'), canonical(prepared)),
                'dataset': None}
         if known == 0:
             row['state'] = 'no-elevation-data'
@@ -191,7 +191,7 @@ def prepare_receipt(receipt_path, expected, raster_dir, output, clock=time.time)
             row['state'] = 'requires-reviewed-geoid'
         else:
             envelope = dataset_envelope(prepared, 'terrain_heights', spec['source'])
-            row['dataset'] = write_private(output / (s['id'] + '.dataset.json'), envelope)
+            row['dataset'] = write_private(output / (s['id'] + '-dataset.json'), envelope)
             row['state'] = 'prepared-not-installed'
         members.append(row)
     if int(clock()) >= plan['valid_until']:
