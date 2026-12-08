@@ -78,6 +78,7 @@ run_case locales python3 -B tests/locale-dictionaries.py || true
 ENV_OK=0; run_case environment python3 -B docs/tools/acceptance-runtime.py check && ENV_OK=1 || true
 run_case core python3 -B tests/common-native-matrix.py core || true
 run_case spatial python3 -B tests/common-native-matrix.py spatial || true
+run_case veda python3 -B tests/common-native-matrix.py veda || true
 for name in chat-job-receipts chat-history-query avatar-settings contact-delivery-receipts content-feeds max-forum-connection digest-queue-order digest-search-policy digest-scaled-queue site-diagnostics site-diagnostics-feedback sitemap-state telegram-forum-format messaging-service text-library-model payments-model; do
     run_case "$name" php "tests/$name.php" || true
 done
