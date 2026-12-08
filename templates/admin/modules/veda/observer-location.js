@@ -29,7 +29,7 @@ export function attachObserverLocation(form,geo,secure=true) {
                 lat.value=p.latitude;lon.value=p.longitude;
                 // Do not retain another location's altitude or invent a zero.
                 height.value=p.height??'';
-                say(p.height===null?'locationNoHeight':'locationReady');
+                say(p.height===null&&height.required?'locationNoHeight':'locationReady');
                 if(p.accuracy!==null)status.textContent+=' · ± '+p.accuracy+' m';
             },error=>{
                 if(finish())say(error?.code===1?'locationDenied':'locationUnavailable');

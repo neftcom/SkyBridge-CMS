@@ -27,7 +27,7 @@ function cms_visualizer_spatial_sky_ecef(array $vectors,array $observer,?CmsCore
     return $out;
 }
 function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,array $labels,string $radius,
-    ?CmsCoreApiContext $context=null,?array &$fallbackOut=null,bool $includeReference=false,?array $terrain=null): array {
+    ?CmsCoreApiContext $context=null,?array &$fallbackOut=null,bool $includeReference=false,?array $terrain=null,?array $section=null): array {
     // Reuse full typed validation, horizon identity and existing SVG fallback.
     $fallback=cms_visualizer_sky_timeline($track,$profile,$options,$labels,$context);
     $fallbackOut=$fallback;
@@ -110,6 +110,33 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
         }
         $path('sky-track-'.$j,$ids,$style['color'],2);
     }
+    if($section!==null) {
+        if($profile===null||count($section)>33)throw new InvalidArgumentException('visualizer_sky_section');
+        $geo=[];$indices=[];
+        foreach($section as $i=>$row) if($row['state']==='ok'&&$row['height_m']!==null) {
+            $geo[]=['ellipsoid'=>'WGS84','latitude'=>$row['latitude'],'longitude'=>$row['longitude'],'height_m'=>$row['height_m']];
+            $indices[]=$i;
+        }
+        $vectors=[];
+        if($geo) {
+            $ecef=cms_core_api_read_many('block.position.geodetic_to_ecef',$geo,$context);
+            $localInputs=array_map(static fn($r)=>['ellipsoid'=>'WGS84',
+                'latitude_origin'=>$observer['latitude'],'longitude_origin'=>$observer['longitude'],
+                'height_origin_m'=>$observer['height_m'],'direction'=>'ecef_to_enu','vector_m'=>$r['vector_m']],$ecef);
+            foreach(cms_core_api_read_many('block.position.local_frame',$localInputs,$context) as $j=>$r)
+                $vectors[$indices[$j]]=$r['vector_m'];
+        }
+        $run=[];$runId=0;
+        $flush=static function()use(&$run,&$runId,&$sharedObjects,$path):void {
+            if(count($run)>1){$id='terrain-section-'.$runId++;$path($id,$run,'#32c6d9',4);$sharedObjects[]=$id;}
+            $run=[];
+        };
+        foreach($section as $i=>$row) {
+            if(!isset($vectors[$i])){$flush();continue;}
+            $run[]=$point('section-point-'.$i,$vectors[$i],false,'','#32c6d9',2);
+        }
+        $flush();
+    }
     $cols=[];foreach(['id','x','y','z'] as $key)$cols[]=['id'=>$key,'label'=>$key,'kind'=>$key==='id'?'text':'number'];
     $local=['format'=>1,'columns'=>$cols,'rows'=>$rows];$earth=$local;$earth['rows']=[];
     $vectors=array_map(static fn($row)=>array_slice($row,1),$rows);
@@ -150,6 +177,7 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
         'display_radius_m'=>$radius,'scale'=>'directions-not-physical-distances'];
     if($references!==null)$observation['reference_rings']=$references['receipt'];
     if($terrainReceipt!==null)$observation['terrain_surface']=$terrainReceipt;
+    if($section!==null)$observation['section_sha256']=hash('sha256',cms_visualizer_dataset_bytes($section));
     $observationHash=hash('sha256',cms_visualizer_dataset_bytes($observation));
     $digests=array_column($panels,'scene_sha256');$groups=[];$time=[];
     $chartIds=[];foreach($fallback['altitude']['links'] as $l)$chartIds[$l['column']][$l['row']]=$l['object_id'];

@@ -29,7 +29,7 @@ function veda_observation(PDO $db,array $post,array $titles,array $names,?array 
 // Both the site workspace and owner administration use the SAME validated
 // astronomy track, display model and fallback. Caller authorizes the actor.
 function veda_observation_projection(array $input,array $titles,array $names,CmsCoreApiContext $ctx,
-    ?array &$fallback=null,?array $profile=null,?array $terrain=null): array {
+    ?array &$fallback=null,?array $profile=null,?array $terrain=null,?array $section=null): array {
     $options=cms_visualizer_sky_owner_options($input,$titles,$names);
     $track=cms_core_api_call('block.astronomy.observer_track',$input,$ctx,1);
     $model=null;$rendererUnavailable=false;
@@ -44,7 +44,7 @@ function veda_observation_projection(array $input,array $titles,array $names,Cms
                     $radius=max($radius,hypot(hypot((float)$v[0],(float)$v[1]),(float)$v[2]));
             }
             $model=cms_visualizer_spatial_sky($track,$profile,$options['options'],$options['labels'],
-                sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain);
+                sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain,$section);
         } catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
     } else $rendererUnavailable=true;
     $fallback??=cms_visualizer_sky_timeline($track,$profile,$options['options'],$options['labels'],$ctx);
