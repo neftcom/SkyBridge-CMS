@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as work:
         (54, "modules/ai-chat/migrations/000003.sql", False),
     ):
         entries = {name: b"fixture" for name in worker.packaging.REQUIRED}
-        entries["VERSION"] = b"0.2a.2-dev"
+        entries["VERSION"] = b"0.2a.2-dev\n20261208001\n"
         entries["system/core/db.php"] = f"<?php const CMS_DB_SCHEMA={version};".encode()
         if extra:
             entries[extra] = b"temporary"

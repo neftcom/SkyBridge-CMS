@@ -46,6 +46,8 @@ php = r'''require $argv[1].'/content-query.php';
 class PlanPDO extends PDO {
     public array $queries=[];
     public function __construct() {}
+    // This probe captures statements inside a caller-owned read snapshot.
+    public function inTransaction(): bool {return true;}
     public function prepare(string $query,array $options=[]): PDOStatement|false {return new PlanStatement($this,$query);}
 }
 class PlanStatement extends PDOStatement {
@@ -59,6 +61,8 @@ class PlanStatement extends PDOStatement {
 $db=new PlanPDO();$out=[];
 foreach(['type-1',''] as $type) foreach(['newest','oldest','position'] as $order) {
     $db->queries=[];cms_content_page($db,['type'=>$type,'order'=>$order],1,20);
+    if(count($db->queries)!==2||!str_starts_with($db->queries[0][0],'SELECT count(*)'))
+        throw new LogicException('Expected bounded count and row projection in one snapshot.');
     $out[($type?:'all').'-'.$order]=$db->queries[1];
     if ($order==='newest') $out[($type?:'all').'-count']=$db->queries[0];
 }

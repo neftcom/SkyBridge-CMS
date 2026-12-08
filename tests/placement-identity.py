@@ -105,7 +105,7 @@ import re
 specs=json.loads(subprocess.check_output(['php','-r',
     'require $argv[1]; echo json_encode(cms_backup_table_specs(),JSON_THROW_ON_ERROR);',
     str(core/'backup-selection.php')],text=True))
-source=(core/'backup-selection.php').read_text()
+source=(core/'backup-selection-scope.php').read_text()
 expand=re.search(r'INSERT OR IGNORE INTO backup_blocks SELECT s.block_id FROM core_site_instances .*?;',source)[0]
 db.execute('CREATE TEMP TABLE backup_blocks(id INTEGER PRIMARY KEY)')
 db.execute('INSERT INTO backup_blocks VALUES(?)',(third,))

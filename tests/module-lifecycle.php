@@ -172,7 +172,7 @@ life_check(!file_exists(DR.'/modules/zip-demo'),'untrusted package does not publ
 putenv('SKYBRIDGE_MODULE_PINS='.json_encode(['zip-demo'=>$inspection['sha256']]));
 $receipt=cms_module_zip_attach($db,$archive,$offer);
 $area=sps_private_area('module-packages');
-life_check(is_file(DR.'/modules/zip-demo/admin.php')&&is_file($area.'/'.$receipt['transaction'].'/receipt.json')&&$receipt['sha256']===$inspection['sha256']&&!file_exists(DR.'/templates/admin/modules'),'confirmed reviewed bytes published with receipt; empty ZIP directories ignored');
+life_check(is_file(DR.'/modules/zip-demo/admin.php')&&is_file($area.'/'.$receipt['transaction'].'/receipt.json')&&$receipt['sha256']===$inspection['sha256']&&!file_exists(DR.'/templates/admin/modules/zip-demo')&&is_file(DR.'/templates/admin/modules/veda/workspace.php'),'confirmed reviewed bytes published with receipt; empty ZIP directories ignored and other module views preserved');
 life_reject(fn()=>cms_module_zip_attach($db,$archive,$offer));
 $updateArchive=DR.'/data/private/update.zip';$writer->open($updateArchive,ZipArchive::CREATE);
 $prior['version']='1.1.0';$writer->addFromString('modules/zip-update/module.json',json_encode($prior,JSON_THROW_ON_ERROR));

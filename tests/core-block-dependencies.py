@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from composition_fixture import prepare
+from composition_fixture import prepare, neutralize
 
 root=Path(__file__).resolve().parents[1]
 def op(name):
@@ -45,6 +45,7 @@ for mode in ("ready","disabled","missing","missing-source"):
         base=Path(tmp)
         for folder in ("system","modules","templates","data","tests"):
             shutil.copytree(root/folder,base/folder)
+        neutralize(base)
         prepare(base)
         path=base/"system/core/service-blocks.json"
         m=json.loads(path.read_text())

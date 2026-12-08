@@ -18,7 +18,14 @@ assert "modules/sitemap/module.json" in paths and not any(p.startswith("system/c
 for member in ("api.php","admin.php","block.php","format.php","routes.php","sitemap.php"):
     assert f"modules/sitemap/{member}" in paths, member
 assert "templates/base-minimal/modules/sitemap/block.php" in paths
-assert not any(p.startswith("templates/admin/modules/") for p in paths)
+# Administrative views are allowed only as explicitly owned module members.
+declared_admin = set()
+for p in sorted((root / "modules").glob("*/module.json")):
+    module = json.loads(p.read_text())
+    prefix = f"templates/admin/modules/{module['id']}/"
+    declared_admin.update(n for n in module.get("template_files", []) if n.startswith(prefix))
+assert {p for p in paths if p.startswith("templates/admin/modules/")} == declared_admin
+assert all((root / p).is_file() for p in declared_admin)
 assert all(f"modules/feeds/{member}" in paths for member in ("module.json","rss.php","json.php"))
 assert not any(p.startswith("modules/mod.") for p in paths)
 assert "templates/base-minimal/blocks/sitemap.php" not in paths

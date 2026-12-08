@@ -225,9 +225,7 @@ rules_check($catalog()['total']===0,'Withdrawn/draft versions omitted');
 rules_reject(fn()=>$tx(fn($db)=>mod_astro_interpretation__review($db,'fixture',1,3,'approve','1')),'ruleset_changed');
 cms_query($db,"UPDATE core_records SET payload=? WHERE space='core' AND record_key='module-state.dat'",[json_encode(['astro-calculations'=>true,'astro-interpretation'=>false],JSON_THROW_ON_ERROR)]);
 rules_check($failed($graph($one['id']))&&$failed($focusGraph($one['id'])),'Disabled evaluator unavailable');
-foreach(['ru','en','de','fr','it','be'] as $lang) {
-    $index=json_decode(file_get_contents(DR.'/modules/astro-interpretation/locales/ids.json'),true,32,JSON_THROW_ON_ERROR);
-    $lines=file_get_contents(DR.'/modules/astro-interpretation/locales/'.$lang.'.txt');
-    rules_check(count(cms_locale_rows_decode($lines,max($index)))===count($index),'Locale contract');
-}
+require_once __DIR__.'/locale-module-contract.php';
+foreach(CMS_LOCALE_IDS as $lang)
+    rules_check(cms_test_locale_module_contract('astro-interpretation',$lang),'Locale contract '.$lang);
 echo "ASTRO_INTERPRETATION_CORE_GRAPH=PASS\n";

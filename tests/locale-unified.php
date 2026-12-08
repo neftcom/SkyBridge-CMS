@@ -8,14 +8,23 @@ register_shutdown_function(static function()use($root){
     rmdir($root);
 });
 mkdir($root.'/templates/base-minimal',0700,true);
-copy($source.'/templates/themes.json',$root.'/templates/themes.json');
+file_put_contents($root.'/templates/themes.json','{"base-minimal":"Minimal theme"}');
 foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/templates/base-minimal',FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
     $target=$root.substr($entry->getPathname(),strlen($source));
     if ($entry->isLink()) throw new LogicException('Unexpected fixture link.');
     if ($entry->isDir()) mkdir($target,0700);else copy($entry->getPathname(),$target);
 }
-copy($source.'/system/site-templates.php',$root.'/system/site-templates.php');
-foreach(['theme-contract.php','presentation-functions.php','function-policy.php','dictionary.php','locale.php','services.php','project-api.php','workspace-api.php','presentation-functions.json'] as $name) copy($source.'/system/core/'.$name,$root.'/system/core/'.$name);
+// Copy the complete current service graph; replace only the locale data and
+// the storage reader with synthetic fixtures. A missing dependency must not
+// masquerade as a localization defect.
+foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/system',FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+    $relative=substr($entry->getPathname(),strlen($source)+1);
+    if ($relative==='system/locales'||str_starts_with($relative,'system/locales/')) continue;
+    if ($entry->isLink()) throw new LogicException('Unexpected fixture link.');
+    $target=$root.'/'.$relative;
+    if ($entry->isDir()) {if(!is_dir($target)) mkdir($target,0700);}
+    elseif(!copy($entry->getPathname(),$target)) throw new RuntimeException('Cannot copy service fixture.');
+}
 file_put_contents($root.'/system/storage/paths.php',<<<'STUB'
 <?php
 function sps_data_path($path,$site=null): string {return ($site??'fixture').'/'.$path;}
@@ -37,7 +46,6 @@ file_put_contents($root.'/modules/empty/locales/ru.txt',"\n");
 mkdir($root.'/modules/linked',0700);symlink($module,$root.'/modules/linked/locales');
 $GLOBALS['settings_reads']=0;$GLOBALS['settings_value']=['default'=>'fr','digest'=>'it'];
 require $root.'/system/core/locale.php';
-mkdir($root.'/system/ai',0700);copy($source.'/system/ai/language.php',$root.'/system/ai/language.php');
 require $root.'/system/ai/language.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 ck(cms_ui_languages()['es']==='Español'&&!isset(cms_ui_languages()['fr']),'discovery independent of missing file');

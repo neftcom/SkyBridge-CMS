@@ -31,5 +31,8 @@ try {scope_validate(sps_admin_settings_input($config,array_replace($post,['userA
 catch(InvalidArgumentException $expected) {scope_check(true,'invalid avatar permission rejected');}
 scope_check(preg_match('/^login-[a-f0-9]{32}$/D',$changed['adminLoginSlug'])===1,'hidden route generated');
 scope_check($changed['header']===$config->header&&$changed['template']===$config->template,'site settings preserved');
-scope_check(preg_match('/^[0-9]+\.[0-9]+[ab]\.[0-9]+-dev$/D',trim(file_get_contents(dirname(__DIR__).'/VERSION')))===1,'development version');
+require_once dirname(__DIR__).'/system/core/release-identity.php';
+$identity=cms_release_identity(dirname(__DIR__));
+scope_check(preg_match('/^[0-9]+\.[0-9]+[ab]\.[0-9]+-dev$/D',$identity['version'])===1,'development version');
+scope_check(preg_match('/^[0-9]{11}$/D',(string)$identity['build'])===1,'numbered development build');
 echo "PASS: $n scoped settings and version checks.\n";

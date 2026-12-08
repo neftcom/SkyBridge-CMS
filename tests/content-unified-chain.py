@@ -91,7 +91,7 @@ if __name__ == '__main__':
     # Execute the actual selection predicates and media query, including the reply mask.
     backup_php=r"require $argv[1].'/backup-selection.php'; echo json_encode(cms_backup_table_specs(),JSON_THROW_ON_ERROR);"
     backup_specs=json.loads(subprocess.check_output(['php','-d','error_reporting=-1','-r',backup_php,str(core)],text=True))
-    backup_sql=(core/'backup-selection.php').read_text()
+    backup_sql=(core/'backup-selection-scope.php').read_text()
     media_sql=re.search(r"INSERT INTO backup_media SELECT r.path,max\(CASE WHEN e.mask&8 THEN 1 ELSE 0 END\).*?ON CONFLICT\(path\) DO UPDATE SET copy=max\(copy,excluded.copy\);",backup_sql,re.S)[0]
     authors.executescript('CREATE TEMP TABLE backup_entries(entry_id TEXT PRIMARY KEY,mask INTEGER); CREATE TEMP TABLE backup_media(path TEXT PRIMARY KEY,copy INTEGER); CREATE TEMP TABLE backup_pages(uid TEXT PRIMARY KEY); CREATE TEMP TABLE backup_media_modules(module_id TEXT PRIMARY KEY);')
     authors.execute("INSERT INTO core_media_claims(path) VALUES('/files/public.pdf')")

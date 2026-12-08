@@ -29,11 +29,9 @@ astro_contract_check(count($pin['files'])===130&&$pin['commit']==='4fd95e3e67f3c
 $config=json_decode(file_get_contents($root.'/templates/veda/template.json'),true,64,JSON_THROW_ON_ERROR)['setup'];
 $pages=array_values(array_filter($config['module_pages'],static fn($page)=>$page['module']==='astro-calculations'));
 astro_contract_check(count($pages)===1&&$pages[0]['slug']==='astrology'&&$pages[0]['config']['candidate_mode']==='off','Explicit Veda placement without automatic calculation grant');
-foreach(['ru','en','de','fr','it','be'] as $lang) {
-    $raw=file_get_contents($root.'/modules/astro-calculations/locales/'.$lang.'.txt');
-    $index=json_decode(file_get_contents($root.'/modules/astro-calculations/locales/ids.json'),true,32,JSON_THROW_ON_ERROR);
-    astro_contract_check(count(cms_locale_rows_decode($raw,max($index)))===count($index),'Locale slots '.$lang);
-}
+require_once __DIR__.'/locale-module-contract.php';
+foreach(CMS_LOCALE_IDS as $lang)
+    astro_contract_check(cms_test_locale_module_contract('astro-calculations',$lang),'Locale slots and shared references '.$lang);
 require_once $root.'/system/core/api.php';
 astro_contract_check($p['core_blocks']['geometry']===['api'=>1,'min_version'=>'0.1.2']&&
     $p['api_operations']['block.geometry.circular_partition']===1,'Geometry sector dependency pin');
