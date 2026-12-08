@@ -7,7 +7,7 @@ if(!$root||!$dest||$root===$dest||str_starts_with($dest,$root.'/')||
     !preg_match('/^[0-9]{11}$/D',$build)||file_exists($dest.'/modules/veda/assets')||
     !is_file($dest.'/modules/veda/module.json')||trim(explode("\n",file_get_contents($dest.'/VERSION'))[1]??'')!==$build)
     throw new InvalidArgumentException('Use a new private composition staging tree.');
-require $root.'/modules/veda/vendor-assets.php';
+require dirname(__DIR__,2).'/modules/veda/vendor-assets.php';
 // Check the complete input set before creating any destination directory.
 // A missing optional source must not prevent a later, corrected attempt.
 $pins=cms_visualizer_vendor_pins();

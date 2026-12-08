@@ -15,21 +15,17 @@ Veda — открытая конфигурация CMS. Установите CMS
 сохранённых карт требует отдельного разрешения.
 
 Для рендереров используются отдельно проверенные исходники и сборка
-браузерных ресурсов. Из чистого рабочего дерева на машине с доступом к
-исходному репозиторию:
+браузерных ресурсов. Из чистого рабочего дерева CMS, без сети и без репозитория SkyBridge-Veda:
 
 ```sh
 python3 docs/tools/import-veda-vendors.py --check
-python3 docs/tools/import-veda-vendors.py --source-repo /path/to/veda-checkout
-python3 docs/tools/visualizer-vendor-integrity.py
+python3 docs/tools/import-veda-vendors.py --output /path/to/verified-vendors
 ```
 
-Получайте только недостающий пакет, без замены проверенных файлов и
-без переноса истории. Поставку браузерных ресурсов формируйте в отдельной
-новой подготовленной копии сайта:
+Проверка восстанавливает все оригинальные файлы в отдельной папке и сверяет их с зафиксированными Git SHA-1 и SHA-256 квитанциями. Исходный checkout и нейтральная установка не меняются. Поставку браузерных ресурсов формируйте в отдельной новой подготовленной копии сайта:
 
 ```sh
-php docs/tools/stage-veda-renderers.php /path/to/source /path/to/site-copy BUILD
+php docs/tools/stage-veda-renderers.php /path/to/verified-vendors /path/to/site-copy BUILD
 ```
 
 BUILD должен совпадать со второй строкой VERSION копии. Допуск владельца
