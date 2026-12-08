@@ -10,6 +10,8 @@ function cms_visualizer_sky_section_epoch(array $input,string $raw): int {
     $start=$input['start_utc'];$end=$input['end_utc'];$step=$input['step_seconds'];
     if($step<1||$end<=$start)throw new InvalidArgumentException('visualizer_section_time');
     if($raw==='')return $start+intdiv(intdiv($end-$start,2),$step)*$step;
+    if(!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?$/D',$raw))
+        throw new InvalidArgumentException('visualizer_section_time');
     if(strlen($raw)===16)$raw.=':00';
     $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s',$raw,new DateTimeZone('UTC'));
     if(!$date||$date->format('Y-m-d\TH:i:s')!==$raw)

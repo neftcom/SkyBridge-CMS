@@ -61,10 +61,20 @@ def browser_check(origin, model):
             def frame(index):
                 assert page.evaluate('() => fixture.timeline.index()') == index
                 assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.timeObjects().length)') == [2,2,2]
-            frame(0)
+            frame(1)
+            assert not page.locator('[data-section-stale]').is_visible()
+            section_time = page.locator('input[name="sky_section_time"]')
+            assert page.evaluate('() => Math.floor(Date.parse(document.querySelector(\'input[name="sky_section_time"]\').value+"Z")/1000)') == model['timeline']['frames'][1]['epoch']
             slider = page.locator('[data-sky-time]')
             slider.press('End')
             frame(len(model['timeline']['frames']) - 1)
+            assert page.locator('[data-section-stale]').is_visible()
+            assert page.evaluate('() => Math.floor(Date.parse(document.querySelector(\'input[name="sky_section_time"]\').value+"Z")/1000)') == model['timeline']['frames'][-1]['epoch']
+            slider.press('Home')
+            slider.press('ArrowRight')
+            frame(1)
+            assert not page.locator('[data-section-stale]').is_visible()
+            slider.press('End')
             page.locator('[data-sky-step="-1"]').click()
             frame(len(model['timeline']['frames']) - 2)
             slider.press('Home')
@@ -109,7 +119,11 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
-            + markup + b'<script type="module" src="/fixture.js"></script></html>')
+            + b'<div data-veda-observer><form><input type="datetime-local" step="1" name="sky_section_time">'
+            + b'<input name="sky_start"><input name="sky_hours"><input name="sky_minutes"></form>'
+            + markup + ('<section data-section-solar data-section-epoch="%d"><p data-section-stale hidden>Stale</p></section></div>'
+                        % model['timeline']['frames'][1]['epoch']).encode('ascii')
+            + b'<script type="module" src="/fixture.js"></script></html>')
     script = b"""import {mountVisualizerWorkspace} from '/templates/admin/modules/veda/workspace.js';
 const state=window.fixture={};
 try{

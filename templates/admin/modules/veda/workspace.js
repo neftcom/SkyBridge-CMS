@@ -86,6 +86,12 @@ function attachTimeline(root,models,panels,select,signal){
     // layer remains tied to its exact UTC sample, never the moving mesh.
     const scope=root.closest('[data-veda-observer]'),section=scope?.querySelector('[data-section-solar]'),
         sectionTime=scope?.querySelector('input[name="sky_section_time"]'),stale=section?.querySelector('[data-section-stale]');
+    let gridChanged=false;
+    if(sectionTime?.form)for(const name of ['sky_start','sky_hours','sky_minutes']) {
+        sectionTime.form.elements.namedItem(name)?.addEventListener('change',()=>{
+            gridChanged=true;sectionTime.value='';if(stale)stale.hidden=false;
+        },{signal});
+    }
     const count=models.timeline.frames.length,format=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
     slider.max=String(count-1);let timer=null,closed=false;
     function stop(){
@@ -94,8 +100,8 @@ function attachTimeline(root,models,panels,select,signal){
     }
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
-        if(sectionTime)sectionTime.value=clock.textContent.slice(0,19);
-        if(stale)stale.hidden=section.dataset.sectionEpoch===String(v.epoch);
+        if(sectionTime&&!gridChanged)sectionTime.value=clock.textContent.slice(0,19);
+        if(stale)stale.hidden=!gridChanged&&section.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
         if(v.index===count-1)stop();
         tbody.replaceChildren();

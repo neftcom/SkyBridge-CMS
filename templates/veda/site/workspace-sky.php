@@ -38,11 +38,11 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $input=cms_visualizer_sky_request($post);
         if(!cms_rate_reserve('veda-workspace-sky',$actor['id'],6,60)) {http_response_code(429);throw new DomainException('Rate limit.');}
         if(veda_workspace_sky_actor(cms_db(),$GLOBALS['User'])!==$actor) throw new DomainException('Grant changed.');
+        $rawTime=$actor['owner']?($post['sky_section_time']??''):'';
+        if(!is_string($rawTime)||strlen($rawTime)>19)throw new InvalidArgumentException('visualizer_section_time');
+        $sectionEpoch=$actor['owner']?cms_visualizer_sky_section_epoch($input,$rawTime):null;
         $fields=array_replace($fields,array_intersect_key($_POST,$fields));
         if($actor['owner']) {
-            $rawTime=$post['sky_section_time']??'';
-            if(!is_string($rawTime))throw new InvalidArgumentException('visualizer_section_time');
-            $sectionEpoch=cms_visualizer_sky_section_epoch($input,$rawTime);
             $reviewed=cms_visualizer_sky_catalogue_observation(cms_db(),$input,$radius,
                 $heightMode==='terrain'?$offset:null,time(),['azimuth'=>(int)$angle,'utc'=>$sectionEpoch]);
             if($reviewed!==null&&($heightMode==='terrain'||$height!=='')) {
@@ -119,7 +119,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <fieldset><legend><?=$tr('visualizer_sky_bodies')?></legend>
 <?php foreach($bodyLabels as $body=>$label): ?><label><input type="checkbox" name="sky_bodies[]" value="<?=$h($body)?>" <?=in_array($body,$fields['sky_bodies'],true)?'checked':''?>> <?=$h($label)?></label><?php endforeach; ?>
 </fieldset>
-<label><input type="checkbox" name="confirm_candidate" value="1" required> <?=veda_workspace_text('candidate')?></label>
+<label><input type="checkbox" name="confirm_candidate" value="1" <?=$result!==null?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
 <button type="submit"><?=$tr('visualizer_preview')?></button>
 </form>
 <script type="module" src="/templates/admin/modules/veda/observer-location.js"></script>
