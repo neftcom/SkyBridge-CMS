@@ -3,6 +3,7 @@
 // Owner-only selection of an already reviewed and installed Position dataset.
 // No new storage, browser-supplied grid, filesystem path or network fetch.
 require_once __DIR__.'/sky-section-solar.php';
+require_once dirname(__DIR__).'/geodata-observer-terrain.php';
 function cms_visualizer_sky_terrain_request(array $post,array $input): ?array {
     $digest=$post['sky_terrain_sha256']??'';
     $radius=$post['sky_terrain_radius']??'5000';
@@ -15,12 +16,7 @@ function cms_visualizer_sky_terrain_request(array $post,array $input): ?array {
     return ['sha256'=>$digest,'radius_m'=>$radius];
 }
 function cms_visualizer_sky_terrain_grid(string $radius): array {
-    if(!in_array($radius,['1000','5000','10000','20000'],true))
-        throw new InvalidArgumentException('visualizer_sky_terrain_radius');
-    $distances=['25','50','100','200','300','500','750','1000','1500','2000','3000','5000',
-        '7500','10000','15000','20000'];
-    return ['azimuths_degrees'=>array_map('strval',range(0,355,5)),
-        'distances_m'=>array_values(array_filter($distances,static fn($d)=>(int)$d<=(int)$radius))];
+    return cms_geodata_observer_grid($radius);
 }
 function cms_visualizer_sky_installed_horizon(PDO $db,array $input,array $selection): array {
     require_once dirname(__DIR__).'/block-datasets.php';
@@ -69,65 +65,57 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
             $sectionRequest['utc']<$input['start_utc']||$sectionRequest['utc']>=$input['end_utc'])
             throw new InvalidArgumentException('visualizer_section_time');
     }
-    return cms_transaction($db,static function(PDO $db)use($input,$grid,$above,$now,$sectionRequest):?array {
-        $snapshot=cms_geodata_site_map_snapshot_inside($db);
-        $ctx=CmsCoreApiContext::session($db);
-        $point=array_intersect_key($input['observer'],['latitude'=>true,'longitude'=>true]);
-        foreach($snapshot['sources'] as $s) {
-            if($s['kind']!=='terrain-heights'||!$s['allow_display']||$now>=$s['valid_until'])continue;
-            $review=cms_geodata_catalog_terrain($db,$s);$record=$review['record'];$tile=$record['data']['terrain'];
-            if($tile['source_kind']!=='dtm'||$tile['vertical_reference']!=='ellipsoidal'||
-                $tile['vertical_datum']!=='WGS84-ellipsoid'||$tile['grid']['periodic_longitude'])continue;
-            $sample=cms_block_dataset_execute($db,$record,['points'=>[$point]])['samples'][0];
-            if($sample['state']!=='ok'||$sample['height_m']===null)continue;
-            $resolved=$input;
-            if($above!==null) {
-                $h=(float)$sample['height_m']+$above;
-                if(!is_finite($h)||$h<-10000||$h>100000)throw new InvalidArgumentException('visualizer_observer_height');
-                $resolved['observer']['height_m']=sprintf('%.17H',$h);
-            }
-            $request=['observer'=>$resolved['observer'],'terrain'=>$tile]+$grid;
-            $solar=null;
-            // Astronomy returns both its horizon and the sampled solar
-            // transitions. Reuse that horizon rather than resampling it.
-            try {
-                $solar=cms_core_api_call('block.astronomy.terrain_solar_window',$request+[
-                    'start_utc'=>$resolved['start_utc'],'end_utc'=>$resolved['end_utc'],
-                    'step_seconds'=>min(900,$resolved['step_seconds']),
-                    'maximum_azimuth_gap_degrees'=>'10'],$ctx,1);
-            } catch(CmsAstronomyUnavailable $e) {
-                if(!str_starts_with($e->getMessage(),'engine_'))throw $e;
-            }
-            $profile=$solar['profile']??cms_core_api_call('block.position.terrain_horizon',$request,$ctx,1);
-            $terrain=null;
-            if($profile['state']!=='observer-below-sampled-surface') {
-                try {$terrain=cms_visualizer_sky_surface_from_tile($db,$resolved,$tile,$s['dataset_sha256']);}
-                catch(InvalidArgumentException|LengthException $e) {
-                    // A display mesh may exceed its budget. The horizon
-                    // remains valid, and no replacement flat mesh is used.
-                }
-            }
-            $section=[];$sectionSolar=null;
-            if($sectionRequest!==null) {
-                $section=cms_visualizer_sky_section($profile,$sectionRequest['azimuth']);
-                if($section&&$solar!==null) {
-                    try {
-                        $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx);
-                        if($sectionSolar['engine']!==$solar['engine'])throw new LogicException('Section ephemeris identity changed.');
-                    } catch(InvalidArgumentException|LengthException|CmsAstronomyUnavailable $e) {
-                        // Geometry and observer daylight survive an independent
-                        // unavailable section layer; never substitute a mesh shadow.
-                        $sectionSolar=null;
-                    }
-                }
-            }
-            if(PHP_SAPI!=='cli'&&time()>=$s['valid_until'])throw new DomainException('Terrain source review expired.');
-            return ['input'=>$resolved,'profile'=>$profile,'terrain'=>$terrain,'solar'=>$solar===null?null:$solar['scan'],
-                'section'=>$section,'section_solar'=>$sectionSolar,
-                'source'=>['id'=>$s['id'],'dataset_sha256'=>$s['dataset_sha256'],'catalogue_sha256'=>$snapshot['sha256'],
-                    'attribution'=>$s['attribution'],'license'=>$s['license'],'surface_height_m'=>$sample['height_m']]];
+    return cms_transaction($db,static function(PDO $db)use($input,$radius,$grid,$above,$now,$sectionRequest):?array {
+        $point=['latitude'=>$input['observer']['latitude'],'longitude'=>$input['observer']['longitude']];
+        $plan=cms_geodata_observer_terrain_plan_inside($db,$point,$radius,$now);
+        $s=$plan['source'];
+        if($s===null)return null;
+        $tile=$plan['tile'];$ctx=CmsCoreApiContext::session($db);$resolved=$input;
+        if($above!==null) {
+            $h=(float)$s['surface_height_m']+$above;
+            if(!is_finite($h)||$h<-10000||$h>100000)throw new InvalidArgumentException('visualizer_observer_height');
+            $resolved['observer']['height_m']=sprintf('%.17H',$h);
         }
-        return null;
+        $request=['observer'=>$resolved['observer'],'terrain'=>$tile]+$grid;
+        $solar=null;
+        // Astronomy returns both its horizon and the sampled solar
+        // transitions. Reuse that horizon rather than resampling it.
+        try {
+            $solar=cms_core_api_call('block.astronomy.terrain_solar_window',$request+[
+                'start_utc'=>$resolved['start_utc'],'end_utc'=>$resolved['end_utc'],
+                'step_seconds'=>min(900,$resolved['step_seconds']),
+                'maximum_azimuth_gap_degrees'=>'10'],$ctx,1);
+        } catch(CmsAstronomyUnavailable $e) {
+            if(!str_starts_with($e->getMessage(),'engine_'))throw $e;
+        }
+        $profile=$solar['profile']??cms_core_api_call('block.position.terrain_horizon',$request,$ctx,1);
+        $terrain=null;
+        if($profile['state']!=='observer-below-sampled-surface') {
+            try {$terrain=cms_visualizer_sky_surface_from_tile($db,$resolved,$tile,$s['dataset_sha256']);}
+            catch(InvalidArgumentException|LengthException $e) {
+                // A display mesh may exceed its budget. The horizon
+                // remains valid, and no replacement flat mesh is used.
+            }
+        }
+        $section=[];$sectionSolar=null;
+        if($sectionRequest!==null) {
+            $section=cms_visualizer_sky_section($profile,$sectionRequest['azimuth']);
+            if($section&&$solar!==null) {
+                try {
+                    $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx);
+                    if($sectionSolar['engine']!==$solar['engine'])throw new LogicException('Section ephemeris identity changed.');
+                } catch(InvalidArgumentException|LengthException|CmsAstronomyUnavailable $e) {
+                    // Geometry and observer daylight survive an independent
+                    // unavailable section layer; never substitute a mesh shadow.
+                    $sectionSolar=null;
+                }
+            }
+        }
+        if(PHP_SAPI!=='cli'&&time()>=$s['valid_until'])throw new DomainException('Terrain source review expired.');
+        return ['input'=>$resolved,'profile'=>$profile,'terrain'=>$terrain,'solar'=>$solar===null?null:$solar['scan'],
+            'section'=>$section,'section_solar'=>$sectionSolar,
+            'source'=>$s+['catalogue_sha256'=>$plan['catalogue_sha256']],
+            'terrain_coverage'=>$plan['coverage'],'terrain_plan_sha256'=>$plan['plan_sha256']];
     });
 }
 

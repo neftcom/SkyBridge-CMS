@@ -130,6 +130,8 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <p><?=$t('height_terrain')?>: <?=$h($source['surface_height_m'])?> m · <?=$tr('visualizer_sky_height_m')?>: <?=$h($reviewed['input']['observer']['height_m'])?> m</p>
 <p><?=$h($source['id'])?> · <?=$h($source['attribution'])?> · <?=$h($source['license'])?></p>
 <p>SHA-256 <?=$h($source['dataset_sha256'])?></p>
+<?php $coverage=$reviewed['terrain_coverage']; ?>
+<p><?=$tr('visualizer_sky_terrain_samples')?>: <strong><?=$h((string)$coverage['available_samples'])?> / <?=$h((string)$coverage['requested_samples'])?></strong> · <?=$tr($coverage['state']==='sampled-complete'?'visualizer_sky_terrain_complete':'visualizer_sky_terrain_partial')?></p>
 <p><?=$t('daylight')?>: <strong><?=$seconds===null?$t('daylight_unknown'):$h(sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60)))?></strong></p>
 <p><?=$t('daylight_notice')?></p>
 <?php if($reviewed['terrain']!==null): ?><p><?=$t('shadow_notice')?></p><?php endif; ?>

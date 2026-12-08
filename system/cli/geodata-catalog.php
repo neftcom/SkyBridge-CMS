@@ -33,6 +33,12 @@ try {
             $result=$cmd==='plan-region'?cms_geodata_region_plan($db,$request,time()):
                 cms_geodata_region_publish_planned($db,$request,$argv[3]);
         }
+        elseif($cmd==='plan-observer'&&$argc===3) {
+            require_once DR.'/system/core/geodata-observer-terrain.php';
+            $request=json_decode(cms_geodata_catalog_cli_json($argv[2],4096),true,16,JSON_THROW_ON_ERROR);
+            if(!is_array($request))throw new InvalidArgumentException('Observation plan request required.');
+            $result=cms_geodata_observer_terrain_plan($db,$request,time());
+        }
         elseif($cmd==='prepare-region'&&$argc===4) {
             require_once DR.'/system/core/geodata-terrain-region.php';
             $request=json_decode(cms_geodata_catalog_cli_json($argv[2],131072),true,32,JSON_THROW_ON_ERROR);
@@ -48,7 +54,7 @@ try {
                 'stage-map'=>cms_geodata_catalog_stage_map($db,$input,$argv[3],$argv[4]),
                 'stage-site-map'=>cms_geodata_catalog_stage_map($db,$input,$argv[3],cms_geodata_site_stage_directory())
             };
-        } else throw new InvalidArgumentException('review FILE SHA256 | install FILE SHA256 CURRENT_SHA256 | inspect | plan-map EXTENT_JSON [SOURCE] | plan-terrain POINTS_JSON [SOURCE] | stage-map EXTENT_JSON SOURCE PRIVATE_DIRECTORY | stage-site-map EXTENT_JSON SOURCE | prepare-region REQUEST_JSON PRIVATE_OUTPUT_JSON | plan-region REQUEST_JSON | prepare-planned-window REQUEST_JSON PRIVATE_OUTPUT_JSON');
+        } else throw new InvalidArgumentException('review FILE SHA256 | install FILE SHA256 CURRENT_SHA256 | inspect | plan-map EXTENT_JSON [SOURCE] | plan-terrain POINTS_JSON [SOURCE] | stage-map EXTENT_JSON SOURCE PRIVATE_DIRECTORY | stage-site-map EXTENT_JSON SOURCE | prepare-region REQUEST_JSON PRIVATE_OUTPUT_JSON | plan-observer OBSERVER_JSON | plan-region REQUEST_JSON | prepare-planned-window REQUEST_JSON PRIVATE_OUTPUT_JSON');
     }
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT),PHP_EOL;
 } catch(Throwable $e) {fwrite(STDERR,$e->getMessage().PHP_EOL);exit(1);}
