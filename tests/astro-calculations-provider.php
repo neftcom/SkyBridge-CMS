@@ -1,7 +1,6 @@
 <?php
 if(PHP_SAPI!=='cli'||$argc!==2) exit(2);
 require dirname(__DIR__).'/modules/astro-calculations/provider.php';
-require_once dirname(__DIR__).'/modules/astro-calculations/astrology/dispatch.php';
 function astro_provider_check($ok,$msg): void {if(!$ok) throw new LogicException($msg);}
 $root=realpath($argv[1]);if($root===false) throw new RuntimeException('Candidate directory unavailable');
 $p=new VedaAstroPhpCandidate($root);
@@ -233,7 +232,7 @@ if($root===mod_astro_calculations__candidate_root()) {
         astro_provider_check($e['engine']===$period['engine']&&$e['utc']===$period['utc']&&count($tropicalLongitudes)===7&&
             !in_array('ayana',$strength['missing_kala'],true),'Tropical evidence from same pinned provider and epoch');
         foreach($strength['rows'] as $row) {
-            $aya=mod_astro_calculations__astrology_dispatch('bala_ayana',['body'=>$row['body'],'tropical_longitude'=>$tropicalLongitudes[$row['body']]],1);
+            $aya=cms_core_api_call('block.astrology.bala_ayana',['body'=>$row['body'],'tropical_longitude'=>$tropicalLongitudes[$row['body']]],null,1);
             astro_provider_check($row['kala_parts']['tribhaga']===$scores[$row['body']]&&
                 abs((float)$row['kala_parts']['ayana']-(float)$aya['virupas'])<=0.000001,
                 'Typed Tribhaga and Ayana');

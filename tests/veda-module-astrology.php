@@ -3,7 +3,6 @@ if (PHP_SAPI!=='cli') exit(2);
 require dirname(__DIR__).'/system/core/module-catalog.php';
 require_once dirname(__DIR__).'/system/core/services.php';
 require_once dirname(__DIR__).'/system/core/locale.php';
-require_once dirname(__DIR__).'/modules/astro-calculations/astrology/dispatch.php';
 function astro_contract_check($ok,$msg): void {if(!$ok) throw new LogicException($msg);}
 $root=dirname(__DIR__);
 $p=cms_module_package('astro-calculations');
@@ -57,31 +56,41 @@ $reject=static function(callable $fn):void {
     try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){return;}
     throw new LogicException('Expected block rejection');
 };
-$contract=mod_astro_calculations__astrology_contract();
-astro_contract_check(count($contract['operations'])===35&&!isset($p['core_blocks']['astrology'])&&
-    !isset(cms_core_service_blocks()['astrology']),'Astrology remains module-local');
+$contract=cms_core_service_blocks()['astrology'];
+astro_contract_check(count($contract['operations'])===35&&
+    $p['core_blocks']['astrology']===['api'=>1,'min_version'=>$contract['version']]&&
+    in_array('astrology',$p['uses'],true),'Independent selectable Astrology block');
+astro_contract_check(!function_exists('cms_astrology_varga_sign'),'Catalogue discovery does not execute Astrology');
 foreach($contract['operations'] as $name=>$spec) {
-    astro_contract_check(!isset(cms_core_api_definitions()['block.astrology.'.$name]),'No shared astrology export');
+    $def=cms_core_api_definitions()['block.astrology.'.$name];
+    astro_contract_check(($p['api_operations']['block.astrology.'.$name]??null)===$spec['version']&&
+        $def['block_owner']==='astrology'&&$def['version']===$spec['version']&&
+        !isset($def['calculation'],$def['transport'],$def['ai_public'],$def['ai_account']),
+        'Shared typed operation without remote execution grant');
+    cms_core_block_api_assert_caller('block.astrology.'.$name,$root.'/modules/astro-calculations/model.php',1);
 }
 foreach($contract['dependencies'] as $id=>$pin) foreach($pin['operations'] as $op=>$version)
-    astro_contract_check(($p['api_operations']['block.'.$id.'.'.$op]??null)===$version,'Pinned local-library dependency');
+    cms_core_block_api_assert_caller('block.'.$id.'.'.$op,$root.'/system/core/service-blocks/astrology/bala-kernel.php',$version);
+$reject(fn()=>cms_core_block_api_assert_caller('block.astrology.divisions',$root.'/modules/veda/model.php',1));
+$reject(fn()=>cms_core_block_api_assert_caller('block.geometry.normalize',$root.'/system/core/service-blocks/astrology/bala-kernel.php',1));
 function astro_contract_traditional(string $name,array $input,$context=null,int $version=1): array {
-    if($context!==null) throw new InvalidArgumentException('Local pure operation has no actor context.');
-    return mod_astro_calculations__astrology_dispatch($name,$input,$version);
+    return cms_core_api_call('block.astrology.'.$name,$input,$context,$version);
 }
 function astro_contract_batch(string $name,array $rows): array {
-    return array_map(static fn(array $input)=>astro_contract_traditional($name,$input),$rows);
+    return cms_core_api_read_many('block.astrology.'.$name,$rows);
 }
 if(($argv[1]??'')==='unavailable') {
     $block=$argv[2]??'';
     $ops=['position'=>['block.position.coordinate',['kind'=>'latitude','value'=>'90']],
-        'astronomy'=>['block.astronomy.identity',[]]];
+        'astronomy'=>['block.astronomy.identity',[]],
+        'astrology'=>['block.astrology.divisions',[]]];
     if(!isset($ops[$block])) throw new InvalidArgumentException('Unknown shared block.');
     [$name,$in]=$ops[$block];
     $reject(fn()=>cms_core_api_call($name,$in,null,1));
     if($block==='position') {
         $reject(fn()=>cms_core_api_call('block.position.coordinate_exact',['kind'=>'longitude','value'=>'0','encoding'=>'binary64'],null,1));
-        astro_contract_check(cms_core_service_block_state('astronomy')==='dependency_unavailable','Position dependency fails closed');
+        astro_contract_check(cms_core_service_block_state('astronomy')==='dependency_unavailable'&&
+            cms_core_service_block_state('astrology')==='dependency_unavailable','Position dependencies fail closed');
         $reject(fn()=>cms_core_api_call('block.astronomy.identity',[],null,1));
         $reject(fn()=>astro_contract_traditional('bala_nathonatha',['body'=>'sun','jd_ut1'=>'2451545','geographic_longitude'=>'0']));
     }
@@ -125,7 +134,7 @@ $id='astronomy';
 $posPin=cms_core_service_blocks()[$id]['dependencies']['position'];
 astro_contract_check(($posPin['operations']['coordinate_exact']??null)===1,'Astronomy exact coordinate dependency');
 cms_core_block_api_assert_caller('block.position.coordinate_exact',$root.'/system/core/service-blocks/astronomy/service.php',1);
-cms_core_block_api_assert_caller('block.position.coordinate_exact',$root.'/modules/astro-calculations/astrology/bala-kernel.php',1);
+cms_core_block_api_assert_caller('block.position.coordinate_exact',$root.'/system/core/service-blocks/astrology/bala-kernel.php',1);
 $reject(fn()=>cms_core_block_api_assert_caller('block.position.coordinate_exact',$root.'/modules/astro-calendar/model.php',1));
 astro_contract_check(!isset(cms_core_api_definitions()['block.position.coordinate_exact']['calculation']),'Exact coordinate not an automatic external operation');
 echo "POSITION_COORDINATE_TRANSPORT=PASS cases=".$coordCases."\n";

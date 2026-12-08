@@ -1,7 +1,6 @@
 <?php
 if(PHP_SAPI!=='cli') exit(2);
 require_once dirname(__DIR__).'/modules/astro-calculations/model.php';
-require_once dirname(__DIR__).'/modules/astro-calculations/astrology/dispatch.php';
 function astro_check($ok,$msg): void {if(!$ok) throw new LogicException($msg);}
 function astro_reject(callable $fn,string $code): void {
     try {$fn();}catch(VedaAstroInput|VedaAstroUnavailable $e) {astro_check($e->getMessage()===$code,$code.' vs '.$e->getMessage());return;}
@@ -49,9 +48,9 @@ echo "ASTRO_MODEL_DOMAIN_FIXTURE=PASS\n";
 
 // Typed aspect boundary for scalar regression examples, not a second solver.
 function astro_test_aspect_pair(float $left,float $right,?float $speed,string $profile='major',?int $only=null): ?array {
-    $r=mod_astro_calculations__astrology_dispatch('longitude_aspect_pairs',['profile'=>$profile,'pairs'=>[
+    $r=cms_core_api_call('block.astrology.longitude_aspect_pairs',['profile'=>$profile,'pairs'=>[
         ['left'=>sprintf('%.17H',$left),'right'=>sprintf('%.17H',$right),
-            'relative_speed'=>$speed===null?null:sprintf('%.17H',$speed)]]],1)['rows'][0]??null;
+            'relative_speed'=>$speed===null?null:sprintf('%.17H',$speed)]]],null,1)['rows'][0]??null;
     if($r===null||($only!==null&&$r['aspect']!==$only)) return null;
     unset($r['index']);return $r;
 }

@@ -23,15 +23,16 @@ function matrix_active(PDO $db,array $wanted): void {
             'Current module schema: '.$id);
 }
 $optional=['astro-calculations','astro-calendar','astro-interpretation','veda'];
-$allBlocks=['geometry','position','astronomy'];
+$allBlocks=['geometry','position','astronomy','astrology'];
 $origin='https://veda-install.example.test';
 if($argv[1]==='components'){
     $cases=[
         ['neutral',[],[]],
+        ['astrology-library',['geometry','position','astrology'],[]],
         ['calculations',$allBlocks,['astro-calculations']],
         ['calendar',['geometry','position'],['astro-calendar']],
         ['interpretation',[],['astro-interpretation']],
-        ['observer',$allBlocks,['veda']],
+        ['observer',['geometry','position','astronomy'],['veda']],
         ['calendar-interpretation',['geometry','position'],['astro-calendar','astro-interpretation']],
         ['observer-calculations',$allBlocks,['veda','astro-calculations']],
         ['all-optional',$allBlocks,$optional],

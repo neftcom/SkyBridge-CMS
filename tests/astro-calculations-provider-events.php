@@ -109,8 +109,8 @@ if(PHP_SAPI!=='cli'||!function_exists('astro_provider_check')||!isset($p,$root,$
     astro_provider_check($period['state']==='bounded'&&count($period['intervals'])===1&&
         $period['intervals'][0]['period']==='day','Provider daytime interval');
     $interval=$period['intervals'][0];
-    $bala=mod_astro_calculations__astrology_dispatch('bala_tribhaga_bracketed',$interval+[
-        'birth_epoch'=>$period['utc']],1);
+    $bala=cms_core_api_call('block.astrology.bala_tribhaga_bracketed',$interval+[
+        'birth_epoch'=>$period['utc']],null,1);
     astro_provider_check($bala['state']==='stable'&&$bala['third']===2&&$bala['ruler']==='sun','Provider solar interval to Tribhaga');
     // Real pinned-provider apparent sample at a solar eclipse epoch.
     // Verify source and surface consistency, not independent path accuracy.

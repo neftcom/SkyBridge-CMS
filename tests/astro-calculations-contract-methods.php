@@ -65,15 +65,16 @@ $reject(fn()=>astro_contract_traditional($op,['a'=>'sun','b'=>'moon','sign_a'=>0
 $reject(fn()=>astro_contract_traditional($op,['a'=>'sun','b'=>'moon','sign_a'=>1,'sign_b'=>13]));
 $reject(fn()=>astro_contract_traditional('classical_rules',['locale'=>'ru']));
 $reject(fn()=>astro_contract_traditional('classical_rules',[],null,2));
-astro_contract_check(isset($contract['operations'][$op])&&!isset(cms_core_api_definitions()['block.astrology.'.$op]),'Compound relation remains module-local');
+astro_contract_check(isset($contract['operations'][$op])&&isset(cms_core_api_definitions()['block.astrology.'.$op]),'Compound relation belongs to the shared block');
 echo "ASTRO_CLASSICAL_RULES=PASS SIGN_PAIRS=144 NATURAL_PAIRS=49 COMPOUND_CASES=".count($cases)." DIGNITIES=84\n";
 
 // Check the new typed boundary without loading any external ephemeris bytes.
-$kootaAsset='astrology/ashtakuta-v1.json';
-astro_contract_check(in_array($kootaAsset,$p['package_files'],true)&&is_file($root.'/modules/astro-calculations/'.$kootaAsset)&&
-    !is_file($root.'/modules/astro-calculations/ashtakuta-v1.json'),'One module-owned Kuta data asset');
+$kootaAsset='system/core/service-blocks/astrology/ashtakuta-v1.json';
+astro_contract_check(in_array($kootaAsset,cms_core_service_block_files('astrology'),true)&&
+    in_array($kootaAsset,$d['health_files'],true)&&is_file($root.'/'.$kootaAsset)&&
+    !is_dir($root.'/modules/astro-calculations/astrology'),'One block-owned Kuta data asset');
 foreach(['ashtakuta','longitude_aspect_pairs'] as $tool)
-    astro_contract_check(isset($contract['operations'][$tool])&&!isset(cms_core_api_definitions()['block.astrology.'.$tool]),'Compatibility tools remain module-local');
+    astro_contract_check(isset($contract['operations'][$tool])&&isset(cms_core_api_definitions()['block.astrology.'.$tool]),'Compatibility tools belong to the shared block');
 $asset='system/core/service-blocks/astronomy/provider-pin.json';
 astro_contract_check(in_array($asset,cms_core_service_block_files('astronomy'),true)&&
     in_array($asset,$d['health_files'],true)&&!is_file($root.'/modules/astro-calculations/provider-pin.json'),'One block-owned pin included in health');
@@ -110,10 +111,10 @@ foreach([0.0,0.1,-180.00000000001,2451545.0000000005,PHP_FLOAT_MAX,PHP_FLOAT_MIN
 $window='block.astronomy.angular_window';$defs=cms_core_api_definitions();
 astro_contract_check(isset($defs[$window])&&!isset($defs[$window]['calculation']),'Typed angular window stays internal');
 $astrologyPin=$contract['dependencies']['geometry'];
-astro_contract_check($astrologyPin===['api'=>1,'min_version'=>'0.1.1','operations'=>['normalize_exact'=>1]],'Local exact geometry dependency');
-cms_core_block_api_assert_caller('block.geometry.normalize_exact',$root.'/modules/astro-calculations/astrology/bala-kernel.php',1);
+astro_contract_check($astrologyPin===['api'=>1,'min_version'=>'0.1.1','operations'=>['normalize_exact'=>1]],'Declared exact geometry dependency');
+cms_core_block_api_assert_caller('block.geometry.normalize_exact',$root.'/system/core/service-blocks/astrology/bala-kernel.php',1);
 foreach(['bala_position','bala_saptavarga','sphuta_drishti','bala_nathonatha','bala_paksha','cheshta_kendra','bala_tribhaga','shadbala_partial','ashtakavarga_raw','ashtakavarga_reduce_row','ashtakavarga_reductions','yoga_conditions','graha_drishti'] as $tool)
-    astro_contract_check(isset($contract['operations'][$tool])&&!isset(cms_core_api_definitions()['block.astrology.'.$tool]),'Traditional tools remain local');
+    astro_contract_check(isset($contract['operations'][$tool])&&isset(cms_core_api_definitions()['block.astrology.'.$tool]),'Traditional tools belong to the shared block');
 $geometryPin=cms_core_service_blocks()['astronomy']['dependencies']['geometry'];
 astro_contract_check($geometryPin===['api'=>1,'min_version'=>'0.1.10','operations'=>['normalize_exact'=>1,'plane_sphere'=>1,'affine_transform'=>1,'spherical_to_cartesian'=>1,'cartesian_to_spherical'=>1,'vector_metrics'=>1,'plane_plane'=>1,'line_sphere'=>1,'matrix_product'=>1,'sphere_tangent_cones'=>1,'sampled_extrema'=>1,'disc_overlap'=>1]],'Explicit lossless dependency');
 cms_core_block_api_assert_caller('block.geometry.normalize_exact',$root.'/system/core/service-blocks/astronomy/api.php',1);

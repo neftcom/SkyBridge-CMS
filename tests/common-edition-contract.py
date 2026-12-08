@@ -14,8 +14,8 @@ assert set(modules) == expected_modules | optional
 assert set(read("templates/themes.json")) == {"base-minimal", "veda"}
 catalog = read("system/core/service-blocks.json")
 assert catalog["format"] == 2
-assert set(catalog["blocks"]) == {"geometry", "position", "astronomy"}
-assert catalog["selected"] == ["geometry", "position", "astronomy"]
+assert set(catalog["blocks"]) == {"geometry", "position", "astronomy", "astrology"}
+assert catalog["selected"] == ["geometry", "position", "astronomy", "astrology"]
 for name, block in catalog["blocks"].items():
     directory = ROOT / "system/core/service-blocks" / name
     for member in ["service.php", "api.php", *block.get("sources", []), *block.get("assets", [])]:
@@ -46,8 +46,13 @@ assert not (ROOT / "vid/visualizer-workspace.php").exists()
 assert not (ROOT / "vid/visualizer-assets.php").exists()
 assert (ROOT / "templates/veda/template.json").is_file()
 assert set(read("templates/veda/template.json")["setup"]["core_blocks"]) == set(catalog["blocks"])
-assert "astrology" not in modules["astro-calculations"]["uses"]
-assert not any(op.startswith("block.astrology.") for op in modules["astro-calculations"]["api_operations"])
-assert len(read("modules/astro-calculations/astrology/contract.json")["operations"]) == 35
-assert not (ROOT / "system/core/service-blocks/astrology").exists()
-print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=3")
+astrology = catalog["blocks"]["astrology"]
+consumer = modules["astro-calculations"]
+assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
+assert "astrology" in consumer["uses"]
+assert len(astrology["operations"]) == 35
+assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
+    "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items()}
+assert not (ROOT / "modules/astro-calculations/astrology").exists()
+assert "astrology" not in modules["veda"]["uses"]
+print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=4")

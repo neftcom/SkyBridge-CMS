@@ -42,7 +42,7 @@ if(($argv[1]??'')==='consumer') {
 }
 $open=($argv[1]??'')==='open';
 if($open) {
-    ck(array_keys(cms_core_service_blocks())===['geometry','position','astronomy']&&cms_core_service_block_selection()===['geometry','position','astronomy']&&
+    ck(array_keys(cms_core_service_blocks())===['geometry','position','astronomy','astrology']&&cms_core_service_block_selection()===['geometry','position','astronomy','astrology']&&
         cms_core_service_block_code_state('geometry')==='ready','Open edition retains all common technical providers');
     ck(sps_install_choice(['mode'=>'manual'])['selection']['blocks']===[],'Optional deployment does not force site activation');
 } else {
@@ -54,13 +54,13 @@ $expected=['ai-chat','avatars','contact-inbox','feeds','max','news-digest','paym
 $actual=array_keys(array_filter($packages,static fn($p)=>($p['storage']??null)!=='core'));sort($actual,SORT_STRING);
 ck($actual===$expected,'Exactly the approved open applications');
 $plan=cms_core_distribution_block_preflight($packages);
-ck(array_keys($plan['blocks'])===($open?['astronomy','geometry','position']:[])&&$plan['modules']===[],'Distribution includes approved providers, universal modules require no excluded provider');
-$choice=sps_install_choice(['mode'=>'manual','blocks'=>$open?['geometry','position','astronomy']:[],'modules'=>['text-library','news-digest'],'component_settings'=>[
+ck(array_keys($plan['blocks'])===($open?['astrology','astronomy','geometry','position']:[])&&$plan['modules']===[],'Distribution includes approved providers, universal modules require no excluded provider');
+$choice=sps_install_choice(['mode'=>'manual','blocks'=>$open?['geometry','position','astronomy','astrology']:[],'modules'=>['text-library','news-digest'],'component_settings'=>[
     'core:language'=>['version'=>1,'values'=>['digest'=>'en']],
     'module:news-digest'=>['version'=>1,'values'=>['sort_order'=>'newest']]
 ]]);
 $tx(fn(PDO $db)=>sps_install_components_inside($db,$choice,$origin));
-ck(cms_core_site_blocks_preflight($db,$packages)===($open?['geometry','position','astronomy']:[]),'Exact site composition fixture');
+ck(cms_core_site_blocks_preflight($db,$packages)===($open?['geometry','position','astronomy','astrology']:[]),'Exact site composition fixture');
 ck(cms_module_installed($db,'text-library')!==null&&sps_digest_header($db)['sort_order']==='newest','Universal module setup and settings');
 $catalog=cms_core_api_call('calculation.catalog',[],$ctx,1);
 $input=['operation'=>'block.geometry.normalize','operation_version'=>1,'inputs'=>[['degrees'=>'-30']]];

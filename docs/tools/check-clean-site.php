@@ -17,7 +17,7 @@ $GLOBALS['Config']=(object)cms_site_config($db);
 if(cms_owner_row($db)===null||$GLOBALS['Config']->template!=='veda'||
     (int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==1||
     (int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()!==0||
-    cms_core_site_block_selection($db)!==['geometry','position','astronomy'])
+    cms_core_site_block_selection($db)!==['geometry','position','astronomy','astrology'])
     throw new RuntimeException('Unexpected clean site state.');
 foreach(['veda','astro-calculations','astro-calendar','astro-interpretation'] as $id)
     if(!Module::enabled($id))throw new RuntimeException('Unavailable module: '.$id);
