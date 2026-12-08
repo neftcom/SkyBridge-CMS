@@ -13,3 +13,10 @@ Astre
 Grille de longitude de 30°
 Chargement de la visualisation…
 Vue 2D accessible
+Position de mon appareil
+Recherche des coordonnées de l’appareil…
+Coordonnées de l’appareil reçues.
+Accès à la position refusé. Saisissez les coordonnées manuellement.
+Position de l’appareil indisponible. Saisissez les coordonnées manuellement.
+Coordonnées reçues ; altitude inconnue. Saisissez la hauteur ellipsoïdale manuellement.
+Les coordonnées ne sont envoyées qu’à ce site pour le calcul ; cet outil ne les conserve pas.

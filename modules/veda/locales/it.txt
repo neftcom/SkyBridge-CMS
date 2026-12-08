@@ -13,3 +13,10 @@ Eclittica
 Griglia di longitudine di 30°
 Caricamento della visualizzazione…
 Vista 2D accessibile
+Posizione del mio dispositivo
+Rilevamento delle coordinate del dispositivo…
+Coordinate del dispositivo ricevute.
+Accesso alla posizione negato. Inserisci le coordinate manualmente.
+Posizione del dispositivo non disponibile. Inserisci le coordinate manualmente.
+Coordinate ricevute; quota sconosciuta. Inserisci manualmente l’altezza ellissoidica.
+Le coordinate vengono inviate solo a questo sito per il calcolo; lo strumento non le memorizza.

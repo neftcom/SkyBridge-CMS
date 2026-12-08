@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.3",
+  "version": "0.1.0-dev.4",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -60,6 +60,8 @@
     "templates/admin/modules/veda/vendor-i18n/echarts-be.js",
     "templates/admin/modules/veda/vendor-locale.js",
     "templates/admin/modules/veda/vendor-i18n/NOTICE.txt",
-    "templates/admin/modules/veda/vendor-i18n/LICENSE.txt"
+    "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
+    "templates/admin/modules/veda/spatial-result.php",
+    "templates/admin/modules/veda/observer-location.js"
   ]
 }

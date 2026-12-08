@@ -13,3 +13,10 @@ Ekliptik
 30°-Längengitter
 Visualisierung wird geladen…
 Barrierearme 2D-Ansicht
+Mein Gerätestandort
+Gerätekoordinaten werden ermittelt…
+Gerätekoordinaten empfangen.
+Standortzugriff nicht erlaubt. Koordinaten manuell eingeben.
+Gerätestandort nicht verfügbar. Koordinaten manuell eingeben.
+Koordinaten empfangen; Höhe unbekannt. Ellipsoidische Höhe manuell eingeben.
+Koordinaten werden nur zur Berechnung an diese Website gesendet und von diesem Werkzeug nicht gespeichert.

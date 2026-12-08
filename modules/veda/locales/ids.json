@@ -14,5 +14,12 @@
   "longitude_grid": 13,
   "loading": 14,
   "fallback": 15,
-  "reserved_0008": 8
+  "reserved_0008": 8,
+  "location_use_device": 16,
+  "location_pending": 17,
+  "location_ready": 18,
+  "location_denied": 19,
+  "location_unavailable": 20,
+  "location_no_height": 21,
+  "location_privacy": 22
 }

@@ -2362,7 +2362,14 @@
       "ecliptic",
       "longitude_grid",
       "loading",
-      "fallback"
+      "fallback",
+      "location_use_device",
+      "location_pending",
+      "location_ready",
+      "location_denied",
+      "location_unavailable",
+      "location_no_height",
+      "location_privacy"
     ],
     "shared": {
       "pause": -1750

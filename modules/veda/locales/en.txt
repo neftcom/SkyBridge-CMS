@@ -13,3 +13,10 @@ Ecliptic
 30° longitude grid
 Loading visualization…
 Accessible 2D view
+My device location
+Obtaining the device coordinates…
+Device coordinates received.
+Location access was not allowed. Enter coordinates manually.
+Device location unavailable. Enter coordinates manually.
+Coordinates received; altitude unknown. Enter ellipsoidal height manually.
+Coordinates are submitted only to this site for calculation; this tool does not store them.
