@@ -26,7 +26,7 @@ The module manager installs and enables the components through normal CMS contra
 | `contact-inbox` | 0.1.0-dev.7 | yes |
 | `telegram` | 0.2.0-dev.5 | yes |
 | `max` | 0.2.0-dev.3 | yes |
-| `veda` | 0.1.0-dev.2 | yes |
+| `veda` | 0.1.0-dev.4 | yes |
 
 A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library` and `/astrology` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
@@ -34,7 +34,7 @@ A neutral installation needs none of the Veda modules. The theme is selected exp
 
 | Surface | Output | Data and access |
 |---|---|---|
-| Administration → Veda | Observer form: UTC start, latitude, longitude, height, time range and step, selected celestial bodies, optional reviewed terrain and map. | Owner HTTPS session and CSRF; no durable observation record is created by preview. |
+| Site visualizer and astronomy (`/?veda_tool=visualizer` or `astronomy`) | Shared observer form with automatic device geolocation over HTTPS, manual fallback, UTC interval and physical sky. No redirect to administration. | Owner or explicitly authorized account; same-origin CSRF and explicit candidate confirmation. Device coordinates are not stored or sent to external endpoints by this tool. |
 | Observer workspace | Earth-fixed globe, local sky, reference equator/ecliptic/longitude, time cursor and linked selection. | Shared `block.astronomy.observer_track` v1; optional verified renderer assets. |
 | Timeline | Altitude chart and body/altitude/azimuth/distance table; 2D fallback. | Same observer track, no renderer-side recalculation. |
 | Terrain preview | Reviewed surface/map and longitudinal or transverse cut from the observation point. | Exact reviewed DEM/source digest; missing data is unavailable, not zero elevation. |
