@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "5685a191a25034101389c3974ee76a32080e14a0",
-  "local_candidate": "Build 20261208002; common search policy and selectors, current flat-update identity, explicit checkpoint integrity guards, stable locale ledgers and independent server qualification runner. Local focused regression checks only; exact-source native/browser, full update/recovery, PostgreSQL and external acceptance remain open. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "45c0fb083f2313362b0f3e2df920cc445f63ce5a24d7ae6a43ce8b53049b6b7d",
+  "base_code_commit": "a5b60c6a4fa147b2667860f0cfc9e18d2627ff9f",
+  "local_candidate": "Build 20261208002 unchanged: development tools, tests and documentation only. Server qualification reuses installed runtimes, independent clean CI disables mbregex/Oniguruma, strict Sodium Ed25519 verification retained; numbered maintenance fixture; signed-evidence 14 local checks passed. Exact native/browser and extension-only provisioning not yet qualified. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "692b399f9c90d09d2c98a95b4e4f4b9aa2614516e25c55466eeab4e48e93d15a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 4153,
-      "git_blob_sha1": "f4c4e3979d5c9bca35e9f5ff446bf47190d1a7b7"
+      "bytes": 4365,
+      "git_blob_sha1": "81a4a3816e37b1b646aa18955af21e3b71249caf"
     },
     {
       "path": ".gitignore",
@@ -148,8 +148,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 11838,
-      "git_blob_sha1": "77b68135db01334b6bd4fef3de6b901823457ea7"
+      "bytes": 12616,
+      "git_blob_sha1": "f0cdf90201ae9323ca5ed90039105af404b62dd7"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -243,8 +243,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 129136,
-      "git_blob_sha1": "3d8418b3431571032de2237bd5e3a5106a999950"
+      "bytes": 129741,
+      "git_blob_sha1": "a76aa459c12206d80be27c863787c37eb75bdefb"
     },
     {
       "path": "docs/en/README.md",
@@ -388,8 +388,8 @@
     },
     {
       "path": "docs/runtime-dependencies.md",
-      "bytes": 6563,
-      "git_blob_sha1": "02cea12755b0f8bd92a28256a36cd0e7f1d8c108"
+      "bytes": 7610,
+      "git_blob_sha1": "0327bd51aa43ca7e03d350cf8f7eeb6991067c90"
     },
     {
       "path": "docs/source-size-debt.json",
@@ -408,8 +408,8 @@
     },
     {
       "path": "docs/tools/acceptance-runtime.py",
-      "bytes": 10704,
-      "git_blob_sha1": "df13ef1631804d5cf95560b3b09967948e032ff1"
+      "bytes": 10888,
+      "git_blob_sha1": "f3d0e886708d1e728f69dcfd8998578c71f17f25"
     },
     {
       "path": "docs/tools/allocate-build.py",
@@ -487,14 +487,19 @@
       "git_blob_sha1": "320d2fb5994765a7dc159c68ebe679aa96b9dbc5"
     },
     {
+      "path": "docs/tools/provision-sodium-extension.sh",
+      "bytes": 2470,
+      "git_blob_sha1": "b6340654835ad71f0a39db36f9d4629f13d8e531"
+    },
+    {
       "path": "docs/tools/run-native-gate.py",
       "bytes": 5048,
       "git_blob_sha1": "0f57dfc16d241e88349e0c63f4f390584ea1acfc"
     },
     {
       "path": "docs/tools/server-qualification.sh",
-      "bytes": 5866,
-      "git_blob_sha1": "d498270d8e0339f393f3e6f685ca39800f8a8893"
+      "bytes": 5698,
+      "git_blob_sha1": "5f79acb571944f83ff8a73160aa2c17874ab3d42"
     },
     {
       "path": "docs/tools/sign-agent-control.py",
@@ -533,8 +538,8 @@
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 4969,
-      "git_blob_sha1": "c7406e6e2e98159ab308bc25998a083e00e6ca7f"
+      "bytes": 5333,
+      "git_blob_sha1": "f750d0eba176b5ccd13d8c238bacbb1dab2b1725"
     },
     {
       "path": "docs/versioning.md",
@@ -6258,8 +6263,8 @@
     },
     {
       "path": "tests/acceptance_storage_modules.py",
-      "bytes": 8002,
-      "git_blob_sha1": "4ef290534a88c285928cb1ee20791cc2d696efb4"
+      "bytes": 8092,
+      "git_blob_sha1": "0b4d8b2d6dbab0082c81493fafcf74f6ed0542c6"
     },
     {
       "path": "tests/access-batch.py",
@@ -6798,8 +6803,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 2026,
-      "git_blob_sha1": "c2293e0885b1d7cf944c05c7a89105e6b0223781"
+      "bytes": 2045,
+      "git_blob_sha1": "ac40d325afbef734cbb10f7b20614a4f36659a11"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -7788,8 +7793,8 @@
     },
     {
       "path": "tests/install-maintenance.py",
-      "bytes": 12253,
-      "git_blob_sha1": "37065b129a4fba0302e4a3abb8bf1b09237fbba2"
+      "bytes": 12431,
+      "git_blob_sha1": "80b6350dbbeef03eb7edf5bb1496689972df4bff"
     },
     {
       "path": "tests/install-tree-package.py",
@@ -8475,6 +8480,11 @@
       "path": "tests/selection-block.php",
       "bytes": 4967,
       "git_blob_sha1": "4a5886742e041d6c523012d71ee18eda34a5c101"
+    },
+    {
+      "path": "tests/signed-evidence.php",
+      "bytes": 3993,
+      "git_blob_sha1": "e83973d2ee0fa07f561d9032864a38efd4327b18"
     },
     {
       "path": "tests/site-diagnostics-browser.py",
