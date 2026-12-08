@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-standalone-cms-candidate",
-  "base_code_commit": "a5b60c6a4fa147b2667860f0cfc9e18d2627ff9f",
-  "local_candidate": "Build 20261208002 unchanged: development tools, tests and documentation only. Server qualification reuses installed runtimes, independent clean CI disables mbregex/Oniguruma, strict Sodium Ed25519 verification retained; numbered maintenance fixture; signed-evidence 14 local checks passed. Exact native/browser and extension-only provisioning not yet qualified. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "692b399f9c90d09d2c98a95b4e4f4b9aa2614516e25c55466eeab4e48e93d15a",
+  "base_code_commit": "d2f84c69beaca2ba006cfb25e9614c23b88d6da0",
+  "local_candidate": "Build 20261208003; early managed-file conflict rejection, shared OpenSSL CLI detached-signature verification (strict Sodium evidence retained), eight standalone application vendor candidates, no excluded vendor acquisition scripts, smaller test fixture and expanded native qualification. Source inventory verified; exact native/browser and deployment acceptance pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "62165395e842c063ed47f11485a59a2625a4371ed70559d529d5121e3453658d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "0359d4d4286cf34ce0c4dc1e9edd6a5bb6e49b7a"
+      "git_blob_sha1": "a4d9258eed03d4bf3237480aeb3fecb6e7e69069"
     },
     {
       "path": "account.php",
@@ -144,7 +144,7 @@
     {
       "path": "docs/README.md",
       "bytes": 7039,
-      "git_blob_sha1": "1bda504dc64f6108a64fd56d78e01dd9511490b1"
+      "git_blob_sha1": "12722adcb0c7936b875dedb0fbc89beb21852ea8"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -243,8 +243,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 129741,
-      "git_blob_sha1": "a76aa459c12206d80be27c863787c37eb75bdefb"
+      "bytes": 130316,
+      "git_blob_sha1": "8544eb30ea21e5eecef45be687f7a8696f1ac5f5"
     },
     {
       "path": "docs/en/README.md",
@@ -388,13 +388,13 @@
     },
     {
       "path": "docs/runtime-dependencies.md",
-      "bytes": 7610,
-      "git_blob_sha1": "0327bd51aa43ca7e03d350cf8f7eeb6991067c90"
+      "bytes": 8080,
+      "git_blob_sha1": "e272aaf9ade3aef833236e562e7dd2b453905a9a"
     },
     {
       "path": "docs/source-size-debt.json",
-      "bytes": 521,
-      "git_blob_sha1": "c1deed338426a07e3cd353d41886f383507cf5fa"
+      "bytes": 484,
+      "git_blob_sha1": "fc4184f025c116f839d05768289cca8ab05fe58a"
     },
     {
       "path": "docs/source-size.md",
@@ -457,11 +457,6 @@
       "git_blob_sha1": "3209d002770476064a30bd431cdca10fada35010"
     },
     {
-      "path": "docs/tools/prepare-astro-provider.py",
-      "bytes": 2463,
-      "git_blob_sha1": "e5bb895e6009e0ce45c2853b2e95ca45d0cceef4"
-    },
-    {
       "path": "docs/tools/prepare-position-geoid.py",
       "bytes": 7957,
       "git_blob_sha1": "b15559e52a03deaa825113dd13b7c55547e04cdc"
@@ -470,11 +465,6 @@
       "path": "docs/tools/prepare-position-terrain.py",
       "bytes": 12846,
       "git_blob_sha1": "5c8333772b16b475a0a15cfeed3da7f8ccd4dbf0"
-    },
-    {
-      "path": "docs/tools/prepare-visualizer-vendors.py",
-      "bytes": 12841,
-      "git_blob_sha1": "511d605868725a214eb5f17adbf68ecaff862e99"
     },
     {
       "path": "docs/tools/production-build.py",
@@ -527,19 +517,14 @@
       "git_blob_sha1": "8e7af66b8b1b699f5a8e3febf6ee83ac6b98fb20"
     },
     {
-      "path": "docs/tools/visualizer-vendors.json",
-      "bytes": 2543,
-      "git_blob_sha1": "87aa515e1359067e24933b13791a4660a052052f"
-    },
-    {
       "path": "docs/update-agent.md",
       "bytes": 4922,
       "git_blob_sha1": "383e8ce62989cf4e65f8fb35d5543eacfb68c253"
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 5333,
-      "git_blob_sha1": "f750d0eba176b5ccd13d8c238bacbb1dab2b1725"
+      "bytes": 5279,
+      "git_blob_sha1": "588509e20d09c69c9e50f88e9ae98b3967d4b303"
     },
     {
       "path": "docs/versioning.md",
@@ -548,8 +533,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 46304,
-      "git_blob_sha1": "ebc4a23e2f78de708130c47133e9a9e7475440cc"
+      "bytes": 39078,
+      "git_blob_sha1": "85da634d81994e232d695a9c4f128110de937265"
     },
     {
       "path": "downloads/README.md",
@@ -1993,8 +1978,8 @@
     },
     {
       "path": "system/cli/site-maintenance.py",
-      "bytes": 24186,
-      "git_blob_sha1": "da50b225b9ceb72dd5758034c5badae8875db344"
+      "bytes": 24336,
+      "git_blob_sha1": "3aeb10f540a122ccda712c39a176b339b67dc9eb"
     },
     {
       "path": "system/cli/telegram-digest.php",
@@ -2003,8 +1988,8 @@
     },
     {
       "path": "system/cli/update-agent-contract.py",
-      "bytes": 12862,
-      "git_blob_sha1": "7c129792705aa056af9ed9ef815ba7552e4122dc"
+      "bytes": 13387,
+      "git_blob_sha1": "775898460cb8503aff707e5dbd1ba1a6fe569d11"
     },
     {
       "path": "system/cli/update-agent-db.php",
@@ -2023,8 +2008,8 @@
     },
     {
       "path": "system/cli/update-agent-trust.py",
-      "bytes": 5829,
-      "git_blob_sha1": "3115f6f9578ef8fb4b9e20dd0f25e3b07f2007b9"
+      "bytes": 5116,
+      "git_blob_sha1": "0857eff3bf0245e92c9e0760f9c789b4e11b849a"
     },
     {
       "path": "system/cli/update-agent.py",
@@ -4078,8 +4063,8 @@
     },
     {
       "path": "system/core/vendor-apps.php",
-      "bytes": 3424,
-      "git_blob_sha1": "88d4833618b9737493affc665b95a30adcf5cf37"
+      "bytes": 3115,
+      "git_blob_sha1": "cfcd96c2c9efec2b8e6bbb0d1df8fc45535d0147"
     },
     {
       "path": "system/core/vendor-package.php",
@@ -6793,8 +6778,8 @@
     },
     {
       "path": "tests/common-edition-contract.py",
-      "bytes": 2442,
-      "git_blob_sha1": "1b12658865011b0982e0d68400453d87993c1336"
+      "bytes": 2849,
+      "git_blob_sha1": "070ff7734a66b1c122b7b664d077184eaea3dbaa"
     },
     {
       "path": "tests/common-module-installation.php",
@@ -6803,8 +6788,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 2045,
-      "git_blob_sha1": "ac40d325afbef734cbb10f7b20614a4f36659a11"
+      "bytes": 2174,
+      "git_blob_sha1": "9d6c6565635e7788fb3057e5fd80bc19868a2563"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -7117,9 +7102,14 @@
       "git_blob_sha1": "b46bc994b972d2d6a2c730643bfe22c2656dcaa4"
     },
     {
+      "path": "tests/core-modules-discovery.php",
+      "bytes": 3859,
+      "git_blob_sha1": "3448c597e28ccc0b77f88f8d255ff35233d912a6"
+    },
+    {
       "path": "tests/core-modules.php",
-      "bytes": 30365,
-      "git_blob_sha1": "c2601a1bf40812cbf2b19935c5663939202fb3aa"
+      "bytes": 26705,
+      "git_blob_sha1": "04905527145f81c6595edae33cd70805a95278d0"
     },
     {
       "path": "tests/core-prompts.php",
@@ -7793,8 +7783,8 @@
     },
     {
       "path": "tests/install-maintenance.py",
-      "bytes": 12431,
-      "git_blob_sha1": "80b6350dbbeef03eb7edf5bb1496689972df4bff"
+      "bytes": 12779,
+      "git_blob_sha1": "e45643776b332f16f57666335ed7b00c33c68ad3"
     },
     {
       "path": "tests/install-tree-package.py",
@@ -8738,8 +8728,8 @@
     },
     {
       "path": "tests/update-agent-contract.py",
-      "bytes": 8943,
-      "git_blob_sha1": "9bcc62c2d062c0e482d62f49663de48fef92519e"
+      "bytes": 9453,
+      "git_blob_sha1": "6b1a2aa4168f59cda93326d3d651376dbff156d5"
     },
     {
       "path": "tests/update-agent-executor.py",
@@ -8782,11 +8772,6 @@
       "git_blob_sha1": "7d9edc8e2d48010ebf3d38d32efedb6c34ebe72f"
     },
     {
-      "path": "tests/visualizer-vendor-stage.py",
-      "bytes": 3830,
-      "git_blob_sha1": "5f567f66d88cd4b70f315040cc3bc2c12f59885a"
-    },
-    {
       "path": "tests/workspace-api.php",
       "bytes": 2686,
       "git_blob_sha1": "f74c12f1aab02daff4aa1fe13b1127a624e061c4"
@@ -8823,8 +8808,8 @@
     },
     {
       "path": "tests/wysiwyg-packages.php",
-      "bytes": 3600,
-      "git_blob_sha1": "27d9cb0b3c4c4c2d5ee18c20df2ed540904efb73"
+      "bytes": 3795,
+      "git_blob_sha1": "fcb99fd72332e6a30199074551507196aaeb234e"
     },
     {
       "path": "vendor/.htaccess",
