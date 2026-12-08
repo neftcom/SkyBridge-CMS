@@ -7,9 +7,9 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | ID | Version | Storage | Schema | Group | Presentation | Description |
 |---|---|---|---:|---|---|---|
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
-| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.35 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
-| [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.4 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.6 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
+| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.36 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
+| [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
+| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.7 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
@@ -20,7 +20,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
 | [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.15 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
-| [`veda`](../modules/veda/module.json) | 0.1.0-dev.2 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
+| [`veda`](../modules/veda/module.json) | 0.1.0-dev.3 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
 
 ## Module requirements and exposed functions
 

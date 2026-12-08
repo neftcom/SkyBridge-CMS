@@ -3,9 +3,9 @@
 | ID | Version | Storage | Schema | Group | Use |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Guest/account chat, quotes, history, operator/AI modes; explicit model grants. |
-| `astro-calculations` | `0.1.0-dev.35` | `sql` | 1 | `services` | Private chart calculations, archive, traditional methods and comparison. |
-| `astro-calendar` | `0.1.0-dev.4` | `none` | 1 | `services` | Typed lunar calendar, Panchang and lunar months. |
-| `astro-interpretation` | `0.1.0-dev.6` | `sql` | 1 | `ai` | Versioned traditional rules, approved evaluation and AI explanation. |
+| `astro-calculations` | `0.1.0-dev.36` | `sql` | 1 | `services` | Private chart calculations, archive, traditional methods and comparison. |
+| `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Typed lunar calendar, Panchang and lunar months. |
+| `astro-interpretation` | `0.1.0-dev.7` | `sql` | 1 | `ai` | Versioned traditional rules, approved evaluation and AI explanation. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Optional grayscale avatars; own upload takes precedence; neutral fallback. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Receive form inquiries and manage delivery attempts; explicit recipients, versioned settings and uncertainty resolution. Changed or disabled recipients block delivery without rerouting or deleting inquiries. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS and JSON Feed for public placements, independent format settings. |
@@ -16,7 +16,7 @@
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram delivery and assistant using common connections and receipts. |
 | `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Works, manuscript witnesses, nested sections, linked editions and parallel reading. |
-| `veda` | `0.1.0-dev.2` | `none` | 1 | `services` | Owner observation workspace, renderer composition and terrain profiles. |
+| `veda` | `0.1.0-dev.3` | `none` | 1 | `services` | Owner observation workspace, renderer composition and terrain profiles. |
 
 ## Installation, configuration and use
 

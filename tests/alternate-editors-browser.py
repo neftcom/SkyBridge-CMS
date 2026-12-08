@@ -14,16 +14,16 @@ root = Path(__file__).resolve().parents[1]
 base = '/templates/admin/assets/wysiwyg/'
 assets = root / base.lstrip('/')
 origin = 'http://127.0.0.1:8765'
-fixture = '''<!doctype html><meta charset="utf-8"><form id="fixture"><textarea class="editor">&lt;p&gt;Original&lt;/p&gt;</textarea></form>
+fixture = '''<!doctype html><html lang="de"><meta charset="utf-8"><form id="fixture"><textarea class="editor">&lt;p&gt;Original&lt;/p&gt;</textarea></form>
 <script src="''' + base + '''alternate.js" data-engines="jodit,suneditor" data-warning="Fixture" data-unavailable="Unavailable" data-apply="Apply" data-cancel="Cancel"></script>'''
 # Deterministic API doubles: a retired toolbar key or missing upload guards
 # reproduces the adapter initialization failure. No third-party code/network.
 engines = {
     'suneditor': """window.SUNEDITOR={plugins:{paragraphStyle:{},list:{},table:{},link:{}},create(node,options){
         if(!options.buttonList.flat().includes('paragraphStyle')||options.buttonList.flat().includes('formatBlock')||
-            !['fileUpload','fileBrowser','image','video','audio'].every(x=>options.excludedPlugins.includes(x))) throw Error('SunEditor 3 adapter mismatch');
+            !['fileUpload','fileBrowser','image','video','audio'].every(x=>options.excludedPlugins.includes(x))||options.lang.code!=='de') throw Error('SunEditor 3 adapter mismatch');
         node.dataset.engine='suneditor';return {$:{html:{get:()=>node.value}}};}};""",
-    'jodit': """window.Jodit={make(node,options){if(!options.disablePlugins.includes('filebrowser')||options.uploader.insertImageAsBase64URI!==false)throw Error('Jodit upload guard');
+    'jodit': """window.Jodit={make(node,options){if(!options.disablePlugins.includes('filebrowser')||options.uploader.insertImageAsBase64URI!==false||options.language!=='de'||typeof options.i18n.de['Type something']!=='string')throw Error('Jodit adapter mismatch');
         node.dataset.engine='jodit';return {get value(){return node.value;}};}};"""
 }
 n = 0
@@ -50,6 +50,10 @@ with sync_playwright() as p:
             route.fulfill(status=200, content_type='text/html', body=fixture)
         elif path in [base + x for x in ('alternate.js', 'alternate.html', 'alternate-frame.js', 'vendor-skin.css')]:
             route.fulfill(status=200, content_type='text/html' if path.endswith('.html') else ('text/css' if path.endswith('.css') else 'application/javascript'), body=(assets / Path(path).name).read_text())
+        elif path in {base + 'vendor-i18n/' + engine + '/' + lang + '.js'
+                      for engine in engines for lang in ('en','ru','be','de','fr','it')}:
+            route.fulfill(status=200, content_type='application/javascript',
+                          body=(root / path.lstrip('/')).read_text(encoding='utf-8'))
         elif path in ('/vendor/jodit/es2021/jodit.min.js','/vendor/jodit/es2021/jodit.min.css',
                       '/vendor/suneditor/dist/suneditor.min.js','/vendor/suneditor/dist/suneditor.min.css'):
             engine = path.split('/')[2]
@@ -82,7 +86,8 @@ with sync_playwright() as p:
 
     def open_editor(engine):
         page.get_by_role('button',name=engine,exact=True).click()
-        page.wait_for_function("document.querySelector('dialog button')?.disabled===false")
+        page.wait_for_function("document.querySelector('dialog button')?.disabled===false || document.querySelector('dialog [role=status]')?.textContent==='Unavailable'")
+        ck(not apply.is_disabled(),'editor initialized instead of reporting unavailable')
         return page.frame_locator('dialog iframe').locator('#editor')
 
     for name in ('SunEditor','Jodit'):

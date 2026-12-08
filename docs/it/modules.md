@@ -3,9 +3,9 @@
 | ID | Versione | Memoria | Schema | Gruppo | Scopo |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Chat ospite/account, citazioni, cronologia, IA/operatore autorizzato. |
-| `astro-calculations` | `0.1.0-dev.35` | `sql` | 1 | `services` | Calcolo e archivio privato delle carte, metodi tradizionali e confronto. |
-| `astro-calendar` | `0.1.0-dev.4` | `none` | 1 | `services` | Calendario lunare tipizzato, Panchang e mesi lunari. |
-| `astro-interpretation` | `0.1.0-dev.6` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
+| `astro-calculations` | `0.1.0-dev.36` | `sql` | 1 | `services` | Calcolo e archivio privato delle carte, metodi tradizionali e confronto. |
+| `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendario lunare tipizzato, Panchang e mesi lunari. |
+| `astro-interpretation` | `0.1.0-dev.7` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
@@ -16,7 +16,7 @@
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | Mappa HTML/XML, invio e monitoraggio, osservazioni URL e IndexNow; niente report aggregati. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
 | `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Opere, testimoni manoscritti, sezioni annidate, edizioni e lettura parallela. |
-| `veda` | `0.1.0-dev.2` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
+| `veda` | `0.1.0-dev.3` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
 
 ## Installazione e utilizzo
 
