@@ -1,0 +1,917 @@
+{
+  "id": "astro-calculations",
+  "api": 1,
+  "version": "0.1.0-dev.35",
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "locale",
+    "backups",
+    "users",
+    "pages",
+    "content_views",
+    "access",
+    "geometry",
+    "position",
+    "astronomy",
+    "visualizer"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.14"
+    }
+  },
+  "title": "Astrology calculations",
+  "description": "Independent calculation and private chart archive for owner qualification; not a public astrology service.",
+  "group": "services",
+  "purpose": "standalone",
+  "admin": true,
+  "writes": [
+    "calculate",
+    "rename",
+    "delete",
+    "transit_search",
+    "lunar_search",
+    "panchang_search",
+    "month_search"
+  ],
+  "package_files": [
+    "model.php",
+    "provider.php",
+    "README.md",
+    "facts.php",
+    "charts.php",
+    "archive.php",
+    "schema.sql",
+    "account.php",
+    "comparison.php",
+    "interpretation-facts.php",
+    "traditional.php",
+    "events.php",
+    "solar.php",
+    "months.php",
+    "compatibility.php",
+    "strength.php",
+    "yogas.php",
+    "ashtakavarga.php",
+    "western.php",
+    "drishti.php",
+    "schema-postgresql.sql",
+    "astrology/service.php",
+    "astrology/api.php",
+    "astrology/classical-rules.php",
+    "astrology/bala-kernel.php",
+    "astrology/shadbala.php",
+    "astrology/ashtakavarga.php",
+    "astrology/yogas.php",
+    "astrology/ashtakuta.php",
+    "astrology/aspects.php",
+    "astrology/bala-evidence.php",
+    "astrology/yoga-qualification.php",
+    "astrology/calendar-strength.php",
+    "astrology/yuddha.php",
+    "astrology/neecha-bhanga.php",
+    "astrology/ashtakuta-v1.json",
+    "astrology/contract.json",
+    "astrology/dispatch.php"
+  ],
+  "provides_operations": {
+    "calculate": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Calculate a chart for owner qualification; no storage or external transmission.",
+      "fields": {
+        "profile": "string",
+        "local_time": "string",
+        "zone": "string",
+        "offset": "string",
+        "latitude": "string",
+        "longitude": "string",
+        "ayanamsa": "string",
+        "houses": "string",
+        "nodes": "string"
+      },
+      "required": [
+        "profile",
+        "local_time",
+        "zone",
+        "offset",
+        "latitude",
+        "longitude",
+        "ayanamsa",
+        "houses",
+        "nodes"
+      ],
+      "result": {
+        "schema": "positive",
+        "input": {
+          "local_time": "string",
+          "zone": "string",
+          "offset": "string",
+          "utc": "string",
+          "latitude": "string",
+          "longitude": "string",
+          "tzdb": "string",
+          "calendar": "string"
+        },
+        "profile": {
+          "id": "string",
+          "version": "positive",
+          "zodiac": "string",
+          "ayanamsa": "string",
+          "houses": "string",
+          "nodes": "string"
+        },
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string",
+          "jd_tt": "string",
+          "jd_ut1": "string"
+        },
+        "ayanamsa_degrees": "string",
+        "ascendant": "string",
+        "midheaven": "string",
+        "cusps": {
+          "$list": {
+            "house": "positive",
+            "longitude": "string"
+          }
+        },
+        "positions": {
+          "$list": {
+            "body": "string",
+            "role": "string",
+            "longitude": "string",
+            "latitude": "string",
+            "speed": "string",
+            "retrograde": "boolean",
+            "sign": "positive",
+            "degree_in_sign": "string",
+            "house": "positive",
+            "nakshatra": "nullable_integer",
+            "pada": "nullable_integer",
+            "navamsa": "nullable_integer"
+          }
+        },
+        "lunar": {
+          "elongation": "string",
+          "tithi": "nullable_integer",
+          "karana_half": "nullable_integer",
+          "yoga": "nullable_integer"
+        },
+        "warnings": {
+          "$list": "string"
+        },
+        "sha256": "string"
+      }
+    },
+    "profile_archive": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "description": "Read only the current authenticated account's saved chart count.",
+      "fields": {},
+      "required": [],
+      "result": {
+        "items": {
+          "$list": {
+            "label": "string",
+            "value": "string",
+            "href": "string"
+          }
+        }
+      }
+    },
+    "interpretation_facts": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "description": "Read minimized interpretation facts from a selected own chart at its revision. No birth details or full chart; not an AI grant.",
+      "fields": {
+        "chart_id": "string",
+        "revision": "positive"
+      },
+      "required": [
+        "chart_id",
+        "revision"
+      ],
+      "result": {
+        "facts": {
+          "schema": "positive",
+          "quality": "string",
+          "profile": "string",
+          "zodiac": "string",
+          "ayanamsa": "string",
+          "houses": "string",
+          "nodes": "string",
+          "asc_sign": "positive",
+          "positions": {
+            "$list": {
+              "body": "string",
+              "sign": "positive",
+              "house": "positive",
+              "retrograde": "boolean",
+              "nakshatra": "nullable_integer",
+              "pada": "nullable_integer",
+              "navamsa": "nullable_integer"
+            }
+          },
+          "aspects": {
+            "$list": {
+              "a": "string",
+              "b": "string",
+              "aspect": "integer",
+              "orb": "string",
+              "phase": "string"
+            }
+          }
+        },
+        "snapshot_sha256": "string"
+      }
+    },
+    "solar_strength": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "candidate_calculate",
+      "description": "Compute expanded candidate Shadbala using verified tropical resampling and explicit solar convention for an own immutable natal chart revision; also requires interact.",
+      "fields": {
+        "chart_id": "string",
+        "revision": "positive",
+        "sunrise_convention": "string"
+      },
+      "required": [
+        "chart_id",
+        "revision",
+        "sunrise_convention"
+      ],
+      "result": {
+        "snapshot_sha256": "string",
+        "sunrise_convention": "string",
+        "solar_period": {
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "latitude": "string",
+          "longitude": "string",
+          "algorithm": "string",
+          "coverage": "string",
+          "utc": "integer",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "threshold_degrees": "string",
+          "altitude_degrees": "string",
+          "evaluations": "positive",
+          "state": "string",
+          "intervals": {
+            "$list": {
+              "period": "string",
+              "start_bracket": {
+                "from_epoch": "integer",
+                "to_epoch": "integer"
+              },
+              "end_bracket": {
+                "from_epoch": "integer",
+                "to_epoch": "integer"
+              }
+            }
+          }
+        },
+        "strength": {
+          "version": "positive",
+          "convention": "string",
+          "units": "string",
+          "complete": "boolean",
+          "missing": {
+            "$list": "string"
+          },
+          "missing_kala": {
+            "$list": "string"
+          },
+          "drig_convention": "string",
+          "kala_convention": "string",
+          "rounded_boundary_disagreement": "boolean",
+          "rows": {
+            "$list": {
+              "body": "string",
+              "uchcha": "string",
+              "saptavargaja": {
+                "virupas": "integer",
+                "divisions": {
+                  "$list": {
+                    "division": "positive",
+                    "sign": "positive",
+                    "ruler": "string",
+                    "condition": "string",
+                    "virupas": "integer"
+                  }
+                }
+              },
+              "ojayugma": "integer",
+              "kendradi": "integer",
+              "drekkana": "integer",
+              "sthana": "string",
+              "dig": "string",
+              "naisargika": "string",
+              "drig": {
+                "virupas": "string",
+                "terms": {
+                  "$list": {
+                    "body": "string",
+                    "angle": "string",
+                    "aspect_virupas": "string",
+                    "negative": "boolean",
+                    "virupas": "string"
+                  }
+                }
+              },
+              "kala_parts": {
+                "nathonatha": "string",
+                "paksha": "string",
+                "tribhaga": "nullable_integer",
+                "ayana": "nullable_string",
+                "varsha": "nullable_integer",
+                "masa": "nullable_integer",
+                "dina": "nullable_integer",
+                "hora": "nullable_integer",
+                "yuddha": "nullable_string"
+              },
+              "cheshta": "nullable_string",
+              "sign_house": "positive",
+              "kala_candidate_total": "nullable_string"
+            }
+          },
+          "tribhaga_state": "string",
+          "tribhaga_evidence": {
+            "$list": {
+              "convention": "string",
+              "boundary_policy": "string",
+              "period": "string",
+              "birth_epoch": "integer",
+              "start_bracket": {
+                "from_epoch": "integer",
+                "to_epoch": "integer"
+              },
+              "end_bracket": {
+                "from_epoch": "integer",
+                "to_epoch": "integer"
+              },
+              "state": "string",
+              "possible_thirds": {
+                "$list": "positive"
+              },
+              "third": "nullable_integer",
+              "ruler": "nullable_string",
+              "rows": {
+                "$list": {
+                  "body": "string",
+                  "virupas": "integer"
+                }
+              }
+            }
+          },
+          "ayana_convention": "string",
+          "calendar_convention": "string",
+          "cheshta_convention": "string",
+          "yuddha_evidence": {
+            "convention": "string",
+            "units": "string",
+            "complete": "boolean",
+            "pairs": {
+              "$list": {
+                "a": "string",
+                "b": "string",
+                "separation_units": "integer",
+                "state": "string",
+                "winner": "nullable_string",
+                "loser": "nullable_string",
+                "transfer_virupas": "nullable_string"
+              }
+            },
+            "rows": {
+              "$list": {
+                "body": "string",
+                "virupas": "nullable_string"
+              }
+            }
+          }
+        },
+        "tropical_evidence": {
+          "algorithm": "string",
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "utc": "integer",
+          "ayanamsa": "string",
+          "positions": {
+            "$list": {
+              "body": "string",
+              "longitude": "string"
+            }
+          }
+        }
+      }
+    },
+    "transit_window": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Search observed exact-angle crossings against an owned natal snapshot, with one-second brackets and explicit sampling limits.",
+      "fields": {
+        "chart_id": "string",
+        "revision": "positive",
+        "start_utc": "string",
+        "end_utc": "string",
+        "body": "string",
+        "natal_body": "string",
+        "aspect": "integer"
+      },
+      "required": [
+        "chart_id",
+        "revision",
+        "start_utc",
+        "end_utc",
+        "body",
+        "natal_body",
+        "aspect"
+      ],
+      "result": {
+        "schema": "positive",
+        "snapshot_sha256": "string",
+        "start_utc": "string",
+        "end_utc": "string",
+        "body": "string",
+        "natal_body": "string",
+        "aspect": "integer",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "profile": "string",
+        "ayanamsa": "string",
+        "scan": {
+          "events": {
+            "$list": {
+              "target": "string",
+              "angle": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "direction": "string"
+            }
+          },
+          "samples": "positive",
+          "step_seconds": "positive",
+          "algorithm": "string",
+          "coverage": "string"
+        }
+      }
+    },
+    "lunar_window": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Compute sampled lunar boundary crossings from a single local ephemeris; owner qualification, no location or personal input.",
+      "fields": {
+        "start_utc": "string",
+        "end_utc": "string",
+        "ayanamsa": "string"
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "ayanamsa"
+      ],
+      "result": {
+        "window": {
+          "schema": "positive",
+          "start_utc": "string",
+          "end_utc": "string",
+          "ayanamsa": "string",
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "initial": {
+            "tithi": "positive",
+            "karana_half": "positive",
+            "nakshatra": "positive",
+            "yoga": "positive"
+          },
+          "events": {
+            "$list": {
+              "kind": "string",
+              "index": "positive",
+              "from_utc": "string",
+              "to_utc": "string"
+            }
+          },
+          "samples": "positive",
+          "algorithm": "string",
+          "coverage": "string"
+        }
+      }
+    },
+    "panchang_window": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Two adjacent civil-date solar scans, lunar boundaries and four limb samples at the unique sunrise; local owner qualification.",
+      "fields": {
+        "date": "string",
+        "zone": "string",
+        "latitude": "string",
+        "longitude": "string",
+        "ayanamsa": "string",
+        "sunrise_convention": "string"
+      },
+      "required": [
+        "date",
+        "zone",
+        "latitude",
+        "longitude",
+        "ayanamsa",
+        "sunrise_convention"
+      ],
+      "result": {
+        "window": {
+          "schema": "positive",
+          "algorithm": "string",
+          "coverage": "string",
+          "date": "string",
+          "zone": "string",
+          "tzdb": "string",
+          "latitude": "string",
+          "longitude": "string",
+          "sunrise_convention": "string",
+          "threshold_degrees": "string",
+          "solar_step_seconds": "positive",
+          "day": {
+            "date": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "seconds": "positive",
+            "next_date": "string",
+            "state": "string",
+            "initial_side": "string",
+            "events": {
+              "$list": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive"
+          },
+          "next_day": {
+            "date": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "seconds": "positive",
+            "next_date": "string",
+            "state": "string",
+            "initial_side": "string",
+            "events": {
+              "$list": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive"
+          },
+          "at_sunrise": {
+            "$list": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_indices": {
+                "tithi": "positive",
+                "karana_half": "positive",
+                "nakshatra": "positive",
+                "yoga": "positive"
+              },
+              "to_indices": {
+                "tithi": "positive",
+                "karana_half": "positive",
+                "nakshatra": "positive",
+                "yoga": "positive"
+              }
+            }
+          },
+          "lunar": {
+            "schema": "positive",
+            "start_utc": "string",
+            "end_utc": "string",
+            "ayanamsa": "string",
+            "engine": {
+              "provider": "string",
+              "version": "string",
+              "commit": "string",
+              "data_sha256": "string",
+              "frame": "string"
+            },
+            "initial": {
+              "tithi": "positive",
+              "karana_half": "positive",
+              "nakshatra": "positive",
+              "yoga": "positive"
+            },
+            "events": {
+              "$list": {
+                "kind": "string",
+                "index": "positive",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive",
+            "algorithm": "string",
+            "coverage": "string"
+          }
+        }
+      }
+    },
+    "month_window": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Sample neighboring new and full moons and sidereal solar ingresses for lunar month classification; owner qualification.",
+      "fields": {
+        "anchor_utc": "string",
+        "ayanamsa": "string"
+      },
+      "required": [
+        "anchor_utc",
+        "ayanamsa"
+      ],
+      "result": {
+        "window": {
+          "schema": "positive",
+          "algorithm": "string",
+          "coverage": "string",
+          "anchor_utc": "string",
+          "start_utc": "string",
+          "end_utc": "string",
+          "ayanamsa": "string",
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "step_seconds": "positive",
+          "phases": {
+            "$list": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "solar_sign_from": "positive",
+              "solar_sign_to": "positive"
+            }
+          },
+          "solar_ingresses": {
+            "$list": {
+              "sign": "positive",
+              "from_utc": "string",
+              "to_utc": "string"
+            }
+          },
+          "samples": "positive"
+        }
+      }
+    },
+    "chart_evidence": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "description": "Read minimized facts from an exact selected own chart; eligible for explicit selected AI evidence, never birth details, identifiers or raw chart.",
+      "fields": {
+        "chart_id": "string",
+        "revision": "positive"
+      },
+      "required": [
+        "chart_id",
+        "revision"
+      ],
+      "result": {
+        "facts": {
+          "schema": "positive",
+          "quality": "string",
+          "profile": "string",
+          "zodiac": "string",
+          "ayanamsa": "string",
+          "houses": "string",
+          "nodes": "string",
+          "asc_sign": "positive",
+          "positions": {
+            "$list": {
+              "body": "string",
+              "sign": "positive",
+              "house": "positive",
+              "retrograde": "boolean",
+              "nakshatra": "nullable_integer",
+              "pada": "nullable_integer",
+              "navamsa": "nullable_integer"
+            }
+          },
+          "aspects": {
+            "$list": {
+              "a": "string",
+              "b": "string",
+              "aspect": "integer",
+              "orb": "string",
+              "phase": "string"
+            }
+          }
+        }
+      },
+      "ai_evidence": true
+    },
+    "chart_visual_evidence": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "interact",
+      "description": "Read the selected minimized chart data table as a neutral visualizer dataset, bound to an owned chart revision. No original birth details, raw chart or other tables.",
+      "fields": {
+        "chart_id": "string",
+        "revision": "positive",
+        "kind": "string"
+      },
+      "required": [
+        "chart_id",
+        "revision",
+        "kind"
+      ],
+      "result": {
+        "quality": "string",
+        "profile": "string",
+        "zodiac": "string",
+        "ayanamsa": "string",
+        "houses": "string",
+        "nodes": "string",
+        "kind": "string",
+        "dataset": {
+          "format": "positive",
+          "columns": {
+            "$list": {
+              "id": "string",
+              "label": "string",
+              "kind": "string"
+            }
+          },
+          "rows": {
+            "$list": {
+              "$list": "nullable_string"
+            }
+          }
+        },
+        "dataset_sha256": "string"
+      },
+      "ai_evidence": true
+    }
+  },
+  "template_files": [
+    "templates/admin/modules/astro-calculations/archive.php",
+    "templates/base-minimal/modules/astro-calculations/block.php",
+    "templates/base-minimal/modules/astro-calculations/workspace.php",
+    "templates/base-minimal/modules/astro-calculations/visualizations.php",
+    "templates/base-minimal/modules/astro-calculations/comparison.php",
+    "templates/admin/modules/astro-calculations/events.php",
+    "templates/admin/modules/astro-calculations/panchang.php",
+    "templates/admin/modules/astro-calculations/months.php",
+    "templates/base-minimal/modules/astro-calculations/strength-yogas.php"
+  ],
+  "admin_download": 1,
+  "block": true,
+  "permissions": [
+    "interact",
+    "candidate_calculate"
+  ],
+  "data_requests": {
+    "page.render": [
+      "module.placement.render"
+    ]
+  },
+  "function_actions": {
+    "astro_create": "workspace",
+    "astro_rename": "workspace",
+    "astro_delete": "workspace"
+  },
+  "function_settings": {
+    "candidate_mode": [
+      "workspace"
+    ],
+    "profile_mode": [
+      "workspace"
+    ],
+    "size": [
+      "workspace",
+      "pagination"
+    ]
+  },
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "workspace",
+        "visualizations",
+        "comparison"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "workspace": [
+          "my_charts",
+          "partial",
+          "workspace"
+        ],
+        "charts": [
+          "result",
+          "partial",
+          "visualizations"
+        ],
+        "pagination": [
+          "pages",
+          "partial",
+          "pagination"
+        ],
+        "comparison": [
+          "comparison_title",
+          "partial",
+          "comparison"
+        ]
+      },
+      "bundled": true
+    }
+  },
+  "profile_sections": {
+    "charts": {
+      "title": "my_charts",
+      "operation": "profile_archive",
+      "version": 1
+    }
+  },
+  "api_operations": {
+    "block.position.instant": 1,
+    "block.position.coordinate": 1,
+    "block.position.civil_day": 1,
+    "block.astronomy.identity": 1,
+    "block.astronomy.ephemeris_sample": 1,
+    "block.astronomy.angular_sample": 1,
+    "block.astronomy.solar_altitude": 1,
+    "block.position.utc": 1,
+    "block.astronomy.solar_window": 1,
+    "block.geometry.circular_partition": 1,
+    "block.astronomy.solar_period": 1,
+    "block.geometry.normalize_exact": 1,
+    "block.position.coordinate_exact": 1
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "2bd9cdfc4e2761ddd8f512e2395ae479356a3335",
+      "tables": [
+        "mod_astro_calculations__charts"
+      ]
+    }
+  }
+}

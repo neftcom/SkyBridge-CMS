@@ -1,0 +1,76 @@
+Astrological interpretations
+Reviewed versioned rules and optional AI drafts
+Independent rule editor. No classical corpus is preloaded. Every rule requires a reviewed edition, locator and rights basis. Astrology is a traditional interpretive practice, not a validated prediction.
+Rule sets
+No rule sets have been created.
+Stable set key
+Version
+Calculation profile
+State
+Draft
+Reviewed/approved
+Withdrawn
+Approve version
+Withdraw version
+I verified editions, locators, editorial meanings, rules and rights (including every AI flag).
+Withdraw this immutable version from future evaluation.
+Create new immutable draft
+Use the current latest version as the expected version; 0 for a new set. Edit the JSON from an existing version or follow the documented format.
+Expected latest version
+Rule set JSON
+Save new draft
+Evaluate reviewed rules
+Paste only minimized facts, not a full chart, date, place, question or name. Manual input is not verified against an astronomical source.
+Minimized facts JSON
+I am authorized to use these minimized facts for this private evaluation.
+I separately authorize transmitting the matched reviewed rule context to the approved AI provider. Derived context may still be personal data.
+Generate AI draft
+Deterministic rule results
+Manually supplied facts; astronomical provenance not verified. These are matched traditional rules, not verified predictions.
+Matched
+Not matched
+Unknown
+Rule
+Direction
+Supporting
+Countervailing
+Context
+Reviewed meaning
+Editorial source references
+AI draft
+Model-generated text needs human review. Source IDs come from the approved rules; the model cannot create references. No new calculation or prediction is validated.
+Evaluation receipt
+Rule set status saved.
+Operation unavailable.
+Invalid JSON object fields.
+Invalid stable rule or set key.
+Invalid value.
+Invalid plain text.
+Invalid or oversized JSON.
+Invalid or incompatible minimized facts.
+Invalid condition tree.
+Invalid rule set.
+Invalid, duplicate or missing source reference.
+Invalid or duplicate rule.
+Rules and calculation profiles do not match.
+Rule set integrity check failed.
+The selected rule set has changed; reload it.
+Explicit editorial confirmation is required.
+Approved rule set unavailable.
+No matching reviewed rules to explain.
+A matched source is not approved for AI use.
+AI request exceeds the current operation budget.
+The model returned an invalid draft.
+Evaluate reviewed rule sets
+Contradiction
+Synthèse des interprétations
+Thème de la question
+Sans thème (inconnu)
+Le code du thème choisi peut figurer dans l’adresse, l’historique du navigateur et les journaux d’accès. Aucun texte de question personnelle n’est saisi ici.
+Général
+Travail
+Études
+Relations
+Voyages
+Biens
+Développement personnel

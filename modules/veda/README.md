@@ -1,0 +1,7 @@
+# Veda composition module
+
+An ordinary optional CMS module, group services, installed and enabled using the normal module manager. It owns presentation composition and renderer adapters, not the physical calculations, material store, access system or a second CMS. All spatial values originate in the common Geometry, Position and Astronomy APIs. Astrological calculations, calendar and reviewed interpretation remain autonomous modules; no peer imports or cross-module API privileges are introduced.
+
+Open the normal administration module view. The owner chooses an observation point, UTC interval, reviewed terrain and map sources. The same authoritative observer track feeds the Earth-fixed and local displays, chart, selection and time cursor. The physical horizon and reviewed DEM remain separate from any astrological method. A 2D fallback survives unavailable renderer admission. No new public endpoint, vendor URL exception or request bootstrap change.
+
+The reviewed vendor programs are staged as static module-owned browser assets only in a verified composition. The original source distributions stay under vendor with their own licenses; only fixed receipt-verified browser program members are staged. No user records, credentials, terrain datasets or unreviewed sources may be placed there. The exact build must be admitted by the operator before 3D use. This is a source candidate, not qualified browser rendering or a signed release.

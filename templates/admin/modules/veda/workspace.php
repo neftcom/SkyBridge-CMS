@@ -1,0 +1,47 @@
+<?php
+// SPDX-License-Identifier: MIT
+// Reusable workspace markup. Trusted caller supplies translated labels.
+// No vendor script, source selector, public route or permission grant here.
+if(!is_array($visualizerWorkspaceLabels??null))throw new InvalidArgumentException('visualizer_workspace_labels');
+$vw=static function(string $key)use($visualizerWorkspaceLabels):string {
+    $text=$visualizerWorkspaceLabels[$key]??null;
+    if(!is_string($text)||$text==='')throw new InvalidArgumentException('visualizer_workspace_label');
+    return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+};
+?>
+<div class="cms-observation-workspace" data-visualizer-workspace>
+    <header><h1><?=$vw('title')?></h1><p data-sky-source></p><p><?=$vw('notice')?></p>
+        <p data-sky-reference hidden data-equator="<?=isset($visualizerWorkspaceLabels['reference_equator'])?$vw('reference_equator'):'δ = 0°'?>"
+            data-ecliptic="<?=isset($visualizerWorkspaceLabels['reference_ecliptic'])?$vw('reference_ecliptic'):'β = 0°'?>"
+            data-zodiac="<?=$vw('reference_longitude')?>"></p>
+        <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
+            data-unavailable="<?=isset($visualizerWorkspaceLabels['surface_unavailable'])?$vw('surface_unavailable'):'DEM surface unavailable'?>"></p></header>
+    <main class="workspace">
+        <section>
+            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <div class="pane" id="globe" data-renderer="cesium"></div>
+        </section>
+        <section>
+            <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
+            <div class="pane" id="local" data-renderer="three"></div>
+        </section>
+        <section class="wide">
+            <div class="time">
+                <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
+                <label for="time-cursor">UTC</label><input id="time-cursor" type="range" min="0" max="0" value="0" step="1" data-sky-time>
+                <button type="button" data-sky-step="1" aria-label="<?=$vw('next')?>">+</button>
+                <button type="button" data-sky-play data-play-label="<?=$vw('play')?>" data-pause-label="<?=$vw('pause')?>" aria-pressed="false"><?=$vw('play')?></button>
+                <output data-sky-clock aria-live="polite"></output>
+            </div>
+            <div data-sky-legend></div>
+            <h2><?=$vw('altitude_chart')?></h2><div class="pane" id="chart" data-renderer="chart"></div>
+        </section>
+        <section class="wide">
+            <h2><?=$vw('sample')?></h2>
+            <div class="table-wrap"><table><thead><tr>
+                <th scope="col"><?=$vw('body')?></th><th scope="col"><?=$vw('altitude')?></th>
+                <th scope="col"><?=$vw('azimuth')?></th><th scope="col"><?=$vw('distance')?></th>
+            </tr></thead><tbody data-sky-samples></tbody></table></div>
+        </section>
+    </main>
+</div>

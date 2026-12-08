@@ -1,0 +1,15 @@
+Veda
+Un punto di osservazione per mappa, terreno e direzioni astronomiche. Fonti verificate; le coordinate non vengono salvate qui.
+Rendering 3D non ammesso o non disponibile. La vista 2D verificata resta disponibile.
+Le direzioni celesti sono rappresentate su una sfera schematica, non in scala delle distanze fisiche.
+Terra
+Cielo locale
+Riproduci
+Pausa
+Campioni
+Corpo celeste
+Equatore celeste
+Eclittica
+Griglia di longitudine di 30°
+Caricamento della visualizzazione…
+Vista 2D accessibile

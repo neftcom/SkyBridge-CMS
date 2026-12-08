@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: MIT
+import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
+
+// The caller supplies an already authorized, immutable server model.
+// The loader accepts only the fixed local resource prefix; no URL from data.
+const allowedBases=new Set(['/modules/veda/assets/']);
+let runtime=null;
+function script(src){
+    return new Promise((resolve,reject)=>{
+        const node=document.createElement('script');node.src=src;
+        node.onload=resolve;node.onerror=()=>{node.remove();reject(new Error('Renderer script unavailable'));};
+        document.head.append(node);
+    });
+}
+function loadRuntime(base){
+    if(!allowedBases.has(base))throw new Error('Invalid local renderer route');
+    if(runtime&&runtime.base!==base)throw new Error('Renderer base changed');
+    if(!runtime){
+        const cesiumBase=base+'cesiumjs/Build/Cesium/';
+        window.CESIUM_BASE_URL=cesiumBase;
+        // Individual promises allow startup diagnostics even if one vendor
+        // fails. All original vendor identities are checked by the adapters.
+        runtime={base,cesium:script(cesiumBase+'Cesium.csp.js').then(()=>window.Cesium),
+            three:Promise.all([import(base+'threejs/build/three.module.js'),import(base+'threejs/examples/jsm/controls/OrbitControls.js')]),
+            chart:script(base+'echarts/dist/echarts.min.js').then(()=>window.echarts)};
+        for(const key of ['cesium','three','chart'])runtime[key].catch(()=>{});
+    }
+    return runtime;
+}
+function attachPicking(host,adapter,panel,select,signal){
+    const pointers=new Map();let dragged=false;
+    host.addEventListener('pointerdown',e=>{
+        if(pointers.size===0)dragged=false;else dragged=true;
+        pointers.set(e.pointerId,[e.clientX,e.clientY]);
+    },{signal});
+    host.addEventListener('pointermove',e=>{
+        const start=pointers.get(e.pointerId);
+        if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)dragged=true;
+    },{signal});
+    host.addEventListener('pointerup',e=>pointers.delete(e.pointerId),{signal});
+    host.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);dragged=true;},{signal});
+    host.addEventListener('click',e=>{
+        if(dragged||e.target.tagName!=='CANVAS'){dragged=false;return;}
+        const rect=host.getBoundingClientRect(),pick=adapter.pick(e.clientX-rect.left,e.clientY-rect.top);
+        select(panel,adapter.scene_sha256,pick?.object_id??null);
+    },{signal});
+}
+function attachTimeline(root,models,panels,select,signal){
+    const slider=root.querySelector('[data-sky-time]'),clock=root.querySelector('[data-sky-clock]'),
+        legend=root.querySelector('[data-sky-legend]'),tbody=root.querySelector('[data-sky-samples]'),
+        previous=root.querySelector('[data-sky-step="-1"]'),next=root.querySelector('[data-sky-step="1"]'),
+        play=root.querySelector('[data-sky-play]');
+    if(!slider||!clock||!legend||!tbody||!previous||!next||!play)throw new Error('Observation controls unavailable');
+    const o=models.observation,locale=root.lang||document.documentElement.lang||'en';
+    root.querySelector('[data-sky-source]').textContent=o.engine.provider+' '+o.engine.version+
+        ' · WGS84 '+o.observer.latitude+'°, '+o.observer.longitude+'° · '+o.mode;
+    const reference=root.querySelector('[data-sky-reference]'),surface=root.querySelector('[data-sky-surface]');
+    if(reference&&o.reference_rings){
+        const r=o.reference_rings;
+        reference.textContent=reference.dataset.equator+' · '+reference.dataset.ecliptic+' · '+reference.dataset.zodiac+
+            ' · UTC '+new Date(r.utc*1000).toISOString();
+        reference.hidden=false;
+    }
+    if(surface&&o.terrain_sha256){
+        const t=o.terrain_surface;
+        surface.textContent=t?.faces?surface.dataset.label+' · '+t.state+' · '+t.faces+' △ · ×'+t.stride+
+            ' · SHA-256 '+t.dataset_sha256:surface.dataset.unavailable;
+        surface.hidden=false;
+    }
+    const names=new Map(models.legend.map(v=>[v.id,v.label]));
+    legend.replaceChildren();
+    for(const v of models.legend){
+        const key=document.createElement('span'),swatch=document.createElement('span');
+        key.className='key';swatch.className='swatch';swatch.style.backgroundColor=v.color;
+        key.append(swatch,document.createTextNode(v.label));legend.append(key);
+    }
+    const byEpoch=new Map();
+    for(const sample of models.samples){
+        if(!byEpoch.has(sample.epoch))byEpoch.set(sample.epoch,[]);
+        byEpoch.get(sample.epoch).push(sample);
+    }
+    const count=models.timeline.frames.length,format=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
+    slider.max=String(count-1);let timer=null,closed=false;
+    function stop(){
+        if(timer!==null){clearInterval(timer);timer=null;}
+        play.textContent=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
+    }
+    const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
+        slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
+        previous.disabled=v.index===0;next.disabled=v.index===count-1;
+        if(v.index===count-1)stop();
+        tbody.replaceChildren();
+        for(const s of byEpoch.get(v.epoch)??[]){
+            const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');
+            button.type='button';button.textContent=names.get(s.body)??s.body;button.dataset.skyObject=s.object_id;
+            cell.append(button);tr.append(cell);
+            for(const value of [Number(s.altitude_degrees).toFixed(3),
+                s.azimuth_degrees===null?'—':Number(s.azimuth_degrees).toFixed(3),
+                s.distance_km===null?'—':format.format(Number(s.distance_km))]){
+                const td=document.createElement('td');td.textContent=value;tr.append(td);
+            }tbody.append(tr);
+        }
+    });
+    slider.addEventListener('input',()=>{stop();timeline.setFrame(Number(slider.value));},{signal});
+    for(const b of [previous,next])b.addEventListener('click',()=>{stop();timeline.setFrame(timeline.index()+Number(b.dataset.skyStep));},{signal});
+    play.addEventListener('click',()=>{
+        if(timer!==null){stop();return;}
+        if(closed||count<2)return;
+        if(timeline.index()===count-1)timeline.setFrame(0);
+        play.textContent=play.dataset.pauseLabel;play.setAttribute('aria-pressed','true');
+        timer=setInterval(()=>{if(!timeline.setFrame(timeline.index()+1))stop();},800);
+    },{signal});
+    tbody.addEventListener('click',e=>{
+        const b=e.target.closest('button[data-sky-object]');if(!b||!tbody.contains(b))return;
+        stop();select(0,panels[0].scene_sha256,b.dataset.skyObject);
+    },{signal});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
+    if(!timeline.setFrame(0))throw new Error('Initial observation frame rejected');
+    return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();}};
+}
+
+export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={}}={}){
+    const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
+    if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
+    const adapters=state.adapters={},engines=state.engines={};
+    Object.assign(state,{models,selection:null,changes:0,violations:[]});
+    const abort=new AbortController(),signal=abort.signal;
+    let controller=null,timeline=null,observer=null,disposed=false;
+    const dispose=()=>{
+        if(disposed)return;disposed=true;abort.abort();observer?.disconnect();timeline?.dispose();controller?.dispose();
+        for(const a of Object.values(adapters))a.dispose();
+    };
+    state.dispose=dispose;
+    document.addEventListener('securitypolicyviolation',e=>state.violations.push({directive:e.violatedDirective,blocked:e.blockedURI}),{signal});
+    const select=(panel,digest,selected)=>controller?.select(panel,{observation_sha256:models.binding.observation_sha256,scene_sha256:digest,selected});
+    const attempt=async(name,init)=>{
+        try {adapters[name]=await init();engines[name]='ready';}
+        catch(e){engines[name]=String(e?.stack||e);}
+    };
+    try{
+        const r=loadRuntime(assetBase);
+        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth));
+        await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls);});
+        await attempt('chart',async()=>visualizerECharts(await r.chart,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id)));
+        if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
+        const panels=[adapters.cesium,adapters.three,adapters.chart];
+        controller=state.controller=visualizerVendorController(models.binding,panels,v=>{
+            state.selection=v;++state.changes;
+            if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
+        });
+        for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
+        for(const b of root.querySelectorAll('[data-camera-reset]')){
+            const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');
+            b.addEventListener('click',()=>a.resetCamera(),{signal});
+        }
+        if(models.timeline)timeline=state.timeline=attachTimeline(root,models,panels,select,signal);
+        observer=new ResizeObserver(entries=>{
+            if(disposed)return;
+            for(const entry of entries){const i=hosts.indexOf(entry.target);
+                if(i>=0&&entry.contentRect.width>0&&entry.contentRect.height>0)panels[i].resize();}
+        });
+        for(const host of hosts)observer.observe(host);
+        state.ready=true;root.dataset.rendererState='ready';
+        return state;
+    }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}
+}

@@ -1,0 +1,54 @@
+Zum Inhalt springen
+SkyBridge Veda
+Ruhiges Layout für Bibliothek und Themenportal.
+Linked astrology workflows
+Interpretation using reviewed rules
+Reviewed rules are not yet available for this profile.
+Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
+No approved rule sets for this profile.
+Rule evaluation
+Matched
+Not matched
+Unknown
+Sources
+Workflow unavailable. Check permissions, current data and module state.
+Veda calendar calculations
+Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
+Panchang for date and location
+Lunar transitions over an interval
+Lunar month
+Local date
+Latitude
+Longitude
+Sunrise convention
+Start (UTC, ISO 8601)
+End (UTC, ISO 8601)
+Anchor (UTC, ISO 8601)
+Ayanamsa
+Calculate and show
+Calendar workflow result
+Shadbala: Tribhaga
+Wählen Sie die Sonnenaufgangskonvention. Berechnet werden Zeit und Ort der gespeicherten Karte, ohne diese zu ändern. Meereshöhenmodell; unabhängige Prüfung steht aus.
+Ergebnis der Zusatzberechnung
+Sonnenintervall oder Drittel ist nicht eindeutig. Es werden keine Punkte vergeben.
+Drittel des Zeitraums:
+Tageszeitraum
+Nachtzeitraum
+Shadbala bleibt unvollständig. Traditionelle Berechnung, keine validierte Prognose.
+Veda-Werkzeuge
+Visualisierung
+Astronomie
+Astrologie
+Lernbeispiele für Diagramme, Karten und räumliche Oberflächen mit synthetischen Daten. Keine realen Karten oder DEM.
+Gelände und Sonnenschatten (Quellenverwaltung)
+Veda-Manifest anwenden
+Berechnungen und Archiv des Eigentümers
+Vedischer Kalender
+Regeln und Deutungen
+Panchanga
+Private astrologische Horoskope öffnen
+Die Seite für private Horoskope ist noch nicht eingerichtet.
+Geschlossener Test: Genauigkeit des Kandidaten nicht zertifiziert. Astrologische Deutungen sind keine wissenschaftlich bestätigten Vorhersagen.
+Beobachter: physische Richtungen der Himmelskörper an UTC-Stichproben, geometrischer Horizont ohne Gelände. Koordinaten werden weder gespeichert noch extern übermittelt.
+Mit einem berechtigten Testkonto anmelden. Der Eigentümer muss Testmodus und Berechnungsrecht gesondert aktivieren.
+Dieses Werkzeug ist derzeit nicht verfügbar.

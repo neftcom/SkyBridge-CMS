@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the independently distributed common component and dependency boundary."""
+"""Verify the common core and optional open composition boundary."""
 import json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,8 +9,9 @@ expected_modules = {"ai-chat", "avatars", "contact-inbox", "feeds", "max", "news
                     "payments", "site-diagnostics", "sitemap", "telegram", "text-library"}
 modules = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
            for p in (ROOT / "modules").glob("*/module.json")}
-assert set(modules) == expected_modules
-assert set(read("templates/themes.json")) == {"base-minimal"}
+optional = {"astro-calculations", "astro-calendar", "astro-interpretation", "veda"}
+assert set(modules) == expected_modules | optional
+assert set(read("templates/themes.json")) == {"base-minimal", "veda"}
 catalog = read("system/core/service-blocks.json")
 assert catalog["format"] == 2
 assert set(catalog["blocks"]) == {"geometry", "position", "astronomy"}
@@ -28,7 +29,7 @@ for name, block in catalog["blocks"].items():
 assert not read("templates/base-minimal/template.json")["setup"]["core_blocks"]
 for name, module in modules.items():
     directory = ROOT / "modules" / name
-    assert set(module.get("requires", [])) <= expected_modules
+    assert set(module.get("requires", [])) <= expected_modules | optional
     for member in module.get("template_files", []):
         assert (ROOT / member).is_file(), (name, member)
     for member in module.get("package_files", []):
@@ -38,14 +39,15 @@ assert payment["storage"] == "sql" and payment["schema_version"] == 1
 assert set(payment["database_candidates"]["postgresql"]["tables"]) == {
     "mod_payments__services", "mod_payments__orders"}
 approved_vendors = {"phpmailer", "photoswipe", "suneditor", "jodit",
-                    "highlight.js", "sortablejs", "glightbox", "video.js"}
+                    "highlight.js", "sortablejs", "glightbox", "video.js",
+                    "cesiumjs", "threejs", "echarts"}
 assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".htaccess"}
-for name in ("prepare-astro-provider.py", "prepare-visualizer-vendors.py", "visualizer-vendors.json"):
-    assert not (ROOT / "docs/tools" / name).exists(), name
-assert not (ROOT / "tests/visualizer-vendor-stage.py").exists()
 assert not (ROOT / "vid/visualizer-workspace.php").exists()
 assert not (ROOT / "vid/visualizer-assets.php").exists()
-assert not (ROOT / "docs/veda").exists()
-assert not (ROOT / "templates/veda").exists()
+assert (ROOT / "templates/veda/template.json").is_file()
+assert set(read("templates/veda/template.json")["setup"]["core_blocks"]) == set(catalog["blocks"])
+assert "astrology" not in modules["astro-calculations"]["uses"]
+assert not any(op.startswith("block.astrology.") for op in modules["astro-calculations"]["api_operations"])
+assert len(read("modules/astro-calculations/astrology/contract.json")["operations"]) == 35
 assert not (ROOT / "system/core/service-blocks/astrology").exists()
-print("COMMON_EDITION_CONTRACT=PASS modules=11 technical_blocks=3")
+print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=3")

@@ -1,0 +1,279 @@
+{
+  "id": "astro-interpretation",
+  "api": 1,
+  "version": "0.1.0-dev.6",
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "locale",
+    "backups",
+    "ai"
+  ],
+  "title": "Astrological rule interpretation",
+  "description": "Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads.",
+  "group": "ai",
+  "purpose": "standalone",
+  "admin": true,
+  "permissions": [
+    "evaluate"
+  ],
+  "writes": [
+    "create",
+    "approve",
+    "withdraw",
+    "evaluate",
+    "explain"
+  ],
+  "package_files": [
+    "model.php",
+    "store.php",
+    "schema.sql",
+    "explain.php",
+    "README.md",
+    "schema-postgresql.sql"
+  ],
+  "capabilities": {
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "explain-reviewed": {
+          "data": "private-own",
+          "description": "Explain explicitly authorized minimized facts and matched source-reviewed rules; no tools or external source retrieval."
+        }
+      }
+    }
+  },
+  "provides_operations": {
+    "evaluate": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "evaluate",
+      "description": "Evaluate supplied minimized typed chart facts using an approved immutable rule-set version. No storage or AI call. Source provenance belongs to the calling core graph.",
+      "fields": {
+        "set_key": "string",
+        "version": "positive",
+        "facts": {
+          "schema": "positive",
+          "quality": "string",
+          "profile": "string",
+          "zodiac": "string",
+          "ayanamsa": "string",
+          "houses": "string",
+          "nodes": "string",
+          "asc_sign": "positive",
+          "positions": {
+            "$list": {
+              "body": "string",
+              "sign": "positive",
+              "house": "positive",
+              "retrograde": "boolean",
+              "nakshatra": "nullable_integer",
+              "pada": "nullable_integer",
+              "navamsa": "nullable_integer"
+            }
+          },
+          "aspects": {
+            "$list": {
+              "a": "string",
+              "b": "string",
+              "aspect": "integer",
+              "orb": "string",
+              "phase": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "set_key",
+        "version",
+        "facts"
+      ],
+      "result": {
+        "set_key": "string",
+        "version": "positive",
+        "review_revision": "positive",
+        "profile": "string",
+        "facts_sha256": "string",
+        "rules_sha256": "string",
+        "counts": {
+          "matched": "integer",
+          "not_matched": "integer",
+          "unknown": "integer"
+        },
+        "rules": {
+          "$list": {
+            "id": "string",
+            "title": "string",
+            "state": "string",
+            "polarity": "string",
+            "meaning": "string",
+            "source_ids": {
+              "$list": "string"
+            }
+          }
+        },
+        "sources": {
+          "$list": {
+            "id": "string",
+            "work": "string",
+            "edition": "string",
+            "locator": "string",
+            "reference_url": "string",
+            "rights_basis": "string",
+            "ai_allowed": "boolean"
+          }
+        },
+        "question_topic": "nullable_string",
+        "context_sha256": "string",
+        "conflicts": {
+          "$list": {
+            "rule_id": "string",
+            "a": "string",
+            "b": "string",
+            "state": "string"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "evaluate",
+      "description": "List approved versions for a selected calculation profile and allowed non-free-text question topics; no source payload, draft or withdrawn metadata.",
+      "fields": {
+        "profile": "string",
+        "page": "positive"
+      },
+      "required": [
+        "profile",
+        "page"
+      ],
+      "result": {
+        "items": {
+          "$list": {
+            "set_key": "string",
+            "version": "positive",
+            "profile": "string",
+            "title": "string",
+            "review_revision": "positive"
+          }
+        },
+        "total": "integer",
+        "number": "positive",
+        "pages": "positive",
+        "question_topics": {
+          "$list": "string"
+        }
+      }
+    },
+    "evaluate_context": {
+      "version": 1,
+      "access": "account",
+      "effect": "read",
+      "permission": "evaluate",
+      "description": "Evaluate an approved rule set using minimized typed chart facts and an explicit enumerated question focus; no free-text or AI call.",
+      "fields": {
+        "set_key": "string",
+        "version": "positive",
+        "facts": {
+          "schema": "positive",
+          "quality": "string",
+          "profile": "string",
+          "zodiac": "string",
+          "ayanamsa": "string",
+          "houses": "string",
+          "nodes": "string",
+          "asc_sign": "positive",
+          "positions": {
+            "$list": {
+              "body": "string",
+              "sign": "positive",
+              "house": "positive",
+              "retrograde": "boolean",
+              "nakshatra": "nullable_integer",
+              "pada": "nullable_integer",
+              "navamsa": "nullable_integer"
+            }
+          },
+          "aspects": {
+            "$list": {
+              "a": "string",
+              "b": "string",
+              "aspect": "integer",
+              "orb": "string",
+              "phase": "string"
+            }
+          }
+        },
+        "question_topic": "string"
+      },
+      "required": [
+        "set_key",
+        "version",
+        "facts",
+        "question_topic"
+      ],
+      "result": {
+        "set_key": "string",
+        "version": "positive",
+        "review_revision": "positive",
+        "profile": "string",
+        "facts_sha256": "string",
+        "rules_sha256": "string",
+        "counts": {
+          "matched": "integer",
+          "not_matched": "integer",
+          "unknown": "integer"
+        },
+        "rules": {
+          "$list": {
+            "id": "string",
+            "title": "string",
+            "state": "string",
+            "polarity": "string",
+            "meaning": "string",
+            "source_ids": {
+              "$list": "string"
+            }
+          }
+        },
+        "sources": {
+          "$list": {
+            "id": "string",
+            "work": "string",
+            "edition": "string",
+            "locator": "string",
+            "reference_url": "string",
+            "rights_basis": "string",
+            "ai_allowed": "boolean"
+          }
+        },
+        "question_topic": "nullable_string",
+        "context_sha256": "string",
+        "conflicts": {
+          "$list": {
+            "rule_id": "string",
+            "a": "string",
+            "b": "string",
+            "state": "string"
+          }
+        }
+      }
+    }
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "f9cdc1c20abc1fb0a4d7c1d31749441759d7b9cb",
+      "tables": [
+        "mod_astro_interpretation__rule_sets"
+      ]
+    }
+  }
+}

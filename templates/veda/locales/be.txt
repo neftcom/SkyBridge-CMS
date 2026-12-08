@@ -1,0 +1,54 @@
+Перайсці да змесціва
+SkyBridge Veda
+Спакойнае афармленне бібліятэкі і тэматычнага партала.
+Linked astrology workflows
+Interpretation using reviewed rules
+Reviewed rules are not yet available for this profile.
+Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
+No approved rule sets for this profile.
+Rule evaluation
+Matched
+Not matched
+Unknown
+Sources
+Workflow unavailable. Check permissions, current data and module state.
+Veda calendar calculations
+Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
+Panchang for date and location
+Lunar transitions over an interval
+Lunar month
+Local date
+Latitude
+Longitude
+Sunrise convention
+Start (UTC, ISO 8601)
+End (UTC, ISO 8601)
+Anchor (UTC, ISO 8601)
+Ayanamsa
+Calculate and show
+Calendar workflow result
+Шадбала: Трыбхага
+Выберыце канвенцыю ўзыходу. Разлік выкарыстоўвае час і месца з захаванай карты, без змены карты. Мадэль узроўню мора; незалежная праверка яшчэ не завершана.
+Вынік дадатковага разліку
+Сонечны інтэрвал або яго трэць не вызначаны адназначна. Балы не налічваюцца.
+Трэць перыяду:
+Дзённы перыяд
+Начны перыяд
+Шадбала застаецца няпоўнай. Гэта традыцыйны разлік, а не правераны прагноз.
+Інструменты Veda
+Візуалізатар
+Астраномія
+Астралогія
+Навучальныя прыклады графікаў, карт і прасторавых паверхняў з сінтэтычных даных. Гэта не рэальныя карты або DEM.
+Рэльеф і сонечныя цені (кіраванне крыніцамі)
+Прымяніць маніфест Veda
+Разлікі і архіў уладальніка
+Ведычны каляндар
+Правілы і тлумачэнні
+Панчанга
+Адкрыць асабістыя астралагічныя карты
+Старонка асабістых карт яшчэ не наладжана ўладальнікам.
+Закрыты тэставы разлік: дакладнасць кандыдата не сертыфікаваная. Астралагічныя тлумачэнні не з’яўляюцца навукова пацверджанымі прагнозамі.
+Назіральнік: фізічныя кірункі нябесных цел у выбарках UTC, геаметрычны гарызонт без рэльефу. Каардынаты не захоўваюцца і не перадаюцца знешнім сэрвісам.
+Увайдзіце з дазволеным тэставым акаўнтам. Уладальнік павінен асобна ўключыць тэставы рэжым і выдаць права разліку.
+Інструмент пакуль недаступны.

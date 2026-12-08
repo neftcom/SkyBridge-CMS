@@ -1,0 +1,57 @@
+{
+  "id": "veda",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "locale",
+    "geometry",
+    "position",
+    "astronomy",
+    "visualizer"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.13"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.30"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.25"
+    }
+  },
+  "api_operations": {
+    "block.astronomy.observer_track": 1
+  },
+  "title": "Veda",
+  "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",
+  "group": "services",
+  "purpose": "standalone",
+  "admin": true,
+  "writes": [
+    "preview"
+  ],
+  "package_files": [
+    "model.php",
+    "renderer.php",
+    "vendor-assets.php",
+    "README.md"
+  ],
+  "template_files": [
+    "templates/admin/modules/veda/panel.php",
+    "templates/admin/modules/veda/workspace.php",
+    "templates/admin/modules/veda/workspace.css",
+    "templates/admin/modules/veda/workspace.js",
+    "templates/admin/modules/veda/renderer-adapters.js",
+    "templates/admin/modules/veda/owner.js"
+  ]
+}

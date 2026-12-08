@@ -1,0 +1,1611 @@
+{
+  "format": 1,
+  "api": 1,
+  "version": "0.1.12",
+  "dependencies": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.1",
+      "operations": {
+        "normalize_exact": 1
+      }
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2",
+      "operations": {
+        "coordinate_exact": 1
+      }
+    }
+  },
+  "operations": {
+    "divisions": {
+      "version": 1,
+      "description": "List the candidate Parashari sign-map divisions.",
+      "fields": {},
+      "required": [],
+      "result": {
+        "divisions": {
+          "$list": "positive"
+        }
+      }
+    },
+    "longitude_units": {
+      "version": 1,
+      "description": "Convert a canonical longitude to exact ten-decimal integer units.",
+      "fields": {
+        "longitude": "string"
+      },
+      "required": [
+        "longitude"
+      ],
+      "result": {
+        "units": "integer"
+      }
+    },
+    "varga_sign": {
+      "version": 1,
+      "description": "Classify a canonical longitude by the selected Parashari sign map.",
+      "fields": {
+        "longitude": "string",
+        "division": "integer"
+      },
+      "required": [
+        "longitude",
+        "division"
+      ],
+      "result": {
+        "sign": "positive"
+      }
+    },
+    "varga_table": {
+      "version": 1,
+      "description": "Classify multiple canonical longitudes in all supported Parashari divisions.",
+      "fields": {
+        "longitudes": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "longitudes"
+      ],
+      "result": {
+        "divisions": {
+          "$list": "positive"
+        },
+        "rows": {
+          "$list": {
+            "longitude": "string",
+            "signs": {
+              "$list": {
+                "division": "positive",
+                "sign": "positive"
+              }
+            }
+          }
+        }
+      }
+    },
+    "vimshottari": {
+      "version": 1,
+      "description": "Calculate traditional Vimshottari periods from a canonical lunar longitude and birth epoch.",
+      "fields": {
+        "birth_epoch": "integer",
+        "moon_longitude": "string"
+      },
+      "required": [
+        "birth_epoch",
+        "moon_longitude"
+      ],
+      "result": {
+        "algorithm": "string",
+        "year_seconds": "positive",
+        "moon_nakshatra": "positive",
+        "birth_balance_years": "string",
+        "periods": {
+          "$list": {
+            "ruler": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "theoretical_start_utc": "string",
+            "subperiods": {
+              "$list": {
+                "ruler": "string",
+                "start_utc": "string",
+                "end_utc": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "yogini": {
+      "version": 1,
+      "description": "Calculate traditional Yogini periods; withhold them when the snapshot nakshatra disagrees.",
+      "fields": {
+        "birth_epoch": "integer",
+        "moon_longitude": "string",
+        "moon_nakshatra": "positive"
+      },
+      "required": [
+        "birth_epoch",
+        "moon_longitude",
+        "moon_nakshatra"
+      ],
+      "result": {
+        "state": "string",
+        "algorithm": "string",
+        "year_seconds": "positive",
+        "cycle_years": "positive",
+        "display_cycles": "positive",
+        "moon_nakshatra": "nullable_integer",
+        "first": "nullable_string",
+        "birth_balance_years": "nullable_string",
+        "periods": {
+          "$list": {
+            "ruler": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "theoretical_start_utc": "string",
+            "subperiods": {
+              "$list": {
+                "ruler": "string",
+                "start_utc": "string",
+                "end_utc": "string",
+                "yogini": "string"
+              }
+            },
+            "yogini": "string"
+          }
+        }
+      }
+    },
+    "classical_rules": {
+      "version": 1,
+      "description": "Return bounded classical sign rulership, distance, relation and dignity tables under the current sign-level convention.",
+      "fields": {},
+      "required": [],
+      "result": {
+        "convention": "string",
+        "signs": {
+          "$list": {
+            "sign": "positive",
+            "ruler": "string",
+            "distances": {
+              "$list": {
+                "target": "positive",
+                "distance": "positive",
+                "temporary": "integer"
+              }
+            }
+          }
+        },
+        "planets": {
+          "$list": {
+            "body": "string",
+            "exaltation_point": "integer",
+            "fall_point": "integer",
+            "moolatrikona_sign": "positive",
+            "relations": {
+              "$list": {
+                "body": "string",
+                "relation": "integer"
+              }
+            },
+            "conditions": {
+              "$list": {
+                "sign": "positive",
+                "domicile": "boolean",
+                "exaltation": "boolean",
+                "fall": "boolean",
+                "detriment": "boolean",
+                "moolatrikona": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "compound_relation": {
+      "version": 1,
+      "description": "Directional natural, temporary and combined five-class relation for distinct classical planets.",
+      "fields": {
+        "a": "string",
+        "b": "string",
+        "sign_a": "positive",
+        "sign_b": "positive"
+      },
+      "required": [
+        "a",
+        "b",
+        "sign_a",
+        "sign_b"
+      ],
+      "result": {
+        "natural": "integer",
+        "temporary": "integer",
+        "combined": "integer",
+        "condition": "string"
+      }
+    },
+    "varga_dignities": {
+      "version": 1,
+      "description": "Classify up to sixteen divisional signs for one classical planet using seven natal signs and the existing sign-only Moolatrikona convention.",
+      "fields": {
+        "body": "string",
+        "signs": {
+          "$list": "positive"
+        },
+        "natal": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        }
+      },
+      "required": [
+        "body",
+        "signs",
+        "natal"
+      ],
+      "result": {
+        "rows": {
+          "$list": {
+            "sign": "positive",
+            "ruler": "string",
+            "condition": "string"
+          }
+        }
+      }
+    },
+    "mutual_domicile": {
+      "version": 1,
+      "description": "Find unique reciprocal classical sign rulership pairs in caller order, without interpretation.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        }
+      },
+      "required": [
+        "positions"
+      ],
+      "result": {
+        "pairs": {
+          "$list": {
+            "a": "string",
+            "b": "string"
+          }
+        }
+      }
+    },
+    "bala_position": {
+      "version": 1,
+      "description": "Classical Uchcha, directional Dig and fixed Naisargika Bala, exact decimal transport.",
+      "fields": {
+        "body": "string",
+        "longitude": "string",
+        "ascendant": "string",
+        "midheaven": "string"
+      },
+      "required": [
+        "body",
+        "longitude",
+        "ascendant",
+        "midheaven"
+      ],
+      "result": {
+        "uchcha": "string",
+        "dig": "string",
+        "naisargika": "string"
+      }
+    },
+    "bala_saptavarga": {
+      "version": 1,
+      "description": "Saptavargaja strength in the current seven-division D1 relationship convention.",
+      "fields": {
+        "body": "string",
+        "signs": {
+          "$list": "positive"
+        },
+        "natal": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        }
+      },
+      "required": [
+        "body",
+        "signs",
+        "natal"
+      ],
+      "result": {
+        "virupas": "integer",
+        "divisions": {
+          "$list": {
+            "division": "positive",
+            "sign": "positive",
+            "ruler": "string",
+            "condition": "string",
+            "virupas": "integer"
+          }
+        }
+      }
+    },
+    "sphuta_drishti": {
+      "version": 1,
+      "description": "Directional Raman-style candidate aspect grade in virupas.",
+      "fields": {
+        "body": "string",
+        "difference": "string"
+      },
+      "required": [
+        "body",
+        "difference"
+      ],
+      "result": {
+        "virupas": "string"
+      }
+    },
+    "bala_nathonatha": {
+      "version": 1,
+      "description": "Mean-solar Nathonatha component using UT1 and east-positive longitude.",
+      "fields": {
+        "body": "string",
+        "jd_ut1": "string",
+        "geographic_longitude": "string"
+      },
+      "required": [
+        "body",
+        "jd_ut1",
+        "geographic_longitude"
+      ],
+      "result": {
+        "virupas": "string"
+      }
+    },
+    "bala_paksha": {
+      "version": 1,
+      "description": "Paksha component under the existing explicit negative-body convention.",
+      "fields": {
+        "body": "string",
+        "phase": "string",
+        "negative": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "body",
+        "phase",
+        "negative"
+      ],
+      "result": {
+        "virupas": "string"
+      }
+    },
+    "cheshta_kendra": {
+      "version": 1,
+      "description": "Cheshta Kendra component from explicit mean, true and sighrochcha longitudes.",
+      "fields": {
+        "mean": "string",
+        "true_longitude": "string",
+        "sighrochcha": "string"
+      },
+      "required": [
+        "mean",
+        "true_longitude",
+        "sighrochcha"
+      ],
+      "result": {
+        "virupas": "string"
+      }
+    },
+    "bala_tribhaga": {
+      "version": 1,
+      "description": "Candidate third-of-day/night strength from a supplied actual half-open solar interval in integer UTC seconds.",
+      "fields": {
+        "period": "string",
+        "start_epoch": "integer",
+        "end_epoch": "integer",
+        "birth_epoch": "integer"
+      },
+      "required": [
+        "period",
+        "start_epoch",
+        "end_epoch",
+        "birth_epoch"
+      ],
+      "result": {
+        "convention": "string",
+        "period": "string",
+        "third": "positive",
+        "ruler": "string",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "virupas": "integer"
+          }
+        }
+      }
+    },
+    "shadbala_partial": {
+      "version": 1,
+      "description": "Compute the existing partial seven-planet Shadbala from minimal validated sidereal natal facts, without claiming a complete total.",
+      "fields": {
+        "ascendant": "string",
+        "midheaven": "string",
+        "jd_ut1": "string",
+        "geographic_longitude": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "sign": "positive",
+            "vargas": {
+              "$list": "positive"
+            }
+          }
+        },
+        "rounded_boundary_disagreement": "boolean"
+      },
+      "required": [
+        "ascendant",
+        "midheaven",
+        "jd_ut1",
+        "geographic_longitude",
+        "positions",
+        "rounded_boundary_disagreement"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "units": "string",
+        "complete": "boolean",
+        "missing": {
+          "$list": "string"
+        },
+        "missing_kala": {
+          "$list": "string"
+        },
+        "drig_convention": "string",
+        "kala_convention": "string",
+        "rounded_boundary_disagreement": "boolean",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "uchcha": "string",
+            "saptavargaja": {
+              "virupas": "integer",
+              "divisions": {
+                "$list": {
+                  "division": "positive",
+                  "sign": "positive",
+                  "ruler": "string",
+                  "condition": "string",
+                  "virupas": "integer"
+                }
+              }
+            },
+            "ojayugma": "integer",
+            "kendradi": "integer",
+            "drekkana": "integer",
+            "sthana": "string",
+            "dig": "string",
+            "naisargika": "string",
+            "drig": {
+              "virupas": "string",
+              "terms": {
+                "$list": {
+                  "body": "string",
+                  "angle": "string",
+                  "aspect_virupas": "string",
+                  "negative": "boolean",
+                  "virupas": "string"
+                }
+              }
+            },
+            "kala_parts": {
+              "nathonatha": "string",
+              "paksha": "string"
+            },
+            "cheshta": "nullable_string",
+            "sign_house": "positive"
+          }
+        }
+      }
+    },
+    "ashtakavarga_raw": {
+      "version": 1,
+      "description": "Compute the existing seven Bhinna, eight-contributor Prastara and raw Sarva Ashtakavarga tables from classical signs and ascendant.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive"
+      },
+      "required": [
+        "positions",
+        "asc_sign"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "state": "string",
+        "signs": {
+          "$list": "positive"
+        },
+        "rows": {
+          "$list": {
+            "body": "string",
+            "points": {
+              "$list": "integer"
+            },
+            "total": "positive",
+            "contributors": {
+              "$list": {
+                "body": "string",
+                "points": {
+                  "$list": "integer"
+                }
+              }
+            }
+          }
+        },
+        "sarva": {
+          "$list": "integer"
+        },
+        "total": "positive",
+        "asc_sign": "positive",
+        "reduced": "boolean"
+      }
+    },
+    "ashtakavarga_reduce_row": {
+      "version": 1,
+      "description": "Apply the explicit worksheet Trikona, Ekadhipatya and Pinda convention to one supplied twelve-sign Bhinna row and seven classical positions.",
+      "fields": {
+        "points": {
+          "$list": "integer"
+        },
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        }
+      },
+      "required": [
+        "points",
+        "positions"
+      ],
+      "result": {
+        "convention": "string",
+        "row": {
+          "raw": {
+            "$list": "integer"
+          },
+          "trikona": {
+            "$list": "integer"
+          },
+          "ekadhipatya": {
+            "$list": "integer"
+          },
+          "raw_total": "integer",
+          "trikona_total": "integer",
+          "reduced_total": "integer",
+          "pinda": {
+            "rashi": "integer",
+            "graha": "integer",
+            "shodhya": "integer",
+            "rashi_terms": {
+              "$list": {
+                "sign": "positive",
+                "points": "integer",
+                "weight": "positive",
+                "product": "integer"
+              }
+            },
+            "graha_terms": {
+              "$list": {
+                "body": "string",
+                "sign": "positive",
+                "points": "integer",
+                "weight": "positive",
+                "product": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ashtakavarga_reductions": {
+      "version": 1,
+      "description": "Compute separately reduced Bhinna rows and weighted Pindas for the existing raw Ashtakavarga convention, retaining each intermediate row.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive"
+      },
+      "required": [
+        "positions",
+        "asc_sign"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "raw_convention": "string",
+        "state": "string",
+        "signs": {
+          "$list": "positive"
+        },
+        "asc_sign": "positive",
+        "occupied_signs": {
+          "$list": "positive"
+        },
+        "rows": {
+          "$list": {
+            "body": "string",
+            "raw": {
+              "$list": "integer"
+            },
+            "trikona": {
+              "$list": "integer"
+            },
+            "ekadhipatya": {
+              "$list": "integer"
+            },
+            "raw_total": "integer",
+            "trikona_total": "integer",
+            "reduced_total": "integer",
+            "pinda": {
+              "rashi": "integer",
+              "graha": "integer",
+              "shodhya": "integer",
+              "rashi_terms": {
+                "$list": {
+                  "sign": "positive",
+                  "points": "integer",
+                  "weight": "positive",
+                  "product": "integer"
+                }
+              },
+              "graha_terms": {
+                "$list": {
+                  "body": "string",
+                  "sign": "positive",
+                  "points": "integer",
+                  "weight": "positive",
+                  "product": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "yoga_conditions": {
+      "version": 1,
+      "description": "Evaluate the existing seventeen structural whole-sign yoga predicates for seven classical positions; not cancellation, interpretation or complete yoga qualification.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive"
+      },
+      "required": [
+        "positions",
+        "asc_sign"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "rows": {
+          "$list": {
+            "id": "string",
+            "matched": "boolean",
+            "bodies": {
+              "$list": "string"
+            },
+            "basis": "string",
+            "qualification": "string"
+          }
+        },
+        "exchange_pairs": {
+          "$list": {
+            "$list": "string"
+          }
+        }
+      }
+    },
+    "graha_drishti": {
+      "version": 1,
+      "description": "Compute thirteen directed whole-sign full aspect rows for the seven classical planets; no nodes, longitude-weighted grades or Western aspect orbs.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive"
+      },
+      "required": [
+        "positions",
+        "asc_sign"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "distance": "positive",
+            "sign": "positive",
+            "whole_sign_house": "positive",
+            "targets": {
+              "$list": "string"
+            }
+          }
+        }
+      }
+    },
+    "ashtakuta": {
+      "version": 1,
+      "description": "Compute both directions of the existing eight-factor candidate lunar compatibility method, withholding scores on a rounded boundary disagreement.",
+      "fields": {
+        "reference": {
+          "longitude": "string",
+          "sign": "positive",
+          "nakshatra": "positive",
+          "pada": "positive"
+        },
+        "other": {
+          "longitude": "string",
+          "sign": "positive",
+          "nakshatra": "positive",
+          "pada": "positive"
+        }
+      },
+      "required": [
+        "reference",
+        "other"
+      ],
+      "result": {
+        "state": "string",
+        "convention": "string",
+        "qualification": "string",
+        "moons": {
+          "$list": {
+            "sign": "positive",
+            "nakshatra": "positive",
+            "pada": "positive",
+            "varna_rank": "positive",
+            "vashya": "string",
+            "yoni": "string",
+            "gana": "string",
+            "nadi": "string",
+            "ruler": "string"
+          }
+        },
+        "directions": {
+          "$list": {
+            "components": {
+              "$list": {
+                "key": "string",
+                "half_points": "integer",
+                "max_half_points": "positive"
+              }
+            },
+            "total_half_points": "integer",
+            "max_half_points": "positive",
+            "tara_a_to_b": "positive",
+            "tara_b_to_a": "positive",
+            "sign_distance_a_to_b": "positive"
+          }
+        }
+      }
+    },
+    "longitude_aspect_pairs": {
+      "version": 1,
+      "description": "Apply one reviewed longitude orb profile to up to one hundred pairs, returning matching input indices, exact legacy decimal results and relative-motion phase.",
+      "fields": {
+        "profile": "string",
+        "pairs": {
+          "$list": {
+            "left": "string",
+            "right": "string",
+            "relative_speed": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "profile",
+        "pairs"
+      ],
+      "result": {
+        "rows": {
+          "$list": {
+            "index": "integer",
+            "aspect": "integer",
+            "separation": "string",
+            "orb": "string",
+            "limit": "string",
+            "phase": "string"
+          }
+        }
+      }
+    },
+    "bala_tribhaga_bracketed": {
+      "version": 1,
+      "description": "Tribhaga strength from explicitly supplied solar boundary brackets; withhold scores for ambiguous membership or thirds.",
+      "fields": {
+        "period": "string",
+        "start_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "end_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "birth_epoch": "integer"
+      },
+      "required": [
+        "period",
+        "start_bracket",
+        "end_bracket",
+        "birth_epoch"
+      ],
+      "result": {
+        "convention": "string",
+        "boundary_policy": "string",
+        "period": "string",
+        "birth_epoch": "integer",
+        "start_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "end_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "state": "string",
+        "possible_thirds": {
+          "$list": "positive"
+        },
+        "third": "nullable_integer",
+        "ruler": "nullable_string",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "virupas": "integer"
+          }
+        }
+      }
+    },
+    "shadbala_solar": {
+      "version": 1,
+      "description": "Extend the partial Shadbala with Tribhaga only for an unambiguous supplied bracketed solar interval; keep missing terms explicit.",
+      "fields": {
+        "ascendant": "string",
+        "midheaven": "string",
+        "jd_ut1": "string",
+        "geographic_longitude": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "sign": "positive",
+            "vargas": {
+              "$list": "positive"
+            }
+          }
+        },
+        "rounded_boundary_disagreement": "boolean",
+        "birth_epoch": "integer",
+        "solar_intervals": {
+          "$list": {
+            "period": "string",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          }
+        }
+      },
+      "required": [
+        "ascendant",
+        "midheaven",
+        "jd_ut1",
+        "geographic_longitude",
+        "positions",
+        "rounded_boundary_disagreement",
+        "birth_epoch",
+        "solar_intervals"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "units": "string",
+        "complete": "boolean",
+        "missing": {
+          "$list": "string"
+        },
+        "missing_kala": {
+          "$list": "string"
+        },
+        "drig_convention": "string",
+        "kala_convention": "string",
+        "rounded_boundary_disagreement": "boolean",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "uchcha": "string",
+            "saptavargaja": {
+              "virupas": "integer",
+              "divisions": {
+                "$list": {
+                  "division": "positive",
+                  "sign": "positive",
+                  "ruler": "string",
+                  "condition": "string",
+                  "virupas": "integer"
+                }
+              }
+            },
+            "ojayugma": "integer",
+            "kendradi": "integer",
+            "drekkana": "integer",
+            "sthana": "string",
+            "dig": "string",
+            "naisargika": "string",
+            "drig": {
+              "virupas": "string",
+              "terms": {
+                "$list": {
+                  "body": "string",
+                  "angle": "string",
+                  "aspect_virupas": "string",
+                  "negative": "boolean",
+                  "virupas": "string"
+                }
+              }
+            },
+            "kala_parts": {
+              "nathonatha": "string",
+              "paksha": "string",
+              "tribhaga": "nullable_integer"
+            },
+            "cheshta": "nullable_string",
+            "sign_house": "positive"
+          }
+        },
+        "tribhaga_state": "string",
+        "tribhaga_evidence": {
+          "$list": {
+            "convention": "string",
+            "boundary_policy": "string",
+            "period": "string",
+            "birth_epoch": "integer",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "state": "string",
+            "possible_thirds": {
+              "$list": "positive"
+            },
+            "third": "nullable_integer",
+            "ruler": "nullable_string",
+            "rows": {
+              "$list": {
+                "body": "string",
+                "virupas": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "bala_ayana": {
+      "version": 1,
+      "description": "Classical BPHS 27.15-18 tropical khanda Ayana strength, not measured declination.",
+      "fields": {
+        "body": "string",
+        "tropical_longitude": "string"
+      },
+      "required": [
+        "body",
+        "tropical_longitude"
+      ],
+      "result": {
+        "virupas": "string"
+      }
+    },
+    "bala_kala_lords": {
+      "version": 1,
+      "description": "Assign BPHS 27.13 temporal weights to explicit lords; null means undetermined calendar evidence.",
+      "fields": {
+        "varsha": "nullable_string",
+        "masa": "nullable_string",
+        "dina": "nullable_string",
+        "hora": "nullable_string"
+      },
+      "required": [
+        "varsha",
+        "masa",
+        "dina",
+        "hora"
+      ],
+      "result": {
+        "convention": "string",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "varsha": "nullable_integer",
+            "masa": "nullable_integer",
+            "dina": "nullable_integer",
+            "hora": "nullable_integer"
+          }
+        }
+      }
+    },
+    "shadbala_evidence": {
+      "version": 1,
+      "description": "Extend the partial solar Shadbala with explicit tropical positions, motion inputs and calendar lords; no invented total or calendar selection.",
+      "fields": {
+        "ascendant": "string",
+        "midheaven": "string",
+        "jd_ut1": "string",
+        "geographic_longitude": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "sign": "positive",
+            "vargas": {
+              "$list": "positive"
+            }
+          }
+        },
+        "rounded_boundary_disagreement": "boolean",
+        "birth_epoch": "integer",
+        "solar_intervals": {
+          "$list": {
+            "period": "string",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          }
+        },
+        "tropical_positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string"
+          }
+        },
+        "motion_positions": {
+          "$list": {
+            "body": "string",
+            "mean": "string",
+            "true_longitude": "string",
+            "sighrochcha": "string"
+          }
+        },
+        "calendar_lords": {
+          "varsha": "nullable_string",
+          "masa": "nullable_string",
+          "dina": "nullable_string",
+          "hora": "nullable_string"
+        }
+      },
+      "required": [
+        "ascendant",
+        "midheaven",
+        "jd_ut1",
+        "geographic_longitude",
+        "positions",
+        "rounded_boundary_disagreement",
+        "birth_epoch",
+        "solar_intervals",
+        "tropical_positions",
+        "motion_positions",
+        "calendar_lords"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "units": "string",
+        "complete": "boolean",
+        "missing": {
+          "$list": "string"
+        },
+        "missing_kala": {
+          "$list": "string"
+        },
+        "drig_convention": "string",
+        "kala_convention": "string",
+        "rounded_boundary_disagreement": "boolean",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "uchcha": "string",
+            "saptavargaja": {
+              "virupas": "integer",
+              "divisions": {
+                "$list": {
+                  "division": "positive",
+                  "sign": "positive",
+                  "ruler": "string",
+                  "condition": "string",
+                  "virupas": "integer"
+                }
+              }
+            },
+            "ojayugma": "integer",
+            "kendradi": "integer",
+            "drekkana": "integer",
+            "sthana": "string",
+            "dig": "string",
+            "naisargika": "string",
+            "drig": {
+              "virupas": "string",
+              "terms": {
+                "$list": {
+                  "body": "string",
+                  "angle": "string",
+                  "aspect_virupas": "string",
+                  "negative": "boolean",
+                  "virupas": "string"
+                }
+              }
+            },
+            "kala_parts": {
+              "nathonatha": "string",
+              "paksha": "string",
+              "tribhaga": "nullable_integer",
+              "ayana": "nullable_string",
+              "varsha": "nullable_integer",
+              "masa": "nullable_integer",
+              "dina": "nullable_integer",
+              "hora": "nullable_integer"
+            },
+            "cheshta": "nullable_string",
+            "sign_house": "positive"
+          }
+        },
+        "tribhaga_state": "string",
+        "tribhaga_evidence": {
+          "$list": {
+            "convention": "string",
+            "boundary_policy": "string",
+            "period": "string",
+            "birth_epoch": "integer",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "state": "string",
+            "possible_thirds": {
+              "$list": "positive"
+            },
+            "third": "nullable_integer",
+            "ruler": "nullable_string",
+            "rows": {
+              "$list": {
+                "body": "string",
+                "virupas": "integer"
+              }
+            }
+          }
+        },
+        "ayana_convention": "string",
+        "calendar_convention": "string",
+        "cheshta_convention": "string"
+      }
+    },
+    "yoga_qualification": {
+      "version": 1,
+      "description": "Candidate explicit Gajakesari qualifiers and one reported Kemadruma exception tradition; no prediction.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive",
+        "jupiter_combust": "nullable_boolean",
+        "jupiter_benefic_contact": "nullable_boolean"
+      },
+      "required": [
+        "positions",
+        "asc_sign",
+        "jupiter_combust",
+        "jupiter_benefic_contact"
+      ],
+      "result": {
+        "convention": "string",
+        "gajakesari": {
+          "state": "string",
+          "angular_from_asc_or_moon": "boolean",
+          "fall": "boolean",
+          "natural_enemy_sign": "boolean",
+          "combust": "nullable_boolean",
+          "benefic_contact": "nullable_boolean"
+        },
+        "kemadruma": {
+          "state": "string",
+          "base": "boolean",
+          "moon_angular_from_asc": "boolean",
+          "classical_nonluminary_companions": {
+            "$list": "string"
+          }
+        }
+      }
+    },
+    "bala_calendar": {
+      "version": 1,
+      "description": "Raman condensed Ahargana and explicit bracketed sunrise day partition; no inferred epoch or civil clock.",
+      "fields": {
+        "condensed_ahargana": "positive",
+        "sunrise_weekday": "positive",
+        "birth_epoch": "integer",
+        "sunrise_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "next_sunrise_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        }
+      },
+      "required": [
+        "condensed_ahargana",
+        "sunrise_weekday",
+        "birth_epoch",
+        "sunrise_bracket",
+        "next_sunrise_bracket"
+      ],
+      "result": {
+        "convention": "string",
+        "state": "string",
+        "condensed_ahargana": "positive",
+        "sunrise_weekday": "positive",
+        "birth_epoch": "integer",
+        "sunrise_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "next_sunrise_bracket": {
+          "from_epoch": "integer",
+          "to_epoch": "integer"
+        },
+        "possible_hours": {
+          "$list": "positive"
+        },
+        "lords": {
+          "varsha": "nullable_string",
+          "masa": "nullable_string",
+          "dina": "nullable_string",
+          "hora": "nullable_string"
+        },
+        "rows": {
+          "$list": {
+            "body": "string",
+            "varsha": "nullable_integer",
+            "masa": "nullable_integer",
+            "dina": "nullable_integer",
+            "hora": "nullable_integer"
+          }
+        }
+      }
+    },
+    "bala_yuddha": {
+      "version": 1,
+      "description": "Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "prewar_virupas": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "positions"
+      ],
+      "result": {
+        "convention": "string",
+        "units": "string",
+        "complete": "boolean",
+        "pairs": {
+          "$list": {
+            "a": "string",
+            "b": "string",
+            "separation_units": "integer",
+            "state": "string",
+            "winner": "nullable_string",
+            "loser": "nullable_string",
+            "transfer_virupas": "nullable_string"
+          }
+        },
+        "rows": {
+          "$list": {
+            "body": "string",
+            "virupas": "nullable_string"
+          }
+        }
+      }
+    },
+    "shadbala_kala": {
+      "version": 1,
+      "description": "Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total.",
+      "fields": {
+        "ascendant": "string",
+        "midheaven": "string",
+        "jd_ut1": "string",
+        "geographic_longitude": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "sign": "positive",
+            "vargas": {
+              "$list": "positive"
+            }
+          }
+        },
+        "rounded_boundary_disagreement": "boolean",
+        "birth_epoch": "integer",
+        "solar_intervals": {
+          "$list": {
+            "period": "string",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          }
+        },
+        "tropical_positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string"
+          }
+        },
+        "motion_positions": {
+          "$list": {
+            "body": "string",
+            "mean": "string",
+            "true_longitude": "string",
+            "sighrochcha": "string"
+          }
+        },
+        "calendar_lords": {
+          "varsha": "nullable_string",
+          "masa": "nullable_string",
+          "dina": "nullable_string",
+          "hora": "nullable_string"
+        }
+      },
+      "required": [
+        "ascendant",
+        "midheaven",
+        "jd_ut1",
+        "geographic_longitude",
+        "positions",
+        "rounded_boundary_disagreement",
+        "birth_epoch",
+        "solar_intervals",
+        "tropical_positions",
+        "motion_positions",
+        "calendar_lords"
+      ],
+      "result": {
+        "version": "positive",
+        "convention": "string",
+        "units": "string",
+        "complete": "boolean",
+        "missing": {
+          "$list": "string"
+        },
+        "missing_kala": {
+          "$list": "string"
+        },
+        "drig_convention": "string",
+        "kala_convention": "string",
+        "rounded_boundary_disagreement": "boolean",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "uchcha": "string",
+            "saptavargaja": {
+              "virupas": "integer",
+              "divisions": {
+                "$list": {
+                  "division": "positive",
+                  "sign": "positive",
+                  "ruler": "string",
+                  "condition": "string",
+                  "virupas": "integer"
+                }
+              }
+            },
+            "ojayugma": "integer",
+            "kendradi": "integer",
+            "drekkana": "integer",
+            "sthana": "string",
+            "dig": "string",
+            "naisargika": "string",
+            "drig": {
+              "virupas": "string",
+              "terms": {
+                "$list": {
+                  "body": "string",
+                  "angle": "string",
+                  "aspect_virupas": "string",
+                  "negative": "boolean",
+                  "virupas": "string"
+                }
+              }
+            },
+            "kala_parts": {
+              "nathonatha": "string",
+              "paksha": "string",
+              "tribhaga": "nullable_integer",
+              "ayana": "nullable_string",
+              "varsha": "nullable_integer",
+              "masa": "nullable_integer",
+              "dina": "nullable_integer",
+              "hora": "nullable_integer",
+              "yuddha": "nullable_string"
+            },
+            "cheshta": "nullable_string",
+            "sign_house": "positive",
+            "kala_candidate_total": "nullable_string"
+          }
+        },
+        "tribhaga_state": "string",
+        "tribhaga_evidence": {
+          "$list": {
+            "convention": "string",
+            "boundary_policy": "string",
+            "period": "string",
+            "birth_epoch": "integer",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "state": "string",
+            "possible_thirds": {
+              "$list": "positive"
+            },
+            "third": "nullable_integer",
+            "ruler": "nullable_string",
+            "rows": {
+              "$list": {
+                "body": "string",
+                "virupas": "integer"
+              }
+            }
+          }
+        },
+        "ayana_convention": "string",
+        "calendar_convention": "string",
+        "cheshta_convention": "string",
+        "yuddha_evidence": {
+          "convention": "string",
+          "units": "string",
+          "complete": "boolean",
+          "pairs": {
+            "$list": {
+              "a": "string",
+              "b": "string",
+              "separation_units": "integer",
+              "state": "string",
+              "winner": "nullable_string",
+              "loser": "nullable_string",
+              "transfer_virupas": "nullable_string"
+            }
+          },
+          "rows": {
+            "$list": {
+              "body": "string",
+              "virupas": "nullable_string"
+            }
+          }
+        }
+      }
+    },
+    "neecha_bhanga": {
+      "version": 1,
+      "description": "Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets.",
+      "fields": {
+        "positions": {
+          "$list": {
+            "body": "string",
+            "sign": "positive"
+          }
+        },
+        "asc_sign": "positive"
+      },
+      "required": [
+        "positions",
+        "asc_sign"
+      ],
+      "result": {
+        "convention": "string",
+        "rows": {
+          "$list": {
+            "body": "string",
+            "debilitation_sign": "positive",
+            "debilitation_lord": "string",
+            "exaltation_lord": "string",
+            "clauses": {
+              "debilitation_lord_from_asc": "boolean",
+              "debilitation_lord_from_moon": "boolean",
+              "exaltation_lord_from_asc": "boolean",
+              "exaltation_lord_from_moon": "boolean"
+            },
+            "matched": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "sources": [
+    "classical-rules.php",
+    "bala-kernel.php",
+    "shadbala.php",
+    "ashtakavarga.php",
+    "yogas.php",
+    "ashtakuta.php",
+    "aspects.php",
+    "bala-evidence.php",
+    "yoga-qualification.php",
+    "calendar-strength.php",
+    "yuddha.php",
+    "neecha-bhanga.php"
+  ],
+  "assets": [
+    "ashtakuta-v1.json"
+  ]
+}

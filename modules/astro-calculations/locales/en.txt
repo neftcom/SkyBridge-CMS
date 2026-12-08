@@ -1,0 +1,358 @@
+Astrology calculations
+Owner qualification calculator and ephemeris adapter
+Development candidate, owner-only. No public predictions or external transfer. Saving requires explicit consent.
+Candidate files found; exact integrity is checked before execution.
+The reviewed local ephemeris candidate is not installed. See the module instructions.
+The PHP mbstring extension is missing.
+The ephemeris file inventory does not match the pinned source.
+Another version of the ephemeris namespace is already loaded.
+Enter a valid Gregorian date and local time within the candidate span 1600–2400; seconds 00–59.
+Use a named IANA time zone, e.g. Europe/Amsterdam or UTC.
+The specified offset is not valid for this time and zone.
+This local time does not exist because the clock moved forward.
+This local time occurs twice. Enter its exact UTC offset to disambiguate.
+Enter latitude −90…90 and east-positive longitude −180…180, up to 8 decimals.
+The geographic pole has no unique local horizon convention.
+Choose a consistent school, zodiac, ayanamsa, house system and lunar node profile.
+The ephemeris did not return valid finite positions and time scales.
+The chosen house geometry is unavailable or not ordered in this location and time.
+Calculation unavailable; no result was fabricated.
+Calculation profile
+Local date/time
+IANA time zone
+UTC offset (if ambiguous)
+Latitude, degrees
+Longitude, degrees (east positive)
+Ayanamsa
+House system
+Lunar nodes
+Calculate without saving
+Calculation receipt
+Ascendant
+Midheaven
+Body
+Longitude speed, °/day
+Sign (1–12)
+House
+D9 sign
+Nakshatra (1–27)
+Pada
+supplemental
+Tithi index
+Half-tithi index
+Yoga index
+Reproducible JSON snapshot
+Candidate; independent astronomical and licensing acceptance is not complete.
+Astrological interpretation is not a scientifically validated prediction.
+House membership uses ecliptic longitude intervals, not a body's mundane latitude position.
+Lunar indices are momentary; no sunrise intervals, calendar day or named karana are inferred.
+Historical civil time and geographical coordinates require independent verification.
+High-latitude house geometry needs additional independent qualification.
+Jyotisha natal (sidereal, Lahiri, whole sign)
+Prashna (sidereal, Lahiri, whole sign)
+Western horary (tropical, Regiomontanus)
+Profile default
+None (tropical)
+Lahiri
+Raman
+Krishnamurti
+Whole sign
+Equal houses
+Regiomontanus
+Placidus
+Mean node
+True node
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+Uranus
+Neptune
+Pluto
+North node
+South node
+Invalid or corrupted calculation snapshot.
+The selected division is not available for this profile.
+Circular chart (calculated positions)
+Outer ring: signs 1–12; inner ring: actual house cusps. Numbered marks point to exact longitudes; see the complete legend.
+North Indian chart
+South Indian chart
+The Indian diagrams show sign placements and the ascendant sign. Numbered bodies refer to the full legend; overflowing north cells are abbreviated. These diagrams do not replace unequal house cusps.
+All bodies by sign
+Major geometric aspects
+Longitude-only geometry for ten physical bodies, excluding nodes. Orbs: conjunction/opposition 8°, square/trine 6°, sextile 4°. Applying/separating is instantaneous, not a prediction of perfection.
+No aspects within these fixed engineering orbs.
+Aspect angle
+Angular separation
+Orb
+Motion phase
+Exact
+Relative stationary
+Applying
+Separating
+Vimshottari major and subperiods
+Natal sidereal only; provisional Julian-year convention (365.25 days), UTC boundaries, first period clipped to birth, nine major periods. Traditional convention, not a validated forecast.
+Balance at birth, years
+Ruler
+Start UTC
+End UTC
+The archive record is unavailable or has changed; reload the archive.
+The development archive schema is not ready. Use a clean qualified development installation; no automatic conversion.
+Invalid chart identity.
+Invalid archive revision.
+Use a short plain-text label without control characters (up to 256 UTF-8 bytes).
+Invalid archive page.
+Explicit consent is required to store a private chart.
+Confirm deletion of the saved chart.
+Optional private storage
+Private label (optional)
+Chart 01
+I consent to storing this chart's time and coordinates in the private owner archive.
+Calculate and save privately
+Chart saved privately.
+This exact snapshot was already saved; its existing label was retained.
+Label changed; the calculation snapshot is unchanged.
+Saved chart removed from the live archive.
+Private chart archive
+Only the authenticated owner can currently access this archive. Saved dates, times and coordinates are personal data; backups may retain deleted records. No sharing, AI or public endpoints.
+Created UTC
+Actions
+Untitled chart
+Export JSON
+The downloaded file contains private time and coordinates. Keep it protected.
+No saved charts yet.
+Rename
+Remove this saved chart from the live archive (existing backups are unaffected).
+Delete chart
+My charts
+Candidate calculation mode
+Archive only
+Explicitly granted test accounts only
+Allowed calculation profile for this placement
+All profiles
+This chart workspace is not available to your account.
+Your saved charts are private to your account. Backups may retain removed records. The workspace does not send chart data to external services or AI.
+New chart
+New calculations are disabled for this account or placement pending qualification. You can still manage existing charts.
+Authorized private test mode; independent reference and license review are not complete.
+I understand that this calculation is an unqualified development candidate, not a validated prediction.
+I consent to storing this chart's date, time and coordinates privately in my account.
+View and copy private JSON
+Pages
+Manage my private charts
+Run unqualified candidate calculations (test accounts)
+Compare saved charts
+Select another chart on any archive page to compare it with the open natal chart.
+Synastry geometry
+Transits against natal chart
+The requested comparison is unavailable.
+Incompatible charts. Select distinct snapshots with the same zodiac, ayanamsa, node convention and engine. Synastry needs two natal charts; transits need a later second chart.
+Reference chart
+Second chart
+Geometric facts only: common longitude orbs, no compatibility rating. Synastry has no shared motion phase. Transit phases hold the reference fixed.
+Second chart positions in reference houses
+Close comparison
+Static comparison
+Copy minimized interpretation facts
+This bundle omits date, location and name, but derived chart facts may still be personal data. External AI needs separate consent. The candidate is not independently qualified.
+Traditional sign conventions
+Provisional, versioned sign-level facts, not a strength score or predictive judgment. Western detriment is not applied to Jyotisha; nodes and outer planets have no assigned dignity here.
+Sixteen Parashari sign maps
+Sign numbers 1–12, computed from the stored decimal longitude. D27 uses element starts, D60 counts from the natal sign; high divisions are sensitive to birth time. D1/D9 retain stored classifications. Independent school reference checks remain open.
+Rounded longitude differs from the original D1/D9 classification near a boundary; review the original precision.
+Sign-level dignities
+Dispositor
+Own sign / domicile
+Exaltation
+Fall
+Detriment (Western only)
+Yes
+No
+Cusp-sign rulers
+Ruler's house
+Ruler's sign
+Mutual domicile (sign rulership)
+None in this convention.
+Question-chart geometric facts
+No automatic radicality, combustion, void-of-course, perfection or prediction judgment. These depend on separate reviewed rules.
+Moon–Sun elongation
+Separation from Sun
+Enter an exact UTC timestamp (YYYY-MM-DDTHH:MM:SSZ).
+Invalid window; use a forward interval of up to 31 days (lunar scan: 7 days), and a transit interval after the reference chart. Continue with adjacent windows.
+Invalid body, target aspect or reference chart.
+Event search operation budget exceeded; use a shorter window.
+Unreliable angular transition in this window; no result returned.
+Current ephemeris differs from the reference snapshot. Recalculate explicitly before comparing.
+Exact-angle crossing search
+Candidate, sampled every three hours, with enclosing brackets of at most one second. Same-side tangencies or repeated crossings between samples may be missed. A one-second bracket is not one-second astronomical accuracy. No future event prediction.
+Window start UTC (inclusive)
+Window end UTC (exclusive)
+Moving body
+Natal body
+Search transit crossings
+Open an owned saved Jyotisha natal chart to search its transits.
+No crossing found in sampled intervals; not a guarantee of absence.
+Lower UTC bound
+Upper UTC bound
+Direction
+Increasing
+Decreasing
+Lunar boundary search
+Up to seven UTC days. One Sun/Moon sampler supplies tithi, half-tithi, nakshatra and yoga transitions. Not a complete local Panchang; no sunrise or muhurta.
+Quantity
+New index
+Invalid civil date (1601–2399).
+This local date did not exist in the chosen zone.
+The civil date cannot be represented as one supported contiguous UTC interval.
+Choose a supported sunrise convention.
+Calculate local solar and lunar day
+Owner candidate: two adjacent civil dates, explicit coordinates and time zone, sea-level geometric horizon. Five-minute solar sampling may miss grazing crossings; weather and terrain are not modeled.
+Local civil date
+Sunrise convention
+Standard upper limb (−50 arcmin)
+Geometric centre (0°)
+Rise then set
+Above threshold in sampled intervals
+Below threshold in sampled intervals
+Irregular or incomplete crossings
+Sunrise
+Sunset
+Copy typed local-day receipt for calendar
+Find lunar-month boundaries
+Owner candidate: new/full moons and sidereal solar ingresses within 70 days on each side of the selected UTC instant. Sampled crossings, no civil-date festival assignment.
+Selected UTC instant
+New moon
+Full moon
+Sidereal solar ingresses
+Copy lunar-month receipt for calendar
+Ashta Kuta — traditional eight-factor calculation
+Development convention, no scientifically validated assessment of a relationship. Scores do not measure anyone's worth, caste, health or suitability. No dosha cancellations or marriage recommendation.
+Both directional roles shown; A/B are calculation roles only, not inferred gender.
+Stored Moon classification disagrees with rounded longitude; no Kuta score assigned.
+The selected Kuta table is invalid.
+Kuta
+Reference as A
+Second as A
+Maximum
+Varna
+Vashya
+Tara
+Yoni
+Graha Maitri
+Gana
+Bhakoot
+Nadi
+Arithmetic total
+Calculation details (JSON)
+Partial Shadbala — four components and partial Kala/Cheshta
+Sthana, Dig, Naisargika, candidate Drig; Kala: mean solar Nathonatha and Paksha; Cheshta only for the Moon. No full total or thresholds. Traditional conventions require qualification.
+Virupas
+Uchcha
+Saptavargaja
+Ojayugma
+Kendradi
+Drekkana
+Sthana subtotal
+Dig
+Naisargika
+Traditional condition
+Moolatrikona sign
+Own sign
+Great friend
+Friend
+Neutral
+Enemy
+Great enemy
+Structural yoga conditions
+Whole-sign base conditions only, without cancellations, strength, combustion or interpretive claims. Gajakesari and Kemadruma are explicitly incomplete base conditions.
+Base condition met
+Ruchaka
+Bhadra
+Hamsa
+Malavya
+Shasha
+Gajakesari (base)
+Sunapha
+Anapha
+Durudhara
+Kemadruma (base)
+Vesi
+Vasi
+Ubhayachari
+Yogini Dasha
+Eight-lord, 36-year cycle; degree-based birth balance; 365.25-day years; proportional subperiods. Four display cycles, not a lifespan or future event forecast.
+Major and subperiods (four cycles)
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Ashtakavarga
+Raw sign-based points from seven classical planets and the ascendant. Candidate convention; no reductions, thresholds or prediction.
+Sarvashtakavarga
+Eight contributors
+Western natal
+Western natal facts
+Candidate tropical geometry, ten physical bodies, no nodes in counts. Fixed orbs; angles are static. No personality score.
+Fire
+Earth
+Air
+Water
+Cardinal
+Fixed
+Mutable
+Elements
+Modalities
+Minor aspects
+Aspects to angles
+Drig (candidate)
+Nathonatha (mean solar)
+Paksha
+Cheshta (partial)
+Not calculated
+Incoming aspect contributions
+Forward angle
+Aspect virupas
+Signed contribution
+Full Graha Drishti
+Directional whole-sign aspects, seven classical planets only. Different from western or degree-based aspects.
+Sign distance
+Aspected bodies
+Budha Aditya (base)
+Chandra Mangala (base)
+Dharma Karma (base)
+Parivartana (base)
+Aspect figures
+Geometric candidates using existing pair orbs. Nested figures are listed separately. No interpretation or prediction.
+Grand trine
+T-square
+Yod
+Minor trine
+Grand cross
+Mystic rectangle
+Kite
+Grand sextile
+Largest orb
+Focal vertex
+Tribhaga
+Ayana
+Varsha
+Masa
+Dina
+Hora
+Yuddha
+Kala subtotal (candidate)
+Tropical positions are checked against the saved chart and its pinned ephemeris. Missing calendar and motion inputs are not replaced with assumptions.
+Copy receipt for AI explanation
+Only the minimized facts of this selected chart can be read using this receipt. Copy it into the private AI chat and explicitly allow sending the module result. No birth details are included in the projection.
+Visual data for AI
+Preview one exact data table, then copy its receipt to the private AI chat and explicitly allow sending the module result. Only the displayed machine fields are included. Missing values stay missing.
+Selected planetary positions
+Selected aspects

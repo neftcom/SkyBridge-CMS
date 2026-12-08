@@ -1,0 +1,54 @@
+Aller au contenu
+SkyBridge Veda
+Présentation sobre pour bibliothèque et portail thématique.
+Linked astrology workflows
+Interpretation using reviewed rules
+Reviewed rules are not yet available for this profile.
+Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
+No approved rule sets for this profile.
+Rule evaluation
+Matched
+Not matched
+Unknown
+Sources
+Workflow unavailable. Check permissions, current data and module state.
+Veda calendar calculations
+Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
+Panchang for date and location
+Lunar transitions over an interval
+Lunar month
+Local date
+Latitude
+Longitude
+Sunrise convention
+Start (UTC, ISO 8601)
+End (UTC, ISO 8601)
+Anchor (UTC, ISO 8601)
+Ayanamsa
+Calculate and show
+Calendar workflow result
+Shadbala : Tribhaga
+Choisissez une convention de lever du Soleil. Le calcul utilise la date et le lieu du thème enregistré sans le modifier. Modèle au niveau de la mer ; validation indépendante en attente.
+Résultat du calcul complémentaire
+L’intervalle solaire ou son tiers est indéterminé. Aucun point n’est attribué.
+Tiers de la période :
+Période diurne
+Période nocturne
+La Shadbala reste incomplète. Calcul traditionnel, et non prévision validée.
+Outils Veda
+Visualiseur
+Astronomie
+Astrologie
+Exemples pédagogiques de graphiques, cartes et surfaces avec des données synthétiques. Ce ne sont pas des cartes ou MNT réels.
+Relief et ombres solaires (gestion des sources)
+Appliquer le manifeste Veda
+Calculs et archive du propriétaire
+Calendrier védique
+Règles et interprétations
+Panchanga
+Ouvrir les thèmes astrologiques privés
+La page des thèmes privés n’est pas encore configurée.
+Calcul de test fermé : précision du candidat non certifiée. Les interprétations astrologiques ne sont pas des prédictions scientifiquement validées.
+Observateur : directions physiques des astres aux instants UTC échantillonnés, horizon géométrique sans relief. Les coordonnées ne sont ni stockées ni transmises à des services externes.
+Connectez-vous avec un compte de test autorisé. Le propriétaire doit activer séparément le mode test et le droit de calcul.
+Cet outil est actuellement indisponible.

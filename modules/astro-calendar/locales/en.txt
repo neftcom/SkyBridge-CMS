@@ -1,0 +1,85 @@
+Vedic lunar calendar
+Named lunar transitions in local civil time
+Owner-only candidate. Paste a lunar-window receipt from the calculation tool. The calendar validates the structure and names and displays local times; it does not calculate ephemerides.
+IANA time zone
+Lunar-window JSON
+Show named transitions
+Manually supplied receipt; astronomical provenance not independently verified
+Civil weekday only; no sunrise-based vara, festival date or muhurta. Sampled crossings may be incomplete.
+At the window start
+Detected transitions
+Quantity
+Traditional name
+Index
+Lower time bound
+Upper time bound
+Tithi
+Karana (half-tithi)
+Nakshatra
+Yoga
+Shukla
+Krishna
+No sampled crossings were supplied.
+Calendar receipt
+Invalid or unsupported lunar-window structure.
+Use a named IANA time zone.
+Invalid lunar index.
+Inconsistent boundary sequence or half-tithi relation.
+Calendar operation unavailable.
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+Local sunrise-based Panchang
+Paste the typed local-day receipt from the calculation tool. Coordinates, zone and sunrise convention are fixed by that receipt.
+Local-day JSON
+Show local Panchang
+Invalid or incompatible solar-day receipt, including time-zone database version.
+Standard upper limb (−50 arcmin)
+Geometric centre (0°)
+Development candidate, sea-level horizon; sampled crossings can miss grazing events. Actual atmospheric refraction and terrain are not modeled.
+Rise then set
+No sampled crossing, above threshold
+No sampled crossing, below threshold
+Irregular crossings
+Sunrise
+Sunset
+Sunrise-to-sunrise day (boundary brackets)
+A unique sunrise-to-sunrise day cannot be established from the supplied two dates.
+Five limbs at sunrise
+No unique sunrise; the limbs and vara are not assigned.
+Vara
+Boundary status
+Same at both endpoints
+Boundary uncertain
+Transitions within the sunrise day
+Inside day
+Traditional daylight divisions
+Computed from rise/set brackets, not recommendations. Rahu Kala uses the specified weekday-eighth convention; fifteen segments are geometric daytime muhurta slots only, without auspiciousness judgments.
+Rahu Kala (traditional eighth)
+Eight daylight parts
+Fifteen daylight parts
+Start bracket
+End bracket
+Daylight divisions unavailable without an unambiguous rise followed by set.
+Lunisolar month conventions
+Paste a lunar-month receipt for a selected UTC instant; choose a display time zone.
+Lunar-month JSON
+Classify lunar month
+Instant-based candidate, not a local festival or civil-day assignment. Amanta uses the opening solar sign; exceptional Purnimanta and Kshaya names are withheld pending review.
+Amanta (new moon to new moon)
+Purnimanta (full moon to full moon)
+Ordinary month
+Adhika (intercalary)
+Kshaya candidate, name withheld
+Boundary uncertain
+Insufficient context
+Inconsistent context
+Exceptional month requires review
+Opening boundary
+Closing boundary
+Solar ingresses strictly inside
+Invalid or incompatible lunar-month context.

@@ -1,0 +1,15 @@
+Veda
+One observation location for maps, terrain and astronomical directions. Select reviewed sources; coordinates are not stored by this tool.
+3D renderer not admitted or unavailable. The verified 2D result remains available.
+Sky directions are displayed on a schematic sphere, not at physical distances.
+Earth
+Local sky
+Play
+Pause
+Samples
+Body
+Celestial equator
+Ecliptic
+30° longitude grid
+Loading visualization…
+Accessible 2D view

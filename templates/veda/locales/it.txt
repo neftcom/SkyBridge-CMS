@@ -1,0 +1,54 @@
+Vai al contenuto
+SkyBridge Veda
+Tema sobrio per biblioteca e portale tematico.
+Linked astrology workflows
+Interpretation using reviewed rules
+Reviewed rules are not yet available for this profile.
+Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
+No approved rule sets for this profile.
+Rule evaluation
+Matched
+Not matched
+Unknown
+Sources
+Workflow unavailable. Check permissions, current data and module state.
+Veda calendar calculations
+Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
+Panchang for date and location
+Lunar transitions over an interval
+Lunar month
+Local date
+Latitude
+Longitude
+Sunrise convention
+Start (UTC, ISO 8601)
+End (UTC, ISO 8601)
+Anchor (UTC, ISO 8601)
+Ayanamsa
+Calculate and show
+Calendar workflow result
+Shadbala: Tribhaga
+Scegli la convenzione dell’alba. Il calcolo usa il tempo e il luogo della carta salvata senza modificarla. Modello al livello del mare; verifica indipendente in sospeso.
+Risultato del calcolo aggiuntivo
+L’intervallo solare o il suo terzo è indeterminato. Non vengono assegnati punti.
+Terzo del periodo:
+Periodo diurno
+Periodo notturno
+La Shadbala rimane incompleta. Calcolo tradizionale, non previsione convalidata.
+Strumenti Veda
+Visualizzatore
+Astronomia
+Astrologia
+Esempi didattici di grafici, mappe e superfici con dati sintetici. Non sono mappe o DEM reali.
+Terreno e ombre solari (gestione delle fonti)
+Applica il manifesto Veda
+Calcoli e archivio del proprietario
+Calendario vedico
+Regole e interpretazioni
+Panchanga
+Apri le carte astrologiche private
+La pagina delle carte private non è ancora configurata.
+Calcolo di test chiuso: precisione del candidato non certificata. Le interpretazioni astrologiche non sono previsioni scientificamente validate.
+Osservatore: direzioni fisiche dei corpi celesti ai campioni UTC, orizzonte geometrico senza terreno. Le coordinate non vengono salvate né inviate a servizi esterni.
+Accedere con un account di test autorizzato. Il proprietario deve attivare separatamente il modo test e il permesso di calcolo.
+Strumento attualmente non disponibile.

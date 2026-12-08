@@ -1,0 +1,15 @@
+Veda
+Un lieu d’observation pour la carte, le relief et les directions astronomiques. Sources vérifiées ; les coordonnées ne sont pas conservées ici.
+Rendu 3D non autorisé ou indisponible. La vue 2D vérifiée reste disponible.
+Les directions célestes sont représentées sur une sphère schématique, sans échelle des distances physiques.
+Terre
+Ciel local
+Lecture
+Pause
+Échantillons
+Astre
+Équateur céleste
+Écliptique
+Grille de longitude de 30°
+Chargement de la visualisation…
+Vue 2D accessible

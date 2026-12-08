@@ -1,0 +1,55 @@
+<?php
+// SPDX-License-Identifier: MIT
+require_once dirname(__DIR__,2).'/system/core/visualizer/sky-request.php';
+require_once dirname(__DIR__,2).'/system/core/visualizer/sky-map.php';
+require_once dirname(__DIR__,2).'/system/core/visualizer/sky-spatial.php';
+require_once __DIR__.'/renderer.php';
+
+// The composition never calculates physical coordinates in the renderer.
+// One exact track is reused for every panel and the deterministic fallback.
+function veda_observation(PDO $db,array $post,array $titles,array $names,?array &$fallback=null): array {
+    $input=cms_visualizer_sky_request($post);
+    $selection=cms_visualizer_sky_terrain_request($post,$input);
+    $mapSelection=cms_visualizer_sky_map_request($post);
+    $ctx=CmsCoreApiContext::owner($db);
+    $profile=$selection===null?null:cms_visualizer_sky_installed_horizon($db,$input,$selection);
+    $terrain=null;$map=null;$surfaceUnavailable=false;$mapUnavailable=false;$rendererUnavailable=false;
+    if($selection!==null) {
+        try {$terrain=cms_visualizer_sky_installed_surface($db,$input,$selection);}
+        catch(Throwable $e){$surfaceUnavailable=true;error_log('Veda: reviewed surface unavailable: '.get_class($e));}
+    }
+    if($mapSelection!==null) {
+        try {$map=cms_visualizer_sky_map($db,$input['observer'],$mapSelection,$terrain,time());}
+        catch(Throwable $e){$mapUnavailable=true;error_log('Veda: reviewed map unavailable: '.get_class($e));}
+    }
+    $options=cms_visualizer_sky_owner_options($input,$titles,$names);
+    $track=cms_core_api_call('block.astronomy.observer_track',$input,$ctx,1);
+    $model=null;
+    if(veda_renderer_ready(DR)) {
+        try {$model=cms_visualizer_spatial_sky($track,$profile,$options['options'],$options['labels'],'1000000',$ctx,$fallback,true,$terrain);}
+        catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
+    } else $rendererUnavailable=true;
+    $fallback??=cms_visualizer_sky_timeline($track,$profile,$options['options'],$options['labels'],$ctx);
+    return compact('input','model','map','surfaceUnavailable','mapUnavailable','rendererUnavailable');
+}
+
+// The source must have a reviewed route/cross-section operation receipt.
+// Its start is exactly the same observation point; no new sampler.
+function veda_observation_cut(PDO $db,array $input,array $post): ?array {
+    $mode=$post['cut_mode']??'';
+    if($mode==='')return null;
+    if(!in_array($mode,['route','cross'],true))throw new InvalidArgumentException('Invalid profile mode.');
+    $lat=cms_visualizer_number($post['cut_latitude']??null,-90,90);
+    $lon=cms_visualizer_number($post['cut_longitude']??null,-180,180);
+    $request=['terrain_mode'=>$mode,'terrain_sha256'=>$post['cut_sha256']??null,
+        'terrain_waypoints'=>$input['observer']['latitude'].','.$input['observer']['longitude']."\n".$lat.','.$lon,
+        'terrain_step'=>$post['cut_step']??null,'terrain_half_width'=>$post['cut_width']??null,
+        'terrain_side'=>$post['cut_samples']??null,'terrain_section'=>$post['cut_index']??null,
+        'terrain_map_source'=>$post['sky_map_source']??'','terrain_map_catalogue'=>$post['sky_map_catalogue']??'',
+        'terrain_map_relief'=>'','terrain_map_levels'=>''];
+    $labels=['title'=>cms_t($mode==='cross'?'visualizer_terrain_cross':'visualizer_terrain_route'),
+        'description'=>cms_t('visualizer_terrain_help'),'distance'=>cms_t('visualizer_terrain_distance'),
+        'height'=>cms_t('visualizer_terrain_height'),'latitude'=>cms_t('visualizer_sky_latitude'),
+        'longitude'=>cms_t('visualizer_sky_longitude'),'state'=>cms_t('visualizer_terrain_state')];
+    return cms_visualizer_terrain_owner_model($db,cms_visualizer_terrain_request($request),$labels);
+}

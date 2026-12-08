@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: MIT */
+.cms-observation-workspace{color:inherit;min-width:0}
+.cms-observation-workspace *{box-sizing:border-box}
+.cms-observation-workspace .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cms-observation-workspace .workspace>section{min-width:0;background:#fff;color:#152338;border:1px solid #d5dce5;border-radius:12px;padding:12px}
+.cms-observation-workspace h2{font-size:16px;margin:0 0 10px}
+.cms-observation-workspace .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cms-observation-workspace .panel-head h2{margin:0}
+.cms-observation-workspace .pane{position:relative;width:100%;height:420px;overflow:hidden;background:#101b2a}
+.cms-observation-workspace [data-renderer="chart"]{height:310px;background:#fff}
+.cms-observation-workspace .wide{grid-column:1/-1}
+.cms-observation-workspace .time{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cms-observation-workspace .time input{flex:1;min-width:140px}
+.cms-observation-workspace [data-sky-legend]{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.cms-observation-workspace .key{display:inline-flex;align-items:center;gap:5px}
+.cms-observation-workspace .swatch{width:12px;height:12px;border-radius:50%}
+.cms-observation-workspace .table-wrap{overflow:auto}
+.cms-observation-workspace table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cms-observation-workspace th,.cms-observation-workspace td{text-align:left;padding:7px;border-bottom:1px solid #e5e9ef}
+.cms-observation-workspace button{cursor:pointer;min-height:34px}
+.cms-observation-workspace button:disabled{cursor:default}
+.cms-observation-workspace [data-sky-samples] button{border:0;background:transparent;color:inherit;text-decoration:underline;padding:4px}
+@media(max-width:850px){.cms-observation-workspace .workspace{grid-template-columns:1fr}.cms-observation-workspace .pane{height:350px}}
+
+.cms-observation-module{margin:0;padding:24px;background:#eef2f6;color:#152338;font:14px system-ui,sans-serif}
+.cms-observation-module nav{margin-bottom:16px}.cms-observation-module h1{font-size:26px;margin:0 0 6px}
+.cms-observation-module p{margin:4px 0 14px}.cms-observation-module details{margin-top:16px}
+.cms-observation-module [hidden]{display:none!important}.cms-observation-module summary{cursor:pointer}
+
+.cms-observation-map{margin-top:16px;background:#fff;color:#152338;border:1px solid #d5dce5;border-radius:12px;padding:12px;overflow:auto}
+.cms-observation-map svg{display:block;max-width:100%;height:auto}

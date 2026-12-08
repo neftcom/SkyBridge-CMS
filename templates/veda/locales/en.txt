@@ -1,0 +1,54 @@
+Skip to content
+SkyBridge Veda
+Calm editorial theme for a library and community portal.
+Linked astrology workflows
+Interpretation using reviewed rules
+Reviewed rules are not yet available for this profile.
+Choose an approved rule set. Your saved chart is evaluated without sending data to AI.
+No approved rule sets for this profile.
+Rule evaluation
+Matched
+Not matched
+Unknown
+Sources
+Workflow unavailable. Check permissions, current data and module state.
+Veda calendar calculations
+Calculation and calendar presentation through the core. Owner only; the engine is a candidate pending independent qualification.
+Panchang for date and location
+Lunar transitions over an interval
+Lunar month
+Local date
+Latitude
+Longitude
+Sunrise convention
+Start (UTC, ISO 8601)
+End (UTC, ISO 8601)
+Anchor (UTC, ISO 8601)
+Ayanamsa
+Calculate and show
+Calendar workflow result
+Shadbala: Tribhaga
+Choose a sunrise convention. The calculation uses the saved chart's time and place without changing it. Sea-level model; independent qualification is pending.
+Additional calculation result
+The solar interval or its third is indeterminate. No score is assigned.
+Third of the period:
+Day period
+Night period
+Shadbala remains incomplete. This is a traditional calculation, not a validated prediction.
+Veda tools
+Visualizer
+Astronomy
+Astrology
+Educational chart, map and spatial surface examples using synthetic data. These are not real maps or DEMs.
+Terrain and solar shadows (source management)
+Apply Veda manifest
+Owner calculations and archive
+Vedic calendar
+Rules and interpretations
+Panchanga
+Open private astrology charts
+The private chart page has not been configured by the owner.
+Closed test calculation: candidate accuracy is not certified. Astrological interpretations are not scientifically validated predictions.
+Observer: physical body directions at selected UTC samples, with a geometric horizon and no terrain. Coordinates are neither stored nor sent to external services.
+Sign in with an authorized test account. The owner must separately enable placement test mode and grant calculation permission.
+This tool is currently unavailable.

@@ -1,0 +1,776 @@
+{
+  "id": "astro-calendar",
+  "api": 1,
+  "version": "0.1.0-dev.4",
+  "schema_version": 1,
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "locale",
+    "position"
+  ],
+  "title": "Vedic lunar calendar",
+  "description": "Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication.",
+  "group": "services",
+  "purpose": "standalone",
+  "admin": true,
+  "writes": [
+    "render",
+    "render_panchang",
+    "render_month"
+  ],
+  "package_files": [
+    "model.php",
+    "README.md",
+    "panchang.php",
+    "months.php"
+  ],
+  "provides_operations": {
+    "render_window": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Validate a typed lunar window and attach traditional names, local civil timestamps, offsets and weekday. No sunrise claim.",
+      "fields": {
+        "window": {
+          "schema": "positive",
+          "start_utc": "string",
+          "end_utc": "string",
+          "ayanamsa": "string",
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "initial": {
+            "tithi": "positive",
+            "karana_half": "positive",
+            "nakshatra": "positive",
+            "yoga": "positive"
+          },
+          "events": {
+            "$list": {
+              "kind": "string",
+              "index": "positive",
+              "from_utc": "string",
+              "to_utc": "string"
+            }
+          },
+          "samples": "positive",
+          "algorithm": "string",
+          "coverage": "string"
+        },
+        "zone": "string"
+      },
+      "required": [
+        "window",
+        "zone"
+      ],
+      "result": {
+        "schema": "positive",
+        "convention": "string",
+        "quality": "string",
+        "coverage": "string",
+        "zone": "string",
+        "tzdb": "string",
+        "ayanamsa": "string",
+        "start_utc": "string",
+        "end_utc": "string",
+        "start_local": {
+          "date": "string",
+          "time": "string",
+          "offset": "string",
+          "offset_seconds": "integer",
+          "weekday": "positive"
+        },
+        "end_local": {
+          "date": "string",
+          "time": "string",
+          "offset": "string",
+          "offset_seconds": "integer",
+          "weekday": "positive"
+        },
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "initial": {
+          "$list": {
+            "kind": "string",
+            "index": "positive",
+            "name": "string",
+            "paksha": "string"
+          }
+        },
+        "events": {
+          "$list": {
+            "kind": "string",
+            "index": "positive",
+            "name": "string",
+            "paksha": "string",
+            "from_utc": "string",
+            "to_utc": "string",
+            "from_local": {
+              "date": "string",
+              "time": "string",
+              "offset": "string",
+              "offset_seconds": "integer",
+              "weekday": "positive"
+            },
+            "to_local": {
+              "date": "string",
+              "time": "string",
+              "offset": "string",
+              "offset_seconds": "integer",
+              "weekday": "positive"
+            }
+          }
+        },
+        "sunrise_available": "boolean"
+      }
+    },
+    "render_panchang": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Validate a two-civil-day astronomical window, name the sunrise limbs and weekday, and derive bounded traditional daylight slots without predictions.",
+      "fields": {
+        "window": {
+          "schema": "positive",
+          "algorithm": "string",
+          "coverage": "string",
+          "date": "string",
+          "zone": "string",
+          "tzdb": "string",
+          "latitude": "string",
+          "longitude": "string",
+          "sunrise_convention": "string",
+          "threshold_degrees": "string",
+          "solar_step_seconds": "positive",
+          "day": {
+            "date": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "seconds": "positive",
+            "next_date": "string",
+            "state": "string",
+            "initial_side": "string",
+            "events": {
+              "$list": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive"
+          },
+          "next_day": {
+            "date": "string",
+            "start_utc": "string",
+            "end_utc": "string",
+            "seconds": "positive",
+            "next_date": "string",
+            "state": "string",
+            "initial_side": "string",
+            "events": {
+              "$list": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive"
+          },
+          "at_sunrise": {
+            "$list": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_indices": {
+                "tithi": "positive",
+                "karana_half": "positive",
+                "nakshatra": "positive",
+                "yoga": "positive"
+              },
+              "to_indices": {
+                "tithi": "positive",
+                "karana_half": "positive",
+                "nakshatra": "positive",
+                "yoga": "positive"
+              }
+            }
+          },
+          "lunar": {
+            "schema": "positive",
+            "start_utc": "string",
+            "end_utc": "string",
+            "ayanamsa": "string",
+            "engine": {
+              "provider": "string",
+              "version": "string",
+              "commit": "string",
+              "data_sha256": "string",
+              "frame": "string"
+            },
+            "initial": {
+              "tithi": "positive",
+              "karana_half": "positive",
+              "nakshatra": "positive",
+              "yoga": "positive"
+            },
+            "events": {
+              "$list": {
+                "kind": "string",
+                "index": "positive",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            },
+            "samples": "positive",
+            "algorithm": "string",
+            "coverage": "string"
+          }
+        }
+      },
+      "required": [
+        "window"
+      ],
+      "result": {
+        "schema": "positive",
+        "convention": "string",
+        "quality": "string",
+        "coverage": "string",
+        "date": "string",
+        "zone": "string",
+        "tzdb": "string",
+        "latitude": "string",
+        "longitude": "string",
+        "sunrise_convention": "string",
+        "threshold_degrees": "string",
+        "ayanamsa": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "day": {
+          "date": "string",
+          "start_utc": "string",
+          "end_utc": "string",
+          "seconds": "positive",
+          "state": "string",
+          "events": {
+            "$list": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "date": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "next_day": {
+          "date": "string",
+          "start_utc": "string",
+          "end_utc": "string",
+          "seconds": "positive",
+          "state": "string",
+          "events": {
+            "$list": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "date": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "traditional_day": {
+          "$list": {
+            "start": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "date": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            },
+            "end": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "date": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "vara": {
+          "$list": {
+            "weekday": "positive",
+            "name": "string"
+          }
+        },
+        "limbs": {
+          "$list": {
+            "kind": "string",
+            "state": "string",
+            "from": {
+              "kind": "string",
+              "index": "positive",
+              "name": "string",
+              "paksha": "string"
+            },
+            "to": {
+              "kind": "string",
+              "index": "positive",
+              "name": "string",
+              "paksha": "string"
+            }
+          }
+        },
+        "transitions": {
+          "$list": {
+            "kind": "string",
+            "index": "positive",
+            "name": "string",
+            "paksha": "string",
+            "from_utc": "string",
+            "to_utc": "string",
+            "from_local": {
+              "date": "string",
+              "time": "string",
+              "offset": "string",
+              "offset_seconds": "integer",
+              "weekday": "positive"
+            },
+            "to_local": {
+              "date": "string",
+              "time": "string",
+              "offset": "string",
+              "offset_seconds": "integer",
+              "weekday": "positive"
+            },
+            "membership": "string"
+          }
+        },
+        "daylight_eighths": {
+          "$list": {
+            "number": "positive",
+            "start": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            },
+            "end": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "daylight_fifteenths": {
+          "$list": {
+            "number": "positive",
+            "start": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            },
+            "end": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "rahu_kala": {
+          "$list": {
+            "number": "positive",
+            "start": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            },
+            "end": {
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        }
+      }
+    },
+    "render_month": {
+      "version": 1,
+      "access": "owner",
+      "effect": "read",
+      "description": "Name ordinary and intercalary Amanta lunations, flag possible omitted months and convert ordinary Purnimanta periods. No festival or civil-day assignment.",
+      "fields": {
+        "window": {
+          "schema": "positive",
+          "algorithm": "string",
+          "coverage": "string",
+          "anchor_utc": "string",
+          "start_utc": "string",
+          "end_utc": "string",
+          "ayanamsa": "string",
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "step_seconds": "positive",
+          "phases": {
+            "$list": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "solar_sign_from": "positive",
+              "solar_sign_to": "positive"
+            }
+          },
+          "solar_ingresses": {
+            "$list": {
+              "sign": "positive",
+              "from_utc": "string",
+              "to_utc": "string"
+            }
+          },
+          "samples": "positive"
+        },
+        "zone": "string"
+      },
+      "required": [
+        "window",
+        "zone"
+      ],
+      "result": {
+        "schema": "positive",
+        "convention": "string",
+        "quality": "string",
+        "coverage": "string",
+        "anchor_utc": "string",
+        "anchor_local": {
+          "date": "string",
+          "time": "string",
+          "offset": "string",
+          "offset_seconds": "integer",
+          "weekday": "positive"
+        },
+        "zone": "string",
+        "tzdb": "string",
+        "ayanamsa": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "amanta": {
+          "system": "string",
+          "state": "string",
+          "name": "string",
+          "paksha": "string",
+          "bounds": {
+            "$list": {
+              "opening": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "solar_sign_from": "positive",
+                "solar_sign_to": "positive",
+                "from_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                },
+                "to_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                }
+              },
+              "closing": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "solar_sign_from": "positive",
+                "solar_sign_to": "positive",
+                "from_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                },
+                "to_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                }
+              }
+            }
+          },
+          "ingress_count": "integer",
+          "ingresses": {
+            "$list": {
+              "sign": "positive",
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        },
+        "purnimanta": {
+          "system": "string",
+          "state": "string",
+          "name": "string",
+          "paksha": "string",
+          "bounds": {
+            "$list": {
+              "opening": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "solar_sign_from": "positive",
+                "solar_sign_to": "positive",
+                "from_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                },
+                "to_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                }
+              },
+              "closing": {
+                "kind": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "solar_sign_from": "positive",
+                "solar_sign_to": "positive",
+                "from_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                },
+                "to_local": {
+                  "date": "string",
+                  "time": "string",
+                  "offset": "string",
+                  "offset_seconds": "integer",
+                  "weekday": "positive"
+                }
+              }
+            }
+          },
+          "ingress_count": "integer",
+          "ingresses": {
+            "$list": {
+              "sign": "positive",
+              "from_utc": "string",
+              "to_utc": "string",
+              "from_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              },
+              "to_local": {
+                "date": "string",
+                "time": "string",
+                "offset": "string",
+                "offset_seconds": "integer",
+                "weekday": "positive"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "template_files": [
+    "templates/admin/modules/astro-calendar/panchang.php",
+    "templates/admin/modules/astro-calendar/months.php"
+  ],
+  "core_blocks": {
+    "position": {
+      "api": 1,
+      "min_version": "0.1.1"
+    }
+  },
+  "api_operations": {
+    "block.position.utc": 1,
+    "block.position.zone": 1,
+    "block.position.local": 1
+  }
+}
