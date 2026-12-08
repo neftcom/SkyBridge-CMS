@@ -110,7 +110,11 @@ if ($status==='admin'&&str_starts_with($cmsRelative,'/vid/')&&
 $cmsProtectedWrites=['/vid/module.php','/vid/core.php','/vid/editor.php','/vid/pages.php','/vid/bloks.php',
     '/vid/files.php','/vid/file-picker.php','/vid/history.php','/vid/upload.php','/vid/editor-draft.php',
     '/vid/editor-format.php','/modules/news-digest/run.php','/modules/news-digest/telegram-hook.php'];
-if ($status==='admin'&&$cmsMethod==='POST'&&in_array($cmsRelative,$cmsProtectedWrites,true)) {
+// The fixed owner recipe controller acquires its own exclusive backup gate
+// in schema -> backup -> module order after CSRF and confirmation checks.
+// A shared bootstrap lock would self-deadlock or wait before conflict handling.
+$cmsRecipeOwnsGate=$cmsRelative==='/vid/core.php'&&($_GET['view']??null)==='theme_manifest';
+if ($status==='admin'&&$cmsMethod==='POST'&&in_array($cmsRelative,$cmsProtectedWrites,true)&&!$cmsRecipeOwnsGate) {
     require_once __DIR__.'/content-backup.php';
     $cmsFileWrite=$cmsRelative==='/vid/files.php'&&in_array($act,
         ['dell','renamefile','renamedir','trash_restore','save_file','new_file','new_dir','chmod','upload'],true);
