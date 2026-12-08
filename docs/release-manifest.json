@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "4ae2b517c97bea086873f4d52793688a0ad503e3",
-  "local_candidate": "Build 20261208022; acceptance fixture and documentation corrections after server qualification; strict exact diagnostic transcript checks for intentional negative scenarios; no runtime build change. Rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "890a46d2cff9e558e447b644f39466e2e523cda14ee8ff0bd192e7173d9c371e",
+  "base_code_commit": "0c61a90804ddfc2d6d95eb26dbdb19b66c9699c7",
+  "local_candidate": "Build 20261208022; isolated synthetic locale dictionaries, retired-catalog ownership checks after source split, and negative module dependency fixtures separated from valid schema maintenance; no runtime build change. Exact server rerun and live qualification pending. No signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "34431267352f0a81ce30d8de94530b85f6858de84a249114c4a34b6b1fb5dbf7",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11123,8 +11123,8 @@
     },
     {
       "path": "tests/locale-unified.php",
-      "bytes": 12359,
-      "git_blob_sha1": "ac0addb56dadf7af71e0f5cb89a421e78ddb9bc9"
+      "bytes": 12623,
+      "git_blob_sha1": "9b8baff7573628da9208725ca98fe3f12e9e5e83"
     },
     {
       "path": "tests/localized-text.php",
@@ -11283,8 +11283,8 @@
     },
     {
       "path": "tests/module-lifecycle.php",
-      "bytes": 25879,
-      "git_blob_sha1": "b6fe9761a4a7b2a89fc1e1d5080877812d9baf07"
+      "bytes": 26961,
+      "git_blob_sha1": "e6bf649295b4765a648b7577702524af7d340bf2"
     },
     {
       "path": "tests/module-migration-plan.php",
@@ -11683,8 +11683,8 @@
     },
     {
       "path": "tests/retired-catalogs.py",
-      "bytes": 11722,
-      "git_blob_sha1": "d88f964c653d56bae79d9c4983ff6f92ddb89d42"
+      "bytes": 12458,
+      "git_blob_sha1": "3578e7f5ba2a75e0f55d21bf99e97349ef9d9835"
     },
     {
       "path": "tests/revision-records.php",
