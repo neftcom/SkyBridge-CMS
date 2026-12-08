@@ -15,6 +15,35 @@ THEME = 'fixture-theme'
 def write_json(path, value):
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
+OPTIONAL_VEDA = ('astro-calculations', 'astro-calendar', 'astro-interpretation', 'veda')
+
+
+def neutralize(root):
+    # Only the disposable fixture is altered. The complete checkout must
+    # keep both compositions. Remove exactly the optional thematic packages.
+    if root == ROOT or ROOT in root.parents:
+        raise ValueError('Neutral fixture must be outside the source checkout')
+    registry_path = root/'templates/themes.json'
+    registry = json.loads(registry_path.read_text())
+    if set(registry) != {'base-minimal','veda'}:
+        raise ValueError('Expected integrated theme catalogue')
+    for module in OPTIONAL_VEDA:
+        folder = root/'modules'/module
+        manifest = json.loads((folder/'module.json').read_text())
+        if manifest['id'] != module:
+            raise ValueError('Unexpected thematic module')
+        for member in manifest.get('template_files', []):
+            path = root/member
+            if (not path.is_relative_to(root/'templates') or
+                    path.resolve() != path or not path.is_file()):
+                raise ValueError('Unsafe thematic template member: '+member)
+            path.unlink()
+        shutil.rmtree(folder)
+    shutil.rmtree(root/'templates/veda')
+    del registry['veda']
+    write_json(registry_path, registry)
+
+
 def prepare(root):
     root=Path(root)
     templates=root/'templates'
@@ -62,6 +91,7 @@ def run(test, mode=None):
     with tempfile.TemporaryDirectory(prefix='cms-neutral-composition-') as tmp:
         base=Path(tmp)/'source'
         shutil.copytree(ROOT,base,ignore=shutil.ignore_patterns('.git','__pycache__'))
+        neutralize(base)
         prepare(base)
         catalogue=base/'system/core/service-blocks.json'
         if mode=='disabled':
