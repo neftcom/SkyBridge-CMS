@@ -26,8 +26,6 @@ Core code-view service `templates/admin/assets/core/code-view.js` supplies plain
 
 Candidate libraries for independent review: PHPMailer, PhotoSwipe, SunEditor, Jodit MIT, Highlight.js, SortableJS, GLightbox; Video.js only after compatibility and composition review. Core editor remains available. Verify `tests/package-archive.php`, `tests/vendor-zip.php`, real library version and browser Apply/save/cancel/round-trip, absence/disable/failure, protected uploads and CSP/Trusted Types. Use the single requirement register for planned additions.
 
-## Standalone CMS scope
+## Composition and rendering requirements
 
-The common technical blocks and built-in visualizer retain their independent contracts. The standalone repository does not acquire astronomical or external spatial-rendering packages. Previous candidate preparation remains available in repository history; the standalone acquisition scripts and their tests are removed.
-
-The standalone CMS integration scope is restricted to the eight named application candidates above. CesiumJS, Three.js, ECharts and astronomical vendor packages are outside its integration scope. The admin candidate list contains only these eight named libraries; unknown directories do not become candidates. SunEditor and Jodit are alternative editors; PhotoSwipe and GLightbox are alternatives for overlapping media-view operations. Qualify one selected implementation for each capability before activation. Do not bundle both alternatives merely for the same operation. The generic offline ZIP reviewer is not a loader or authorization mechanism. Built-in generic service interfaces are retained.
+The neutral CMS has no required external renderer or ephemeris provider. Veda uses its separately reviewed renderer adapters. The source package, reviewed runtime package and browser asset receipt are distinct objects; a vendor may not replace core files or activate itself. Preserve original license and NOTICE files, provenance, fixed source versions and modification notices. See [Veda](veda-integration.md#renderer-and-data-requirements).

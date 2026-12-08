@@ -16,7 +16,7 @@ python3 -I system/cli/update-agent.py install --config /private/agent.json --bas
 
 Only a root operator with separately qualified baseline may queue the pinned first transition (`queue-bootstrap --config PROFILE --bundle ZIP --build BUILD --sha256 SHA256`); optional previous installer requires exact verified `--previous-installer` and `--previous-sha256`. Bootstrap is unavailable to the web socket, not a fallback for invalid channel signature and cannot update root-agent code. Ordinary subsequent updates use the signed channel. Review exact options with `--help`; use `status --config PROFILE` on the enrolled service. Separate private keys are required for signing, never in the repository. `docs/tools/sign-update-channel.py` and `docs/tools/sign-agent-control.py` are operator-side signing tools.
 
-## Release identity transition
+## Release identity
 
 New source and installation packages carry version and build in the two lines of `VERSION`. The old split build file is absent. Current targets are checked against the signed offer through the shared identity parser. An independently verified historical baseline or previous installer can still be identified using its archived split metadata. An already deployed privileged updater/supervisor from before this format change cannot be assumed to recognize the new package. Before publishing, qualify a separately authorized operator upgrade of the privileged verifier/supervisor (or a signed transitional release using the old layout) with the previous published baseline. Never weaken the pinned signature/inventory checks or overwrite an enrolled updater from the web process. Published archives and trust metadata remain unchanged.
 

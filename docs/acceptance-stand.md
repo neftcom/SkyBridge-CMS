@@ -132,7 +132,7 @@ lifecycle workflow is not evidence of the cross-engine transfer.
 Every development package must recheck the affected D01–D16 and U1–U6
 contracts against the actual installed-candidate data paths, not only
 format fixtures. Resolve discovered defects in the same approach when
-possible; retain unresolved entries in the single development plan. Run
+possible; retain unresolved entries in the issue tracker or exact-source qualification record. Run
 native core installation/recovery, module lifecycle and data regressions
 alongside new work. Verify the exact manifest SHA, not a moving branch.
 

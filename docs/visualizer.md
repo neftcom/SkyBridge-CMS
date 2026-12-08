@@ -4,13 +4,13 @@ The visualizer is an always available core service, not an optional thematic blo
 
 ## Integration-first rendering strategy
 
-Retain the deterministic SVG/table fallback and one neutral rendering contract. The standalone CMS uses its existing built-in rendering implementation; external spatial-rendering vendors are outside the approved CMS integration scope. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
+Retain the deterministic SVG/table fallback and one neutral rendering contract. The CMS uses its built-in rendering implementation. Optional Veda browser renderers are module-owned adapters with separately reviewed vendor assets; they do not change the core rendering contract. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
 
 ### Shared view and selection context
 
 Linked panes share authorized source revision, stable object identity, time cursor and applicable coordinate frame. A camera change never changes a source record. A spatial pane uses one rendering backend for projection and depth; independent panes can use different adapters. Generic operation must work without any optional block or module. A future geographic provider must supply its own authoritative frame and data; the renderer never substitutes a physical calculation.
 
-## Implemented foundation
+## Scene model
 
 - Format 1 neutral scene: title and description, width/height, ordered layers with stable IDs and visibility, ordered objects with stable IDs. Coordinates are bounded decimal strings in an already projected display coordinate system.
 - Primitives: line, rectangle, circle, polyline, polygon and text. Styles: explicit hex colors or none, stroke width and opacity; text font size and anchor. No raw SVG/HTML/CSS, arbitrary URLs, scripts, executable callbacks or remote fonts. The bounded raster primitive accepts only canonical verified binary image data.
@@ -97,12 +97,12 @@ extended by reviewed projections in future reviewed geometry/provider work;
 neither screen-space selection nor an arbitrary browser dataset grants
 access to physical coordinates.
 
-## Optional provider boundary and remaining acceptance
+## Optional provider requirements
 
 The standalone edition includes common projected map, raster, surface, chart, table, time and linked-scene contracts; geographic or other subject-specific providers are not installed. Provider-backed operations must fail closed when unavailable. Qualify generic datasets, Geometry, saved scenes, revocation, navigation and browser interaction on the exact candidate. Interactive scene editing, external rendering adapters, native resource/load checks and full 3D remain open.
 
 
-### Standalone CMS rendering scope
+### Neutral CMS rendering scope
 
 Use the shared built-in visualizer, authorized typed sources, Geometry and Position operations, neutral scene, SVG/table fallback and common linked selection and time state. Third-party astronomical ephemeris and external rendering library acquisition (CesiumJS, Three.js, ECharts) is outside the standalone CMS scope. Historical staging measurements are not the current deployment footprint. No new vendor capability, runtime download or arbitrary script serving is authorized. The common astronomical technical contracts remain available for neutral inputs; provider-dependent operations require a separately qualified provider in an appropriate distribution. Actual browser/tablet interaction, bounded regional data, performance and accessibility remain acceptance requirements.
 
@@ -291,56 +291,6 @@ from the visualizer. See [core-service-blocks.md](core-service-blocks.md)
 for exact numerical bounds and semantics.
 
 
-## Target spatial visualization and interaction
-
-The visual references supplied by the site owner on 2026-12-08 define
-three complementary presentation modes. They are illustrative acceptance
-references, not source datasets, a prescribed visual style, evidence of
-accuracy or a claim that the current SVG camera preview is full 3D.
-
-- **Interactive terrestrial relief:** display a genuinely spatial numerical
-  elevation surface, not a flat map or a prerendered image. Support
-  orthographic and perspective views, orbit/tilt/pan/zoom/reset, configurable
-  vertical exaggeration (explicitly labelled, never applied to calculations),
-  metric axes/grid and height scale, independently switchable height,
-  slope/aspect, calculated scalar, contour, imagery/topographic, point,
-  line, area and profile overlays. Use a legend identifying quantity,
-  units, range and missing values; retain exact source and sample identity.
-  Map imagery is separate from DEM heights and must share the correct
-  geographic registration and attribution. Camera changes drive bounded
-  regional LOD and streaming; gaps are not filled with invented terrain.
-  Depth-tested rendering and selection must be qualified; existing painter
-  order and display markers do not constitute an occlusion result.
-- **Observer-centred celestial sphere:** draw a rotatable spatial sphere,
-  local geometric horizon and separately sampled terrain horizon, cardinal
-  directions, zenith/nadir, celestial poles and axis, local meridian,
-  celestial equator, ecliptic, physical body directions and, where supplied
-  by the applicable astrological method, ASC/DSC/MC/IC. Label the reference
-  frame and epoch. Vary observer location, altitude and UTC time through
-  the existing authorized typed read service; all dependent layers update
-  from the same observation identity. Physical visibility uses the
-  separately declared horizon/refraction convention; terrain obstruction
-  must not redefine conventional astrological angles. Undefined or
-  unavailable values remain explicitly unavailable.
-- **Earth and celestial reference-frame view:** display Earth orientation,
-  celestial equator, ecliptic, equinox and solstice directions and
-  reviewed positions of the Sun, Moon and other bodies. Physical
-  constellations, tropical/sidereal zodiac sectors and nakshatras are
-  separately selectable layers with declared boundary, epoch and method
-  conventions; do not identify one with another. A schematic distance or
-  body-size mode is explicitly labelled as not to scale. A metric
-  view requires a consistent coordinate frame and units.
-
-Acceptance requires actual browser interaction and independent spatial
-reference fixtures: consistent axes and camera projection, correct
-map-to-mesh alignment, missing and multi-window terrain, stable
-selection across LOD/camera changes, matching profile values, canonical
-observer-frame and horizon checks, UTC changes and separately identified
-astrological layers, locale/legend/keyboard and tablet interaction,
-resource measurements and private evidence limits. All executable source
-files retain the 30000-byte ceiling. These targets remain open until
-their implementation and exact-source/native/browser qualification.
-
-## Shared spatial model and observation-map implementation
+## Shared spatial model and observation map
 
 The neutral internal spatial model prepares bounded Earth-fixed and local ENU data and common source/time identities for linked presentations. Reference rings and physical longitude marks use the shared technical transformations. Terrain frame conversion preserves the same reviewed mesh, source digest and coverage; the sky model uses the shared timeline. The owner observation preview can display an authorized reviewed local map through the existing SVG panel with optional terrain surface data and the exact observer. Missing or unavailable reviewed map data is reported separately from the numerical observation. No new public endpoint, remote tile acquisition, external renderer, or thematic interpretation is included. The synthetic spatial test and native terrain/map cases qualify the server-side model; actual interactive 3D browser rendering and independent vendor review remain outstanding.

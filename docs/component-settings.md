@@ -1,6 +1,6 @@
 # Versioned component settings — theme setup format 2
 
-The single `templates/<theme>/template.json` setup recipe owns the desired composition and selected settings. Format 2 adds `component_settings`; use an empty object when no global settings are prescribed. Superseded development format 1 is not accepted. This settings package introduced no new database table or migration (then schema 61; current core schema 69).
+The single `templates/<theme>/template.json` setup recipe owns the desired composition and selected settings. Format 2 adds `component_settings`; use an empty object when no global settings are prescribed. Only format 2 is accepted. Settings use the existing database table or migration (then schema 61; current core schema 69).
 
 Example of real declared settings (fragment, not a complete installation recipe):
 

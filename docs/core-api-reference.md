@@ -1,6 +1,6 @@
 # Unified core and thematic block API reference
 
-Reference for the standalone SkyBridge CMS source (engine 0.2a.3-dev, build 20261208007). This is a human-readable map of the current registered API, not an additional runtime registry, public HTTP contract, or acceptance receipt. The source definitions and live availability checks remain authoritative.
+Reference for the common SkyBridge CMS core and selected technical libraries. Source definitions and live availability checks remain authoritative. See [VERSION](../VERSION) for the application identity.
 
 ## API architecture
 
@@ -331,7 +331,7 @@ Only operations with a `calculation` declaration may enter the common calculatio
 
 ## Application-owned API extension boundary
 
-The current expected unified registry additionally lists 10 module-owned operations: `module.avatars.image`, `module.sitemap.xml`, `module.sitemap.links`, `module.sitemap.observations`, `module.sitemap.summary`, `module.text-library.browse`, `module.text-library.research_search`, `module.text-library.research_sections`, `module.text-library.research_read`, `module.text-library.research_catalog`. They are distinct from the 93 core and 123 block operations. Exact schemas and permissions belong to the owning application manifests. `module.placement.render` above is a core-owned internal projection, not a peer module grant. Applications cannot import or call other application modules directly.
+Application-owned operations are listed in the [module reference](modules-reference.md), including exact access, required fields and owning manifests. `module.placement.render` is a core-owned internal projection, not a peer module grant. Applications cannot import or call other application modules directly. The traditional Astrology library has its own [module-local API](veda-integration.md#typed-astrology-library-api), outside the core registry.
 
 ## External and AI access
 
@@ -339,6 +339,6 @@ The native wire namespace is `/api/v1/` on the registered primary HTTPS origin. 
 
 The AI boundary is narrower than the internal API. The common current reviewed source projections are `search.evidence`, `public_addresses.page`, `structures.catalog`, `scheduler.metadata`, `calculation.evidence`, `evidence.read`, `content.placements.catalog`, and `content.placement.read`; exact eligibility and explicit selection apply. Module-specific evidence requires its own reviewed contract. A block calculation can be selected as verified evidence only through the authorized common receipt path; no block registration alone gives a model permission to invoke it, run a job, access private data or repair a database. See [ai-core-api.md](ai-core-api.md).
 
-## Maintenance and acceptance
+## Contract maintenance
 
-Whenever a source service, module or block operation is changed, update its exact declaration, typed contract documentation and expected registry fixture together. Keep the descriptive reference synchronized with the authoritative declarations; verify equality of all operation IDs/versions, declared required and result fields, dependency closure and actual external/AI projections. Keep the [development plan](development-plan.md) and [technical block roadmap](core-service-blocks.md#prospective-thematic-service-catalogue-and-ownership) separate from the implemented catalogue. Qualification must cover neutral zero-block installation, selected compatible subsets, missing/disabled providers, exact-version rejection, scalar/batch parity, ACL and cross-context binding, native transport, independent numerical references, signed update and restore. See [core-api-catalog.json](../tests/fixtures/core-api-catalog.json) and the existing API, mobile, block and native acceptance suites. No new runtime operation or release is introduced by this document.
+Whenever a source service, module or block operation is changed, update its exact declaration, typed contract documentation and expected registry fixture together. Keep the descriptive reference synchronized with the authoritative declarations; verify equality of all operation IDs/versions, declared required and result fields, dependency closure and actual external/AI projections. Keep the documentation derived from actual declarations, not development history. Qualification must cover neutral zero-block installation, selected compatible subsets, missing/disabled providers, exact-version rejection, scalar/batch parity, ACL and cross-context binding, native transport, independent numerical references, signed update and restore. See [core-api-catalog.json](../tests/fixtures/core-api-catalog.json) and the existing API, mobile, block and native acceptance suites. 

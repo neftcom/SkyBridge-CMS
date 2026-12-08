@@ -1,6 +1,6 @@
 # Architecture and ownership
 
-SkyBridge CMS is a PHP application with its own core, universal relational data model and optional independent packages. SQLite is the supported installation backend; PostgreSQL is the second-backend development target, not a separate CMS. Ordinary website functions work without AI, a third-party application framework or an external server database. The core is the only owner of shared identities, authorization and common operations; templates own presentation; application modules own specific behavior and their private data. Use the [requirement register](development-plan.md) for all future work and acceptance state.
+SkyBridge CMS is a PHP application with its own core, universal relational data model and optional independent packages. SQLite is the supported installation backend; PostgreSQL is the second-backend development target, not a separate CMS. Ordinary website functions work without AI, a third-party application framework or an external server database. The core is the only owner of shared identities, authorization and common operations; templates own presentation; application modules own specific behavior and their private data. The [platform requirements](development-plan.md) describe permanent implementation boundaries.
 
 ## Database subsystem and core contracts
 
@@ -10,11 +10,11 @@ See [Database and core contracts](architecture-core.md) for backend ownership, c
 
 The maximum size of every executable source file is **30,000 bytes** (decimal 30 KB). All executable code, scripts, SQL execution scripts and tests must be split by responsibility when exceeding this limit. Presentation templates, documentation, CSS, localization, declarative data and release artifacts are exempt; standalone executable scripts remain covered, including tools under docs and scripts in template assets. Do not disguise logic as exempt material or use minification or compression to meet the limit. The transition gate rejects new oversized executable files and growth of existing executable debt; strict qualification requires zero remaining executable violations. See [Source file size policy](source-size.md).
 
-## Unification acceptance invariants
+## Shared implementation invariants
 
-D01–D16 are cross-cutting checks of CORE-UNIFICATION-01, not a second development register. Each has the same obligation: verify all consumers and eliminate competing implementations while retaining subject-specific policy. Use real current schema fixtures, live permission changes and failures, not just equal successful outputs.
+The following invariants apply to every consumer of common services. Preserve subject-specific policy without competing implementations.
 
-| Check | Invariant and remaining acceptance focus |
+| Check | Invariant and verification requirement |
 |---|---|
 | D01 / Files | One tree, identity, version, payload, stream and write path; deduplication independent of grants and quota. Verify all consumers, public references, historical versions, uploads, trash and recovery. |
 | D02 / Groups | Typed site/project/chat membership through one CAS writer. Revoke dependent AI/jobs and chat membership atomically; preserve ownership and scope. |
@@ -33,15 +33,15 @@ D01–D16 are cross-cutting checks of CORE-UNIFICATION-01, not a second developm
 | D15 / Derived data | Shared `system/storage/derived-cache.php` source descriptor and key, live authorized version, safe path and lock; no materialization on cache hit. Image/PDF generation and pruning preserve originals/current variants. |
 | D16 / Query | One typed permission-aware predicate, pagination, ranking and plain-text conversion. Filter before count and limit, stable order and per-operation snapshot. Ordered first-window reads reuse the bounded source planner, merge entry IDs with the same SQL ordering, preserve first-authorized-source provenance and avoid an unnecessary exact total. Verify SQL/HTTP, all discovery and file consumers, Unicode and PDF. |
 
-## Shared acceptance gates
+## System requirements
 
-U1–U6 are the exit criteria of CORE-UNIFICATION-01: U1, shared catalogues and authorized query/writer; U2, stable distinct material/placement identity and independent ACL; U3, common document, translation and history stores with atomic finalization; U4, universal constructor and effective context across presentation/discovery; U5, shared template editor and independent package contract; U6, full native/HTTPS/browser/backup and measured load qualification. These are cross-cutting invariants of the single register.
+The common requirements are: U1, shared catalogues and authorized query/writer; U2, stable distinct material/placement identity and independent ACL; U3, common document, translation and history stores with atomic finalization; U4, universal constructor and effective context across presentation/discovery; U5, shared template editor and independent package contract; U6, full native/HTTPS/browser/backup and measured load qualification. 
 
 ## Boundaries
 
 The four preset directions are news, forum, gallery and blog. They instantiate ordinary common type/catalogue/placement data, not separate applications. A site may create additional reusable definitions and multiple placements; each has its own identity and local settings. The active theme receives authorized models rather than reading arbitrary data or controlling access. Independent application ZIPs must use the shared services and declare their operations; trusted PHP modules are not a security sandbox. UI surfaces and AI use the same domain API. Never provide arbitrary SQL/PHP/shell or credentials to a model or untrusted browser script.
 
-The current shared catalogue is authoritative; do not keep separate hard-coded lists of presets, field types, module groups, locale slots, service names, permissions or operations in implementation. Manuals describe their application. Future work is defined in development-plan.md, not as alternative architecture or a second queue.
+The current shared catalogue is authoritative; do not keep separate hard-coded lists of presets, field types, module groups, locale slots, service names, permissions or operations in implementation. Manuals describe their application. The normative platform requirements are documented in [development-plan.md](development-plan.md).
 
 ## Universal platform and site compositions
 

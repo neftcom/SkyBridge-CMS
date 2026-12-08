@@ -98,6 +98,9 @@ print(f'PASS: {1+len(modules)+len(list(root.glob("templates/*/locales")))} catal
 scripts=[*root.glob('templates/**/*.js'),*root.glob('modules/**/*.js')]
 for path in scripts:
     if 'vendor' in path.parts: continue
+    relative=path.relative_to(root).as_posix()
+    if re.fullmatch(r'templates/admin/assets/wysiwyg/vendor-i18n/(jodit|suneditor)/(en|ru|be|de|fr|it)\.js',relative) or re.fullmatch(r'templates/admin/modules/veda/vendor-i18n/echarts-(de|fr|it|ru|be)\.js',relative):
+        continue # exact native vendor language data; separately checked by vendor-localization.mjs
     source=path.read_text(encoding='utf-8')
     if path.relative_to(root).as_posix()=='templates/admin/assets/slug.js':
         source=source.replace('абвгдеёжзийклмнопрстуфхцчшщъыьэюя','')

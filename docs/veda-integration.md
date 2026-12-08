@@ -1,40 +1,102 @@
-# Veda integration: open-source boundary
+# Veda: thematic site composition
 
-The integration is an open optional composition of the existing SkyBridge CMS
-base. Project-owned independently authored code remains MIT, as stated in
-[LICENSE-MIT.txt](../LICENSE-MIT.txt) and [NOTICE.md](../NOTICE.md). No
-historical code or third-party material is relicensed by this integration.
+Veda is a selectable open CMS composition. It uses the common core, Geometry, Position and Astronomy, four thematic application modules and the Veda theme. The traditional Astrology computation library belongs to `astro-calculations`; it is not a fourth core block. Each application has its own manifest, settings, locales and authorized surfaces. The core remains subject-neutral.
 
-Vendor source packages have their own terms: CesiumJS 1.148.1 (Apache-2.0),
-three.js 0.187.0 (MIT), Apache ECharts 6.1.0 (Apache-2.0). Preserve the
-original license/NOTICE files, embedded dependency attributions, upstream
-integrity receipts and notices for modifications in every redistributed
-package, including staged browser assets. Source publication does not grant
-runtime admission. Independently review rights to datasets, maps, fonts,
-translations, texts and any imported source. Do not copy deployment
-credentials, user records, signing keys, prior private Git history or
-unlicensed materials.
+## Module and theme requirements
 
-## Composition
+| Component | Role |
+|---|---|
+| [veda](../modules/veda/module.json) | Owner observation workspace, renderer adapters, synchronized selection and time. No separate storage or numerical engine. |
+| [astro-calculations](../modules/astro-calculations/module.json) | Chart calculations, private saved charts, typed interpretation facts and comparison. |
+| [astro-calendar](../modules/astro-calendar/module.json) | Local civil-time rendering of typed lunar boundaries, Panchang and lunar months. |
+| [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
+| [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-- `modules/veda`: observer-centred rendering and composition.
-- `modules/astro-calculations`: application-owned calculation and archive;
-  `astrology/` contains the single original traditional computation library
-  with all 35 typed operations, no registration in the common core.
-- `modules/astro-calendar` and `modules/astro-interpretation`: independent
-  applications using the existing CMS contracts.
-- `templates/veda` and module-owned template files: site appearance and
-  explicit setup; `templates/themes.json` is deployment metadata.
-- Geometry, Position and Astronomy use the exact existing common core.
-  No core source, web entry point, installer or admin controller is replaced.
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.30, Astronomy 0.1.25, API 1. Its module list is:
 
-Base CMS source: 22281bc6d83ad1da5e3622f177e67e04edb87516. Veda source snapshot:
-3f1de89c99ecfbaac469774d83aeb9c26ddbf3f2.
+| Module | Minimum version | Recipe activation |
+|---|---|---|
+| `text-library` | 0.1.0-dev.15 | yes |
+| `astro-calculations` | 0.1.0-dev.35 | yes |
+| `astro-calendar` | 0.1.0-dev.4 | yes |
+| `astro-interpretation` | 0.1.0-dev.6 | yes |
+| `sitemap` | 0.2.0-dev.11 | yes |
+| `feeds` | 0.2.0-dev.6 | yes |
+| `news-digest` | 0.1.0-dev.9 | yes |
+| `contact-inbox` | 0.1.0-dev.7 | yes |
+| `telegram` | 0.2.0-dev.5 | yes |
+| `max` | 0.2.0-dev.3 | yes |
+| `veda` | 0.1.0-dev.2 | yes |
 
-This is a development integration, not a signed build or runtime acceptance.
-Vendor transfer and license review, original suite adaptation, source
-inventory regeneration and native/browser qualification are separate gates.
+A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library` and `/astrology` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
-## Source acquisition
+## Output blocks
 
-Three.js and ECharts were transferred byte-for-byte; CesiumJS is still missing from the integrated checkout. The exact all-vendor Git lock in [docs/veda/vendor-git-lock.json](veda/vendor-git-lock.json) identifies 319 files. To import the missing vendor from a separate authenticated Veda checkout, run `python3 docs/tools/import-veda-vendors.py --source-repo /path/to/veda`; or use `--fetch` to fetch the pinned commit into a temporary Git repository. `--check` verifies the complete source inventory without network access. The tool neither imports private Git history into CMS nor activates rendering. The generic CMS clean-install packager rejects raster assets; the Veda deployment staging path must be qualified separately with optional assets and retained third-party notices. This source is not an assigned new build.
+| Surface | Output | Data and access |
+|---|---|---|
+| Administration → Veda | Observer form: UTC start, latitude, longitude, height, time range and step, selected celestial bodies, optional reviewed terrain and map. | Owner HTTPS session and CSRF; no durable observation record is created by preview. |
+| Observer workspace | Earth-fixed globe, local sky, reference equator/ecliptic/longitude, time cursor and linked selection. | Shared `block.astronomy.observer_track` v1; optional verified renderer assets. |
+| Timeline | Altitude chart and body/altitude/azimuth/distance table; 2D fallback. | Same observer track, no renderer-side recalculation. |
+| Terrain preview | Reviewed surface/map and longitudinal or transverse cut from the observation point. | Exact reviewed DEM/source digest; missing data is unavailable, not zero elevation. |
+| `/astrology` | Chart workspace, chart visualization, pagination and comparison. | Account permission `interact`; calculation requires separate `candidate_calculate`. |
+| Administration → Astro calendar | Lunar boundary, Panchang and month rendering. | Typed astronomical window supplied to owner operations; no repeated ephemeris. |
+| Administration → Astro interpretation | Rule set administration and evaluation. | Approved versioned rules, exact source evidence and separate `evaluate` account permission. |
+| `/library` | Works, editions and reading/research surfaces. | Standard text-library module and shared rights. |
+
+The common visualizer owns neutral models. The module's browser adapters render those models; they do not grant rights, perform external requests with personal data or own a second storage subsystem. The physical astronomy output and traditional astrological interpretation remain distinct.
+
+## Typed Astrology library API
+
+Source of truth: [contract.json](../modules/astro-calculations/astrology/contract.json), version 0.1.12, API 1. Trusted module code invokes `mod_astro_calculations__astrology_dispatch($operation, $input, $version)` via its application adapter. The library validates argument keys, types, version and result shape. It uses the existing Geometry and Position operations for exact normalization and geographic transport. This is a private PHP library interface, not a registered `block.astrology.*` endpoint or a peer-module/AI grant.
+
+| Operation | Version | Required fields | Result fields | Description |
+|---|---:|---|---|---|
+| `divisions` | 1 | — | `divisions` | List the candidate Parashari sign-map divisions. |
+| `longitude_units` | 1 | `longitude` | `units` | Convert a canonical longitude to exact ten-decimal integer units. |
+| `varga_sign` | 1 | `longitude`, `division` | `sign` | Classify a canonical longitude by the selected Parashari sign map. |
+| `varga_table` | 1 | `longitudes` | `divisions`, `rows` | Classify multiple canonical longitudes in all supported Parashari divisions. |
+| `vimshottari` | 1 | `birth_epoch`, `moon_longitude` | `algorithm`, `year_seconds`, `moon_nakshatra`, `birth_balance_years`, `periods` | Calculate traditional Vimshottari periods from a canonical lunar longitude and birth epoch. |
+| `yogini` | 1 | `birth_epoch`, `moon_longitude`, `moon_nakshatra` | `state`, `algorithm`, `year_seconds`, `cycle_years`, `display_cycles`, `moon_nakshatra`, `first`, `birth_balance_years`, `periods` | Calculate traditional Yogini periods; withhold them when the snapshot nakshatra disagrees. |
+| `classical_rules` | 1 | — | `convention`, `signs`, `planets` | Return bounded classical sign rulership, distance, relation and dignity tables under the current sign-level convention. |
+| `compound_relation` | 1 | `a`, `b`, `sign_a`, `sign_b` | `natural`, `temporary`, `combined`, `condition` | Directional natural, temporary and combined five-class relation for distinct classical planets. |
+| `varga_dignities` | 1 | `body`, `signs`, `natal` | `rows` | Classify up to sixteen divisional signs for one classical planet using seven natal signs and the existing sign-only Moolatrikona convention. |
+| `mutual_domicile` | 1 | `positions` | `pairs` | Find unique reciprocal classical sign rulership pairs in caller order, without interpretation. |
+| `bala_position` | 1 | `body`, `longitude`, `ascendant`, `midheaven` | `uchcha`, `dig`, `naisargika` | Classical Uchcha, directional Dig and fixed Naisargika Bala, exact decimal transport. |
+| `bala_saptavarga` | 1 | `body`, `signs`, `natal` | `virupas`, `divisions` | Saptavargaja strength in the current seven-division D1 relationship convention. |
+| `sphuta_drishti` | 1 | `body`, `difference` | `virupas` | Directional Raman-style candidate aspect grade in virupas. |
+| `bala_nathonatha` | 1 | `body`, `jd_ut1`, `geographic_longitude` | `virupas` | Mean-solar Nathonatha component using UT1 and east-positive longitude. |
+| `bala_paksha` | 1 | `body`, `phase`, `negative` | `virupas` | Paksha component under the existing explicit negative-body convention. |
+| `cheshta_kendra` | 1 | `mean`, `true_longitude`, `sighrochcha` | `virupas` | Cheshta Kendra component from explicit mean, true and sighrochcha longitudes. |
+| `bala_tribhaga` | 1 | `period`, `start_epoch`, `end_epoch`, `birth_epoch` | `convention`, `period`, `third`, `ruler`, `rows` | Candidate third-of-day/night strength from a supplied actual half-open solar interval in integer UTC seconds. |
+| `shadbala_partial` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement` | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows` | Compute the existing partial seven-planet Shadbala from minimal validated sidereal natal facts, without claiming a complete total. |
+| `ashtakavarga_raw` | 1 | `positions`, `asc_sign` | `version`, `convention`, `state`, `signs`, `rows`, `sarva`, `total`, `asc_sign`, `reduced` | Compute the existing seven Bhinna, eight-contributor Prastara and raw Sarva Ashtakavarga tables from classical signs and ascendant. |
+| `ashtakavarga_reduce_row` | 1 | `points`, `positions` | `convention`, `row` | Apply the explicit worksheet Trikona, Ekadhipatya and Pinda convention to one supplied twelve-sign Bhinna row and seven classical positions. |
+| `ashtakavarga_reductions` | 1 | `positions`, `asc_sign` | `version`, `convention`, `raw_convention`, `state`, `signs`, `asc_sign`, `occupied_signs`, `rows` | Compute separately reduced Bhinna rows and weighted Pindas for the existing raw Ashtakavarga convention, retaining each intermediate row. |
+| `yoga_conditions` | 1 | `positions`, `asc_sign` | `version`, `convention`, `rows`, `exchange_pairs` | Evaluate the existing seventeen structural whole-sign yoga predicates for seven classical positions; not cancellation, interpretation or complete yoga qualification. |
+| `graha_drishti` | 1 | `positions`, `asc_sign` | `version`, `convention`, `rows` | Compute thirteen directed whole-sign full aspect rows for the seven classical planets; no nodes, longitude-weighted grades or Western aspect orbs. |
+| `ashtakuta` | 1 | `reference`, `other` | `state`, `convention`, `qualification`, `moons`, `directions` | Compute both directions of the existing eight-factor candidate lunar compatibility method, withholding scores on a rounded boundary disagreement. |
+| `longitude_aspect_pairs` | 1 | `profile`, `pairs` | `rows` | Apply one reviewed longitude orb profile to up to one hundred pairs, returning matching input indices, exact legacy decimal results and relative-motion phase. |
+| `bala_tribhaga_bracketed` | 1 | `period`, `start_bracket`, `end_bracket`, `birth_epoch` | `convention`, `boundary_policy`, `period`, `birth_epoch`, `start_bracket`, `end_bracket`, `state`, `possible_thirds`, `third`, `ruler`, `rows` | Tribhaga strength from explicitly supplied solar boundary brackets; withhold scores for ambiguous membership or thirds. |
+| `shadbala_solar` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals` | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence` | Extend the partial Shadbala with Tribhaga only for an unambiguous supplied bracketed solar interval; keep missing terms explicit. |
+| `bala_ayana` | 1 | `body`, `tropical_longitude` | `virupas` | Classical BPHS 27.15-18 tropical khanda Ayana strength, not measured declination. |
+| `bala_kala_lords` | 1 | `varsha`, `masa`, `dina`, `hora` | `convention`, `rows` | Assign BPHS 27.13 temporal weights to explicit lords; null means undetermined calendar evidence. |
+| `shadbala_evidence` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals`, `tropical_positions`, `motion_positions`, `calendar_lords` | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence`, `ayana_convention`, `calendar_convention`, `cheshta_convention` | Extend the partial solar Shadbala with explicit tropical positions, motion inputs and calendar lords; no invented total or calendar selection. |
+| `yoga_qualification` | 1 | `positions`, `asc_sign`, `jupiter_combust`, `jupiter_benefic_contact` | `convention`, `gajakesari`, `kemadruma` | Candidate explicit Gajakesari qualifiers and one reported Kemadruma exception tradition; no prediction. |
+| `bala_calendar` | 1 | `condensed_ahargana`, `sunrise_weekday`, `birth_epoch`, `sunrise_bracket`, `next_sunrise_bracket` | `convention`, `state`, `condensed_ahargana`, `sunrise_weekday`, `birth_epoch`, `sunrise_bracket`, `next_sunrise_bracket`, `possible_hours`, `lords`, `rows` | Raman condensed Ahargana and explicit bracketed sunrise day partition; no inferred epoch or civil clock. |
+| `bala_yuddha` | 1 | `positions` | `convention`, `units`, `complete`, `pairs`, `rows` | Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths. |
+| `shadbala_kala` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals`, `tropical_positions`, `motion_positions`, `calendar_lords` | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence`, `ayana_convention`, `calendar_convention`, `cheshta_convention`, `yuddha_evidence` | Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total. |
+| `neecha_bhanga` | 1 | `positions`, `asc_sign` | `convention`, `rows` | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
+
+See [module reference](modules-reference.md) for all externally declared module operations and permissions. The classical methods are traditional conventions, not scientifically established predictions.
+
+## Renderer and data requirements
+
+| Optional dependency | Function | License |
+|---|---|---|
+| CesiumJS 1.148.1 | Earth globe and geographic overlays | Apache-2.0 |
+| Three.js 0.187.0 | Local spatial scene | MIT |
+| Apache ECharts 6.1.0 | Charts | Apache-2.0 |
+
+The module expects reviewed receipt-pinned vendor packages under `vendor/` and a deployment-generated browser subset under `modules/veda/assets/`. The asset receipt binds exact members and the current build. Explicit `CMS_VISUALIZER_CANDIDATE` admission and integrity validation are required. Three.js and ECharts are present in the source checkout; CesiumJS is separately pinned and must be obtained and verified before the complete 3D workspace is admitted. See [setup](veda/setup.md) and [vendor localization](vendor-localization.md). The deterministic fallback does not require them. Ephemerides, map/terrain datasets and separate rights to content must be independently supplied and reviewed. Preserve vendor license/NOTICE files, modification notices and provenance in all distributed copies. No vendor receives an automatic execution grant.
+
+Own independently authored source retains the project [MIT license](../LICENSE-MIT.txt). Third-party software, data and texts retain their own terms.

@@ -3,16 +3,20 @@
 | ID | Version | Storage | Schema | Group | Use |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Guest/account chat, quotes, history, operator/AI modes; explicit model grants. |
+| `astro-calculations` | `0.1.0-dev.35` | `sql` | 1 | `services` | Private chart calculations, archive, traditional methods and comparison. |
+| `astro-calendar` | `0.1.0-dev.4` | `none` | 1 | `services` | Typed lunar calendar, Panchang and lunar months. |
+| `astro-interpretation` | `0.1.0-dev.6` | `sql` | 1 | `ai` | Versioned traditional rules, approved evaluation and AI explanation. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Optional grayscale avatars; own upload takes precedence; neutral fallback. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Receive form inquiries and manage delivery attempts; explicit recipients, versioned settings and uncertainty resolution. Changed or disabled recipients block delivery without rerouting or deleting inquiries. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS and JSON Feed for public placements, independent format settings. |
-| `max` | `0.2.0-dev.3` | `records` | 1 | `services` | MAX publication and public discussion synchronization via common services; live acceptance remains open. |
+| `max` | `0.2.0-dev.3` | `records` | 1 | `services` | MAX publication and public discussion synchronization via common services. |
 | `news-digest` | `0.1.0-dev.10` | `records` | 1 | `materials` | Collect sources, filter, prepare reviewed drafts and publish explicitly. |
 | `payments` | `0.1.0-dev.1` | `sql` | 1 | `services` | Service tariffs, reviewed price snapshots and local unpaid orders. |
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Resumable diagnostics, scheduled PageSpeed, imported Chromium/Lighthouse evidence, AI translation, alerts, filtered reports and history. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML map, provider submission/monitoring, URL observations and IndexNow; no aggregate reports. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram delivery and assistant using common connections and receipts. |
 | `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Works, manuscript witnesses, nested sections, linked editions and parallel reading. |
+| `veda` | `0.1.0-dev.2` | `none` | 1 | `services` | Owner observation workspace, renderer composition and terrain profiles. |
 
 ## Installation, configuration and use
 
@@ -51,8 +55,8 @@ $result = cms_core_api_call('public_addresses.page', ['number'=>1,'size'=>20], C
 
 Do not invoke another module's export directly; core orchestrates declared providers. Source reads use current ACL, correct origin, compatible operation version and strict input/output shape. Browser writes use HTTPS POST, verified session, CSRF and expected revision; write handler and private receipt use the domain transaction. Scheduler uses common jobs and external attempt receipts; do not hold DB transaction during network/AI. Read-only review never executes module PHP; PHP installed by the operator is trusted deployment code. Module tests include absent/disabled, denial/revocation, wrong scope, malformed manifests, native ZIP/PDO, recovery, locales and responsive browser. Actual external API results require live qualification. No direct peer data or `require` of peer code in modules or their templates.
 
-## Planned work
+## Module and output reference
 
-Planned modules and remaining work: independent code, github, proposed code-runner, captcha, analytics and further provider/security/browser coverage. Only the single [development plan](../development-plan.md) defines acceptance state.
+[Modules](../modules-reference.md) · [Presentation blocks](../presentation-reference.md) · [Veda](../veda-integration.md) · [Vendor localization](../vendor-localization.md)
 
 [Commands](commands.md) · [Module package contract](../module-package-layout.md) · [Vendor contract](../vendor-package-contract.md)

@@ -15,8 +15,8 @@ base = int(re.search(r'const CMS_DB_BASE=(\d+);', read('system/core/db-migration
 sqlite = re.search(r"const CMS_SQLITE_TARGET='([^']+)';", read('system/core/db.php'))[1]
 chat = json.loads(read('modules/ai-chat/module.json'))
 readme = read('docs/README.md')
-assert f'| Application version | [VERSION](../VERSION): {version} |' in readme
-assert f'| Build | [VERSION](../VERSION): {build} |' in readme
+assert '[VERSION](../VERSION)' in readme
+assert re.fullmatch(r'\d{10,11}', build)
 for title, number in [('Core schema',schema),('Core migration base',base),('New installation schema',schema),('AI Chat schema',chat['schema_version'])]:
     assert f'| {title} | **{number}** |' in readme
 assert base == schema == 69
@@ -33,22 +33,19 @@ assert 'runtime-dependencies.md' in readme and 'acceptance-stand.md' in readme
 assert 'cd /private/new-candidate/candidate' in read('docs/acceptance-stand.md')
 assert 'core_scoped_roles' in read('docs/architecture.md')
 assert len(re.findall(r'^\| D\d\d /',read('docs/architecture.md'),re.M)) == 16
-plan = read('docs/development-plan.md')
-rows = re.findall(r'^\| (P[0-6]) \| ([A-Z0-9][A-Z0-9./_-]+) \| (0[1-9]|10) \| (.+) \| ([^|]+) \|$',plan,re.M)
-assert len(rows) == len({row[1] for row in rows}) == 189
-assert [row[0] for row in rows] == sorted(row[0] for row in rows)
-assert {row[0] for row in rows} == {f'P{i}' for i in range(7)}
-assert {row[-1] for row in rows if row[1]!='MOD-CODE-RUNNER-01'} <= {'IMPLEMENTED / ACCEPTANCE OPEN','PARTIAL / OPEN','OPEN'}
-assert [(row[1],row[-1]) for row in rows if row[1]=='MOD-CODE-RUNNER-01']==[('MOD-CODE-RUNNER-01','PROPOSED / OPEN')]
-assert set(re.findall(r'^\| B07-EXT-(\d\d)(?: / [^|]+)? \|',plan,re.M))=={f'{i:02}' for i in range(1,13)}
-assert 'AI Chat' in plan and 'ai-core-api.md' in plan
-retired={'blocks-and-widgets.md','database-design-audit.md','development-history.md','module-boundaries.md','module-structure.md','non-ai-development.md','settings.md','theme-structure.md','unification-audit-20261204.md','unified-development-roadmap.md','update-agent-B.md','update-agent-C.md','update-agent-D.md'}
+requirements = read('docs/development-plan.md')
+assert requirements.startswith('# Platform requirements')
+assert 'module-package-layout.md' in requirements and 'vendor-localization.md' in requirements
+assert not re.search(r'\b(?:IMPLEMENTED / ACCEPTANCE OPEN|PARTIAL / OPEN|PROPOSED / OPEN)\b', requirements)
+retired={'blocks-and-widgets.md','database-design-audit.md','development-history.md','module-boundaries.md','module-structure.md','non-ai-development.md','settings.md','theme-structure.md','unification-audit-20261204.md','unified-development-roadmap.md','update-agent-B.md','update-agent-C.md','update-agent-D.md','standalone-transfer.md'}
 assert not any((docs/p).exists() for p in retired)
 for path in docs.glob('*.md'):
     assert not re.search(r'[\u0400-\u04ff]',path.read_text()), ('Common prose must be English',path)
 # Check all actual local links in the current language guides and shared documents.
 paths=sorted(docs.rglob('*.md'))+[root/'NOTICE.md',root/'downloads/README.md',root/'install/update/README.md']
 for path in paths:
+    if path == docs/'veda/third-party/CesiumJS-LICENSE.md':
+        continue # unmodified upstream license text, not the CMS manual
     document=path.read_text(encoding='utf-8')
     assert not re.search(r'\b\d+\s+PASS\b|\bPASS\s+\d+|\b(?:PASS|FAIL|BLOCKED)=\d+',document), path
     assert not any(re.search(r'(?<![\w.-])'+re.escape(name)+r'(?![\w.-])',document) for name in retired), path
@@ -107,6 +104,19 @@ for lang,labels in modes.items():
         match=re.match(r'(?:php|python3 -B) ([^ ]+)',command)
         assert match and (root/match[1]).is_file(),command
 assert 'en-US,en;q=0,de;q=0.8' in read('docs/en/core.md')
+module_reference = read('docs/modules-reference.md')
+export_rows = re.findall(r'^\| `(module\.[a-z0-9.-]+\.[a-z0-9_]+)` \| (\d+) \| (public|account|owner) \|', module_reference, re.M)
+expected_exports = [(f'module.{mid}.{op}',str(spec['version']),spec['access']) for mid,m in sorted(modules.items()) for op,spec in m.get('provides_operations',{}).items()]
+assert export_rows == expected_exports, 'Module API reference is stale'
+for mid,m in sorted(modules.items()):
+    assert f'| [`{mid}`](../modules/{mid}/module.json) | {m["version"]} | {m["storage"]} | {m["schema_version"]} | {m["group"]} |' in module_reference
+presentation = read('docs/presentation-reference.md')
+for name in catalog['collections']: assert f'| `{name}` |' in presentation
+for name in catalog['output']: assert f'| `{name}` |' in presentation
+astrology = json.loads(read('modules/astro-calculations/astrology/contract.json'))
+veda = read('docs/veda-integration.md')
+for name,spec in astrology['operations'].items(): assert f'| `{name}` | {spec["version"]} |' in veda
+
 # Compare the documented built-in API directly with the callable catalogue,
 # including compact candidates (PHP source is not executed from module ZIPs).
 api=json.loads(subprocess.check_output(['php','-r','require $argv[1]; echo json_encode(cms_core_builtin_api_definitions(), JSON_THROW_ON_ERROR);',str(root/'system/core/services.php')]))
@@ -122,7 +132,7 @@ assert api_rows==expected_api, {
 # runtime schema. Compare both ordinary and block operations without relying
 # on manually maintained counts.
 reference=read('docs/core-api-reference.md')
-assert f'build {build}' in reference
+assert '[VERSION](../VERSION)' in reference
 common_rows=re.findall(r'^\| `([^`]+)` \| (\d+) \| (read|write) / (public|viewer|account|owner) \| `([^`]+)` \|',reference,re.M)
 common_expected=[(k,str(v['version']),v['effect'],v['access'],v.get('transport','internal'))
                  for k,v in api.items() if not k.startswith('block.')]
@@ -142,4 +152,4 @@ for block_id, block in blocks.items():
               for name,spec in block['operations'].items()]
     assert actual==expected,('Unified thematic API reference is stale',block_id)
     assert f'| `{block_id}` | {block["version"]} | {block["api"]} |' in reference
-print(f'PASS: current documentation, {len(modes)} languages, {len(modules)} modules, {len(commands)} commands, {len(api)} API operations, {len(rows)} prioritized entries, 16 unification checks, {len(component_files)} components, {len(catalog["presets"])} profiles and local links.')
+print(f'PASS: current documentation, {len(modes)} languages, {len(modules)} modules, {len(commands)} commands, {len(api)} API operations, 16 unification checks, {len(component_files)} components, {len(catalog["presets"])} profiles and local links.')

@@ -1,11 +1,23 @@
 # SkyBridge CMS
 
-Standalone universal PHP CMS. The common engine includes data and access management, constructor, editor, visualizer, search, files, scheduler, backups, diagnostics and AI integration. Eleven independent general-purpose modules (including Payments) and the neutral theme are included; Geometry, Position and Astronomy are optional technical blocks. No thematic application, private content or deployment settings are required. No payment provider, astronomy data provider or external renderer is activated by default.
+An open, subject-neutral PHP platform with shared data, access, files, search,
+constructor, editor, visualizer, calculations, scheduling, backup, diagnostics
+and AI services. A site selects autonomous modules and presentation templates.
+Veda is an optional thematic composition of the same CMS, not a fork.
 
-- [Technical reference](docs/README.md)
-- [Architecture](docs/architecture.md)
-- [Development plan](docs/development-plan.md)
-- [Acceptance stand](docs/acceptance-stand.md)
-- [Version](VERSION)
+- [Technical documentation](docs/README.md)
+- [Unified API](docs/core-api-reference.md)
+- [Modules and their APIs](docs/modules-reference.md)
+- [Presentation blocks and template requirements](docs/presentation-reference.md)
+- [Veda](docs/veda-integration.md)
+- [Vendor localization](docs/vendor-localization.md)
+- [Application identity](VERSION)
 
-Development source candidate, not a signed release. SQLite is the installation target; PostgreSQL installation and automatic repair remain unqualified. Existing published archives and signed channels are preserved. Run exact-source qualification on an isolated test system before deployment. Preserve the MIT license and all third-party notices.
+The neutral template requires no thematic modules, external renderer or AI
+provider. PHP 8.4 and SQLite 3.54.1+ are the supported installation baseline.
+PostgreSQL requires separate qualification and is not an installable backend.
+Third-party integrations are optional and require explicit configuration,
+reviewed packages and access grants.
+
+Own independently developed source: [MIT](LICENSE-MIT.txt).
+Preserve [third-party and provenance notices](NOTICE.md).

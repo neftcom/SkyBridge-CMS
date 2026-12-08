@@ -1,15 +1,7 @@
 # Project collaboration and execution boundaries
 
-## Current common model
+## Common model
 
 An account can own or share personal folders without a project. A project group is a typed recipient of permissions, not a separate user or a physical file store. Use core project/group membership, local roles, invitations, explicit grants, live ACL and CAS through `project-groups.php`, `project-api.php`, `membership.php`, `resource-access.php`, `workspace-api.php` and shared file services. Site roles, project roles, chat roles and material/placement roles remain distinct. Account deletion archives owned resources and revokes sessions and memberships; a local operator can recover ownership with expected revision, eligible new owner, retained-ACL confirmation and quota check. Restoring ownership does not implicitly publish an archived project. See the [commands guide](en/commands.md).
 
 The workspace reader exposes only authorized current tree/version metadata. Files share immutable payload bytes but retain independent logical ID/version, owner, quota and grants. Inherited rights are bounded by resource context; a copy creates new IDs and current versions without copying foreign ACL/history, and checks destination audience. Trash, restore and explicit purge use the common writer and receipt. Private files are never made public by a shared hash. The current media library uses the same file model, with live public reference authorization. Core group events and file/document revisions are transactional. Profile extensions can declare typed own-account sections; no arbitrary provider markup, secrets or foreign profile data.
-
-## Planned independent packages
-
-- `code`: publish code as a common material, language and safe display/download, editing, exact revision quotes and independent revisions, split diff. Common project folders, history, ACL and search. No new file engine, no dependency on GitHub/highlighter and no execution.
-- `github`: confirmed account connection, authorized repository/branch/tree/file/README/license/commit views, stars/forks and available 14-day traffic. Public placement only for public data, private per-account view with revocation; explicit ref or immutable SHA. Core network/secrets service, independent of code.
-- `code-runner` (proposal): explicit execution, isolated terminal and preview, WebAssembly/Python and optional dedicated executor, permitted languages only after qualification. Separate execution origin and filesystem/runtime identity, no CMS session cookies/credentials, capability-limited typed API, resource/network quotas, cancellation and durable receipts. No user PHP or JavaScript execution in the CMS origin or trusted host process. Preview is isolated from publisher and admin. It is not a replacement for isolating untrusted PHP modules themselves.
-
-Require verified permission changes, closed/unavailable package behavior, native/HTTP/browser, quotas, cancellation, recovery, immutable citations and real isolated execution before acceptance. One core tool/API contract for all consumers and agents; do not make a mandatory code, GitHub or runner dependency. The prioritized requirements remain in [development-plan.md](development-plan.md).
