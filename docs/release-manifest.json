@@ -3,8 +3,8 @@
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
   "base_code_commit": "4e1806852dbaddce9597f14ba08a4f1c121c0a5d",
-  "local_candidate": "Build 20261209011: correct native vendor ZIP extension fixture without reintroducing PHP OpenSSL; use common offline vendor transaction for registered spatial renderer set from verified source lock; exact-build preparation, HTTP guard verification, recovery and rollback, initial globe model and coordinate regressions. Native CI and live browser/server qualification pending; no admission, editor deployment or protected web apply grant. Signed channel unchanged.",
-  "inventory_sha256": "8c35ce5a07454814a7d43f88e7d83c816451ef1649d524f56bd06f2aa8badd6e",
+  "local_candidate": "Temporary exact-source migration workflow for build 20261209011; existing runtime and signed channel unchanged.",
+  "inventory_sha256": "60bb29ef5c4ab843995301b6b2e2402fbf82208978f6484f6ea675b83267ab14",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -15,6 +15,11 @@
       "path": ".github/workflows/standalone-qualification.yml",
       "bytes": 4365,
       "git_blob_sha1": "81a4a3816e37b1b646aa18955af21e3b71249caf"
+    },
+    {
+      "path": ".github/workflows/vendor-source-layout-once.yml",
+      "bytes": 8848,
+      "git_blob_sha1": "955e8e32e6492697a96c3e853441da7c6962cbb2"
     },
     {
       "path": ".gitignore",
