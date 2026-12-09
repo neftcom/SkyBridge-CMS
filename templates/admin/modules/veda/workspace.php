@@ -25,6 +25,8 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             <section data-astrology-layer>
                 <div class="panel-head"><label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
                     <select data-astrology-zodiac aria-label="<?=$vw('astrology_layer')?>"><option value="lahiri"><?=$vw('zodiac_lahiri')?></option><option value="tropical"><?=$vw('zodiac_tropical')?></option></select></div>
+                <div class="panel-head"><label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
+                    <label><input type="checkbox" data-aspect-toggle checked> <?=$vw('aspects')?></label></div>
                 <p><?=$vw('astrology_note')?></p><p data-astrology-status role="status" hidden><?=$vw('astrology_unavailable')?></p>
                 <p data-zodiac-status role="status" hidden><?=$vw('zodiac_ring_unavailable')?></p>
                 <ul data-astrology-positions></ul><h3><?=$vw('aspects')?></h3><ul data-astrology-aspects></ul>

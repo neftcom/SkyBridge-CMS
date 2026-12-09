@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {zodiacFrameBasis,zodiacGeometry,zodiacSigns} from '../templates/admin/modules/veda/zodiac-renderer.js';
 import {houseFrame,houseGeometry} from '../templates/admin/modules/veda/house-renderer.js';
-import {astrologyFrames} from '../templates/admin/modules/veda/astrology-layer.js';
+import {astrologyFrames,mountAstrologyLayer} from '../templates/admin/modules/veda/astrology-layer.js';
 const model=JSON.parse(execFileSync('php',[new URL('./visualizer-spatial-sky.php',import.meta.url).pathname,'--browser-model'],{encoding:'utf8'}));
 const frames=astrologyFrames(model);
 assert.equal(frames.length,4);
@@ -75,3 +75,32 @@ const badWhole=structuredClone(frames[0]);badWhole.whole_sign_houses.modes.lahir
 assert.throws(()=>houseFrame(badWhole,'tropical','whole-sign'));
 assert.equal(houseFrame(badWhole,'tropical').ascendant,tropicalHouse.ascendant);
 console.log('VEDA_WHOLE_SIGN=PASS cases=8');
+// Exercise actual control handlers with deterministic DOM/adapter doubles.
+class Control extends EventTarget {
+    checked=true; hidden=true; value=''; children=[];
+    append(row){this.children.push(row);}
+    replaceChildren(){this.children=[];}
+}
+const controls=new Map();const get=key=>{if(!controls.has(key))controls.set(key,new Control());return controls.get(key);};
+const change=(key,value)=>{const c=get(key);Object.assign(c,value);c.dispatchEvent(new Event('change'));};
+const root={querySelector:()=>({querySelector:get})};
+const prevDocument=globalThis.document;globalThis.document={createElement:()=>({textContent:''})};
+const controller=new AbortController();
+const display=()=>({links:[],ring:null,house:null,setAspectLinks(v){this.links=v;return true;},
+    setZodiacRing(v){this.ring=v;return true;},setHouseRing(v){this.house=v;return true;}});
+const panels=[display(),display()];
+try {
+    get('[data-astrology-zodiac]').value='tropical';get('[data-house-system]').value='equal';
+    const update=mountAstrologyLayer(root,model,panels,new Map(),'en',controller.signal);
+    update(0);assert(panels.every(p=>p.links.length===1&&p.ring&&p.house));
+    change('[data-zodiac-toggle]',{checked:false});assert(panels.every(p=>p.ring===null&&p.house));
+    change('[data-aspect-toggle]',{checked:false});assert(panels.every(p=>p.links.length===0&&p.house));
+    assert.equal(get('[data-astrology-aspects]').children.length,1);
+    change('[data-house-system]',{value:'whole-sign'});assert(panels.every(p=>p.house.house.cusps[0]==='330.0000000000'));
+    update(1);assert(panels.every(p=>p.ring===null&&p.house&&p.links.length===0));
+    change('[data-house-toggle]',{checked:false});assert(panels.every(p=>p.house===null));
+    change('[data-zodiac-toggle]',{checked:true});assert(panels.every(p=>p.ring&&p.house===null));
+    change('[data-astrology-toggle]',{checked:false});assert(panels.every(p=>!p.ring&&!p.house&&!p.links.length));
+    change('[data-astrology-toggle]',{checked:true});assert(panels.every(p=>p.ring&&!p.house&&!p.links.length));
+} finally {controller.abort();globalThis.document=prevDocument;}
+console.log('VEDA_LAYER_CONTROLS=PASS cases=10 (DOM and renderer doubles)');

@@ -61,6 +61,7 @@ Zodiaco siderale (Lahiri)
 Aspetti maggiori
 Anello zodiacale dinamico non disponibile; le posizioni e gli aspetti rimangono disponibili.
 Case uguali — ASC e MC
-Case uguali o la loro visualizzazione spaziale non disponibili. Gli altri livelli rimangono disponibili.
+Case o la loro visualizzazione spaziale non disponibili. Gli altri livelli rimangono disponibili.
 Case — ASC e MC
 Case a segni interi
+Anello zodiacale

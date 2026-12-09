@@ -34,6 +34,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
     const toggle=section.querySelector('[data-astrology-toggle]'),mode=section.querySelector('[data-astrology-zodiac]'),
         output=section.querySelector('[data-astrology-positions]'),aspects=section.querySelector('[data-astrology-aspects]'),
         status=section.querySelector('[data-astrology-status]'),ringStatus=section.querySelector('[data-zodiac-status]'),
+        aspectToggle=section.querySelector('[data-aspect-toggle]'),ringToggle=section.querySelector('[data-zodiac-toggle]'),
         houseToggle=section.querySelector('[data-house-toggle]'),houseSystem=section.querySelector('[data-house-system]'),houseStatus=section.querySelector('[data-house-status]'),
         houseOutput=section.querySelector('[data-house-positions]');
     const spatial=panels.slice(0,2);
@@ -41,7 +42,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
     const clearRing=()=>{for(const panel of spatial)try{panel.setZodiacRing?.(null);}catch{}};
     const clearHouses=()=>{for(const panel of spatial)try{panel.setHouseRing?.(null);}catch{} houseOutput?.replaceChildren();};
     let frames;
-    try{frames=astrologyFrames(models);}catch{clear();clearRing();clearHouses();output.replaceChildren();aspects.replaceChildren();status.hidden=false;toggle.disabled=mode.disabled=true;if(houseToggle)houseToggle.disabled=true;return ()=>{};}
+    try{frames=astrologyFrames(models);}catch{clear();clearRing();clearHouses();output.replaceChildren();aspects.replaceChildren();status.hidden=false;toggle.disabled=mode.disabled=true;for(const control of [aspectToggle,ringToggle,houseToggle,houseSystem])if(control)control.disabled=true;return ()=>{};}
     toggle.disabled=mode.disabled=false;status.hidden=true;
     const formatter=new Intl.NumberFormat(locale,{maximumFractionDigits:3,useGrouping:false});
     let index=0;
@@ -58,15 +59,17 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
             const li=document.createElement('li');li.textContent=labels.get(a.a)+' — '+labels.get(a.b)+' · '+a.aspect+'° (Δ '+formatter.format(Number(a.orb))+'°)';aspects.append(li);
         }
         try{
-            if(!spatial.every(panel=>panel.setAspectLinks?.(frame.aspects)===true))throw Error('Aspect display rejected');
+            if(aspectToggle?.checked===false)clear();
+            else if(!spatial.every(panel=>panel.setAspectLinks?.(frame.aspects)===true))throw Error('Aspect display rejected');
             status.hidden=true;
         }catch{clear();status.hidden=false;}
         let bases=null;
         try{
             bases=zodiacFrameBasis(frame,zodiac);
-            if(!spatial.every((panel,i)=>panel.setZodiacRing?.(bases[i])===true))throw Error('Zodiac display rejected');
+            if(ringToggle?.checked===false)clearRing();
+            else if(!spatial.every((panel,i)=>panel.setZodiacRing?.(bases[i])===true))throw Error('Zodiac display rejected');
             if(ringStatus)ringStatus.hidden=true;
-        }catch{clearRing();if(ringStatus)ringStatus.hidden=false;}
+        }catch{clearRing();if(ringStatus)ringStatus.hidden=ringToggle?.checked===false;}
         clearHouses();
         if(houseToggle?.checked)try{
             const house=houseFrame(frame,zodiac,houseSystem?.value??'equal');
@@ -79,5 +82,6 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
         else if(houseStatus)houseStatus.hidden=true;
     }
     toggle.addEventListener('change',draw,{signal});mode.addEventListener('change',draw,{signal});houseToggle?.addEventListener('change',draw,{signal});houseSystem?.addEventListener('change',draw,{signal});
+    for(const control of [aspectToggle,ringToggle])control?.addEventListener('change',draw,{signal});
     return next=>{index=next;draw();};
 }
