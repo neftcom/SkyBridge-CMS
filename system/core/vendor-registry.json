@@ -1,0 +1,151 @@
+{
+  "format": 1,
+  "vendors": {
+    "jodit": {
+      "name": "Jodit",
+      "category": "editors",
+      "kind": "editor",
+      "target": "4.x",
+      "consumers": [
+        "core:wysiwyg"
+      ],
+      "editor": {
+        "major": 4,
+        "js": "es2021/jodit.min.js",
+        "css": "es2021/jodit.min.css"
+      }
+    },
+    "suneditor": {
+      "name": "SunEditor",
+      "category": "editors",
+      "kind": "editor",
+      "target": "3.x",
+      "consumers": [
+        "core:wysiwyg"
+      ],
+      "editor": {
+        "major": 3,
+        "js": "dist/suneditor.min.js",
+        "css": "dist/suneditor.min.css"
+      }
+    },
+    "phpmailer": {
+      "name": "PHPMailer",
+      "category": "admin_vendor_mail",
+      "kind": "candidate",
+      "target": "",
+      "consumers": []
+    },
+    "video.js": {
+      "name": "Video.js",
+      "category": "admin_vendor_player",
+      "kind": "candidate",
+      "target": "10.x",
+      "consumers": []
+    },
+    "photoswipe": {
+      "name": "PhotoSwipe",
+      "category": "admin_vendor_photo",
+      "kind": "candidate",
+      "target": "",
+      "consumers": []
+    },
+    "glightbox": {
+      "name": "GLightbox",
+      "category": "admin_vendor_photo",
+      "kind": "candidate",
+      "target": "",
+      "consumers": []
+    },
+    "highlight.js": {
+      "name": "Highlight.js",
+      "category": "admin_vendor_highlight",
+      "kind": "candidate",
+      "target": "",
+      "consumers": []
+    },
+    "sortablejs": {
+      "name": "SortableJS",
+      "category": "admin_vendor_sortable",
+      "kind": "candidate",
+      "target": "",
+      "consumers": []
+    },
+    "cesiumjs": {
+      "name": "CesiumJS",
+      "category": "up_vendor_rendering",
+      "kind": "browser",
+      "target": "1.148.1",
+      "consumers": [
+        "module:veda"
+      ],
+      "browser": {
+        "version": "1.148.1",
+        "receipt": "a3f9292729fded77e2962e727c782d80b0f354208c485910d4569da3d79da069",
+        "required": [
+          "Build/Cesium/Cesium.csp.js",
+          "Build/Cesium/SkyBridgeWorkers.js",
+          "Build/Cesium/Widgets/widgets.css"
+        ]
+      }
+    },
+    "threejs": {
+      "name": "Three.js",
+      "category": "up_vendor_rendering",
+      "kind": "browser",
+      "target": "0.187.0",
+      "consumers": [
+        "module:veda"
+      ],
+      "browser": {
+        "version": "0.187.0",
+        "receipt": "394aad328d23c2836bae25b863be9f8ed72f5c35892e6801e74c73a98d45638b",
+        "required": [
+          "build/three.module.js",
+          "build/three.core.js",
+          "examples/jsm/controls/OrbitControls.js"
+        ]
+      }
+    },
+    "echarts": {
+      "name": "Apache ECharts",
+      "category": "up_vendor_rendering",
+      "kind": "browser",
+      "target": "6.1.0",
+      "consumers": [
+        "module:veda"
+      ],
+      "browser": {
+        "version": "6.1.0",
+        "receipt": "3cdd71c4981bb1be97d90293b36b7f1be2c5251e68d9005bc562851a524bca1d",
+        "required": [
+          "dist/echarts.min.js"
+        ]
+      }
+    },
+    "astronomy-php": {
+      "name": "Astronomy PHP",
+      "category": "up_vendor_ephemerides",
+      "kind": "php-tree",
+      "target": "",
+      "consumers": [
+        "block:astronomy"
+      ],
+      "tree": {
+        "directory": "vendor/astronomy-php/library",
+        "pin": "system/core/service-blocks/astronomy/provider-pin.json"
+      }
+    }
+  },
+  "browser_sets": {
+    "spatial-renderers": {
+      "directory": "modules/veda/assets",
+      "vendors": [
+        "cesiumjs",
+        "threejs",
+        "echarts"
+      ],
+      "admission_env": "CMS_VISUALIZER_CANDIDATE"
+    }
+  }
+}
