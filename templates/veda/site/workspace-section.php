@@ -34,7 +34,15 @@ if($solar!==null) {
     <?php endif; ?>
     <?php $scene=$chart['scene'];$visualizerModel=cms_visualizer_browser_model($scene,array_column($scene['layers'],'id'));
     unset($visualizerSave);require DR.'/templates/admin/components/visualizer-panel.php';
-    $visualizerSectionMarkup=ob_get_clean();endif; ?>
+    $visualizerSectionMarkup=ob_get_clean();
+    // Bind the overlay to the same admitted section and calculated bearing,
+    // never to an edited input field or to a different viewport's geometry.
+    $sectionDigest=hash('sha256',cms_visualizer_dataset_bytes($reviewed['section']));
+    if(($result['model']['observation']['section_sha256']??null)===$sectionDigest){
+        $visualizerSectionBearing=(int)$fields['sky_section'];
+        $visualizerSectionDigest=$sectionDigest;
+    }
+    endif; ?>
 <?php if($solar!==null): ?>
 <div class="table-wrap">
 <table><caption><?=$t('section_solar_heading')?></caption><thead><tr>

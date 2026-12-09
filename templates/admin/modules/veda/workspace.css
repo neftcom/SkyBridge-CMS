@@ -173,3 +173,13 @@
 .veda-custom-plane-settings input{flex:1;min-width:6rem;width:auto}
 .veda-custom-plane-settings output{font-variant-numeric:tabular-nums;white-space:nowrap}
 .veda-custom-plane-settings small{flex-basis:100%}
+
+.veda-analysis-plane[data-section-overlay-svg]{width:min(100%,84vh);aspect-ratio:640/440;max-height:76vh}
+[data-section-overlay][hidden],[data-section-overlay-missing][hidden]{display:none!important}
+[data-section-overlay] label{display:inline-flex;align-items:center;gap:.45rem}
+[data-section-overlay] input{width:auto}
+[data-section-overlay-svg] [data-section-object]{cursor:pointer}
+[data-section-overlay-svg] [data-section-object]:focus{outline:none}
+[data-section-overlay-svg] [data-section-object]:focus line{stroke:#f59e0b;stroke-width:3}
+[data-section-profile]{margin-top:.65rem}
+.veda-result-tabs [data-section-rays-data] button{border:0;background:transparent;color:inherit;text-decoration:underline;padding:4px}

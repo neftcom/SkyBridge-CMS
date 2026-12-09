@@ -4,7 +4,7 @@
 if(!defined('DR')||$result===null){http_response_code(404);return;}
 ?>
 <?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
-<?php $visualizerSectionMarkup='';ob_start(); ?>
+<?php $visualizerSectionMarkup='';$visualizerSectionBearing=$visualizerSectionDigest=null;ob_start(); ?>
 <?php if($result!==null): ?>
 <?php if($reviewed===null): ?><p role="status"><?=$t('terrain_missing')?></p>
 <?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>
@@ -40,4 +40,4 @@ $rendererStatus=veda_renderer_status(DR); ?>
 <?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
 </details>
 <?php endif; ?>
-<div data-veda-terrain-fallback <?=$result['model']!==null?'hidden':''?>><?php if($result['model']===null)echo $visualizerSectionMarkup,$visualizerTerrainMarkup;unset($visualizerSectionMarkup,$visualizerTerrainMarkup); ?></div>
+<div data-veda-terrain-fallback <?=$result['model']!==null?'hidden':''?>><?php if($result['model']===null)echo $visualizerSectionMarkup,$visualizerTerrainMarkup;unset($visualizerSectionMarkup,$visualizerTerrainMarkup,$visualizerSectionBearing,$visualizerSectionDigest); ?></div>

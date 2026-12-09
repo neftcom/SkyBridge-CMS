@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.26",
+  "version": "0.1.0-dev.27",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -98,6 +98,7 @@
     "templates/admin/modules/veda/place-search.js",
     "templates/admin/modules/veda/place-search.php",
     "templates/admin/modules/veda/result-tabs.js",
-    "templates/admin/modules/veda/analysis-views.js"
+    "templates/admin/modules/veda/analysis-views.js",
+    "templates/admin/modules/veda/section-overlay.js"
   ]
 }

@@ -168,6 +168,8 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     if(($argv[1]??'')==='--browser-camera-map')echo json_encode(array_map(static fn($f)=>
         [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);
     elseif($argc===2) {
+        $combined=cms_visualizer_spatial_sky($track,$profile,$options,$labels,'1000000',null,$fallback,true,
+            ['dataset_sha256'=>$digest,'mesh'=>$mesh],$section);
         require_once dirname(__DIR__).'/modules/veda/astrology-layer.php';
         require_once __DIR__.'/zodiac-axis-fixture.php';
         $frames=[];

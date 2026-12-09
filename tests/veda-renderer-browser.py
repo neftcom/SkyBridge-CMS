@@ -325,8 +325,8 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',
-                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";require $argv[2];',
-                 LABELS, ROOT / 'templates/admin/modules/veda/workspace.php')
+                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];require $argv[2];',
+                 LABELS, ROOT / 'templates/admin/modules/veda/workspace.php',model['observation']['section_sha256'])
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
