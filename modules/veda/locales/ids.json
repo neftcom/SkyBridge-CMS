@@ -107,5 +107,10 @@
   "view_custom_plane": 102,
   "plane_azimuth": 103,
   "custom_plane_notice": 104,
-  "plane_rays": 105
+  "plane_rays": 105,
+  "section_overlay": 106,
+  "section_overlay_notice": 107,
+  "section_overlay_unavailable": 108,
+  "section_profile": 109,
+  "section_directions": 110
 }

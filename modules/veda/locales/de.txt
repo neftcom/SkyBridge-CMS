@@ -103,3 +103,8 @@ Drehbare Vertikalebene
 Ebenenazimut
 A folgt dem gewählten Azimut, U zeigt nach oben, R ist die horizontale Normale nach rechts (Azimut + 90°). Aspektlinien zeigen bereits berechnete Verbindungen, keine neuen Winkel in der Ebene.
 Strahlen vom Beobachter
+Gelände und Himmelsrichtungen
+Beide Schnittachsen zeigen Meter relativ zum Beobachter im gleichen Maßstab. Die grüne Linie verbindet verfügbare Geländepunkte; gestrichelte Linien projizieren Richtungen zum gewählten UTC-Zeitpunkt, keine physischen Bahnen oder Schattenprüfungen. A folgt dem Schnitt, U zeigt nach oben, R nach rechts aus der Ebene; die Richtungswerte sind dimensionslos. Senkrechte Richtungen bleiben nur in der Tabelle.
+Die kombinierte Ansicht ist für diesen Schnitt nicht verfügbar. Verwenden Sie das ursprüngliche Profil.
+Ursprüngliches Höhenprofil
+Richtungen im Schnitt

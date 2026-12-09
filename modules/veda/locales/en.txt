@@ -103,3 +103,8 @@ Rotatable vertical plane
 Plane azimuth
 A follows the selected bearing, U points up, R is the horizontal normal to the right (bearing + 90°). Aspect lines display previously calculated links, not new angles in the plane.
 Rays from observer
+Terrain and celestial directions
+Both section axes are metres relative to the observer at equal scale. The green line connects available terrain samples; dashed lines project directions at the selected UTC moment, not physical trajectories or shadow tests. A follows the section, U is up, R is right of the plane; direction table values are dimensionless. A perpendicular direction remains in the table only.
+The combined view is unavailable for this section. Use the original profile.
+Original elevation profile
+Directions in the section

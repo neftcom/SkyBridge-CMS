@@ -103,3 +103,8 @@ Plan vertical orientable
 Azimut du plan
 A suit l’azimut choisi, U pointe vers le haut, R est la normale horizontale vers la droite (azimut + 90°). Les lignes d’aspects représentent les liens déjà calculés, et non de nouveaux angles dans le plan.
 Rayons depuis l’observateur
+Relief et directions célestes
+Les deux axes de la coupe sont en mètres par rapport à l’observateur, à la même échelle. La ligne verte relie les points de relief disponibles ; les pointillés projettent les directions à l’instant UTC choisi, sans représenter des trajectoires physiques ni vérifier les ombres. A suit la coupe, U pointe vers le haut, R vers la droite hors du plan ; les valeurs de direction sont sans dimension. Une direction perpendiculaire reste uniquement dans le tableau.
+La vue combinée n’est pas disponible pour cette coupe. Utilisez le profil original.
+Profil altimétrique original
+Directions dans la coupe

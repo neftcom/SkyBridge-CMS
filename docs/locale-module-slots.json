@@ -2452,7 +2452,12 @@
       "view_custom_plane",
       "plane_azimuth",
       "custom_plane_notice",
-      "plane_rays"
+      "plane_rays",
+      "section_overlay",
+      "section_overlay_notice",
+      "section_overlay_unavailable",
+      "section_profile",
+      "section_directions"
     ],
     "shared": {
       "pause": -1750,
