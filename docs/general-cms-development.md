@@ -52,14 +52,25 @@ admin settings, localized tool descriptions and reviewed tool catalog remain
 to be developed. Use current document.modelContext, with legacy navigator
 fallback; do not assume the evolving browser API is supported everywhere.
 
-CSP and Trusted Types must be qualified separately from static syntax
-checks. Retain the existing baseline policy; develop shared policy
-construction and a bounded, privacy-preserving report receiver, then stage
-report-only and browser tests for neutral public pages and administrative
-editors before any strict enforcement. No permissive default Trusted Types
-policy, no broad unsafe-inline/eval allowances to hide failures, no storage
-of raw report bodies, samples, credential-bearing URLs or user content.
-Use existing diagnostics history and AI analysis for aggregate observations.
+CSP and Trusted Types are qualified separately from static syntax checks.
+The shared `system/core/browser-security.php` helper defines an optional
+candidate script and Trusted Types profile. Set the site PHP environment
+`CMS_BROWSER_SECURITY_REPORT_ONLY` to `public` (neutral theme),
+`admin` (authenticated common admin layout), or `both`; all other values
+leave the candidate disabled. Only the canonical HTTPS origin is admitted.
+The helper appends a Report-Only HTTP header, never replacing enforcement or
+other policies. No reporting endpoint is configured yet: this stage is for
+header observations and controlled browser probes, not collection of visitor
+reports. Diagnostics distinguishes Trusted Types declarations in enforced
+versus report-only headers and exports only typed observations; header
+presence is not proof of actual enforcement. A future bounded collector
+must not retain raw bodies, source samples, credential-bearing URLs or
+user content. Use existing diagnostics history and AI analysis for aggregate
+observations. The probe fixture covers off/report-only/enforced behavior;
+verify this and the real installation's editors, HTTP headers, modules and
+templates before enabling even the pilot on a public installation. No
+permissive default Trusted Types policy, no broad unsafe-inline/eval
+allowances to hide failures. Strict enforcement is not enabled by this code.
 Permissions Policy must be based on reviewed capabilities, not a global
 exception for one module. SRI applies to suitable fixed external resources;
 track third-party provenance, licenses and SBOM through the vendor registry.

@@ -12,6 +12,8 @@ require_once DR.'/system/core/file-policy.php';
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
+require_once DR.'/system/core/browser-security.php';
+if ($status==='admin') cms_browser_security_observe('admin');
 if ($status === 'admin' && $activ!=='module' && $_SERVER['REQUEST_METHOD'] === 'GET'
     && !in_array($act, ['index','info','cfg','editor','add_block','sorting','pass','search','ai','factor','backups','history','text-files','storage','theme','access','new_link','editor_link','new_blok','editor_blok','audit','trash'],true)
     && !sps_same_origin()) { http_response_code(403); exit(cms_t('request_rejected')); }
