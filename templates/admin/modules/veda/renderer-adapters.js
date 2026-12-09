@@ -2,6 +2,7 @@
 import {visualizerGroupIndex,visualizerGroupSelection,visualizerTimeFrame} from '/templates/admin/assets/core/visualizer.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createLocationPreview} from './renderer-location.js';
+import {createCesiumZodiac,createThreeZodiac} from './zodiac-renderer.js';
 // Candidate display-only adapters. No vendor discovery, fetching, ACL, domain
 // math, remote imagery, persistence or application activation here.
 const idPattern=/^[a-z][a-z0-9_-]{0,63}$/;
@@ -178,6 +179,9 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
             pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
         }
         const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
+        const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
+        const zodiac=zodiacOrigin&&zodiacEdge?createCesiumZodiac(C,s,zodiacOrigin,
+            Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i]))):null;
         let terrain=null;
         if(surface?.faces.length){
             const instances=surface.faces.map(f=>{
@@ -253,7 +257,8 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
                 aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
                     material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})});
                 s.requestRender();return true;
-            },aspectLinkCount:()=>aspectPaths?.length??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
+            },aspectLinkCount:()=>aspectPaths?.length??0,setZodiacRing:b=>zodiac?.set(b)??(b===null),
+            zodiacSectorCount:()=>zodiac?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
@@ -377,6 +382,9 @@ export function visualizerThree(T,host,model,OrbitControls){
     controls.maxTargetRadius=distance*2;controls.update();controls.saveState();
     controls.addEventListener('change',render);
     resize();const ray=new T.Raycaster();
+    const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
+    const zodiac=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
+        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,materialFor,labelMaterial,distance,render):null;
     const inverse=p=>[p.x,-p.z,p.y];
     return {...selection,cameraState(){cam.updateMatrixWorld();return {model_sha256:model.model_sha256,frame:model.frame,
             position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
@@ -386,6 +394,7 @@ export function visualizerThree(T,host,model,OrbitControls){
             aspectLines.visible=segments.length>0;render();return true;
         },
         aspectLinkCount:()=>aspectLines.geometry.getAttribute('position')?.count/2||0,
+        setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,
         setSolarSample(sample){
             if(!solarLight)return;
             const p=sample?.body==='sun'?positions.get(sample.object_id):null;
@@ -420,7 +429,7 @@ export function visualizerThree(T,host,model,OrbitControls){
                 const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
                 if(ids.has(id))return {model_sha256:model.model_sha256,object_id:id};
             }return null;},
-        resize,dispose(){selection.endSelection();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();zodiac?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }
 export function visualizerECharts(E,host,model,onSelect=()=>{},locale='EN',numberLocale='en'){
     if(E.version!=='6.1.0'||model?.format!==1||!['line','scatter'].includes(model.kind)||!validDigest(model.scene_sha256)||!validDigest(model.dataset_sha256)) throw new Error('Invalid chart model');

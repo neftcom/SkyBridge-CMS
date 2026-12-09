@@ -12,7 +12,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'sample'=>cms_mt('veda','sample'),'body'=>cms_mt('veda','body'),
     'astrology_layer'=>cms_mt('veda','astrology_layer'),'astrology_note'=>cms_mt('veda','astrology_note'),
     'astrology_unavailable'=>cms_mt('veda','astrology_unavailable'),'zodiac_tropical'=>cms_mt('veda','zodiac_tropical'),
-    'zodiac_lahiri'=>cms_mt('veda','zodiac_lahiri'),'aspects'=>cms_mt('veda','aspects'),'azimuth'=>cms_t('visualizer_azimuth'),'distance'=>cms_t('visualizer_terrain_distance'),
+    'zodiac_lahiri'=>cms_mt('veda','zodiac_lahiri'),'zodiac_ring_unavailable'=>cms_mt('veda','zodiac_ring_unavailable'),'aspects'=>cms_mt('veda','aspects'),'azimuth'=>cms_t('visualizer_azimuth'),'distance'=>cms_t('visualizer_terrain_distance'),
     'reference_equator'=>cms_mt('veda','equator'),'reference_ecliptic'=>cms_mt('veda','ecliptic'),'reference_longitude'=>cms_mt('veda','longitude_grid'),
     'surface'=>cms_t('visualizer_terrain_mesh'),'surface_unavailable'=>cms_t('visualizer_terrain_map_unavailable'),
     'surface_complete'=>cms_t('visualizer_sky_terrain_complete'),'surface_partial'=>cms_t('visualizer_sky_terrain_partial'),

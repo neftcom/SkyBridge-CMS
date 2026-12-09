@@ -142,12 +142,15 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
         [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);
     elseif($argc===2) {
         require_once dirname(__DIR__).'/modules/veda/astrology-layer.php';
+        require_once __DIR__.'/zodiac-axis-fixture.php';
         $frames=[];
         foreach($combined['timeline']['frames'] as $i=>$frame) {
             $samples=array_values(array_filter($combined['samples'],static fn($s)=>$s['epoch']===$frame['epoch']));
             $angular=['ayanamsa'=>'24','positions'=>[
                 ['body'=>'sun','longitude'=>'0'],['body'=>'moon','longitude'=>['120','142','90','180'][$i]]]];
-            $frames[]=veda_astrology_frame($frame['epoch'],$samples,$angular);
+            $layer=veda_astrology_frame($frame['epoch'],$samples,$angular);
+            $layer['ring']=veda_zodiac_axes($frame['epoch'],$obs,$angular['ayanamsa'],null,'veda_fixture_zodiac_transform');
+            $frames[]=$layer;
         }
         $combined['astrology']=['format'=>1,'track_sha256'=>$combined['observation']['track_sha256'],
             'profile'=>'major','coordinate_frame'=>'geocentric-ecliptic-longitude','frames'=>$frames];

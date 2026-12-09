@@ -54,8 +54,9 @@ Too many samples. Shorten the interval, select fewer bodies or increase the step
 Additional parameters
 Parameters changed. The previous calculation is displayed; recalculate to update it.
 Astrology layer
-Geocentric ecliptic longitude; purple links denote traditional major longitude aspects, not physical distances or forces. Reference circles in the scene are fixed at the initial UTC.
+Geocentric ecliptic longitude; purple links denote traditional major longitude aspects, not physical distances or forces. The gold zodiac ring follows the active UTC; the original reference circles are fixed at the initial UTC.
 Astrology layer unavailable; physical observation remains available.
 Tropical zodiac
 Sidereal zodiac (Lahiri)
 Major aspects
+Dated zodiac ring unavailable; positions and aspects remain available.

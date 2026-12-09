@@ -54,8 +54,9 @@ Trop d’échantillons. Réduisez l’intervalle ou le nombre d’astres, ou aug
 Paramètres supplémentaires
 Les paramètres ont changé. Le calcul précédent est affiché ; relancez le calcul.
 Couche astrologique
-Longitude écliptique géocentrique ; les lignes violettes indiquent les aspects majeurs traditionnels en longitude, et non des distances ou forces physiques. Les cercles de référence sont fixés à l’instant UTC initial.
+Longitude écliptique géocentrique ; les lignes violettes indiquent les aspects majeurs traditionnels en longitude, et non des distances ou forces physiques. L’anneau zodiacal doré suit l’instant UTC sélectionné ; les cercles de référence d’origine restent fixés à l’instant UTC initial.
 Couche astrologique indisponible ; l’observation physique reste disponible.
 Zodiaque tropical
 Zodiaque sidéral (Lahiri)
 Aspects majeurs
+Anneau zodiacal dynamique indisponible ; les positions et les aspects restent disponibles.

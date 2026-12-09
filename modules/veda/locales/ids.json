@@ -60,5 +60,6 @@
   "astrology_unavailable": 58,
   "zodiac_tropical": 59,
   "zodiac_lahiri": 60,
-  "aspects": 61
+  "aspects": 61,
+  "zodiac_ring_unavailable": 62
 }

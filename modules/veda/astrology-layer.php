@@ -3,6 +3,7 @@
 // Thematic presentation only. Astronomy supplies geocentric longitude;
 // Geometry normalizes the selected zodiac and Astrology supplies D1/aspects.
 require_once dirname(__DIR__,2).'/system/core/api.php';
+require_once __DIR__.'/zodiac-ring.php';
 
 function veda_astrology_frame(int $epoch,array $samples,array $angular,?CmsCoreApiContext $ctx=null): array {
     $positions=array_column($angular['positions'],null,'body');
@@ -51,12 +52,18 @@ function veda_astrology_layer(array $model,?CmsCoreApiContext $ctx=null): array 
         if(!$bodies||count($bodies)>10||count(array_unique($bodies))!==count($bodies))throw new LogicException('Veda angular bodies.');
         $requests[]=['utc'=>$epoch,'ayanamsa'=>'lahiri','bodies'=>$bodies];
     }
-    $frames=[];$index=0;
+    $frames=[];$index=0;$ringFailureLogged=false;
     foreach(array_chunk($requests,32) as $batch) {
         $angular=cms_core_api_read_many('block.astronomy.angular_sample',$batch,$ctx);
         foreach($angular as $row) {
             $epoch=$epochs[$index++];
-            $frames[]=veda_astrology_frame($epoch,$byEpoch[$epoch],$row,$ctx);
+            $frame=veda_astrology_frame($epoch,$byEpoch[$epoch],$row,$ctx);
+            // Failure to obtain a dated ring does not hide the positions or aspects.
+            try {$frame['ring']=veda_zodiac_axes($epoch,$model['observation']['observer'],$row['ayanamsa'],$ctx);}
+            catch(Throwable $e){
+                if(!$ringFailureLogged){error_log('Veda: zodiac ring unavailable: '.get_class($e));$ringFailureLogged=true;}
+            }
+            $frames[]=$frame;
         }
     }
     return ['format'=>1,'track_sha256'=>$model['observation']['track_sha256'],'profile'=>'major',

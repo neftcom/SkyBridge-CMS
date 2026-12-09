@@ -54,8 +54,9 @@ Zu viele Abtastwerte. Intervall oder Körperzahl verkleinern oder Schritt vergr�
 Weitere Parameter
 Parameter geändert. Die vorherige Berechnung wird angezeigt; bitte neu berechnen.
 Astrologie-Ebene
-Geozentrische ekliptikale Länge; violette Linien zeigen traditionelle Hauptaspekte der Länge, keine physischen Entfernungen oder Kräfte. Referenzkreise sind auf den anfänglichen UTC-Zeitpunkt fixiert.
+Geozentrische ekliptikale Länge; violette Linien zeigen traditionelle Hauptaspekte der Länge, keine physischen Entfernungen oder Kräfte. Der goldene Tierkreisring folgt dem ausgewählten UTC-Zeitpunkt; die ursprünglichen Referenzkreise bleiben auf dem anfänglichen UTC-Zeitpunkt fixiert.
 Astrologie-Ebene nicht verfügbar; die physische Beobachtung bleibt verfügbar.
 Tropischer Tierkreis
 Siderischer Tierkreis (Lahiri)
 Hauptaspekte
+Dynamischer Tierkreisring nicht verfügbar; Positionen und Aspekte bleiben verfügbar.

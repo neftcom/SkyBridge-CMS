@@ -27,7 +27,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects')
+          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable')
 
 
 def run(*args):
@@ -65,6 +65,8 @@ def browser_check(origin, model):
                 assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.timeObjects().length)') == [2,2,2]
             frame(1)
             assert page.locator('[data-astrology-positions] li').count() == 2
+            assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
+            assert not page.locator('[data-zodiac-status]').is_visible()
             assert page.locator('[data-astrology-aspects] li').count() == 0
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [0,0]
             assert not page.locator('[data-section-stale]').is_visible()
@@ -90,8 +92,10 @@ def browser_check(origin, model):
             page.locator('[data-astrology-zodiac]').select_option('tropical')
             assert '♈' in page.locator('[data-astrology-positions]').inner_text()
             page.locator('[data-astrology-toggle]').uncheck()
+            assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [0,0]
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [0,0]
             page.locator('[data-astrology-toggle]').check()
+            assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [1,1]
             page.locator('[data-sky-samples] button').first.click()
             assert page.evaluate('() => fixture.selection.key') == 'sky-point-0-0'
