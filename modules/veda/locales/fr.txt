@@ -114,3 +114,6 @@ Triangle du relief
 Courbes de niveau (U)
 Zoom du plan
 Déplacer le plan
+Azimut depuis le nord (degrés)
+Distance depuis l’observateur (km)
+Distance depuis le centre de la Terre (km)

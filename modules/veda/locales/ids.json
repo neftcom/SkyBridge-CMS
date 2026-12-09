@@ -118,5 +118,8 @@
   "ground_face": 113,
   "ground_contours": 114,
   "ground_zoom": 115,
-  "ground_pan": 116
+  "ground_pan": 116,
+  "sample_azimuth": 117,
+  "sample_distance_topocentric_km": 118,
+  "sample_distance_geocentric_km": 119
 }

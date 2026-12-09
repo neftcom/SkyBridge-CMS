@@ -66,4 +66,30 @@ foreach(CMS_LOCALE_IDS as $lang) {
     veda_check(cms_theme_editor_label('admin/dashboard-links.php','veda_calendar_workflow','veda',$lang)===cms_tt('veda','veda_calendar_workflow',$lang),'Localized Veda dashboard file label');
     veda_check(cms_theme_editor_label('site/workspaces.php','veda_workspace_title','veda',$lang)===cms_tt('veda','veda_workspace_title',$lang),'Localized workspace file label');
 }
+// The shared spatial-result template serves both site and administration.
+// Exercise actual locale resolution and both distance reference frames.
+if(!defined('DR'))define('DR',$source);
+$renderSamples=static function(string $mode,string $lang)use($source): string {
+    $_GET['lang']=$lang;
+    $h='cms_h';$t=static fn(string $key):string=>cms_h(cms_mt('veda',$key));
+    $result=['rendererUnavailable'=>false,'model'=>['observation'=>['mode'=>$mode],
+        'samples'=>[['body'=>'sun','altitude_degrees'=>'-57.096','azimuth_degrees'=>'8.187','distance_km'=>'147349962'],
+            ['body'=>'moon','altitude_degrees'=>'-62.118','azimuth_degrees'=>'349.905','distance_km'=>'411365']]]];
+    ob_start();require $source.'/templates/admin/modules/veda/spatial-result.php';return ob_get_clean();
+};
+$previousGet=$_GET;
+foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distance_topocentric_km','geocentric'=>'sample_distance_geocentric_km'] as $mode=>$key) {
+    $html=$renderSamples($mode,$lang);
+    veda_check(preg_match('~<div data-result-panel="samples"[^>]*>.*?<thead>(.*?)</thead>~s',$html,$match)===1,'Sample table exists');
+    preg_match_all('~<th scope="col">(.*?)</th>~s',$match[1],$head);
+    $headers=array_map(static fn(string $s):string=>html_entity_decode($s,ENT_QUOTES|ENT_HTML5,'UTF-8'),$head[1]);
+    veda_check($headers===[cms_mt('veda','body','',$lang),cms_t('visualizer_sky_altitude',$lang),
+        cms_mt('veda','sample_azimuth','',$lang),cms_mt('veda',$key,'',$lang)],'Correct sample headings: '.$lang.' '.$mode);
+    veda_check($headers[2]!==cms_t('visualizer_azimuth',$lang)&&$headers[3]!==cms_t('visualizer_terrain_distance',$lang),'No camera or terrain headings');
+    veda_check(preg_match('~<template data-visualizer-model>(.*?)</template>~s',$html,$match)===1,'Sample model exists');
+    $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
+    veda_check(array_column($model['samples'],'distance_km')===['147349962','411365'],'Unchanged distance in kilometres');
+}
+$_GET=$previousGet;
+echo "VEDA_SAMPLE_UNITS=PASS locales=6 frames=2\n";
 echo "VEDA_SETUP_CONTRACT=PASS\n";

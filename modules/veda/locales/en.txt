@@ -114,3 +114,6 @@ Terrain triangle
 Contours (U)
 Plan zoom
 Pan plan
+Azimuth from north (degrees)
+Distance from observer (km)
+Distance from Earth’s centre (km)

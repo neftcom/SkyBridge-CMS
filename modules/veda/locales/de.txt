@@ -114,3 +114,6 @@ Geländedreieck
 Höhenlinien (U)
 Planmaßstab
 Plan verschieben
+Azimut ab Norden (Grad)
+Entfernung vom Beobachter (km)
+Entfernung vom Erdmittelpunkt (km)

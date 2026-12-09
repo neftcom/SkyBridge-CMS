@@ -2463,7 +2463,10 @@
       "ground_face",
       "ground_contours",
       "ground_zoom",
-      "ground_pan"
+      "ground_pan",
+      "sample_azimuth",
+      "sample_distance_topocentric_km",
+      "sample_distance_geocentric_km"
     ],
     "shared": {
       "pause": -1750,

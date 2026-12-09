@@ -229,3 +229,7 @@ The upper terrain-plan view uses the admitted local ENU surface and its exact ma
 ### Contours and metric plan navigation
 
 The plan draws relative-U isolines at an automatically selected 1/2/5 × 10ⁿ metre interval. Each cut is a linear interpolation within one already admitted display triangle. Exact shared edges are deduplicated and connected paths join only by original vertex/edge identity; gaps and flat plateaus do not acquire invented lines. Every fifth contour level uses a heavier contrasting stroke. The independent contour checkbox remains subordinate to the shared terrain layer. The plan has bounded zoom, cardinal pan and reset controls, with a clipped drawing area, equal horizontal scales and constant screen-space line widths. Zoom and pan do not change samples, selection, receipt, observer or time. The 2D analytical and section figures use round joins/caps and non-scaling strokes; no geometric smoothing or new terrain calculation is implied. Three.js native WebGL line thickness remains a separate renderer task.
+
+### Numerical sample units
+
+The sample table displays astronomical `distance_km` without metre conversion. Its distance heading distinguishes the topocentric observer origin from the geocentric Earth-centre origin. Local azimuth is measured clockwise from geodetic north; it is not the camera azimuth. Terrain profiles and ENU vertex tables retain metres. The heading selection uses the admitted observation mode, not the current camera or pending form fields.

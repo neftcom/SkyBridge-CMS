@@ -114,3 +114,6 @@ Triangolo del rilievo
 Curve di livello (U)
 Zoom della pianta
 Sposta la pianta
+Azimut dal nord (gradi)
+Distanza dall’osservatore (km)
+Distanza dal centro della Terra (km)
