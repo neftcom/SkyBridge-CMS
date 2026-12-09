@@ -20,6 +20,23 @@ function rewrite(source,imports){
 }
 const house=rewrite(read('house-renderer.js'),{'./zodiac-renderer.js':zodiac});
 const shared=rewrite(read('renderer-shared.js'),{'/templates/admin/assets/core/visualizer.js':core});
+const {defaultSpatialLayers,spatialLayerKeys,spatialLayerMask,spatialLayer,spatialObjectVisible}=await import(shared);
+const fullMask=defaultSpatialLayers(),noHistory={...fullMask,tracks:false},active=new Set(['sky-point-0-1']);
+assert.deepEqual(Object.keys(fullMask),spatialLayerKeys);
+assert.deepEqual(spatialLayerMask(fullMask),fullMask);
+assert.notEqual(spatialLayerMask(fullMask),fullMask);
+for(const invalid of [null,[],{...fullMask,extra:true},{...fullMask,bodies:1},{tracks:true}])assert.equal(spatialLayerMask(invalid),null);
+for(const [id,layer] of [['sky-point-1-2','bodies'],['sky-track-1','tracks'],['grid-horizon','horizon'],
+    ['grid-east-west-10','horizon'],['cardinal-2','horizon'],['reference-equator','equator'],['reference-ecliptic-3','ecliptic'],
+    ['terrain-horizon-run-2','terrain'],['terrain-section-1','terrain'],['face-0','terrain'],['observer',null],['unknown',null]])
+    assert.equal(spatialLayer(id),layer);
+assert.equal(spatialObjectVisible('sky-point-0-0',fullMask,active),true);
+assert.equal(spatialObjectVisible('sky-point-0-0',noHistory,active),false);
+assert.equal(spatialObjectVisible('sky-point-0-1',noHistory,active),true);
+assert.equal(spatialObjectVisible('sky-point-0-1',{...noHistory,bodies:false},active),false);
+assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),false);
+assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
+console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
 const cesium=rewrite(read('renderer-cesium.js'),{'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});

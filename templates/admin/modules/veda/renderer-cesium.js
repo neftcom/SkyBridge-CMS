@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible} from './renderer-shared.js';
 import {createLocationPreview,createEarthNavigation} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -85,14 +85,31 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             for(const [id,color] of pendingFaces){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
             pendingFaces.clear();s.requestRender();
         });
+        let layerMask=defaultSpatialLayers();
+        const refreshVisibility=active=>{
+            for(const [id,p] of markById){
+                p.show=spatialObjectVisible(id,layerMask,active);
+                if(labelById.has(id))labelById.get(id).show=p.show&&(!appearance.point(id).timed||active.has(id));
+            }
+            for(const [id,p] of pathById)p.show=spatialObjectVisible(id,layerMask,active);
+            if(terrain)terrain.show=layerMask.terrain;
+        };
         const timePaint=(old,next)=>{
             for(const id of new Set([...old,...next])){
                 const p=markById.get(id),style=appearance.point(id);
-                if(p&&style.timed){p.pixelSize=next.has(id)?Math.max(style.size+5,10):style.size;
-                    if(labelById.has(id))labelById.get(id).show=next.has(id);}
-            }s.requestRender();
+                if(p&&style.timed)p.pixelSize=next.has(id)?Math.max(style.size+5,10):style.size;
+            }
+            refreshVisibility(next);s.requestRender();
         };
         const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);s.requestRender();},timePaint);
+        const isSpatialObjectVisible=id=>ids.has(id)&&(
+            markById.has(id)?markById.get(id).show:
+            pathById.has(id)?pathById.get(id).show:
+            faceColors.has(id)?terrain.show:false);
+        const setSpatialLayers=value=>{
+            const next=spatialLayerMask(value);if(!next)return false;
+            layerMask=next;refreshVisibility(new Set(selection.timeObjects()));s.requestRender();return true;
+        };
         const pos=cart(camera.position),direction=C.Cartesian3.normalize(C.Cartesian3.subtract(cart(camera.target),pos,new C.Cartesian3()),new C.Cartesian3());
         const controller=s.screenSpaceCameraController;
         let releaseReset=null,previousInputs=true;
@@ -127,7 +144,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,basemapReady:provider!==null,earthView,hasEarthObserver:earthNavigation.hasObserver,setAspectLinks(links){
+        return {...selection,basemapReady:provider!==null,earthView,hasEarthObserver:earthNavigation.hasObserver,
+            setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
                 aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
@@ -137,8 +155,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
             houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
-            resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
-            pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
+            resetCamera,project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
+            pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
             resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;}};
     }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;throw e;}
 }

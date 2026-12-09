@@ -146,3 +146,28 @@ export function visualizerActiveLinks(links,active,positions){
     }
     return out;
 }
+
+// Closed presentation-layer contract for the existing observer model IDs.
+// The mask never changes a physical sample, model digest, selection group,
+// time frame or calculation input. Unknown auxiliary IDs remain visible.
+export const spatialLayerKeys=Object.freeze(['bodies','tracks','horizon','equator','ecliptic','terrain']);
+export function defaultSpatialLayers(){return Object.fromEntries(spatialLayerKeys.map(k=>[k,true]));}
+export function spatialLayerMask(value){
+    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==spatialLayerKeys.length||
+        !spatialLayerKeys.every(k=>Object.hasOwn(value,k)&&typeof value[k]==='boolean'))return null;
+    return Object.fromEntries(spatialLayerKeys.map(k=>[k,value[k]]));
+}
+export function spatialLayer(id){
+    if(typeof id!=='string')return null;
+    if(/^sky-point-[0-9]+-[0-9]+$/.test(id))return 'bodies';
+    if(/^sky-track-[0-9]+$/.test(id))return 'tracks';
+    if(/^(?:grid-(?:horizon|meridian|east-west)(?:-[0-9]+)?|cardinal-[0-9]+)$/.test(id))return 'horizon';
+    if(/^reference-equator(?:-[0-9]+)?$/.test(id))return 'equator';
+    if(/^reference-ecliptic(?:-[0-9]+)?$/.test(id))return 'ecliptic';
+    if(/^(?:terrain-horizon-(?:run-[0-9]+|[0-9]+-[0-9]+)|terrain-section-[0-9]+|section-point-[0-9]+|face-[0-9]+)$/.test(id))return 'terrain';
+    return null;
+}
+export function spatialObjectVisible(id,mask,active){
+    const layer=spatialLayer(id);
+    return layer===null|| (layer==='bodies'?mask.bodies&&(mask.tracks||active.has(id)):mask[layer]);
+}
