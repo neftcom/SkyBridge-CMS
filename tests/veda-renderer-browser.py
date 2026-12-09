@@ -241,6 +241,44 @@ def browser_check(origin, model):
             assert page.locator('.pane canvas').count() == 0
             assert not page.evaluate('() => fixture.controller.select(0,{})')
             print('VEDA_REAL_RENDERER_BROWSER=PASS browser='+browser.version)
+            page.goto(origin+'/preview',wait_until='load')
+            view=page.locator('[data-observer-location-view]')
+            page.wait_for_function("() => document.querySelector('[data-observer-location-view]').dataset.globeReady==='1'",timeout=90000)
+            globe=view.locator('[data-observer-location-globe]')
+            grid=view.locator('[data-observer-coordinate-grid]')
+            marker=grid.locator('[data-observer-coordinate-marker]')
+            assert globe.get_attribute('data-basemap-status')=='ready'
+            assert globe.locator('canvas').count()==1
+            assert grid.evaluate("(e) => getComputedStyle(e).display")=='none'
+            assert marker.get_attribute('visibility')=='hidden'
+            assert not marker.is_visible()
+            page.locator('input[name="sky_latitude"]').fill('52.25')
+            assert marker.get_attribute('visibility')=='hidden'
+            assert not marker.is_visible()
+            assert view.locator('[data-observer-coordinate-value]').inner_text()=='52.25°, 0°'
+            page.locator('[data-earth-view="region"]').click()
+            assert not marker.is_visible()
+            assert not view.locator('[data-earth-info]').get_attribute('open')
+            view.locator('[data-earth-info] summary').click()
+            assert view.locator('[data-earth-credit]').is_visible()
+            assert 'Natural Earth' in view.locator('[data-earth-credit]').inner_text()
+            assert not outside and not errors and not responses,(outside,errors,responses)
+            print('VEDA_OBSERVER_REAL_BROWSER=PASS: exactly one observer presentation, local map and collapsed information')
+            # A separate page deliberately refuses the native runtime. The
+            # original geographic fallback and marker must then remain visible.
+            failed=browser.new_page(viewport={'width': 1000, 'height': 850})
+            def refuse_runtime(r):
+                if r.request.url.endswith('/Cesium.csp.js'):r.abort()
+                elif r.request.url.startswith(origin+'/') or r.request.url.startswith(('data:','blob:')):r.continue_()
+                else:r.abort()
+            failed.route('**/*',refuse_runtime)
+            failed.goto(origin+'/preview',wait_until='load')
+            failed.locator('[data-observer-globe-status]').wait_for(state='visible',timeout=30000)
+            assert failed.locator('[data-observer-coordinate-grid]').is_visible()
+            assert failed.locator('[data-observer-coordinate-marker]').is_visible()
+            assert not failed.locator('[data-observer-location-globe]').is_visible()
+            failed.close()
+            print('VEDA_OBSERVER_FALLBACK_BROWSER=PASS')
         finally:
             browser.close()
 
@@ -296,7 +334,22 @@ try{
     files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg')})
     for name in ('visualizer.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
-    memory = {'/':(html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
+    preview_markup=run('php','-r',
+        'define("DR",$argv[1]);define("BUILD_ID",$argv[2]);'
+        'require $argv[3]."/modules/veda/renderer.php";'
+        'require $argv[3]."/system/core/visualizer/spatial-model.php";'
+        'putenv("CMS_VISUALIZER_CANDIDATE=".BUILD_ID);'
+        '$t=$h=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");'
+        '$actor=["owner"=>true];require $argv[3]."/templates/veda/site/workspace-location.php";',
+        site,build,ROOT)
+    preview_html=(b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Observer fixture</title>'
+        b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
+        b'<div class="veda-observer-layout"><form data-veda-location data-auto-location="0">'
+        b'<input name="sky_latitude" value="51.4779"><input name="sky_longitude" value="0">'
+        b'<input name="sky_height_m" value="20"><button type="button" data-location-request>Location</button>'
+        b'<output data-location-status></output></form><section class="veda-observer-stage" data-observer-stage>'
+        +preview_markup+b'</section></div><script type="module" src="/templates/admin/modules/veda/observer-location.js"></script></html>')
+    memory = {'/':(html,'text/html; charset=utf-8'),'/preview':(preview_html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
               '/fixture.js':(script,'text/javascript; charset=utf-8')}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):

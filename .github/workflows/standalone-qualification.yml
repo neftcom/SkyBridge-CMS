@@ -97,3 +97,14 @@ jobs:
           set -euo pipefail
           python3 -B tests/common-native-matrix.py veda
           echo "VEDA_NATIVE=PASS source=$(git rev-parse HEAD)"
+      - name: Real isolated Veda browser qualification
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/cms-browser-venv"
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -m pip install --disable-pip-version-check playwright==1.65.3
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/browser_runtime.py
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/veda-renderer-browser.py
