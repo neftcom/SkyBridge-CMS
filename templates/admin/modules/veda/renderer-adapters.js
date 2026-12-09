@@ -366,6 +366,13 @@ export function visualizerThree(T,host,model,OrbitControls){
             }
             render();
         },
+        visibleSurfaceFaces(){
+            if(!surface?.faces.length)return [];
+            cam.updateMatrixWorld();
+            const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+            const box=new T.Box3();
+            return surface.faces.filter(f=>frustum.intersectsBox(box.setFromPoints(f.indices.map(j=>surfacePositions[j])))).map(f=>f.id);
+        },
         resetCamera(){controls.reset();render();},project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
         pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
             for(const hit of ray.intersectObjects(scene.children,false)){

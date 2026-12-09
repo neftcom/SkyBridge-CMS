@@ -33,6 +33,25 @@ export function regionalViewportTransform(view,columns,rows,factor=1,dx=0,dy=0,a
     }
     return out;
 }
+// Conservative camera-visible face bounds in the original native lattice.
+// This is a display request only; never interpolate coordinates or heights.
+export function regionalVisibleViewport(faces,visible,columns,rows) {
+    if(![columns,rows].every(n=>Number.isInteger(n)&&n>=2&&n<=1024)||
+       !Array.isArray(faces)||faces.length<1||faces.length>1000||
+       !Array.isArray(visible)||visible.length<1||visible.length>faces.length) return null;
+    if(faces.some(f=>!Array.isArray(f)||f.length!==3||new Set(f).size!==3||
+        f.some(n=>!Number.isInteger(n)||n<0||n>=columns*rows))) return null;
+    let x0=columns,x1=0,y0=rows,y1=0;const seen=new Set();
+    for(const id of visible) {
+        if(typeof id!=='string'||!/^face-(0|[1-9][0-9]{0,2})$/.test(id)||seen.has(id)) return null;
+        seen.add(id);const f=faces[Number(id.slice(5))];if(!f) return null;
+        for(const n of f) {
+            const x=n%columns,y=Math.floor(n/columns);
+            x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+        }
+    }
+    return x0<x1&&y0<y1?{column_start:x0,column_end:x1,row_start:y0,row_end:y1}:null;
+}
 export function attachRegionalGroundNavigator(section) {
     const form=section.querySelector('[data-region-navigation-form]')??section.querySelector('#cms-region-form');
     const nav=section.querySelector('[data-region-ground-navigator]');

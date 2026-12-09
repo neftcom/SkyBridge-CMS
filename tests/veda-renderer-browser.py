@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real staged vendor browser fixture; no live site, data, or external network."""
 import hashlib
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
@@ -87,6 +88,18 @@ def browser_check(origin, model):
                 scene_sha256:fixture.adapters.cesium.scene_sha256,selected:'face-0'})''')
             assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.selected())') == ['face-0','face-0',None]
             frame(0)
+            # Real renderer frustum -> native lattice -> one guarded form submission.
+            assert len(page.evaluate('() => fixture.adapters.three.visibleSurfaceFaces()')) == 8
+            page.evaluate("""() => {
+                window.viewportPosts=[];
+                document.querySelector('#observer-form').addEventListener('submit',e=>{
+                    e.preventDefault();viewportPosts.push(JSON.parse(e.target.elements.region_viewport.value));
+                });
+            }""")
+            fit=page.locator('[data-region-camera-fit]')
+            assert fit.is_visible()
+            fit.click();fit.click()
+            assert page.evaluate('() => viewportPosts') == [{'column_start':0,'column_end':2,'row_start':0,'row_end':2}]
             for key in ('cesium','three'):
                 assert page.evaluate('(k)=>fixture.adapters[k].objectIds().has("face-0")', key)
                 page.locator('[data-camera-reset="'+key+'"]').click()
@@ -113,13 +126,19 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     raw = run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-model')
     model = json.loads(raw)
     assert model['observation']['engine']['provider'] == 'fixture'
+    camera_faces=run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-camera-map').decode()
+    camera_fields=('<input name="region_viewport"><input name="region_stride" value="0">'
+        '<input name="region_spec" value="'+escape(json.dumps({'region':{'columns':3,'rows':3}}),quote=True)+'">'
+        '<button type="button" data-region-camera-fit="'+escape(camera_faces,quote=True)+'" data-source-sha256="'+
+        model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
+        '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',
                  '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); require $argv[2];',
                  LABELS, ROOT / 'templates/admin/modules/veda/workspace.php')
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
-            + b'<div data-veda-observer><form><input type="datetime-local" step="1" name="sky_section_time">'
+            + b'<div data-veda-observer><form id="observer-form"><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
             + b'<input name="sky_start"><input name="sky_hours"><input name="sky_minutes"></form>'
             + markup + ('<section data-section-solar data-section-epoch="%d"><p data-section-stale hidden>Stale</p></section></div>'
                         % model['timeline']['frames'][1]['epoch']).encode('ascii')
@@ -141,7 +160,8 @@ try{
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
     manifest = json.loads((module / 'module.json').read_bytes())
     files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css')})
-    files['/templates/admin/assets/core/visualizer.js'] = ROOT / 'templates/admin/assets/core/visualizer.js'
+    for name in ('visualizer.js','terrain-region-selection.js'):
+        files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
     memory = {'/':(html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
               '/fixture.js':(script,'text/javascript; charset=utf-8')}
     class Handler(BaseHTTPRequestHandler):

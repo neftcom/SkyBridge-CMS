@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
+import {regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
 
 // The caller supplies an already authorized, immutable server model.
 // The loader accepts only the fixed local resource prefix; no URL from data.
@@ -138,6 +139,34 @@ function attachTimeline(root,models,panels,select,signal){
     return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();}};
 }
 
+// Only the owner site form exposes the reviewed face-to-lattice mapping.
+// A camera click makes one ordinary guarded POST, never a new data grant.
+function attachCameraViewport(root,models,adapter,signal){
+    const scope=root.closest('[data-veda-observer]');
+    const button=scope?.querySelector('[data-region-camera-fit]');
+    const status=scope?.querySelector('[data-region-camera-status]');
+    const form=button?.form,field=form?.elements.namedItem('region_viewport'),
+        spec=form?.elements.namedItem('region_spec'),stride=form?.elements.namedItem('region_stride');
+    if(!button||!status||!field||!spec||!stride||!adapter.visibleSurfaceFaces||
+        button.dataset.sourceSha256!==models.observation?.terrain_surface?.source_sha256)return;
+    try {
+        const faces=JSON.parse(button.dataset.regionCameraFit),region=JSON.parse(spec.value).region;
+        if(!Array.isArray(faces)||faces.length!==models.observation.terrain_surface.faces||!faces.length)return;
+        const toolbar=root.querySelector('.local-observation .panel-head');
+        if(!toolbar||!form.id)return;
+        button.setAttribute('form',form.id);toolbar.append(button,status);
+        button.hidden=false;
+        button.addEventListener('click',()=>{
+            const view=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
+            status.hidden=view!==null;if(!view)return;
+            const next=JSON.stringify(view);
+            if(field.value===next&&stride.value==='0')return;
+            if(!form.reportValidity())return;
+            field.value=next;stride.value='0';form.requestSubmit();
+        },{signal});
+        signal.addEventListener('abort',()=>{button.hidden=true;status.hidden=true;},{once:true});
+    } catch {return;}
+}
 export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={}}={}){
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
     if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
@@ -173,6 +202,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/
             b.addEventListener('click',()=>a.resetCamera(),{signal});
         }
         if(models.timeline)timeline=state.timeline=attachTimeline(root,models,panels,select,signal);
+        attachCameraViewport(root,models,adapters.three,signal);
         observer=new ResizeObserver(entries=>{
             if(disposed)return;
             for(const entry of entries){const i=hosts.indexOf(entry.target);

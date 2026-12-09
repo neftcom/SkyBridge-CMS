@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 // Independent synthetic observation fixture; no optional ephemeris bytes.
-if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model']],true))exit(2);
+if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model'],['--browser-camera-map']],true))exit(2);
 require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
 $obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
 $names=['sun'=>'Sun','moon'=>'Moon','mercury'=>'Mercury','venus'=>'Venus','mars'=>'Mars','jupiter'=>'Jupiter','saturn'=>'Saturn'];
@@ -99,5 +99,7 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
         $viewModel['observation']['terrain_surface']['represented_cells']===1&&
         $viewModel['observation']['terrain_surface']['faces']===2,'Regional profile and viewport preserve track and display receipt');
     // Browser qualification uses the same checked model, including real Position mesh.
-    if($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+    if(($argv[1]??'')==='--browser-camera-map')echo json_encode(array_map(static fn($f)=>
+        [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);
+    elseif($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";

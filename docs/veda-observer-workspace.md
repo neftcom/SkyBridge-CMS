@@ -17,7 +17,7 @@ object identities and physical samples. A reviewed installed horizon dataset
 may also provide a bounded regional DEM mesh, with a 1000-face limit and
 explicit coverage, stride, face count and data digest. Missing cells are not
 fabricated. A rejected surface does not invalidate independent horizon data.
-The display mesh is a bounded server-selected viewport with automatic native stride selection. Ground-lattice zoom and pan gestures submit the next authorized view. The camera itself does not yet request a new viewport.
+The display mesh is a bounded server-selected viewport with automatic native stride selection. Ground-lattice zoom and pan gestures submit the next authorized view. The explicit 3D-to-viewport command derives a conservative native lattice rectangle from rendered faces whose bounding boxes intersect the local camera frustum. It submits one guarded request for native detail, not a new physical calculation input.
 For the site owner, catalogue selection checks display permission, expiry,
 the reviewed terrain-height dataset, and actual height samples at the
 centre and all requested radial stations. The selected source maximizes
@@ -66,8 +66,7 @@ sky radius for the selected radial search interval. Navigation never
 changes the physical horizon, daylight or section. The server regenerates
 the regional specification and rejects invalid viewport indices; a changed
 plan digest resets a stale viewport. No browser-supplied terrain or source
-selector is accepted. Direct 3D camera-to-viewport integration remains a
-separate interaction task. Cesium uses the pinned widget and local assets, Three.js uses its
+selector is accepted. The 3D-to-viewport button is available only with a reviewed surface and the ready local renderer. It can refine the currently rendered mesh; to recover terrain outside that mesh, use the ground navigator or reset the viewport. No visible face means no request. The camera resets on the full-page response; continuous camera-driven fetching and preservation of the camera across responses remain separate tasks. Cesium uses the pinned widget and local assets, Three.js uses its
 local scene, ECharts uses a registered language object. Native controls
 not used by the adapter are not activated. The deterministic two-dimensional
 fallback remains available when renderer admission fails.

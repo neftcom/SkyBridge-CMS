@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const regionalSource=await readFile(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url));
-const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
+const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex,regionalVisibleViewport}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
 assert.equal(regionalEvidenceRow('station-0',10),'1');
 assert.equal(regionalEvidenceRow('station-9',10),'10');
 assert.equal(regionalEvidenceRow('station-10',10),'');
@@ -37,3 +37,14 @@ assert.equal(regionalSolarTimeIndex('95',96),95);
 for(const value of ['96','01','-1','1.0','',null]) assert.equal(regionalSolarTimeIndex(value,96),null);
 assert.equal(regionalSolarTimeIndex('0',97),null);
 console.log('CORE_VISUALIZER_REGIONAL_SOLAR_TIMELINE=PASS');
+
+// Visible faces carry native node ids, not display pixel coordinates.
+const faces=[[0,4,5],[5,4,9],[10,14,15]];
+assert.deepEqual(regionalVisibleViewport(faces,['face-1'],4,4),{column_start:0,column_end:1,row_start:1,row_end:2});
+assert.deepEqual(regionalVisibleViewport(faces,['face-0','face-2'],4,4),{column_start:0,column_end:3,row_start:0,row_end:3});
+for(const ids of [[],['face-3'],['face-01'],['face-0','face-0'],[0]]) assert.equal(regionalVisibleViewport(faces,ids,4,4),null);
+assert.equal(regionalVisibleViewport([[0,4,16]],['face-0'],4,4),null);
+assert.equal(regionalVisibleViewport([[0,0,1]],['face-0'],4,4),null);
+assert.equal(regionalVisibleViewport([[0,4,8]],['face-0'],4,4),null);
+assert.equal(regionalVisibleViewport(faces,['face-0'],1025,4),null);
+console.log('CORE_VISUALIZER_CAMERA_VISIBLE_VIEWPORT=PASS');
