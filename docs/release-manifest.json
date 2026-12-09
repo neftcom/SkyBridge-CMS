@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b2a9dbcca7d9eedf8ddab22e604178b99d9785b5",
-  "local_candidate": "Build 20261209006; central administration update route catalogue, independently pinned folder intake for legacy deployments, four extension discovery catalogues. Existing signed agent channel unchanged. Native ZIP/SQLite/HTTPS update qualification pending.",
-  "inventory_sha256": "a400f2ce1311bc21a2c8bb3a1723e2407adb2958f1754f5dafb2466e5e5aa147",
+  "base_code_commit": "9b4d9b6c22abb512155dabc295f3f817bafca351",
+  "local_candidate": "Build 20261209006; central administration update route catalogue, independently pinned folder intake for legacy deployments, four extension discovery catalogues. Existing signed agent channel unchanged. Native ZIP/SQLite/HTTPS update qualification pending. Operator-only worker digest pin and regression test corrected; installed runtime and build unchanged.",
+  "inventory_sha256": "78c3b30f34fe3671bd10bd69c07706c4b813aef2f964a0429b2d0f85c7f8def6",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -483,8 +483,8 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 27268,
-      "git_blob_sha1": "fdc8fb09a55e77bffc2df1e0442bbfc1a54bafa7"
+      "bytes": 27679,
+      "git_blob_sha1": "7b1ca11b4b83bf4602a47975fee471192d0b6594"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -12183,8 +12183,8 @@
     },
     {
       "path": "tests/update-flat-worker.py",
-      "bytes": 4443,
-      "git_blob_sha1": "fba0207e967af6f36ae30d4ccd989acffbf8e52e"
+      "bytes": 5081,
+      "git_blob_sha1": "5a5a6798aec2075978f5b375c6b4bfb1f8f83895"
     },
     {
       "path": "tests/veda-avatars.php",
