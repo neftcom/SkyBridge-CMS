@@ -34,6 +34,39 @@ Portable backups do not carry the transient PHP session generation. Ordinary
 user and device grants are unchanged. Already admitted requests are not
 cancelled. Existing administrators must log in once after applying this code.
 
+## WebMCP and browser security
+
+WebMCP is a browser-side tool interface, not a server MCP transport or an
+alternate CMS search. The opt-in neutral-theme search pilot registers
+`cms_public_search` only on the canonical HTTPS origin and only with a
+supported browser. Set `CMS_WEBMCP_PUBLIC=1` in the site PHP environment to
+enable the pilot; absent or other values leave it disabled. It calls the
+existing anonymous `/api/v1/search` operation with no credentials, a bounded
+page, fixed response fields, no redirects and no write access. Search
+results are untrusted text. Normal search works without WebMCP. The shared
+asset is served only through the exact public asset alias; the thematic
+templates are unchanged. Tool title follows CMS locale; descriptions are
+currently English. Verify real browser registration and a live anonymous
+search before enabling on a public site. The full optional WebMCP module,
+admin settings, localized tool descriptions and reviewed tool catalog remain
+to be developed. Use current document.modelContext, with legacy navigator
+fallback; do not assume the evolving browser API is supported everywhere.
+
+CSP and Trusted Types must be qualified separately from static syntax
+checks. Retain the existing baseline policy; develop shared policy
+construction and a bounded, privacy-preserving report receiver, then stage
+report-only and browser tests for neutral public pages and administrative
+editors before any strict enforcement. No permissive default Trusted Types
+policy, no broad unsafe-inline/eval allowances to hide failures, no storage
+of raw report bodies, samples, credential-bearing URLs or user content.
+Use existing diagnostics history and AI analysis for aggregate observations.
+Permissions Policy must be based on reviewed capabilities, not a global
+exception for one module. SRI applies to suitable fixed external resources;
+track third-party provenance, licenses and SBOM through the vendor registry.
+Qualify web-server compression of public resources and anonymous responses
+separately; do not enable blanket compression of secret-bearing responses.
+Do not modify thematic packages to force admission.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

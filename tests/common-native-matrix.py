@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = [
     ('python3', 'composition_fixture.py', '--native'),
     ('php', 'common-module-installation.php'),
+    ('php', 'webmcp-public-search.php'),
+    ('node', 'webmcp-public-search.mjs'),
     ('php', 'visualizer-chart-capacity.php'),
     *[('php', name + '.php') for name in (
         'account-localization', 'module-package-layout', 'core-public-api', 'core-visualizer',
