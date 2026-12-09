@@ -3,7 +3,7 @@ require_once __DIR__.'/package-values.php';
 require_once __DIR__.'/module-groups.php';
 // A common remote catalogue is discovery metadata, never installation authority.
 function cms_package_catalog_kind(string $kind): string {
-    if (!in_array($kind,['modules','vendor'],true)) throw new InvalidArgumentException('Unknown package catalogue.');
+    if (!in_array($kind,['blocks','modules','templates','vendor'],true)) throw new InvalidArgumentException('Unknown package catalogue.');
     return $kind;
 }
 function cms_package_catalog_parse(string $kind,string $raw): array {

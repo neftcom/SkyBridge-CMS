@@ -1,6 +1,7 @@
 <?php
 if (!defined('DR')) {http_response_code(404);exit;}
 require_once DR.'/system/admin-navigation.php';
+require_once DR.'/system/admin-update-routes.php';
 require_once DR.'/system/site-profile.php';
 require_once DR.'/system/core/locale.php';
 require_once DR.'/system/core/admin-views.php';
@@ -15,6 +16,7 @@ function sps_panel_h($value) {return cms_h($value);}
 function sps_panel_links(): array {
     $links=[
         'index'=>[cms_t('overview'),'index.php','home'],
+        'update'=>[cms_t('mt_update'),sps_admin_update_routes()['core'][1],'refresh'],
         'core'=>[cms_t('work_builder'),'core.php?view=site_builder','pages'],
         'display'=>[cms_t('admin_display'),'core.php?view=site_builder&structure=%40blocks','extension'],
         'theme_editor'=>[cms_t('work_editor'),'core.php?view=theme_editor','edit'],
@@ -35,7 +37,8 @@ function sps_panel_area_tabs(string $area): array {
     $core=static fn(array $views)=>array_combine($views,array_map(static fn($v)=>[cms_t($v),'core.php?view='.$v],$views));
     $g=cms_core_admin_groups();
     return match($area) {
-        'index'=>['index'=>[cms_t('overview'),'index.php'],'mt_update'=>[cms_t('mt_update'),'update.php'],
+        'update'=>sps_admin_update_tabs(),
+        'index'=>['index'=>[cms_t('overview'),'index.php'],
             'backup_files'=>[cms_t('backups'),'core.php?view=backup_files'],'notifications'=>[cms_t('event_log'),'notifications.php']],
         'core'=>$core(array_values(array_diff($g['core_site_group'],['blocks','widgets','visualizer'])))+['navigation'=>[cms_t('navigation'),'bloks.php']],
         'display'=>['@blocks'=>[cms_t('admin_placements'),'core.php?view=site_builder&structure=%40blocks'],
@@ -67,7 +70,7 @@ function sps_panel_active($page,$module,$kind,$act='index') {
         if ($view==='site_builder'&&($_GET['structure']??null)==='@blocks') return 'display';
         return cms_core_admin_area($view);
     }
-    if ($page==='update') return 'index';
+    if (sps_admin_update_context_kind($page,$act,$_GET)!==null) return 'update';
     if ($page==='setting') return match($act) {
         'theme','apply-template'=>'theme_editor','access','addaccess','pass','addpass','factor'=>'accounts',default=>'setting'
     };
@@ -80,7 +83,8 @@ function sps_panel_active($page,$module,$kind,$act='index') {
 // The same navigation definition is used on every view of a section.
 function sps_panel_context($page,$act,$module=null,$kind=null): array {
     $tabs=[];$active='index';$title='';$subtabs=[];$subactive=null;
-    if ($page==='update') return sps_panel_group_context('index','mt_update');
+    $updateKind=sps_admin_update_context_kind($page,$act,$_GET);
+    if ($updateKind!==null) return sps_panel_group_context('update',$updateKind);
     if ($page==='setting') {
         $area=sps_panel_active($page,$module,$kind,$act);
         $active=match($act) {'addsetting'=>'index','apply-template'=>'theme','access','addaccess'=>'login_settings','addpass'=>'pass',default=>$act};

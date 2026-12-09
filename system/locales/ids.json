@@ -1772,5 +1772,12 @@
   "solar_sunset": 1747,
   "rule_matched": 1748,
   "rule_not_matched": 1749,
-  "playback_pause": 1750
+  "playback_pause": 1750,
+  "up_templates": 1751,
+  "up_vendors": 1752,
+  "up_candidate": 1753,
+  "up_candidate_help": 1754,
+  "up_folder_upload": 1755,
+  "up_folder_pin_help": 1756,
+  "up_extension_help": 1757
 }

@@ -21,8 +21,8 @@ function sps_admin_module_list_context($input=null): array {
     $groups=sps_admin_module_groups();
     $tabs=[];
     foreach($groups as $key=>$label)$tabs[$key]=[$label,sps_admin_module_group_url($key)];
-    $tabs['diagnostics']=[cms_t('module_zip_review'),sps_admin_module_group_url('diagnostics')];
-    return ['title'=>cms_t('modules'),'tabs'=>$tabs,'active'=>sps_admin_module_list_group($input,$groups),'subtabs'=>[],'subactive'=>null,'quick'=>[]];
+    $active=sps_admin_module_list_group($input,$groups);
+    return ['title'=>cms_t('modules'),'tabs'=>$tabs,'active'=>isset($tabs[$active])?$active:cms_module_default_group(),'subtabs'=>[],'subactive'=>null,'quick'=>[]];
 }
 function sps_admin_module_list_rows(array $rows,string $group,string $filter='all',string $query=''): array {
     $fold=static fn(string $text)=>function_exists('mb_strtolower')?mb_strtolower($text,'UTF-8'):strtolower($text);

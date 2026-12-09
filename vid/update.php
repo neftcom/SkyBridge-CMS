@@ -3,13 +3,29 @@ require dirname(__DIR__).'/system/global.dat';
 if (!HTTPS||$status!=='admin'||cms_current_origin()!==cms_primary_origin()) {http_response_code(404);exit;}
 require_once DR.'/system/admin-release.php';
 require_once DR.'/system/update-agent.php';
+require_once DR.'/system/admin-update-routes.php';
+require_once DR.'/system/admin-release-intake.php';
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
+
+$kind=sps_admin_update_kind($_GET['kind']??'core');
+if($kind===null) {http_response_code(404);exit;}
+if($kind!=='core') {
+    if(!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
+    if($kind==='modules') {header('Location: /vid/'.sps_admin_update_routes()['modules'][1],true,303);exit;}
+    require DR.'/system/admin-update-inventory.php';
+    $inventory=sps_admin_update_inventory($kind);
+    require DR.'/templates/admin/start.php';
+    require DR.'/templates/admin/components/update-inventory.php';
+    require DR.'/templates/admin/end.php';exit;
+}
 $hasInstall=file_exists(DR.'/install')||is_link(DR.'/install');
 $wizard=$hasInstall&&realpath(DR.'/install/index.php')===DR.'/install/index.php'&&is_file(DR.'/install/index.php');
 $showSteps=$wizard&&$method==='GET'&&($_GET['steps']??null)==='1';
 $build=BUILD_ID;
 $offer=$_SESSION['release_offer']??null;$error='';
+$candidate=$_SESSION['release_candidate']??null;$candidateError=false;
+$folderPin=sps_release_folder_pin();
 $agentRegistered=sps_agent_registered(DR);$agentStatus=$agentRegistered?sps_agent_status(DR):null;
 $agentVerified=$agentRegistered&&($_SESSION['release_offer_agent']??false)===true;
 $agentAjax=$agentRegistered&&$method==='POST'&&($_POST['release']??null)==='apply_agent'&&($_POST['ajax']??null)==='1';
@@ -27,6 +43,18 @@ if ($method==='POST') {
             $offer=$agentRegistered?sps_agent_checked_offer(DR):sps_release_offer(sps_release_read('channel.json',65536));
             $_SESSION['release_offer']=$offer;$_SESSION['release_offer_agent']=$agentRegistered;
             header('Location: /vid/update.php',true,303);exit;
+        } elseif (($_POST['release']??null)==='check_candidate') {
+            unset($_SESSION['release_candidate']);$candidate=null;
+            try {$candidate=sps_release_candidate_offer(sps_release_read('candidate.json',65536));$_SESSION['release_candidate']=$candidate;}
+            catch(Throwable $e) {$candidateError=true;}
+        } elseif (!$agentRegistered&&in_array($_POST['release']??null,['upload_folder','download_candidate'],true)) {
+            if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
+            if(($_POST['release']??null)==='upload_folder') sps_release_receive_folder(DR,$_FILES['package']??[],$build);
+            else {
+                if(!is_array($candidate)||($_POST['sha']??null)!==$candidate['sha256']) throw new RuntimeException('mt_stale');
+                sps_release_download_candidate(DR,$candidate,$build);
+            }
+            header('Location: /vid/update.php?steps=1#steps',true,303);exit;
         } elseif (($_POST['release']??null)==='apply_agent'&&$agentRegistered&&$agentVerified&&$offer&&cms_build_compare($offer['build'],$build)>0) {
             if (!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
             $agentStatus=sps_agent_apply(DR,$offer,$_POST['build']??null,$_POST['sha']??null);
@@ -51,7 +79,7 @@ if ($method==='POST') {
         }
     } catch (Throwable $e) {
         if (($_POST['release']??null)==='cleanup') {http_response_code(409);$error='up_cleanup_failed';}
-        else $error=in_array($e->getMessage(),['up_storage','up_existing','up_cleanup_failed','up_agent_offline','up_agent_rejected','mt_denied','mt_stale'],true)?$e->getMessage():($agentRegistered?'up_agent_rejected':'up_offline');
+        else $error=in_array($e->getMessage(),['up_storage','up_existing','up_cleanup_failed','up_agent_offline','up_agent_rejected','mt_denied','mt_stale','mt_upload_error','mt_wrong_sha'],true)?$e->getMessage():($agentRegistered?'up_agent_rejected':'up_offline');
         if ($agentAjax) {http_response_code(409);header('Content-Type: application/json');header('Cache-Control: no-store');echo json_encode(['error'=>cms_t($error)],JSON_THROW_ON_ERROR);exit;}
     }
 }

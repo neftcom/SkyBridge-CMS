@@ -31,6 +31,12 @@ foreach(['{}','{"format":1,"kind":"modules","packages":{}}','{"format":2,"kind":
     package_catalog_reject(fn()=>cms_package_catalog_parse('modules',$bad));
 package_catalog_reject(fn()=>cms_package_catalog_parse('vendor',package_catalog_json('vendor',[$m])));
 package_catalog_reject(fn()=>cms_package_catalog_read('../vendor',static fn()=>throw new LogicException('Network called.')));
+foreach(['blocks','templates'] as $kind) {
+    $row=$m;unset($row['group']);
+    package_catalog_check(cms_package_catalog_parse($kind,package_catalog_json($kind,[$row]))===[$row]);
+    package_catalog_check(sps_release_source_url($kind.'/manifest.json')===SPS_RELEASE_SOURCE.$kind.'/manifest.json');
+    package_catalog_reject(fn()=>cms_package_catalog_parse($kind,package_catalog_json('vendor',[$row])));
+}
 foreach(['channel.json','vendor/manifest.json','modules/rss-1.2.3.zip','vendor/abc-1.2.3-RC.zip'] as $path)
     package_catalog_check(sps_release_source_url($path)===SPS_RELEASE_SOURCE.$path);
 foreach(['../manifest.json','vendor/../channel.json','vendor/%2e%2e.zip','https://example.test/a','/channel.json','..','vendor/other.json','foo/manifest.json'] as $path)

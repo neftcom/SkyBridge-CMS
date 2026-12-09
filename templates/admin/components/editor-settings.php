@@ -10,4 +10,4 @@
 </form>
 <p class="comment"><?=cms_h(cms_t('admin_vendor_qualification_help'))?></p><p class="comment"><?=cms_h(cms_t('editor_assets'))?></p>
 
-<?php $packageCatalog=$vm['package_catalog']??['kind'=>'vendor','state'=>'idle','rows'=>[]];require __DIR__.'/package-catalog.php'; ?>
+<p><a href="/vid/update.php?kind=vendor"><?=cms_h(cms_t('mt_update'))?></a></p>

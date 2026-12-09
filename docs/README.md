@@ -56,7 +56,7 @@ The authoritative application identity is [VERSION](../VERSION).
 
 ## Installation and maintenance
 
-[Runtime dependencies](runtime-dependencies.md) · [Vendor package contract](vendor-package-contract.md) · [Vendor localization](vendor-localization.md) · [Versioning](versioning.md) · [Source size](source-size.md) · [Protected updates](update-agent.md) · [Verification procedures](acceptance-stand.md).
+[Administration navigation and update centre](admin-updates.md) · [Runtime dependencies](runtime-dependencies.md) · [Vendor package contract](vendor-package-contract.md) · [Vendor localization](vendor-localization.md) · [Versioning](versioning.md) · [Source size](source-size.md) · [Protected updates](update-agent.md) · [Verification procedures](acceptance-stand.md).
 
 Development and packaging utilities live in [docs/tools](tools/); runtime
 commands in `system/cli/`. The tools are not part of the installed runtime.

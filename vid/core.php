@@ -1,6 +1,9 @@
 <?php
 require dirname(__DIR__).'/system/global.dat';
 if ($status!=='admin') {http_response_code(403);exit;}
+if (($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['view']??null)==='editors'&&($_GET['catalog']??null)==='1') {
+    header('Location: /vid/update.php?kind=vendor&catalog=1',true,303);exit;
+}
 require_once DR.'/system/core/admin.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/admin-views.php';
@@ -306,10 +309,6 @@ try {
         case 'editors':
             require_once DR.'/system/core/vendor-apps.php';
             $vm['editors']=cms_wysiwyg_model();$vm['vendors']=cms_vendor_apps($vm['editors']);
-            require_once DR.'/system/core/package-catalog.php';
-            require_once DR.'/system/core/module-catalog.php';
-            $vm['package_catalog']=cms_package_catalog_model('vendor',array_column($vm['vendors'],'version','id'),CMS_MODULE_API,
-                ($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['catalog']??null)==='1');
             break;
         case 'blocks':
             $types=cms_block_types($uid!==''?cms_section_output_modes(cms_db(),$uid):[]);$blocks=$uid!==''?cms_block_rows($uid):[];

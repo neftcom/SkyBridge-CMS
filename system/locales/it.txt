@@ -1748,3 +1748,10 @@ Tramonto
 Corrispondenza
 Nessuna corrispondenza
 Pausa
+Modelli
+Librerie di terze parti
+Build di prova
+I candidati non sostituiscono il canale firmato. Verificare separatamente provenienza e somma di controllo.
+Carica ZIP di aggiornamento
+L’installazione locale richiede la somma SKYBRIDGE_FOLDER_PACKAGE_SHA256 approvata separatamente. Il caricamento prepara la procedura guidata senza applicare l’aggiornamento.
+Il catalogo consente di trovare i pacchetti. L’installazione indipendente di questa categoria dal sito non è ancora supportata; usare un pacchetto CMS verificato o la procedura di distribuzione.

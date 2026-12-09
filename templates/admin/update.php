@@ -2,6 +2,7 @@
 $t=static fn(string $id)=>cms_h(cms_t($id));
 $agentRegistered=$agentRegistered??false;$agentVerified=$agentVerified??false;$agentStatus=$agentStatus??null;
 $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
+$candidate=$candidate??null;$candidateError=$candidateError??false;$folderPin=$folderPin??null;
 ?>
 <section class="content update-panel" aria-label="<?=$t('mt_update')?>">
 <dl class="update-installed">
@@ -38,7 +39,30 @@ $agentBusy=$agentRegistered&&!empty($agentStatus['busy']);
 <?php elseif(!$writable): ?>
 <a class="button" href="<?=cms_h(SPS_RELEASE_SOURCE.rawurlencode($offer['file']))?>"><?=$t('up_device_zip')?></a>
 <?php endif; endif; endif; endif; ?>
+<section class="core-field-form" aria-label="<?=$t('up_candidate') ?>">
+<h2><?=$t('up_candidate')?></h2>
+<p><?=$t('up_candidate_help')?></p>
+<form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><button name="release" value="check_candidate"><?=$t('up_check')?></button></form>
+<?php if($candidateError): ?><p role="alert"><?=$t('up_offline')?></p><?php endif; ?>
+<?php if(is_array($candidate)): ?>
+<p><?=cms_h($candidate['version'])?> · <?=cms_h($candidate['build'])?> · <?=cms_h(number_format($candidate['bytes']/1048576,2,'.',' '))?> MiB</p>
+<p><?=nl2br(cms_h($candidate['changes']))?></p>
+<p><a href="<?=cms_h(sps_release_source_url($candidate['file']))?>" rel="noreferrer"><?=$t('up_device_zip')?></a></p>
+<details><summary>SHA-256</summary><code><?=cms_h($candidate['sha256'])?></code></details>
+<?php if(!$agentRegistered&&$writable&&!$hasInstall&&$folderPin===$candidate['sha256']&&cms_build_compare($candidate['build'],$build)>0): ?>
+<form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><input type="hidden" name="sha" value="<?=cms_h($candidate['sha256'])?>">
+<label><?=$t('password')?> <input type="password" name="password" autocomplete="current-password" required></label>
+<button name="release" value="download_candidate"><?=$t('up_download')?></button></form>
+<?php endif; endif; ?>
+</section>
 <?php if(!$agentRegistered): ?>
+<section class="core-field-form"><h2><?=$t('up_folder_upload')?></h2><p><?=$t('up_folder_pin_help')?></p>
+<?php if($writable&&!$hasInstall&&$folderPin!==null): ?>
+<form method="post" enctype="multipart/form-data" action="/vid/update.php"><?=sps_admin_csrf_input()?>
+<label>ZIP <input type="file" name="package" accept=".zip,application/zip" required></label>
+<label><?=$t('password')?> <input type="password" name="password" autocomplete="current-password" required></label>
+<button name="release" value="upload_folder"><?=$t('up_folder_upload')?></button></form>
+<?php endif; ?></section>
 <?php if($cleared): ?><p role="status"><?=$t('up_folder_cleared')?></p><?php endif; ?>
 <?php if($cleanup&&$cleanup['kind']!=='host'): ?>
 <form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><input type="hidden" name="package" value="<?=cms_h($cleanup['token'])?>"><button name="release" value="cleanup"><?=$t('up_clean_folder')?></button></form>

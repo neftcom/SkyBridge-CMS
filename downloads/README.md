@@ -9,3 +9,7 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 ## Development candidate
 
 [Build 20261209005](SkyBridge-CMS-0.2a.3-dev.20261209005-folder.zip) and [candidate.json](candidate.json) are a manually reviewed, unsigned folder-update candidate. The signed channel remains unchanged. Do not treat this candidate as an authorized automatic update; the installed database and code must pass the existing folder wizard checks.
+
+## Central update catalogue
+
+The administration update centre also reads `blocks/manifest.json` and `templates/manifest.json`. These catalogues start empty until independently reviewed packages exist. Discovery metadata never grants installation authority. See [the update centre contract](../docs/admin-updates.md).

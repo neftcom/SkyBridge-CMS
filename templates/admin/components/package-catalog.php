@@ -1,7 +1,7 @@
 <?php
 // Included only by the authenticated owner controllers. All text is escaped.
-$catalogQuery=$packageCatalog['kind']==='modules'?['group'=>'diagnostics']:['view'=>'editors'];
-$catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'core.php';
+$catalogQuery=$packageCatalog['kind']==='modules'?['group'=>'diagnostics']:['kind'=>$packageCatalog['kind']];
+$catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'update.php';
 ?>
 <section class="core-field-form" aria-label="<?=cms_h(cms_t('package_catalog_title'))?>">
 <h3><?=cms_h(cms_t('package_catalog_title'))?></h3>

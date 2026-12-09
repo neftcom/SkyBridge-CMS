@@ -43,6 +43,10 @@ The four preset directions are news, forum, gallery and blog. They instantiate o
 
 The current shared catalogue is authoritative; do not keep separate hard-coded lists of presets, field types, module groups, locale slots, service names, permissions or operations in implementation. Manuals describe their application. The normative platform requirements are documented in [development-plan.md](development-plan.md).
 
+## Administration navigation
+
+Use the [shared administration navigation and update centre contract](admin-updates.md): deployment-owned route allowlists, live catalogue-derived module tabs, a single owner and active context per controller, and separate editable public navigation.
+
 ## Universal platform and site compositions
 
 See [Platform composition and presentation](architecture-composition.md).

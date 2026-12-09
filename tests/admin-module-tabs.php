@@ -11,7 +11,7 @@ require DR.'/templates/admin/chrome.php';
 $n=0;
 function module_tabs_check($ok,$msg): void {global $n; if (!$ok) throw new LogicException($msg); ++$n;}
 $all=sps_admin_module_tabs();
-module_tabs_check(array_keys($all['tabs'])===[...array_keys(sps_admin_module_groups()),'diagnostics'] && $all['active']==='indexing','module overview and registry groups');
+module_tabs_check(array_keys($all['tabs'])===array_keys(sps_admin_module_groups()) && $all['active']==='indexing','module overview and registry groups');
 module_tabs_check(substr_count(sps_panel_context_html($all),'aria-current="page"')===1,'overview active');
 foreach (array_keys(sps_admin_module_groups()) as $group) {
     $_GET=['group'=>$group];
@@ -48,10 +48,16 @@ Module::$disabled=['telegram'];
 $disabled=sps_admin_module_tabs('telegram','index',true);
 module_tabs_check(array_keys($disabled['tabs'])===['details'],'disabled module details only');
 $overview=sps_panel_area_tabs('index');
-module_tabs_check(array_keys($overview)===['index','mt_update','backup_files','notifications'],'overview owns the three maintenance tabs and event log');
-module_tabs_check(sps_panel_active('update',null,null)==='index'&&sps_panel_context('update','index')['active']==='mt_update','update is an overview tab');
+module_tabs_check(array_keys($overview)===['index','backup_files','notifications'],'overview no longer owns updates');
+module_tabs_check(sps_panel_active('update',null,null)==='update'&&sps_panel_context('update','index')['active']==='core','independent update workspace');
 module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(sps_panel_area_tabs('index')['diagnostics'])&&!isset(sps_panel_area_tabs('setting')['mt_update']),'maintenance does not duplicate other workspaces');
-$aiTabs=sps_panel_area_tabs('ai');
+$updateTabs=sps_panel_area_tabs('update');
+module_tabs_check(array_keys($updateTabs)===['core','blocks','modules','templates','vendor'],'five update categories');
+foreach(['blocks','templates','vendor'] as $kind) {
+    $_GET=['kind'=>$kind];module_tabs_check(sps_panel_context('update','index')['active']===$kind,'update kind '.$kind);
+}
+$_GET=['group'=>'diagnostics'];module_tabs_check(sps_panel_active('modules',null,null)==='update'&&sps_panel_context('modules','index')['active']==='modules','module ZIP single navigation owner');
+$_GET=[];$aiTabs=sps_panel_area_tabs('ai');
 module_tabs_check(array_keys($aiTabs)===['ai_connections','ai_permissions','ai_prompts','ai_research'],'permissions have a separate AI tab');
 $settings=sps_panel_context('setting','index');
 module_tabs_check(!isset(sps_panel_area_tabs('core')['blocks'])&&!isset(sps_panel_area_tabs('core')['widgets'])&&!isset(sps_panel_area_tabs('core')['visualizer']),'display settings excluded from constructor');

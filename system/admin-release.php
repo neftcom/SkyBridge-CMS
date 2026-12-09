@@ -10,7 +10,7 @@ function sps_release_source_url(string $name): string {
     $parts=explode('/',$name);
     if (count($parts)===1) {
         if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/D',$name)) throw new InvalidArgumentException('Invalid release filename.');
-    } elseif (count($parts)!==2||!in_array($parts[0],['modules','vendor'],true)||
+    } elseif (count($parts)!==2||!in_array($parts[0],['blocks','modules','templates','vendor'],true)||
         !preg_match('/^(?:manifest\.json|[a-z][A-Za-z0-9._-]*\.zip)$/D',$parts[1])) {
         throw new InvalidArgumentException('Invalid package source.');
     }
@@ -53,13 +53,23 @@ function sps_release_offer(string $json): array {
     cms_build_key($r['build']);
     return $r;
 }
-function sps_release_unpack(string $site,string $archive,string $stage): void {
+function sps_release_unpack(string $site,string $archive,string $stage,?callable $inspect=null): void {
     sps_runtime_require_feature('archives');
     $zip=new ZipArchive();
     if ($zip->open($archive,ZipArchive::RDONLY)!==true) throw new RuntimeException('up_offline');
     try {
         $names=['.htaccess','folder.php','index.php','release.json','release.zip','template.php'];
         if ($zip->numFiles!==count($names)) throw new RuntimeException('up_offline');
+        $seen=[];
+        for($i=0;$i<$zip->numFiles;++$i) {
+            $stat=$zip->statIndex($i);$name=$stat['name']??null;
+            if(!is_string($name)||!in_array($name,$names,true)||isset($seen[$name])||
+                ($stat['encryption_method']??0)!==0||!$zip->getExternalAttributesIndex($i,$os,$attrs)||
+                ($os===ZipArchive::OPSYS_UNIX&&!in_array(($attrs>>16)&0170000,[0,0100000],true))) throw new RuntimeException('up_offline');
+            $limit=$name==='release.zip'?268435456:4194304;
+            if(!is_int($stat['size']??null)||$stat['size']<1||$stat['size']>$limit) throw new RuntimeException('up_offline');
+            $seen[$name]=true;
+        }
         foreach ($names as $name) {
             $input=$zip->getStream($name);
             if (!$input) throw new RuntimeException('up_offline');
@@ -71,6 +81,7 @@ function sps_release_unpack(string $site,string $archive,string $stage): void {
             } finally {fclose($input);fclose($out);}
         }
     } finally {$zip->close();}
+    if($inspect!==null) $inspect($stage);
     if (file_exists($site.'/install')||is_link($site.'/install')) throw new RuntimeException('up_existing');
     if (!rename($stage,$site.'/install')) throw new RuntimeException('up_storage');
 }
@@ -90,7 +101,11 @@ function sps_release_folder_completed(string $site): bool {
 }
 
 function sps_release_download(string $site,array $offer): void {
-    sps_runtime_require_feature('transport');sps_runtime_require_feature('archives');
+    sps_runtime_require_feature('transport');
+    sps_release_stage_folder($site,static fn($archive)=>sps_release_save_archive($archive,$offer));
+}
+function sps_release_stage_folder(string $site,callable $receive,?callable $inspect=null): void {
+    sps_runtime_require_feature('archives');
     if (!sps_release_can_install($site)) throw new RuntimeException('up_storage');
     $private=sps_private_area('updates');
     $lock=sps_storage_lock($private.'/download.lock',true,false,true);
@@ -98,8 +113,8 @@ function sps_release_download(string $site,array $offer): void {
     try {
         if (file_exists($site.'/install')||is_link($site.'/install')) throw new RuntimeException('up_existing');
         if (!mkdir($stage,0755)) throw new RuntimeException('up_storage');
-        sps_release_save_archive($archive,$offer);
-        sps_release_unpack($site,$archive,$stage);
+        $receive($archive);
+        sps_release_unpack($site,$archive,$stage,$inspect);
     } finally {
         if (is_dir($stage)) {
             foreach (array_diff(scandir($stage),['.','..']) as $n) unlink($stage.'/'.$n);

@@ -1749,7 +1749,14 @@
     "solar_sunset",
     "rule_matched",
     "rule_not_matched",
-    "playback_pause"
+    "playback_pause",
+    "up_templates",
+    "up_vendors",
+    "up_candidate",
+    "up_candidate_help",
+    "up_folder_upload",
+    "up_folder_pin_help",
+    "up_extension_help"
   ],
   "aliases": {
     "content_files": "files",

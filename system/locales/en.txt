@@ -1748,3 +1748,10 @@ Sunset
 Matched
 Not matched
 Pause
+Templates
+Vendor libraries
+Test builds
+Candidates do not replace the signed channel. Verify origin and checksum independently.
+Upload update ZIP
+Local installation requires the independently approved SKYBRIDGE_FOLDER_PACKAGE_SHA256 digest. Upload prepares the wizard; it does not apply the update.
+The catalogue is for package discovery. Independent installation of this category through the site is not supported yet; use a reviewed CMS bundle or deployment procedure.
