@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.9",
+  "version": "0.1.0-dev.10",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -52,6 +52,7 @@
     "templates/admin/modules/veda/workspace.css",
     "templates/admin/modules/veda/workspace.js",
     "templates/admin/modules/veda/renderer-adapters.js",
+    "templates/admin/modules/veda/renderer-location.js",
     "templates/admin/modules/veda/owner.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-de.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-fr.js",

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerGroupIndex,visualizerGroupSelection,visualizerTimeFrame} from '/templates/admin/assets/core/visualizer.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
+import {createLocationPreview} from './renderer-location.js';
 // Candidate display-only adapters. No vendor discovery, fetching, ACL, domain
 // math, remote imagery, persistence or application activation here.
 const idPattern=/^[a-z][a-z0-9_-]{0,63}$/;
@@ -149,11 +150,7 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
         s.globe.baseColor=C.Color.fromCssColorString('#344d62');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
-        // Projection on the ellipsoid, never an inferred altitude or
-        // a selectable physical observation.
-        const previewMarker=locationPreview?marks.add({position:new C.Cartesian3(),show:false,pixelSize:12,
-            color:C.Color.fromCssColorString('#eab308'),outlineColor:C.Color.WHITE,outlineWidth:2,
-            disableDepthTestDistance:0}):null;
+        const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks):null;
         const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
@@ -236,17 +233,6 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
         controller.minimumZoomDistance=Math.max(1,span/10000);
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
-        const setPreviewLocation=point=>{
-            if(!previewMarker)return false;
-            if(point===null){previewMarker.show=false;s.requestRender();return true;}
-            const {latitude,longitude}=point;
-            if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)return false;
-            previewMarker.position=C.Cartesian3.fromDegrees(longitude,latitude,0);
-            previewMarker.show=true;
-            v.camera.setView({destination:C.Cartesian3.fromDegrees(longitude,latitude,14000000),
-                orientation:{heading:0,pitch:-Math.PI/2,roll:0},endTransform:C.Matrix4.IDENTITY});
-            s.requestRender();return true;
-        };
         const xyz=p=>[p.x,p.y,p.z];
         return {...selection,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
