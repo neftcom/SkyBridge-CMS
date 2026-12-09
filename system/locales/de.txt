@@ -1795,3 +1795,6 @@ Datenbankaktualisierung
 Pakettyp nicht angegeben; allgemeiner Aktualisierungsmodus
 Der Patch passt nicht zum installierten Build oder Datenbankschema.
 Für die Installation eines typisierten Pakets ist der registrierte Aktualisierungsdienst erforderlich.
+Alle Administratorsitzungen beenden
+Bestätigen Sie Ihr aktuelles Passwort. Alle administrativen Sitzungen, auch diese, verlieren den Zugriff. Melden Sie sich erneut an. Normale Benutzersitzungen bleiben unverändert.
+Alle administrativen Sitzungen widerrufen.

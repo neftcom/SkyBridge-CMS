@@ -1795,3 +1795,6 @@ Database update
 Package type unspecified; general update mode
 The patch does not match the installed build or database schema.
 Installing a typed package requires the registered update service.
+Sign out all administrator sessions
+Confirm your current password. All administrative sessions, including this one, will lose access. Sign in again. Ordinary user sessions are unaffected.
+All administrative sessions revoked.

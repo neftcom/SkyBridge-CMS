@@ -21,6 +21,19 @@ health-analysis task can review these aggregate facts. It cannot grant deletion
 permission. All mutations must use the live file manager transaction and
 reference checks. No periodic audit or cleanup is enabled by this change.
 
+## Administrative session revocation
+
+The access settings offer a POST/CSRF-protected sign-out of all administrator
+sessions, with current-password reauthentication and the existing rate-limit
+mechanism. The protected PHP session directory contains a random generation
+marker. Login binds the session to it; authorization checks it against the
+current marker. Rotation is atomic and compares the expected generation under
+one lock. Missing, malformed or linked markers and pre-upgrade sessions fail
+closed. A fresh login initializes missing state with a new random generation.
+Portable backups do not carry the transient PHP session generation. Ordinary
+user and device grants are unchanged. Already admitted requests are not
+cancelled. Existing administrators must log in once after applying this code.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and
@@ -31,8 +44,8 @@ reference checks. No periodic audit or cleanup is enabled by this change.
 - AI: capability-specific model routing, consent for external data transfer,
   common scheduler, budget/usage receipts, scoped tool authorization and
   retained results; no duplicated provider connections.
-- Security: independent administrative session revocation, CSP/Trusted Types
-  observations, typed events, actionable diagnostics; no automatic repairs.
+- Security: extend CSP/Trusted Types observations, typed events and actionable
+  diagnostics; no automatic repairs.
 - Presentation: shared responsive tables, filters, bulk action conventions,
   centrally registered local fonts; all six languages and theme contracts.
 - Discovery: existing Sitemap/IndexNow and diagnostic crawl; reviewed page and

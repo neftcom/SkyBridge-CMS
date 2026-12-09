@@ -1795,3 +1795,6 @@ Aggiornamento del database
 Tipo di pacchetto non specificato; modalità di aggiornamento generale
 La patch non corrisponde alla build installata o allo schema del database.
 L’installazione di un pacchetto tipizzato richiede il servizio di aggiornamento registrato.
+Terminare tutte le sessioni amministratore
+Conferma la password attuale. Tutte le sessioni amministrative, inclusa questa, perderanno l’accesso. Accedi nuovamente. Le sessioni degli utenti ordinari restano invariate.
+Tutte le sessioni amministrative sono state revocate.

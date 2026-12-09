@@ -1796,7 +1796,10 @@
     "up_kind_database_update",
     "up_kind_legacy",
     "up_patch_incompatible",
-    "up_typed_requires_agent"
+    "up_typed_requires_agent",
+    "admin_sessions_revoke_all",
+    "admin_sessions_revoke_help",
+    "admin_sessions_revoked"
   ],
   "aliases": {
     "content_files": "files",

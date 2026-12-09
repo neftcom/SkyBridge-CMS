@@ -1795,3 +1795,6 @@ Mise à jour de la base de données
 Type de paquet non précisé ; mode de mise à jour général
 Le correctif ne correspond pas à la version installée ou au schéma de la base de données.
 L’installation d’un paquet typé nécessite le service de mise à jour enregistré.
+Fermer toutes les sessions administrateur
+Confirmez votre mot de passe actuel. Toutes les sessions administratives, y compris celle-ci, perdront leur accès. Reconnectez-vous. Les sessions des utilisateurs ordinaires restent inchangées.
+Toutes les sessions administratives ont été révoquées.

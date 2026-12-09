@@ -1819,5 +1819,8 @@
   "up_kind_database_update": 1794,
   "up_kind_legacy": 1795,
   "up_patch_incompatible": 1796,
-  "up_typed_requires_agent": 1797
+  "up_typed_requires_agent": 1797,
+  "admin_sessions_revoke_all": 1798,
+  "admin_sessions_revoke_help": 1799,
+  "admin_sessions_revoked": 1800
 }
