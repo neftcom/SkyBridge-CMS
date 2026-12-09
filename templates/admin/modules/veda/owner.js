@@ -5,7 +5,11 @@ const root=document.querySelector('[data-visualizer-workspace]'),template=docume
     fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
 let state=null,leaving=false;
 function fail(){
-    if(root){root.dataset.rendererState='error';root.hidden=Boolean(fallback);}
+    if(root){
+        root.dataset.rendererState='error';root.hidden=Boolean(fallback);
+        const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=document.querySelector('[data-veda-terrain-fallback]');
+        if(root.hidden&&terrain&&holder){holder.append(...terrain.childNodes);holder.hidden=false;}
+    }
     if(fallback)fallback.open=true;
     if(status){status.hidden=false;status.textContent=status.dataset.failure;}
 }

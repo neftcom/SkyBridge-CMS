@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
+import {attachResultTabs} from './result-tabs.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
@@ -262,7 +263,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     // renderers must be initialized with nonzero host dimensions.
     const layout=root.querySelector('[data-spatial-layout]');
     if(layout)layout.dataset.spatialLayout='both';
-    for(const section of root.querySelectorAll('[data-spatial-panel]'))section.hidden=false;
+    for(const section of root.querySelectorAll('[data-spatial-panel],[data-result-panel]'))section.hidden=false;
     const adapters=state.adapters={},engines=state.engines={};
     Object.assign(state,{models,selection:null,changes:0,violations:[]});
     const abort=new AbortController(),signal=abort.signal;
@@ -309,6 +310,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
                 if(i>=0&&entry.contentRect.width>0&&entry.contentRect.height>0)panels[i].resize();}
         });
         for(const host of hosts)observer.observe(host);
+        state.resultTabs=attachResultTabs(root,signal,()=>adapters.chart.resize());
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

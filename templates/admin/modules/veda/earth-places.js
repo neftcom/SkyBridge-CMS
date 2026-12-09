@@ -78,8 +78,8 @@ export function createEarthPlaceLayer(C,scene,places,lang){
         const normal=scene.globe.ellipsoid.geodeticSurfaceNormal(position,new C.Cartesian3());
         const marker=points.add({position,pixelSize:5,color:C.Color.fromCssColorString('#344b55'),
             outlineColor:C.Color.WHITE,outlineWidth:1,show:false,disableDepthTestDistance:Infinity});
-        const label=labels.add({position,text:earthPlaceName(p,lang),font:'12px sans-serif',fillColor:C.Color.WHITE,
-            outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
+        const label=labels.add({position,text:earthPlaceName(p,lang),font:'600 12px sans-serif',fillColor:C.Color.fromCssColorString('#344b55'),
+            outlineColor:C.Color.WHITE,outlineWidth:1,style:C.LabelStyle.FILL_AND_OUTLINE,
             pixelOffset:new C.Cartesian2(0,-8),verticalOrigin:C.VerticalOrigin.BOTTOM,show:false,disableDepthTestDistance:Infinity});
         return {position,normal,rank:p.rank,marker,label};
     });

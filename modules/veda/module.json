@@ -96,6 +96,7 @@
     "templates/admin/modules/veda/earth-places.json",
     "templates/admin/modules/veda/earth-places.js",
     "templates/admin/modules/veda/place-search.js",
-    "templates/admin/modules/veda/place-search.php"
+    "templates/admin/modules/veda/place-search.php",
+    "templates/admin/modules/veda/result-tabs.js"
   ]
 }

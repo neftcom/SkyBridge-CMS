@@ -124,3 +124,18 @@
 .veda-place-search small{font-size:.75rem}
 .veda-earth-place-toggle{display:inline-flex;align-items:center;gap:.35rem;margin-top:.35rem}
 .veda-earth-place-toggle input{width:auto;margin:0}
+
+/* One compact result panel at a time; the main sphere remains visible. */
+.cms-observation-workspace .veda-result-tabs{min-width:0;margin-top:0;border-inline-start:1px solid var(--line,#d5dce5);padding:12px}
+.veda-result-tabs [hidden]{display:none!important}
+.veda-result-tablist{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--line,#d5dce5);padding:.25rem 0 .45rem}
+.veda-result-tablist button{flex:0 0 auto;white-space:nowrap;width:auto;padding:.45rem .7rem;border-radius:.35rem}
+.veda-result-tablist button[aria-selected="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}
+.veda-result-tabs [data-result-panel]{min-width:0;padding-top:.7rem;max-height:min(58vh,30rem);overflow:auto}
+.veda-astrology-controls{display:flex;flex-wrap:wrap;gap:.55rem .85rem;align-items:center}
+.veda-astrology-controls label{display:inline-flex;align-items:center;gap:.35rem}
+.veda-astrology-controls input{width:auto;margin:0}
+.veda-astrology-controls select{width:auto;max-width:100%}
+.veda-observer-point{display:inline-flex;align-items:center;gap:.45rem;margin:.25rem 0;font-weight:650;font-size:.88rem}
+.veda-observer-point:before{content:'';width:.8rem;height:.8rem;border-radius:50%;background:#dc5c24;border:2px solid #fff;box-shadow:0 0 0 1px #9a3412;flex:none}
+.cms-observation-workspace .veda-observer-point[hidden]{display:none!important}

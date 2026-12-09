@@ -4,19 +4,9 @@
 if(!defined('DR')||$result===null){http_response_code(404);return;}
 ?>
 <?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
-<?php require DR.'/templates/admin/modules/veda/spatial-result.php'; ?>
-<?php if($actor['owner']&&$result['rendererUnavailable']):
-$rendererStatus=veda_renderer_status(DR); ?>
-<p data-observer-renderer-status="<?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?>">
-<small>3D · <?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?></small></p>
-<?php endif; ?>
-<?php if($visualizerTimeline!==null): ?>
-<details data-visualizer-fallback open><summary><?=$t('fallback')?></summary>
-<?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
-</details>
-<?php endif; ?>
+<?php ob_start(); ?>
 <?php if($result!==null): ?>
-<?php if($reviewed===null): ?><?php if(($result['height_mode']??null)!=='ellipsoid'): ?><p role="status"><?=$t('terrain_missing')?></p><?php endif; ?>
+<?php if($reviewed===null): ?><p role="status"><?=$t('terrain_missing')?></p>
 <?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>
 <div class="veda-observer-summary">
 <p><?=$t('height_terrain')?>: <?=$h($source['surface_height_m'])?> m · <?=$tr('visualizer_sky_height_m')?>: <?=$h($reviewed['input']['observer']['height_m'])?> m</p>
@@ -39,3 +29,15 @@ $rendererStatus=veda_renderer_status(DR); ?>
 <?php endif; ?>
 <?php if($sectionResult!==null)require __DIR__.'/workspace-section.php'; ?>
 <?php endif; ?>
+<?php $visualizerTerrainMarkup=ob_get_clean();require DR.'/templates/admin/modules/veda/spatial-result.php'; ?>
+<?php if($actor['owner']&&$result['rendererUnavailable']):
+$rendererStatus=veda_renderer_status(DR); ?>
+<p data-observer-renderer-status="<?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?>">
+<small>3D · <?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?></small></p>
+<?php endif; ?>
+<?php if($visualizerTimeline!==null): ?>
+<details data-visualizer-fallback open><summary><?=$t('fallback')?></summary>
+<?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
+</details>
+<?php endif; ?>
+<div data-veda-terrain-fallback <?=$result['model']!==null?'hidden':''?>><?php if($result['model']===null)echo $visualizerTerrainMarkup;unset($visualizerTerrainMarkup); ?></div>

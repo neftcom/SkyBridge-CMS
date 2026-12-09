@@ -71,12 +71,12 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
             if(ringStatus)ringStatus.hidden=true;
         }catch{clearRing();if(ringStatus)ringStatus.hidden=ringToggle?.checked===false;}
         clearHouses();
-        if(houseToggle?.checked)try{
+        if(houseToggle)try{
             const house=houseFrame(frame,zodiac,houseSystem?.value??'equal');
             for(const [label,value] of [['ASC',house.ascendant],['MC',house.midheaven],...house.members.map(m=>[labels.get(m.object_id),m.house])]){
                 const li=document.createElement('li');li.textContent=label+' · '+(typeof value==='number'?'H '+value:formatter.format(Number(value))+'°');houseOutput.append(li);
             }
-            if(!bases||!spatial.every((panel,i)=>panel.setHouseRing?.({basis:bases[i],house})===true))throw Error('House display rejected');
+            if(houseToggle.checked&&(!bases||!spatial.every((panel,i)=>panel.setHouseRing?.({basis:bases[i],house})===true)))throw Error('House display rejected');
             houseStatus.hidden=true;
         }catch{for(const panel of spatial)try{panel.setHouseRing?.(null);}catch{} houseStatus.hidden=false;}
         else if(houseStatus)houseStatus.hidden=true;
