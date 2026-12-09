@@ -106,14 +106,19 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
     const samples=new Map(models.samples.map(s=>[s.object_id,s]));
     const format=new Intl.NumberFormat(root.lang||document.documentElement.lang||'en',{maximumFractionDigits:6,useGrouping:false});
     const toolbar=root.querySelector('[data-layer-toolbar]'),settings=plane.querySelector('[data-custom-plane-settings]'),
-        angleInput=plane.querySelector('[data-plane-azimuth]'),angleOutput=plane.querySelector('[data-plane-azimuth-value]'),
-        rayToggle=root.querySelector('[data-plane-rays]');
-    if(!settings||!angleInput||!angleOutput||!rayToggle)throw Error('Missing plane presentation controls');
-    let active=null,azimuth=Number(root.dataset.planeAzimuth??45);
+        angleInput=plane.querySelector('input[data-plane-azimuth]'),angleOutput=plane.querySelector('[data-plane-azimuth-value]'),
+        exact=plane.querySelector('input[data-plane-azimuth-exact]'),rayToggle=root.querySelector('[data-plane-rays]'),
+        presets=[...plane.querySelectorAll('button[data-plane-preset]')],
+        sectionPreset=plane.querySelector('button[data-plane-section-bearing]');
+    if(!settings||!angleInput||!angleOutput||!exact||!rayToggle||presets.length!==4)throw Error('Missing plane presentation controls');
+    let active=null,azimuth=Number(root.dataset.savedPlaneAzimuth??45);
     if(!validPlaneAzimuth(azimuth))azimuth=45;
     const syncAngle=()=>{
-        angleInput.value=String(azimuth);angleOutput.textContent=String(azimuth)+'° / '+String((azimuth+180)%360)+'°';
-        root.dataset.planeAzimuth=String(azimuth);
+        angleInput.value=exact.value=String(azimuth);
+        angleOutput.textContent=String(azimuth)+'° / '+String((azimuth+180)%360)+'°';
+        root.dataset.savedPlaneAzimuth=String(azimuth);
+        for(const b of presets)b.setAttribute('aria-pressed',String(Number(b.dataset.planePreset)===azimuth));
+        if(sectionPreset)sectionPreset.setAttribute('aria-pressed',String(Number(sectionPreset.dataset.planeSectionBearing)===azimuth));
     };
     syncAngle();
     const draw=()=>{
@@ -196,10 +201,23 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
     svg.addEventListener('click',choose,{signal});
     svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e);}},{signal});
     data.addEventListener('click',choose,{signal});
-    angleInput.addEventListener('input',()=>{
-        const value=Number(angleInput.value);
-        if(validPlaneAzimuth(value)){azimuth=value;syncAngle();draw();}
-    },{signal});
+    const changeAngle=value=>{
+        if(signal.aborted||active!=='custom'||!validPlaneAzimuth(value)){syncAngle();return false;}
+        azimuth=value;syncAngle();draw();return true;
+    };
+    angleInput.addEventListener('input',()=>changeAngle(Number(angleInput.value)),{signal});
+    const commitExact=()=>changeAngle(exact.value.trim()===''?NaN:exact.valueAsNumber);
+    exact.addEventListener('change',commitExact,{signal});
+    exact.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitExact();}},{signal});
+    for(const button of presets)button.addEventListener('click',()=>changeAngle(Number(button.dataset.planePreset)),{signal});
+    if(sectionPreset){
+        const section=root.querySelector('[data-section-overlay]'),bearing=Number(sectionPreset.dataset.planeSectionBearing);
+        // Only a previously admitted section may supply this presentation
+        // shortcut. It never writes to the physical observation form.
+        sectionPreset.disabled=!section||section.dataset.sectionDigest!==models.observation.section_sha256||
+            section.dataset.sectionBearing!==String(bearing)||!validPlaneAzimuth(bearing)||bearing>=180||bearing%5!==0;
+        sectionPreset.addEventListener('click',()=>{if(!sectionPreset.disabled)changeAngle(bearing);},{signal});
+    }
     rayToggle.addEventListener('change',draw,{signal});
     for(const event of ['veda:timeline','veda:selection','veda:spatial-presentation','veda:astrology-presentation'])root.addEventListener(event,draw,{signal});
     bar.hidden=false;set(root.dataset.activeView||'sphere')||set('sphere');

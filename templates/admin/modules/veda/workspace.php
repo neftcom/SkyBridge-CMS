@@ -60,7 +60,12 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <h2 data-plane-title></h2>
             <div class="veda-custom-plane-settings" data-custom-plane-settings hidden>
                 <label><?=$vw('plane_azimuth')?> <input type="range" min="0" max="359" step="1" value="45" data-plane-azimuth></label>
+                <input type="number" min="0" max="359" step="1" value="45" inputmode="numeric" data-plane-azimuth-exact aria-label="<?=$vw('plane_azimuth')?>">
                 <output data-plane-azimuth-value></output>
+                <div class="veda-plane-presets" role="group" aria-label="<?=$vw('plane_azimuth')?>">
+                    <?php foreach([0,90,180,270] as $bearing): ?><button type="button" data-plane-preset="<?=$bearing?>" aria-label="<?=$vw('plane_azimuth')?> <?=$bearing?>°"><?=$bearing?>°</button><?php endforeach; ?>
+                    <?php if($hasSectionOverlay): ?><button type="button" data-plane-section-bearing="<?=$sectionBearing?>"><?=$vw('section_title')?> · <?=$sectionBearing?>°</button><?php endif; ?>
+                </div>
                 <small><?=$vw('custom_plane_notice')?></small>
             </div>
             <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg>
