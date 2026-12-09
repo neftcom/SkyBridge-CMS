@@ -80,9 +80,9 @@ patch=dict(offer,transition={'kind':'file-patch','schema':40,'base_build':202612
 check(c['parse_channel'](encoded(patch))==patch)
 check(c['authorize_offer']({'operation':'apply','build':patch['build'],'sha256':patch['sha256']},patch,2026120202)==patch)
 rejected(lambda:c['authorize_offer']({'operation':'apply','build':patch['build'],'sha256':patch['sha256']},patch,2026120201))
-database=dict(offer,transition={'kind':'database-update','schema':41})
+database=dict(offer,transition={'kind':'database-update','schema':41,'base_schema':40})
 check(c['parse_channel'](encoded(database))==database)
-for bad in (None,{}, {'kind':'patch','schema':40}, {'kind':'database-update','schema':True},dict(patch['transition'],base_sha256='x'*64),dict(patch['transition'],base_build=patch['build']),dict(database['transition'],base_build=2026120202)):
+for bad in (None,{}, {'kind':'patch','schema':40}, {'kind':'database-update','schema':True},dict(patch['transition'],base_sha256='x'*64),dict(patch['transition'],base_build=patch['build']),dict(database['transition'],base_build=2026120202),dict(database['transition'],base_schema=42),{'kind':'database-update','schema':41}):
     rejected(lambda:c['parse_channel'](encoded(dict(offer,transition=bad))))
 
 # The current alpha line is an ordinary signed-channel identifier. Build

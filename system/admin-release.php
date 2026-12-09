@@ -56,7 +56,8 @@ function sps_release_offer(string $json): array {
         if (!is_array($t)||!is_int($t['schema']??null)||$t['schema']<1||$t['schema']>2147483647)
             throw new RuntimeException('up_offline');
         if (($t['kind']??null)==='database-update') {
-            if (count($t)!==2) throw new RuntimeException('up_offline');
+            if (count($t)!==3||!is_int($t['base_schema']??null)||$t['base_schema']<1||$t['base_schema']>$t['schema'])
+                throw new RuntimeException('up_offline');
         } elseif (($t['kind']??null)==='file-patch') {
             if (count($t)!==4||!is_int($t['base_build']??null)||!is_string($t['base_sha256']??null)
                 ||!preg_match('/^[a-f0-9]{64}$/D',$t['base_sha256'])||cms_build_compare($t['base_build'],$r['build'])>=0)
@@ -66,10 +67,13 @@ function sps_release_offer(string $json): array {
     return $r;
 }
 // Only the enrolled agent can establish the exact trusted baseline digest.
-function sps_release_patch_compatible(array $offer,int|string $build,int $schema): bool {
+function sps_release_transition_compatible(array $offer,int|string $build,int $schema): bool {
     $t=$offer['transition']??null;
-    return ($t['kind']??null)!=='file-patch'||
-        (cms_build_compare($t['base_build'],$build)===0&&$t['schema']===$schema);
+    return match($t['kind']??null) {
+        'file-patch'=>((string)$t['base_build']===(string)$build&&$t['schema']===$schema),
+        'database-update'=>$t['base_schema']<=$schema&&$schema<=$t['schema'],
+        default=>true
+    };
 }
 function sps_release_unpack(string $site,string $archive,string $stage,?callable $inspect=null): void {
     sps_runtime_require_feature('archives');

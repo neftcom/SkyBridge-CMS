@@ -49,8 +49,9 @@ expect_panel(release_panel(false,true,false,false,2026120801),['up_available'],[
 $patch=['kind'=>'file-patch','schema'=>38,'base_build'=>20261207106,'base_sha256'=>str_repeat('a',64)];
 expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,$patch),['data-update-kind="file-patch"','up_kind_file_patch','value="apply_agent"'],['up_patch_incompatible']);
 expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,array_replace($patch,['base_build'=>20261207105])),['up_patch_incompatible'],['value="apply_agent"']);
-expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,['kind'=>'database-update','schema'=>39]),['up_kind_database_update','value="apply_agent"'],[]);
+expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,['kind'=>'database-update','schema'=>39,'base_schema'=>38]),['up_kind_database_update','value="apply_agent"'],[]);
 expect_panel(release_panel(false,true,false,false,20261207107,true,null,false,null,false,$patch),['up_typed_requires_agent'],['value="download"','data-update-kind="file-patch"']);
+expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,['kind'=>'database-update','schema'=>39,'base_schema'=>39]),['up_agent_rejected'],['value="apply_agent"']);
 echo "PASS: package type presentation, baseline mismatch and protected-only application.\n";
 echo "PASS: five protected-panel scenarios, status validation, stale choice rejection.\n";
 echo "PASS: update offer, local wizard, hosting permissions and explicit opening.\n";

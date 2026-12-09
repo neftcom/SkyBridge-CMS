@@ -72,7 +72,7 @@ if ($method==='POST') {
             header('Location: /vid/update.php?steps=1#steps',true,303);exit;
         } elseif (($_POST['release']??null)==='apply_agent'&&$agentRegistered&&$agentVerified&&$offer&&cms_build_compare($offer['build'],$build)>0) {
             if (!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
-            if (!sps_release_patch_compatible($offer,$build,(int)cms_db()->query('PRAGMA user_version')->fetchColumn())) throw new RuntimeException('up_agent_rejected');
+            if (!sps_release_transition_compatible($offer,$build,(int)cms_db()->query('PRAGMA user_version')->fetchColumn())) throw new RuntimeException('up_agent_rejected');
             $agentStatus=sps_agent_apply(DR,$offer,$_POST['build']??null,$_POST['sha']??null);
             if ($agentAjax) {
                 header('Content-Type: application/json');header('Cache-Control: no-store');

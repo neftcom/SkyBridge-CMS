@@ -16,12 +16,16 @@ try {
     $patch=['kind'=>'file-patch','schema'=>69,'base_build'=>20261209004,'base_sha256'=>str_repeat('b',64)];
     $typed=array_replace($offer,['transition'=>$patch]);
     ck(sps_release_offer(json_encode($typed))===$typed);
-    ck(sps_release_patch_compatible($typed,20261209004,69));
-    ck(!sps_release_patch_compatible($typed,20261209003,69)&&!sps_release_patch_compatible($typed,20261209004,68));
+    ck(sps_release_transition_compatible($typed,20261209004,69));
+    ck(!sps_release_transition_compatible($typed,20261209003,69)&&!sps_release_transition_compatible($typed,20261209004,68));
+    $database=array_replace($offer,['transition'=>['kind'=>'database-update','schema'=>70,'base_schema'=>69]]);
+    ck(sps_release_offer(json_encode($database))===$database);
+    ck(sps_release_transition_compatible($database,20261209004,69));
+    ck(!sps_release_transition_compatible($database,20261209004,68)&&!sps_release_transition_compatible($database,20261209004,71));
     reject(fn()=>sps_release_candidate_offer(json_encode($typed)));
     reject(fn()=>sps_release_download($dir,$typed));
     foreach([null,[],['kind'=>'file-patch','schema'=>69],array_replace($patch,['base_build'=>20261209005]),
-        array_replace($patch,['base_sha256'=>'bad']),['kind'=>'database-update','schema'=>false]] as $bad)
+        array_replace($patch,['base_sha256'=>'bad']),['kind'=>'database-update','schema'=>false],['kind'=>'database-update','schema'=>69],['kind'=>'database-update','schema'=>69,'base_schema'=>70]] as $bad)
         reject(fn()=>sps_release_offer(json_encode(array_replace($offer,['transition'=>$bad]))));
     touch($dir.'/.cms-update-fence');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-fence');
     symlink($dir.'/missing',$dir.'/.cms-update-fence');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-fence');

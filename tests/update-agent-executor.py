@@ -138,6 +138,8 @@ def run_case(case):
         p={'site':str(site),'state':str(state),'roles':{'code':{'uid':os.geteuid(),'gid':os.getegid()}}}
         old,oldoffer,outer=fixture_bundle(root/'old.zip',1,40)
         target,offer,_=fixture_bundle(root/'new.zip',3 if case.startswith('intermediate') else 2,41,True,{'data/layout.json':b'changed'} if case=='layout' else None)
+        if case in ('typed-db','typed-db-wrong-base'):
+            offer['transition']={'kind':'database-update','schema':41,'base_schema':40 if case=='typed-db' else 41}
         prior=None
         if case.startswith('intermediate'):
             _,intermediate,outer=fixture_bundle(root/'intermediate.zip',2,40)
@@ -180,7 +182,7 @@ def run_case(case):
                 ck((site/'.cms-update-fence').is_file())
                 ck(not E['guard'](state,site,'writer.service','php.service'))
             engine=E['Engine'](p,backend);engine.recover()
-        if case in ('ok','finish-crash','intermediate','paired-update'):
+        if case in ('ok','finish-crash','intermediate','paired-update','typed-db'):
             ck((site/'VERSION').read_bytes()==target['VERSION']);ck(not (site/'install').exists() and not (site/'update').exists());ck((site/'system/new-dir').stat().st_mode&0o755==0o755)
             ck(E['read'](state/'status.json')['phase']=='accepted');ck(E['read'](state/'baseline.json')['build']==offer['build'])
             with sqlite3.connect(db) as con:
@@ -191,11 +193,11 @@ def run_case(case):
             ck(E['read'](state/'baseline.json')['build']==oldoffer['build'])
             with sqlite3.connect(db) as con:
                 ck(con.execute('PRAGMA user_version').fetchone()==(40,));ck(con.execute('SELECT * FROM sample').fetchall()==[(1,'owner data')])
-            if case in ('conflict','install','link','hardlink','corrupt','layout','foreign-update'):
+            if case in ('conflict','install','link','hardlink','corrupt','layout','foreign-update','typed-db-wrong-base'):
                 ck(backend.stops==0);ck(E['read'](state/'status.json')['phase']=='failed')
             else: ck(E['read'](state/'status.json')['phase']=='rolled_back')
         if case=='foreign-update': ck((site/'update/foreign.txt').read_text()=='preserve')
-        if case in ('ok','finish-crash','intermediate','paired-update'):
+        if case in ('ok','finish-crash','intermediate','paired-update','typed-db'):
             ck(not list(site.parent.glob('.cms-update-*/migration-work')) and not list(state.glob('job-*/payload.zip')))
         ck(not (state/'pending.json').exists() and not (site/'.cms-update-fence').exists())
         ck(backend.active=={'php.service','writer.service'})
@@ -204,7 +206,7 @@ def run_case(case):
         print('PASS:',case)
 
 
-for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash','paired-update','foreign-update'):
+for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash','paired-update','foreign-update','typed-db','typed-db-wrong-base'):
     run_case(case)
 
 
