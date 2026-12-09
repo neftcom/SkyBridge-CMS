@@ -21,6 +21,7 @@ async function updateViewport(request){
     const selection=viewportSelection(current.selection?.key,JSON.parse(button.dataset.regionCameraFit),
         response.faces,response.model.binding.groups);
     const epoch=current.models.timeline?.frames[current.timeline?.index()]?.epoch;
+    const presentation=current.presentation?.snapshot()??null;
     current.dispose();state=null;
     button.dataset.sourceSha256=response.source;button.dataset.regionCameraFit=JSON.stringify(response.faces);
     form.elements.namedItem('region_viewport').value=JSON.stringify(response.viewport);
@@ -29,7 +30,7 @@ async function updateViewport(request){
     form.elements.namedItem('region_spec').dispatchEvent(new Event('input'));
     for(const node of form.querySelectorAll('[data-viewport-detail]'))node.textContent=String(response.detail[Number(node.dataset.viewportDetail)]);
     try {
-        const next=await mountVisualizerWorkspace(root,response.model,{onViewport:updateViewport});
+        const next=await mountVisualizerWorkspace(root,response.model,{onViewport:updateViewport,presentation});
         if(leaving){next.dispose();return;}state=next;
         const panel=selection?[next.adapters.cesium,next.adapters.three,next.adapters.chart][selection.panel]:null;
         if(panel)next.controller.select(selection.panel,{observation_sha256:response.model.binding.observation_sha256,

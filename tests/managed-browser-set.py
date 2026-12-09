@@ -76,6 +76,7 @@ try:
                               'templates/admin/modules/veda/renderer-echarts.js',
                              'templates/admin/modules/veda/renderer-location.js',
                              'templates/admin/modules/veda/earth-controls.php',
+                             'templates/admin/modules/veda/scene-controls.php', 'templates/admin/modules/veda/scene-controls.js',
                              'templates/admin/modules/veda/earth-land.svg',
                              'templates/admin/modules/veda/observer-location.js')
         copy_contract(consumer_contract[:1])

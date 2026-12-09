@@ -89,3 +89,17 @@
 .veda-earth-controls p{margin:.4rem 0;font-size:.8rem;color:var(--muted,inherit)}
 .veda-earth-controls [data-earth-basemap-missing]{border-inline-start:2px solid currentColor;padding-inline-start:.5rem}
 .veda-earth-controls[hidden],.veda-earth-controls [hidden]{display:none!important}
+
+/* Shared presentation controls stay visible with either 3D panel selected. */
+.veda-scene-controls[hidden],.cms-observation-workspace [data-spatial-panel][hidden]{display:none!important}
+.veda-scene-buttons,.veda-scene-layers{display:flex;flex-wrap:wrap;gap:.45rem .8rem;align-items:center}
+.veda-scene-buttons button{width:auto;min-height:36px;padding:.4rem .7rem}
+.veda-scene-buttons button[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:1px}
+.veda-scene-layers{min-width:0;margin:.7rem 0 .35rem;padding:.45rem .65rem;border:1px solid var(--line,#d5dce5);border-radius:.35rem}
+.veda-scene-layers label{display:inline-flex;align-items:center;gap:.3rem;white-space:normal}
+.veda-scene-layers input{width:auto;margin:0}
+.veda-scene-controls p{margin:.35rem 0 0;font-size:.8rem;color:var(--muted,inherit)}
+@media(min-width:1200px){
+    .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
+    .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel] .pane{height:clamp(340px,52vh,620px)}
+}

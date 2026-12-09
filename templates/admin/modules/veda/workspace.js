@@ -2,6 +2,7 @@
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
 import {attachEarthControls} from './renderer-location.js';
+import {attachSpatialControls} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
@@ -189,9 +190,16 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         const baseline=automatic?adapter.cameraOrbit():null;
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
+        const canCameraRegion=()=>!root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers().terrain;
+        const syncCamera=()=>{
+            const enabled=canCameraRegion();button.disabled=!enabled;
+            if(auto)auto.closest('label').hidden=!enabled||!automatic;
+            if(!enabled){changed=false;stop();status.hidden=true;}
+        };
+        root.addEventListener('veda:spatial-presentation',syncCamera,{signal});syncCamera();
         const eligible=()=>!!(onViewport&&automatic&&button.dataset.viewportPhysical&&snapshot()===initial);
         const submit=async(isAuto,ground=null)=>{
-            stop();if(busy||signal.aborted||document.hidden||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
+            stop();if(busy||signal.aborted||document.hidden||(!ground&&!canCameraRegion())||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
             let view=ground;
             if(!view){
                 const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
@@ -211,7 +219,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 signal.addEventListener('abort',cancel,{once:true});
                 form.addEventListener('submit',cancel,{once:true});
                 window.addEventListener('pagehide',cancel,{once:true});
-                const stillCurrent=()=>!controller.signal.aborted&&!document.hidden&&snapshot()===initial&&
+                const stillCurrent=()=>!controller.signal.aborted&&!document.hidden&&(!!ground||canCameraRegion())&&snapshot()===initial&&
                     (!isAuto||auto.checked)&&JSON.stringify(adapter.cameraOrbit())===JSON.stringify(orbit);
                 try {await onViewport({form,view,region,button,orbit,context,signal:controller.signal,stillCurrent});}
                 catch {if(stillCurrent())status.hidden=false;}
@@ -235,7 +243,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         window.addEventListener('pagehide',stop,{signal});
         if(automatic){
             schedule=()=>{
-                stop();if(!changed||gesturing||!auto.checked||busy||document.hidden)return;
+                stop();if(!changed||gesturing||!auto.checked||busy||document.hidden||!canCameraRegion())return;
                 timer=setTimeout(()=>{changed=false;submit(true);},Math.max(750,readyAt-performance.now()));
             };
             const unsubscribe=adapter.onCameraChange(()=>{changed=true;schedule();},active=>{
@@ -247,7 +255,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         signal.addEventListener('abort',()=>{stop();button.hidden=true;status.hidden=true;},{once:true});
     } catch {return;}
 }
-export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/spatial-renderers/assets/',state={},onViewport=null}={}){
+export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/spatial-renderers/assets/',state={},onViewport=null,presentation=null}={}){
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
     if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
     const adapters=state.adapters={},engines=state.engines={};
@@ -277,6 +285,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
         });
         for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
+        state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation);
         attachEarthControls(root,adapters.cesium,signal);
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');

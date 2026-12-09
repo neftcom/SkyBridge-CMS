@@ -22,6 +22,9 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'earth_view_controls'=>cms_mt('veda','earth_view_controls'),'earth_view_overview'=>cms_mt('veda','earth_view_overview'),
     'earth_view_region'=>cms_mt('veda','earth_view_region'),'earth_view_local'=>cms_mt('veda','earth_view_local'),
     'earth_view_help'=>cms_mt('veda','earth_view_help'),'earth_basemap_missing'=>cms_mt('veda','earth_basemap_missing'),
+    'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
+    'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
+    'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>

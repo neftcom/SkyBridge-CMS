@@ -17,12 +17,21 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             data-zodiac="<?=$vw('reference_longitude')?>"></p>
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p></header>
-    <div class="workspace">
-        <section class="wide local-observation">
+    <div class="workspace" data-spatial-layout="both">
+        <?php require __DIR__.'/scene-controls.php'; ?>
+        <section class="wide local-observation" data-spatial-panel="local">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
+
+        </section>
+        <section class="wide" data-spatial-panel="earth">
+            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <?php $earthText=$vw;require __DIR__.'/earth-controls.php';unset($earthText); ?>
+            <div class="pane" id="globe" data-renderer="cesium"></div>
+            <div class="veda-earth-credit" data-earth-credit hidden></div>
+        </section>
             <?php if(isset($visualizerWorkspaceLabels['astrology_layer'])): ?>
-            <section data-astrology-layer>
+            <section class="wide" data-astrology-layer>
                 <div class="panel-head"><label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
                     <select data-astrology-zodiac aria-label="<?=$vw('astrology_layer')?>"><option value="lahiri"><?=$vw('zodiac_lahiri')?></option><option value="tropical"><?=$vw('zodiac_tropical')?></option></select></div>
                 <div class="panel-head"><label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
@@ -35,13 +44,6 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
                 <p data-house-status role="status" hidden><?=$vw('houses_unavailable')?></p><ul data-house-positions></ul>
             </section>
             <?php endif; ?>
-        </section>
-        <section class="wide">
-            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
-            <?php $earthText=$vw;require __DIR__.'/earth-controls.php';unset($earthText); ?>
-            <div class="pane" id="globe" data-renderer="cesium"></div>
-            <div class="veda-earth-credit" data-earth-credit hidden></div>
-        </section>
         <section class="wide">
             <div class="time">
                 <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
