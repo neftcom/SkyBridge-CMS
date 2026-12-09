@@ -19,11 +19,20 @@ $fields=['sky_start'=>gmdate('Y-m-d').'T00:00','sky_hours'=>'24','sky_minutes'=>
     'sky_bodies'=>['sun','moon'],'sky_height_mode'=>$actor['owner']?'terrain':'absolute',
     'sky_ground_offset'=>'1.6','sky_terrain_radius'=>'5000','sky_section'=>'90','sky_section_time'=>''];
 $visualizerTimeline=null;$result=null;$error='';$reviewed=null;$sectionRows=[];$sectionResult=null;
+$errorCode='';$confirmed=false;$stage='request';
 $bodyLabels=[];foreach(cms_visualizer_sky_bodies() as $body) $bodyLabels[$body]=cms_t('visualizer_sky_'.$body);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
         if($actor['owner']) sps_admin_post();else cms_user_require_post();
-        if(($_POST['visualizer_action']??null)!=='veda-sky-preview'||($_POST['confirm_candidate']??null)!=='1')
+        $confirmed=($_POST['confirm_candidate']??null)==='1';
+        // Preserve only bounded, display-safe input on a refused calculation.
+        foreach($fields as $key=>$default) {
+            $value=$_POST[$key]??null;
+            if(is_string($default)&&is_string($value)&&strlen($value)<=128) $fields[$key]=$value;
+        }
+        if(is_array($_POST['sky_bodies']??null)) $fields['sky_bodies']=array_values(array_intersect(
+            cms_visualizer_sky_bodies(),array_filter($_POST['sky_bodies'],'is_string')));
+        if(($_POST['visualizer_action']??null)!=='veda-sky-preview'||!$confirmed)
             throw new InvalidArgumentException('Explicit sky preview required.');
         // A temporary height is used ONLY to validate location/time before
         // DEM lookup. It never becomes a calculated observer height.
@@ -42,7 +51,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $rawTime=$actor['owner']?($post['sky_section_time']??''):'';
         if(!is_string($rawTime)||strlen($rawTime)>19)throw new InvalidArgumentException('visualizer_section_time');
         $sectionEpoch=$actor['owner']?cms_visualizer_sky_section_epoch($input,$rawTime):null;
-        $fields=array_replace($fields,array_intersect_key($_POST,$fields));
+        $stage='terrain';
         if($actor['owner']) {
             $reviewed=cms_visualizer_sky_catalogue_observation(cms_db(),$input,$radius,
                 $heightMode==='terrain'?$offset:null,time(),['azimuth'=>(int)$angle,'utc'=>$sectionEpoch],$post);
@@ -57,8 +66,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
             'altitude_title'=>cms_t('visualizer_sky_altitude'),'elapsed_seconds'=>cms_t('visualizer_sky_elapsed'),
             'cardinal_labels'=>explode('|',cms_t('visualizer_sky_cardinals'))];
         $ctx=$actor['owner']?CmsCoreApiContext::owner(cms_db()):CmsCoreApiContext::session(cms_db(),cms_current_origin());
+        $stage='calculation';
         $result=veda_observation_projection($input,$titles,$bodyLabels,$ctx,$visualizerTimeline,
             $reviewed['profile']??null,$reviewed['terrain']??null,$sectionRows?:null);
+        $stage='section';
         if($sectionRows) {
             $labels=['title'=>cms_mt('veda','section_title'),'description'=>cms_t('visualizer_terrain_help'),
                 'distance'=>cms_t('visualizer_terrain_distance'),'height'=>cms_t('visualizer_terrain_height'),
@@ -68,22 +79,34 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         if(veda_workspace_sky_actor(cms_db(),$GLOBALS['User'])!==$actor) throw new DomainException('Grant changed.');
     } catch(Throwable $e) {
         $visualizerTimeline=null;$result=null;$reviewed=null;$sectionResult=null;
-        $error=match($e->getMessage()) {
+        // Only closed diagnostics may be displayed or logged. Never log
+        // submitted coordinates, secrets, file paths or exception text.
+        $safe=['observer_height_missing','visualizer_section_time','visualizer_sky_sample_budget',
+            'observer_track_budget','engine_missing','engine_integrity','engine_extension_missing','engine_conflict'];
+        for($cause=$e,$i=0;$cause!==null&&$i<5;$cause=$cause->getPrevious(),++$i) {
+            if(in_array($cause->getMessage(),$safe,true)) {$errorCode=$cause->getMessage();break;}
+        }
+        $error=match($errorCode) {
             'observer_height_missing'=>$t('location_no_height'),
             'visualizer_section_time'=>$t('section_solar_time_error'),
-            default=>$tr($e instanceof RuntimeException?'visualizer_sky_unavailable':'request_rejected')
+            'visualizer_sky_sample_budget','observer_track_budget'=>$t('observation_budget'),
+            'engine_missing','engine_integrity','engine_extension_missing','engine_conflict'=>$t('observation_provider_unavailable'),
+            default=>$tr($stage==='request'?'request_rejected':'visualizer_sky_unavailable')
         };
+        if($errorCode==='')$errorCode='observer-'.$stage.'-failed';
+        if($actor['owner'])error_log('Veda observer: '.$errorCode.' ('.get_class($e).')');
     }
 }
 if(!empty($viewportOnly))return;
 ?>
-<?php if($error!==''): ?><p role="alert"><?=$error?></p><?php endif; ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">
+<div class="veda-observer-layout">
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
     data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
     data-location-pending="<?=$t('location_pending')?>" data-location-ready="<?=$t('location_ready')?>"
     data-location-denied="<?=$t('location_denied')?>" data-location-unavailable="<?=$t('location_unavailable')?>"
-    data-location-no-height="<?=$t('location_no_height')?>">
+    data-location-no-height="<?=$t('location_no_height')?>"
+    data-calculating="<?=$t('observation_calculating')?>" data-stale="<?=$t('observation_stale')?>">
 <div class="veda-observer-location">
     <button type="button" data-location-request><?=$t('location_use_device')?></button>
     <output data-location-status aria-live="polite"></output>
@@ -95,16 +118,22 @@ if(!empty($viewportOnly))return;
 <?php foreach(['latitude'=>['-90','90','52.0'],'longitude'=>['-180','180','5.0'],'height_m'=>['-10000','100000','0']] as $key=>[$min,$max,$placeholder]): ?>
 <label><?=$tr('visualizer_sky_'.$key)?> <input type="number" step="any" min="<?=$h($min)?>" max="<?=$h($max)?>" name="sky_<?=$h($key)?>" placeholder="<?=$h($placeholder)?>" value="<?=$h($fields['sky_'.$key])?>" <?=($key!=='height_m'||!$actor['owner'])?'required':''?>></label>
 <?php endforeach; ?>
+<?php if($actor['owner']): ?>
+<label><?=$t('height_source')?> <select name="sky_height_mode">
+<option value="terrain" <?=$fields['sky_height_mode']==='terrain'?'selected':''?>><?=$t('height_terrain')?></option>
+<option value="absolute" <?=$fields['sky_height_mode']==='absolute'?'selected':''?>><?=$t('height_absolute')?></option>
+</select></label>
+<?php endif; ?>
+<label class="veda-observer-confirm"><input type="checkbox" name="confirm_candidate" value="1" <?=$confirmed?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
+<button class="veda-observer-submit" type="submit"><?=$t('observation_calculate')?></button>
+<details class="veda-observer-parameters" <?=$error!==''?'open':''?>>
+<summary><?=$t('observation_parameters')?></summary><div class="veda-observer-fields">
 <?php foreach(['hours'=>['2','6','12','24'],'minutes'=>['10','15','30','60']] as $key=>$choices): ?>
 <label><?=$tr('visualizer_sky_'.$key)?> <select name="sky_<?=$h($key)?>">
 <?php foreach($choices as $v): ?><option value="<?=$h($v)?>" <?=$fields['sky_'.$key]===$v?'selected':''?>><?=$h($v)?></option><?php endforeach; ?>
 </select></label>
 <?php endforeach; ?>
 <?php if($actor['owner']): ?>
-<label><?=$t('height_source')?> <select name="sky_height_mode">
-<option value="terrain" <?=$fields['sky_height_mode']==='terrain'?'selected':''?>><?=$t('height_terrain')?></option>
-<option value="absolute" <?=$fields['sky_height_mode']==='absolute'?'selected':''?>><?=$t('height_absolute')?></option>
-</select></label>
 <label><?=$t('ground_offset')?> (m) <input name="sky_ground_offset" type="number" step="0.1" min="0" max="100" value="<?=$h($fields['sky_ground_offset'])?>" required></label>
 <label><?=$tr('visualizer_sky_terrain_radius')?> <select name="sky_terrain_radius">
 <?php foreach(['1000','5000','10000','20000'] as $v): ?><option value="<?=$v?>" <?=$fields['sky_terrain_radius']===$v?'selected':''?>><?=$v?> m</option><?php endforeach; ?>
@@ -121,38 +150,14 @@ if(!empty($viewportOnly))return;
 <fieldset><legend><?=$tr('visualizer_sky_bodies')?></legend>
 <?php foreach($bodyLabels as $body=>$label): ?><label><input type="checkbox" name="sky_bodies[]" value="<?=$h($body)?>" <?=in_array($body,$fields['sky_bodies'],true)?'checked':''?>> <?=$h($label)?></label><?php endforeach; ?>
 </fieldset>
-<label><input type="checkbox" name="confirm_candidate" value="1" <?=$result!==null?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
-<button type="submit"><?=$tr('visualizer_preview')?></button>
+</div></details>
 <?php if($reviewed!==null&&$actor['owner'])require __DIR__.'/workspace-region.php'; ?>
 </form>
 <script type="module" src="/templates/admin/modules/veda/observer-location.js"></script>
-<?php if($result!==null): ?>
-<?php if($reviewed===null): ?><p role="status"><?=$t('terrain_missing')?></p>
-<?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>
-<div class="veda-observer-summary">
-<p><?=$t('height_terrain')?>: <?=$h($source['surface_height_m'])?> m · <?=$tr('visualizer_sky_height_m')?>: <?=$h($reviewed['input']['observer']['height_m'])?> m</p>
-<?php foreach($source['region_sources']??[$source] as $entry): ?>
-<p><?=$h($entry['id'])?> · <?=$h($entry['attribution'])?> · <?=$h($entry['license'])?> · SHA-256 <?=$h($entry['dataset_sha256'])?></p>
-<?php endforeach; ?>
-<?php if(isset($source['region_sha256'])): ?>
-<p><?=$tr('visualizer_terrain_region_windows')?>: <?=$h((string)count($source['region_windows']))?> · SHA-256 <?=$h($source['region_sha256'])?></p>
-<?php endif; ?>
-<?php $coverage=$reviewed['terrain_coverage']; ?>
-<p><?=$tr('visualizer_sky_terrain_samples')?>: <strong><?=$h((string)$coverage['available_samples'])?> / <?=$h((string)$coverage['requested_samples'])?></strong> · <?=$tr($coverage['state']==='sampled-complete'?'visualizer_sky_terrain_complete':'visualizer_sky_terrain_partial')?></p>
-<p><?=$t('daylight')?>: <strong><?=$seconds===null?$t('daylight_unknown'):$h(sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60)))?></strong></p>
-<p><?=$t('daylight_notice')?></p>
-<?php if($reviewed['terrain']!==null): ?><p><?=$t('shadow_notice')?></p><?php endif; ?>
-<?php if($solar!==null&&$solar['events']): ?><ul>
-<?php foreach($solar['events'] as $event): ?><li><?=$t($event['kind']==='appearance'?'sun_appearance':'sun_disappearance')?>: <?=$h(gmdate('Y-m-d H:i:s',$event['from_epoch']))?> – <?=$h(gmdate('H:i:s',$event['to_epoch']))?> UTC</li><?php endforeach; ?>
-</ul><?php endif; ?>
-<?php if($reviewed['terrain']===null): ?><p><?=$tr('visualizer_terrain_map_unavailable')?></p><?php endif; ?>
-</div>
-<?php endif; ?>
-<?php require DR.'/templates/admin/modules/veda/spatial-result.php'; ?>
-<?php if($sectionResult!==null)require __DIR__.'/workspace-section.php'; ?>
-<?php endif; ?>
-<?php if($visualizerTimeline!==null): ?>
-<details data-visualizer-fallback open><summary><?=$t('fallback')?></summary>
-<?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
-</details>
-<?php endif; ?>
+<section class="veda-observer-stage" data-observer-stage aria-label="<?=$t('observer_help')?>">
+<p data-observer-progress role="status" hidden></p>
+<?php if($error!==''): ?><p class="veda-observer-error" role="alert" data-observer-error="<?=$h($errorCode)?>"><?=$error?>
+<?php if($actor['owner']): ?><small> · <?=$h($errorCode)?></small><?php endif; ?></p><?php endif; ?>
+<?php if($result===null): require __DIR__.'/workspace-location.php';
+else: require __DIR__.'/workspace-result.php'; endif; ?>
+</section></div>

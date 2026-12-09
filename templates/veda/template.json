@@ -617,6 +617,18 @@
       [],
       [],
       []
+    ],
+    "site/workspace-location.php": [
+      "veda_workspace_visualizer",
+      [],
+      [],
+      []
+    ],
+    "site/workspace-result.php": [
+      "veda_workspace_astronomy",
+      [],
+      [],
+      []
     ]
   },
   "variants": {

@@ -41,3 +41,31 @@
 [data-section-solar] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 [data-section-solar] th,[data-section-solar] td{text-align:left;padding:.45rem;border-bottom:1px solid #d5dce5;white-space:nowrap}
 [data-section-solar] [data-section-stale]{border-inline-start:3px solid #b7791f;padding-inline-start:.6rem}
+
+
+/* The observer view is the primary work area, controls a narrow side panel. */
+.veda-observer-layout{display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);grid-template-areas:"controls scene";gap:1rem;align-items:start;min-width:0}
+.veda-observer-layout .veda-workspace-form{grid-area:controls;display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;padding:.7rem;border:1px solid var(--line,#d5dce5);border-radius:.5rem;min-width:0}
+.veda-observer-layout .veda-workspace-form>label,.veda-observer-layout .veda-observer-fields>label{display:grid;gap:.2rem;font-size:.88rem}
+.veda-observer-layout .veda-workspace-form .veda-observer-confirm{display:flex;align-items:flex-start;gap:.5rem}
+.veda-observer-layout .veda-workspace-form .veda-observer-confirm input{flex:none;width:auto;margin-top:.2rem}
+.veda-observer-layout .veda-observer-location{gap:.4rem}
+.veda-observer-layout .veda-observer-fields{display:grid;gap:.5rem;padding-top:.5rem}
+.veda-observer-layout .veda-observer-parameters{min-width:0}
+.veda-observer-layout .veda-observer-parameters summary{cursor:pointer}
+.veda-observer-layout fieldset{min-width:0;max-width:100%;margin:0}
+.veda-observer-submit{width:100%;font-weight:650}
+.veda-observer-stage{grid-area:scene;min-width:0;overflow-wrap:anywhere}
+.veda-observer-coordinate-view{margin:0;padding:1rem;border:1px solid var(--line,#d5dce5);border-radius:.6rem}
+.veda-observer-coordinate-view h3{margin:0 0 .7rem}
+.veda-observer-coordinate-pane{position:relative;display:grid;place-items:center;min-height:clamp(280px,54vh,620px);color:#e1e9f4;background:#101b2a;overflow:hidden;border-radius:.35rem}
+.veda-observer-coordinate-pane svg{display:block;width:100%;max-height:clamp(280px,54vh,620px)}
+.veda-observer-globe{position:absolute;inset:0;visibility:hidden}
+.veda-observer-globe[data-ready="1"]{visibility:visible}
+.veda-observer-coordinate-view figcaption{display:grid;gap:.35rem;margin-top:.6rem}
+.veda-observer-coordinate-view output{font-variant-numeric:tabular-nums;font-weight:600}
+.veda-observer-error{border-inline-start:3px solid #b7791f;padding:.6rem}
+.veda-observer-layout [hidden]{display:none!important}
+.veda-observer-stage .cms-observation-workspace .local-observation .pane{height:clamp(300px,60vh,720px)}
+@media(max-width:850px){.veda-observer-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "controls"}.veda-observer-layout .veda-workspace-form{grid-template-columns:repeat(2,minmax(0,1fr))}.veda-observer-layout .veda-workspace-form>.veda-observer-location,.veda-observer-layout .veda-observer-confirm,.veda-observer-layout .veda-observer-submit,.veda-observer-layout .veda-observer-parameters,.veda-observer-layout .veda-workspace-form>fieldset{grid-column:1/-1}.veda-observer-coordinate-pane{min-height:clamp(220px,42vh,420px)}}
+@media(max-width:480px){.veda-observer-layout .veda-workspace-form{grid-template-columns:minmax(0,1fr)}}
