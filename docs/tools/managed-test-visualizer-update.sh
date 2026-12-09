@@ -79,8 +79,16 @@ node tests/veda-earth-texture.mjs
 node tests/visualizer-vendor-links.mjs
 node tests/veda-scene-controls.mjs
 node tests/veda-observer-location.mjs
+# Keep the optional provider outside the verified clean package source.
+if [[ -d "$SITE/vendor/astronomy-php/library" ]]; then
+    python3 -B docs/tools/prepare-sky-test-tree.py --output "$WORK/sky-test-tree" --provider "$SITE/vendor/astronomy-php/library"
+else
+    python3 -B docs/tools/prepare-sky-test-tree.py --output "$WORK/sky-test-tree" --fetch
+fi
+export CMS_TEST_SPATIAL_SKY_ROOT="$WORK/sky-test-tree"
 node tests/veda-astrology-layer.mjs
 "$PHP" tests/visualizer-spatial-sky.php
+unset CMS_TEST_SPATIAL_SKY_ROOT
 "$PHP" tests/veda-observer-stage.php
 python3 -B tests/managed-browser-set.py
 python3 -B docs/tools/folder-package.py "$NEWZIP" --include-candidate-baseline

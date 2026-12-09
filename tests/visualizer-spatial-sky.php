@@ -1,7 +1,21 @@
 <?php
 // SPDX-License-Identifier: MIT
-// Independent synthetic observation fixture; no optional ephemeris bytes.
+// Synthetic observation tracks; dated reference rings use the verified real
+// provider in a separately prepared qualification tree, never live site code.
 if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model'],['--browser-camera-map'],['--browser-viewport']],true))exit(2);
+$qualificationRoot=getenv('CMS_TEST_SPATIAL_SKY_ROOT');
+if($qualificationRoot!==false&&$qualificationRoot!=='') {
+    $fixture=$qualificationRoot.'/tests/visualizer-spatial-sky.php';
+    if(realpath($qualificationRoot)!==$qualificationRoot||$qualificationRoot===dirname(__DIR__)
+        ||realpath($fixture)!==$fixture||!is_file($fixture)
+        ||hash_file('sha256',$fixture)!==hash_file('sha256',__FILE__)
+        ||file_get_contents($qualificationRoot.'/VERSION')!==file_get_contents(dirname(__DIR__).'/VERSION')
+        ||!is_dir($qualificationRoot.'/vendor/astronomy-php/library'))
+        throw new RuntimeException('Invalid isolated sky qualification tree');
+    putenv('CMS_TEST_SPATIAL_SKY_ROOT');
+    require $fixture;
+    exit;
+}
 require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
 $obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
 $names=['sun'=>'Sun','moon'=>'Moon','mercury'=>'Mercury','venus'=>'Venus','mars'=>'Mars','jupiter'=>'Jupiter','saturn'=>'Saturn'];

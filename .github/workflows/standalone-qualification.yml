@@ -1,7 +1,7 @@
 name: Standalone CMS qualification
 on:
   push:
-    branches: [main]
+    branches: [main, 'work-cms-update-center-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -82,6 +82,13 @@ jobs:
           test "$failures" -eq 0
           python3 -B system/cli/package-site.py . --tree --check-install
           echo "STANDARD_MODULES_NATIVE=PASS source=$(git rev-parse HEAD)"
+      - name: Prepare isolated pinned astronomy fixture
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B docs/tools/prepare-sky-test-tree.py --output "$RUNNER_TEMP/cms-sky-tree" --fetch
+          echo "CMS_TEST_SPATIAL_SKY_ROOT=$RUNNER_TEMP/cms-sky-tree" >> "$GITHUB_ENV"
       - name: Common calculation, geodata and spatial visualization
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash
