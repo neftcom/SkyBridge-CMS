@@ -2424,14 +2424,14 @@
       "scene_view",
       "scene_both",
       "scene_layers",
-      "scene_bodies",
       "scene_tracks",
       "scene_horizon",
       "scene_terrain",
       "scene_layer_help"
     ],
     "shared": {
-      "pause": -1750
+      "pause": -1750,
+      "scene_bodies": -1622
     }
   }
 }

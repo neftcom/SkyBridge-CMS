@@ -74,7 +74,6 @@ Die Übersichtskarte konnte nicht geladen werden; das Ellipsoid wird angezeigt.
 Räumliche Ansicht
 Erde und Himmel
 Ebenen des räumlichen Modells
-Himmelskörper
 Bahnen und Verlauf
 Horizont und Orientierungspunkte
 Gelände und Schnitte

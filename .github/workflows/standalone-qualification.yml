@@ -89,3 +89,10 @@ jobs:
           python3 -B tests/core-block-autonomy.py
           python3 -B tests/common-native-matrix.py spatial
           echo "COMMON_SPATIAL_NATIVE=PASS source=$(git rev-parse HEAD)"
+      - name: Veda composition, scene controls and astrology
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tests/common-native-matrix.py veda
+          echo "VEDA_NATIVE=PASS source=$(git rev-parse HEAD)"

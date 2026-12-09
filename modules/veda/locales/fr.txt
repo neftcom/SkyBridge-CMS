@@ -74,7 +74,6 @@ La carte d’ensemble n’a pas pu être chargée ; l’ellipsoïde est affiché
 Vue spatiale
 Terre et ciel
 Couches du modèle spatial
-Corps célestes
 Trajectoires et historique
 Horizon et repères
 Relief et coupes

@@ -74,7 +74,6 @@ La mappa panoramica non è stata caricata; viene mostrato l’ellissoide.
 Vista spaziale
 Terra e cielo
 Livelli del modello spaziale
-Corpi celesti
 Traiettorie e cronologia
 Orizzonte e riferimenti
 Terreno e sezioni

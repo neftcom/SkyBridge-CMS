@@ -74,7 +74,6 @@ The overview map did not load; the ellipsoid is displayed.
 Spatial view
 Earth and sky
 Spatial model layers
-Celestial bodies
 Tracks and history
 Horizon and landmarks
 Terrain and sections
