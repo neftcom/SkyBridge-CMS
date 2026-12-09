@@ -46,7 +46,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout}=await import(dataUrl(locationSource));
 const point={show:true};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
@@ -193,3 +193,9 @@ assert.equal(earthResolutionScale(1500,1500,3),2048/4500);
 assert.equal(earthSurfaceVisible({x:2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),true);
 assert.equal(earthSurfaceVisible({x:-2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),false);
 console.log('VEDA_OVERVIEW_FIT_OBSERVER=PASS');
+
+const laid=earthLabelLayout([{id:'observer',x:100,y:100,width:80,height:25},{id:'sun',x:100,y:100,width:60,height:25},{id:'moon',x:100,y:100,width:65,height:25}],240,240);
+assert.equal(laid.size,3);assert.equal(new Set([...laid.values()].map(v=>v.join(','))).size,3);
+for(const [id,[x,y]] of laid){assert.ok(100+x>0&&100+x<240&&100+y>0&&100+y<240,id);}
+assert.equal(earthLabelLayout([{id:'off',x:-1,y:20,width:50,height:25}],240,240).size,0);
+console.log('VEDA_SKY_LABEL_LAYOUT=PASS');

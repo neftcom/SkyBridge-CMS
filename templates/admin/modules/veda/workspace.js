@@ -282,7 +282,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     try{
         const r=loadRuntime(assetBase);
         await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',creditContainer:root.querySelector('[data-earth-credit]')??undefined}));
-        await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls);});
+        await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
         await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
         const panels=[adapters.cesium,adapters.three,adapters.chart];

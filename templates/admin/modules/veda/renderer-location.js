@@ -66,7 +66,7 @@ export function earthOverviewConstraint(position,direction,frustum,radius){
         !position.every(Number.isFinite)||!direction.every(Number.isFinite))return null;
     const distance=Math.hypot(...position);if(!(distance>0))return null;
     const inward=-position.reduce((sum,x,i)=>sum+x*direction[i],0)/distance;
-    if(distance>=min&&inward>1-1e-8)return null;
+    if(distance>=min-1&&inward>1-1e-8)return null;
     return position.map(x=>x*Math.max(1,min/distance));
 }
 // Render at device pixel density where practical, with a bounded 2D
@@ -74,6 +74,33 @@ export function earthOverviewConstraint(position,direction,frustum,radius){
 export function earthResolutionScale(width,height,ratio=1){
     const side=Math.max(1,width||1,height||1),dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
     return Math.min(1,2/dpr,2048/(side*dpr));
+}
+// Screen-space label placement is presentation only. All markers retain
+// their actual projected coordinates; only the text offsets can change.
+export function earthLabelLayout(items,width,height){
+    const used=[],out=new Map(),pad=3;
+    if(!Array.isArray(items)||!(width>0&&height>0))return out;
+    for(const p of items){
+        if(![p.x,p.y,p.width,p.height].every(Number.isFinite)||p.width<=0||p.height<=0||
+            p.x<0||p.x>width||p.y<0||p.y>height)continue;
+        const w=Math.min(p.width,width-2*pad),h=Math.min(p.height,height-2*pad);
+        if(w<=0||h<=0)continue;
+        let best=null,score=Infinity;
+        for(const [dx,dy] of [[0,-14],[0,h+14],[-w/2-12,0],[w/2+12,0],
+            [0,-h-18],[0,2*h+18],[-w/2-16,-h-14],[w/2+16,-h-14],
+            [-w/2-16,2*h+14],[w/2+16,2*h+14],[0,-2*h-24],[0,3*h+24]]){
+            const x=Math.max(pad+w/2,Math.min(width-pad-w/2,p.x+dx));
+            const y=Math.max(pad+h,Math.min(height-pad,p.y+dy));
+            const box=[x-w/2,y-h,x+w/2,y];
+            let overlap=0;
+            for(const q of used)overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
+                Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
+            const cost=overlap*10000+(x-p.x)**2+(y-p.y+14)**2;
+            if(cost<score){score=cost;best={box,offset:[x-p.x,y-p.y]};}
+        }
+        if(best){used.push(best.box);out.set(p.id,best.offset);}
+    }
+    return out;
 }
 export function earthSurfaceVisible(eye,p,n){
     return !!(eye&&p&&n&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));

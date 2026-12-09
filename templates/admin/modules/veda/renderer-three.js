@@ -3,7 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
-export function visualizerThree(T,host,model,OrbitControls){
+export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
     // ENU -> right-handed Y-up display coordinates; never mutate the source.
@@ -37,9 +37,9 @@ export function visualizerThree(T,host,model,OrbitControls){
     const labelMaterial=text=>{
         if(!labelMaterials.has(text)){
             const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-            ctx.font='24px sans-serif';canvas.width=Math.ceil(ctx.measureText(text).width)+16;canvas.height=34;
-            ctx.font='24px sans-serif';ctx.fillStyle='rgba(15,23,42,0.82)';ctx.fillRect(0,0,canvas.width,canvas.height);
-            ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.fillText(text,8,17);
+            ctx.font='600 48px sans-serif';canvas.width=Math.ceil(ctx.measureText(text).width)+32;canvas.height=68;
+            ctx.font='600 48px sans-serif';ctx.fillStyle='rgba(15,23,42,0.88)';ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.fillText(text,16,34);
             const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
             labelMaterials.set(text,{material:new T.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}),aspect:canvas.width/canvas.height});
         }
@@ -49,9 +49,10 @@ export function visualizerThree(T,host,model,OrbitControls){
     const marked=materialFor('#ffff00'),markedPath=materialFor('#ffff00',true);
     for(const [id,p] of positions){
         const style=appearance.point(id);if(!style.marker)continue;
-        const m=new T.Mesh(g,materialFor(style.color));m.position.copy(p);m.scale.setScalar(style.size/12);m.userData.id=id;scene.add(m);markById.set(id,m);
-        if(style.label){
-            const label=labelMaterial(style.label),sprite=new T.Sprite(label.material);
+        const m=new T.Mesh(g,materialFor(id==='observer'?'#dc5c24':style.color));m.position.copy(p);m.scale.setScalar(style.size/12);m.userData.id=id;scene.add(m);markById.set(id,m);
+        const text=id==='observer'?observerLabel:style.label;
+        if(text){
+            const label=labelMaterial(text),sprite=new T.Sprite(label.material);
             sprite.position.copy(p);sprite.position.y+=distance*.018;
             sprite.scale.set(distance*.035*label.aspect,distance*.035,1);sprite.visible=!style.timed;
             sprite.raycast=()=>{};scene.add(sprite);labelById.set(id,sprite);
@@ -95,7 +96,7 @@ export function visualizerThree(T,host,model,OrbitControls){
         solarLight.target.position.copy(lightCenter);scene.add(solarLight,solarLight.target);
     }
     const paint=(id,active)=>{
-        if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
+        if(markById.has(id))markById.get(id).material=active?marked:materialFor(id==='observer'?'#dc5c24':appearance.point(id).color);
         if(pathById.has(id))pathById.get(id).material=active?markedPath:materialFor(appearance.path(id).color,true);
         if(faceIndex.has(id)){
             const i=faceIndex.get(id),c=active?new T.Color(0xffff00):faceColors[i],attr=terrain.geometry.getAttribute('color');
@@ -130,7 +131,8 @@ export function visualizerThree(T,host,model,OrbitControls){
         layerMask=next;refreshVisibility(new Set(selection.timeObjects()));renderer.render(scene,cam);return true;
     };
     host.append(renderer.domElement);
-    function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(scene,cam);}
+    function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);renderer.render(scene,cam);}
     const render=()=>{cam.updateMatrixWorld();renderer.render(scene,cam);};
     const controls=new OrbitControls(cam,renderer.domElement);
     controls.target.copy(target);controls.cursor.copy(target);

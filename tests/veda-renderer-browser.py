@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from veda_places_browser import city_markup, check_cities
+from veda_places_browser import city_markup, check_cities, check_display
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = '/vendor/spatial-renderers/assets/'
@@ -30,7 +30,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
+          'observer_marker result_tabs result_positions result_chart result_samples astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
 
 def run(*args):
@@ -43,7 +43,7 @@ def browser_check(origin, model):
             args=['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle',
                   '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
-            page = browser.new_page(viewport={'width': 1400, 'height': 1080})
+            page = browser.new_page(viewport={'width': 1400, 'height': 1080},device_scale_factor=2)
             outside, errors, responses = [], [], []
             def route(r):
                 if r.request.url.startswith(origin + '/') or r.request.url.startswith(('data:', 'blob:')):
@@ -116,7 +116,7 @@ def browser_check(origin, model):
             })""")
             assert page.locator('[data-sky-legend] .key').count() == 2
             assert page.locator('[data-sky-samples] tr').count() == 2
-            assert page.locator('[data-sky-surface]').is_visible()
+            check_display(page)
             assert model['observation']['terrain_surface']['faces'] == 8
             def frame(index):
                 assert page.evaluate('() => fixture.timeline.index()') == index
@@ -216,6 +216,7 @@ def browser_check(origin, model):
             page.locator('[data-astrology-toggle]').check()
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [1,1]
+            page.locator('[data-result-tab="samples"]').click()
             page.locator('[data-sky-samples] button').first.click()
             assert page.evaluate('() => fixture.selection.key') == 'sky-point-0-0'
             assert page.evaluate('() => [fixture.adapters.cesium.selected(),fixture.adapters.three.selected()]') == ['sky-point-0-0'] * 2

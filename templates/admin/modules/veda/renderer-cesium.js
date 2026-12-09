@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthResolutionScale,earthSurfaceVisible} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {loadEarthBasemap} from './earth-basemap.js';
@@ -53,7 +53,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         }
         const labelColors={fillColor:C.Color.fromCssColorString('#172b36'),showBackground:true,
             backgroundColor:C.Color.WHITE.withAlpha(.9),backgroundPadding:new C.Cartesian2(5,3),
-            style:C.LabelStyle.FILL};
+            horizontalOrigin:C.HorizontalOrigin.CENTER,style:C.LabelStyle.FILL};
+        const measured=new Map(),measure=document.createElement('canvas').getContext('2d');
+        if(measure)measure.font='600 16px sans-serif';
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
             const style=appearance.point(id);if(!style.marker)continue;
@@ -63,9 +65,12 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
                 ...(own?{disableDepthTestDistance:Infinity}:{})}));
             const text=own?observerLabel:style.label;
             if(text)labelById.set(id,labels.add({id,position,text,show:!style.timed,
-                font:own?'600 16px sans-serif':style.timed?'600 16px sans-serif':'13px sans-serif',...labelColors,
+                font:own||style.timed?'600 16px sans-serif':'12px sans-serif',...labelColors,
+                ...(!own&&!style.timed?{showBackground:false,style:C.LabelStyle.FILL_AND_OUTLINE,
+                    outlineColor:C.Color.WHITE,outlineWidth:1}:{}),
                 pixelOffset:new C.Cartesian2(0,own?-17:-12),verticalOrigin:C.VerticalOrigin.BOTTOM,
                 ...(own?{disableDepthTestDistance:Infinity,fillColor:C.Color.fromCssColorString('#9a3412')}:{})}));
+            if(text&&(own||style.timed))measured.set(id,(measure?.measureText(text).width??text.length*9)+14);
         }
         const paths=s.primitives.add(new C.PolylineCollection());
         for(const p of model.paths){
@@ -126,6 +131,19 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             markById.get('observer').show=show;
             if(labelById.has('observer'))labelById.get('observer').show=show;
         }
+        function layoutLabels(){
+            const entries=[];
+            for(const id of ['observer',...selection.timeObjects()]){
+                const label=labelById.get(id);
+                if(!label?.show||!measured.has(id))continue;
+                const p=C.SceneTransforms.worldToWindowCoordinates(s,label.position);
+                if(p)entries.push({id,x:p.x,y:p.y,width:measured.get(id),height:25});
+            }
+            for(const [id,[x,y]] of earthLabelLayout(entries,host.clientWidth,host.clientHeight)){
+                const label=labelById.get(id),old=label.pixelOffset;
+                if(old.x!==x||old.y!==y)label.pixelOffset=new C.Cartesian2(x,y);
+            }
+        }
         let layerMask=defaultSpatialLayers();
         const refreshVisibility=active=>{
             for(const [id,p] of markById){
@@ -178,7 +196,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
                     v.camera.setView({destination,orientation:{direction:cart(o.direction),up:cart(o.up)},endTransform:C.Matrix4.IDENTITY});
                 }
             }
-            syncObserver();
+            syncObserver();layoutLabels();
         });
         const resize=()=>{
             const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio);
@@ -225,6 +243,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
             celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!markById.get('observer')?.show,
             overviewFit:()=>globalSky&&!closeup,
+            overviewMinimumDistance:()=>earthOverviewFitDistance(v.camera.frustum,shells.zodiac),
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
