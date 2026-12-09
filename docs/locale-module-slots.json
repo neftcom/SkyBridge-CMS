@@ -2442,7 +2442,13 @@
       "observation_show_sky",
       "observer_marker",
       "result_tabs",
-      "result_positions"
+      "result_positions",
+      "view_sphere",
+      "view_horizontal",
+      "view_meridian",
+      "view_vertical",
+      "plane_components",
+      "plane_notice"
     ],
     "shared": {
       "pause": -1750,

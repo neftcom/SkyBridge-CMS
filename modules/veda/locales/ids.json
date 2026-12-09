@@ -97,5 +97,11 @@
   "result_tabs": 94,
   "result_positions": 95,
   "result_chart": -1598,
-  "result_samples": -1087
+  "result_samples": -1087,
+  "view_sphere": 96,
+  "view_horizontal": 97,
+  "view_meridian": 98,
+  "view_vertical": 99,
+  "plane_components": 100,
+  "plane_notice": 101
 }

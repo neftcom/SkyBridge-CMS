@@ -93,3 +93,9 @@ Mostra la sfera celeste
 Punto di osservazione
 Risultati dell’osservazione
 Posizioni
+Sfera 3D
+Piano orizzontale
+Piano meridiano (nord–sud)
+Piano verticale (est–ovest)
+Componenti della direzione
+Proiezione ortogonale delle direzioni celesti calcolate nel sistema dell’osservatore: E — est, N — nord, U — alto. La tabella mostra le componenti adimensionali della direzione unitaria; la terza componente è perpendicolare al piano. Non è una sezione fisica dei corpi celesti o del terreno.

@@ -93,3 +93,9 @@ Afficher la sphère céleste
 Point d’observation
 Résultats de l’observation
 Positions
+Sphère 3D
+Plan horizontal
+Plan méridien (nord–sud)
+Plan vertical (est–ouest)
+Composantes de direction
+Projection orthogonale des directions célestes calculées dans le repère de l’observateur : E — est, N — nord, U — haut. Le tableau présente les composantes sans dimension de la direction unitaire ; la troisième composante est perpendiculaire au plan. Il ne s’agit pas d’une coupe physique des astres ou du relief.

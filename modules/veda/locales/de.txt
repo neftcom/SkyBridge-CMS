@@ -93,3 +93,9 @@ Himmelskugel anzeigen
 Beobachtungspunkt
 Beobachtungsergebnisse
 Positionen
+3D-Kugel
+Horizontalebene
+Meridianebene (Nord–Süd)
+Vertikalebene (Ost–West)
+Richtungskomponenten
+Orthogonale Projektion der berechneten Himmelsrichtungen im Beobachterrahmen: E — Ost, N — Nord, U — oben. Die Tabelle enthält dimensionslose Komponenten der Einheitsrichtung; die dritte Komponente steht senkrecht zur Ebene. Dies ist kein physischer Schnitt durch Himmelskörper oder Gelände.
