@@ -81,5 +81,11 @@
   "scene_horizon": 78,
   "scene_terrain": 79,
   "scene_layer_help": 80,
-  "visualization_info": 81
+  "visualization_info": 81,
+  "place_search": 82,
+  "place_no_match": 83,
+  "place_unavailable": 84,
+  "place_selected": 85,
+  "place_help": 86,
+  "earth_places": 87
 }

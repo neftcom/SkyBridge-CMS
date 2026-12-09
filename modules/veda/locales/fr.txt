@@ -79,3 +79,9 @@ Horizon et repères
 Relief et coupes
 La visibilité des couches ne modifie pas le calcul. Sans trajectoires, seuls les corps de l’instant UTC sélectionné sont affichés.
 À propos de la visualisation
+Rechercher une ville
+Aucun résultat dans le catalogue général.
+Catalogue des villes indisponible.
+Lieu sélectionné :
+Coordonnées générales de Natural Earth ; altitude déterminée séparément.
+Villes

@@ -79,3 +79,9 @@ Horizon and landmarks
 Terrain and sections
 Layer visibility does not change the calculation. Without tracks, only bodies at the selected UTC sample are displayed.
 About this visualization
+Find a city
+No matches in the overview catalogue.
+City catalogue unavailable.
+Selected location:
+Natural Earth overview coordinates; height is resolved separately.
+Cities

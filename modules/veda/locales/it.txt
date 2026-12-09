@@ -79,3 +79,9 @@ Orizzonte e riferimenti
 Terreno e sezioni
 La visibilità dei livelli non modifica il calcolo. Senza traiettorie vengono mostrati soltanto i corpi dell’istante UTC selezionato.
 Informazioni sulla visualizzazione
+Cerca una città
+Nessun risultato nel catalogo generale.
+Catalogo delle città non disponibile.
+Luogo selezionato:
+Coordinate generali di Natural Earth; quota determinata separatamente.
+Città

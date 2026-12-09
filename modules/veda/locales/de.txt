@@ -79,3 +79,9 @@ Horizont und Orientierungspunkte
 Gelände und Schnitte
 Die Sichtbarkeit der Ebenen ändert die Berechnung nicht. Ohne Bahnen werden nur die Körper des gewählten UTC-Zeitpunkts angezeigt.
 Über die Visualisierung
+Stadt suchen
+Keine Treffer im Übersichtskatalog.
+Städtekatalog nicht verfügbar.
+Gewählter Ort:
+Übersichtskoordinaten von Natural Earth; Höhe wird separat bestimmt.
+Städte

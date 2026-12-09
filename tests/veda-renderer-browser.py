@@ -16,6 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
+from veda_places_browser import city_markup, check_cities
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = '/vendor/spatial-renderers/assets/'
@@ -27,7 +28,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing '
+          'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
@@ -71,6 +72,7 @@ def browser_check(origin, model):
             square('[data-renderer="cesium"]')
             square('[data-renderer="three"]')
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
+            assert page.evaluate('() => fixture.adapters.cesium.earthPlaceCount()')==243
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
             assert page.locator('[data-earth-controls]').is_visible()
             assert not page.locator('[data-earth-basemap-missing]').is_visible()
@@ -283,6 +285,7 @@ def browser_check(origin, model):
             assert view.locator('[data-earth-credit]').is_visible()
             assert 'Natural Earth' in view.locator('[data-earth-credit]').inner_text()
             assert not outside and not errors and not responses,(outside,errors,responses)
+            check_cities(page,view)
             print('VEDA_OBSERVER_REAL_BROWSER=PASS: exactly one observer presentation, local map and collapsed information')
             # A separate page deliberately refuses the native runtime. The
             # original geographic fallback and marker must then remain visible.
@@ -351,7 +354,7 @@ try{
     # Serve only exact staged members and declared static program files.
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
     manifest = json.loads((module / 'module.json').read_bytes())
-    files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg')})
+    files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg','.json')})
     for name in ('visualizer.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
     preview_markup=run('php','-r',
@@ -367,7 +370,7 @@ try{
         b'<div class="veda-observer-layout"><form data-veda-location data-auto-location="0">'
         b'<input name="sky_latitude" value="51.4779"><input name="sky_longitude" value="0">'
         b'<input name="sky_height_m" value="20"><button type="button" data-location-request>Location</button>'
-        b'<output data-location-status></output></form><section class="veda-observer-stage" data-observer-stage>'
+        b'<output data-location-status></output>'+city_markup(run,ROOT)+b'</form><section class="veda-observer-stage" data-observer-stage>'
         +preview_markup+b'</section></div><script type="module" src="/templates/admin/modules/veda/observer-location.js"></script></html>')
     memory = {'/':(html,'text/html; charset=utf-8'),'/preview':(preview_html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
               '/fixture.js':(script,'text/javascript; charset=utf-8')}

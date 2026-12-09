@@ -2428,7 +2428,13 @@
       "scene_horizon",
       "scene_terrain",
       "scene_layer_help",
-      "visualization_info"
+      "visualization_info",
+      "place_search",
+      "place_no_match",
+      "place_unavailable",
+      "place_selected",
+      "place_help",
+      "earth_places"
     ],
     "shared": {
       "pause": -1750,
