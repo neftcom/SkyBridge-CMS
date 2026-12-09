@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d7db5cb60ce95dc2e3016d4dfb0b8b9aa56fc0c6",
-  "local_candidate": "Build 20261209011: source-only vendor normalization; original CesiumJS, Three.js and ECharts under vendor/<id>/; verified original bytes and browser staging; signed channel and runtime unchanged.",
-  "inventory_sha256": "29a0f0b03f856bc1b55fb003cd70a3b1240da1cdd65b6e8aa7000ad0a2edbb9a",
+  "base_code_commit": "0aca687b7ba7fe3cb519595217c8283fb549a624",
+  "local_candidate": "Build 20261209011: source-only vendor normalization; original CesiumJS, Three.js and ECharts under vendor/<id>/; verified original bytes, browser staging, localization, and repository inventory. Temporary migration workflow removed; signed channel and runtime unchanged.",
+  "inventory_sha256": "df9357a376c2a9a5e0185b3d6639c7108ccb9329c8c16f34e7fd35ffdcb857ec",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -15,11 +15,6 @@
       "path": ".github/workflows/standalone-qualification.yml",
       "bytes": 4365,
       "git_blob_sha1": "81a4a3816e37b1b646aa18955af21e3b71249caf"
-    },
-    {
-      "path": ".github/workflows/vendor-source-layout-once.yml",
-      "bytes": 8848,
-      "git_blob_sha1": "955e8e32e6492697a96c3e853441da7c6962cbb2"
     },
     {
       "path": ".gitignore",
