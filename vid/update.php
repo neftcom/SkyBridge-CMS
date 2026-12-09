@@ -11,12 +11,19 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, PO
 $kind=sps_admin_update_kind($_GET['kind']??'core');
 if($kind===null) {http_response_code(404);exit;}
 if($kind!=='core') {
-    if(!in_array($method,['GET','HEAD'],true)) {http_response_code(405);exit;}
+    if(!in_array($method,$kind==='vendor'?['GET','HEAD','POST']:['GET','HEAD'],true)) {
+        header('Allow: GET, HEAD');http_response_code(405);exit;
+    }
     if($kind==='modules') {header('Location: /vid/'.sps_admin_update_routes()['modules'][1],true,303);exit;}
     require DR.'/system/admin-update-inventory.php';
+    if($kind==='vendor') {
+        require DR.'/system/admin-vendor-preparation.php';
+        $vendorPreparation=sps_admin_vendor_preparation($method);
+    }
     $inventory=sps_admin_update_inventory($kind);
     require DR.'/templates/admin/start.php';
     require DR.'/templates/admin/components/update-inventory.php';
+    if($kind==='vendor')require DR.'/templates/admin/components/vendor-preparation.php';
     require DR.'/templates/admin/end.php';exit;
 }
 $hasInstall=file_exists(DR.'/install')||is_link(DR.'/install');
