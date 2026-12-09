@@ -160,8 +160,9 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
                 throw new InvalidArgumentException('visualizer_sky_surface_origin');
         $surfaces=cms_visualizer_spatial_region_surfaces($mesh,$context);
         $terrainReceipt=['dataset_sha256'=>$terrain['dataset_sha256'],'source_sha256'=>$surfaces['source_sha256'],
-            'state'=>$mesh['state'],'stride'=>$mesh['stride'],'faces'=>count($mesh['faces']),
-            'represented_cells'=>$mesh['represented_cells'],'omitted_cells'=>$mesh['omitted_cells']];
+            'state'=>$mesh['viewport_state']??$mesh['state'],'stride'=>$mesh['stride'],'faces'=>count($mesh['faces']),
+            'represented_cells'=>$mesh['represented_viewport_cells']??$mesh['represented_cells'],
+            'omitted_cells'=>$mesh['omitted_viewport_cells']??$mesh['omitted_cells']];
         foreach($surfaces['surfaces']['local-ENU-m']['faces'] as $f)$sharedObjects[]=$f['id'];
     }
     $c=cms_visualizer_spatial_spatial($earth,'WGS84-ECEF-m',['position'=>$eye,'target'=>$target,'up'=>$up],$paths,

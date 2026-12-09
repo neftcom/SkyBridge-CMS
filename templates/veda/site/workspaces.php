@@ -80,7 +80,7 @@ function veda_workspace_astrology(): void {
     echo '<p>'.veda_workspace_text('candidate').'</p>';
 }
 function veda_workspace_render(string $mode): void {
-    echo '<section class="veda-workspace"'.(in_array($mode,['visualizer','astronomy'],true)?' data-veda-observer':'').'><h2>'.veda_workspace_text($mode).'</h2>';
+    echo '<section class="veda-workspace"'.(in_array($mode,['visualizer','astronomy'],true)?' data-veda-observer data-region-terrain':'').'><h2>'.veda_workspace_text($mode).'</h2>';
     try {
         if($mode==='astrology') {veda_workspace_astrology();veda_workspace_owner_links();}
         else require __DIR__.'/workspace-sky.php';

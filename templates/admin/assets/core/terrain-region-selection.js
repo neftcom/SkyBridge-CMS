@@ -34,7 +34,7 @@ export function regionalViewportTransform(view,columns,rows,factor=1,dx=0,dy=0,a
     return out;
 }
 export function attachRegionalGroundNavigator(section) {
-    const form=section.querySelector('#cms-region-form');
+    const form=section.querySelector('[data-region-navigation-form]')??section.querySelector('#cms-region-form');
     const nav=section.querySelector('[data-region-ground-navigator]');
     const svg=nav?.querySelector('svg'),box=nav?.querySelector('[data-region-ground-box]');
     const label=nav?.querySelector('[data-region-ground-size]');

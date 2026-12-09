@@ -3,6 +3,7 @@
 // Owner-only selection of an already reviewed and installed Position dataset.
 // No new storage, browser-supplied grid, filesystem path or network fetch.
 require_once __DIR__.'/sky-section-solar.php';
+require_once __DIR__.'/sky-region-view.php';
 require_once dirname(__DIR__).'/geodata-observer-terrain.php';
 function cms_visualizer_sky_terrain_request(array $post,array $input): ?array {
     $digest=$post['sky_terrain_sha256']??'';
@@ -52,7 +53,7 @@ function cms_visualizer_sky_surface_from_tile(PDO $db,array $input,array $tile,s
 // guard. Source selection is server-owned; no browser DEM, remote URL,
 // private-data grant or new storage. Height is ellipsoidal surface + offset.
 function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $radius,?string $offset,int $now,
-    ?array $sectionRequest=null): ?array {
+    ?array $sectionRequest=null,array $viewRequest=[]): ?array {
     require_once dirname(__DIR__).'/geodata-site-map.php';
     if($now<1)throw new InvalidArgumentException('visualizer_observer_clock');
     if($input['mode']!=='topocentric-geometric'||abs((float)$input['observer']['latitude'])===90.0)return null;
@@ -65,33 +66,43 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
             $sectionRequest['utc']<$input['start_utc']||$sectionRequest['utc']>=$input['end_utc'])
             throw new InvalidArgumentException('visualizer_section_time');
     }
-    return cms_transaction($db,static function(PDO $db)use($input,$radius,$grid,$above,$now,$sectionRequest):?array {
+    return cms_transaction($db,static function(PDO $db)use($input,$radius,$grid,$above,$now,$sectionRequest,$viewRequest):?array {
         $point=['latitude'=>$input['observer']['latitude'],'longitude'=>$input['observer']['longitude']];
         $plan=cms_geodata_observer_terrain_plan_inside($db,$point,$radius,$now);
         $s=$plan['source'];
         if($s===null)return null;
-        $tile=$plan['tile'];$ctx=CmsCoreApiContext::session($db);$resolved=$input;
+        $tile=$plan['tile'];$regional=$plan['regional'];$ctx=CmsCoreApiContext::session($db);$resolved=$input;
+        $displaySpec=$regional??cms_visualizer_sky_tile_region($tile);
+        $navigation=cms_visualizer_sky_region_navigation($displaySpec,$plan['plan_sha256'],$viewRequest);
         if($above!==null) {
             $h=(float)$s['surface_height_m']+$above;
             if(!is_finite($h)||$h<-10000||$h>100000)throw new InvalidArgumentException('visualizer_observer_height');
             $resolved['observer']['height_m']=sprintf('%.17H',$h);
         }
-        $request=['observer'=>$resolved['observer'],'terrain'=>$tile]+$grid;
+        $request=['observer'=>$resolved['observer']]+$grid+($regional??['terrain'=>$tile]);
+        $solarOp=$regional===null?'block.astronomy.terrain_solar_window':'block.astronomy.terrain_region_solar_window';
+        $horizonOp=$regional===null?'block.position.terrain_horizon':'block.position.terrain_region_horizon';
         $solar=null;
         // Astronomy returns both its horizon and the sampled solar
         // transitions. Reuse that horizon rather than resampling it.
         try {
-            $solar=cms_core_api_call('block.astronomy.terrain_solar_window',$request+[
+            $solar=cms_core_api_call($solarOp,$request+[
                 'start_utc'=>$resolved['start_utc'],'end_utc'=>$resolved['end_utc'],
                 'step_seconds'=>min(900,$resolved['step_seconds']),
                 'maximum_azimuth_gap_degrees'=>'10'],$ctx,1);
         } catch(CmsAstronomyUnavailable $e) {
             if(!str_starts_with($e->getMessage(),'engine_'))throw $e;
         }
-        $profile=$solar['profile']??cms_core_api_call('block.position.terrain_horizon',$request,$ctx,1);
+        $profile=$solar['profile']??cms_core_api_call($horizonOp,$request,$ctx,1);
         $terrain=null;
         if($profile['state']!=='observer-below-sampled-surface') {
-            try {$terrain=cms_visualizer_sky_surface_from_tile($db,$resolved,$tile,$s['dataset_sha256']);}
+            try {
+                $terrain=cms_visualizer_sky_region_surface($db,$resolved['observer'],$displaySpec,
+                    $s['region_sha256']??$s['dataset_sha256'],$navigation);
+                // A fixed schematic radius for this full physical search
+                // interval; a viewport must not move the sky or observer.
+                $terrain['display_radius_m']=sprintf('%.17H',max(1000.0,1.5*(float)$profile['maximum_distance_m']));
+            }
             catch(InvalidArgumentException|LengthException $e) {
                 // A display mesh may exceed its budget. The horizon
                 // remains valid, and no replacement flat mesh is used.
@@ -102,7 +113,7 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
             $section=cms_visualizer_sky_section($profile,$sectionRequest['azimuth']);
             if($section&&$solar!==null) {
                 try {
-                    $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx);
+                    $sectionSolar=cms_visualizer_sky_section_solar($section,$tile,$grid['distances_m'],$sectionRequest['utc'],$ctx,$regional);
                     if($sectionSolar['engine']!==$solar['engine'])throw new LogicException('Section ephemeris identity changed.');
                 } catch(InvalidArgumentException|LengthException|CmsAstronomyUnavailable $e) {
                     // Geometry and observer daylight survive an independent
@@ -115,7 +126,8 @@ function cms_visualizer_sky_catalogue_observation(PDO $db,array $input,string $r
         return ['input'=>$resolved,'profile'=>$profile,'terrain'=>$terrain,'solar'=>$solar===null?null:$solar['scan'],
             'section'=>$section,'section_solar'=>$sectionSolar,
             'source'=>$s+['catalogue_sha256'=>$plan['catalogue_sha256']],
-            'terrain_coverage'=>$plan['coverage'],'terrain_plan_sha256'=>$plan['plan_sha256']];
+            'terrain_coverage'=>$plan['coverage'],'terrain_plan_sha256'=>$plan['plan_sha256'],
+            'terrain_navigation'=>$navigation];
     });
 }
 

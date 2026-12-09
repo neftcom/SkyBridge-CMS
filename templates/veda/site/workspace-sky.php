@@ -44,7 +44,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $fields=array_replace($fields,array_intersect_key($_POST,$fields));
         if($actor['owner']) {
             $reviewed=cms_visualizer_sky_catalogue_observation(cms_db(),$input,$radius,
-                $heightMode==='terrain'?$offset:null,time(),['azimuth'=>(int)$angle,'utc'=>$sectionEpoch]);
+                $heightMode==='terrain'?$offset:null,time(),['azimuth'=>(int)$angle,'utc'=>$sectionEpoch],$post);
             if($reviewed!==null&&($heightMode==='terrain'||$height!=='')) {
                 $input=$reviewed['input'];
                 $sectionRows=$reviewed['section'];
@@ -78,7 +78,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <?php if($error!==''): ?><p role="alert"><?=$error?></p><?php endif; ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
-    data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
+    data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
     data-location-pending="<?=$t('location_pending')?>" data-location-ready="<?=$t('location_ready')?>"
     data-location-denied="<?=$t('location_denied')?>" data-location-unavailable="<?=$t('location_unavailable')?>"
     data-location-no-height="<?=$t('location_no_height')?>">
@@ -121,6 +121,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 </fieldset>
 <label><input type="checkbox" name="confirm_candidate" value="1" <?=$result!==null?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
 <button type="submit"><?=$tr('visualizer_preview')?></button>
+<?php if($reviewed!==null&&$actor['owner'])require __DIR__.'/workspace-region.php'; ?>
 </form>
 <script type="module" src="/templates/admin/modules/veda/observer-location.js"></script>
 <?php if($result!==null): ?>
@@ -128,8 +129,12 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 <?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>
 <div class="veda-observer-summary">
 <p><?=$t('height_terrain')?>: <?=$h($source['surface_height_m'])?> m · <?=$tr('visualizer_sky_height_m')?>: <?=$h($reviewed['input']['observer']['height_m'])?> m</p>
-<p><?=$h($source['id'])?> · <?=$h($source['attribution'])?> · <?=$h($source['license'])?></p>
-<p>SHA-256 <?=$h($source['dataset_sha256'])?></p>
+<?php foreach($source['region_sources']??[$source] as $entry): ?>
+<p><?=$h($entry['id'])?> · <?=$h($entry['attribution'])?> · <?=$h($entry['license'])?> · SHA-256 <?=$h($entry['dataset_sha256'])?></p>
+<?php endforeach; ?>
+<?php if(isset($source['region_sha256'])): ?>
+<p><?=$tr('visualizer_terrain_region_windows')?>: <?=$h((string)count($source['region_windows']))?> · SHA-256 <?=$h($source['region_sha256'])?></p>
+<?php endif; ?>
 <?php $coverage=$reviewed['terrain_coverage']; ?>
 <p><?=$tr('visualizer_sky_terrain_samples')?>: <strong><?=$h((string)$coverage['available_samples'])?> / <?=$h((string)$coverage['requested_samples'])?></strong> · <?=$tr($coverage['state']==='sampled-complete'?'visualizer_sky_terrain_complete':'visualizer_sky_terrain_partial')?></p>
 <p><?=$t('daylight')?>: <strong><?=$seconds===null?$t('daylight_unknown'):$h(sprintf('%02d:%02d',intdiv($seconds,3600),intdiv($seconds%3600,60)))?></strong></p>
