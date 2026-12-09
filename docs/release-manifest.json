@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "291a8fe4e0c6d73a05ebb1262a2d6a6cc9632c90",
-  "local_candidate": "Build 20261209030: explicit WGS84 reference-sky mode without DEM, current UTC bounded all-body observation, centred Earth-first display and schematic celestial grid; Veda dev.22/theme dev.3. Real pinned ephemeris qualification and installed provider readiness separately checked. No DB schema or signed-channel changes; fixed stars and actual HTTPS deployment pending.",
-  "inventory_sha256": "ea806925b2636c4b3b383c1525697fd923bc62598212f9546e75822334875dd7",
+  "base_code_commit": "c22e5ca81c0cd789de00596d7ce54a28fe46444d",
+  "local_candidate": "Build 20261209030: reference celestial sphere and city catalogue. Test-deployment tooling also installs the pinned candidate ephemeris provider if absent and requires a real ten-body sample. Runtime bytes unchanged from previous 030 candidate; full qualification, FPM and live browser verification pending. No signed-channel change.",
+  "inventory_sha256": "216d922077f232c7f097a931c0a232bc91206a2c277ec923e64be59ebcc61d25",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 16844,
-      "git_blob_sha1": "157352ec6f346b0ee437832b3d0cd5b9e382d7cd"
+      "bytes": 16955,
+      "git_blob_sha1": "47c4b18cef7dc65fcc5398e13b371df88a1e749d"
     },
     {
       "path": "docs/admin-updates.md",
@@ -507,9 +507,14 @@
       "git_blob_sha1": "6f13b26f5d1fb4a82b766ff2adcea07654e4d70e"
     },
     {
+      "path": "docs/tools/managed-test-astro-provider.py",
+      "bytes": 4821,
+      "git_blob_sha1": "1b2983488a33d91415f98269a4b46e7ca41107d7"
+    },
+    {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 8368,
-      "git_blob_sha1": "104eb8703eb08546787575f3133c79579f7f83e8"
+      "bytes": 8400,
+      "git_blob_sha1": "fa06fe9191bd5e3b533d0001254c567b676e54a2"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
