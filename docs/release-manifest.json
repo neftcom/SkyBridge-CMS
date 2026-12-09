@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "51f89a4f9fd96709f8865d45d66620f7929c57cc",
-  "local_candidate": "Build 20261209041: correct Veda sample table azimuth from geodetic north and kilometre distances with topocentric observer or geocentric Earth-centre headings. All six locales and both observation modes verified in the real PHP presentation template, with original distance_km values preserved. Veda setup, locale dictionary, analytical planes, terrain contours and section tests passed locally. No numerical algorithms, core runtime, DB/schema, other module runtime or signed-channel changes.",
-  "inventory_sha256": "38e1fe7538081e84d5262ec5ea7de24ed98a7912356cea756ae7155e7ce56eeb",
+  "base_code_commit": "f8fb205c1e4b8a98b53b4c8b644135010fa86777",
+  "local_candidate": "Build 20261209042: shared Three.js and Cesium spatial stroke width policy, frustum-clipped antialiased screen-space paths, depth-aware picking, zodiac and house ring lifecycle, and selection emphasis. Local native GLES3 raster checks passed at DPR 1/2; Node geometry, clipping, picking and analytical/terrain regression plus PHP setup passed. Complete Chromium WebGL and Astronomy qualification remains pending in CI; local Chromium cannot create WebGL2 and local PHP lacks the Astronomy extension. No core, DB/schema, vendor package or unrelated module runtime changes. Signed release channel unchanged.",
+  "inventory_sha256": "b56d16351904058f843a631d26ddeba759293534d670f9b53e7f1c3e33730e75",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "2264373085f38382b159460770d413c4866b95dd"
+      "git_blob_sha1": "19a08d396dc8ea4f5516332627f8f922ae3cebfe"
     },
     {
       "path": "account.php",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 31108,
-      "git_blob_sha1": "f691c2e85b7dc091183ff98c5461eb4a404818fa"
+      "bytes": 31975,
+      "git_blob_sha1": "d1b415ce1bd1fd528864530c3d98523cfec6edb6"
     },
     {
       "path": "docs/veda/README.md",
@@ -2333,8 +2333,8 @@
     },
     {
       "path": "modules/veda/module.json",
-      "bytes": 3715,
-      "git_blob_sha1": "e2cb6ec8f0278cf4fe65bdba16237f4563658946"
+      "bytes": 3771,
+      "git_blob_sha1": "b76be6f74ec168fe148f219b5fb792123ab8f4ec"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -6623,8 +6623,8 @@
     },
     {
       "path": "templates/admin/modules/veda/renderer-cesium.js",
-      "bytes": 19100,
-      "git_blob_sha1": "092ea2b73f27d6a7480bb70fc2840d8b449177f1"
+      "bytes": 19342,
+      "git_blob_sha1": "9ae013c6d8ba200d3e584673ce48a1a1d0a4b363"
     },
     {
       "path": "templates/admin/modules/veda/renderer-echarts.js",
@@ -6642,9 +6642,14 @@
       "git_blob_sha1": "1f8a9917c4af7c6da93b39e3153dd9f1f5274a2f"
     },
     {
+      "path": "templates/admin/modules/veda/renderer-strokes.js",
+      "bytes": 6744,
+      "git_blob_sha1": "16635f297c782d819a89eea3ca1733d8109204e5"
+    },
+    {
       "path": "templates/admin/modules/veda/renderer-three.js",
-      "bytes": 14845,
-      "git_blob_sha1": "01d14ac7d6afcf6b61fffd58b8491714db2f53da"
+      "bytes": 15062,
+      "git_blob_sha1": "290f992364b420646a8a61c6bf15ab4ac59b9ef0"
     },
     {
       "path": "templates/admin/modules/veda/result-tabs.js",
@@ -6748,8 +6753,8 @@
     },
     {
       "path": "templates/admin/modules/veda/zodiac-renderer.js",
-      "bytes": 5026,
-      "git_blob_sha1": "58a03131a462187edbb4a7ba003224d0f955bd51"
+      "bytes": 4928,
+      "git_blob_sha1": "36a370ad71f633e59647d404483221dfb063b044"
     },
     {
       "path": "templates/admin/navigation.php",
@@ -10828,8 +10833,8 @@
     },
     {
       "path": "tests/veda-analysis-views.mjs",
-      "bytes": 2628,
-      "git_blob_sha1": "af6cac2ee31e27aa67f84f7dfee441848edb41fa"
+      "bytes": 2672,
+      "git_blob_sha1": "9b63f9b8b3b6d1070e92806d23133afe45cd063a"
     },
     {
       "path": "tests/veda-astrology-layer.mjs",
@@ -10893,8 +10898,8 @@
     },
     {
       "path": "tests/veda-renderer-browser.py",
-      "bytes": 29394,
-      "git_blob_sha1": "ec343b8742b173088559ce94489bc52e0fd629db"
+      "bytes": 29568,
+      "git_blob_sha1": "a854a96369afae81438981174b2d66193c0d0db1"
     },
     {
       "path": "tests/veda-renderer-staging.py",
@@ -10910,6 +10915,11 @@
       "path": "tests/veda-scene-controls.mjs",
       "bytes": 4670,
       "git_blob_sha1": "d210413155d1c77f6f7e94f984ad20efc998f40f"
+    },
+    {
+      "path": "tests/veda-screen-strokes.mjs",
+      "bytes": 3709,
+      "git_blob_sha1": "ee8c4c1c1ef25aba4a810a9832195578191e4ee0"
     },
     {
       "path": "tests/veda-section-overlay.mjs",
@@ -10935,6 +10945,11 @@
       "path": "tests/veda-terrain-plan.mjs",
       "bytes": 5530,
       "git_blob_sha1": "66dc1b02854ba740084594365729db8c7544e94a"
+    },
+    {
+      "path": "tests/veda-three-strokes-browser.py",
+      "bytes": 9041,
+      "git_blob_sha1": "c5b876eb23b718b33f76ac2192caefd34f99d0cd"
     },
     {
       "path": "tests/veda-vendor-offline.py",
