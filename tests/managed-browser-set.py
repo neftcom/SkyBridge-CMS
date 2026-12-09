@@ -50,6 +50,36 @@ try:
         check(relative == Path('vendor/spatial-renderers/assets'))
         (site/relative.parent).mkdir(parents=True, mode=0o700)
         shutil.copyfile(ROOT/'VERSION', site/'VERSION')
+        common_contract = ('.htaccess', 'vendor/.htaccess', str(relative.parent/'.htaccess'),
+                           'system/core/vendor-registry.json', 'system/core/vendor-registry.php',
+                           'system/core/vendor-inventory.php', 'system/core/vendor-deployed.php',
+                           'system/core/vendor-package.php', 'system/core/package-archive.php',
+                           'system/core/package-values.php', 'system/cli/vendor-browser-set.php',
+                           'system/core/release-identity.php')
+        def copy_contract(names):
+            for name in names:
+                path = site/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT/name, path)
+        copy_contract(common_contract)
+        checked = m['checked_site'](args)
+        check(not (site/'modules').exists() and len(checked)==2)
+        consumer_contract = ('modules/veda/module.json', 'modules/veda/renderer.php',
+                             'templates/admin/modules/veda/workspace.js',
+                             'templates/admin/modules/veda/renderer-adapters.js',
+                             'templates/admin/modules/veda/renderer-location.js',
+                             'templates/admin/modules/veda/observer-location.js')
+        copy_contract(consumer_contract[:1])
+        reject(lambda: m['checked_site'](args))
+        copy_contract(consumer_contract)
+        check(m['checked_site'](args)==checked)
+        (site/consumer_contract[-1]).write_text('tampered')
+        reject(lambda: m['checked_site'](args))
+        copy_contract(consumer_contract)
+        shutil.rmtree(site/'modules')
+        reject(lambda: m['checked_site'](args))
+        shutil.rmtree(site/'templates')
+        check(m['checked_site'](args)==checked)
         live = site/relative
         check(m['browser_snapshot'](args,site) is None)
         reject(lambda: m['browser_source'](Namespace(browser_set=args.browser_set, sha256='0'*64)))
@@ -62,6 +92,7 @@ try:
         check(set(package['versions'])=={'cesiumjs','threejs','echarts'})
         m['protect_stage'](staged)
         check(not live.exists())
+        check(not (stage/'modules').exists())
         # Preserve a valid previous build receipt, never relabel it as the
         # new build. Reuse the exact fixed sources to model a retained set.
         shutil.copytree(staged,live)

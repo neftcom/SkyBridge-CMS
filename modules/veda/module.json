@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.11",
+  "version": "0.1.0-dev.12",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -43,7 +43,6 @@
   "package_files": [
     "model.php",
     "renderer.php",
-    "vendor-assets.php",
     "README.md"
   ],
   "template_files": [

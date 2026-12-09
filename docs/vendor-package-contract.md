@@ -64,7 +64,7 @@ Use `--browser-set spatial-renderers --sha256 APPROVED_SOURCE_LOCK_SHA256`
 instead of `--id` with the offline managed vendor tool. The input digest
 binds the reviewed `docs/veda/vendor-git-lock.json`, not a generic uploaded
 ZIP. The fixed build adapter verifies and copies the pinned source set offline and
-derives the exact-build runtime assets in an external private stage. All
+derives the exact-build runtime assets in an external private stage using `docs/tools/stage-browser-set.php spatial-renderers SOURCE SITE BUILD`. The staging tool and byte reader belong to the deployment tooling, not to Veda; no module needs to be present in the target. An installed consumer still has to match the reviewed contract. All
 three registered resources switch as one directory; previous and new
 fingerprints, the recovery journal and the rollback retention follow the
 same transaction as the independent package mode. The installed previous

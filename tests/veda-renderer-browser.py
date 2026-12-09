@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     shutil.copyfile(ROOT / 'modules/veda/module.json', module / 'module.json')
     build = (site / 'VERSION').read_text(encoding='ascii').splitlines()[1]
     run(sys.executable, '-B', ROOT / 'docs/tools/import-veda-vendors.py', '--output', verified)
-    run('php', ROOT / 'docs/tools/stage-veda-renderers.php', verified, site, build)
+    run('php', ROOT / 'docs/tools/stage-browser-set.php', 'spatial-renderers', verified, site, build)
     raw = run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-model')
     model = json.loads(raw)
     assert model['observation']['engine']['provider'] == 'fixture'

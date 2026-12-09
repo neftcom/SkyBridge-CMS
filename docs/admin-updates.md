@@ -25,6 +25,8 @@ The owner can review a local ZIP from Updates → Vendor libraries. Review check
 The registered `spatial-renderers` browser set now uses the same offline
 managed switch and recovery journal as independent vendors. It is prepared
 from verified source bytes for the installed build, not an arbitrary uploaded
-runtime ZIP. Exact-build execution admission remains separate; the update
+runtime ZIP. The staging implementation is independent of the consuming module:
+installation is possible before Veda is deployed, and an existing consumer is
+still checked against the reviewed contract. Exact-build execution admission remains separate; the update
 centre reports the resulting receipt and consumer. This does not yet expose
 a privileged apply action in the web interface.

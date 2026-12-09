@@ -1,7 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
 // The consuming module uses the CMS registry; it cannot grant admission.
-require_once __DIR__.'/vendor-assets.php';
 require_once dirname(__DIR__,2).'/system/core/vendor-inventory.php';
 function veda_renderer_admitted($build,$admitted): bool {
     return (is_string($build)||is_int($build))&&cms_vendor_build_admitted((string)$build,$admitted);

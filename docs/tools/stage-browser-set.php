@@ -1,15 +1,19 @@
 <?php
 // SPDX-License-Identifier: MIT
 // Deployment-only preparation of verified public program assets. Never a web controller.
-if(PHP_SAPI!=='cli'||$argc!==4)exit(2);
-require dirname(__DIR__,2).'/modules/veda/vendor-assets.php';
+if(PHP_SAPI!=='cli'||$argc!==5)exit(2);
 require_once dirname(__DIR__,2).'/system/core/vendor-inventory.php';
-$set=cms_vendor_browser_set('spatial-renderers');
-$root=realpath($argv[1]);$dest=realpath($argv[2]);$build=$argv[3];
+require_once dirname(__DIR__,2).'/system/core/release-identity.php';
+$id=$argv[1];$set=cms_vendor_browser_set($id);
+// The only reviewed source/derivation implementation for now. Never load a path from the registry or request.
+if($id!=='spatial-renderers')throw new InvalidArgumentException('No reviewed browser staging implementation.');
+require __DIR__.'/vendor-spatial-assets.php';
+$root=realpath($argv[2]);$dest=realpath($argv[3]);$build=$argv[4];
 $relative=$set['directory'];
-if(!$root||!$dest||$root===$dest||str_starts_with($dest,$root.'/')||
+if(!$root||!$dest||$root!==$argv[2]||$dest!==$argv[3]||!is_dir($root)||!is_dir($dest)||
+    $root===$dest||str_starts_with($dest,$root.'/')||str_starts_with($root,$dest.'/')||
     !preg_match('/^[0-9]{11}$/D',$build)||file_exists($dest.'/'.$relative)||
-    !is_file($dest.'/modules/veda/module.json')||trim(explode("\n",file_get_contents($dest.'/VERSION'))[1]??'')!==$build)
+    (string)cms_release_identity($dest)['build']!==$build)
     throw new InvalidArgumentException('Use a new private composition staging tree.');
 // Check the complete input set before creating any destination directory.
 // A missing optional source must not prevent a later, corrected attempt.
@@ -23,7 +27,7 @@ foreach($pins as $id=>$pin){
 $final=$dest.'/'.$relative;
 if(file_exists($final)||is_link($final)||realpath(dirname($final))!==dirname($final))
     throw new RuntimeException('Asset destination unavailable.');
-$target=dirname($final).'/.veda-assets-'.bin2hex(random_bytes(12));
+$target=dirname($final).'/.browser-assets-'.bin2hex(random_bytes(12));
 if(!mkdir($target,0700))throw new RuntimeException('Asset staging directory.');
 $rows=[];
 try {
@@ -78,7 +82,7 @@ $access=cms_vendor_browser_access_policy();
 if(file_put_contents($target.'/.htaccess',$access)!==strlen($access))throw new RuntimeException('Asset access policy.');
 if(!chmod($target,0755)||file_exists($final)||is_link($final)||!rename($target,$final))
     throw new RuntimeException('Asset publication failed.');
-echo 'VEDA_RENDERER_STAGE='.count($rows).PHP_EOL;
+echo 'BROWSER_SET_STAGE=spatial-renderers files='.count($rows).PHP_EOL;
 } finally {
     if(is_dir($target)&&!is_link($target)){
         $entries=new RecursiveIteratorIterator(

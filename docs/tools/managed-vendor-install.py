@@ -221,12 +221,10 @@ def prepare_browser(args, job, stage):
     subprocess.run([sys.executable, '-I', str(ROOT/'docs/tools/import-veda-vendors.py'),
                     '--output', str(verified)], check=True, stdout=sys.stderr)
     (stage/relative.parent).mkdir(parents=True, mode=0o700)
-    (stage/'modules/veda').mkdir(parents=True, mode=0o700)
     shutil.copyfile(ROOT/'VERSION', stage/'VERSION')
-    shutil.copyfile(ROOT/'modules/veda/module.json', stage/'modules/veda/module.json')
     build = (ROOT/'VERSION').read_text(encoding='ascii').splitlines()[1]
-    subprocess.run([args.php, str(ROOT/'docs/tools/stage-veda-renderers.php'),
-                    str(verified), str(stage), build], check=True, stdout=sys.stderr)
+    subprocess.run([args.php, str(ROOT/'docs/tools/stage-browser-set.php'),
+                    args.browser_set, str(verified), str(stage), build], check=True, stdout=sys.stderr)
     package = browser_snapshot(args, stage)
     if package is None or package['status'] != 'ready' or package['build'] != build:
         raise ValueError('Staged browser set did not pass the CMS registry check')
@@ -257,11 +255,17 @@ def checked_site(args):
         browser_source(args)
         canonical_dir(site/relative.parent.parent)
         canonical_dir(site/relative.parent)
-        for name in ('.htaccess', str(relative.parent/'.htaccess'),
-                     'system/cli/vendor-browser-set.php', 'system/core/release-identity.php',
-                     'modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/vendor-assets.php',
-                     'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
-                     'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'):
+        contracts = ['.htaccess', str(relative.parent/'.htaccess'),
+                     'system/cli/vendor-browser-set.php', 'system/core/release-identity.php']
+        # A browser set can be deployed before any consumer. When Veda is
+        # present, retain the exact consumer contract check; a partial module
+        # or leftover template must not silently bypass it.
+        consumers = ('modules/veda', 'templates/admin/modules/veda')
+        if any(os.path.lexists(site/name) for name in consumers):
+            contracts.extend(('modules/veda/module.json', 'modules/veda/renderer.php',
+                              'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
+                              'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'))
+        for name in contracts:
             plain_file(site/name, True)
             if file_hash(site/name) != file_hash(ROOT/name):
                 raise ValueError('Browser consumer contract differs: ' + name)

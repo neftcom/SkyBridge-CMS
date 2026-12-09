@@ -15,7 +15,8 @@ PHP = shutil.which('php')
 if not PHP:
     raise SystemExit('BLOCKED: PHP CLI required')
 RENDERER = ROOT / 'modules/veda/renderer.php'
-STAGE = ROOT / 'docs/tools/stage-veda-renderers.php'
+STAGE = ROOT / 'docs/tools/stage-browser-set.php'
+SET = 'spatial-renderers'
 IMPORT = ROOT / 'docs/tools/import-veda-vendors.py'
 
 
@@ -42,26 +43,27 @@ def ready(site, admission, wanted):
 with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     work = Path(name).resolve()
     verified, site = work / 'verified', work / 'site'
-    module = site / 'modules/veda'
-    module.mkdir(parents=True)
     (site/'vendor/spatial-renderers').mkdir(parents=True)
     shutil.copyfile(ROOT / 'VERSION', site / 'VERSION')
-    shutil.copyfile(ROOT / 'modules/veda/module.json', module / 'module.json')
     assets = site / 'vendor/spatial-renderers/assets'
     ready(site, BUILD, False)
     run([sys.executable, '-B', IMPORT, '--output', verified])
+    # The stager neither needs nor creates a module. Invalid set IDs are refused.
+    run([PHP, STAGE, 'unregistered', verified, site, BUILD], success=False)
+    assert not (site/'modules').exists() and not assets.exists()
     receipt = verified / 'vendor/echarts/receipt.json'
     saved = receipt.with_name('receipt.saved')
     receipt.rename(saved)
     try:
-        run([PHP, STAGE, verified, site, BUILD], success=False)
-        assert not assets.exists() and not list(assets.parent.glob('.veda-assets-*'))
+        run([PHP, STAGE, SET, verified, site, BUILD], success=False)
+        assert not assets.exists() and not list(assets.parent.glob('.browser-assets-*'))
     finally:
         saved.rename(receipt)
     wrong = '0' * 11 if BUILD != '0' * 11 else '1' * 11
-    run([PHP, STAGE, verified, site, wrong], success=False)
+    run([PHP, STAGE, SET, verified, site, wrong], success=False)
     assert not assets.exists()
-    run([PHP, STAGE, verified, site, BUILD])
+    run([PHP, STAGE, SET, verified, site, BUILD])
+    assert not (site/'modules').exists()
     doc = json.loads((assets / 'receipt.json').read_bytes())
     assert doc['build'] == BUILD and doc['format'] == 1
     rows = doc['files']
@@ -85,7 +87,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     ready(site, BUILD, True)
     run([PHP, ROOT/'tests/veda-observer-stage.php', '--admitted', site])
     snapshot = (assets / 'receipt.json').read_bytes()
-    run([PHP, STAGE, verified, site, BUILD], success=False)
+    run([PHP, STAGE, SET, verified, site, BUILD], success=False)
     assert (assets / 'receipt.json').read_bytes() == snapshot
     target = assets / 'echarts/dist/echarts.min.js'
     original = target.read_bytes()

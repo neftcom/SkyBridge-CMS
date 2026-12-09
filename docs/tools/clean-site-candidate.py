@@ -177,8 +177,8 @@ def prepare(destination, sha, selected, php, renderers, provider):
             verified = work/'verified-vendors'
             subprocess.run([sys.executable,'-B',str(ROOT/'docs/tools/import-veda-vendors.py'),
                             '--output',str(verified)], check=True)
-            subprocess.run([php,str(ROOT/'docs/tools/stage-veda-renderers.php'),
-                            str(verified),str(site),build], check=True)
+            subprocess.run([php,str(ROOT/'docs/tools/stage-browser-set.php'),
+                            'spatial-renderers',str(verified),str(site),build], check=True)
             extensions.update(renderer_rows(site, build, php))
         if provider is not None:
             target = site / PROVIDER.rstrip('/')
