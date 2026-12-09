@@ -1822,5 +1822,12 @@
   "up_typed_requires_agent": 1797,
   "admin_sessions_revoke_all": 1798,
   "admin_sessions_revoke_help": 1799,
-  "admin_sessions_revoked": 1800
+  "admin_sessions_revoked": 1800,
+  "document_import": 1801,
+  "document_import_help": 1802,
+  "document_import_no_text": 1803,
+  "document_import_retry": 1804,
+  "document_import_existing": 1805,
+  "document_import_pdf_index": 1806,
+  "document_import_review": 1807
 }

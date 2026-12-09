@@ -78,6 +78,34 @@ Qualify web-server compression of public resources and anonymous responses
 separately; do not enable blanket compression of secret-bearing responses.
 Do not modify thematic packages to force admission.
 
+## Universal document import
+
+Publications now includes an owner-only document import service registered in
+the common core administration catalogue. The publication navigation reads
+that catalogue; modules still provide their existing workspace tabs.
+Select a managed site file, enabled material type and content language.
+The initial adapter supports verified UTF-8 TXT bytes and an existing
+revision-keyed PDF search-text derivative; PDF text is flattened and is not
+a layout, page, image, table or OCR extraction. The existing CLI indexing
+process must have produced the PDF text. Missing or stale text is rejected.
+
+The first interactive projection accepts up to 512 KiB of text and refuses
+oversize data rather than truncating it. This is not a stored-file size limit.
+Review escaped text before explicitly confirming. A short-lived server-side
+ticket binds the owner, origin, selected file version and revision, target
+schema revision, language and extraction digest. No text is retained in
+the ticket and no provider calls occur. Confirm consumes the ticket and
+re-reads the exact current projection in the same transaction as the common
+draft and receipt writer. One stable logical file/type pair has one receipt;
+changed sources never overwrite existing materials. The original is neither
+changed nor automatically attached; retain or attach it explicitly if needed.
+Ordinary editor operations handle subsequent editing and publication.
+No schema migration is introduced. This is a staged implementation, not
+yet production-qualified: full draft-write and HTTP/browser tests require
+the target native PDO runtime and DOM support. Structured extraction,
+larger document jobs, OCR, image extraction and provider capability routing
+remain separate common work.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

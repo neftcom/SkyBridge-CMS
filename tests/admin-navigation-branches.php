@@ -25,6 +25,7 @@ ck(sps_panel_links()['theme_editor'][1]==='core.php?view=theme_editor','editor e
 ck(array_keys(sps_panel_area_tabs('theme_editor'))===['theme_editor','theme_manifest','branding','theme'],'editor contains only theme tools');
 ck(sps_panel_links()['core'][1]==='core.php?view=site_builder'&&isset(sps_panel_area_tabs('core')['content_types']),'constructor owns structure types');
 ck(isset(sps_panel_area_tabs('publications')['imports'])&&isset(sps_panel_area_tabs('publications')['content_records']),'publication modules and core authoring share a workspace');
+ck(sps_panel_area_tabs('publications')['document_import'][1]==='core.php?view=document_import','document import follows core publication catalog');
 foreach(['index','access','pass'] as $act) {
     $_GET=['act'=>$act];$area=sps_panel_active('setting',null,null,$act);$ctx=sps_panel_context('setting',$act);$layout=sps_panel_layout($area,$ctx);
     if($act==='index') ck(array_keys($layout['context']['tabs'])===['index','runtime','services','network_connections','messaging_connections','diagnostics','backups']&&$layout['routes']===[],'settings tabs above content');

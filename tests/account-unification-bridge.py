@@ -14,7 +14,7 @@ db = sqlite3.connect(':memory:', isolation_level=None)
 db.row_factory = sqlite3.Row
 db.executescript('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;')
 test = sys.argv[1] if len(sys.argv)>1 else 'account-unification.php'
-assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php','chat-history-query.php','workspace-batch.php','media-batch.php','file-record-batch.php','project-role-batch.php','acl-relation-delta.php','core-batch-unification.php','history-unified-storage.php','translation-unified-storage.php','current-document-storage.php','file-payload-unification.php','scoped-role-unification.php','group-unification.php','media-record-unification.php','backup-media-unification.php','sitemap-state.php','presentation-extension.php','digest-scan-worker.php','digest-scaled-queue.php','text-library-model.php','database-smoke.php','payments-model.php','chat-job-receipts.php')
+assert test in ('account-unification.php','workspaces.php','project-groups-service.php','operation-journal.php','membership-transitions.php','access-principals.php','workspace-tree.php','file-records.php','account-challenges.php','revision-records.php','history-store.php','discovery-query.php','catalog-batch.php','chat-history-query.php','workspace-batch.php','media-batch.php','file-record-batch.php','project-role-batch.php','acl-relation-delta.php','core-batch-unification.php','history-unified-storage.php','translation-unified-storage.php','current-document-storage.php','file-payload-unification.php','scoped-role-unification.php','group-unification.php','media-record-unification.php','backup-media-unification.php','sitemap-state.php','presentation-extension.php','digest-scan-worker.php','digest-scaled-queue.php','text-library-model.php','database-smoke.php','payments-model.php','chat-job-receipts.php','document-import.php')
 if test == 'payments-model.php':
     db.executescript('CREATE TABLE core_accounts(id INTEGER PRIMARY KEY) STRICT; CREATE TABLE core_records(revision INTEGER NOT NULL) STRICT;')
     db.executescript((ROOT/'modules/payments/schema.sql').read_text())
@@ -33,6 +33,10 @@ else:
 if test in ('chat-history-query.php','core-batch-unification.php'):
     db.executescript((ROOT/'modules/ai-chat/schema.sql').read_text())
 cmd = ['php', '-d', 'error_reporting=-1', str(ROOT/'tests'/test), '--bridge']
+if test == 'document-import.php' and sys.argv[2:] == ['--preview-only']:
+    cmd.append('--preview-only')
+else:
+    assert not sys.argv[2:], 'Unexpected fixture arguments'
 with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
     result = None
     for line in p.stdout:

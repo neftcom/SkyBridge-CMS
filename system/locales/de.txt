@@ -1798,3 +1798,10 @@ Für die Installation eines typisierten Pakets ist der registrierte Aktualisieru
 Alle Administratorsitzungen beenden
 Bestätigen Sie Ihr aktuelles Passwort. Alle administrativen Sitzungen, auch diese, verlieren den Zugriff. Melden Sie sich erneut an. Normale Benutzersitzungen bleiben unverändert.
 Alle administrativen Sitzungen widerrufen.
+Dokumentimport
+Wählen Sie eine TXT- oder PDF-Datei der Website und einen Materialtyp. Bis zu 512 KiB Text werden nur als Entwurf importiert; das Original bleibt unverändert und wird nicht automatisch angehängt.
+Text fehlt oder wurde noch nicht extrahiert. PDF benötigt einen vorbereiteten Textindex; OCR ist noch nicht verfügbar.
+Dokumentimport fehlgeschlagen. Prüfen Sie Datei, Größe, Berechtigungen und Materialtyp; öffnen Sie die Vorschau erneut.
+Für diese Datei und diesen Typ gibt es bereits einen Import. Das vorhandene Material wurde nicht geändert.
+Text aus dem Suchindex, ohne Seitenstruktur
+Ich habe den extrahierten Text geprüft und möchte einen Entwurf erstellen.

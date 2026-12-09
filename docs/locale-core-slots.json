@@ -1799,7 +1799,14 @@
     "up_typed_requires_agent",
     "admin_sessions_revoke_all",
     "admin_sessions_revoke_help",
-    "admin_sessions_revoked"
+    "admin_sessions_revoked",
+    "document_import",
+    "document_import_help",
+    "document_import_no_text",
+    "document_import_retry",
+    "document_import_existing",
+    "document_import_pdf_index",
+    "document_import_review"
   ],
   "aliases": {
     "content_files": "files",
