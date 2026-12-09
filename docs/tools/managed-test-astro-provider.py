@@ -57,6 +57,7 @@ def install(args):
         require(identity == m['checked_site'](args), 'Installed identity changed')
         m['offline'](args.service)
         if os.path.lexists(live):
+            m['tree_hash'](live)
             previous = m['php'](args, 'check-installed', args.site, ID)
             require(isinstance(previous, dict) and previous.get('upstream_version') == pin['version'],
                     'Existing provider differs from the independent pin')
