@@ -1,6 +1,8 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
 require dirname(__DIR__).'/system/core/vendor-preparation.php';
+require dirname(__DIR__).'/system/core/vendor-deployed.php';
+require dirname(__DIR__).'/system/core/vendor-apps.php';
 if (!class_exists('ZipArchive')) throw new RuntimeException('Native ZipArchive required.');
 $root=sys_get_temp_dir().'/cms-vendor-zip-'.bin2hex(random_bytes(10));mkdir($root,0700);
 register_shutdown_function(static function() use($root) {
@@ -14,7 +16,7 @@ function reject(callable $fn): void {
     try {$fn();}catch(InvalidArgumentException|RuntimeException|JsonException|DomainException $e){ck(true);return;}
     throw new LogicException('Invalid vendor ZIP accepted.');
 }
-function fixture_zip(string $root,string $case,string $id='mail-fixture',string $version='1.0.0'): string {
+function fixture_zip(string $root,string $case,string $id='mail-fixture',string $version='1.0.0',string $upstream='1.0.0'): string {
     $payload=['library/LICENSE'=>'original license fixture','library/src.php'=>'<?php throw new LogicException("library executed");',
         'library/composer.json'=>'{"name":"fixture/mail","require":{"php":">=8.4","ext-openssl":"*"}}',
         'adapter/LICENSE'=>'adapter license fixture','adapter/entry.php'=>'<?php throw new LogicException("adapter executed");',
@@ -22,7 +24,7 @@ function fixture_zip(string $root,string $case,string $id='mail-fixture',string 
     if ($case==='dependency') $payload['library/composer.json']='{"name":"fixture/mail","require":{"other/library":"1"}}';
     $files=[];
     foreach($payload as $path=>$bytes) $files[]=['path'=>$path,'bytes'=>strlen($bytes),'sha256'=>hash('sha256',$bytes)];
-    $m=['format'=>1,'id'=>$id,'version'=>$version,'upstream_version'=>'1.0.0','upstream_url'=>'https://example.test/original.zip',
+    $m=['format'=>1,'id'=>$id,'version'=>$version,'upstream_version'=>$upstream,'upstream_url'=>'https://example.test/original.zip',
         'upstream_sha256'=>str_repeat('a',64),'core_api'=>1,'license'=>'MIT','license_files'=>['library/LICENSE'],
         'adapter_license'=>'MIT','adapter_license_files'=>['adapter/LICENSE'],'requires'=>[],'php_extensions'=>['openssl'],
         'capabilities'=>['mail.transport'],'adapter'=>'adapter/entry.php','resources'=>[],'sbom'=>'sbom.json','files'=>$files];
@@ -82,4 +84,65 @@ try {
     ck(cms_vendor_preparation_list($area)['rows']===[]);
     ck(cms_vendor_prepare_archive($area,$next,$nextOffer)['version']==='1.0.1');
 } finally {putenv($originalPins===false?'SKYBRIDGE_VENDOR_PINS':'SKYBRIDGE_VENDOR_PINS='.$originalPins);}
-echo "PASS: $n native vendor ZIP review, tamper rejection and private preparation checks.\n";
+// The same operator stage verifies real ZIP bytes, current registry,
+// compatibility, a strictly newer managed version and the complete tree.
+$live=$root.'/live-site';mkdir($live.'/vendor',0700,true);
+$stage=$root.'/operator-stage';mkdir($stage,0700);
+$archive=fixture_zip($root,'operator-first','phpmailer');
+$sha=hash_file('sha256',$archive);
+reject(fn()=>cms_vendor_stage_archive($archive,str_repeat('0',64),$stage,$live));
+ck(scandir($stage)===['.','..']);
+$plan=cms_vendor_stage_archive($archive,$sha,$stage,$live);
+ck($plan['previous']===null&&$plan['prepared']['sha256']===$sha&&$plan['kind']==='candidate');
+ck(!file_exists($live.'/vendor/phpmailer'));
+rename($stage.'/vendor/phpmailer',$live.'/vendor/phpmailer');
+$installed=cms_vendor_switch_previous($live,'phpmailer');
+ck($installed['version']==='1.0.0'&&$installed['status']==='COMPATIBLE_NOT_ACTIVATED');
+$rows=array_column(cms_vendor_inventory(['rows'=>[]],$live.'/vendor','20261209010')['rows'],null,'id');
+ck($rows['phpmailer']['version']==='1.0.0'&&$rows['phpmailer']['state']==='admin_vendor_no_adapter');
+$nextStage=$root.'/operator-next';mkdir($nextStage,0700);
+$next=fixture_zip($root,'operator-second','phpmailer','1.0.1');
+$plan=cms_vendor_stage_archive($next,hash_file('sha256',$next),$nextStage,$live);
+ck($plan['previous']===$installed&&$plan['version']==='1.0.1');
+$equalStage=$root.'/operator-equal';mkdir($equalStage,0700);
+reject(fn()=>cms_vendor_stage_archive($archive,$sha,$equalStage,$live));
+$path=$live.'/vendor/phpmailer/library/src.php';$saved=file_get_contents($path);
+file_put_contents($path,'changed');
+ck(cms_vendor_deployed_summary($live.'/vendor/phpmailer','phpmailer')['status']==='package-integrity');
+reject(fn()=>cms_vendor_switch_previous($live,'phpmailer'));
+file_put_contents($path,$saved);
+file_put_contents($live.'/vendor/phpmailer/extra.php','extra');
+reject(fn()=>cms_vendor_switch_previous($live,'phpmailer'));
+unlink($live.'/vendor/phpmailer/extra.php');
+ck(cms_vendor_switch_previous($live,'phpmailer')===$installed);
+$browser=fixture_zip($root,'operator-browser','cesiumjs','1.148.1','1.148.1');
+$browserStage=$root.'/operator-browser-stage';mkdir($browserStage,0700);
+reject(fn()=>cms_vendor_stage_archive($browser,hash_file('sha256',$browser),$browserStage,$live));
+ck(!file_exists($live.'/vendor/cesiumjs'));
+$editor=fixture_zip($root,'operator-editor','jodit','4.21.0','4.21.0');
+$editorStage=$root.'/operator-editor-stage';mkdir($editorStage,0700);
+reject(fn()=>cms_vendor_stage_archive($editor,hash_file('sha256',$editor),$editorStage,$live));
+ck(!file_exists($live.'/vendor/jodit'));
+// A pinned PHP tree is accepted only when its library bytes and upstream
+// version match the installed consumer contract. No provider is included.
+$astro=fixture_zip($root,'operator-astro','astronomy-php','1.0.0','1.0.4');
+$astroStage=$root.'/operator-astro-stage';mkdir($astroStage,0700);
+$pin=$live.'/system/core/service-blocks/astronomy/provider-pin.json';
+mkdir(dirname($pin),0700,true);
+$zip=new ZipArchive();ck($zip->open($astro,ZipArchive::RDONLY)===true);
+$files=[];
+foreach(['LICENSE','src.php','composer.json'] as $member) {
+    $data=$zip->getFromName('vendor/astronomy-php/library/'.$member);
+    $files[]=['path'=>$member,'bytes'=>strlen($data),'git_blob_sha1'=>sha1('blob '.strlen($data)."\0".$data)];
+}
+$zip->close();
+file_put_contents($pin,json_encode(['format'=>1,'version'=>'1.0.4','files'=>$files],JSON_THROW_ON_ERROR));
+$plan=cms_vendor_stage_archive($astro,hash_file('sha256',$astro),$astroStage,$live);
+ck($plan['kind']==='php-tree'&&$plan['upstream_version']==='1.0.4');
+$astroRoot=$astroStage.'/vendor/astronomy-php';
+mkdir($live.'/vendor/astronomy-php',0700);
+rename($astroRoot.'/library',$live.'/vendor/astronomy-php/library');
+ck(cms_vendor_switch_previous($live,'astronomy-php')['status']==='PINNED_LEGACY');
+file_put_contents($live.'/vendor/astronomy-php/library/src.php','tampered');
+reject(fn()=>cms_vendor_switch_previous($live,'astronomy-php'));
+echo "PASS: $n native vendor ZIP, preparation and deployment compatibility checks.\n";

@@ -41,7 +41,7 @@ function cms_vendor_inventory(array $editors,?string $root=null,?string $build=n
         $row=['id'=>$id,'name'=>$spec['name'],'category'=>$spec['category'],'target'=>$spec['target'],
             'adapter'=>null,'directory'=>'vendor/'.$id,'version'=>'','qualified_version'=>'',
             'consumers'=>$spec['consumers'],'state'=>'admin_vendor_candidate','expected_version'=>'',
-            'receipt_build'=>'','diagnostic'=>'','ready'=>false,'enabled'=>false,'approved'=>false];
+            'receipt_build'=>'','diagnostic'=>'','upstream_version'=>'','ready'=>false,'enabled'=>false,'approved'=>false];
         switch($spec['kind']) {
             case 'editor':
                 $asset=$editorRows[$id]??[];
@@ -54,7 +54,7 @@ function cms_vendor_inventory(array $editors,?string $root=null,?string $build=n
                 $row['state']=$local['present']?'admin_vendor_no_adapter':'admin_vendor_candidate';
                 $package=cms_vendor_deployed_summary($root.'/'.$id,$id);
                 if($package!==null) {
-                    $row['version']=$package['version'];$row['expected_version']=$package['upstream_version'];
+                    $row['version']=$package['version'];$row['upstream_version']=$package['upstream_version'];
                     $row['diagnostic']=$package['status'];
                     if($row['version']==='')$row['state']='up_vendor_unverified';
                 }
@@ -77,6 +77,15 @@ function cms_vendor_inventory(array $editors,?string $root=null,?string $build=n
                 $row['target']=$report['expected_version'];$row['diagnostic']=$report['status'];
                 $row['state']=$row['version']!==''?'up_vendor_verified':
                     (($report['present']||$local['present'])?'up_vendor_unverified':'admin_vendor_candidate');
+                $package=cms_vendor_deployed_summary($root.'/'.$id,$id);
+                if($package!==null) {
+                    $row['upstream_version']=$report['version'];
+                    if($report['status']==='ready'&&$package['version']!==''&&$package['upstream_version']===$report['version']) {
+                        $row['version']=$package['version'];$row['diagnostic']=$package['status'];
+                    } else {
+                        $row['version']='';$row['diagnostic']='package-integrity';$row['state']='up_vendor_unverified';
+                    }
+                }
                 break;
         }
         $rows[$id]=$row;

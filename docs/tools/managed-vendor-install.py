@@ -176,13 +176,19 @@ def php(args, *values):
 
 def checked_site(args):
     site = args.site
+    canonical_dir(ROOT)
+    if ROOT == site or ROOT.is_relative_to(site):
+        raise ValueError('Use an independently reviewed operator checkout outside the live site')
     canonical_dir(site.parent)
     canonical_dir(site)
     canonical_dir(site/'vendor')
     for marker in ('.cms-update-agent', '.cms-update-fence'):
         if os.path.lexists(site/marker):
             raise ValueError('Protected updater authority required for this site')
-    for name in ('VERSION', 'system/core/vendor-registry.json', 'vendor/.htaccess'):
+    for name in ('VERSION', 'system/core/vendor-registry.json', 'vendor/.htaccess',
+                 'system/core/vendor-registry.php', 'system/core/vendor-inventory.php',
+                 'system/core/vendor-deployed.php', 'system/core/vendor-package.php',
+                 'system/core/package-archive.php', 'system/core/package-values.php'):
         plain_file(site/name, True)
         if file_hash(site/name) != file_hash(ROOT/name):
             raise ValueError('Operator checkout differs from the installed site: ' + name)
@@ -329,7 +335,10 @@ def main():
         if os.path.lexists(area):
             if area.resolve(strict=True) != area or not area.is_dir():
                 raise ValueError('Linked vendor preparation area')
-            lock_file(locks, area/'control.lock', trusted=False)
+            if os.path.lexists(area/'control.lock'):
+                lock_file(locks, area/'control.lock', trusted=False)
+            elif args.action == 'install':
+                raise ValueError('Prepared vendor lock missing')
         pending = state/'vendor-pending.json'
         if os.path.lexists(pending):
             if args.action != 'recover':

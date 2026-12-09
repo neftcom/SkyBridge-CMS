@@ -36,7 +36,7 @@ function sps_admin_update_inventory(string $kind): array {
                     $consumers[]=cms_t(match($type){'core'=>'core','block'=>'thematic_blocks','module'=>'modules'}).' · '.$owner;
                 }
                 $rows[$id]=['label'=>$row['name'],'version'=>$row['version'],'state'=>cms_t($row['state']),
-                    'consumers'=>$consumers,'expected_version'=>$row['expected_version'],
+                    'consumers'=>$consumers,'expected_version'=>$row['expected_version'],'upstream_version'=>$row['upstream_version'],
                     'receipt_build'=>$row['receipt_build'],'diagnostic'=>$row['diagnostic']];
                 if($row['version']!=='') $installed[$id]=$row['version'];
             }

@@ -29,8 +29,9 @@ def reject(fn):
 with tempfile.TemporaryDirectory() as name:
     root = Path(name)
     live, stage = root/'live', root/'stage'
-    stage.mkdir()
+    stage.mkdir(mode=0o755)
     (stage/'vendor.json').write_text('new')
+    (stage/'vendor.json').chmod(0o644)
     after = stamp(stage)
     job = {'before':None,'after':after}
     check(position(live, stage, job) == 'before')
@@ -38,8 +39,9 @@ with tempfile.TemporaryDirectory() as name:
     check(position(live, stage, job) == 'after' and not stage.exists())
     switch(live, stage, job, 'before', worker['exchange'])
     check(position(live, stage, job) == 'before' and not live.exists())
-    live.mkdir()
+    live.mkdir(mode=0o755)
     (live/'vendor.json').write_text('old')
+    (live/'vendor.json').chmod(0o644)
     before = stamp(live)
     job = {'before':before,'after':after}
     switch(live, stage, job, 'after', worker['exchange'])

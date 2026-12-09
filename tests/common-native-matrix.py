@@ -19,6 +19,8 @@ CORE = [
     ('python3', 'database-update-schema.py'),
     ('python3', 'release-package.py'),
     ('python3', 'flat-update-identity.py'),
+    ('python3', 'update-flat-worker.py'),
+    ('python3', 'managed-vendor-switch.py'),
     ('python3', 'update-agent-contract.py'),
     ('python3', 'update-agent-executor.py'),
     ('python3', 'update-agent-lifecycle.py'),

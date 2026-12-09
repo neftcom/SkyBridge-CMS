@@ -78,3 +78,29 @@ function cms_vendor_switch_previous(string $site,string $id): ?array {
     }
     throw new DomainException('Existing vendor is not a verified managed package.');
 }
+
+function cms_vendor_stage_archive(string $path,string $sha,string $stage,string $site): array {
+    // CLI-only: the operator owns an isolated, empty stage. This is not a
+    // web install handler and never writes to the live site.
+    if(PHP_SAPI!=='cli')throw new DomainException('Offline operator staging required.');
+    require_once __DIR__.'/vendor-preparation.php';
+    if(!cms_package_digest($sha)||realpath($path)!==$path||!is_file($path)||
+        !hash_equals($sha,hash_file('sha256',$path))||realpath($stage)!==$stage||
+        !is_dir($stage)||scandir($stage)!==['.','..']||realpath($site)!==$site||
+        $stage===$site||str_starts_with($stage,$site.'/'))
+        throw new InvalidArgumentException('Canonical archive, digest and empty external stage required.');
+    $review=cms_vendor_zip_review($path);
+    if(!isset(cms_vendor_registry()['vendors'][$review['id']]))
+        throw new DomainException('Unregistered vendor.');
+    cms_package_zip_unpack($path,$review['files'],$stage);
+    if(!hash_equals($sha,hash_file('sha256',$path)))throw new RuntimeException('Archive changed during staging.');
+    $result=cms_vendor_switch_compatible($stage,$site,$review['id']);
+    $previous=cms_vendor_switch_previous($site,$review['id']);
+    if(($previous['version']??null)!==null&&version_compare($result['version'],$previous['version'],'<='))
+        throw new DomainException('Managed package version must increase; use rollback for an earlier version.');
+    $offer=cms_vendor_preparation_offer($review);
+    if($offer===null)throw new DomainException('Invalid registered package.');
+    $result['sha256']=$sha;$result['previous']=$previous;
+    $result['prepared']=$offer+['status'=>'PREPARED_NOT_INSTALLED'];
+    return $result;
+}
