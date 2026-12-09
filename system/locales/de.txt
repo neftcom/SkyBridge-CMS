@@ -1785,3 +1785,8 @@ Vorbereitetes ZIP entfernt
 Vorbereitetes Paket nicht lesbar
 Entfernen Sie zuerst das zuvor vorbereitete Paket dieses Vendors.
 Paketprüfung oder Vorbereitung fehlgeschlagen
+Testversion auf dem Server installieren
+Dienst verbunden. Der Betreiber hat noch keine konkrete Version freigegeben.
+Paket freigegeben. Laden Sie es auf den Server und prüfen Sie die Prüfsumme.
+Paket auf dem Server geprüft, noch nicht installiert.
+Auf den Server laden

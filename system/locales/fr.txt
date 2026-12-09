@@ -1785,3 +1785,8 @@ ZIP préparé supprimé
 Impossible de lire le paquet préparé
 Supprimez d’abord le paquet déjà préparé pour ce fournisseur.
 Échec de la vérification ou de la préparation du paquet
+Installer une version de test sur le serveur
+Service connecté. Aucune version précise n’a encore été approuvée par l’opérateur.
+Paquet approuvé. Téléchargez-le sur le serveur et vérifiez sa somme de contrôle.
+Paquet vérifié sur le serveur, pas encore installé.
+Télécharger sur le serveur

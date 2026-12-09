@@ -42,6 +42,7 @@ $candidate=$candidate??null;$candidateError=$candidateError??false;$folderPin=$f
 <section class="core-field-form" aria-label="<?=$t('up_candidate') ?>">
 <h2><?=$t('up_candidate')?></h2>
 <p><?=$t('up_candidate_help')?></p>
+<?php if(!empty($candidateHostEnabled)&&!$agentRegistered): require __DIR__.'/components/candidate-host.php'; endif; ?>
 <form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><button name="release" value="check_candidate"><?=$t('up_check')?></button></form>
 <?php if($candidateError): ?><p role="alert"><?=$t('up_offline')?></p><?php endif; ?>
 <?php if(is_array($candidate)): ?>

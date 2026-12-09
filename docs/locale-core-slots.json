@@ -1786,7 +1786,12 @@
     "up_vendor_discarded",
     "up_vendor_prepared_error",
     "up_vendor_prepared_exists",
-    "up_vendor_review_error"
+    "up_vendor_review_error",
+    "up_candidate_host_title",
+    "up_candidate_host_unapproved",
+    "up_candidate_host_available",
+    "up_candidate_host_prepared",
+    "up_candidate_host_download"
   ],
   "aliases": {
     "content_files": "files",

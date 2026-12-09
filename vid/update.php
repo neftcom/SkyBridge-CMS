@@ -5,6 +5,7 @@ require_once DR.'/system/admin-release.php';
 require_once DR.'/system/update-agent.php';
 require_once DR.'/system/admin-update-routes.php';
 require_once DR.'/system/admin-release-intake.php';
+require_once DR.'/system/admin-candidate-host.php';
 $method=$_SERVER['REQUEST_METHOD'];
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
 
@@ -34,6 +35,8 @@ $offer=$_SESSION['release_offer']??null;$error='';
 $candidate=$_SESSION['release_candidate']??null;$candidateError=false;
 $folderPin=sps_release_folder_pin();
 $agentRegistered=sps_agent_registered(DR);$agentStatus=$agentRegistered?sps_agent_status(DR):null;
+$candidateHostEnabled=!$agentRegistered&&sps_candidate_host_enabled(DR);
+$candidateHost=$candidateHostEnabled?sps_candidate_host_status(DR):null;
 $agentVerified=$agentRegistered&&($_SESSION['release_offer_agent']??false)===true;
 $agentAjax=$agentRegistered&&$method==='POST'&&($_POST['release']??null)==='apply_agent'&&($_POST['ajax']??null)==='1';
 if ($agentRegistered&&$method==='GET'&&($_GET['agent-status']??null)==='1') {
@@ -54,6 +57,11 @@ if ($method==='POST') {
             unset($_SESSION['release_candidate']);$candidate=null;
             try {$candidate=sps_release_candidate_offer(sps_release_read('candidate.json',65536));$_SESSION['release_candidate']=$candidate;}
             catch(Throwable $e) {$candidateError=true;}
+        } elseif ($candidateHostEnabled&&in_array($_POST['release']??null,['prepare_candidate_host','apply_candidate_host'],true)) {
+            if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
+            $operation=$_POST['release']==='prepare_candidate_host'?'prepare':'apply';
+            sps_candidate_host_action(DR,$candidateHost,$operation,$_POST['build']??null,$_POST['sha']??null);
+            header('Location: /vid/update.php',true,303);exit;
         } elseif (!$agentRegistered&&in_array($_POST['release']??null,['upload_folder','download_candidate'],true)) {
             if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword)) throw new RuntimeException('mt_denied');
             if(($_POST['release']??null)==='upload_folder') sps_release_receive_folder(DR,$_FILES['package']??[],$build);

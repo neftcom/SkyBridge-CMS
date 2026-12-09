@@ -1785,3 +1785,8 @@ ZIP preparato eliminato
 Impossibile leggere il pacchetto preparato
 Eliminare prima il pacchetto già preparato per questo fornitore.
 Verifica o preparazione del pacchetto non riuscita
+Installare una versione di prova sul server
+Servizio connesso. L’operatore non ha ancora approvato una versione precisa.
+Pacchetto approvato. Scaricalo sul server e verifica la somma di controllo.
+Pacchetto verificato sul server, non ancora installato.
+Scarica sul server

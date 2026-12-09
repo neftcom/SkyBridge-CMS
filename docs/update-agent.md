@@ -42,3 +42,19 @@ are switched together, with the same core/folder locks, journal and retained
 rollback tree. A previous-build receipt never becomes an execution grant for
 a different build. The protected agent and its signing requirements remain
 unchanged.
+
+## Separate test-site candidate gate
+
+On a dedicated, unenrolled root-owned SQLite test deployment with no external writers, an operator may configure a socket-activated service from a complete reviewed root-owned checkout, outside DocumentRoot:
+
+```sh
+python3 -I -B docs/tools/candidate-host-config.py configure --site SITE --php PHP --service DEDICATED_FPM.service --web-user WEB_USER --web-group WEB_GROUP --no-external-writers
+```
+
+The root operator supplies independently reviewed archive pins for the installed baseline and the next immutable published candidate:
+
+```sh
+python3 -I -B docs/tools/candidate-host-config.py approve --site SITE --offer OFFER_JSON --revision PUBLISHED_COMMIT --sha256 TARGET_FOLDER_SHA256 --baseline-folder BASELINE_FOLDER_ZIP --baseline-sha256 BASELINE_FOLDER_SHA256
+```
+
+Only the configured PHP UID may request status, prepare or apply through the fixed Unix socket. The root-owned approval pins the exact baseline and target; no path, URL, shell command or package trust comes from the web request. Preparation and apply are distinct, serialized operations. The managed code updater checks and rehearses the same-schema transition. A pending recovery journal requires explicit operator recovery; an interrupted request is never automatically retried over an unknown state. The signed agent remains the exclusive authority for enrolled deployments. This gate must not be used on a production site, with unpaused external writers, for schema migrations or as a replacement for independently signed release publication. The approved checkout must remain in place and root-owned. The server-side gate is not live-qualified by isolated package tests.

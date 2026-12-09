@@ -1785,3 +1785,8 @@ Prepared ZIP discarded
 Cannot read the prepared package
 Discard the previously prepared package for this vendor first.
 Package review or preparation failed
+Install a test build on the server
+Service connected. No exact build has been approved by the operator.
+Package approved. Download it to the server and verify its checksum.
+Package verified on the server, not yet installed.
+Download to server
