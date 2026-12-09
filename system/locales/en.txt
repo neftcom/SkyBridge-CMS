@@ -1768,3 +1768,20 @@ Source directory found; runtime assets not prepared
 Files verified; available through the registered consumer
 Active theme
 Installed, not selected
+Prepare vendor ZIP
+Review the ZIP. Preparation requires CMS registration and an independently approved SHA-256 digest. No code is installed or executed.
+Review ZIP
+Contents reviewed; execution not authorized
+Upstream version
+License
+Select the same ZIP again
+Prepare without installing
+The vendor is not registered in the CMS or its metadata is unsuitable for preparation.
+The operator must independently approve this package SHA-256 in SKYBRIDGE_VENDOR_PINS.
+Prepared, not installed
+Prepared packages
+Discard prepared ZIP
+Prepared ZIP discarded
+Cannot read the prepared package
+Discard the previously prepared package for this vendor first.
+Package review or preparation failed

@@ -1768,3 +1768,20 @@ Quellverzeichnis gefunden; Laufzeitressourcen nicht vorbereitet
 Dateien geprüft; über den registrierten Verbraucher verfügbar
 Aktives Theme
 Installiert, nicht ausgewählt
+Vendor-ZIP vorbereiten
+ZIP prüfen. Die Vorbereitung erfordert eine CMS-Registrierung und einen unabhängig bestätigten SHA-256-Wert. Code wird weder installiert noch ausgeführt.
+ZIP prüfen
+Inhalt geprüft; Ausführung nicht freigegeben
+Originalversion
+Lizenz
+Dieselbe ZIP-Datei erneut auswählen
+Ohne Installation vorbereiten
+Der Vendor ist nicht im CMS registriert oder seine Metadaten sind ungeeignet.
+Der Betreiber muss den SHA-256-Wert des Pakets in SKYBRIDGE_VENDOR_PINS unabhängig bestätigen.
+Vorbereitet, nicht installiert
+Vorbereitete Pakete
+Vorbereitetes ZIP entfernen
+Vorbereitetes ZIP entfernt
+Vorbereitetes Paket nicht lesbar
+Entfernen Sie zuerst das zuvor vorbereitete Paket dieses Vendors.
+Paketprüfung oder Vorbereitung fehlgeschlagen

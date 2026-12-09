@@ -53,4 +53,11 @@ foreach(['dependencies','peerDependencies','optionalDependencies','bundledDepend
     reject(fn()=>cms_vendor_package_dependencies('package.json',[$field=>['other'=>'1']],[]));
 reject(fn()=>cms_vendor_package_dependencies('composer.json',['require'=>['other/library'=>'1']],[]));
 reject(fn()=>cms_vendor_package_dependencies('composer.json',['require'=>['ext-openssl'=>'*']],[]));
+cms_vendor_archive_budget(['vendor/a.js'=>CMS_VENDOR_MEMBER_LIMIT]);ck(true);
+reject(fn()=>cms_vendor_archive_budget(['vendor/a.js'=>CMS_VENDOR_MEMBER_LIMIT+1]));
+reject(fn()=>cms_vendor_archive_budget(array_combine(array_map(fn($i)=>'vendor/'.$i.'.js',range(1,5)),array_fill(0,5,CMS_VENDOR_MEMBER_LIMIT))));
+reject(fn()=>cms_vendor_archive_budget(array_combine(array_map(fn($i)=>'vendor/'.$i.'.js',range(1,CMS_VENDOR_MEMBER_COUNT+1)),array_fill(0,CMS_VENDOR_MEMBER_COUNT+1,1))));
+reject(fn()=>cms_vendor_archive_budget(['vendor/../a.js'=>1]));
+foreach(['visualizer.spatial','visualizer.chart','astronomy.ephemeris'] as $cap)
+    ck(cms_vendor_package_manifest(array_replace($m,['capabilities'=>[$cap]]),'photo')['capabilities']===[$cap]);
 echo "PASS: $n shared archive and autonomous vendor manifest checks.\n";

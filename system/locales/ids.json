@@ -1792,5 +1792,22 @@
   "up_vendor_source": 1767,
   "up_vendor_verified": 1768,
   "up_theme_active": 1769,
-  "up_theme_inactive": 1770
+  "up_theme_inactive": 1770,
+  "up_vendor_prepare_title": 1771,
+  "up_vendor_prepare_help": 1772,
+  "up_vendor_review_action": 1773,
+  "up_vendor_reviewed": 1774,
+  "up_vendor_upstream": 1775,
+  "up_vendor_license": 1776,
+  "up_vendor_reselect": 1777,
+  "up_vendor_prepare_action": 1778,
+  "up_vendor_prepare_unregistered": 1779,
+  "up_vendor_prepare_pin": 1780,
+  "up_vendor_prepared": 1781,
+  "up_vendor_prepared_title": 1782,
+  "up_vendor_discard_action": 1783,
+  "up_vendor_discarded": 1784,
+  "up_vendor_prepared_error": 1785,
+  "up_vendor_prepared_exists": 1786,
+  "up_vendor_review_error": 1787
 }

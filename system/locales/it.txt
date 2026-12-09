@@ -1768,3 +1768,20 @@ Directory sorgente trovata; risorse di runtime non preparate
 File verificati; disponibili tramite il componente registrato
 Tema attivo
 Installato, non selezionato
+Preparare lo ZIP del fornitore
+Verificare lo ZIP. La preparazione richiede la registrazione nel CMS e un SHA-256 approvato in modo indipendente. Nessun codice viene installato o eseguito.
+Verificare lo ZIP
+Contenuto verificato; esecuzione non autorizzata
+Versione originale
+Licenza
+Selezionare nuovamente lo stesso ZIP
+Preparare senza installare
+Il fornitore non è registrato nel CMS oppure i metadati non sono idonei.
+L’operatore deve approvare indipendentemente lo SHA-256 del pacchetto in SKYBRIDGE_VENDOR_PINS.
+Preparato, non installato
+Pacchetti preparati
+Eliminare lo ZIP preparato
+ZIP preparato eliminato
+Impossibile leggere il pacchetto preparato
+Eliminare prima il pacchetto già preparato per questo fornitore.
+Verifica o preparazione del pacchetto non riuscita

@@ -1768,3 +1768,20 @@ Répertoire source trouvé ; ressources d’exécution non préparées
 Fichiers vérifiés ; disponibles via le consommateur enregistré
 Thème actif
 Installé, non sélectionné
+Préparer le ZIP du fournisseur
+Vérifiez le ZIP. La préparation exige un enregistrement dans le CMS et une empreinte SHA-256 approuvée indépendamment. Aucun code n’est installé ni exécuté.
+Vérifier le ZIP
+Contenu vérifié ; exécution non autorisée
+Version d’origine
+Licence
+Sélectionnez à nouveau le même ZIP
+Préparer sans installer
+Le fournisseur n’est pas enregistré dans le CMS ou ses métadonnées ne conviennent pas.
+L’opérateur doit approuver indépendamment le SHA-256 de ce paquet dans SKYBRIDGE_VENDOR_PINS.
+Préparé, non installé
+Paquets préparés
+Supprimer le ZIP préparé
+ZIP préparé supprimé
+Impossible de lire le paquet préparé
+Supprimez d’abord le paquet déjà préparé pour ce fournisseur.
+Échec de la vérification ou de la préparation du paquet
