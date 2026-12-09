@@ -30,7 +30,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'observer_marker result_tabs result_positions result_chart result_samples astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
+          'observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
 
 def run(*args):

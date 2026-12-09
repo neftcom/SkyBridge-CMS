@@ -145,7 +145,7 @@ export function observerIconCanvas(create=()=>document.createElement('canvas')){
     c.lineCap=c.lineJoin='round';
     const person=()=>{
         c.beginPath();c.moveTo(28,27);c.lineTo(28,46);c.moveTo(13,36);c.lineTo(28,28);c.lineTo(43,36);
-        c.moveTo(28,46);c.lineTo(17,66);c.moveTo(28,46);c.lineTo(39,66);
+        c.moveTo(28,46);c.lineTo(17,65);c.moveTo(28,46);c.lineTo(39,65);
     };
     person();c.lineWidth=13;c.strokeStyle='#fff';c.stroke();
     person();c.lineWidth=7;c.strokeStyle='#c2410c';c.stroke();
@@ -192,8 +192,12 @@ export function attachEarthControls(root,adapter,signal){
     const placeToggle=root.querySelector('input[data-earth-places]');
     if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
         placeToggle.disabled=!adapter.earthPlacesReady;
-        placeToggle.checked=adapter.earthPlacesReady;
-        placeToggle.addEventListener('change',()=>adapter.setEarthPlacesVisible(placeToggle.checked),{signal});
+        placeToggle.checked=adapter.earthPlacesReady&&placeToggle.dataset.placeVisible!=='off';
+        adapter.setEarthPlacesVisible(placeToggle.checked);
+        placeToggle.addEventListener('change',()=>{
+            placeToggle.dataset.placeVisible=placeToggle.checked?'on':'off';
+            adapter.setEarthPlacesVisible(placeToggle.checked);
+        },{signal});
     }
     const missing=tools.querySelector('[data-earth-basemap-missing]');
     if(missing)missing.hidden=adapter.basemapReady;

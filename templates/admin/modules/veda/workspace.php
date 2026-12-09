@@ -75,6 +75,7 @@ $tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_po
             data-zodiac="<?=$vw('reference_longitude')?>"></p>
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p>
+                <p><?=$vw('scene_layer_help')?></p>
                 <?php if($hasAstrology): ?><p><?=$vw('astrology_note')?></p><?php endif; ?>
             </div>
         </section>

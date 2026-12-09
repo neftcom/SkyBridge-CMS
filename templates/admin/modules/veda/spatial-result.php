@@ -26,6 +26,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'earth_view_help'=>cms_mt('veda','earth_view_help'),'earth_basemap_missing'=>cms_mt('veda','earth_basemap_missing'),
     'earth_places'=>cms_mt('veda','earth_places'),'observer_marker'=>cms_mt('veda','observer_marker'),
     'result_tabs'=>cms_mt('veda','result_tabs'),'result_positions'=>cms_mt('veda','result_positions'),
+    'observation_parameters'=>cms_mt('veda','observation_parameters'),
     'result_chart'=>cms_mt('veda','result_chart'),'result_samples'=>cms_mt('veda','result_samples'),
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),

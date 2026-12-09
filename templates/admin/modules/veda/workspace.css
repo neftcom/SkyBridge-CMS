@@ -81,9 +81,8 @@
 
 .veda-observer-layout .cms-region-ground-navigator svg{max-width:100%;height:auto}
 
-.cms-observation-workspace [data-astrology-layer]{border-inline-start:3px solid #c084fc;padding:.6rem;margin-top:.7rem}
-.cms-observation-workspace [data-astrology-layer] ul{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.5rem 0;padding-inline-start:1.2rem}
-.cms-observation-workspace [data-astrology-layer] h3{font-size:.92rem;margin:.5rem 0}
+.cms-observation-workspace .veda-result-tabs ul{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.5rem 0;padding-inline-start:1.2rem}
+.cms-observation-workspace .veda-result-tabs h3{font-size:.92rem;margin:.5rem 0}
 
 .veda-earth-controls{margin:.35rem 0 .65rem}
 .veda-earth-buttons{display:flex;flex-wrap:wrap;gap:.45rem}
