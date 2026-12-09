@@ -15,16 +15,21 @@ tool = runpy.run_path(str(ROOT/'docs/tools/folder-package.py'))
 pkg = tool['pkg']
 records = pkg['manifest_records']((ROOT/pkg['MANIFEST']).read_bytes())
 version, build = pkg['IDENTITY']['release_identity']((ROOT/'VERSION').read_bytes())
-previous = json.loads((ROOT/'downloads/candidate.json').read_bytes())
+offer_path = 'downloads/candidate.20261209005.json'
+previous = json.loads((ROOT/offer_path).read_bytes())
 with zipfile.ZipFile(ROOT/'downloads'/previous['file']) as outer:
     old_meta = json.loads(outer.read('release.json'))
     old_payload = outer.read('release.zip')
 base, target = old_meta['base'], old_meta['target']
-assert tool['candidate_baseline'](ROOT, records, base, target, version, build) == old_meta['files']
+assert tool['candidate_baseline'](ROOT, records, base, target, version, build, offer_path) == old_meta['files']
 with tempfile.TemporaryDirectory(prefix='cms-candidate-plan-') as name:
     temp = Path(name).resolve()
     package = temp/'candidate.zip'
-    tool['build'](package, True)
+    tool['build'](package, True, offer_path)
+    # The published candidate is the same exact package when testing this build.
+    current = json.loads((ROOT/'downloads/candidate.json').read_bytes())
+    if current['build'] == build:
+        assert hashlib.sha256(package.read_bytes()).hexdigest() == current['sha256']
     with zipfile.ZipFile(package) as outer:
         assert set(pkg['archive_members'](outer)) == {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}
         assert outer.testzip() is None

@@ -75,10 +75,9 @@ def folder_launcher_source(root):
     return launcher.replace(marker, operations[len(header):], 1)
 
 
-def candidate_baseline(root, records, base, target, version, build):
+def candidate_baseline(root, records, base, target, version, build, offer_path='downloads/candidate.json'):
     """Use only the exact, earlier same-schema development candidate in source."""
-    offer_path = 'downloads/candidate.json'
-    if offer_path not in records:
+    if not re.fullmatch(r'downloads/candidate(?:\.[0-9]{10,11})?\.json', offer_path) or offer_path not in records:
         raise ValueError('Missing reviewed candidate metadata')
     offer = json.loads((root / offer_path).read_bytes())
     identity = pkg['IDENTITY']
@@ -114,7 +113,7 @@ def candidate_baseline(root, records, base, target, version, build):
     return meta['files']
 
 
-def build(destination, include_candidate_baseline=False):
+def build(destination, include_candidate_baseline=False, baseline_offer='downloads/candidate.json'):
     pkg['verify_tree'](ROOT)
     records = pkg['manifest_records']((ROOT / pkg['MANIFEST']).read_bytes())
     files = pkg['install_records'](records)
@@ -128,7 +127,7 @@ def build(destination, include_candidate_baseline=False):
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);', runtime['system/core/db.php'])[1])
     version, build_id = pkg['IDENTITY']['release_identity'](runtime['VERSION'])
     if include_candidate_baseline:
-        for path, digest in candidate_baseline(ROOT, records, base, target, version, build_id).items():
+        for path, digest in candidate_baseline(ROOT, records, base, target, version, build_id, baseline_offer).items():
             prior.setdefault(path, set()).add(digest)
     meta = json.dumps({'base': base, 'target': target, 'version': version,
                        'zip': hashlib.sha256(payload).hexdigest(),
@@ -153,5 +152,7 @@ if __name__ == '__main__':
     parser.add_argument('destination', type=Path)
     parser.add_argument('--include-candidate-baseline', action='store_true',
                         help='Include the exact reviewed earlier same-schema development candidate as a baseline')
+    parser.add_argument('--baseline-offer', default='downloads/candidate.json',
+                        help='Reviewed archived candidate offer for a reproducible test package')
     args = parser.parse_args()
-    build(args.destination, args.include_candidate_baseline)
+    build(args.destination, args.include_candidate_baseline, args.baseline_offer)
