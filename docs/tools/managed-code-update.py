@@ -30,6 +30,19 @@ def verify(path, expected):
         raise ValueError(f'SHA-256 differs: {path.name}')
 
 
+# Operator-reviewed worker bytes only. Keep the historical pin for older
+# qualified packages; the current worker adds build identity to flat offers.
+REVIEWED_WORKER_SHA256 = frozenset({
+    '27d776ce6aec135f9c509550ecf81b4faf72d5e8b452778fb96eabd79f9f99ee',
+    'ee422a56e3afe2cabf81def51e90b01429ef7d6e4233fd8400b4d6da26c3a0bf',
+})
+
+
+def verify_worker(path):
+    if digest(path) not in REVIEWED_WORKER_SHA256:
+        raise ValueError(f'SHA-256 differs: {path.name}')
+
+
 def members(archive):
     result = {}
     for info in archive.infolist():
@@ -185,7 +198,7 @@ def run(args):
         helper.write_bytes(z.read('system/cli/site-maintenance.py'))
         target = members(z)
     # This bootstrap was reviewed against this worker's API; never interpret an arbitrary archive as root.
-    verify(helper, '27d776ce6aec135f9c509550ecf81b4faf72d5e8b452778fb96eabd79f9f99ee')
+    verify_worker(helper)
     worker = runpy.run_path(str(helper))
     if journal.exists():
         job = json.loads(journal.read_text())

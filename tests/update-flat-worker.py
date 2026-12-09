@@ -17,6 +17,21 @@ worker = load("worker", root / "system/cli/site-maintenance.py")
 worker.packaging = load("packaging_cms", root / "system/cli/package-site.py")
 checks = 0
 
+# The operator bootstrap must accept the actual reviewed worker and reject
+# changed bytes before loading them as executable Python.
+managed = load("managed_code_update", root / "docs/tools/managed-code-update.py")
+managed.verify_worker(root / "system/cli/site-maintenance.py")
+checks += 1
+with tempfile.TemporaryDirectory() as work:
+    changed = Path(work) / "worker.py"
+    changed.write_bytes((root / "system/cli/site-maintenance.py").read_bytes() + b"\n# tampered\n")
+    try:
+        managed.verify_worker(changed)
+    except ValueError:
+        checks += 1
+    else:
+        raise AssertionError("Unreviewed worker was accepted")
+
 with tempfile.TemporaryDirectory() as work:
     package = Path(work) / "fixture.zip"
     for version, extra, allowed in (
