@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "7840f88f2d3b5cb068a4e9ad78f5ab5a95d73468",
-  "local_candidate": "Build 20261209008: one central CMS vendor registry with core/block/module consumer references, unified read-only vendor inventory, shared browser admission checks, independent theme versions and selected-theme status. Native PHP, full browser, deployment qualification and independent vendor install/switch remain pending. Signed channel unchanged.",
-  "inventory_sha256": "7796a3ec86435bf058f084443256130bb0438130d1fdc56eebcedb0d56e43b75",
+  "base_code_commit": "f553f532137d1b3d0259315d62ce55174143485f",
+  "local_candidate": "Build 20261209008: one central CMS vendor registry with core/block/module consumer references, unified read-only vendor inventory, shared browser admission checks, independent theme versions and selected-theme status. Native PHP, full browser, deployment qualification and independent vendor install/switch remain pending. Signed channel unchanged. Read-only operator inventory split fixes executable size and component-only transition classification; runtime/build unchanged.",
+  "inventory_sha256": "09feb92383ab407474d03186c78f930ae1c865451cfa8041c7cefb3626a09594",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -488,8 +488,13 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 31764,
-      "git_blob_sha1": "f69cbad134d8e58db15a55855ed7816e44e138c3"
+      "bytes": 29913,
+      "git_blob_sha1": "9431ac8dd1aa92cb431e07bbcb86607d045ae426"
+    },
+    {
+      "path": "docs/tools/managed-update-inventory.py",
+      "bytes": 3069,
+      "git_blob_sha1": "c6d87ea7ed3677ab5a481fdb1b494f40634294c5"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -593,8 +598,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 6850,
-      "git_blob_sha1": "aec4c8c023daf78198818d8ea8c278a78d81c6ec"
+      "bytes": 7380,
+      "git_blob_sha1": "3dabd24fcd2379bdc6ccc650f3f95eb38ad4f62a"
     },
     {
       "path": "docs/veda-integration.md",
@@ -12223,8 +12228,8 @@
     },
     {
       "path": "tests/update-flat-worker.py",
-      "bytes": 6138,
-      "git_blob_sha1": "fb54e7eb3709391960cd054485bb06636dd7321e"
+      "bytes": 7271,
+      "git_blob_sha1": "5333d4a70fa450cc845e1f57b5087426cffe14e7"
     },
     {
       "path": "tests/veda-avatars.php",
