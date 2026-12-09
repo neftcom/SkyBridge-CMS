@@ -28,6 +28,8 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
                 <p><?=$vw('astrology_note')?></p><p data-astrology-status role="status" hidden><?=$vw('astrology_unavailable')?></p>
                 <p data-zodiac-status role="status" hidden><?=$vw('zodiac_ring_unavailable')?></p>
                 <ul data-astrology-positions></ul><h3><?=$vw('aspects')?></h3><ul data-astrology-aspects></ul>
+                <label><input type="checkbox" data-house-toggle checked> <?=$vw('equal_houses')?></label>
+                <p data-house-status role="status" hidden><?=$vw('houses_unavailable')?></p><ul data-house-positions></ul>
             </section>
             <?php endif; ?>
         </section>

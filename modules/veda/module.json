@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.14",
+  "version": "0.1.0-dev.15",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -37,9 +37,11 @@
   "api_operations": {
     "block.astronomy.observer_track": 1,
     "block.astronomy.angular_sample": 1,
+    "block.astronomy.ephemeris_sample": 1,
     "block.astronomy.celestial_transform": 1,
     "block.position.local_vectors": 1,
     "block.geometry.normalize_exact": 1,
+    "block.geometry.circular_partition": 1,
     "block.astrology.varga_sign": 1,
     "block.astrology.longitude_aspect_pairs": 1
   },
@@ -56,6 +58,7 @@
     "renderer.php",
     "astrology-layer.php",
     "zodiac-ring.php",
+    "house-layer.php",
     "README.md"
   ],
   "template_files": [
@@ -65,6 +68,7 @@
     "templates/admin/modules/veda/workspace.js",
     "templates/admin/modules/veda/astrology-layer.js",
     "templates/admin/modules/veda/zodiac-renderer.js",
+    "templates/admin/modules/veda/house-renderer.js",
     "templates/admin/modules/veda/renderer-adapters.js",
     "templates/admin/modules/veda/renderer-location.js",
     "templates/admin/modules/veda/owner.js",

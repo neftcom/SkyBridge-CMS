@@ -18,6 +18,10 @@ foreach(['block.astronomy.celestial_transform','block.position.local_vectors'] a
     ck($package['api_operations'][$op]===1);
     cms_core_block_api_assert_caller($op,$root.'/modules/veda/zodiac-ring.php',1);
 }
+ck($package['api_operations']['block.astronomy.ephemeris_sample']===1);
+cms_core_block_api_assert_caller('block.astronomy.ephemeris_sample',$root.'/modules/veda/astrology-layer.php',1);
+ck($package['api_operations']['block.geometry.circular_partition']===1);
+cms_core_block_api_assert_caller('block.geometry.circular_partition',$root.'/modules/veda/house-layer.php',1);
 foreach(CMS_LOCALE_IDS as $lang)ck(cms_test_locale_module_contract('veda',$lang));
 $epoch=946728000;
 $samples=[['body'=>'sun','object_id'=>'sky-point-0-0','epoch'=>$epoch],['body'=>'moon','object_id'=>'sky-point-1-0','epoch'=>$epoch]];
@@ -48,4 +52,25 @@ $wrap=veda_zodiac_axes($epoch,$observer,'-24',null,'veda_fixture_zodiac_transfor
 ck($near($wrap['earth']['lahiri'][0],[cos(deg2rad(-24)),sin(deg2rad(-24)),0]));
 try {veda_zodiac_axes($epoch,$observer,'24',null,static function($in){$r=veda_fixture_zodiac_transform($in);$r['utc']++;return $r;});throw new RuntimeException('Stale zodiac accepted');}catch(LogicException $e){ck(true);}
 try {veda_zodiac_axes($epoch,$observer,'NaN',null,'veda_fixture_zodiac_transform');throw new RuntimeException('Invalid offset accepted');}catch(LogicException $e){ck(true);}
+$house=veda_house_layer($frame,veda_fixture_houses());
+ck($house['epoch']===$epoch&&$house['system']==='equal');
+ck($house['modes']['tropical']['ascendant']==='350.0000000000');
+ck($house['modes']['tropical']['midheaven']==='245.0000000000');
+ck($house['modes']['tropical']['cusps'][1]==='20.0000000000');
+ck($house['modes']['tropical']['cusps'][9]==='260.0000000000');
+ck($house['modes']['lahiri']['ascendant']==='326.0000000000');
+ck($house['modes']['lahiri']['midheaven']==='221.0000000000');
+ck(array_column($house['modes']['tropical']['members'],'house')===[1,5]);
+ck(array_column($house['modes']['lahiri']['members'],'house')===[1,5]);
+foreach(['missing','duplicate','width','first','offset','angle'] as $fault) {
+    $bad=veda_fixture_houses();
+    if($fault==='missing')array_pop($bad['cusps']);
+    if($fault==='duplicate')$bad['cusps'][1]['house']=1;
+    if($fault==='width')$bad['cusps'][1]['longitude']='22';
+    if($fault==='first')$bad['ascendant']='349';
+    if($fault==='offset')$bad['ayanamsa']='NaN';
+    if($fault==='angle')$bad['midheaven']='361';
+    try {veda_house_layer($frame,$bad);throw new RuntimeException('Invalid house accepted');}
+    catch(LogicException $e){ck(true);}
+}
 echo "VEDA_ASTROLOGY_LAYER=PASS checks=$n (synthetic ephemeris, real block calculations)\n";

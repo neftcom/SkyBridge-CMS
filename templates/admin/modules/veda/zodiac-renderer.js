@@ -36,29 +36,29 @@ export function zodiacGeometry(basis,origin,radius){
     return sectors;
 }
 // Auxiliary geometry cannot enter the physical selection or timeline sets.
-export function createCesiumZodiac(C,scene,origin,radius){
+export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry){
     const paths=scene.primitives.add(new C.PolylineCollection()),labels=scene.primitives.add(new C.LabelCollection());
     const cart=p=>new C.Cartesian3(...p);let rows=[];
     return {set(basis){
         if(basis===null){paths.show=labels.show=false;scene.requestRender();return true;}
-        const sectors=zodiacGeometry(basis,origin,radius);
+        const sectors=build(basis,origin,radius);
         if(!rows.length)rows=sectors.map(s=>({
             arc:paths.add({positions:s.arc.map(cart),width:3,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
-            tick:paths.add({positions:s.tick.map(cart),width:2,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#f1bd61')})}),
+            tick:paths.add({positions:s.tick.map(cart),width:2,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
             label:labels.add({position:cart(s.label.position),text:s.label.text,font:'18px sans-serif',fillColor:C.Color.WHITE,
                 outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE})}));
         else sectors.forEach((s,i)=>{rows[i].arc.positions=s.arc.map(cart);rows[i].tick.positions=s.tick.map(cart);rows[i].label.position=cart(s.label.position);});
         paths.show=labels.show=true;scene.requestRender();return true;
     },count:()=>paths.show?rows.length:0};
 }
-export function createThreeZodiac(T,scene,origin,radius,enu,materialFor,labelMaterial,distance,render){
+export function createThreeZodiac(T,scene,origin,radius,enu,materialFor,labelMaterial,distance,render,build=zodiacGeometry){
     const group=new T.Group();group.visible=false;scene.add(group);let rows=[];
     const geometry=p=>new T.BufferGeometry().setFromPoints(p.map(enu));
     return {set(basis){
         if(basis===null){group.visible=false;render();return true;}
-        const sectors=zodiacGeometry(basis,origin,radius);
+        const sectors=build(basis,origin,radius);
         if(!rows.length)rows=sectors.map(s=>{
-            const arc=new T.Line(geometry(s.arc),materialFor(s.color,true)),tick=new T.Line(geometry(s.tick),materialFor('#f1bd61',true));
+            const arc=new T.Line(geometry(s.arc),materialFor(s.color,true)),tick=new T.Line(geometry(s.tick),materialFor(s.color,true));
             const label=labelMaterial(s.label.text),sprite=new T.Sprite(label.material);
             sprite.position.copy(enu(s.label.position));sprite.scale.set(distance*.035*label.aspect,distance*.035,1);
             for(const o of [arc,tick,sprite]){o.raycast=()=>{};group.add(o);}

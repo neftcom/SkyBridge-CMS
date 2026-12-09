@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {zodiacFrameBasis,zodiacGeometry,zodiacSigns} from '../templates/admin/modules/veda/zodiac-renderer.js';
+import {houseFrame,houseGeometry} from '../templates/admin/modules/veda/house-renderer.js';
 import {astrologyFrames} from '../templates/admin/modules/veda/astrology-layer.js';
 const model=JSON.parse(execFileSync('php',[new URL('./visualizer-spatial-sky.php',import.meta.url).pathname,'--browser-model'],{encoding:'utf8'}));
 const frames=astrologyFrames(model);
@@ -41,3 +42,24 @@ for(const mutate of [f=>f.ring.epoch++,f=>f.ring.local.tropical[0]=['2','0','0']
 assert.throws(()=>zodiacGeometry(earth,[0,0,0],NaN));
 assert.throws(()=>zodiacFrameBasis(frames[0],'invalid'));
 console.log('VEDA_ZODIAC_GEOMETRY=PASS cases=17 (synthetic dated basis)');
+const tropicalHouse=houseFrame(frames[0],'tropical'),lahiriHouse=houseFrame(frames[0],'lahiri');
+assert.equal(tropicalHouse.cusps.length,12);
+assert.equal(tropicalHouse.ascendant,'350.0000000000');
+assert.equal(lahiriHouse.ascendant,'326.0000000000');
+const houseRing=houseGeometry({basis:earth,house:tropicalHouse},[10,20,30],100);
+const siderealHouseRing=houseGeometry({basis:zodiacFrameBasis(frames[0],'lahiri')[0],house:lahiriHouse},[10,20,30],100);
+assert.equal(houseRing.length,14);
+assert.deepEqual(houseRing.map(s=>s.label.text),['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','ASC','MC']);
+assert(near(houseRing[11].arc[6],houseRing[0].arc[0]));
+assert(near(houseRing[12].tick[1],siderealHouseRing[12].tick[1]));
+assert(near(houseRing[13].label.position,siderealHouseRing[13].label.position));
+assert(!near(houseRing[9].tick[0],houseRing[13].tick[0]));
+assert(!near(houseRing[0].arc[0],houseGeometry({basis:zodiacFrameBasis(frames[1],'tropical')[0],house:houseFrame(frames[1],'tropical')},[10,20,30],100)[0].arc[0]));
+for(const mutate of [f=>delete f.houses,f=>f.houses.epoch++,f=>f.houses.system='placidus',f=>f.houses.modes.lahiri.cusps[1]='12',f=>f.houses.modes.tropical.members[0].house=13,f=>f.houses.modes.tropical.members[0].object_id='old']){
+    const bad=structuredClone(model);mutate(bad.astrology.frames[0]);
+    const valid=astrologyFrames(bad)[0];
+    assert.throws(()=>houseFrame(valid,'tropical'));
+    assert.equal(valid.positions.length,2);
+    assert.equal(zodiacFrameBasis(valid,'tropical').length,2);
+}
+console.log('VEDA_HOUSE_GEOMETRY=PASS cases=16 (synthetic dated houses)');

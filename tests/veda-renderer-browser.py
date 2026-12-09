@@ -27,7 +27,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable')
+          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable')
 
 
 def run(*args):
@@ -67,6 +67,9 @@ def browser_check(origin, model):
             assert page.locator('[data-astrology-positions] li').count() == 2
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
             assert not page.locator('[data-zodiac-status]').is_visible()
+            assert not page.locator('[data-house-status]').is_visible()
+            assert page.locator('[data-house-positions] li').count() == 4
+            assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [14,14]
             assert page.locator('[data-astrology-aspects] li').count() == 0
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [0,0]
             assert not page.locator('[data-section-stale]').is_visible()
@@ -91,8 +94,14 @@ def browser_check(origin, model):
             assert '♓' in page.locator('[data-astrology-positions]').inner_text()
             page.locator('[data-astrology-zodiac]').select_option('tropical')
             assert '♈' in page.locator('[data-astrology-positions]').inner_text()
+            page.locator('[data-house-toggle]').uncheck()
+            assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [0,0]
+            assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
+            page.locator('[data-house-toggle]').check()
+            assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [14,14]
             page.locator('[data-astrology-toggle]').uncheck()
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [0,0]
+            assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [0,0]
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [0,0]
             page.locator('[data-astrology-toggle]').check()
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]

@@ -18,7 +18,12 @@ const locationSource=readFileSync(new URL('../templates/admin/modules/veda/rende
 source=source.replace(locationImport,JSON.stringify(dataUrl(locationSource)));
 const zodiacImport="'./zodiac-renderer.js'";
 assert.equal(source.split(zodiacImport).length,2,'One fixed zodiac renderer import');
-source=source.replace(zodiacImport,JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/modules/veda/zodiac-renderer.js',import.meta.url),'utf8'))));
+const zodiacUrl=JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/modules/veda/zodiac-renderer.js',import.meta.url),'utf8')));
+source=source.replace(zodiacImport,zodiacUrl);
+const houseImport="'./house-renderer.js'";
+assert.equal(source.split(houseImport).length,2,'One fixed house renderer import');
+const houseSource=readFileSync(new URL('../templates/admin/modules/veda/house-renderer.js',import.meta.url),'utf8').replace(zodiacImport,zodiacUrl);
+source=source.replace(houseImport,JSON.stringify(dataUrl(houseSource)));
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(dataUrl(source));
 const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
 assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[1,0,0],[0,1,0]]]);
