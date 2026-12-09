@@ -32,6 +32,27 @@ with tempfile.TemporaryDirectory() as work:
     else:
         raise AssertionError("Unreviewed worker was accepted")
 
+# The six-member folder bundle contains a temporary update tree in release.zip.
+# A code-only switch must not expect those files in the live site or its
+# baseline, and must refuse changed migration or shipped data inventories.
+old = {"VERSION": "old", "data/layout.json": "layout",
+       "update/.htaccess": "guard", "update/manifest.json": "manifest",
+       "system/core/db.php": "old-db"}
+target = {**old, "VERSION": "new", "system/core/db.php": "new-db"}
+before, after = managed.code_inventories(old, target)
+assert before == {"VERSION": "old", "system/core/db.php": "old-db"}
+assert after == {"VERSION": "new", "system/core/db.php": "new-db"}
+assert managed.runtime_inventory(target) == {
+    "VERSION": "new", "data/layout.json": "layout", "system/core/db.php": "new-db"}
+checks += 3
+for path in ("update/manifest.json", "data/layout.json"):
+    try:
+        managed.code_inventories(old, {**target, path: "changed"})
+    except ValueError:
+        checks += 1
+    else:
+        raise AssertionError("Unsafe code-only inventory accepted: " + path)
+
 with tempfile.TemporaryDirectory() as work:
     package = Path(work) / "fixture.zip"
     for version, extra, allowed in (

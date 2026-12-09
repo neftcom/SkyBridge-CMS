@@ -55,6 +55,25 @@ def members(archive):
     return result
 
 
+def runtime_inventory(table):
+    # Folder packages carry temporary migration files at update/ in the
+    # inner ZIP. They are never permanent installed runtime members.
+    return {k: v for k, v in table.items() if not k.startswith('update/')}
+
+
+def code_inventories(old, target):
+    def prefix(table, name):
+        return {k: v for k, v in table.items() if k.startswith(name)}
+    if prefix(old, 'data/') != prefix(target, 'data/'):
+        raise ValueError('This transition changes the storage layout or shipped data files')
+    if prefix(old, 'update/') != prefix(target, 'update/'):
+        raise ValueError('Migration inventory changed; use the verified folder migration path')
+    def code(table):
+        return {k: v for k, v in runtime_inventory(table).items()
+                if not k.startswith(('data/', 'install/'))}
+    return code(old), code(target)
+
+
 def inode(path):
     if path.is_symlink():
         raise ValueError(f'Unexpected symlink: {path}')
@@ -214,12 +233,7 @@ def run(args):
     verify(args.original, args.original_sha)
     with zipfile.ZipFile(args.original) as z:
         old = members(z)
-    data = lambda table: {k: v for k, v in table.items() if k.startswith('data/')}
-    if data(old) != data(target):
-        raise ValueError('This transition changes the storage layout or shipped data files')
-    def code(table):
-        return {k:v for k,v in table.items() if not k.startswith(('data/', 'install/'))}
-    old, target = code(old), code(target)
+    old, target = code_inventories(old, target)
     changed = {k for k in old.keys() | target.keys() if old.get(k) != target.get(k)}
     roots = sorted({k.split('/')[0] for k in changed})
     if not roots and getattr(args,'release_revision',None):
@@ -360,7 +374,7 @@ def refresh_folder_baselines(dirs, archive, checksum, owner):
     if not dirs:
         return
     with zipfile.ZipFile(archive) as z:
-        files = members(z)
+        files = runtime_inventory(members(z))
     write = """
 import json, os, pathlib, sys, tempfile
 state = pathlib.Path(sys.argv[1])
