@@ -4,7 +4,30 @@ require_once __DIR__.'/package-values.php';
 
 // This is the review contract, not a loader, sandbox or activation grant.
 const CMS_VENDOR_API=1;
-const CMS_VENDOR_CAPABILITIES=['mail.transport','media.photo','media.player','media.lightbox','editor.html','code.highlight','ui.sortable'];
+const CMS_VENDOR_CAPABILITIES=['mail.transport','media.photo','media.player','media.lightbox','editor.html','code.highlight','ui.sortable',
+    'visualizer.spatial','visualizer.chart','astronomy.ephemeris'];
+const CMS_VENDOR_ARCHIVE_LIMIT=268435456;
+const CMS_VENDOR_EXPANDED_LIMIT=536870912;
+const CMS_VENDOR_MEMBER_LIMIT=134217728;
+const CMS_VENDOR_MEMBER_COUNT=8192;
+
+function cms_vendor_archive_budget(array $files): void {
+    if(!$files||count($files)>CMS_VENDOR_MEMBER_COUNT)throw new InvalidArgumentException('Vendor archive member budget.');
+    $total=0;
+    foreach($files as $name=>$size)
+        if(!cms_package_member_path($name)||strlen($name)>512||!is_int($size)||$size<0||
+            $size>CMS_VENDOR_MEMBER_LIMIT||($total+=$size)>CMS_VENDOR_EXPANDED_LIMIT)
+            throw new InvalidArgumentException('Vendor archive expanded size budget.');
+}
+function cms_vendor_archive_size(string $path): int {
+    clearstatcache(true,$path);
+    if(realpath($path)!==$path||!is_file($path)||!is_readable($path))
+        throw new InvalidArgumentException('Vendor archive unavailable.');
+    $bytes=filesize($path);
+    if(!is_int($bytes)||$bytes<1||$bytes>CMS_VENDOR_ARCHIVE_LIMIT)
+        throw new InvalidArgumentException('Vendor archive size budget.');
+    return $bytes;
+}
 function cms_vendor_package_paths($value,array $files,string $prefix='',bool $required=false): array {
     if (!is_array($value)||!array_is_list($value)||($required&&!$value)) throw new InvalidArgumentException('Invalid package file list.');
     $seen=[];
@@ -36,7 +59,7 @@ function cms_vendor_package_manifest(array $m,string $id): array {
             $seen[$value]=true;
         }
     }
-    if (!$m['capabilities']||!is_array($m['files'])||!array_is_list($m['files'])||!$m['files'])
+    if (!$m['capabilities']||!is_array($m['files'])||!array_is_list($m['files'])||!$m['files']||count($m['files'])>CMS_VENDOR_MEMBER_COUNT)
         throw new InvalidArgumentException('Missing vendor inventory.');
     $files=[];$records=[];
     foreach($m['files'] as $row) {
@@ -49,7 +72,7 @@ function cms_vendor_package_manifest(array $m,string $id): array {
         $records[]=['name'=>$path,'size'=>$row['bytes'],'mode'=>0,'encryption'=>0];
         $files[$path]=['bytes'=>$row['bytes'],'sha256'=>$row['sha256']];
     }
-    cms_package_archive_inventory($records);
+    cms_vendor_archive_budget(cms_package_archive_inventory($records));
     $licenses=cms_vendor_package_paths($m['license_files'],$files,'library/',true);
     cms_vendor_package_paths($m['adapter_license_files'],$files,'adapter/',true);
     if (!is_string($m['adapter'])||!preg_match('~^adapter/.+\.(?:php|js|mjs)$~D',$m['adapter']))
@@ -89,9 +112,12 @@ function cms_vendor_package_dependencies(string $name,array $metadata,array $ext
     } else throw new LogicException('Unknown upstream dependency manifest.');
 }
 function cms_vendor_zip_review(string $path): array {
+    $bytes=cms_vendor_archive_size($path);
     $zip=cms_package_zip_open($path);
     try {
+        if($zip->numFiles>CMS_VENDOR_MEMBER_COUNT)throw new InvalidArgumentException('Vendor archive member budget.');
         $files=cms_package_zip_inventory($zip);
+        cms_vendor_archive_budget($files);
         $members=array_values(array_filter(array_keys($files),static fn($p)=>preg_match('~^vendor/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*/vendor\.json$~D',$p)));
         if (count($members)!==1) throw new InvalidArgumentException('One root-relative vendor manifest required.');
         $m=cms_vendor_package_manifest(cms_package_zip_json($zip,$files,$members[0]),explode('/',$members[0])[1]);
@@ -109,6 +135,6 @@ function cms_vendor_zip_review(string $path): array {
         return ['id'=>$m['id'],'version'=>$m['version'],'upstream_version'=>$m['upstream_version'],
             'core_api'=>$m['core_api'],'license'=>$m['license'],'adapter_license'=>$m['adapter_license'],
             'capabilities'=>$m['capabilities'],'php_extensions'=>$m['php_extensions'],'roots'=>[rtrim($root,'/')],
-            'files'=>$files,'sha256'=>$digest,'status'=>'REVIEWED_NOT_QUALIFIED'];
+            'files'=>$files,'bytes'=>$bytes,'sha256'=>$digest,'status'=>'REVIEWED_NOT_QUALIFIED'];
     } finally { $zip->close(); }
 }
