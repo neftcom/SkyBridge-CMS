@@ -15,3 +15,7 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 ## Central update catalogue
 
 The administration update centre also reads `blocks/manifest.json` and `templates/manifest.json`. These catalogues start empty until independently reviewed packages exist. Discovery metadata never grants installation authority. See [the update centre contract](../docs/admin-updates.md).
+
+## Typed signed offers
+
+After qualification, an authorized publisher can prepare individually signed `release.<build>.json` offers for the existing ZIP format, then prepare and sign `catalog.json` and `catalog.json.sig` in this same directory. The enrolled updater chooses the maximum compatible signed build rather than guessing package names. See [the protected update contract](../docs/update-agent.md#signed-downloads-catalog). The current historical signed channel is unchanged; unsigned development candidates are not entered into the signed catalog.

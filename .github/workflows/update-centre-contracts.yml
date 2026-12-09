@@ -8,7 +8,8 @@ on:
       - 'system/update-agent.php'
       - 'vid/update.php'
       - 'templates/admin/update.php'
-      - 'docs/tools/prepare-update-offer.py'
+      - 'docs/tools/prepare-update-*.py'
+      - 'docs/tools/sign-update-channel.py'
       - 'tests/update-agent*.py'
       - 'tests/admin-release-panel.php'
       - 'tests/admin-update-intake.php'
@@ -39,6 +40,7 @@ jobs:
           python3 -B tests/update-agent-executor.py
           python3 -B tests/update-agent-lifecycle.py
           python3 -B tests/update-agent-signing.py
+          python3 -B tests/update-agent-catalog.py
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
           php -l vid/update.php
