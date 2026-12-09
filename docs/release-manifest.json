@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "4e1806852dbaddce9597f14ba08a4f1c121c0a5d",
-  "local_candidate": "Temporary exact-source migration workflow for build 20261209011; existing runtime and signed channel unchanged.",
-  "inventory_sha256": "60bb29ef5c4ab843995301b6b2e2402fbf82208978f6484f6ea675b83267ab14",
+  "base_code_commit": "d7db5cb60ce95dc2e3016d4dfb0b8b9aa56fc0c6",
+  "local_candidate": "Build 20261209011: source-only vendor normalization; original CesiumJS, Three.js and ECharts under vendor/<id>/; verified original bytes and browser staging; signed channel and runtime unchanged.",
+  "inventory_sha256": "29a0f0b03f856bc1b55fb003cd70a3b1240da1cdd65b6e8aa7000ad0a2edbb9a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -483,8 +483,8 @@
     },
     {
       "path": "docs/tools/import-veda-vendors.py",
-      "bytes": 6226,
-      "git_blob_sha1": "558c135150550ebdf48b0ef4983de15bcda04c54"
+      "bytes": 4838,
+      "git_blob_sha1": "ae54bbfb9011ebf0cb90ae98e5a6f0f199200310"
     },
     {
       "path": "docs/tools/managed-block-selection.php",
@@ -503,8 +503,8 @@
     },
     {
       "path": "docs/tools/managed-vendor-install.py",
-      "bytes": 21986,
-      "git_blob_sha1": "e853b40f478feb462d50e79386c6a72419ca8e33"
+      "bytes": 21990,
+      "git_blob_sha1": "0744661b811166a80ed7870982e95ff8a0617645"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -613,8 +613,8 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 16885,
-      "git_blob_sha1": "08ba57d2d824634865d11e670b47368c1020866f"
+      "bytes": 16816,
+      "git_blob_sha1": "5a218acfe6aae62de6f8ddf1dd63eaf465a36a07"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -663,8 +663,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 32281,
-      "git_blob_sha1": "d2f01e5d79fbff4ac81046ed1f13a02d8ee0571b"
+      "bytes": 32360,
+      "git_blob_sha1": "5121fbdb6614a0a1a07c177ccc48e70abb0a2eea"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -683,13 +683,13 @@
     },
     {
       "path": "docs/vendor-localization.md",
-      "bytes": 4045,
-      "git_blob_sha1": "432befd09e14d89d84f02c171ea41fd1ecf66e3c"
+      "bytes": 3948,
+      "git_blob_sha1": "5df12ce399aacc31a06ffaa682079c818b0f92b6"
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 12016,
-      "git_blob_sha1": "e9ee4e68f07450c9ac404624a93606a13409992d"
+      "bytes": 12215,
+      "git_blob_sha1": "261ce871392d6d6e600225f6f5f4e2fb33ec7c74"
     },
     {
       "path": "docs/versioning.md",
@@ -703,8 +703,8 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 1956,
-      "git_blob_sha1": "8998670c3d2623e7ff9a672699f1bcf3b2c96080"
+      "bytes": 2148,
+      "git_blob_sha1": "2174f14a9a7e5de9ecbeac15d6f3301bb7d72d11"
     },
     {
       "path": "downloads/SHA256SUMS",
@@ -775,1696 +775,6 @@
       "path": "downloads/templates/manifest.json",
       "bytes": 59,
       "git_blob_sha1": "04a81ff0f5981455c9377aa081b5db83fc2084f2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/LICENSE.md",
-      "bytes": 55679,
-      "git_blob_sha1": "8e426a08213c72a1bd9a657717b9b2ec627e1983"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/README.md",
-      "bytes": 1017,
-      "git_blob_sha1": "31137531806b216dd360dfea51ac20f52ca68494"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-000.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "95a22785ae8902f6db79fc3698c8d028431d5309"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-001.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "888d96b105db66060f7fa84907b81c8fe0a0bb5b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-002.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "aed7587f2bb2e53a3323e27be36375a40ad95aaa"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-003.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "32ef6862b39ebcc9db533f8da3743005af3aae4a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-004.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "90314622d1544106f0e7b300bdfcf7251bd7315e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-005.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "c7fa11499e3f7a473e7ffae92fc34cbb8a90790a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-006.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "c4b437fc14df5adbb08876d25ddc36e7cbce0d81"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-007.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "572ceb63f54495efce64ffe4553f41064dd889b2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-008.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "d2bdbfe6f713268a1fbdeb36b8a1b8d9a98e9612"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-009.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "01caf868645ca002d4194328635dbb2e1f1ef966"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-010.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "6659f291ed2d48279cffb3550ab286d49e9a07cf"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-011.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "a19a258869a374ff4e62223b2b4d91e1fa10447b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-012.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "ef1e1149631c06fb5276d83211d8d88a515568ce"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-013.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "d71ffae0e0b9caef529d150044ce69670af134d5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-014.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "cf9d66d22559a84eb2db37e8849faca6ca035861"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-015.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "c0948a5369412b8cba126fa087f8e2072121382d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-016.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "91b30ba6fef36d4fa1535ed21e05834a823f4209"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-017.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "be90939c16591961784202452b51d9f05bbbd376"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-018.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "2ea406ed43ddf81ff31771c52fa07e541d9e44c7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-019.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "56441524e8d0119194c4b03d2f2d319598b58ac9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-020.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "5f67ed47a1925152818a7f54623f0eb0f1694487"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-021.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "c1f03b400de1cbb544ef1bf85c663fe404a1205c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-022.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "08446ff1f0b4db41723e2066ed4975961c4565b3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-023.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "405304f44765c963e68732c33234e72a9bafed93"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-024.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "2322c4ad0e5a2c6c34a09b880342283b4e07d4f1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-025.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "1a7827b92d28699ab2fc584c2a40d4bb3b6aba55"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-026.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "178c965e84118b5c1bc3b27d197700b4227fc6da"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-027.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "435abb00aeaf1b525227dfce9b8396649ea737c3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-028.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "9b38e52748b517045ae2a32a3b7c3d3645375e98"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-029.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "86407c39a8595fe9e1a4e23cd4f9a739e214f426"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-030.b64",
-      "bytes": 262145,
-      "git_blob_sha1": "93d67d2a69dbe465256da918af310ce51c3b5679"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/bundle-031.b64",
-      "bytes": 19133,
-      "git_blob_sha1": "3cd7a5fe8eeeca98b97e292b8adcb977b47742ee"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-000.b64",
-      "bytes": 89905,
-      "git_blob_sha1": "9cdaaf17386936c86276334399badc968d961d6d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-001.b64",
-      "bytes": 89753,
-      "git_blob_sha1": "80b39cd4137cb2b01f9c75e826b5e0be196c5650"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-002.b64",
-      "bytes": 87981,
-      "git_blob_sha1": "0f7d7a661f0eff9d21c0e0a34361f56167240995"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-003.b64",
-      "bytes": 86677,
-      "git_blob_sha1": "991f081c25760836c222be774dd8cb4f38a5b37f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-004.b64",
-      "bytes": 86221,
-      "git_blob_sha1": "abbdb18b41854f34a011034e190bb81b4c89baf1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-005.b64",
-      "bytes": 87809,
-      "git_blob_sha1": "53b6745d4782f381cb61633177684d5c17d0a54d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-006.b64",
-      "bytes": 87397,
-      "git_blob_sha1": "b5cba3db5e3bf4082018947bb9f64a3d4fdf7cf7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-007.b64",
-      "bytes": 87613,
-      "git_blob_sha1": "dbe67ee2b660bf579a914b9c974b8dfb13d7f489"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-008.b64",
-      "bytes": 88041,
-      "git_blob_sha1": "0467cc365bcc5b9066abd23fc501e8c6db593871"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-009.b64",
-      "bytes": 87497,
-      "git_blob_sha1": "2abe104abb686051635a3fb3aa8654a776b9ee82"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-010.b64",
-      "bytes": 87081,
-      "git_blob_sha1": "e478dc921d72fb653d67ca213a7b33ece6b863df"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-011.b64",
-      "bytes": 87385,
-      "git_blob_sha1": "c9dd24b6b8776ad699aaade9cba243c5e56d1721"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-012.b64",
-      "bytes": 90405,
-      "git_blob_sha1": "55ed3e96e5f4a0c7446257ae1f4e40412ee418ea"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-013.b64",
-      "bytes": 87105,
-      "git_blob_sha1": "63a48f5195fca919a29970d4403ec6ca6247016b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-014.b64",
-      "bytes": 86461,
-      "git_blob_sha1": "ca96962349c266aad29a9a0732f3f89b69cd5ab2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-015.b64",
-      "bytes": 86637,
-      "git_blob_sha1": "065f10cf2f14b3e6b2838f0eb77850d1e25d0b3a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-016.b64",
-      "bytes": 88113,
-      "git_blob_sha1": "0c33b9cc396d786a74248b7a9fea58ad543d5b72"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-017.b64",
-      "bytes": 86529,
-      "git_blob_sha1": "f4b30ad28c1aaa4a8a8ad9e2a2ad438ca7ae16ca"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-018.b64",
-      "bytes": 86605,
-      "git_blob_sha1": "e49edfa8f0b69e79c40cd8b59444996bf4455489"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-019.b64",
-      "bytes": 87085,
-      "git_blob_sha1": "cb4edb5a9d5993d5178a0cf0cd036a929f9cf3ee"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-020.b64",
-      "bytes": 36797,
-      "git_blob_sha1": "60a05830e74579a434d14a33c862172c6a92990a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-021.b64",
-      "bytes": 88537,
-      "git_blob_sha1": "3d54c0238931c3a7b7abb30b2a3291fcf8f23584"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-022.b64",
-      "bytes": 87869,
-      "git_blob_sha1": "7bf341a95323df6f72da6d1e5602b3e4b7db6fe7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-023.b64",
-      "bytes": 87173,
-      "git_blob_sha1": "9ea45463c687b8890f4708785f429ea9a98acacd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-024.b64",
-      "bytes": 87465,
-      "git_blob_sha1": "59267cfcb1e7b11091b52939d0ab26912afa913b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-025.b64",
-      "bytes": 89469,
-      "git_blob_sha1": "832904dd0268aa7f72ef9dfbfdef85b9eef602eb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-026.b64",
-      "bytes": 89245,
-      "git_blob_sha1": "23a72b42e846d669ef526335a0d7231b8530b4f0"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-027.b64",
-      "bytes": 89145,
-      "git_blob_sha1": "859095919c706e983234c6ec97475e586562ccfd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-028.b64",
-      "bytes": 25109,
-      "git_blob_sha1": "b28d40818bfc1d1c71a5609b8eb7f583f8ae8992"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-029.b64",
-      "bytes": 5657,
-      "git_blob_sha1": "805f93d798b5433203f4cdb38deab5ebea1252c0"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-030.b64",
-      "bytes": 10273,
-      "git_blob_sha1": "47d8cfb1bef4b740399039d4f561aca2d6265508"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-031.b64",
-      "bytes": 8041,
-      "git_blob_sha1": "7104aadd535943311fac433075b0ae2d30227167"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-032.b64",
-      "bytes": 151625,
-      "git_blob_sha1": "61a6c461076562d4f8072629cda024b18662edcd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-033.b64",
-      "bytes": 260973,
-      "git_blob_sha1": "391e2ec2d69926b59fb7aa473299dee6c8626f03"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-034.b64",
-      "bytes": 158369,
-      "git_blob_sha1": "00893ba70e66aa78176f5e767251ded45b912e32"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-035.b64",
-      "bytes": 203337,
-      "git_blob_sha1": "20042539d01a2d1f7c8d6f88668f423dcbcd9d32"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-036.b64",
-      "bytes": 223977,
-      "git_blob_sha1": "46d5471c4e24a1a633d3ed683fcadcdcf5c9d371"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-037.b64",
-      "bytes": 163665,
-      "git_blob_sha1": "50655dfe67529e20e23d772ba54682f29c53565c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-038.b64",
-      "bytes": 204001,
-      "git_blob_sha1": "dab0401571edd195f417ab44d8c5b3d42dd3002f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-039.b64",
-      "bytes": 203385,
-      "git_blob_sha1": "c9fa1b454a89b724eeabe68d768dd15f4557e229"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-040.b64",
-      "bytes": 1585,
-      "git_blob_sha1": "e954dc06978ff5705ef3a65ff81688daadcaace0"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-041.b64",
-      "bytes": 2073,
-      "git_blob_sha1": "1edf7f937b064e39ba2481b85afe579f0b6c2f83"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-042.b64",
-      "bytes": 1725,
-      "git_blob_sha1": "111e05cd75d02492326fbda08e517b5319b87118"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-043.b64",
-      "bytes": 3461,
-      "git_blob_sha1": "e3eef915da3554c37435d8e66697fdd8fdfb87ab"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-044.b64",
-      "bytes": 4213,
-      "git_blob_sha1": "726272224c60094e36ab1b915268783ca0561026"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-045.b64",
-      "bytes": 3621,
-      "git_blob_sha1": "8ea5d0713b18221d9df4dcc827e014cc6a8e6c98"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-046.b64",
-      "bytes": 1249,
-      "git_blob_sha1": "6a32109727d1a791525db5a297240abd2b69e094"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-047.b64",
-      "bytes": 1917,
-      "git_blob_sha1": "637dd8b410b6bb4059ba96344714410c51f16ed8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-048.b64",
-      "bytes": 2453,
-      "git_blob_sha1": "d77fc69bb47c77761c220ab28b484706c0a05408"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-049.b64",
-      "bytes": 1761,
-      "git_blob_sha1": "843437006b670be6ab6ce03082a42057abbaf0c1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-050.b64",
-      "bytes": 1873,
-      "git_blob_sha1": "b8d7949d383e7ba9152e93b30b8d8d53568d1d32"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-051.b64",
-      "bytes": 5321,
-      "git_blob_sha1": "aaf44b576d58a9a6d793dcdf9b228f8942a42f1a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-052.b64",
-      "bytes": 2357,
-      "git_blob_sha1": "7fd02efa9eebedd8586eaf8c942d269daa89bd66"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-053.b64",
-      "bytes": 1333,
-      "git_blob_sha1": "41b4d2a14c4d60bd59272227c04cd5e92413f42d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-054.b64",
-      "bytes": 2025,
-      "git_blob_sha1": "c7e9506ae64d0325bb49489dedd9a6d956e41468"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-055.b64",
-      "bytes": 2637,
-      "git_blob_sha1": "e585aa7d5fe60159de6669490fff0478f99598b6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-056.b64",
-      "bytes": 3217,
-      "git_blob_sha1": "1a79ed9c95d01579318a62263aca008cb9d6acd9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-057.b64",
-      "bytes": 2001,
-      "git_blob_sha1": "2c1c335bd3a5faf41dd5696ec982da34414af0cd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-058.b64",
-      "bytes": 1293,
-      "git_blob_sha1": "6098f08242bde4b246236e707a0018e6628f9aab"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-059.b64",
-      "bytes": 4817,
-      "git_blob_sha1": "38e1ecee4da8c44ce85223af3a4188a15d2f95d4"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-060.b64",
-      "bytes": 2141,
-      "git_blob_sha1": "e2adde08b992acc280f52c3d38b9ea8e1a0290ed"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-061.b64",
-      "bytes": 1993,
-      "git_blob_sha1": "ca2ef800bf591246b28c0dab6594e74c3f4f4d1b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-062.b64",
-      "bytes": 2837,
-      "git_blob_sha1": "15133f1ebb3edb1f4c21c1c169e9cb1fb891cebf"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-063.b64",
-      "bytes": 1949,
-      "git_blob_sha1": "ed3bed5c8159e137b9c1d81214f264cc5a360f31"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-064.b64",
-      "bytes": 1053,
-      "git_blob_sha1": "78d2050c3a768c9e10b2cafd4e8c5d825c888bde"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-065.b64",
-      "bytes": 2717,
-      "git_blob_sha1": "61ee4a18153ba824df2e372c6a131f21e1680b57"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-066.b64",
-      "bytes": 3337,
-      "git_blob_sha1": "95e2ece4914d4ce4e7c0d9dd0224c24c39c3bbe5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-067.b64",
-      "bytes": 1337,
-      "git_blob_sha1": "ef93edee3f0cce082011c402ca6c1949cb943f85"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-068.b64",
-      "bytes": 2237,
-      "git_blob_sha1": "6a64de385f461be55f3c79cf82872a6051aef4c3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-069.b64",
-      "bytes": 2521,
-      "git_blob_sha1": "ea736c9242b30d9a2f5a3edca5b158da4826b78c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-070.b64",
-      "bytes": 2273,
-      "git_blob_sha1": "b7a13b5a64630dd0e5dfb882a8187c2d8503770d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-071.b64",
-      "bytes": 3241,
-      "git_blob_sha1": "b2813f93ca2fe9ddbcdf9a58178bf32e105a1067"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-072.b64",
-      "bytes": 4585,
-      "git_blob_sha1": "b3b0a94bce39d777f23c64d54ac2918ad81b8064"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-073.b64",
-      "bytes": 4197,
-      "git_blob_sha1": "484bb3524b307669ad44be3985908fcdb3090e90"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-074.b64",
-      "bytes": 2241,
-      "git_blob_sha1": "92639bdffd3b299d9b33239364990c9b2e89a1a4"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-075.b64",
-      "bytes": 2045,
-      "git_blob_sha1": "d0bce99f129543ce059e17b875acf8cb2bed77a6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-076.b64",
-      "bytes": 1745,
-      "git_blob_sha1": "d9a84b71053e16fbf22f4a31e609167d7f8495e2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-077.b64",
-      "bytes": 2249,
-      "git_blob_sha1": "a92ece62446223977939788494f2d5ff3d3ebf21"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-078.b64",
-      "bytes": 2693,
-      "git_blob_sha1": "97151f1f60bc564e754f8fdecfc88995c3547f50"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-079.b64",
-      "bytes": 3841,
-      "git_blob_sha1": "6125e435b757a9862075a65d10387e6416d43f76"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-080.b64",
-      "bytes": 2973,
-      "git_blob_sha1": "79c2b15a2a8c311076e3d737066ce3de3de07ec0"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-081.b64",
-      "bytes": 2325,
-      "git_blob_sha1": "700589dd6cb744e445b9dbc829bbe2b37477500a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-082.b64",
-      "bytes": 2745,
-      "git_blob_sha1": "a58ef5002248f854e192a8e40847042974d24bb8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-083.b64",
-      "bytes": 2145,
-      "git_blob_sha1": "6a62a797d87c95d673c49a8a274958bd9a60becb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-084.b64",
-      "bytes": 2669,
-      "git_blob_sha1": "81b8314cd7d37b168d59a035a863a2ae8b694e50"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-085.b64",
-      "bytes": 1901,
-      "git_blob_sha1": "8bd0963c430bf5c2bcab2b7c187e869f9d73c77c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-086.b64",
-      "bytes": 4405,
-      "git_blob_sha1": "c37edb9b8b33533ad44d8e56bfb4c504fc715974"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-087.b64",
-      "bytes": 2733,
-      "git_blob_sha1": "3382644489a19cb22c9edcb4fa60994657986e06"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-088.b64",
-      "bytes": 2329,
-      "git_blob_sha1": "676f7a486cc921a35e6cfa899638502edbccb55b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-089.b64",
-      "bytes": 2749,
-      "git_blob_sha1": "7c3c9254442ab043d2939beeabeb3ebaaa97b32c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-090.b64",
-      "bytes": 1213,
-      "git_blob_sha1": "1ee16a65393f454583009b4c317f349f1a846a82"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-091.b64",
-      "bytes": 2137,
-      "git_blob_sha1": "868b6825497545e526525f73615f38d6d6cdb406"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-092.b64",
-      "bytes": 1457,
-      "git_blob_sha1": "3bb6ebe1c70cf46332bdefd2c7fbb2f7bb331c84"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-093.b64",
-      "bytes": 2365,
-      "git_blob_sha1": "91a01f436db99ef72365474ec92be7bd8f7c3446"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-094.b64",
-      "bytes": 3213,
-      "git_blob_sha1": "790ff5e21416d876dc0b0360571e62124844b0e7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-095.b64",
-      "bytes": 1809,
-      "git_blob_sha1": "9bf0de178dd42a0cddd36087776461367c6ab6e1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-096.b64",
-      "bytes": 2593,
-      "git_blob_sha1": "a10463d8e697109d2939ab8141dbdc83e516401f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-097.b64",
-      "bytes": 1817,
-      "git_blob_sha1": "7daa78761009df793c7251ba8dc0c3e93667e774"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-098.b64",
-      "bytes": 1841,
-      "git_blob_sha1": "3ec782747a3b434bc3f6656759a19e8966ade202"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-099.b64",
-      "bytes": 3973,
-      "git_blob_sha1": "38ff99093323fee11f907736ffa8fad8e531dc00"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-100.b64",
-      "bytes": 4553,
-      "git_blob_sha1": "fb84d23fc6b476c9cf0e1edecf47f962c6a7f4a6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-101.b64",
-      "bytes": 3265,
-      "git_blob_sha1": "f6915e70e2708b4f311ca763812352e6db23c5cb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-102.b64",
-      "bytes": 2545,
-      "git_blob_sha1": "b555de7c7260b9c480d03f47e51f3b23a28f9fc4"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-103.b64",
-      "bytes": 1969,
-      "git_blob_sha1": "30240e286e49dfa23aec5af8f85fe48f4fa352d7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-104.b64",
-      "bytes": 1837,
-      "git_blob_sha1": "6e058fa33d85d2db1fb8295c46b3d56bde983d73"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-105.b64",
-      "bytes": 3441,
-      "git_blob_sha1": "650faebcedf5ad5ca22eae78515560a5edc8b21e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-106.b64",
-      "bytes": 1829,
-      "git_blob_sha1": "072f5a205952249210cece2c16087c12bec0cbc2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-107.b64",
-      "bytes": 4477,
-      "git_blob_sha1": "a8fff22735c9e5817421c80d39f206e8f1adf54a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-108.b64",
-      "bytes": 2749,
-      "git_blob_sha1": "a12f6d4cb664e9f6e283e04aff7ed19f9eacc6fb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-109.b64",
-      "bytes": 3049,
-      "git_blob_sha1": "3508629ac5bf127b1071dd451cfa2439dad3f26a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-110.b64",
-      "bytes": 2085,
-      "git_blob_sha1": "fc972527ac6c86ee6a9cd2f58c9aa6ce286c908d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-111.b64",
-      "bytes": 1669,
-      "git_blob_sha1": "ddb63c4c760de0f74a2ced274d6f66373114bb4e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-112.b64",
-      "bytes": 3013,
-      "git_blob_sha1": "0254446471d7906a84674a607868a91243eeb9ba"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-113.b64",
-      "bytes": 4385,
-      "git_blob_sha1": "9f99a11a1587ca82c9a4ea33312cd6ef6a618710"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-114.b64",
-      "bytes": 1485,
-      "git_blob_sha1": "e4724ac24ccaa7e3edd9e9389f368718ce430bae"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-115.b64",
-      "bytes": 5145,
-      "git_blob_sha1": "d1d83460baec2de3ee6b8b76b76213103d42edd8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-116.b64",
-      "bytes": 2929,
-      "git_blob_sha1": "7fd28e0d68a5d689aea7d27572f715b26625b4b1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-117.b64",
-      "bytes": 2365,
-      "git_blob_sha1": "c842af0225677a8aec9a610ab73858a1737a9453"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-118.b64",
-      "bytes": 1701,
-      "git_blob_sha1": "0ef50f0ed16a7dc9942bea5a1c02e88edde16292"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-119.b64",
-      "bytes": 1829,
-      "git_blob_sha1": "2692c75f3dd6822fe90fe5291bcd4ff2844c2ae6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-120.b64",
-      "bytes": 2765,
-      "git_blob_sha1": "86e69ef16ecd0b0227bddd4a5e9a85357855e497"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-121.b64",
-      "bytes": 3757,
-      "git_blob_sha1": "c793c183e072be8f6435da5b6a1dd6d0730b9259"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-122.b64",
-      "bytes": 3001,
-      "git_blob_sha1": "e2b0aaee580f6158ba8b305f8b7b55a7f339d946"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-123.b64",
-      "bytes": 2665,
-      "git_blob_sha1": "133ea1c672fbc10ed3559714c85880f30e6939b5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-124.b64",
-      "bytes": 2765,
-      "git_blob_sha1": "a94b004a61f90d57218837d44fce80f2625dc92c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-125.b64",
-      "bytes": 1265,
-      "git_blob_sha1": "659f35ed338290b3fa682d6db3871182727540ea"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-126.b64",
-      "bytes": 3181,
-      "git_blob_sha1": "cbb8763e23cc9feb6d1dc0cc97a8cca05b358617"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-127.b64",
-      "bytes": 5237,
-      "git_blob_sha1": "17bead4e3bc6d8cadb016bd2dcbe27a5e6426b4e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-128.b64",
-      "bytes": 3333,
-      "git_blob_sha1": "bf3a2f39ae5764b4c5f41df92abd2a9a9aa92563"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-129.b64",
-      "bytes": 1753,
-      "git_blob_sha1": "7984ff77af6943e6ada046cd5bae883f89732e84"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-130.b64",
-      "bytes": 2205,
-      "git_blob_sha1": "c02d7d4e688d4e1a89d2a51c98023f181c0c0b40"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-131.b64",
-      "bytes": 5121,
-      "git_blob_sha1": "5ca573cc0f9fab050948761846038d51c4e01957"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-132.b64",
-      "bytes": 3925,
-      "git_blob_sha1": "795179feaec9455878f3011f48dd5bed4602d216"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-133.b64",
-      "bytes": 2061,
-      "git_blob_sha1": "0c0c484df037916001b0fd957240587d2296a1db"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-134.b64",
-      "bytes": 4461,
-      "git_blob_sha1": "cc29989a130d0d0aa1519f90b2a97bad8dfc3e39"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-135.b64",
-      "bytes": 3029,
-      "git_blob_sha1": "f349956897f55d1ebec5323fe258e8893c596824"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-136.b64",
-      "bytes": 3229,
-      "git_blob_sha1": "8f5b752c6d65f5d0f270d3aec8ea045ae4236f33"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-137.b64",
-      "bytes": 869,
-      "git_blob_sha1": "af6bed18ea7d8afbc66b2969623614b717bf5477"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-138.b64",
-      "bytes": 777,
-      "git_blob_sha1": "bf53be27342406b8e026ae33de3a892bb05bae65"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-139.b64",
-      "bytes": 4617,
-      "git_blob_sha1": "b4d8856fef76a8517d6070c0419accf6d8fe07cb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-140.b64",
-      "bytes": 3605,
-      "git_blob_sha1": "0334500dea183e2663aa8a6bbe2b85dbf16b50d5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-141.b64",
-      "bytes": 1509,
-      "git_blob_sha1": "801971008670badbdcc706d27cf0fc7fe228d5ce"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-142.b64",
-      "bytes": 2809,
-      "git_blob_sha1": "f5bf0aa21205442f8d127a7ef5685cb4c8324a74"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-143.b64",
-      "bytes": 2273,
-      "git_blob_sha1": "5f05dedcd7d06ce8c3bb94b9a15ff68a900513c7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-144.b64",
-      "bytes": 2213,
-      "git_blob_sha1": "ce9ac08a7c204d7eefc0f0ae0e7aa601469a91de"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-145.b64",
-      "bytes": 4313,
-      "git_blob_sha1": "1b5d46b82c208280a3222fabf75695020e894bc9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-146.b64",
-      "bytes": 3893,
-      "git_blob_sha1": "051837073ff9e2a50858ae75e7ca4230a522af42"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-147.b64",
-      "bytes": 2677,
-      "git_blob_sha1": "f79cb8cf43877d70c2acbbfb872362e1a7c447b3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-148.b64",
-      "bytes": 1501,
-      "git_blob_sha1": "12c7207931576f414dd27936aae6ee153518d123"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-149.b64",
-      "bytes": 3785,
-      "git_blob_sha1": "7ffdc8c3d19547f38d7c2710e3049e147be9aca9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-150.b64",
-      "bytes": 2853,
-      "git_blob_sha1": "36e68819afd9ac327ecff6eb52799880bc76d927"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-151.b64",
-      "bytes": 2861,
-      "git_blob_sha1": "9ec3a93a79535c236039f3316f21315fb3fd58da"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-152.b64",
-      "bytes": 2545,
-      "git_blob_sha1": "b8cdebaf09ac5f5fc4c650e8f4a17520319a5e61"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-153.b64",
-      "bytes": 2557,
-      "git_blob_sha1": "329dbc00800c3ee458f207535b69cf58d07f77eb"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-154.b64",
-      "bytes": 3217,
-      "git_blob_sha1": "436535894b902d26c5df2294fd02b5c259ba2310"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-155.b64",
-      "bytes": 2869,
-      "git_blob_sha1": "4b1203ca721b7a4afb2f1dd28798569cc285040b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-156.b64",
-      "bytes": 3577,
-      "git_blob_sha1": "748368c35eba9285221763544f971f2cbfdb80e3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-157.b64",
-      "bytes": 24265,
-      "git_blob_sha1": "c5d0c64663568a3ac74bb40dcb3dc84912848f88"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-158.b64",
-      "bytes": 465,
-      "git_blob_sha1": "8dc320234c3fbf758f815b8aa3393ac1c3527d1d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-159.b64",
-      "bytes": 392265,
-      "git_blob_sha1": "904e8ff2e8701b10190adbd942f1789b7eeed5ef"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-160.b64",
-      "bytes": 45497,
-      "git_blob_sha1": "29d290c5a3485296d4bf57f8026a5ee532df651b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-161.b64",
-      "bytes": 399297,
-      "git_blob_sha1": "b63e017bdf8fa46187092d43d1a37e0a495bdc27"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-163.b64",
-      "bytes": 29,
-      "git_blob_sha1": "be50ca4ec21f305a6111d1c1b74cb0abbba75907"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-164.b64",
-      "bytes": 37909,
-      "git_blob_sha1": "98b2f42089c18c0a1609735f7d2a3bb4ac5f26a7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-165.b64",
-      "bytes": 667789,
-      "git_blob_sha1": "7266b0836368122208d2c32bfbfd8a286ff88d7f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-166.b64",
-      "bytes": 363565,
-      "git_blob_sha1": "b34495903d5e46d6206c0f69c88b3345c388c34a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-167.b64",
-      "bytes": 291665,
-      "git_blob_sha1": "a2a5b2cb99ba5fd38ce7c2fb9dfbff6cdb5d64ef"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-168.b64",
-      "bytes": 35365,
-      "git_blob_sha1": "b7034c79e4d1ee83454208a0cd98ca794d60dd2b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-169.b64",
-      "bytes": 73505,
-      "git_blob_sha1": "b045ea48109cf3ca2e1f1bd7e403a08ee4267407"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-170.b64",
-      "bytes": 3665,
-      "git_blob_sha1": "76b3bc8887edbb5e7c545b9db9fd9e66a1830d8b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-171.b64",
-      "bytes": 2561,
-      "git_blob_sha1": "87fe3c90e903d0a5a5dfc88a8d35b7c452815bb2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-172.b64",
-      "bytes": 3393,
-      "git_blob_sha1": "2fa2937926777c527b29195fe79df15cf0df5c83"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-173.b64",
-      "bytes": 981,
-      "git_blob_sha1": "ca4990988524310fae2fd4f5d2e2b814b8bf6015"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-174.b64",
-      "bytes": 3245,
-      "git_blob_sha1": "779e5ab78864476f196a6ad81d7a922f4a3983d5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-175.b64",
-      "bytes": 3513,
-      "git_blob_sha1": "aaf4162b8ed476a8798589004fcfadde67c92058"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-176.b64",
-      "bytes": 3021,
-      "git_blob_sha1": "67be2f60c7f24768d245bc5d90a124fd12331846"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-177.b64",
-      "bytes": 413,
-      "git_blob_sha1": "b5c8f7c2a2e122490fb0c5cfb4c55f9c6f8cd3ff"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-178.b64",
-      "bytes": 261,
-      "git_blob_sha1": "81f311c2e6b3cab06c155ca7697029391a0acbee"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-179.b64",
-      "bytes": 2417,
-      "git_blob_sha1": "b159e0f710c3e0ac51385bf84a9fce9dc2e5ac9d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-180.b64",
-      "bytes": 661,
-      "git_blob_sha1": "83037e0f77c43e34edb25a6b76d3fe24a99041d2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-181.b64",
-      "bytes": 849,
-      "git_blob_sha1": "f5f9ec6ca6fedee8f9a69e94fca500052620a7ba"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-182.b64",
-      "bytes": 11501,
-      "git_blob_sha1": "7aecbc9c8724d0d0673f7a074e80f4c8cd8a8eaa"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-183.b64",
-      "bytes": 16389,
-      "git_blob_sha1": "0f27b75958ca2a64d77fdb27d7a0d69e8e5cbe57"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-184.b64",
-      "bytes": 13209,
-      "git_blob_sha1": "2bb511754daae5ba4b7f6aae15851aa82f48e1ce"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-185.b64",
-      "bytes": 43265,
-      "git_blob_sha1": "7a97ba403cdff8419afd249997d3af0477d7f6da"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-186.b64",
-      "bytes": 33537,
-      "git_blob_sha1": "da85a130b31e3980c849139024c38c1e125ce01f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-187.b64",
-      "bytes": 13261,
-      "git_blob_sha1": "62aee565849d46912847b7bcc0c54dffc60cf72f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-188.b64",
-      "bytes": 13833,
-      "git_blob_sha1": "e918f527b4dd18a288275ddca551086aeea21c23"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-189.b64",
-      "bytes": 10769,
-      "git_blob_sha1": "184031d18d0110ef5c72a5f3a4825f09ee115375"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-190.b64",
-      "bytes": 9873,
-      "git_blob_sha1": "65da34b7aecae071c09002d812b2871d06b1f7e6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-191.b64",
-      "bytes": 7785,
-      "git_blob_sha1": "95b47404cd220b8c91303f9ea532e6558d68a701"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-192.b64",
-      "bytes": 54317,
-      "git_blob_sha1": "d36234f45a0b01d6de317228f159b014482097d8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-193.b64",
-      "bytes": 42977,
-      "git_blob_sha1": "668b7703a7e5a7ff2c933ecd233fae478771664e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-194.b64",
-      "bytes": 54533,
-      "git_blob_sha1": "40c5e8923b301efcff730ea0a1037379f1fa5d75"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-195.b64",
-      "bytes": 53693,
-      "git_blob_sha1": "7ba1542cbddedfab2c042980aa6f9bc0e4df6182"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-196.b64",
-      "bytes": 15125,
-      "git_blob_sha1": "ddfac3b837dd1c88c0bcb458d8054aeefb3adb47"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-197.b64",
-      "bytes": 12325,
-      "git_blob_sha1": "eb36d0840115a828dd0e3af3da320467e2bb3931"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-198.b64",
-      "bytes": 9697,
-      "git_blob_sha1": "9bb24d146ffa3b158aef756ac7df1c0e74240e86"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-199.b64",
-      "bytes": 11069,
-      "git_blob_sha1": "6c98ad3c71b82c8a03da5267c03c68354eb77f0e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-200.b64",
-      "bytes": 9989,
-      "git_blob_sha1": "5d78e33e6d500e5fd3eecb682a9887f7bf902c21"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-201.b64",
-      "bytes": 3553,
-      "git_blob_sha1": "c9fca4706ad8b7381a9ad2302b0aaf82680c0745"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-202.b64",
-      "bytes": 13449,
-      "git_blob_sha1": "ec2302d4eacd78cafbb93b46ca6e012b67b0f28a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-203.b64",
-      "bytes": 9737,
-      "git_blob_sha1": "6c9d591cdc87060b10314729a84bd3b975584ee7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-204.b64",
-      "bytes": 9721,
-      "git_blob_sha1": "90934ed446175d629cba030e7af2b79133b44e48"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-205.b64",
-      "bytes": 5493,
-      "git_blob_sha1": "931f168993fc3c6098e0924d106bf046cafa04e1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-206.b64",
-      "bytes": 14409,
-      "git_blob_sha1": "e15a2b1e9569c54a3644669e9fe67963f4337f5c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-207.b64",
-      "bytes": 7501,
-      "git_blob_sha1": "30dd7d3d2dde262aa8fd545317985fb1b7df587d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-208.b64",
-      "bytes": 7445,
-      "git_blob_sha1": "04083a8a5c1c361f84790d3975b69eb6a4820619"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-209.b64",
-      "bytes": 7441,
-      "git_blob_sha1": "7391b8105fbc09b54cf187002ba9d16c96ef4345"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-210.b64",
-      "bytes": 7433,
-      "git_blob_sha1": "876559d565762f57c8c70176875e9ad6f8bf4b90"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-211.b64",
-      "bytes": 4597,
-      "git_blob_sha1": "1d04ff5e423d0fa54720c75b33d01e33f55a8fa7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-212.b64",
-      "bytes": 8385,
-      "git_blob_sha1": "7a74b0603f2ae43facc2603052a3b18ac287a5f6"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-213.b64",
-      "bytes": 7505,
-      "git_blob_sha1": "21bfaf48f25f51d3a064f9e70e47224574f8b651"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-214.b64",
-      "bytes": 7817,
-      "git_blob_sha1": "8d61fcf718bed6efa70a87cec50af71b979b0312"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-215.b64",
-      "bytes": 7313,
-      "git_blob_sha1": "acc2f944715daee31b48f9d4f20fd5b48e25279c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-216.b64",
-      "bytes": 13441,
-      "git_blob_sha1": "288ff6aecbad0425cda6ab67c4065efff0e968f4"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-217.b64",
-      "bytes": 8233,
-      "git_blob_sha1": "4a396a129248e85dfdebf504b576e32ad5832d54"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-218.b64",
-      "bytes": 1045,
-      "git_blob_sha1": "a2e2759c49d5fb6df02a1e6e7b61b8f455803ae4"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-219.b64",
-      "bytes": 965,
-      "git_blob_sha1": "81ee9288644f0535055d38cbcdd1c57a2dcfd21b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-220.b64",
-      "bytes": 2601,
-      "git_blob_sha1": "abeb686e3723cb05d22d6c87a0e4172d83525ae9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-221.b64",
-      "bytes": 6237,
-      "git_blob_sha1": "3129f228a060df96a027e17c4b820ec497b9d388"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-222.b64",
-      "bytes": 2769,
-      "git_blob_sha1": "db2503c5ad5b96a259db90aecf1b930de2a09108"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-223.b64",
-      "bytes": 1421,
-      "git_blob_sha1": "b34a1985b9394a825fb7f64de3ea99fe48752aac"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-224.b64",
-      "bytes": 497,
-      "git_blob_sha1": "8faa9bea83ee776998e3212b8b4f128f53abc07c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-225.b64",
-      "bytes": 1625,
-      "git_blob_sha1": "f70d5d4d7760983a8193a3684a1c041736eb4c55"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-226.b64",
-      "bytes": 2393,
-      "git_blob_sha1": "b7e58c7d6e15204004399d1c82a97452c4c3165b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-227.b64",
-      "bytes": 633,
-      "git_blob_sha1": "306728c76439d22f8a6fa7d5177b31ce9688d2d3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-228.b64",
-      "bytes": 3881,
-      "git_blob_sha1": "3567f1f5c14a5bca399a58c28544923efe93dd40"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-229.b64",
-      "bytes": 625,
-      "git_blob_sha1": "8d6afae4c27b242c52a9018d244aedb13324a7cf"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-230.b64",
-      "bytes": 229,
-      "git_blob_sha1": "a3619c6f6d9cfc52500f1d1cd5713e7d250d8f8b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-231.b64",
-      "bytes": 2613,
-      "git_blob_sha1": "1edf0469273e4203df5e55b3583568921c008bb9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-232.b64",
-      "bytes": 601,
-      "git_blob_sha1": "be4323cb1841ac352a3fb794424798506ed56a8d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-233.b64",
-      "bytes": 8193,
-      "git_blob_sha1": "f298a884f2524189e38ea15272a67feae57af07e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-234.b64",
-      "bytes": 1417,
-      "git_blob_sha1": "2790a21b05fd5abe03151590feafe7b8f2b95bb2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-235.b64",
-      "bytes": 2605,
-      "git_blob_sha1": "2b972618cf16d744728ca87bfcd9f2c56c1f23c8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-236.b64",
-      "bytes": 40949,
-      "git_blob_sha1": "00c7cd2a2cde0e33abb953774416734373766811"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-237.b64",
-      "bytes": 72133,
-      "git_blob_sha1": "0adbab3e62c77ecb7e63a26bcd5b258369a94492"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-238.b64",
-      "bytes": 12913,
-      "git_blob_sha1": "f1a64c0db8306f372a42d3f7645eb24216b2d627"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-239.b64",
-      "bytes": 6005,
-      "git_blob_sha1": "fe442ad7da98b5046be7187728a7750800d189b2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-240.b64",
-      "bytes": 238369,
-      "git_blob_sha1": "0d74171e61439c9657c2bc286522c9ad2bc2f9a8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-241.b64",
-      "bytes": 8049,
-      "git_blob_sha1": "70f6cba3cedfb1dcdfb629ef4af4afab50f57824"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-242.b64",
-      "bytes": 6801,
-      "git_blob_sha1": "88a1b5d6bfcb2d97f8950ffefbb219dbf6808733"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-243.b64",
-      "bytes": 35117,
-      "git_blob_sha1": "092a766ffb72d70200f4b11f674b8ef21434b275"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-244.b64",
-      "bytes": 10257,
-      "git_blob_sha1": "2f33422002354c0fbf791c261a1950615dfa3d56"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-245.b64",
-      "bytes": 651497,
-      "git_blob_sha1": "f58b554d49b3f79d39503deaf3ab69e5fcfdf3a7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-246.b64",
-      "bytes": 2025,
-      "git_blob_sha1": "0b496f95feb35f166f7097df6ef063026ad96ac8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-247.b64",
-      "bytes": 1485,
-      "git_blob_sha1": "1d9b4ca36c708c22d0e7c95b1fd9a4f34a304607"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-248.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "50954d2c11e6d91e7146da79e114501b00a25808"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-249.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "8510893ba73bd22bd91de7c442d2e97ccfc3ea2a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-250.b64",
-      "bytes": 1517,
-      "git_blob_sha1": "1a3f50093325d2b03004e714484667c4fe32293d"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-251.b64",
-      "bytes": 1517,
-      "git_blob_sha1": "b7110651b437fe88da3ffc919dbcf91a192ce611"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-252.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "074de0924b0627c3bba9cff005b07cc6ee04b05c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-253.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "b3816353c484f0f325ae8a45f3706d257ad954cd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-254.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "43cefcb51c1c764a1d5222e7029599f8dea77751"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-255.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "7dc8b3c55a92e2d8fa4287f2e400bac6876fc98e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-256.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "4803e92a154a7abf82d6f1856e11dfe9e28275a2"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-257.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "23ec30f07713b90f8992ed3733bc8ca4204c8605"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-258.b64",
-      "bytes": 1429,
-      "git_blob_sha1": "e72ad8403b44c8e3c7a7133f1bceca280f450399"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-259.b64",
-      "bytes": 1429,
-      "git_blob_sha1": "5770e33ecadf969a0b2802ac76ef1e68ec428776"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-260.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "9d3046798fca432a63dfb987dd9792a81be1456a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-261.b64",
-      "bytes": 1337,
-      "git_blob_sha1": "f642d64abc08e2b971a7e01238003ff15da80642"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-262.b64",
-      "bytes": 1369,
-      "git_blob_sha1": "e5e0b9da5dc50a5eb15a6af4e1f2cc585c884e6a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-263.b64",
-      "bytes": 4209,
-      "git_blob_sha1": "76eba2c2abe98f1aea1f48e6ba210d124c15854c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-264.b64",
-      "bytes": 7737,
-      "git_blob_sha1": "fa0ac21c356f5f95cf2c55e7aa47b107fd4fc216"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-265.b64",
-      "bytes": 21237,
-      "git_blob_sha1": "f1019a4b8dd77fdd2a35fd6c5fd34149d35a45ca"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-266.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "1ed5f3b8a10b47a478da80134390b8a4091eccaf"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-267.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "98b5cb2c80054214f17d8175c70cc9427df37ecd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-268.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "fd4ae5de29935f964e7624c99338dac6755fb9a3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-269.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "2c8b683030feab13ec3ca8cd1fdc538f96c4c50e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-270.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "bae5e82239dc8d4df438611e69f0729c340a5381"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-271.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "857cb598e3e89796172300b8f05f8798711e5f45"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-272.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "c672ddc602527a1b7c15acec9dbe231bf8688e26"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-273.b64",
-      "bytes": 1437,
-      "git_blob_sha1": "dd7fd698bb58dee0185dc545bc3075868efa951a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-274.b64",
-      "bytes": 1437,
-      "git_blob_sha1": "5d8e5cd86d8efe2587bbc7ba9ecff04490d1003e"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-275.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "84f535865cdc6ed3dd2af2cf3cb30a8fcdbcca98"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-276.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "8c2a7734026b26b1dd74fb8311860567673c6e27"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-277.b64",
-      "bytes": 1325,
-      "git_blob_sha1": "11510a75565bb650a355cdad73b076047ffee655"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-278.b64",
-      "bytes": 1245,
-      "git_blob_sha1": "9a0ec2d009874278db25ea45f46813eda963b2b8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-279.b64",
-      "bytes": 7613,
-      "git_blob_sha1": "b1c4cc02d9d95fa0b7c17051a90af5561f36e127"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-280.b64",
-      "bytes": 6853,
-      "git_blob_sha1": "5e57c4673a475ee9ce8c66784bbf8e45484e520a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-281.b64",
-      "bytes": 2209,
-      "git_blob_sha1": "fc28fc9698c477ff267e380bbbb18664d6428898"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-282.b64",
-      "bytes": 6457,
-      "git_blob_sha1": "653383f49ff94df25ee1dc227ec5a802d3cdda0a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-283.b64",
-      "bytes": 4381,
-      "git_blob_sha1": "069d2e1ae3c96681720851b2ad72b189b8b05575"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-284.b64",
-      "bytes": 2105,
-      "git_blob_sha1": "036c4324b41f2176d96b9cc7098363fd6b7a08b9"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-285.b64",
-      "bytes": 9749,
-      "git_blob_sha1": "07de713dcfe9719ef28e694f25d064efe95d7d16"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-286.b64",
-      "bytes": 36941,
-      "git_blob_sha1": "0500fcc0ac3290c843100fd7972367bf2abaf0db"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-287.b64",
-      "bytes": 7185,
-      "git_blob_sha1": "836b0cc8892fb46e10765a6aa658288472dc581b"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-288.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "2646836e44b397a1ac1911ca6dbd80847d6df0c3"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-289.b64",
-      "bytes": 1381,
-      "git_blob_sha1": "1ae70fe3bb0f697cda2954c7dd94a16803bb5ca7"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-290.b64",
-      "bytes": 6485,
-      "git_blob_sha1": "5242edd2027b1b7e8c4ef1b9a8792ab850503199"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-291.b64",
-      "bytes": 48477,
-      "git_blob_sha1": "4b154c4b7c88659d0f8380dfe2888444f573a314"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-292.b64",
-      "bytes": 22445,
-      "git_blob_sha1": "d425c20d10fbc6c3ba7e0489a88d5fbe7cf97bab"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-293.b64",
-      "bytes": 1689,
-      "git_blob_sha1": "82b932abba5bf6087a4e0e52f5abbc5b88146bca"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-294.b64",
-      "bytes": 1741,
-      "git_blob_sha1": "d8ea0b4c51dc80ab5025fab4cb66d3e7b521fdfd"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-295.b64",
-      "bytes": 2525,
-      "git_blob_sha1": "9fb7887c761960c9780b5c98c2225d70b2c7e7e5"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-296.b64",
-      "bytes": 71245,
-      "git_blob_sha1": "b9e24420b18f4eb0b7f0d14a82db520347ae990a"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-297.b64",
-      "bytes": 1309,
-      "git_blob_sha1": "a0b3b60ee538c49809580512a688c16ff7d234f8"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-298.b64",
-      "bytes": 9117,
-      "git_blob_sha1": "98a875cf5cc92b096c71b247d49068f6d553fa3f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-299.b64",
-      "bytes": 2317,
-      "git_blob_sha1": "4e5c344fd3ff7655d055296631be867527f8820c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-300.b64",
-      "bytes": 74241,
-      "git_blob_sha1": "942156aeea38b4bddb810abcd01aa2970e6e013f"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-301.b64",
-      "bytes": 4821,
-      "git_blob_sha1": "6715a874af7fea928705a4f58a7d2ef977c7247c"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-302.b64",
-      "bytes": 8225,
-      "git_blob_sha1": "9c59aed6a06c59c41a6550d33a5860be9cfff4a1"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-303.b64",
-      "bytes": 8933,
-      "git_blob_sha1": "6a24dab26a42225a85f0711025bfad3109c92a37"
-    },
-    {
-      "path": "downloads/vendor/cesiumjs/parts/member-304.b64",
-      "bytes": 78629,
-      "git_blob_sha1": "fb5202fe13a71ceab391f9c02185970a57201a07"
     },
     {
       "path": "downloads/vendor/manifest.json",
@@ -10208,8 +8518,8 @@
     },
     {
       "path": "tests/common-edition-contract.py",
-      "bytes": 3846,
-      "git_blob_sha1": "bdf676464c0927d1da112b29f275a75119bdf2f7"
+      "bytes": 4073,
+      "git_blob_sha1": "4bc0c3f203e7d1dd380a13c85ad4970454d60196"
     },
     {
       "path": "tests/common-module-installation.php",
@@ -11618,8 +9928,8 @@
     },
     {
       "path": "tests/package-budget.py",
-      "bytes": 6438,
-      "git_blob_sha1": "5f6b6c9e785433edc1d28cea623c31938a4e9864"
+      "bytes": 6353,
+      "git_blob_sha1": "834f970e87bfa9120bbf55817d9782a8084c19e2"
     },
     {
       "path": "tests/package-catalog.php",
@@ -12048,8 +10358,8 @@
     },
     {
       "path": "tests/source-file-size.py",
-      "bytes": 9601,
-      "git_blob_sha1": "b1de617383c18a2097ced55b66fc49c556b3066c"
+      "bytes": 9659,
+      "git_blob_sha1": "cf3f92cae799798e0ab9f35120b8292ba163d087"
     },
     {
       "path": "tests/sqlite-bridge.php",
@@ -12323,8 +10633,8 @@
     },
     {
       "path": "tests/veda-vendor-offline.py",
-      "bytes": 1677,
-      "git_blob_sha1": "b91f392477a2125d13cc884c3f8294459c55cf9e"
+      "bytes": 1791,
+      "git_blob_sha1": "454516e9241f5e17e49eb3f3bbf33c2d4491482a"
     },
     {
       "path": "tests/veda-workspaces-http.py",
@@ -12415,6 +10725,1531 @@
       "path": "vendor/.htaccess",
       "bytes": 149,
       "git_blob_sha1": "eaa7e7c8bc6a93dd3b4c521d6303c9a0f5aa7405"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_0.json",
+      "bytes": 67428,
+      "git_blob_sha1": "0dbf15782718da318b52150ce3cb5e2cf900bf54"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_1.json",
+      "bytes": 67313,
+      "git_blob_sha1": "b4be24167f2d88a338412b0e041f25798ccb99c2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_10.json",
+      "bytes": 65984,
+      "git_blob_sha1": "771149a59d541bb98dc385a333b8039cbe6f9c62"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_11.json",
+      "bytes": 65007,
+      "git_blob_sha1": "765f637b697cd2a1eb74bdf98f072a01969ffbaa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_12.json",
+      "bytes": 64663,
+      "git_blob_sha1": "ed067a1599d188d9c24e48e7f648162d5854767c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_13.json",
+      "bytes": 65854,
+      "git_blob_sha1": "d7e3be98a15d35526f95b9cdf6eed40666a16eda"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_14.json",
+      "bytes": 65547,
+      "git_blob_sha1": "e8e2db514d99bc613ab65eb66c9fd9419d8e3fe3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_15.json",
+      "bytes": 65709,
+      "git_blob_sha1": "c6ac96168a8c64c78ad490226d3684a518fd731e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_16.json",
+      "bytes": 66030,
+      "git_blob_sha1": "bf8935107f711d051eb761cd266faece4dd347cc"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_17.json",
+      "bytes": 65622,
+      "git_blob_sha1": "4dcccb37bf361014b4f169847eebafc477e7cc28"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_18.json",
+      "bytes": 65310,
+      "git_blob_sha1": "f46c700e58e873cbbd723004481c0197c98f0817"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_19.json",
+      "bytes": 65537,
+      "git_blob_sha1": "270577e9acf0c5d1e9cd5c1ff2198a0c6f17d267"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_2.json",
+      "bytes": 67802,
+      "git_blob_sha1": "7805bb3bf692780a9a6a47327148af816554cf61"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_20.json",
+      "bytes": 65328,
+      "git_blob_sha1": "ddc7d4dd9b995d0aedb1736e897a00f8f8370b53"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_21.json",
+      "bytes": 64843,
+      "git_blob_sha1": "841a3deb429dac41be4cac2ba99191a61173ebc5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_22.json",
+      "bytes": 64977,
+      "git_blob_sha1": "5a65685cc4e733be2c9eca24baff239bb77e1336"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_23.json",
+      "bytes": 66084,
+      "git_blob_sha1": "3f54533a6893fa7b245d777beb1730b27a7d472e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_24.json",
+      "bytes": 64894,
+      "git_blob_sha1": "509a7d10cf204a0ea955f2fb9f05d2c2b79c5e16"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_25.json",
+      "bytes": 64953,
+      "git_blob_sha1": "ea9010347925ede2e1aa3aa23e5b2a1443589478"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_26.json",
+      "bytes": 65311,
+      "git_blob_sha1": "d989a12f42d96ad58c3bc276ef3dff8853519f01"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_27.json",
+      "bytes": 27595,
+      "git_blob_sha1": "2cb27659e5fa918148ab1fdf27b9e114da6f1bc9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_3.json",
+      "bytes": 66400,
+      "git_blob_sha1": "9767b1b5038a9601e0ca8e03f4c40891566e9743"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_4.json",
+      "bytes": 65900,
+      "git_blob_sha1": "fb9e3f35a76bb4b300f4e1a2dbf7f796bf8caadf"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_5.json",
+      "bytes": 65378,
+      "git_blob_sha1": "3a712547fc6e8752d1e81cb552e85a9347a9ecd3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_6.json",
+      "bytes": 65596,
+      "git_blob_sha1": "36daa450547ac20a37b2b70a5a88d411c915d104"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_7.json",
+      "bytes": 67099,
+      "git_blob_sha1": "f56819cf3461a22cf4422d634a3e27005504a9fa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_8.json",
+      "bytes": 66931,
+      "git_blob_sha1": "2eec9421fe55cbfd282cefb8fdbd8505fe46826d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/IAU2006_XYS/IAU2006_XYS_9.json",
+      "bytes": 66857,
+      "git_blob_sha1": "76c3a68e85628473dc1d009124306f9def63538f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Images/bing_maps_credit.png",
+      "bytes": 18831,
+      "git_blob_sha1": "15109db3cd4937eddafbb1400e5cd778cc4cb7e6"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Images/cesium_credit.png",
+      "bytes": 4242,
+      "git_blob_sha1": "4d1722b6ba90c22061980474bbca6a435188a29f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Images/google_earth_credit.png",
+      "bytes": 7703,
+      "git_blob_sha1": "a7622d822d38c661a56b32be271b815691b6df7f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Images/ion-credit.png",
+      "bytes": 6028,
+      "git_blob_sha1": "71b7bdf1c993b6a03d5ee7e021a3116173b2fd62"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/LensFlare/DirtMask.jpg",
+      "bytes": 113718,
+      "git_blob_sha1": "53299020e675adea12c23b08ea11f710881504e4"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/LensFlare/StarBurst.jpg",
+      "bytes": 195728,
+      "git_blob_sha1": "b54ac09104fd1c2cfa60b9445989ca085ba7ee06"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_mx.jpg",
+      "bytes": 118775,
+      "git_blob_sha1": "67192282d950d99c8a6e46de20c6e2291295be2b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_my.jpg",
+      "bytes": 152501,
+      "git_blob_sha1": "3dfe883b32634e08fef90982bbfe4f75388bdb0b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_mz.jpg",
+      "bytes": 167980,
+      "git_blob_sha1": "7ef2363f27a8b6743202502fa4183362e9540def"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_px.jpg",
+      "bytes": 122746,
+      "git_blob_sha1": "f5d0d8b1ef31552c572f6f8d556f288313020078"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_py.jpg",
+      "bytes": 152999,
+      "git_blob_sha1": "a8421113e0b4a7a51160372eb19a6f2ab2e35884"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_pz.jpg",
+      "bytes": 152537,
+      "git_blob_sha1": "5efcc76e2bb5a1bcc1982117711a4863c13983e6"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/airfield.png",
+      "bytes": 1188,
+      "git_blob_sha1": "b7746842450337edd3077787e78714d54613eac1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/airport.png",
+      "bytes": 1554,
+      "git_blob_sha1": "44a8413a7c8e8947e350c82e3e1c4604573b2c68"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/alcohol-shop.png",
+      "bytes": 1293,
+      "git_blob_sha1": "b75a5d9eaa9f28c1903123abfb7e53f381abe74e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/america-football.png",
+      "bytes": 2595,
+      "git_blob_sha1": "5a2c6ba6fc208e820dabc1aa8a318e5c095bd62c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/art-gallery.png",
+      "bytes": 3159,
+      "git_blob_sha1": "a663512ef383476c5371146562eb372718a0936d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/bakery.png",
+      "bytes": 2714,
+      "git_blob_sha1": "9735d5e5389e69c7ad3bdeda2f8c61788c8a2950"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/bank.png",
+      "bytes": 936,
+      "git_blob_sha1": "a67cee06eb706317409be669ca47654565aca264"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/bar.png",
+      "bytes": 1435,
+      "git_blob_sha1": "8c2812fbad995cb6cf70c8bae5a3eed7d43acb43"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/baseball.png",
+      "bytes": 1838,
+      "git_blob_sha1": "23f344bbfab9618ca1eb6d1390c104547211f9ab"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/basketball.png",
+      "bytes": 1318,
+      "git_blob_sha1": "7ed3bfce351715fa55b415e952713041effbb9fc"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/beer.png",
+      "bytes": 1403,
+      "git_blob_sha1": "a15cf99119df13c3f50968f637e6df3170134342"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/bicycle.png",
+      "bytes": 3989,
+      "git_blob_sha1": "fb871be483a439271a6a9ec1123dcd82729f1ce8"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/building.png",
+      "bytes": 1765,
+      "git_blob_sha1": "885f1128a60dd5382036528c43f8fde8a1a432d9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/bus.png",
+      "bytes": 998,
+      "git_blob_sha1": "78305023440f941ef0f2deb8da9af3d7fc08246b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cafe.png",
+      "bytes": 1518,
+      "git_blob_sha1": "2050cba3c1eaaaaa5c8568c68f586b10bad161d0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/camera.png",
+      "bytes": 1976,
+      "git_blob_sha1": "ec54e12a21c131a7d455fc6735e0b48356b0d1be"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/campsite.png",
+      "bytes": 2411,
+      "git_blob_sha1": "36e0a92deb342424d23a58fe325c74c07b11deb4"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/car.png",
+      "bytes": 1498,
+      "git_blob_sha1": "2075afa587ce2ee6c975f81b2741025c24ff496a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cemetery.png",
+      "bytes": 967,
+      "git_blob_sha1": "df244fda024b8220e1b9e4dc496c24dedb952efa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cesium.png",
+      "bytes": 3610,
+      "git_blob_sha1": "ce2755dedb46dd70f8de3012f2c3b9c5ba438b20"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/chemist.png",
+      "bytes": 1603,
+      "git_blob_sha1": "eb1ea3574940e0d0fb4332518e3393016880bcfe"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cinema.png",
+      "bytes": 1492,
+      "git_blob_sha1": "56b692561ba1c1c8d5ca031f09b520366ccb06e3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/circle-stroked.png",
+      "bytes": 2126,
+      "git_blob_sha1": "88689e47fcd3e61645900d6b2f763264df148c45"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/circle.png",
+      "bytes": 1459,
+      "git_blob_sha1": "fbbd5822fce9cee0e013fc6728a1d5e983dc7de1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/city.png",
+      "bytes": 788,
+      "git_blob_sha1": "37d8fad8850f8e449ca94b0848c5d46d3ea7d99a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/clothing-store.png",
+      "bytes": 2037,
+      "git_blob_sha1": "ff5f8a2b18022fa2455b1c539a72a7e3599687e3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/college.png",
+      "bytes": 2502,
+      "git_blob_sha1": "102638704ac3a302655240bc8b51071492960438"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/commercial.png",
+      "bytes": 1002,
+      "git_blob_sha1": "fdf3b63c38f1e9a16ad22f24d90ee54c2117ec3c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cricket.png",
+      "bytes": 1677,
+      "git_blob_sha1": "6642a3af2a8342896188779f3b75939d26565cc0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/cross.png",
+      "bytes": 1888,
+      "git_blob_sha1": "8945b3b4f127f1c849e98c4b0dcf8ffc2800bc1c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/dam.png",
+      "bytes": 1703,
+      "git_blob_sha1": "aed88a88fa29f72eee2b7408dd36e0371b70f5f7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/danger.png",
+      "bytes": 2429,
+      "git_blob_sha1": "9479572c30c059424f9a6162656992355cb3653a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/disability.png",
+      "bytes": 3437,
+      "git_blob_sha1": "1cc355097788c5fe5252fe1958f04d492b68c279"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/dog-park.png",
+      "bytes": 3146,
+      "git_blob_sha1": "3483e35b9cc9b4fa4e354fac9afbf375e06da554"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/embassy.png",
+      "bytes": 1680,
+      "git_blob_sha1": "46b7e1e1cd9a0e7a5a4eb7b18fd6b68ccaf59ad2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/emergency-telephone.png",
+      "bytes": 1533,
+      "git_blob_sha1": "fac62396845e81e45b98752d76b3cd6cc35f1910"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/entrance.png",
+      "bytes": 1307,
+      "git_blob_sha1": "b0ba8c5d6ad858d5b79edfe30fb0cefd28ddaf26"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/farm.png",
+      "bytes": 1686,
+      "git_blob_sha1": "7b03e825fbca3e3ee6d3464ea7679491661685c7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/fast-food.png",
+      "bytes": 2019,
+      "git_blob_sha1": "9488c263f9878216dc22b1ec86f513738e59caa8"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/ferry.png",
+      "bytes": 2879,
+      "git_blob_sha1": "58c2f27a8567c693ec875537330915b00cafa33b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/fire-station.png",
+      "bytes": 2228,
+      "git_blob_sha1": "427512f1df9d8ba3b7580260b2fbee0f0c7699d7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/fuel.png",
+      "bytes": 1741,
+      "git_blob_sha1": "dc6059b90153073add2ee12c109a6e80697213fc"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/garden.png",
+      "bytes": 2057,
+      "git_blob_sha1": "265edb8d6751d7cc9a4d15f4b81af52ab10e9163"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/gift.png",
+      "bytes": 1606,
+      "git_blob_sha1": "866263e16b72f6bf5abdf6ffede21aeddc5a7c79"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/golf.png",
+      "bytes": 1999,
+      "git_blob_sha1": "2169d91589d4f1e5de6ef5d7fa32ccec863040dd"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/grocery.png",
+      "bytes": 1425,
+      "git_blob_sha1": "05b09d4af92a153ad934626c13b45fa3bdbcf82b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/hairdresser.png",
+      "bytes": 3301,
+      "git_blob_sha1": "68fbe1e854cc237f8399c88b5ed2b47b6338e815"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/harbor.png",
+      "bytes": 2048,
+      "git_blob_sha1": "2814f3cd541ec74cc62887ac81597d334a21dd38"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/heart.png",
+      "bytes": 1745,
+      "git_blob_sha1": "82e98082c4e4827cf8ebad85422748b20a5a3558"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/heliport.png",
+      "bytes": 2059,
+      "git_blob_sha1": "953828d9e71e2e3ba7e0b7dfbe8ebbabca732682"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/hospital.png",
+      "bytes": 909,
+      "git_blob_sha1": "faf294e870656bbc24bb750a80e42df7d219ed7b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/ice-cream.png",
+      "bytes": 1602,
+      "git_blob_sha1": "323c964948a2a1fd4cad80d51262d13b60b3b242"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/industrial.png",
+      "bytes": 1092,
+      "git_blob_sha1": "9b3b525db81c45627bcd6719793834151e035a1d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/land-use.png",
+      "bytes": 1773,
+      "git_blob_sha1": "f86b21bcd08af8c9ba96eda25409fe0357bd6245"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/laundry.png",
+      "bytes": 2407,
+      "git_blob_sha1": "53fd20de4216737841f12430ee9fb6d7d338b0be"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/library.png",
+      "bytes": 1355,
+      "git_blob_sha1": "8564e84a3b2b25adcfceca9646f0b5a2929d9692"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/lighthouse.png",
+      "bytes": 1944,
+      "git_blob_sha1": "a78e21a5b5a78a08a78d660a0129a7e0eaffbda5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/lodging.png",
+      "bytes": 1362,
+      "git_blob_sha1": "4e41ea6f6aa42f2f7d178d6b8856d68464e4972c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/logging.png",
+      "bytes": 1378,
+      "git_blob_sha1": "4aeef0b7abd4c161352bf053e86c71e88ffa19aa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/london-underground.png",
+      "bytes": 2979,
+      "git_blob_sha1": "94972f7dd657dc83ea14b64875909009c651aedf"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/marker-stroked.png",
+      "bytes": 3414,
+      "git_blob_sha1": "f00d1123956f1c966eb341f8b7be0827eb28c689"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/marker.png",
+      "bytes": 2448,
+      "git_blob_sha1": "825eeca6997b7946c5308d0208d9a39fbcf2bb77"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/minefield.png",
+      "bytes": 1907,
+      "git_blob_sha1": "60e174abbcb228c0a069449a161e8d777fc7621e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/mobilephone.png",
+      "bytes": 1474,
+      "git_blob_sha1": "a40ef9c1f6a026e82e340c37c3dcb7667399555e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/monument.png",
+      "bytes": 1376,
+      "git_blob_sha1": "5b8b7debd5edf9a6fc1c310b393a3f89311be3a4"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/museum.png",
+      "bytes": 2578,
+      "git_blob_sha1": "23c179003a5028a6345a3240900e1837ef04b8ca"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/music.png",
+      "bytes": 1371,
+      "git_blob_sha1": "dbef56f228820e5b9270f81cba7fb9eac3fbe0e5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/oil-well.png",
+      "bytes": 3357,
+      "git_blob_sha1": "a421f5aae09a643781746db395f240e4daa393ce"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/park.png",
+      "bytes": 2059,
+      "git_blob_sha1": "741110e37e065804f2460167763c03760291687c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/park2.png",
+      "bytes": 2284,
+      "git_blob_sha1": "5f60dcc4d04d21a9878fdd4d2e1d908ffc7287b3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/parking-garage.png",
+      "bytes": 1563,
+      "git_blob_sha1": "b91a811a8af7992d9fc3ba73374f298814e9e070"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/parking.png",
+      "bytes": 1250,
+      "git_blob_sha1": "6a843d93e99420289e9ca2746a32cff339ed6d0e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/pharmacy.png",
+      "bytes": 2258,
+      "git_blob_sha1": "d82e4716fbe536946202f604f36477abd81ea91a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/pitch.png",
+      "bytes": 3288,
+      "git_blob_sha1": "a8205e802dd9ac7bac6a375e54e17298cddbe130"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/place-of-worship.png",
+      "bytes": 1111,
+      "git_blob_sha1": "29f7c3172fe02a75b831ee8b35e2e3f6de4526e0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/playground.png",
+      "bytes": 3856,
+      "git_blob_sha1": "5270d3c424195b82c728422293fc4589edfebe11"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/police.png",
+      "bytes": 2194,
+      "git_blob_sha1": "9787a05e9b313c7d8df5b723f05166c879421714"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/polling-place.png",
+      "bytes": 1772,
+      "git_blob_sha1": "b2d02a9041f5e01f43c9b4f73359efcfd8e51ad3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/post.png",
+      "bytes": 1273,
+      "git_blob_sha1": "ee7aaca7d744ef1ea64714ee4f2e7f475933466a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/prison.png",
+      "bytes": 1371,
+      "git_blob_sha1": "355cba44adc86fa9820f59fe440e1c0d99d05702"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rail-above.png",
+      "bytes": 2071,
+      "git_blob_sha1": "e48d7eac7915c90e416ae0d0f493a95807498594"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rail-light.png",
+      "bytes": 2816,
+      "git_blob_sha1": "895565e00e843cd77d9c337bce43db8478e4d0bf"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rail-metro.png",
+      "bytes": 2249,
+      "git_blob_sha1": "86078c91f2571ba5fcca5ab3dfd17099b54bd781"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rail-underground.png",
+      "bytes": 1996,
+      "git_blob_sha1": "42cfeb7e18d5bfa514901f2417063be45cb6f3f7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rail.png",
+      "bytes": 2073,
+      "git_blob_sha1": "8af055dde3ca625e3d1d1c7435183f6f244f895f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/religious-christian.png",
+      "bytes": 948,
+      "git_blob_sha1": "201bc81ca35ce5287e40f87e5974a3fef1f77a97"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/religious-jewish.png",
+      "bytes": 2384,
+      "git_blob_sha1": "e3c75f6b3087ab511b5d5b1f75c391633b7d5f2b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/religious-muslim.png",
+      "bytes": 3925,
+      "git_blob_sha1": "25cbf08aacebbd0a44987bd0e78cc2cb4c4c89cb"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/restaurant.png",
+      "bytes": 2499,
+      "git_blob_sha1": "816282a6e07e44e9e667a42d5c4e8759b0438144"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/roadblock.png",
+      "bytes": 1312,
+      "git_blob_sha1": "539f0ed849b2132314358d864a7511df1fea0854"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/rocket.png",
+      "bytes": 1653,
+      "git_blob_sha1": "e6ed71877a8266a7ee16390523df35ec23c1738e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/school.png",
+      "bytes": 3838,
+      "git_blob_sha1": "fb20bf4e24eb49d5b4acfae16c143e714274f338"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/scooter.png",
+      "bytes": 2942,
+      "git_blob_sha1": "41f74164946dfdadec10b1851bd68a6a2cc58b3e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/shop.png",
+      "bytes": 1544,
+      "git_blob_sha1": "11a6b755a2b887a911ba0833071d857352fd307a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/skiing.png",
+      "bytes": 3345,
+      "git_blob_sha1": "4fc11e2e5edaede5a1efa409aca19b46619e7149"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/slaughterhouse.png",
+      "bytes": 2270,
+      "git_blob_sha1": "9b094cabd1d164d2d71bd420993478ed4a355baf"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/soccer.png",
+      "bytes": 2420,
+      "git_blob_sha1": "2385daf916c328a4581974f3793f9d0d48a617d5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/square-stroked.png",
+      "bytes": 650,
+      "git_blob_sha1": "fce75b0d837d56467e396fdb5df10198be242355"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/square.png",
+      "bytes": 582,
+      "git_blob_sha1": "babc9c531005241fba7a844629e8acc4abff26a1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/star-stroked.png",
+      "bytes": 3460,
+      "git_blob_sha1": "242e42e206ac917a8f6f2115291f97e9ecffc2d7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/star.png",
+      "bytes": 2703,
+      "git_blob_sha1": "447dd384a9cd9391929d4c99d4ced0b994d24d9f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/suitcase.png",
+      "bytes": 1129,
+      "git_blob_sha1": "a94f562e7edc11dad57d4ba3efa0a46d5edc7625"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/swimming.png",
+      "bytes": 2106,
+      "git_blob_sha1": "b9fbdcc5d9dffc9dbc858c26b924e901b5432b35"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/telephone.png",
+      "bytes": 1702,
+      "git_blob_sha1": "6d57dc61a8a62c84825a83c8fae7c1ddcc6d694b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/tennis.png",
+      "bytes": 1658,
+      "git_blob_sha1": "6cb63205403a91c1a22f1bc01fd498ae0da7865e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/theatre.png",
+      "bytes": 3233,
+      "git_blob_sha1": "772c96e4e31b501c5ec76fd5838bcc98d7c4214e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/toilets.png",
+      "bytes": 2917,
+      "git_blob_sha1": "e87cf19c072126f496cc1918a344fc3d595d8a0a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/town-hall.png",
+      "bytes": 2005,
+      "git_blob_sha1": "1af5c7ce4d8f5c83c0f596136ec9b8995874d52d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/town.png",
+      "bytes": 1125,
+      "git_blob_sha1": "416616951835803a2e0f7e0ecb78b2e1625eac5c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/triangle-stroked.png",
+      "bytes": 2837,
+      "git_blob_sha1": "131c7d94c77bc6d45a4fb64613e1fbc7bd1baffb"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/triangle.png",
+      "bytes": 2137,
+      "git_blob_sha1": "d9c47f42180c8f91fa40e5d77abbd3bcf4bdb253"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/village.png",
+      "bytes": 2145,
+      "git_blob_sha1": "2650af502f783a549c88b47b5119725044b09447"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/warehouse.png",
+      "bytes": 1908,
+      "git_blob_sha1": "910f1e4c940c73334fe62ac0845f2783189dc191"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/waste-basket.png",
+      "bytes": 1917,
+      "git_blob_sha1": "a71f9e4d797b1d8b30155df6eac09365ad09d055"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/water.png",
+      "bytes": 2411,
+      "git_blob_sha1": "159a557de69a1b2f8998b56d3ebc85aec3203a6a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/wetland.png",
+      "bytes": 2151,
+      "git_blob_sha1": "1e8dec832e3b023d34a8c61659c51be8471e62e2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/maki/zoo.png",
+      "bytes": 2681,
+      "git_blob_sha1": "480229993008c7d136cbadff5057eeb38fec85c9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/moonSmall.jpg",
+      "bytes": 18196,
+      "git_blob_sha1": "47f52522ea7501f58eb0cf14bd89e4f90c32fde5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/pin.svg",
+      "bytes": 348,
+      "git_blob_sha1": "7892c36823cd38b288374d990b8ea62ba077b8fe"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/waterNormals.jpg",
+      "bytes": 294196,
+      "git_blob_sha1": "eb1baa2d62829297680a99ef890ef719599965cc"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/Textures/waterNormalsSmall.jpg",
+      "bytes": 34121,
+      "git_blob_sha1": "57b19d8f46fdc4a7e6fe249da37f0fe9c3c461e8"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Assets/approximateTerrainHeights.json",
+      "bytes": 299471,
+      "git_blob_sha1": "259b1cbb5f7460d2047f8b0c55e73d3ae0a5653e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Cesium.js",
+      "bytes": 6109197,
+      "git_blob_sha1": "6e3c93c7c904ff9d6d31c8a71a20282edd65a218"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/Workers/package.json",
+      "bytes": 19,
+      "git_blob_sha1": "0292b9956f2e40d6eb3d0f3998e710d973113aaa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/Workers/zip-web-worker.js",
+      "bytes": 28430,
+      "git_blob_sha1": "5e4311b3c174c6053e86b55041d960b4b80113fe"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/basis_transcoder.wasm",
+      "bytes": 500839,
+      "git_blob_sha1": "71328587dfdfaa13f30072ca2bd8d658938ab415"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/draco_decoder.wasm",
+      "bytes": 272672,
+      "git_blob_sha1": "764cc0bfbbdcbe93a6befe91779b1fb0d6eb8f39"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/google-earth-dbroot-parser.js",
+      "bytes": 218747,
+      "git_blob_sha1": "b5cac6e89b1ed71de6ba3c1efdcf15cc9a721aa3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/wasm_splats_bg.wasm",
+      "bytes": 26522,
+      "git_blob_sha1": "9e46cc4cdf900fd6581e7746070d58ee8d13f19c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/ThirdParty/zip-module.wasm",
+      "bytes": 55126,
+      "git_blob_sha1": "03d08590cd41100fbb3d50f4f53bec5d7a0d47e2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Animation/Animation.css",
+      "bytes": 2748,
+      "git_blob_sha1": "0f18c52e247f5f2195327b77101294707378d17a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Animation/lighter.css",
+      "bytes": 1919,
+      "git_blob_sha1": "466ddb603711113c741f65c8ac4fdf76168dfb60"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/BaseLayerPicker/BaseLayerPicker.css",
+      "bytes": 2544,
+      "git_blob_sha1": "ac37d16e0d0628afdd9f8050e21193b6eee02c13"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/BaseLayerPicker/lighter.css",
+      "bytes": 734,
+      "git_blob_sha1": "d43cd3d968d805e2e889adb80c9b0dce04d5de7c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Cesium3DTilesInspector/Cesium3DTilesInspector.css",
+      "bytes": 2431,
+      "git_blob_sha1": "5b6295b400800ef7af1fcf64b5cdc9edfb70bcfd"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/CesiumInspector/CesiumInspector.css",
+      "bytes": 2633,
+      "git_blob_sha1": "aeb7700e946b95df1b1d8605f6d678a6e2b64290"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/CesiumWidget/CesiumWidget.css",
+      "bytes": 2265,
+      "git_blob_sha1": "0763b649672c5c56fc215bacbeffa0c90e691182"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/CesiumWidget/lighter.css",
+      "bytes": 307,
+      "git_blob_sha1": "899e024cbed1d24f9468da0a7a894b46f39f7aa2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/FullscreenButton/FullscreenButton.css",
+      "bytes": 193,
+      "git_blob_sha1": "fdb0a411aad3c058706c431ad915836fc38b07a8"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Geocoder/Geocoder.css",
+      "bytes": 1811,
+      "git_blob_sha1": "a0b478fc428f48794b86f14591f9970563c4233f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Geocoder/lighter.css",
+      "bytes": 495,
+      "git_blob_sha1": "b15c18924c90fcd4eac18b2605be7f8bef97c612"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/I3SBuildingSceneLayerExplorer/I3SBuildingSceneLayerExplorer.css",
+      "bytes": 636,
+      "git_blob_sha1": "49b623064377c4e44ec01b61b61fd86c3308b287"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/ArcGisMapServiceWorldHillshade.png",
+      "bytes": 8624,
+      "git_blob_sha1": "bd5976d24d5687ad29a2760511656d4158c63016"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/ArcGisMapServiceWorldImagery.png",
+      "bytes": 12290,
+      "git_blob_sha1": "46ffe9c6f21dcf1ce2ac0de44b62bbb59ed89c35"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/ArcGisMapServiceWorldOcean.png",
+      "bytes": 9905,
+      "git_blob_sha1": "286f3a0574bae93ff2d8a0d6c578dce0c3a904f7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/azureAerial.png",
+      "bytes": 32446,
+      "git_blob_sha1": "7542b42e170f04a7a7bfd0ae67176b4e726363ea"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/azureRoads.png",
+      "bytes": 25152,
+      "git_blob_sha1": "80d3f2976c89a47e68e88a5f24a2f20c835278ef"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/bingAerial.png",
+      "bytes": 9943,
+      "git_blob_sha1": "a78a154b11be8f5fba30dc547d5d3d5a6f14cfa0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/bingAerialLabels.png",
+      "bytes": 10374,
+      "git_blob_sha1": "4cafd40f94f048f4a55f98ccf29a6c1e0dea261a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/bingRoads.png",
+      "bytes": 8076,
+      "git_blob_sha1": "282d6ada85a58ca9c63ebfb646c32281bc151e89"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/blueMarble.png",
+      "bytes": 7403,
+      "git_blob_sha1": "b8b5b7b1a19f3ceb9120d8e2f4012a80ec7a3cc3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/earthAtNight.png",
+      "bytes": 5836,
+      "git_blob_sha1": "45e0fc7b833f80d2fc68f1d3c9f5b82a5d52e74d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/googleContour.png",
+      "bytes": 40737,
+      "git_blob_sha1": "618cc1214f1695bb7873205d6cf5e5a161800696"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/googleRoadmap.png",
+      "bytes": 32232,
+      "git_blob_sha1": "c0db555bcf8c9893b87b0bf420c7d18bf866187b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/googleSatellite.png",
+      "bytes": 40898,
+      "git_blob_sha1": "84fadbe4fdfa3c9e70e2afb0103fa01e203f0a34"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/googleSatelliteLabels.png",
+      "bytes": 40267,
+      "git_blob_sha1": "e2133a18da9f8ecd8344f668089c5c884a0277aa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/mapQuestOpenStreetMap.png",
+      "bytes": 11342,
+      "git_blob_sha1": "f2eba41069b5387b697843e0fc2338915644b573"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/mapboxSatellite.png",
+      "bytes": 9242,
+      "git_blob_sha1": "30ee6dbd555eb7f1c0d57b82002b1504b9783f22"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/mapboxStreets.png",
+      "bytes": 7270,
+      "git_blob_sha1": "6eef1fc3adff2d3ceb4aa625ffe60eb924cb2aa4"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/mapboxTerrain.png",
+      "bytes": 8300,
+      "git_blob_sha1": "e6bc3551388c875a0886fedca8923e29d6e5e586"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/naturalEarthII.png",
+      "bytes": 7491,
+      "git_blob_sha1": "50271c79a07e623796179e9feacab21f69ff8859"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/openStreetMap.png",
+      "bytes": 2663,
+      "git_blob_sha1": "84acdb8095f8efa82d7d9ff5a8c4411741f7b488"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/sentinel-2.png",
+      "bytes": 10086,
+      "git_blob_sha1": "775fb38ce12a0ea7e90c762a5d70cb45fc4e1759"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/stadiaAlidadeSmooth.png",
+      "bytes": 7302,
+      "git_blob_sha1": "0520e17c706f233fccb3ce9e09f171949945e6ed"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/stadiaAlidadeSmoothDark.png",
+      "bytes": 7289,
+      "git_blob_sha1": "1546494ca34e9e2c08d62f36d71aa89ad0aad762"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/stamenToner.png",
+      "bytes": 4119,
+      "git_blob_sha1": "af894096c891f908ea13939d7b41574a5d9228a9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/ImageryProviders/stamenWatercolor.png",
+      "bytes": 10806,
+      "git_blob_sha1": "552130eb52c29237b125b2febfbecab41bd41c07"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/Mouse.svg",
+      "bytes": 5623,
+      "git_blob_sha1": "7fae028c0696f0a6ba005607a9e50bc68be4194e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/MouseLeft.svg",
+      "bytes": 5581,
+      "git_blob_sha1": "0c49c15fb9cb7e4ef198cc454b1f6b9b3f3fa6ca"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/MouseMiddle.svg",
+      "bytes": 5579,
+      "git_blob_sha1": "9dd533d58fe211a671079fd3af475d196e34fbe5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/MouseRight.svg",
+      "bytes": 5572,
+      "git_blob_sha1": "2662ad18d08189905d1c8d1fc1b23242c044787f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/Touch.svg",
+      "bytes": 3446,
+      "git_blob_sha1": "e682b3019104030751d6a23c3e4d56ee5bf9a914"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/TouchDrag.svg",
+      "bytes": 6288,
+      "git_blob_sha1": "f0509e85591ee529535878b3c9318d6c15bcd97c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/TouchRotate.svg",
+      "bytes": 5626,
+      "git_blob_sha1": "fe968ff45a9aeac2d62e5443f8b0e4f16555e2fa"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/TouchTilt.svg",
+      "bytes": 5862,
+      "git_blob_sha1": "e1206c5d62ee6be816a89ee7e0c8a40d78e2bb29"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/NavigationHelp/TouchZoom.svg",
+      "bytes": 5482,
+      "git_blob_sha1": "74e55d7cb58237c2e7b24a8f7be2064d81805b34"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/TerrainProviders/CesiumWorldTerrain.png",
+      "bytes": 10080,
+      "git_blob_sha1": "16343ec24135b6250935b07399c51a4eeb214620"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/TerrainProviders/Ellipsoid.png",
+      "bytes": 6173,
+      "git_blob_sha1": "a36259bbecd3db15252723fbeb9d202907306d6a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/TimelineIcons.png",
+      "bytes": 781,
+      "git_blob_sha1": "e3a04556a8555469578401d47e8dd07ad3bbf228"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Images/info-loading.gif",
+      "bytes": 723,
+      "git_blob_sha1": "8df10dd5103204269c65a5127154ae9d3ed8e95f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/InfoBox/InfoBox.css",
+      "bytes": 1950,
+      "git_blob_sha1": "42a7b2201656d2524de64583cb3fdfcc1c8f063d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/InfoBox/InfoBoxDescription.css",
+      "bytes": 4675,
+      "git_blob_sha1": "04ee3dbc0004324ea6804de8142711909b9746c2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/NavigationHelpButton/NavigationHelpButton.css",
+      "bytes": 2074,
+      "git_blob_sha1": "60f7a5bf17a4ed2b05781cb2033c4e6dafd77c19"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/NavigationHelpButton/lighter.css",
+      "bytes": 1063,
+      "git_blob_sha1": "7cf654b3224d83be818a959db5f48f4a9de12606"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/PerformanceWatchdog/PerformanceWatchdog.css",
+      "bytes": 371,
+      "git_blob_sha1": "f8f770ad92b00ac9b14a8fef813bd4795c45b482"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/ProjectionPicker/ProjectionPicker.css",
+      "bytes": 1216,
+      "git_blob_sha1": "57b6f6fd4c756ca00d25da6978085b1d870395b0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/SceneModePicker/SceneModePicker.css",
+      "bytes": 1794,
+      "git_blob_sha1": "51e4c67f7a3c52c9de5679466ff1d65aeac88b61"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/SelectionIndicator/SelectionIndicator.css",
+      "bytes": 472,
+      "git_blob_sha1": "148ff4a8767aa32aeee732af245426042dcff10f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Timeline/Timeline.css",
+      "bytes": 2910,
+      "git_blob_sha1": "adb8b99e21b439dab3bcd7c6cc90364817f871f0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Timeline/lighter.css",
+      "bytes": 467,
+      "git_blob_sha1": "f2acaa2119ace1f97a74c6b7329162227add73a7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/VRButton/VRButton.css",
+      "bytes": 169,
+      "git_blob_sha1": "1005bd4a066edeee55d096001a988b573ccd263f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/Viewer/Viewer.css",
+      "bytes": 1958,
+      "git_blob_sha1": "5884a86976e2537f867fccbb23336dcb4ebff465"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/VoxelInspector/VoxelInspector.css",
+      "bytes": 449,
+      "git_blob_sha1": "a0a31024b4e83a795bfcb494d64963dd635c3369"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/lighter.css",
+      "bytes": 6142,
+      "git_blob_sha1": "c6cc48d451bc2d3c73be940460a278f93090e04d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/lighterShared.css",
+      "bytes": 1062,
+      "git_blob_sha1": "7d3b4ddd3f6de573dc5111a43a5598fc981a39ff"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/shared.css",
+      "bytes": 1952,
+      "git_blob_sha1": "2c9b949e9bccc2bce0472418575ef8b40c7839df"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Widgets/widgets.css",
+      "bytes": 30710,
+      "git_blob_sha1": "df675d5996b3bc448575c3c783fb2188f6b25b0f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-DXU2K4ZL.js",
+      "bytes": 54097,
+      "git_blob_sha1": "5655ea61470ba1c4ea5784fbd2af1767ab47e01d"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-EWYKXBW5.js",
+      "bytes": 9682,
+      "git_blob_sha1": "caff33e97a528e27ce8197a39fe7cad8461228d0"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-FCWOVGPB.js",
+      "bytes": 4502,
+      "git_blob_sha1": "0a239f8f71d252e2095c15f8645c3a4a817100f5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-NBFL6WKQ.js",
+      "bytes": 178775,
+      "git_blob_sha1": "66209f59939cd36a5a34ad4b91ffc7c3d7950b92"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-NHZL336Z.js",
+      "bytes": 6034,
+      "git_blob_sha1": "5c9323b561f1e7150232f88c5e6fadaa465e5a7c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-QHWUZVHL.js",
+      "bytes": 5098,
+      "git_blob_sha1": "18505f11ed3a535562c112c81eb43e143111ff9e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-TTINHEKU.js",
+      "bytes": 26335,
+      "git_blob_sha1": "122bc7dc5a8a52aef4197d52622d1ddb932e2941"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-W276L4L4.js",
+      "bytes": 7690,
+      "git_blob_sha1": "4d4b4c6e257b553a41776f43097a3c9f10db3da9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-XPNVKSB7.js",
+      "bytes": 488621,
+      "git_blob_sha1": "a3ea168f33c78873931f91b317ab729c0e79f012"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/chunk-YOZ22G4X.js",
+      "bytes": 1518,
+      "git_blob_sha1": "e495878f7774e557f613e6e88f86b1d65f210e7e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/combineGeometry.js",
+      "bytes": 1111,
+      "git_blob_sha1": "00f9b2a44549063962f0bed459febb2d59e4b0d3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createBoxGeometry.js",
+      "bytes": 991,
+      "git_blob_sha1": "a991a8006d3ae7f40f2f383f1ccdab9b23ead8c1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createBoxOutlineGeometry.js",
+      "bytes": 991,
+      "git_blob_sha1": "b5be7b49096c6f3382dfa2f7f42efe777a8385db"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCircleGeometry.js",
+      "bytes": 1137,
+      "git_blob_sha1": "e50b29ca1ebc1080a3993763b33641435e81da83"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCircleOutlineGeometry.js",
+      "bytes": 1137,
+      "git_blob_sha1": "b330db7323d26a5ac622202f72aa7507ddc4c938"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCoplanarPolygonGeometry.js",
+      "bytes": 991,
+      "git_blob_sha1": "c29aaab42cd221ece7345adbb177431c278dccc3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCoplanarPolygonOutlineGeometry.js",
+      "bytes": 1033,
+      "git_blob_sha1": "dba3b9f13ba1cf82f2fced655c7caf3a136ce7a1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCorridorGeometry.js",
+      "bytes": 1033,
+      "git_blob_sha1": "6609251c4649a3f6ec31ffd07b782a3b8ba6b8b8"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCorridorOutlineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "8d1638f6706c6f7e118b16d6236abd2e5c57f4c2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCylinderGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "7cd8aecfdd73c56ed881577a225af5e28e15ff77"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createCylinderOutlineGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "0fef2b2f47ace9afd2b4bfa9f7db24158dbc7e15"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createEllipseGeometry.js",
+      "bytes": 1069,
+      "git_blob_sha1": "4b8529411068b8c68909e335b96e0376a2ae15e4"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createEllipseOutlineGeometry.js",
+      "bytes": 1069,
+      "git_blob_sha1": "577923954d9603baabfb70b43c966f066c64ab69"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createEllipsoidGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "27010bf82f6687ddb0f34ea1f2262821da5a6936"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createEllipsoidOutlineGeometry.js",
+      "bytes": 1001,
+      "git_blob_sha1": "9689b620b00e0035c171ed12c1fb9d5c7acbe653"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createFrustumGeometry.js",
+      "bytes": 1024,
+      "git_blob_sha1": "8090d89109edfebb744ca13fd6763c01dc95d5f2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createFrustumOutlineGeometry.js",
+      "bytes": 3155,
+      "git_blob_sha1": "a01b244c39c792af3407a15ca3646c1de8bedf35"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createGeometry.js",
+      "bytes": 5801,
+      "git_blob_sha1": "621a668c7457a46467be9be1d42241c41fc04064"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createGroundPolylineGeometry.js",
+      "bytes": 15925,
+      "git_blob_sha1": "4f6132a8162179c0eecd6ca7118f7167d21bc1f9"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPlaneGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "7dc359a1b9f41017fba4dc8293e8db112ee5ba3a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPlaneOutlineGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "75d07b828226b1f5605838c7d915aceba0b748e3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPolygonGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "e8cc291e2db4dfb324552baf3117acde1b847304"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPolygonOutlineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "71014d35cd43191a9e15f7b8ef04b923e911061b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPolylineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "bd6330e6437cdaa688a63b71402048f5c7d671a3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPolylineVolumeGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "11f4c9e97ef960e2a09c7ac11af0c523f989880f"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createPolylineVolumeOutlineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "f103f4d65b32b410856c511fbd3d7ef09f6956b7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createRectangleGeometry.js",
+      "bytes": 1076,
+      "git_blob_sha1": "da3a74ae301eda402b3fddb303fb1ba2241b7e30"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createRectangleOutlineGeometry.js",
+      "bytes": 1076,
+      "git_blob_sha1": "f485b453bfccadb1cb6a369a2997c0d65221038b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createSimplePolylineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "5a4f5c8d4847ad29b41d7eed7d61183201ac60bf"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createSphereGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "039ecb7cc21e740e6505f52a37f66dd740f78f68"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createSphereOutlineGeometry.js",
+      "bytes": 992,
+      "git_blob_sha1": "83703d18f0a46a9a06083db2f44ad05661d24b30"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createTaskProcessorWorker.js",
+      "bytes": 932,
+      "git_blob_sha1": "aeb2d0b2ad365ed158b7dd0d13f4aa5f425507e5"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVectorTileClampedPolylines.js",
+      "bytes": 5708,
+      "git_blob_sha1": "342626fc55971c26efc3f90040a905c7606314df"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVectorTileGeometries.js",
+      "bytes": 5139,
+      "git_blob_sha1": "62ad57fe82850e3973261f80171630d99bc48d38"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVectorTilePoints.js",
+      "bytes": 1656,
+      "git_blob_sha1": "d116fa5b52bfe63dae5dae3d489d33d2a939fb5a"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVectorTilePolygons.js",
+      "bytes": 4841,
+      "git_blob_sha1": "5fa024c7100af8f2c6e042c7f78afa770950c469"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVectorTilePolylines.js",
+      "bytes": 3285,
+      "git_blob_sha1": "c0b1fea1357f8ca5bd823057db57c6cb33c81216"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVerticesFromCesium3DTilesTerrain.js",
+      "bytes": 1577,
+      "git_blob_sha1": "855b091c874f8b8cd834819d7c296731f89e7b7b"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVerticesFromGoogleEarthEnterpriseBuffer.js",
+      "bytes": 7311,
+      "git_blob_sha1": "e156602c401e56e8fb74772813f51553352ad063"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVerticesFromHeightmap.js",
+      "bytes": 27703,
+      "git_blob_sha1": "27732e84ab0897e4092e46da95093d357a6327f3"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createVerticesFromQuantizedTerrainMesh.js",
+      "bytes": 5388,
+      "git_blob_sha1": "848452903ee34ab0ef151834bc1a37ee36752486"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createWallGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "96de852ae441d406b1a08a894d5b65a978f174a1"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/createWallOutlineGeometry.js",
+      "bytes": 1034,
+      "git_blob_sha1": "728e6f5563615ab4aec70513042dc54fa4046747"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/decodeDraco.js",
+      "bytes": 4862,
+      "git_blob_sha1": "9cd62b6971304dd6015d6a73ee150812bebc6b65"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/decodeGoogleEarthEnterprisePacket.js",
+      "bytes": 36357,
+      "git_blob_sha1": "9e564b0c747e1eaa4bb0c126eca11f9ee3fa5dae"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/decodeI3S.js",
+      "bytes": 16831,
+      "git_blob_sha1": "1685732852f6a23541c6884e699c4649c2530c0c"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/gaussianSplatSorter.js",
+      "bytes": 1266,
+      "git_blob_sha1": "69f298d3b882518a8ee4cbb4e4ae195cfeb058f6"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/gaussianSplatTextureGenerator.js",
+      "bytes": 1304,
+      "git_blob_sha1": "f0ad5ef71d4b747c8448c9f1adaf8b0a09e29d01"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/incrementallyBuildTerrainPicker.js",
+      "bytes": 1892,
+      "git_blob_sha1": "08ed271c1a8a8b25783b15c028e66dffd4f3ef95"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/transcodeKTX2.js",
+      "bytes": 53431,
+      "git_blob_sha1": "8695925ac0e46e1e626936d91b6668a20b130063"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/transferTypedArrayTest.js",
+      "bytes": 979,
+      "git_blob_sha1": "fd9b1847f58fc814a3b71615bc2b41def5eccff7"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/upsampleQuantizedTerrainMesh.js",
+      "bytes": 6837,
+      "git_blob_sha1": "38d8f9bc1c62d44e84611af018ebec912b68f0a2"
+    },
+    {
+      "path": "vendor/cesiumjs/library/Build/Cesium/Workers/upsampleVerticesFromCesium3DTilesTerrain.js",
+      "bytes": 1737,
+      "git_blob_sha1": "cfd20dc96361096dafcd6b47800e608a7dcf7c7e"
+    },
+    {
+      "path": "vendor/cesiumjs/library/LICENSE.md",
+      "bytes": 55679,
+      "git_blob_sha1": "8e426a08213c72a1bd9a657717b9b2ec627e1983"
+    },
+    {
+      "path": "vendor/cesiumjs/library/ThirdParty.json",
+      "bytes": 3615,
+      "git_blob_sha1": "e239123fde77d3f6312e2005aa01a687af787d3e"
+    },
+    {
+      "path": "vendor/cesiumjs/provenance/package.json",
+      "bytes": 6166,
+      "git_blob_sha1": "20e148b2e96f202ee1114200c0e6c9912aaa1777"
+    },
+    {
+      "path": "vendor/cesiumjs/provenance/registry.json",
+      "bytes": 6697,
+      "git_blob_sha1": "436f688d941be3167db42e65bc67b578ebf9148e"
+    },
+    {
+      "path": "vendor/cesiumjs/receipt.json",
+      "bytes": 58971,
+      "git_blob_sha1": "2749898c6f59b22c2804e43c4af4f66289ec5e6e"
     },
     {
       "path": "vendor/echarts/library/LICENSE",
