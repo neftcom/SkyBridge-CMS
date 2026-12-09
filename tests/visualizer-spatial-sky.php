@@ -54,12 +54,22 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
         'anchor_longitude'=>'-0.01','window_rows'=>3,'window_columns'=>3,'tiles'=>[['index'=>0,'terrain'=>$tile]],
         'origin'=>$obs,'stride'=>0,'face_limit'=>1000],null,1);
     $fallback=null;$digest=str_repeat('d',64);
-    $combined=cms_visualizer_spatial_sky($track,$profile,$options,$labels,'1000000',null,$fallback,false,
+    $combined=cms_visualizer_spatial_sky($track,$profile,$options,$labels,'1000000',null,$fallback,true,
         ['dataset_sha256'=>$digest,'mesh'=>$mesh]);
     sky_spatial_check($combined['observation']['terrain_surface']['dataset_sha256']===$digest&&
         $combined['observation']['terrain_surface']['faces']===8,'Combined observation retains mesh receipt');
     sky_spatial_check($combined['earth']['surface']['faces']===$combined['local']['surface']['faces']&&
         $combined['earth']['surface']['source_sha256']===$combined['local']['surface']['source_sha256'],'Same terrain identity in both frames');
+    // The browser tests toggle the actual dated physical reference circles,
+    // not synthetic IDs from a model in which these layers were omitted.
+    foreach(['earth','local'] as $panel) {
+        $pathIds=array_column($combined[$panel]['paths'],'id');
+        $appearance=array_column($combined[$panel]['appearance']['points'],null,'id');
+        sky_spatial_check(in_array('reference-equator',$pathIds,true)&&in_array('reference-ecliptic',$pathIds,true),
+            'Both physical reference rings are present: '.$panel);
+        sky_spatial_check(($appearance['reference-ecliptic-0']['marker']??null)===true,
+            'Ecliptic reference tick is a selectable marker: '.$panel);
+    }
     $face=array_column($combined['binding']['groups'],null,'key')['face-0'];
     sky_spatial_check($face['members']===[['panel'=>0,'object_id'=>'face-0'],['panel'=>1,'object_id'=>'face-0']],
         'Terrain links only between spatial panes');
