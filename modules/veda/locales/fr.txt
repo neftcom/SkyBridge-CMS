@@ -69,7 +69,7 @@ Commandes de la caméra terrestre
 Terre entière
 Région (500 km)
 Zone locale (20 km)
-Les hauteurs indiquées sont celles de la caméra au-dessus de l’ellipsoïde WGS84, et non de l’observateur. Le niveau de détail dépend de la carte.
+La vue générale maintient toute la sphère céleste dans le cadre. Les vues régionale et locale rapprochent la Terre sans les anneaux célestes extérieurs. Les hauteurs de caméra se rapportent à l’ellipsoïde WGS84 ; le détail dépend de la carte.
 La carte d’ensemble n’a pas pu être chargée ; l’ellipsoïde est affiché.
 Vue spatiale
 Terre et ciel
@@ -90,3 +90,8 @@ Calcul sur l’ellipsoïde de référence : h = 0 m par définition. L’altitud
 Aucun modèle de relief vérifié pour ce point. Choisissez l’ellipsoïde de référence ou indiquez l’altitude absolue.
 Les calculs de relief nécessitent le mode topocentrique.
 Afficher la sphère céleste
+Point d’observation
+Résultats de l’observation
+Positions
+Graphique
+Données

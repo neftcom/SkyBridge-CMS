@@ -92,5 +92,10 @@
   "height_ellipsoid_help": 89,
   "height_terrain_required": 90,
   "height_terrain_mode": 91,
-  "observation_show_sky": 92
+  "observation_show_sky": 92,
+  "observer_marker": 93,
+  "result_tabs": 94,
+  "result_positions": 95,
+  "result_chart": 96,
+  "result_samples": 97
 }

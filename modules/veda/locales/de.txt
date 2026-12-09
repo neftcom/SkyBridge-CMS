@@ -69,7 +69,7 @@ Kamerasteuerung der Erde
 Gesamte Erde
 Region (500 km)
 Umgebung (20 km)
-Die Angaben bezeichnen die Kamerahöhe über dem WGS84-Ellipsoid, nicht die Höhe des Beobachters. Die Details hängen von der Karte ab.
+Die Übersichtskamera hält die gesamte Himmelskugel im Bild. Regional- und Nahansicht vergrößern die Erde ohne äußere Himmelsringe. Kamerahöhen beziehen sich auf das WGS84-Ellipsoid; Details hängen von der Karte ab.
 Die Übersichtskarte konnte nicht geladen werden; das Ellipsoid wird angezeigt.
 Räumliche Ansicht
 Erde und Himmel
@@ -90,3 +90,8 @@ Berechnung auf dem Referenzellipsoid: h = 0 m per Definition. Tatsächliche Höh
 Kein geprüftes Geländemodell für diesen Punkt. Wählen Sie das Referenzellipsoid oder geben Sie die absolute Höhe ein.
 Geländeberechnungen erfordern den topozentrischen Modus.
 Himmelskugel anzeigen
+Beobachtungspunkt
+Beobachtungsergebnisse
+Positionen
+Diagramm
+Daten

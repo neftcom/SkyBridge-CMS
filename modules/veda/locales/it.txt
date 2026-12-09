@@ -69,7 +69,7 @@ Controlli della camera terrestre
 Terra intera
 Regione (500 km)
 Area locale (20 km)
-Le quote indicate sono quelle della camera sopra l’ellissoide WGS84, non dell’osservatore. Il dettaglio dipende dalla mappa.
+La panoramica mantiene l’intera sfera celeste nell’inquadratura. Le viste regionale e locale avvicinano la Terra senza gli anelli celesti esterni. Le quote della camera si riferiscono all’ellissoide WGS84; il dettaglio dipende dalla mappa.
 La mappa panoramica non è stata caricata; viene mostrato l’ellissoide.
 Vista spaziale
 Terra e cielo
@@ -90,3 +90,8 @@ Calcolo sull’ellissoide di riferimento: h = 0 m per definizione. Quota reale, 
 Nessun modello del terreno verificato per questo punto. Selezionare l’ellissoide di riferimento o inserire la quota assoluta.
 I calcoli del terreno richiedono la modalità topocentrica.
 Mostra la sfera celeste
+Punto di osservazione
+Risultati dell’osservazione
+Posizioni
+Grafico
+Dati

@@ -2439,7 +2439,12 @@
       "height_ellipsoid_help",
       "height_terrain_required",
       "height_terrain_mode",
-      "observation_show_sky"
+      "observation_show_sky",
+      "observer_marker",
+      "result_tabs",
+      "result_positions",
+      "result_chart",
+      "result_samples"
     ],
     "shared": {
       "pause": -1750,

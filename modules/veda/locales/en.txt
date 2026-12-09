@@ -69,7 +69,7 @@ Earth camera controls
 Whole Earth
 Region (500 km)
 Local area (20 km)
-The indicated heights are camera altitudes above the WGS84 ellipsoid, not the observer's altitude. Detail depends on the map.
+The overview camera keeps the whole celestial sphere in view. Region and local modes zoom toward Earth without the outer sky rings. Camera heights are relative to the WGS84 ellipsoid; detail depends on the map.
 The overview map did not load; the ellipsoid is displayed.
 Spatial view
 Earth and sky
@@ -90,3 +90,8 @@ Reference ellipsoid calculation: h = 0 m by definition. Actual elevation, terrai
 No reviewed terrain model for this point. Select the reference ellipsoid or enter absolute height.
 Terrain calculations require topocentric mode.
 Show celestial sphere
+Observation point
+Observation results
+Positions
+Chart
+Data

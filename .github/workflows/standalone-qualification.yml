@@ -38,6 +38,7 @@ jobs:
           node tests/visualizer-vendor-links.mjs
           node tests/veda-observer-location.mjs
           node tests/veda-scene-controls.mjs
+          node tests/veda-result-tabs.mjs
           php tests/visualizer-chart-capacity.php
           bash -n docs/tools/server-qualification.sh
           bash -n docs/tools/managed-test-visualizer-update.sh
