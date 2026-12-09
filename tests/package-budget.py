@@ -40,7 +40,8 @@ clean_members = {'vendor/.htaccess': (1,fake), 'modules/veda/module.json': (1,fa
 assert package.install_records(clean_members | renderer_sources) == clean_members
 assert package.install_records({'vendor/jodit/es2021/jodit.min.js': (1,fake)}) == {
     'vendor/jodit/es2021/jodit.min.js': (1,fake)}
-for path in ('modules/veda/assets/receipt.json','modules/veda/assets/echarts/dist/echarts.min.js'):
+for path in ('modules/veda/assets/receipt.json','modules/veda/assets/echarts/dist/echarts.min.js',
+             'vendor/spatial-renderers/assets/receipt.json','vendor/spatial-renderers/assets/echarts/dist/echarts.min.js'):
     try: package.install_records(clean_members | {path: (1,fake)})
     except ValueError as exc: assert 'Staged Veda browser assets' in str(exc)
     else: raise AssertionError('Unreviewed staged assets admitted: '+path)

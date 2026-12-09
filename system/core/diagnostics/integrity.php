@@ -7,7 +7,20 @@ function cms_diag_inventory_path(string $path): bool {
 function cms_diag_source_path(string $path): bool {
     return preg_match('~^(?:system|modules|templates|vid|install)/[a-zA-Z0-9._/-]+$~D',$path)===1
         &&!preg_match('~(?:^|/)\.{1,2}(?:/|$)|//|/$~D',$path)
+        ||cms_diag_vendor_guard_path($path)
         ||in_array($path,['vendor/.htaccess','.htaccess','index.php','error.php','account.php','block-action.php','workspace-file.php','VERSION','LICENSE-MIT.txt','NOTICE.md'],true);
+}
+function cms_diag_vendor_guard_path(string $path): bool {
+    if(!preg_match('~^vendor/[a-z][a-z0-9._-]*/\.htaccess$~D',$path))return false;
+    require_once dirname(__DIR__).'/vendor-registry.php';
+    $id=explode('/',$path)[1];
+    return (cms_vendor_registry()['browser_sets'][$id]['directory']??null)==='vendor/'.$id.'/assets';
+}
+function cms_diag_reviewed_vendor_source(string $path): bool {
+    $parts=explode('/',$path,3);
+    if(count($parts)!==3||$parts[0]!=='vendor')return false;
+    require_once dirname(__DIR__).'/vendor-registry.php';
+    return (cms_vendor_registry()['vendors'][$parts[1]]['kind']??null)==='browser';
 }
 function cms_diag_source_records(array $manifest): array {
     require_once dirname(__DIR__).'/dictionary.php';
@@ -21,7 +34,8 @@ function cms_diag_source_records(array $manifest): array {
             throw new RuntimeException('Invalid source record.');
         $seen[$p]=true;
         if (cms_diag_source_path($p)) $records[$p]=[$n,$sha];
-        elseif (!preg_match('~^(?:data|docs|tests|downloads)/[^\\\\\x00-\x1f]+$~D',$p)&&!preg_match('~^\.github/workflows/[a-zA-Z0-9._-]+\.ya?ml$~D',$p)&&!in_array($p,['.gitignore','README.md','package.json'],true))
+        elseif (cms_diag_reviewed_vendor_source($p)) continue;
+        elseif (!preg_match('~^(?:data|docs|tests|downloads)/[^\\\\\x00-\x1f]+$~D',$p)&&!preg_match('~^\.github/workflows/[a-zA-Z0-9._-]+\.ya?ml$~D',$p)&&!in_array($p,['.gitignore','README.md','package.json','.github/qualification-target.txt'],true))
             throw new RuntimeException('Unknown source inventory path.');
     }
     $logical=[];
@@ -50,6 +64,11 @@ function cms_diag_source_members(string $root): array {
     }
     // Optional vendor distributions have their own approval fingerprint; the shipped access policy is core code.
     if (is_file($root.'/vendor/.htaccess')||is_link($root.'/vendor')||is_link($root.'/vendor/.htaccess')) $actual['vendor/.htaccess']=true;
+    if(is_dir($root.'/vendor')&&!is_link($root.'/vendor'))foreach(new DirectoryIterator($root.'/vendor') as $entry) {
+        if($entry->isDot()||!cms_diag_source_path('vendor/'.$entry->getFilename().'/.htaccess'))continue;
+        $guard='vendor/'.$entry->getFilename().'/.htaccess';
+        if($entry->isLink()||is_file($root.'/'.$guard)||is_link($root.'/'.$guard))$actual[$guard]=true;
+    }
     // Include unexpected executable/config files at the public root, but
     // do not inspect arbitrary runtime data, docs, tests or Git metadata.
     foreach(new DirectoryIterator($root) as $entry) {

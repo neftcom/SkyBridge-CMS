@@ -36,3 +36,6 @@
 /.sps-migration-*
 
 /data/modules/experts/legacy-import/
+
+# Deployment-derived vendor runtime; never a source member.
+/vendor/spatial-renderers/assets/

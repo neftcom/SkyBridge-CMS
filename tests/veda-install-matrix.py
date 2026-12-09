@@ -22,7 +22,7 @@ package = runpy.run_path(str(ROOT/'system/cli/package-site.py'))
 package['verify_tree'](ROOT, check_install=True)
 records = package['manifest_records']((ROOT/package['MANIFEST']).read_bytes())
 install = package['install_records'](records)
-assert not any(package['review_renderer_source'](path) or path.startswith('modules/veda/assets/')
+assert not any(package['review_renderer_source'](path) or path.startswith(('modules/veda/assets/','vendor/spatial-renderers/assets/'))
                for path in install)
 assert all(path in install for path in ('templates/veda/template.json','modules/veda/module.json',
     'modules/astro-calculations/module.json','modules/astro-calendar/module.json',

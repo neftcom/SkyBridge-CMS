@@ -18,12 +18,19 @@ $bad=$r;$bad['browser_sets']['spatial-renderers']['vendors'][]='jodit';
 ck(rejected(fn()=>cms_vendor_registry_parse($bad)),'Unrelated browser vendor rejected');
 $bad=$r;$bad['browser_sets']['spatial-renderers']['directory']='modules/../assets';
 ck(rejected(fn()=>cms_vendor_registry_parse($bad)),'Unsafe staging directory rejected');
+$bad=$r;$bad['browser_sets']['spatial-renderers']['directory']='modules/veda/assets';
+ck(rejected(fn()=>cms_vendor_registry_parse($bad)),'Legacy consumer-owned staging refused');
+$bad=$r;$bad['browser_sets']['spatial-renderers']['directory']='vendor/threejs/assets';
+ck(rejected(fn()=>cms_vendor_registry_parse($bad)),'Vendor identity cannot be used as set directory');
 $root=sys_get_temp_dir().'/cms-registry-'.bin2hex(random_bytes(6));mkdir($root,0700);
 $base=$root.'/'.$set['directory'];$build='20261209008';
 $previous=getenv($set['admission_env']);putenv($set['admission_env']);
 try {
     $report=fn()=>cms_vendor_browser_report($root,'spatial-renderers',$build);
     ck($report()['status']==='receipt-missing'&&$report()['versions']===[],'Missing assets not installed');
+    mkdir($root.'/modules/veda/assets',0700,true);
+    file_put_contents($root.'/modules/veda/assets/receipt.json','{}');
+    ck($report()['status']==='receipt-missing','Legacy location never supplies the new registry set');
     mkdir($base,0700,true);$files=[];
     foreach($set['vendors'] as $vendor=>$spec)foreach($spec['required'] as $member) {
         $name=$vendor.'/'.$member;$path=$base.'/'.$name;
@@ -66,6 +73,7 @@ try {
     ck($php()['version']==='1.0.4'&&$php()['status']==='ready','Provider bytes verified without executing PHP');
     $model=fn()=>array_column(cms_vendor_inventory(['rows'=>[]],$root.'/vendor',$build)['rows'],null,'id');
     ck($model()['astronomy-php']['state']==='up_vendor_verified','Verified provider registered');
+    ck($model()['cesiumjs']['directory']==='vendor/spatial-renderers/assets/cesiumjs','Central runtime directory');
     ck($model()['cesiumjs']['state']==='up_vendor_admitted'&&$model()['cesiumjs']['version']==='1.148.1','Browser inventory uses same report');
     file_put_contents($lib.'/fixture.php','tampered');
     ck($php()['status']==='asset-integrity'&&$model()['astronomy-php']['version']==='','Tampered provider not reported as installed version');

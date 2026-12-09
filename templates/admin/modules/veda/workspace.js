@@ -5,7 +5,7 @@ import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform
 
 // The caller supplies an already authorized, immutable server model.
 // The loader accepts only the fixed local resource prefix; no URL from data.
-const allowedBases=new Set(['/modules/veda/assets/']);
+const allowedBases=new Set(['/vendor/spatial-renderers/assets/']);
 let runtime=null;
 function script(src){
     return new Promise((resolve,reject)=>{
@@ -35,7 +35,7 @@ function loadRuntime(base){
 }
 // Initial geographic globe reuses the admitted renderer and neutral model.
 export async function mountObserverGlobe(host,model){
-    const r=loadRuntime('/modules/veda/assets/');
+    const r=loadRuntime('/vendor/spatial-renderers/assets/');
     const adapter=visualizerCesium(await r.cesium,host,model,{locationPreview:true});
     let resize;
     try{resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);}
@@ -239,7 +239,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         signal.addEventListener('abort',()=>{stop();button.hidden=true;status.hidden=true;},{once:true});
     } catch {return;}
 }
-export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={},onViewport=null}={}){
+export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/spatial-renderers/assets/',state={},onViewport=null}={}){
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
     if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
     const adapters=state.adapters={},engines=state.engines={};

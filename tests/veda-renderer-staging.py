@@ -44,9 +44,10 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     verified, site = work / 'verified', work / 'site'
     module = site / 'modules/veda'
     module.mkdir(parents=True)
+    (site/'vendor/spatial-renderers').mkdir(parents=True)
     shutil.copyfile(ROOT / 'VERSION', site / 'VERSION')
     shutil.copyfile(ROOT / 'modules/veda/module.json', module / 'module.json')
-    assets = module / 'assets'
+    assets = site / 'vendor/spatial-renderers/assets'
     ready(site, BUILD, False)
     run([sys.executable, '-B', IMPORT, '--output', verified])
     receipt = verified / 'vendor/echarts/receipt.json'
@@ -54,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     receipt.rename(saved)
     try:
         run([PHP, STAGE, verified, site, BUILD], success=False)
-        assert not assets.exists() and not list(module.glob('.veda-assets-*'))
+        assert not assets.exists() and not list(assets.parent.glob('.veda-assets-*'))
     finally:
         saved.rename(receipt)
     wrong = '0' * 11 if BUILD != '0' * 11 else '1' * 11

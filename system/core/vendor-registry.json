@@ -139,7 +139,7 @@
   },
   "browser_sets": {
     "spatial-renderers": {
-      "directory": "modules/veda/assets",
+      "directory": "vendor/spatial-renderers/assets",
       "vendors": [
         "cesiumjs",
         "threejs",

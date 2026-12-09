@@ -28,12 +28,13 @@ function cms_vendor_local_metadata(string $path): array {
 function cms_vendor_inventory(array $editors,?string $root=null,?string $build=null): array {
     $root??=dirname(__DIR__,2).'/vendor';$site=dirname($root);
     $build??=defined('BUILD_ID')?(string)BUILD_ID:'';
-    $registry=cms_vendor_registry();$rows=[];$issues=[];$browser=[];
+    $registry=cms_vendor_registry();$rows=[];$issues=[];$browser=[];$setDirectories=[];
     $editorRows=[];
     foreach($editors['rows']??[] as $row)
         if(is_array($row)&&is_string($row['id']??null))$editorRows[$row['id']]=$row;
     foreach($registry['browser_sets'] as $setId=>$set) {
         $report=cms_vendor_browser_report($site,$setId,$build);
+        $setDirectories[basename(dirname($set['directory']))]=true;
         foreach($set['vendors'] as $id)$browser[$id]=[$report,$set['directory']];
     }
     foreach($registry['vendors'] as $id=>$spec) {
@@ -93,7 +94,7 @@ function cms_vendor_inventory(array $editors,?string $root=null,?string $build=n
     // A folder alone is never registration, and never an execution grant.
     if(is_dir($root)&&realpath($root)===$root)foreach(new DirectoryIterator($root) as $entry)
         if(!$entry->isDot()&&($entry->isDir()||$entry->isLink())&&
-            !isset($registry['vendors'][$entry->getFilename()])&&cms_package_id($entry->getFilename()))
+            !isset($registry['vendors'][$entry->getFilename()])&&!isset($setDirectories[$entry->getFilename()])&&cms_package_id($entry->getFilename()))
             $issues[]=$entry->getFilename();
     sort($issues,SORT_STRING);
     uasort($rows,static fn($a,$b)=>strcasecmp($a['name'],$b['name'])?:strcmp($a['id'],$b['id']));

@@ -21,7 +21,7 @@ function cms_vendor_inventory_members(string $base,array $expected): bool {
 }
 // Same deployment guard for the stager, runtime and inventory.
 function cms_vendor_browser_access_policy(): string {
-    return "Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n";
+    return "Options -Indexes -ExecCGI -MultiViews\nRequire all denied\n<FilesMatch \"\\.(?:js|css|json|wasm|png|jpg|gif|svg)$\">\n    Require all granted\n</FilesMatch>\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n";
 }
 function cms_vendor_browser_report(string $site,string $id,string $build): array {
     $set=cms_vendor_browser_set($id);$vendors=$set['vendors'];$base=$site.'/'.$set['directory'];

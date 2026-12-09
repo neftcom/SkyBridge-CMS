@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix='cms-clean-test-') as name:
         assert 'modules/veda/module.json' in members and 'templates/veda/template.json' in members
         assert 'data/private/core/site.sqlite3' not in members
         assert not any(n.startswith(('docs/','tests/','downloads/','vendor/cesiumjs/',
-                                     'vendor/threejs/','vendor/echarts/','modules/veda/assets/'))
+                                     'vendor/threejs/','vendor/echarts/','modules/veda/assets/','vendor/spatial-renderers/assets/'))
                        for n in members)
     run('--sha','0'*40,'--check',first,ok=False)
     original=(first/'clean-install.json').read_bytes()

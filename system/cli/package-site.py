@@ -13,7 +13,7 @@ import zipfile
 
 IDENTITY = runpy.run_path(str(Path(__file__).resolve().with_name('update-agent-contract.py')))
 MANIFEST = 'docs/release-manifest.json'
-REQUIRED = {'vendor/.htaccess', '.htaccess', 'index.php', 'error.php', 'workspace-file.php', 'system/core/dictionary.php', 'system/core/presentation-functions.php', 'system/core/presentation-functions.json', 'system/locales/ids.json','system/locales/ru.txt','system/locales/en.txt','system/locales/de.txt','system/locales/fr.txt','system/locales/it.txt','system/locales/be.txt', 'data/layout.json', 'system/core/module-defaults.json',
+REQUIRED = {'vendor/.htaccess', 'vendor/spatial-renderers/.htaccess', '.htaccess', 'index.php', 'error.php', 'workspace-file.php', 'system/core/dictionary.php', 'system/core/presentation-functions.php', 'system/core/presentation-functions.json', 'system/locales/ids.json','system/locales/ru.txt','system/locales/en.txt','system/locales/de.txt','system/locales/fr.txt','system/locales/it.txt','system/locales/be.txt', 'data/layout.json', 'system/core/module-defaults.json',
             'system/core/page-seed.json', 'system/cli/admin-password.php', 'vid/index.php', 'install/index.php', 'LICENSE-MIT.txt', 'NOTICE.md', 'VERSION', 'system/core/release-identity.php', 'system/cli/update-agent-contract.py'}
 SOURCE_LIMIT = 2 * 1024**3
 MANIFEST_LIMIT = 4 * 1024**2
@@ -178,7 +178,7 @@ def install_records(expected):
                 if path not in ('.gitignore', 'package.json') and path.split('/', 1)[0] not in ('docs', 'tests', 'downloads', 'update', 'demo', '.github')
                 and not path.startswith(('install/demo/', 'install/update/'))
                 and not review_renderer_source(path)}
-    if any(path.startswith('modules/veda/assets/') for path in selected):
+    if any(path.startswith(('modules/veda/assets/','vendor/spatial-renderers/assets/')) for path in selected):
         raise ValueError('Staged Veda browser assets are not clean source members')
     if any(path.startswith('system/core/locales/') for path in selected):
         raise ValueError('Obsolete shared locale directory is not permitted')

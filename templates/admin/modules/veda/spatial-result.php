@@ -18,7 +18,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">
-<link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
+<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
 <p data-visualizer-status role="status" data-failure="<?=$t('renderer_unavailable')?>"><?=$t('loading')?></p>
 <?php require __DIR__.'/workspace.php'; ?>
 <template data-visualizer-model><?=$h(json_encode($workspace,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?></template>

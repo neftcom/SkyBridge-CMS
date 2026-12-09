@@ -29,6 +29,14 @@ $obsolete=$manifest;foreach($obsolete['files'] as &$row) if (str_starts_with($ro
 reject(fn()=>cms_diag_source_records($obsolete));
 ck(cms_diag_source_fact()['status']==='unavailable','no implicit baseline');
 $r=cms_diag_source_check(DR,$manifest);ck($r['status']==='ok'&&$r['value']['checked']===21,'clean inventory');
+// The central staging guard is part of the application, not the reviewed vendor bytes.
+$vendorGuard=fixture('vendor/spatial-renderers/.htaccess','deny');
+$vendorManifest=$manifest;$vendorManifest['files'][]=$vendorGuard;
+$vendorManifest['files'][]=['path'=>'vendor/cesiumjs/library/Build/Cesium/Cesium.js','bytes'=>1,'git_blob_sha1'=>str_repeat('a',40)];
+ck(cms_diag_source_check(DR,$vendorManifest)['status']==='ok','Central vendor guard checked; original source is separately reviewed');
+file_put_contents(DR.'/vendor/spatial-renderers/.htaccess','changed');
+ck(cms_diag_source_check(DR,$vendorManifest)['value']['changed']===['vendor/spatial-renderers/.htaccess'],'Central guard change detected');
+unlink(DR.'/vendor/spatial-renderers/.htaccess');rmdir(DR.'/vendor/spatial-renderers');
 // A complete source manifest can include installer files and dev metadata.
 $complete=$manifest;foreach(['install/.htaccess','install/index.php','workspace-file.php','.github/workflows/test.yml','README.md','package.json'] as $member) $complete['files'][]=fixture($member,'fixture '.$member);
 $verified=cms_diag_source_check(DR,$complete);ck($verified['status']==='ok'&&$verified['value']['checked']===24,'full source manifest and install entrypoints');

@@ -16,7 +16,7 @@ import zipfile
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = runpy.run_path(str(ROOT / 'system/cli/package-site.py'))
-ASSETS = 'modules/veda/assets/'
+ASSETS = 'vendor/spatial-renderers/assets/'
 PROVIDER = 'vendor/astronomy-php/library/'
 RECEIPT = 'clean-install.json'
 # The current distribution may include seed configuration, never a site DB.

@@ -71,7 +71,7 @@ function cms_vendor_registry_parse(array $doc): array {
     foreach($sets as $id=>$set) {
         if(!cms_package_id($id)||!is_array($set)||count($set)!==3||
             !cms_vendor_registry_path($set['directory']??null)||
-            !preg_match('~^(?:modules/[a-z][a-z0-9-]*/assets|vendor/[a-z][a-z0-9._-]*/assets)$~D',$set['directory'])||
+            $set['directory']!=='vendor/'.$id.'/assets'||isset($vendors[$id])||
             !is_string($set['admission_env']??null)||!preg_match('/^CMS_[A-Z0-9_]{1,48}_CANDIDATE$/D',$set['admission_env'])||
             !is_array($set['vendors']??null)||!array_is_list($set['vendors'])||!$set['vendors'])
             throw new InvalidArgumentException('Invalid browser vendor set.');

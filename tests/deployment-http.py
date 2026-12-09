@@ -66,6 +66,10 @@ for method in ("GET", "HEAD"):
                  "/system/core/presentation-functions.json", "/system/core/site-editor/theme-draft-tools.php",
                  "/templates/base-minimal/components/field-control.php", "/vid/include/settings-main.php",
                  "/docs/tools/production-size.php", "/vendor/jodit/package.json", "/vendor/suneditor/LICENSE",
+                 "/vendor/spatial-renderers/assets/receipt.json", "/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/probe.php",
+                 "/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Cesium.js",
+                 "/vendor/spatial-renderers/assets/threejs/build/other.js", "/vendor/cesiumjs/library/Build/Cesium/Cesium.js",
+                 "/modules/veda/assets/echarts/dist/echarts.min.js",
                  "/vendor/jodit/es2021/test.php", "/vendor/jodit/es2021/other.js", "/templates/admin/assets/wysiwyg/vendor/jodit/editor.js"):
         probe(method, path, {403, 404})
 # HEAD tests whether the actual database route is inaccessible without reading it.

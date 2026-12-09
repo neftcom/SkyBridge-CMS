@@ -47,7 +47,7 @@ try:
         args = Namespace(site=site, php=PHP, service='test.service', id='spatial-renderers',
                          browser_set='spatial-renderers', sha256=sha)
         relative = m['deployment_path'](args)
-        check(relative == Path('modules/veda/assets'))
+        check(relative == Path('vendor/spatial-renderers/assets'))
         (site/relative.parent).mkdir(parents=True, mode=0o700)
         shutil.copyfile(ROOT/'VERSION', site/'VERSION')
         live = site/relative

@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 from browser_runtime import executable
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = '/modules/veda/assets/'
+ASSET = '/vendor/spatial-renderers/assets/'
 UI = '/templates/admin/modules/veda/'
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -134,6 +134,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     verified, site = work / 'verified', work / 'site'
     module = site / 'modules/veda'
     module.mkdir(parents=True)
+    (site/'vendor/spatial-renderers').mkdir(parents=True)
     shutil.copyfile(ROOT / 'VERSION', site / 'VERSION')
     shutil.copyfile(ROOT / 'modules/veda/module.json', module / 'module.json')
     build = (site / 'VERSION').read_text(encoding='ascii').splitlines()[1]
@@ -154,7 +155,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
                  LABELS, ROOT / 'templates/admin/modules/veda/workspace.php')
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
-            b'<link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
+            b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
             + b'<div data-veda-observer><form id="observer-form"><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
             + b'<input name="sky_start"><input name="sky_hours"><input name="sky_minutes"></form>'
             + markup + ('<section data-section-solar data-section-epoch="%d"><p data-section-stale hidden>Stale</p></section></div>'
@@ -171,7 +172,7 @@ try{
     document.querySelector('[data-visualizer-workspace]').dataset.rendererState='error';
     throw e;
 }"""
-    assets = module / 'assets'
+    assets = site / 'vendor/spatial-renderers/assets'
     receipt = json.loads((assets / 'receipt.json').read_bytes())
     # Serve only exact staged members and declared static program files.
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}

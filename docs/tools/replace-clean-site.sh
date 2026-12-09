@@ -153,7 +153,7 @@ grep -Fq 'veda-workspace' "$RETIRE/astronomy.html" || die 'Missing astronomy vie
 grep -Fq 'veda-workspace' "$RETIRE/astrology.html" || die 'Missing astrology view'
 [[ $(http '/library?lang=ru' library.html) == 200 ]] || die 'Library failed'
 [[ $(http '/astrology?lang=ru' chart.html) == 200 ]] || die 'Chart page failed'
-for path in '/data/private/core/site.sqlite3' '/system/core/db.php' '/vendor/astronomy-php/library/composer.json' '/modules/veda/assets/receipt.json'; do
+for path in '/data/private/core/site.sqlite3' '/system/core/db.php' '/vendor/astronomy-php/library/composer.json' '/vendor/spatial-renderers/assets/receipt.json'; do
     status=$(http "$path" denied.html)
     [[ $status == 403 || $status == 404 ]] || die "Private path was not denied: $path ($status)"
 done

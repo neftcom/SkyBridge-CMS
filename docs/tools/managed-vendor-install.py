@@ -189,8 +189,7 @@ def deployment_path(args):
     if set_id != args.id or set_id not in BROWSER_LOCKS or set_id in registry['vendors']:
         raise ValueError('Browser set has no independent reviewed staging adapter')
     spec = registry['browser_sets'].get(set_id)
-    if not spec or not re.fullmatch(r'(?:modules/[a-z][a-z0-9-]*|vendor/[a-z][a-z0-9._-]*)/assets',
-                                   spec['directory']):
+    if not spec or spec['directory'] != f'vendor/{set_id}/assets':
         raise ValueError('Invalid registered browser destination')
     return Path(spec['directory'])
 
@@ -222,6 +221,7 @@ def prepare_browser(args, job, stage):
     subprocess.run([sys.executable, '-I', str(ROOT/'docs/tools/import-veda-vendors.py'),
                     '--output', str(verified)], check=True, stdout=sys.stderr)
     (stage/relative.parent).mkdir(parents=True, mode=0o700)
+    (stage/'modules/veda').mkdir(parents=True, mode=0o700)
     shutil.copyfile(ROOT/'VERSION', stage/'VERSION')
     shutil.copyfile(ROOT/'modules/veda/module.json', stage/'modules/veda/module.json')
     build = (ROOT/'VERSION').read_text(encoding='ascii').splitlines()[1]
@@ -257,7 +257,8 @@ def checked_site(args):
         browser_source(args)
         canonical_dir(site/relative.parent.parent)
         canonical_dir(site/relative.parent)
-        for name in ('system/cli/vendor-browser-set.php', 'system/core/release-identity.php',
+        for name in ('.htaccess', str(relative.parent/'.htaccess'),
+                     'system/cli/vendor-browser-set.php', 'system/core/release-identity.php',
                      'modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/vendor-assets.php',
                      'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
                      'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'):

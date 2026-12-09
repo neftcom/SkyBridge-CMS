@@ -47,7 +47,14 @@ RewriteRule (^|/)\. - [F,END,NC]
 RewriteRule ^(?:data|system|docs|tests|bin|update)(?:/|$) - [F,END,NC]
 # Optional vendor distributions: only the declared browser bundles are public.
 RewriteRule ^vendor/(?:jodit/es2021/jodit\.min|suneditor/dist/suneditor\.min)\.(?:js|css)$ - [END]
+# Only the fixed CSP-safe runtime subset, never original vendor sources or receipts.
+RewriteRule ^vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Cesium\.js$ - [F,END,NC]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_FILENAME} !-l
+RewriteRule ^vendor/spatial-renderers/assets/(?:cesiumjs/Build/Cesium/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:js|css|json|wasm|png|jpg|gif|svg)|threejs/(?:build/three\.(?:module|core)\.js|examples/jsm/controls/OrbitControls\.js)|echarts/dist/echarts\.min\.js)$ - [END]
 RewriteRule ^vendor(?:/|$) - [F,END,NC]
+# Retired module-local staging is never a public fallback after an upgrade.
+RewriteRule ^modules/veda/assets(?:/|$) - [F,END,NC]
 RewriteRule ^templates/admin/assets/wysiwyg/vendor(?:/|$) - [F,END,NC]
 RewriteRule \.(?:bak|old|orig|swp|log|env|pem|key|phar|phtml|phps|php[0-9]+|cgi|fcgi|sh|py)(?:/|$) - [F,END,NC]
 
