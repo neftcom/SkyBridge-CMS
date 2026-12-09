@@ -44,5 +44,15 @@
   "section_solar_clearance": 42,
   "section_solar_boundary": 43,
   "section_solar_time": 44,
-  "section_solar_time_error": 45
+  "section_solar_time_error": 45,
+  "observation_calculate": 46,
+  "observation_waiting": 47,
+  "observation_grid": 48,
+  "observation_globe": 49,
+  "observation_location_required": 50,
+  "observation_calculating": 51,
+  "observation_provider_unavailable": 52,
+  "observation_budget": 53,
+  "observation_parameters": 54,
+  "observation_stale": 55
 }

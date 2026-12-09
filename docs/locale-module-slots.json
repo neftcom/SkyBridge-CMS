@@ -2392,7 +2392,17 @@
       "section_solar_clearance",
       "section_solar_boundary",
       "section_solar_time",
-      "section_solar_time_error"
+      "section_solar_time_error",
+      "observation_calculate",
+      "observation_waiting",
+      "observation_grid",
+      "observation_globe",
+      "observation_location_required",
+      "observation_calculating",
+      "observation_provider_unavailable",
+      "observation_budget",
+      "observation_parameters",
+      "observation_stale"
     ],
     "shared": {
       "pause": -1750

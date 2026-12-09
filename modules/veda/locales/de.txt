@@ -43,3 +43,13 @@ Winkelabstand über dem Hindernis
 Mögliche Licht-Schatten-Übergangsintervalle
 Berechnungszeit des Schnitts (UTC; leer = Intervallmitte)
 Wählen Sie einen Abtastzeitpunkt der aktuellen UTC-Skala oder lassen Sie das Feld leer.
+Berechnen und anzeigen
+Koordinaten werden sofort markiert. Himmelskörper, Gelände und Diagramme erscheinen nach der Berechnung.
+WGS84-Koordinatengitter. Dies ist keine Karte oder Geländemodell.
+WGS84-Ellipsoid. Die Markierung zeigt die Projektion auf die Oberfläche, keine gemessene Höhe.
+Koordinaten eingeben oder Standortbestimmung erlauben.
+Beobachtung wird berechnet…
+Der geprüfte Ephemeridenanbieter ist nicht verfügbar. Der geografische Standort bleibt sichtbar.
+Zu viele Abtastwerte. Intervall oder Körperzahl verkleinern oder Schritt vergrößern.
+Weitere Parameter
+Parameter geändert. Die vorherige Berechnung wird angezeigt; bitte neu berechnen.

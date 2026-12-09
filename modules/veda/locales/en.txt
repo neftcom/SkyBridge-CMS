@@ -43,3 +43,13 @@ Angular clearance above obstacle
 Possible light/shadow transition brackets
 Section calculation time (UTC; blank = middle of interval)
 Choose a sample time on the current UTC grid or leave the field blank.
+Calculate and display
+Coordinates are marked immediately. Celestial objects, terrain and charts are displayed after calculation.
+WGS84 coordinate grid. This is not a map or terrain model.
+WGS84 ellipsoid. The marker is the coordinate projection onto the surface, not a measured altitude.
+Enter coordinates or allow device location.
+Calculating observation…
+The verified ephemeris provider is unavailable. The geographic location remains visible.
+Too many samples. Shorten the interval, select fewer bodies or increase the step.
+Additional parameters
+Parameters changed. The previous calculation is displayed; recalculate to update it.

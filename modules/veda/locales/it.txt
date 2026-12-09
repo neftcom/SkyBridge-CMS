@@ -43,3 +43,13 @@ Distanza angolare sopra l’ostacolo
 Intervalli di possibile transizione luce/ombra
 Istante di calcolo della sezione (UTC; vuoto = centro dell’intervallo)
 Seleziona un istante della griglia UTC corrente o lascia il campo vuoto.
+Calcola e mostra
+Le coordinate sono indicate subito. Corpi celesti, rilievo e grafici appaiono dopo il calcolo.
+Griglia di coordinate WGS84. Non è una mappa né un modello del terreno.
+Ellissoide WGS84. Il marcatore indica la proiezione delle coordinate sulla superficie, non una quota misurata.
+Inserisci le coordinate o consenti la geolocalizzazione.
+Calcolo dell’osservazione…
+Il fornitore di effemeridi verificato non è disponibile. La posizione geografica rimane visibile.
+Troppi campioni. Riduci l’intervallo o il numero di corpi, oppure aumenta il passo.
+Parametri aggiuntivi
+I parametri sono cambiati. È mostrato il calcolo precedente; esegui un nuovo calcolo.

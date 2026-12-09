@@ -43,3 +43,13 @@ Dégagement angulaire au-dessus de l’obstacle
 Intervalles possibles de transition lumière/ombre
 Instant de calcul de la coupe (UTC ; vide = milieu de l’intervalle)
 Choisissez un instant de la grille UTC actuelle ou laissez le champ vide.
+Calculer et afficher
+Les coordonnées sont indiquées immédiatement. Les astres, le relief et les graphiques apparaissent après le calcul.
+Grille de coordonnées WGS84. Ce n’est ni une carte ni un modèle de relief.
+Ellipsoïde WGS84. Le repère indique la projection des coordonnées sur la surface, pas une altitude mesurée.
+Saisissez les coordonnées ou autorisez la géolocalisation.
+Calcul de l’observation…
+Le fournisseur d’éphémérides vérifié est indisponible. Le lieu géographique reste visible.
+Trop d’échantillons. Réduisez l’intervalle ou le nombre d’astres, ou augmentez le pas.
+Paramètres supplémentaires
+Les paramètres ont changé. Le calcul précédent est affiché ; relancez le calcul.
