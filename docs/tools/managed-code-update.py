@@ -180,8 +180,9 @@ def run(args):
     def unit(action):
         subprocess.run(['systemctl', action, args.service], check=True)
 
-    # Reuse the same conflict review, overlay and renameat2 implementation shipped in the trusted target.
-    # Recovery also works after a successful cleanup of install/: the verified payload stays private.
+    # Reuse the reviewed worker; retain the verified payload for recovery.
+    if os.path.lexists(state/'vendor-pending.json'):
+        raise ValueError('Recover pending vendor switch first')
     journal = state/'pending.json'
     if journal.exists() and json.loads(journal.read_text()).get('target') != args.target_sha:
         raise ValueError('A previous switch needs its original recovery command')

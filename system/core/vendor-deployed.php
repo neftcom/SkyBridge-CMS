@@ -44,20 +44,37 @@ function cms_vendor_switch_compatible(string $staged,string $site,string $id): a
     $m=cms_vendor_deployed_package($staged.'/vendor/'.$id,$id);
     foreach($m['php_extensions'] as $extension)if(!extension_loaded($extension))
         throw new DomainException('Required PHP extension missing.');
+    // The current public vendor exception is reserved for the two
+    // existing WYSIWYG adapters, not for generic packages.
+    foreach(array_keys($m['inventory']) as $member)
+        if(preg_match('/^(?:jodit|suneditor)\.min\.(?:js|css)$/iD',basename($member)))
+            throw new DomainException('Reserved public editor asset.');
     if($spec['kind']==='candidate'&&$spec['consumers']===[]) {
-        // The current public vendor exception is reserved for the two
-        // existing WYSIWYG adapters. An inactive package cannot use it.
-        foreach(array_keys($m['inventory']) as $member)
-            if(preg_match('/^(?:jodit|suneditor)\.min\.(?:js|css)$/iD',basename($member)))
-                throw new DomainException('Reserved public editor asset.');
+        // No consumer can execute the generic adapter.
     } elseif($spec['kind']==='php-tree') {
         $report=cms_vendor_php_tree_report($staged,$spec['tree'],$site);
-        if($report['status']!=='ready'||$report['version']!==$m['upstream_version']||
-            !in_array('astronomy.ephemeris',$m['capabilities'],true))
+        if($report['status']!=='ready'||$report['version']!==$m['upstream_version'])
             throw new DomainException('Pinned PHP provider compatibility not established.');
         // Neither the generic adapter nor any new upstream version is
         // loaded by this action. The existing thematic provider stays fixed.
     } else throw new DomainException('Consumer-specific deployment compatibility required.');
     return ['id'=>$id,'version'=>$m['version'],'upstream_version'=>$m['upstream_version'],
         'kind'=>$spec['kind'],'status'=>'COMPATIBLE_NOT_ACTIVATED'];
+}
+
+function cms_vendor_switch_previous(string $site,string $id): ?array {
+    $spec=cms_vendor_registry()['vendors'][$id]??throw new InvalidArgumentException('Unregistered vendor.');
+    $root=$site.'/vendor/'.$id;
+    if(!file_exists($root)&&!is_link($root))return null;
+    if(realpath($root)!==$root||!is_dir($root))throw new DomainException('Invalid existing vendor root.');
+    if(file_exists($root.'/vendor.json')||is_link($root.'/vendor.json'))
+        return cms_vendor_switch_compatible($site,$site,$id);
+    // The exact pinned legacy PHP library can be adopted without treating
+    // an arbitrary existing directory as a managed package.
+    if($spec['kind']==='php-tree'&&scandir($root)===['.','..','library']) {
+        $report=cms_vendor_php_tree_report($site,$spec['tree']);
+        if($report['status']==='ready')
+            return ['id'=>$id,'version'=>null,'upstream_version'=>$report['version'],'kind'=>'php-tree','status'=>'PINNED_LEGACY'];
+    }
+    throw new DomainException('Existing vendor is not a verified managed package.');
 }
