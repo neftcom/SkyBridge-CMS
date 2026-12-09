@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent common numerical and geographic fixtures; no external provider."""
+"""Common numerical/geographic fixtures; dated sky uses the isolated pinned provider."""
 import subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]

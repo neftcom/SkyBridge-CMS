@@ -13,8 +13,11 @@ if($qualificationRoot!==false&&$qualificationRoot!=='') {
         ||!is_dir($qualificationRoot.'/vendor/astronomy-php/library'))
         throw new RuntimeException('Invalid isolated sky qualification tree');
     putenv('CMS_TEST_SPATIAL_SKY_ROOT');
-    require $fixture;
-    exit;
+    // Start a separate CLI process: the same fixture defines global functions.
+    $child=proc_open([PHP_BINARY,'-d','error_reporting=-1',$fixture,...array_slice($argv,1)],
+        [0=>STDIN,1=>STDOUT,2=>STDERR],$pipes,$qualificationRoot);
+    if(!is_resource($child))throw new RuntimeException('Cannot start isolated sky fixture');
+    exit(proc_close($child));
 }
 require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
 $obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
