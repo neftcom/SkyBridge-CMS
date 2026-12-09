@@ -53,6 +53,27 @@ for path in ("update/manifest.json", "data/layout.json"):
     else:
         raise AssertionError("Unsafe code-only inventory accepted: " + path)
 
+# Full package inventories can change an extension without changing system/.
+baseline = {"VERSION": "old", "system/core/db.php": "same",
+            "modules/fixture/model.php": "old", "templates/fixture/page.php": "old",
+            "vendor/.htaccess": "same"}
+for member, root_name in (("modules/fixture/model.php", "modules"),
+                          ("templates/fixture/page.php", "templates"),
+                          ("vendor/example/library.js", "vendor"),
+                          ("vid/index.php", "vid"),
+                          ("system/core/db.php", "system")):
+    candidate = {**baseline, "VERSION": "new", member: "changed"}
+    changed, roots = managed.code_roots(baseline, candidate)
+    assert changed == {"VERSION", member} and roots == ["VERSION", root_name]
+    checks += 1
+for forbidden in (".git/config", ".well-known/key", "data/private/db", "install/new.php", "unexpected/file"):
+    try:
+        managed.code_roots({**baseline, forbidden: "x"}, {**baseline, forbidden: "x"})
+    except ValueError:
+        checks += 1
+    else:
+        raise AssertionError("Unexpected root accepted: " + forbidden)
+
 with tempfile.TemporaryDirectory() as work:
     package = Path(work) / "fixture.zip"
     for version, extra, allowed in (
