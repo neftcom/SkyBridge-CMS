@@ -81,6 +81,7 @@ node tests/veda-earth-texture.mjs
 node tests/visualizer-vendor-links.mjs
 node tests/veda-scene-controls.mjs
 node tests/veda-observer-location.mjs
+"$PHP" tests/visualizer-chart-capacity.php
 # Keep the optional provider outside the verified clean package source.
 if [[ -d "$SITE/vendor/astronomy-php/library" ]]; then
     python3 -B docs/tools/prepare-sky-test-tree.py --output "$WORK/sky-test-tree" --provider "$SITE/vendor/astronomy-php/library"

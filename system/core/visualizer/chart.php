@@ -74,7 +74,9 @@ function cms_visualizer_chart_axes(array $plot,array $yb,?array $xb,int $ticks,s
 }
 function cms_visualizer_chart_series(array $data,array $series,int $x): array {
     $out=[];$seen=[];
-    foreach(cms_visualizer_list($series,8) as $s) {
+    // Every numeric dataset column except the X axis can be a series.
+    // The dataset, viewport, object and point budgets still apply.
+    foreach(cms_visualizer_list($series,count($data['columns'])-1) as $s) {
         if(!is_array($s)) throw new InvalidArgumentException('visualizer_chart_series');
         cms_visualizer_keys($s,['column','color']);
         if(!is_string($s['column'])) throw new InvalidArgumentException('visualizer_chart_series');

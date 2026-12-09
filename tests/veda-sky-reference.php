@@ -51,6 +51,12 @@ if(($argv[1]??'')==='--provider') {
     $model=cms_visualizer_spatial_sky($track,null,$p['options'],$p['labels'],'5000',null,$fallback,true);
     sky_reference_check(count($model['samples'])===$track['epochs']*10&&$model['observation']['terrain_sha256']===null,'Complete sky without DEM');
     sky_reference_check(isset($model['observation']['reference_rings']),'Dated equator and ecliptic');
+    sky_reference_check(count($model['chart']['series'])===10&&
+        count($fallback['altitude']['links'])===$track['epochs']*10&&
+        count($model['timeline']['frames'])===$track['epochs'],'All ten series survive 2D and 3D presentation');
+    foreach($model['chart']['series'] as $s)
+        sky_reference_check(count($s['points'])===$track['epochs']&&
+            !in_array(null,array_column($s['points'],'object_id'),true),'Every measured altitude retains its selection identity');
     $astro=veda_astrology_layer($model);
     sky_reference_check(count($astro['frames'])===$track['epochs'],'Shared astrology time grid');
     foreach($astro['frames'] as $frame)
