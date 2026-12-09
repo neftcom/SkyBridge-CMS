@@ -1829,5 +1829,8 @@
   "document_import_retry": 1804,
   "document_import_existing": 1805,
   "document_import_pdf_index": 1806,
-  "document_import_review": 1807
+  "document_import_review": 1807,
+  "ai_capabilities": 1808,
+  "ai_capabilities_help": 1809,
+  "ai_adapter_available": 1810
 }

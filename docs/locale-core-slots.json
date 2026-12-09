@@ -1806,7 +1806,10 @@
     "document_import_retry",
     "document_import_existing",
     "document_import_pdf_index",
-    "document_import_review"
+    "document_import_review",
+    "ai_capabilities",
+    "ai_capabilities_help",
+    "ai_adapter_available"
   ],
   "aliases": {
     "content_files": "files",

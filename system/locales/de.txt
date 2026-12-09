@@ -1805,3 +1805,6 @@ Dokumentimport fehlgeschlagen. Prüfen Sie Datei, Größe, Berechtigungen und Ma
 Für diese Datei und diesen Typ gibt es bereits einen Import. Das vorhandene Material wurde nicht geändert.
 Text aus dem Suchindex, ohne Seitenstruktur
 Ich habe den extrahierten Text geprüft und möchte einen Entwurf erstellen.
+Modell- und Adapterfunktionen
+Ein vorhandener Adapter bestätigt keine erfolgreiche Verarbeitung durch den Anbieter. Eine geprüfte Verbindung und Aufgabenfreigabe sind erforderlich.
+Adapter verfügbar

@@ -286,6 +286,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolate
 for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-adapters.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-capabilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-dialogue.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-execution.php")])

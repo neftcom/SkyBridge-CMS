@@ -106,6 +106,32 @@ the target native PDO runtime and DOM support. Structured extraction,
 larger document jobs, OCR, image extraction and provider capability routing
 remain separate common work.
 
+## Common AI capabilities and Vision adapters
+
+Existing connections, provider settings, transport, task grants and usage
+logging remain authoritative. Tasks may declare one `capability` in their
+AI manifest; legacy text and the two web tasks retain their previous grant
+identity. Capability choices are validated centrally and reviewed at approval
+and execution. A module uses the dedicated common entry point; no credentials
+or arbitrary provider destination are exposed to it. No implicit profile
+fallback. Model discovery verifies the model identifier, not inference quality.
+
+The connection cards list implemented adapter capabilities separately from
+connection verification. The first Vision JSON adapters cover the explicitly
+reviewed OpenAI GPT-4.1/mini and Claude Sonnet 4.6/Opus 5.5 identifiers. Other
+models and custom compatible endpoints do not inherit Vision by name or
+protocol. One reviewed image (PNG or JPEG, up to 3 MiB and 4096 pixels per
+axis) and task text are mapped to native provider payloads. The caller must
+bind exact source revision and user consent through a live guard. The common
+transport and per-task grant are checked before and after the call; no
+ambiguous POST retry, URL or remote file upload. Model output is untrusted
+JSON, and the task owner must validate the result schema before use. The
+ordinary text entry point rejects multimodal content. OCR, Files API, ASR,
+TTS, embeddings and image generation are recognized but unavailable until
+reviewed adapters and execution contracts exist. No document/module task is
+automatically granted or switched to Vision. Real provider tests and a
+reviewed document-page extraction task with explicit consent are next.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

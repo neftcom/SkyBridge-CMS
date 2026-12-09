@@ -65,7 +65,7 @@ function cms_ai_permission_save(array $post): void {
             if (!cms_ai_hex($choices,64)||!hash_equals(cms_ai_choice_revision($decl,$connections),$choices))
                 throw new DomainException(cms_t('ai_permission_changed'));
             $c=$connections[$profile]??null;
-            if (!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||!cms_ai_task_supported($c,$task))
+            if (!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||!cms_ai_task_supported($c,$task,$decl))
                 throw new DomainException(cms_t('ai_select_enabled'));
             $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
                 'destination'=>sps_ai_fingerprint($c),'generation'=>bin2hex(random_bytes(16))];

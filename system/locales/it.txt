@@ -1805,3 +1805,6 @@ Importazione del documento non riuscita. Controlla file, dimensione, autorizzazi
 Esiste già un’importazione per questo file e tipo. Il materiale esistente non è stato modificato.
 Testo dall’indice di ricerca, senza struttura delle pagine
 Ho verificato il testo estratto e desidero creare una bozza.
+Funzionalità del modello e dell’adattatore
+La presenza di un adattatore non conferma il successo dell’elaborazione del fornitore. Sono necessari una connessione verificata e il permesso per l’attività.
+Adattatore disponibile

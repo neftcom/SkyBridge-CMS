@@ -2,6 +2,7 @@
 require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
+require_once __DIR__.'/vision.php';
 require_once dirname(__DIR__).'/network/transport.php';
 require_once dirname(__DIR__).'/network/profiles.php';
 
@@ -128,11 +129,18 @@ function cms_ai_model(string $module,string $task,array $messages,?string $expec
     if (in_array($task,['web-search','web-fetch'],true)) throw new DomainException(cms_t('access_denied'));
     $file=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'';
     cms_ai_check_caller($module,$file);
-    return cms_ai_exchange($messages,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$expected,$guard);
+    return cms_ai_exchange($messages,static fn()=>cms_ai_binding_for_capability(cms_ai_resolve($module,$task),'json-text'),'sps_ai_request',$expected,$guard);
 }
 
 // A tool uses the same reviewed profile and grant, never a separate secret.
 function cms_ai_web(string $module,string $task,array $input,string $stamp): array {
     cms_ai_check_caller($module,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
-    return cms_ai_web_exchange($task,$input,$stamp,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request');
+    return cms_ai_web_exchange($task,$input,$stamp,static fn()=>cms_ai_binding_for_capability(cms_ai_resolve($module,$task),$task),'sps_ai_request');
+}
+
+// The caller must bind the image bytes to a reviewed source revision and
+// explicit external-transfer consent. Guard throws on revoked/stale scope.
+function cms_ai_vision(string $module,string $task,string $prompt,string $bytes,string $stamp,callable $guard): array {
+    cms_ai_check_caller($module,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
+    return cms_ai_vision_exchange($prompt,$bytes,$stamp,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$guard);
 }

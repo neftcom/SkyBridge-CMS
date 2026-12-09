@@ -1805,3 +1805,6 @@ Le texte est absent ou pas encore extrait. Le PDF nécessite un index textuel pr
 Un import existe déjà pour ce fichier et ce type. Le contenu existant n’a pas été modifié.
 Texte de l’index de recherche, sans structure des pages
 J’ai vérifié le texte extrait et souhaite créer un brouillon.
+Capacités du modèle et de l’adaptateur
+La présence d’un adaptateur ne prouve pas le succès du traitement chez le fournisseur. Une connexion vérifiée et une autorisation de tâche sont requises.
+Adaptateur disponible

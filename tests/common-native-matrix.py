@@ -9,6 +9,7 @@ CORE = [
     ('python3', 'composition_fixture.py', '--native'),
     ('php', 'common-module-installation.php'),
     ('php', 'browser-security-policy.php'),
+    ('php', 'ai-capabilities.php'),
     ('php', 'document-import-format.php'),
     ('php', 'document-import.php'),
     ('php', 'webmcp-public-search.php'),

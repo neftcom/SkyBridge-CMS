@@ -48,7 +48,8 @@ uasort($displayProfiles,static fn($a,$b)=>cms_ai_model_compare($a['label'],$b['l
 <span class="sps-ai-state" data-enabled="<?=$p['enabled']?'yes':'no'?>"><?=$t($p['enabled']?'enabled':'module_off')?></span></div>
 <dl class="sps-ai-facts"><div><dt><?=$t('ai_model_id')?></dt><dd><?=$h($p['model'])?></dd></div>
 <div><dt><?=$t('ai_api_address')?></dt><dd><?=$h($p['url'])?></dd></div>
-<div><dt><?=$t('status')?></dt><dd><?=$t($p['verified']?'ai_models_verified':'ai_needs_verification')?> · <?=$t($active?'ai_primary':'ai_secondary')?></dd></div></dl>
+<div><dt><?=$t('status')?></dt><dd><?=$t($p['verified']?'ai_models_verified':'ai_needs_verification')?> · <?=$t($active?'ai_primary':'ai_secondary')?></dd></div>
+<div><dt><?=$t('ai_capabilities')?></dt><dd><?php foreach(cms_ai_capability_status($p) as $cap=>$supported): ?><span><?=$h(cms_ai_capability_catalog()[$cap])?>: <?=$t($supported?'ai_adapter_available':'ai_unsupported')?></span><br><?php endforeach; ?><small><?=$t('ai_capabilities_help')?></small></dd></div></dl>
 <div class="sps-ai-actions">
 <?php if (!$active&&$p['ready']): ?><form method="post" action="core.php?view=ai_connections"><?=$profileFields($id)?><button name="action" value="profile-select"<?=cms_admin_icon_control('star',cms_t('ai_make_primary'))?> <?=$secureInput?'':'disabled'?>><?=cms_admin_icon('star')?></button></form><?php endif; ?>
 <form method="post" action="core.php?view=ai_connections"><?=$profileFields($id)?><input type="hidden" name="enabled" value="<?=$p['enabled']?'0':'1'?>"><button name="action" value="profile-toggle"<?=cms_admin_icon_control('power',cms_t($p['enabled']?'module_disable':'module_enable'))?> data-display="<?=$p['enabled']?'on':'off'?>" <?=$secureInput?'':'disabled'?>><?=cms_admin_icon('power')?></button></form>

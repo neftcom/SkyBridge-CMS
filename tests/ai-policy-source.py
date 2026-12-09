@@ -32,14 +32,16 @@ for folder in ("modules","system","vid","templates"):
             declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"][task]
             assert declaration.get("operations"),(owner,task)
             tool_calls.append((owner,task))
-        for match in re.finditer(r"\bcms_ai_(?:model|web)\s*\(",raw):
-            call=re.match(r"cms_ai_(?:model|web)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
+        for match in re.finditer(r"\bcms_ai_(?:model|web|vision)\s*\(",raw):
+            call=re.match(r"cms_ai_(model|web|vision)\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,",raw[match.start():])
             assert call,rel
-            owner,task=call.groups()
+            kind,owner,task=call.groups()
             package=root/("system/core" if owner in {"site-editor","diagnostics"} else "modules")/owner
             assert path.is_relative_to(package),(rel,owner)
             declaration=json.loads((package/"module.json").read_text())["capabilities"]["ai"]["tasks"]
             assert task in declaration,(owner,task)
+            cap=declaration[task].get("capability",task if task in {"web-search","web-fetch"} else "json-text")
+            assert cap=={"model":"json-text","vision":"vision-json","web":task}[kind],(rel,task,cap)
             calls.append((owner,task))
 assert {("site-editor","article-format"),("site-editor","web-search"),("site-editor","web-fetch"),("news-digest","selection"),("news-digest","draft"),("telegram","assistant"),("ai-chat","private-chat"),("ai-chat","mixed-chat"),("ai-chat","guest-chat"),("diagnostics","health-analysis"),("text-library","library-reading")} <= set(calls)
 expected={(owner,task) for owner,tasks in declared.items() for task in tasks}

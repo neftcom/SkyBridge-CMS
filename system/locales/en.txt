@@ -1805,3 +1805,6 @@ Document import failed. Check the file, size, permissions and material type; pre
 An import already exists for this file and type. The existing material has not been changed.
 Search-index text, without page structure
 I have reviewed the extracted text and want to create a draft.
+Model and adapter capabilities
+Adapter availability does not prove successful provider inference. A verified connection and task approval are required.
+Adapter available
