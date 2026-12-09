@@ -7,6 +7,7 @@ define('DR',dirname(__DIR__));
 require DR.'/system/install-site.php';
 require DR.'/system/core/db-update.php';
 require_once DR.'/system/core/db-snapshot.php';
+require_once DR.'/system/core/api.php';
 function matrix_check(bool $ok,string $label): void {
     if(!$ok)throw new LogicException($label);
 }

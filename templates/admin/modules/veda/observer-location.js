@@ -52,6 +52,19 @@ export function observerLocationPoint(lat,lon){
     if(Math.abs(latitude)>90||Math.abs(longitude)>180)return null;
     return {latitude,longitude,x:24+(longitude+180)*672/360,y:24+(90-latitude)*312/180};
 }
+// The SVG is a separate fallback surface, not an overlay on WebGL.
+export function setObserverGlobeReady(view,ready){
+    const grid=view.querySelector('[data-observer-coordinate-grid]');
+    const marker=view.querySelector('[data-observer-coordinate-marker]');
+    if(ready){
+        view.dataset.globeReady='1';
+        grid?.setAttribute('aria-hidden','true');
+        marker?.setAttribute('visibility','hidden');
+    }else{
+        delete view.dataset.globeReady;
+        grid?.removeAttribute('aria-hidden');
+    }
+}
 function attachObserverView(form){
     const stage=form.closest('.veda-observer-layout')?.querySelector('[data-observer-stage]');
     const view=stage?.querySelector('[data-observer-location-view]');
@@ -75,7 +88,7 @@ function attachObserverView(form){
     const refresh=()=>{
         const point=observerLocationPoint(lat.value,lon.value);
         if(point){marker.setAttribute('cx',String(point.x));marker.setAttribute('cy',String(point.y));
-            marker.setAttribute('visibility','visible');value.textContent=lat.value+'°, '+lon.value+'°';}
+            marker.setAttribute('visibility',globe?'hidden':'visible');value.textContent=lat.value+'°, '+lon.value+'°';}
         else {marker.setAttribute('visibility','hidden');value.textContent=view.dataset.locationEmpty;}
         const key=point?point.latitude+','+point.longitude:null;
         if(globe&&key!==lastPoint){globe.setPreviewLocation(point);lastPoint=key;}
@@ -85,9 +98,9 @@ function attachObserverView(form){
         host.hidden=false;
         import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
             if(closed){adapter.dispose();return;}
-            globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';view.dataset.globeReady='1';caption.textContent=view.dataset.globeCaption;
+            globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';setObserverGlobeReady(view,true);caption.textContent=view.dataset.globeCaption;
         }).catch(()=>{
-            globe?.dispose();globe=null;host.hidden=true;delete view.dataset.globeReady;caption.textContent=view.dataset.gridCaption;
+            globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;setObserverGlobeReady(view,false);refresh();caption.textContent=view.dataset.gridCaption;
             if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
         });
         window.addEventListener('pagehide',event=>{

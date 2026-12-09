@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const raw=readFileSync(new URL('../templates/admin/modules/veda/observer-location.js',import.meta.url),'utf8');
-const {observerDeviceLocation,attachObserverLocation,observerLocationPoint}=await import('data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
+const {observerDeviceLocation,attachObserverLocation,observerLocationPoint,setObserverGlobeReady}=await import('data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
 assert.deepEqual(observerDeviceLocation({latitude:52.123456789,longitude:-5.2,altitude:null,accuracy:4.7}),
     {latitude:'52.12345679',longitude:'-5.20000000',height:null,accuracy:5});
 assert.equal(observerDeviceLocation({latitude:91,longitude:0}),null);
@@ -37,4 +37,17 @@ attachObserverLocation(form,geo,true);assert.equal(pending.length,3,'No repeated
 attachObserverLocation(form,geo,false);button.events.click();assert.equal(status.textContent,'unavailable');
 height.required=false;attachObserverLocation(form,geo,true);button.events.click();pending[3].ok({coords:{latitude:0,longitude:0,altitude:null}});
 assert.equal(status.textContent,'ok','Automatic reviewed terrain can resolve missing device altitude');
+const svgNode=()=>({attributes:{},setAttribute(k,v){this.attributes[k]=v;},removeAttribute(k){delete this.attributes[k];}});
+const fallbackGrid=svgNode(),fallbackMarker=svgNode();
+fallbackMarker.setAttribute('visibility','visible');
+const previewView={dataset:{},querySelector:k=>k.includes('marker')?fallbackMarker:fallbackGrid};
+setObserverGlobeReady(previewView,true);
+assert.equal(previewView.dataset.globeReady,'1');
+assert.equal(fallbackGrid.attributes['aria-hidden'],'true');
+assert.equal(fallbackMarker.attributes.visibility,'hidden');
+setObserverGlobeReady(previewView,false);
+assert.equal(previewView.dataset.globeReady,undefined);
+assert.equal(fallbackGrid.attributes['aria-hidden'],undefined);
+const css=readFileSync(new URL('../templates/admin/modules/veda/workspace.css',import.meta.url),'utf8');
+assert.ok(css.includes('[data-globe-ready="1"] [data-observer-coordinate-grid]{display:none!important}'));
 console.log('VEDA_DEVICE_LOCATION=PASS');

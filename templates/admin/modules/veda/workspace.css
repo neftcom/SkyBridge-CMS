@@ -62,7 +62,7 @@
 .veda-observer-coordinate-pane>[data-observer-coordinate-grid]{display:block;width:100%;max-height:clamp(280px,54vh,620px)}
 .veda-observer-globe{position:absolute;inset:0;visibility:hidden}
 .veda-observer-globe[data-ready="1"]{visibility:visible}
-.veda-observer-coordinate-view[data-globe-ready="1"] [data-observer-coordinate-grid]{visibility:hidden}
+.veda-observer-coordinate-view[data-globe-ready="1"] [data-observer-coordinate-grid]{display:none!important}
 .veda-earth-credit{color:inherit;font-size:.75rem;line-height:1.4;min-height:1.1em}
 .veda-earth-credit .cesium-widget-credits{position:static;color:inherit;text-shadow:none;font-size:inherit;display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
 .veda-earth-credit .cesium-credit-textContainer,.veda-earth-credit .cesium-credit-logoContainer,.veda-earth-credit .cesium-credit-expand-link{color:inherit;text-shadow:none}
