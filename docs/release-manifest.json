@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6995bc9fd2dcf673dab4cb356a9a567efbc44ffb",
-  "local_candidate": "Build 20261209009: centralized vendor registry and component-only operator transitions; owner-only ZIP review and digest-pinned private preparation, six locales and regression fixtures. No installed code switch or execution authorization; native and live-server qualification pending. Signed channel unchanged.",
-  "inventory_sha256": "e83cce51ef089cf5ba02ad91a8440de400933f51760a515431ebee4d853cb31a",
+  "base_code_commit": "7b9b15819862530e1dad27ece6405bf6aa685745",
+  "local_candidate": "Build 20261209010: corrected module-navigation regression; central registry vendor installation compatibility, verified deployed package inventory, offline root-owned directory switch and retained rollback/recovery journal for unused registered candidates and exact pinned PHP trees. Browser/editor deployment compatibility and protected web apply path remain pending. New native ZIP, isolated transaction tests and full host qualification pending. Signed channel unchanged.",
+  "inventory_sha256": "c9d64cad9e5c2853e896a14d32589ccf7bdf1fa4e3bd9450fe5a56cfdb1065d2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "c3ec1660f7fb4fbccf7b9adfaaaea726aba613bb"
+      "git_blob_sha1": "440b8a886c880402556f56f17f01788076e5b2bd"
     },
     {
       "path": "account.php",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 6051,
-      "git_blob_sha1": "cd64db92e7099eb6f19507ab46f12ffd94db7638"
+      "bytes": 6336,
+      "git_blob_sha1": "0c192c9d75d9e1a670ebe666cf22ca4305cdd08e"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -488,13 +488,18 @@
     },
     {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 29913,
-      "git_blob_sha1": "9431ac8dd1aa92cb431e07bbcb86607d045ae426"
+      "bytes": 29897,
+      "git_blob_sha1": "6f13b26f5d1fb4a82b766ff2adcea07654e4d70e"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
       "bytes": 3069,
       "git_blob_sha1": "c6d87ea7ed3677ab5a481fdb1b494f40634294c5"
+    },
+    {
+      "path": "docs/tools/managed-vendor-install.py",
+      "bytes": 17056,
+      "git_blob_sha1": "2d846f8ff57a3afc9a432834a5b4dea1df6af039"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -598,8 +603,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 7380,
-      "git_blob_sha1": "3dabd24fcd2379bdc6ccc650f3f95eb38ad4f62a"
+      "bytes": 7908,
+      "git_blob_sha1": "5036372a5b59cdded2e2c4a7bdfb988a440af563"
     },
     {
       "path": "docs/veda-integration.md",
@@ -678,8 +683,8 @@
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 7813,
-      "git_blob_sha1": "f531540f1df529516741db48b129aeb80a464d1c"
+      "bytes": 11050,
+      "git_blob_sha1": "1c296614798ab0cb60937acae1d93721dc4feab7"
     },
     {
       "path": "docs/versioning.md",
@@ -4023,8 +4028,8 @@
     },
     {
       "path": "system/admin-update-inventory.php",
-      "bytes": 3100,
-      "git_blob_sha1": "522b354d0d09719021d68bb7c63fd0e19867b5a6"
+      "bytes": 3145,
+      "git_blob_sha1": "41c38d1cd1dbffe0d1e43fa9cabbf0797cd5d59d"
     },
     {
       "path": "system/admin-update-routes.php",
@@ -4293,8 +4298,8 @@
     },
     {
       "path": "system/cli/vendor-package.php",
-      "bytes": 587,
-      "git_blob_sha1": "f82d9bf25b6f43ff2f4bfb30b5854e427b68faa9"
+      "bytes": 1469,
+      "git_blob_sha1": "5e579b045d64237fa41afcb1acb0e428f83e7e5d"
     },
     {
       "path": "system/content-backup.php",
@@ -6438,13 +6443,18 @@
     },
     {
       "path": "system/core/vendor-apps.php",
-      "bytes": 5086,
-      "git_blob_sha1": "358290584b95f9a43717bc75cb0acd499b9ddedc"
+      "bytes": 6130,
+      "git_blob_sha1": "dc1a08a76f67be6b58492ed4d1dcaa8ac9707413"
+    },
+    {
+      "path": "system/core/vendor-deployed.php",
+      "bytes": 6796,
+      "git_blob_sha1": "a23c8ed1ba4d560c8003d09b609fac9ebc469fc6"
     },
     {
       "path": "system/core/vendor-inventory.php",
-      "bytes": 6672,
-      "git_blob_sha1": "2b83eb26379d09ec0afc5d33d54c1de58d7b3939"
+      "bytes": 6706,
+      "git_blob_sha1": "1875dd4212f34954a4efa8686b0ae094b384430c"
     },
     {
       "path": "system/core/vendor-package.php",
@@ -7983,8 +7993,8 @@
     },
     {
       "path": "templates/admin/components/update-inventory.php",
-      "bytes": 1533,
-      "git_blob_sha1": "a51688ece355fe36e9f0b83d518f89910399f435"
+      "bytes": 1700,
+      "git_blob_sha1": "bc6caecaa04b87d9705cecc97e183e4ac6bfedee"
     },
     {
       "path": "templates/admin/components/vendor-preparation.php",
@@ -9553,8 +9563,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 28500,
-      "git_blob_sha1": "b367de89f01a5eeca23bb3fc9761be9eb58fc869"
+      "bytes": 28576,
+      "git_blob_sha1": "4b0ad45272e46d5f1750dceba9eb1ca3ea1ea4c3"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -10198,8 +10208,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 3027,
-      "git_blob_sha1": "8a3f88266c9958d68621b9b62dc204ae2cfb383a"
+      "bytes": 3114,
+      "git_blob_sha1": "ec58a4a78507994dfc63671ceac8ab2e77b98817"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11332,6 +11342,11 @@
       "git_blob_sha1": "a8491d3b7afb6d70f55fe05d080a6402cbb19fca"
     },
     {
+      "path": "tests/managed-vendor-switch.py",
+      "bytes": 5434,
+      "git_blob_sha1": "83ff5ab9fcfc48d3ecc073bf732c3ed6cf73cbbb"
+    },
+    {
       "path": "tests/material-draft-contract.php",
       "bytes": 2528,
       "git_blob_sha1": "6cd45abc488f30e1535c25ada030b8fbe0fc6955"
@@ -11463,8 +11478,8 @@
     },
     {
       "path": "tests/module-groups.php",
-      "bytes": 8460,
-      "git_blob_sha1": "1ac890ebb5135c88a01b2539f82a996a7c4ddea9"
+      "bytes": 9061,
+      "git_blob_sha1": "e93d48f3eee8a24c83105cc82aa69af279c756dd"
     },
     {
       "path": "tests/module-health-batch.py",
@@ -12313,8 +12328,8 @@
     },
     {
       "path": "tests/vendor-zip.php",
-      "bytes": 6208,
-      "git_blob_sha1": "8fb8fae6d4580da17fe3021d6c6d66343511d589"
+      "bytes": 10329,
+      "git_blob_sha1": "a574b0d696d38cc73b62fed531ef80c0820abe57"
     },
     {
       "path": "tests/versioning-contract.py",
