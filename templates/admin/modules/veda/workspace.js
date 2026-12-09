@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
-import {regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
+import {regionalVisibleViewport,regionalCameraViewport} from '../../assets/core/terrain-region-selection.js';
 
 // The caller supplies an already authorized, immutable server model.
 // The loader accepts only the fixed local resource prefix; no URL from data.
@@ -159,18 +159,23 @@ function attachCameraViewport(root,models,adapter,signal){
         const automatic=!!(auto&&saved&&/^[a-f0-9]{64}$/.test(context??'')&&adapter.cameraOrbit&&adapter.restoreOrbit&&adapter.onCameraChange);
         button.setAttribute('form',form.id);toolbar.append(button,status);button.hidden=false;
         if(automatic){
-            let restored=false;
-            try{const state=JSON.parse(saved.value);restored=state.context===context&&adapter.restoreOrbit(state.orbit);}catch{}
-            saved.value='';if(!restored)auto.checked=false;
+            try{const state=JSON.parse(saved.value);if(state.context===context)adapter.restoreOrbit(state.orbit);}catch{}
+            saved.value='';
             const label=auto.closest('label');auto.setAttribute('form',form.id);toolbar.append(label);label.hidden=false;
         }
         const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
         const initial=snapshot(),readyAt=performance.now()+12000;
-        let timer=null,busy=false;
+        const baseline=automatic?adapter.cameraOrbit():null;
+        let timer=null,busy=false,gesturing=false,changed=false;
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
         const submit=(isAuto)=>{
-            stop();if(busy||signal.aborted||document.hidden||(isAuto&&(!auto.checked||snapshot()!==initial)))return;
-            const view=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
+            stop();if(busy||signal.aborted||document.hidden||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
+            const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
+            let view=visible;
+            if(isAuto){
+                let current;try{current=JSON.parse(field.value);}catch{return;}
+                view=regionalCameraViewport(current,visible,region.columns,region.rows,baseline,adapter.cameraOrbit());
+            }
             status.hidden=view!==null;if(!view)return;
             const next=JSON.stringify(view);
             if(field.value===next&&stride.value==='0'||!form.reportValidity())return;
@@ -179,13 +184,17 @@ function attachCameraViewport(root,models,adapter,signal){
         };
         button.addEventListener('click',()=>submit(false),{signal});
         form.addEventListener('submit',()=>{busy=true;stop();},{signal});
-        document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden){changed=false;stop();}},{signal});
+        window.addEventListener('pagehide',stop,{signal});
         if(automatic){
-            const unsubscribe=adapter.onCameraChange(()=>{
-                stop();if(!auto.checked||busy||document.hidden)return;
-                timer=setTimeout(()=>submit(true),Math.max(750,readyAt-performance.now()));
+            const schedule=()=>{
+                stop();if(!changed||gesturing||!auto.checked||busy||document.hidden)return;
+                timer=setTimeout(()=>{changed=false;submit(true);},Math.max(750,readyAt-performance.now()));
+            };
+            const unsubscribe=adapter.onCameraChange(()=>{changed=true;schedule();},active=>{
+                gesturing=active;if(active)stop();else schedule();
             });
-            auto.addEventListener('change',stop,{signal});
+            auto.addEventListener('change',()=>{changed=false;stop();},{signal});
             signal.addEventListener('abort',()=>{unsubscribe();auto.closest('label').hidden=true;},{once:true});
         }
         signal.addEventListener('abort',()=>{stop();button.hidden=true;status.hidden=true;},{once:true});

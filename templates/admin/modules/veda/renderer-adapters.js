@@ -372,7 +372,11 @@ export function visualizerThree(T,host,model,OrbitControls){
             const orbit=regionalCameraOrbit(raw,inverse(target),distance);if(!orbit)return false;
             cam.position.copy(enu(orbit.position));controls.target.copy(enu(orbit.target));controls.update();render();return true;
         },
-        onCameraChange(callback){controls.addEventListener('change',callback);return ()=>controls.removeEventListener('change',callback);},
+        onCameraChange(callback,gesture=()=>{}){
+            const start=()=>gesture(true),end=()=>gesture(false);
+            controls.addEventListener('change',callback);controls.addEventListener('start',start);controls.addEventListener('end',end);
+            return ()=>{controls.removeEventListener('change',callback);controls.removeEventListener('start',start);controls.removeEventListener('end',end);};
+        },
         visibleSurfaceFaces(){
             if(!surface?.faces.length)return [];
             cam.updateMatrixWorld();

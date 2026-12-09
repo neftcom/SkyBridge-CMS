@@ -37,8 +37,9 @@ $n=$reviewed['terrain_navigation'];$mesh=$reviewed['terrain']['mesh']??null;
         if(is_array($cameraDecoded)&&($cameraDecoded['context']??null)===$cameraContext)$cameraState=$cameraRaw;
     } ?>
 <input type="hidden" name="region_camera_state" value="<?=$h($cameraState)?>">
+<input type="hidden" name="region_camera_mode_present" value="1">
 <label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto
-    <?=($cameraState!==''&&($_POST['region_camera_auto']??null)==='1')?'checked':''?>> <?=$tr('content_auto')?> · 3D</label>
+    <?=(($_POST['region_camera_mode_present']??null)!=='1'||($_POST['region_camera_auto']??null)==='1')?'checked':''?>> <?=$tr('content_auto')?> · 3D</label>
 <button type="button" data-region-camera-fit="<?=$h(json_encode($faces,JSON_THROW_ON_ERROR))?>"
     data-camera-context="<?=$h($cameraContext)?>" data-source-sha256="<?=$h(hash('sha256',cms_visualizer_dataset_bytes($mesh)))?>" hidden>3D → <?=$tr('visualizer_terrain_region_viewport')?></button>
 <output data-region-camera-status aria-live="polite" hidden><?=$tr('visualizer_terrain_map_unavailable')?></output>

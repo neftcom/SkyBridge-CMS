@@ -52,6 +52,37 @@ export function regionalVisibleViewport(faces,visible,columns,rows) {
     }
     return x0<x1&&y0<y1?{column_start:x0,column_end:x1,row_start:y0,row_end:y1}:null;
 }
+// Camera navigation is a display hint on the already admitted native lattice.
+// A padded visible rectangle admits adjacent cells; zoom-out can expand it.
+// Never derive a height, a source id or a geographic coordinate from the camera.
+export function regionalCameraViewport(view,visible,columns,rows,before,after) {
+    if(![columns,rows].every(n=>Number.isInteger(n)&&n>=2&&n<=1024))return null;
+    const nx=columns-1,ny=rows-1;
+    const current=regionalViewportTransform(view,nx,ny);
+    if(!current)return null;
+    const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+    const span=o=>o&&vec(o.position)&&vec(o.target)?Math.hypot(...o.position.map((n,i)=>n-o.target[i])):0;
+    const a=span(before),b=span(after);
+    if(!Number.isFinite(a)||!Number.isFinite(b)||a<=0||b<=0)return null;
+    const ratio=b/a,pan=Math.hypot(...after.target.map((n,i)=>n-before.target[i]));
+    const full={column_start:0,column_end:nx,row_start:0,row_end:ny};
+    // Recover a clipped surface after a significant pan or zoom-out; a
+    // rotation with no visible face must not trigger an arbitrary request.
+    if(visible===null)return (ratio>=1.15||pan>=a*.05)?full:null;
+    const box=regionalViewportTransform(visible,nx,ny);
+    if(!box)return null;
+    const grown=ratio>=1.15?regionalViewportTransform(current,nx,ny,Math.min(4,ratio)):null;
+    const next={};let expand=false,shrink=false;
+    for(const [axis,limit] of [['column',nx],['row',ny]]) {
+        const lo=axis+'_start',hi=axis+'_end',size=current[hi]-current[lo];
+        const margin=Math.max(1,Math.ceil((box[hi]-box[lo])/8));
+        next[lo]=Math.max(0,box[lo]-margin);next[hi]=Math.min(limit,box[hi]+margin);
+        if(grown){next[lo]=Math.min(next[lo],grown[lo],current[lo]);next[hi]=Math.max(next[hi],grown[hi],current[hi]);}
+        expand||=next[lo]<current[lo]||next[hi]>current[hi];
+        shrink||=next[hi]-next[lo]<=size*.75;
+    }
+    return expand||shrink?next:current;
+}
 // ENU orbit coordinates are display-only and bounded by the renderer's orbit domain.
 export function regionalCameraOrbit(raw,center,distance) {
     const vec=v=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='number'&&Number.isFinite(n));

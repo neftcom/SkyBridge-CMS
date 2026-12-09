@@ -98,6 +98,25 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
         $viewModel['observation']['terrain_surface']['state']==='complete'&&
         $viewModel['observation']['terrain_surface']['represented_cells']===1&&
         $viewModel['observation']['terrain_surface']['faces']===2,'Regional profile and viewport preserve track and display receipt');
+    // Check the actual owner template, including first admission and an
+    // explicit opt-out independent of the validity of the saved camera.
+    if(!defined('DR'))define('DR',dirname(__DIR__).'/');
+    $renderControls=static function(array $post)use($vm,$viewModel,$regional,$obs):string {
+        $previous=$_POST;$_POST=$post;
+        $actor=['owner'=>true];$reviewed=['terrain_navigation'=>['plan_sha256'=>str_repeat('a',64),
+            'spec'=>$regional,'viewport'=>$vm['viewport']],'terrain'=>['mesh'=>$vm],'input'=>['observer'=>$obs]];
+        $result=['model'=>$viewModel];$h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES,'UTF-8');$tr=$h;
+        ob_start();try {require DR.'templates/veda/site/workspace-region.php';return ob_get_contents();}
+        finally {ob_end_clean();$_POST=$previous;}
+    };
+    foreach([[] ,['region_camera_mode_present'=>'1','region_camera_auto'=>'1'],
+        ['region_camera_mode_present'=>'1','region_camera_auto'=>'1','region_camera_state'=>'invalid'],
+        ['region_camera_mode_present'=>'1']] as $i=>$post){
+        $html=$renderControls($post);
+        sky_spatial_check(preg_match('/<input[^>]*data-region-camera-auto[^>]*>/',$html,$match)===1&&
+            str_contains($match[0],'checked')===($i!==3)&&str_contains($html,'name="region_camera_mode_present"'),
+            'Automatic mode default and independent opt-out');
+    }
     // Browser qualification uses the same checked model, including real Position mesh.
     if(($argv[1]??'')==='--browser-camera-map')echo json_encode(array_map(static fn($f)=>
         [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);

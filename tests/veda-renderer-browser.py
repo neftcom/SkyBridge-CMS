@@ -100,12 +100,13 @@ def browser_check(origin, model):
             fit=page.locator('[data-region-camera-fit]')
             assert fit.is_visible()
             auto=page.locator('[data-region-camera-auto]')
-            assert auto.is_visible() and not auto.is_checked()
+            assert auto.is_visible() and auto.is_checked()
             assert page.evaluate("() => !fixture.adapters.three.restoreOrbit({position:[0,0,0],target:[0,0,0]})")
             assert page.evaluate("() => fixture.adapters.three.restoreOrbit(fixture.adapters.three.cameraOrbit())")
             # Restore the original calculation form before allowing an automatic request.
             page.evaluate('() => fixture.timeline.setFrame(1)')
-            auto.check()
+            # Disable and re-enable explicitly: no mode reset on absent saved orbit.
+            auto.uncheck();assert not auto.is_checked();auto.check()
             page.evaluate("""() => {
                 const adapter=fixture.adapters.three,orbit=adapter.cameraOrbit();
                 orbit.position=orbit.position.map((v,i)=>orbit.target[i]+(v-orbit.target[i])*1.01);
@@ -142,9 +143,9 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     model = json.loads(raw)
     assert model['observation']['engine']['provider'] == 'fixture'
     camera_faces=run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-camera-map').decode()
-    camera_fields=('<input name="region_viewport"><input name="region_stride" value="0">'
+    camera_fields=('<input name="region_viewport" value="'+escape(json.dumps({'column_start':0,'column_end':1,'row_start':0,'row_end':1}),quote=True)+'"><input name="region_stride" value="0">'
         '<input name="region_spec" value="'+escape(json.dumps({'region':{'columns':3,'rows':3}}),quote=True)+'">'
-        '<input name="region_camera_state"><label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto>Auto</label>'
+        '<input name="region_camera_state"><input type="hidden" name="region_camera_mode_present" value="1"><label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto checked>Auto</label>'
         '<button type="button" data-camera-context="'+'a'*64+'" data-region-camera-fit="'+escape(camera_faces,quote=True)+'" data-source-sha256="'+
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()

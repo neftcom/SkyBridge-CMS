@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const regionalSource=await readFile(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url));
-const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex,regionalVisibleViewport,regionalCameraOrbit}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
+const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex,regionalVisibleViewport,regionalCameraOrbit,regionalCameraViewport}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
 assert.equal(regionalEvidenceRow('station-0',10),'1');
 assert.equal(regionalEvidenceRow('station-9',10),'10');
 assert.equal(regionalEvidenceRow('station-10',10),'');
@@ -56,3 +56,21 @@ for(const bad of [null,{position:[0,0,0],target:[0,0,0]}, {position:[0,0,81],tar
     {position:[0,0,35],target:[0,0,25]},{position:['0',0,10],target:[0,0,0]}, {position:[0,0,Infinity],target:[0,0,0]}])
     assert.equal(regionalCameraOrbit(bad,[0,0,0],10),null);
 console.log('CORE_VISUALIZER_CAMERA_ORBIT=PASS');
+
+// Native neighbour prefetch stays within the reviewed full lattice.
+const cellView=(x0,x1,y0,y1)=>({column_start:x0,column_end:x1,row_start:y0,row_end:y1});
+const current=cellView(10,30,10,30),inside=cellView(12,28,12,28);
+assert.deepEqual(regionalCameraViewport(current,inside,51,51,orbit,orbit),current);
+assert.deepEqual(regionalCameraViewport(current,cellView(16,24,16,24),51,51,orbit,orbit),cellView(15,25,15,25));
+assert.deepEqual(regionalCameraViewport(current,cellView(26,30,12,28),51,51,orbit,orbit),cellView(25,31,10,30));
+const distant={position:[0,0,20],target:[0,0,0]};
+assert.deepEqual(regionalCameraViewport(current,inside,51,51,orbit,distant),cellView(0,40,0,40));
+assert.deepEqual(regionalCameraViewport(current,null,51,51,orbit,distant),cellView(0,50,0,50));
+assert.deepEqual(regionalCameraViewport(current,null,51,51,orbit,{position:[1,0,10],target:[1,0,0]}),cellView(0,50,0,50));
+assert.equal(regionalCameraViewport(current,null,51,51,orbit,orbit),null);
+assert.deepEqual(regionalCameraViewport(cellView(0,4,0,4),cellView(0,4,0,4),5,5,orbit,distant),cellView(0,4,0,4));
+for(const bad of [null,cellView(-1,5,0,5),cellView(0,51,0,5),cellView(5,5,0,5)])
+    assert.equal(regionalCameraViewport(bad,inside,51,51,orbit,orbit),null);
+assert.equal(regionalCameraViewport(current,inside,51,51,orbit,{position:[0,0,0],target:[0,0,0]}),null);
+assert.equal(regionalCameraViewport(current,inside,1025,51,orbit,orbit),null);
+console.log('CORE_VISUALIZER_CAMERA_NEIGHBOURS=PASS');
