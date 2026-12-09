@@ -78,3 +78,4 @@ Traiettorie e cronologia
 Orizzonte e riferimenti
 Terreno e sezioni
 La visibilità dei livelli non modifica il calcolo. Senza traiettorie vengono mostrati soltanto i corpi dell’istante UTC selezionato.
+Informazioni sulla visualizzazione

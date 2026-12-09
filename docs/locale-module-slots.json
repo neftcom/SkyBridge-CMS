@@ -2427,7 +2427,8 @@
       "scene_tracks",
       "scene_horizon",
       "scene_terrain",
-      "scene_layer_help"
+      "scene_layer_help",
+      "visualization_info"
     ],
     "shared": {
       "pause": -1750,

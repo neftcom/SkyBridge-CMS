@@ -80,5 +80,6 @@
   "scene_tracks": 77,
   "scene_horizon": 78,
   "scene_terrain": 79,
-  "scene_layer_help": 80
+  "scene_layer_help": 80,
+  "visualization_info": 81
 }

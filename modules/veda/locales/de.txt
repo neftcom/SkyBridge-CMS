@@ -78,3 +78,4 @@ Bahnen und Verlauf
 Horizont und Orientierungspunkte
 Gelände und Schnitte
 Die Sichtbarkeit der Ebenen ändert die Berechnung nicht. Ohne Bahnen werden nur die Körper des gewählten UTC-Zeitpunkts angezeigt.
+Über die Visualisierung
