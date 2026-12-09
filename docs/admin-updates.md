@@ -21,3 +21,10 @@ The browser asset inventory verifies the complete registered staging set, exact 
 ### Vendor ZIP preparation
 
 The owner can review a local ZIP from Updates → Vendor libraries. Review checks the package contract, exact file inventory, checksums and archive budgets. Preparing a reviewed package requires an existing central vendor registration, an independently approved exact digest in `SKYBRIDGE_VENDOR_PINS` (JSON object mapping vendor ID to lowercase SHA-256), CSRF and owner password. Select the same ZIP again; the server repeats review and verifies the registry snapshot and copied bytes. Only one prepared package per registered identity is retained under the site's private storage `vendor-packages` area, with `package.zip` and `prepared.json`. The list shows `PREPARED_NOT_INSTALLED`; discarding a prepared package requires password and the exact receipt digest. This workflow does not modify the registry, write deployed files, switch versions, execute PHP/JS or grant trust. The protected agent, signed release channel and independent qualification are unchanged. For compatible packages, the separate offline operator tool can install the prepared ZIP, retain the previous vendor tree, and recover or roll back the last transition. The authenticated web request does not perform that switch. See [vendor package deployment](vendor-package-contract.md#offline-operator-installation).
+
+The registered `spatial-renderers` browser set now uses the same offline
+managed switch and recovery journal as independent vendors. It is prepared
+from verified source bytes for the installed build, not an arbitrary uploaded
+runtime ZIP. Exact-build execution admission remains separate; the update
+centre reports the resulting receipt and consumer. This does not yet expose
+a privileged apply action in the web interface.

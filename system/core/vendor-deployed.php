@@ -58,7 +58,8 @@ function cms_vendor_switch_compatible(string $staged,string $site,string $id): a
         // No consumer can execute the generic adapter.
     } elseif($spec['kind']==='php-tree') {
         $report=cms_vendor_php_tree_report($staged,$spec['tree'],$site);
-        if($report['status']!=='ready'||$report['version']!==$m['upstream_version'])
+        if($report['status']!=='ready'||$report['version']!==$m['upstream_version']||
+            !in_array('astronomy.ephemeris',$m['capabilities'],true))
             throw new DomainException('Pinned PHP provider compatibility not established.');
         // Neither the generic adapter nor any new upstream version is
         // loaded by this action. The existing thematic provider stays fixed.

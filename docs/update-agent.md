@@ -35,3 +35,10 @@ For a compatible development transition on a dedicated, unenrolled SQLite test s
 The local managed-code operator tool keeps its digest and code inventory checks in the read-only companion `docs/tools/managed-update-inventory.py`. Use a complete reviewed operator checkout, not a copied entrypoint alone. The code-only transition accepts changes confined to a module, theme or vendor within the full verified source and target package inventories; no unrelated core edit is required. Foreign code roots, changed storage/migration inventories, conflicts and incompatible database plans still stop the operation.
 
 The local managed vendor transaction shares the operator/core and folder-deployment locks. A durable `vendor-pending.json` in the existing private managed-update state blocks managed core switches until explicit vendor recovery. The offline tool refuses protected-agent enrollment/fences and requires the dedicated FPM unit to be inactive and all external writers paused. See [vendor deployment](vendor-package-contract.md#offline-operator-installation); this is not a new protected-agent protocol or web activation mechanism.
+
+The managed vendor operator transaction also accepts an explicitly registered
+browser staging set from a reviewed offline source lock. Browser resources
+are switched together, with the same core/folder locks, journal and retained
+rollback tree. A previous-build receipt never becomes an execution grant for
+a different build. The protected agent and its signing requirements remain
+unchanged.

@@ -82,6 +82,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     ready(site, None, False)
     ready(site, wrong, False)
     ready(site, BUILD, True)
+    run([PHP, ROOT/'tests/veda-observer-stage.php', '--admitted', site])
     snapshot = (assets / 'receipt.json').read_bytes()
     run([PHP, STAGE, verified, site, BUILD], success=False)
     assert (assets / 'receipt.json').read_bytes() == snapshot
@@ -93,5 +94,11 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-renderer-stage-') as name:
     target.unlink()
     ready(site, BUILD, False)
     target.write_bytes(original)
+    ready(site, BUILD, True)
+    guard=assets/'.htaccess'
+    original_guard=guard.read_bytes()
+    guard.write_text('Options +Indexes')
+    ready(site, BUILD, False)
+    guard.write_bytes(original_guard)
     ready(site, BUILD, True)
 print('VEDA_RENDERER_STAGING_AND_ADMISSION=PASS')

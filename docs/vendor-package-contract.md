@@ -52,8 +52,22 @@ python3 -I docs/tools/managed-vendor-install.py install --site SITE \
   --sha256 INDEPENDENTLY_APPROVED_ARCHIVE_SHA256 --writers-paused
 ```
 
-The operator supplies the independently reviewed ZIP digest; the browser's receipt is not a root execution grant. The tool takes the existing folder/core update locks and the private vendor preparation lock, copies the archive to a root-owned external stage, checks its digest, reuses the native ZIP reviewer and verifies the exact unpacked tree. The prepared receipt must match the new review and registry snapshot. The current supported families are registered inactive candidates without consumers and PHP-tree packages whose library exactly matches the current consumer's pinned files and upstream version. An existing exact pinned legacy PHP library can be adopted; arbitrary existing folders are not overwritten. Browser and editor layouts are refused until their consumer-specific installation contracts are connected to the switch. No generic adapter is loaded.
+The operator supplies the independently reviewed ZIP digest; the browser's receipt is not a root execution grant. The tool takes the existing folder/core update locks and the private vendor preparation lock, copies the archive to a root-owned external stage, checks its digest, reuses the native ZIP reviewer and verifies the exact unpacked tree. The prepared receipt must match the new review and registry snapshot. The current supported families are registered inactive candidates without consumers and PHP-tree packages whose library exactly matches the current consumer's pinned files and upstream version. An existing exact pinned legacy PHP library can be adopted; arbitrary existing folders are not overwritten. Generic ZIP installation continues to refuse browser and editor layouts. The separately registered browser staging set is supported through the same offline operator transaction using its reviewed source lock; editor installation remains separate. No generic adapter is loaded.
 
 The tool records a durable transaction in the existing private managed-update state before a directory move/exchange. It verifies both directory fingerprints (including modes) and the target package after switching. The previous directory is retained under the job's stage, outside the live site. A managed package version must increase; package version and upstream version are reported separately in the inventory. Self-consistent installed package metadata is evidence of file integrity, not a qualification or activation grant.
 
 Use the same arguments with `recover` instead of `install` after an interrupted switch. Recovery checks the actual pair of complete trees, finalizes the completed transition or records an aborted one, and refuses conflicting bytes. Use `rollback` with the last installed transaction's exact archive digest to restore its immediate predecessor, including absence before first installation. Only the matching installed build and registry may recover/roll back; never overwrite local edits. Leave the service offline until the journal is cleared and the operator has verified the site. Jobs and rollback trees are retained for operator audit; no automatic deletion is performed. This development tool does not replace signed update authority or full live-service qualification. Native ZIP and isolated filesystem/journal cases are included in the test matrix; real service interruption, reboot and active consumer/browser tests remain required.
+
+### Registered browser staging sets
+
+Use `--browser-set spatial-renderers --sha256 APPROVED_SOURCE_LOCK_SHA256`
+instead of `--id` with the offline managed vendor tool. The input digest
+binds the reviewed `docs/veda/vendor-git-lock.json`, not a generic uploaded
+ZIP. The fixed build adapter restores the pinned source set offline and
+derives the exact-build runtime assets in an external private stage. All
+three registered resources switch as one directory; previous and new
+fingerprints, the recovery journal and the rollback retention follow the
+same transaction as the independent package mode. The installed previous
+set must pass the current pinned member and HTTP guard checks; a different
+upstream pin or conflicting local edit is refused. No admission variable,
+module configuration or database state is changed by the operation.
