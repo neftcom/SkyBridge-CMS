@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from veda_places_browser import city_markup, check_cities, check_display
+from veda_places_browser import city_markup, check_cities, check_display, LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = '/vendor/spatial-renderers/assets/'
@@ -25,12 +25,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
-LABELS = ('title notice earth sky play pause sample body azimuth distance '
-          'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
-          'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
-          'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
+
 
 
 def run(*args):
@@ -330,7 +325,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',
-                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); require $argv[2];',
+                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";require $argv[2];',
                  LABELS, ROOT / 'templates/admin/modules/veda/workspace.php')
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'

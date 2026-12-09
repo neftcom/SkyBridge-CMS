@@ -25,3 +25,21 @@ abort.abort();assert.equal(bar.hidden,true);assert.equal(state.set('layers'),fal
 const second=new AbortController(),restored=attachResultTabs(root,second.signal,()=>++resized);
 assert.equal(restored.active(),'info');assert.deepEqual(visible(),['info']);
 second.abort();console.log('VEDA_RESULT_TABS=PASS');
+
+// Each context retains its independent result; a hidden tab cannot be
+// activated through keyboard, direct call or a retained stale DOM event.
+const keys2=['layers','plane','samples','terrain','info'],contexts=['sphere','horizontal meridian vertical','sphere horizontal meridian vertical','terrain','sphere horizontal meridian vertical terrain'];
+const t2=keys2.map((resultTab,i)=>new Node({resultTab,resultViews:contexts[i]})),p2=keys2.map(resultPanel=>new Node({resultPanel}));
+const root2=new Node(),area2=new Node(),bar2=new Node();root2.querySelector=()=>area2;
+area2.querySelector=()=>bar2;bar2.querySelectorAll=()=>t2;area2.querySelectorAll=()=>p2;
+const third=new AbortController(),ui=attachResultTabs(root2,third.signal);
+assert.deepEqual(t2.filter(t=>!t.hidden).map(t=>t.dataset.resultTab),['layers','samples','info']);
+assert.equal(ui.active(),'layers');ui.set('samples');ui.setContext('horizontal');assert.equal(ui.active(),'plane');
+assert.deepEqual(t2.filter(t=>!t.hidden).map(t=>t.dataset.resultTab),['plane','samples','info']);
+assert.equal(ui.set('layers'),false);ui.set('info');ui.setContext('meridian');assert.equal(ui.active(),'plane');
+ui.setContext('terrain');assert.equal(ui.active(),'terrain');assert.equal(ui.set('samples'),false);
+ui.setContext('horizontal');assert.equal(ui.active(),'info');ui.setContext('sphere');assert.equal(ui.active(),'samples');
+assert.equal(ui.setContext('invalid'),false);third.abort();
+root2.dataset.activeView='horizontal';const fourth=new AbortController(),again=attachResultTabs(root2,fourth.signal);
+assert.equal(again.context(),'horizontal');assert.equal(again.active(),'info');fourth.abort();
+console.log('VEDA_CONTEXT_RESULT_TABS=PASS');

@@ -1,4 +1,10 @@
-"""Real browser assertions for the reviewed offline city overlay."""
+"""Real browser assertions for the reviewed offline city overlay and analytical views."""
+LABELS = ('title notice earth sky play pause sample body azimuth distance '
+          'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
+          'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
+          'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
+          'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
+          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice section_title observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 def city_markup(run,root):
     return run('php','-r',
                '$t=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");require $argv[1];',
@@ -69,4 +75,56 @@ def check_display(page):
         assert page.evaluate('() => fixture.timeline.index()')==frame
         if key=='info':assert page.locator('[data-sky-surface]').is_visible()
         if key=='chart':assert page.locator('[data-renderer="chart"] canvas').is_visible()
+    check_analysis_views(page)
     print('VEDA_OBSERVER_FIT_TABS_BROWSER=PASS')
+
+
+def check_analysis_views(page):
+    # All top views share the same exact model and renderer objects. The
+    # lower row remembers its choice independently for each representation.
+    page.evaluate("() => {window.beforeView=[fixture.adapters.cesium,fixture.adapters.three,fixture.adapters.chart]}")
+    before=page.evaluate('() => fixture.timeline.index()')
+    tabs=lambda:page.locator('[data-result-tab]:visible').evaluate_all('(rows)=>rows.map(t=>t.dataset.resultTab)')
+    view=lambda key:page.locator('[data-view-tab="'+key+'"]').click()
+    lower=lambda key:page.locator('[data-result-tab="'+key+'"]').click()
+    lower('positions')
+    for key,axes in [('horizontal',['E','N','U']),('meridian',['N','U','E']),('vertical',['E','U','N'])]:
+        view(key)
+        assert page.locator('[data-view-panel]:visible').count()==1
+        assert page.locator('[data-view-panel="plane"]').is_visible()
+        assert not page.locator('[data-view-panel="sphere"]').is_visible()
+        assert tabs()==['plane','chart','samples','info']
+        assert page.locator('[data-result-panel="plane"]').is_visible()
+        assert page.locator('[data-plane-x],[data-plane-y],[data-plane-normal]').all_text_contents()==axes
+        assert page.locator('[data-plane-data] tr').count()==2
+        assert page.locator('[data-plane-object]').count()==2
+        assert page.evaluate('() => fixture.timeline.index()')==before
+        assert page.evaluate("""() => {
+            const id=document.querySelector('[data-plane-data] button').dataset.planeSelect;
+            const source=fixture.models.local.points.find(p=>p.id===id).position.map(Number);
+            const radius=Number(fixture.models.observation.display_radius_m);
+            const axes={horizontal:[0,1,2],meridian:[1,2,0],vertical:[0,2,1]}[fixture.analysisViews.active()];
+            const actual=[...document.querySelector('[data-plane-data] tr').cells].slice(1).map(td=>Number(td.textContent));
+            return axes.every((k,i)=>Math.abs(source[k]/radius-actual[i])<0.000002);
+        }""")
+        if key=='horizontal':
+            bodies=page.locator('[data-spatial-layer="bodies"]')
+            bodies.uncheck()
+            assert page.locator('[data-plane-object]').count()==0
+            assert page.locator('[data-plane-data] tr').count()==2
+            bodies.check()
+            page.locator('[data-plane-data] button').first.click()
+            assert page.evaluate('() => fixture.adapters.three.selected()===fixture.adapters.cesium.selected()')
+            lower('samples')
+    view('terrain')
+    assert tabs()==['terrain','info']
+    assert page.locator('[data-fixture-section]').is_visible()
+    assert page.locator('[data-fixture-terrain]').is_visible()
+    view('horizontal')
+    assert page.locator('[data-result-panel="samples"]').is_visible()
+    view('sphere')
+    assert page.locator('[data-result-panel="positions"]').is_visible()
+    assert page.evaluate('() => Object.values(fixture.adapters).every((a,i)=>a===window.beforeView[i])')
+    assert page.evaluate('() => fixture.timeline.index()')==before
+    lower('layers')
+    print('VEDA_ANALYSIS_CONTEXT_BROWSER=PASS')
