@@ -187,6 +187,50 @@ def verified_bundle(outer, sha, work, *, historical=False):
     return {'build':build,'version':meta['version'],'schema':meta['target'],'base':meta['base'],'files':files,'bundle':sha,'payload':meta['zip'],'launchers':launchers|{'release.zip':meta['zip']},'update_files':updates}
 
 
+# Static admission for a files-only transition. A same-number core schema is
+# not enough: SQL, shipped data, migration tools and module storage contracts
+# must also remain unchanged. Actual installed module receipts are checked
+# separately by the native read-only database plan.
+def patch_storage_inventory(record):
+    fixed = {'system/core/db.php','system/core/db-update.php',
+             'system/core/db-migrations.php','system/cli/database-update.php',
+             'system/core/schema-contract.json'}
+    return {n:h for n,h in record['files'].items()
+            if n in fixed or n.startswith(('data/','system/database/'))
+            or n.endswith('.sql') or re.fullmatch(r'system/core/(?:module-schema-|schema-)[^/]+',n)}
+
+
+def transition_kind(offer, old, target):
+    transition = IDENTITY['transition_contract'](offer)
+    if transition is None:
+        return 'database-update'
+    need(transition['schema']==target['schema']
+         and IDENTITY['version_key'](target['version'])>=IDENTITY['version_key'](old['version']),
+         'Signed transition schema or version differs')
+    kind=transition['kind']
+    if kind=='file-patch':
+        need((transition['base_build'],transition['base_sha256'],transition['schema'])==
+             (old['build'],old['bundle'],old['schema']), 'File patch baseline differs')
+        need(old.get('update_files',{})==target.get('update_files',{})
+             and patch_storage_inventory(old)==patch_storage_inventory(target),
+             'File patch changes data, SQL or migration contracts')
+    return kind
+
+
+def patch_module_contracts(old,target,read_old,read_new):
+    def names(record):
+        return {n for n in record['files'] if re.fullmatch(r'(?:modules|system/core)/[^/]+/module\.json',n)}
+    def storage(raw):
+        need(len(raw)<=1048576,'Oversized module contract')
+        doc=IDENTITY['decode'](raw);need(isinstance(doc,dict),'Invalid module storage contract')
+        return {k:v for k,v in doc.items() if k in ('id','storage') or k.startswith(('schema','database_'))}
+    before,after=names(old),names(target)
+    need(before==after,'File patch changes module inventory')
+    for n in sorted(before):
+        if old['files'][n]!=target['files'][n]:
+            need(storage(read_old(n))==storage(read_new(n)), 'File patch changes module storage: '+n)
+
+
 def code_files(record): return {n:h for n,h in record['files'].items() if not n.startswith(('data/','update/'))}
 
 
@@ -362,26 +406,35 @@ class Engine:
             target=verified_bundle(bundle,offer['sha256'],job)
             need(target['build']==offer['build'] and target['version']==offer['version'] and IDENTITY['build_key'](target['build'])>IDENTITY['build_key'](old['build']) and 40<=target['base']<=old['schema']<=target['schema'],'Release downgrade or mismatch')
             need(all(old['files'].get(n)==target['files'].get(n) for n in PROTECTED_DATA),'Storage layout requires an explicit migration')
+            kind=transition_kind(offer,old,target)
             entries,initial=prepare_code(self.site,stage,old,target,job/'payload.zip',self.role)
-            migration_root=stage_updates(stage,job/'payload.zip',target,self.role)
+            if kind=='file-patch':
+                def bounded(root,name):
+                    with (root/name).open('rb') as stream: return stream.read(1048577)
+                patch_module_contracts(old,target,lambda n:bounded(self.site,n),lambda n:bounded(stage,n))
+            migration_root=None if kind=='file-patch' else stage_updates(stage,job/'payload.zip',target,self.role)
             has_update=installed_update(self.site,target,self.role)
             if has_update:
                 initial.update(code_stamp(self.site,['update'],self.role));entries.append(['update',node(self.site/'update'),None])
             has_install=installed_folder(self.site,old,target,self.role,previous_installer)
             if has_install:
                 initial.update(code_stamp(self.site,['install'],self.role));entries.append(['install',node(self.site/'install'),None])
-            journal={'id':ident,'site_id':node(self.site),'parent_id':node(self.site.parent),'old':old,'target':target,'entries':entries,'services':self.backend.active_units(),'backup_sha':None}
+            journal={'id':ident,'site_id':node(self.site),'parent_id':node(self.site.parent),'old':old,'target':target,'entries':entries,'services':self.backend.active_units(),'backup_sha':None,'kind':kind}
             self.save(journal,'quiescing');atomic(self.fence,{'job':ident},0o644)
             self.backend.stop_units(journal['services']);self.backend.idle(self.site)
             self.backend.protected_data(self.site,old['files']);verify_code(self.site,old,self.role)
             need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role,previous_installer)==has_install and installed_update(self.site,target,self.role)==has_update,'Code changed during preparation')
             self.backend.current(self.site,old['schema'])
             self.backend.snapshot(self.site,job/'before.sqlite3');journal['backup_sha']=digest(job/'before.sqlite3');self.save(journal,'backup')
-            plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],old['schema'],target['schema'])
+            plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],
+                old['schema'],target['schema'],files_only=kind=='file-patch')
             self.save(journal,'switching');switch(self.site,stage,entries,True)
-            self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id,update_root=migration_root)
+            if kind!='file-patch':
+                self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id,update_root=migration_root)
             verify_code(self.site,target,self.role);self.backend.current(self.site,target['schema'])
             self.save(journal,'starting');self.backend.start_fpm();self.backend.probe(self.site,target)
+            if kind=='file-patch':
+                need(self.same_database(job,journal['backup_sha']),'File patch unexpectedly changed database snapshot')
             self.save(journal,'committed');self.finish(journal)
         except Exception:
             if self.pending.exists(): self.recover()
@@ -389,7 +442,16 @@ class Engine:
                 self.status('failed',offer['build'],'prepare');shutil.rmtree(stage);shutil.rmtree(job);fsync_dir(self.state);fsync_dir(self.site.parent)
             raise
 
+    def same_database(self,job,expected):
+        # The trusted helper makes a fresh, read-only SQLite backup. Compare
+        # exact snapshot bytes while all external writers remain fenced.
+        with tempfile.TemporaryDirectory(dir=job,prefix='patch-check-') as name:
+            check=Path(name)/'database.sqlite3'
+            self.backend.snapshot(self.site,check)
+            return digest(check)==expected
+
     def check_journal(self,j):
+        need(j.get('kind','database-update') in ('file-patch','database-update'),'Unknown journal transition')
         self.backend.inspect();need(node(self.site)==j['site_id'] and node(self.site.parent)==j['parent_id'],'Deployment identity changed')
         job,stage=self.paths(j)
         need(stage.is_dir() and stage.resolve()==stage and stage.stat().st_uid==os.geteuid(),'Missing private switch stage')
@@ -423,7 +485,11 @@ class Engine:
         switch(self.site,stage,j['entries'],False)
         if j['backup_sha'] is not None:
             backup=job/'before.sqlite3';need(digest(backup)==j['backup_sha'],'Rollback snapshot mismatch')
-            self.backend.restore(self.site,backup,j['backup_sha'])
+            # A normal file-patch rollback never rewrites live SQLite.
+            # Only an unexpected snapshot difference requires the preserved
+            # database checkpoint, with the site still fenced.
+            if j.get('kind','database-update')!='file-patch' or not self.same_database(job,j['backup_sha']):
+                self.backend.restore(self.site,backup,j['backup_sha'])
         verify_code(self.site,j['old'],self.role);self.backend.current(self.site,j['old']['schema'])
         self.save(j,'restored');self.finish(j)
 

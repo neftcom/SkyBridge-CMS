@@ -147,7 +147,7 @@ class Backend:
         if plan['changed']: self.cli(site,'apply',plan['id'],'--offline',update_root=update_root)
         self.current(site,target);return plan['id']
 
-    def rehearse(self,stage,payload,backup,sha,source,target):
+    def rehearse(self,stage,payload,backup,sha,source,target,files_only=False):
         role=self.p['roles']['data'];data=stage/'data';private=data/'private';core=private/'core'
         core.mkdir(parents=True,mode=0o700)
         with zipfile.ZipFile(payload) as z:
@@ -158,6 +158,10 @@ class Backend:
         self.restore(stage,backup,sha)
         runtime=C['decode'](self.run([stage/'system/cli/runtime-check.php','--release'],stdout=subprocess.PIPE).stdout)
         need(runtime['release_ready'] is True,'Candidate CLI runtime is not ready')
+        if files_only:
+            need(source==target,'File patch schema differs')
+            self.current(stage,target)
+            return None
         return self.migrate(stage,source,target,update_root=stage/'migration-work/update')
 
     def probe(self,site,target):

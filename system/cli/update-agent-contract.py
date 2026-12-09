@@ -229,15 +229,35 @@ def request(raw, peer_uid, profile, *, operator=False):
     return obj
 
 
+def transition_contract(offer):
+    """Signed update intent. Absence means the legacy general update path."""
+    if 'transition' not in offer:
+        return None
+    t = offer['transition']
+    require(isinstance(t, dict) and type(t.get('schema')) is int
+            and 0 < t['schema'] <= 2**31-1, 'Invalid transition schema')
+    if t.get('kind') == 'database-update':
+        require(set(t) == {'kind','schema'}, 'Invalid database update declaration')
+    else:
+        require(t.get('kind') == 'file-patch' and set(t) == {'kind','schema','base_build','base_sha256'}
+                and integer(t['base_build']) and isinstance(t['base_sha256'],str)
+                and HEX.fullmatch(t['base_sha256'])
+                and build_key(t['base_build']) < build_key(offer['build']),
+                'Invalid baseline-bound file patch')
+    return t
+
+
 def parse_channel(raw):
     obj = decode(raw)
-    require(isinstance(obj, dict) and set(obj) == {'build','version','file','bytes','sha256','changes'},
+    fields = {'build','version','file','bytes','sha256','changes'}
+    require(isinstance(obj, dict) and set(obj) in (fields, fields|{'transition'}),
             'Invalid channel fields')
     require(integer(obj['build']) and integer(obj['bytes']) and isinstance(obj['version'],str) and
             VERSION.fullmatch(obj['version']) and isinstance(obj['sha256'],str) and HEX.fullmatch(obj['sha256']) and
             isinstance(obj['changes'],str) and obj['changes'].strip(), 'Invalid channel values')
     require(obj['file'] == f"SkyBridge-CMS-{obj['version']}.{obj['build']}-folder.zip", 'Non-canonical archive name')
     build_key(obj['build'])
+    transition_contract(obj)
     return obj
 
 
@@ -278,6 +298,9 @@ def authorize_offer(req, offer, installed_build):
     require(req.get('operation') == 'apply' and integer(installed_build) and
             build_key(offer['build']) > build_key(installed_build) and req.get('build') == offer['build'] and
             req.get('sha256') == offer['sha256'], 'Stale, mismatched or downgraded offer')
+    transition = transition_contract(offer)
+    if transition is not None and transition['kind'] == 'file-patch':
+        require(build_key(transition['base_build']) == build_key(installed_build), 'File patch baseline differs')
     return offer
 
 
