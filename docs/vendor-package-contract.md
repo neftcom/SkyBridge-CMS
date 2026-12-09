@@ -30,7 +30,7 @@ Candidate libraries for independent review: PHPMailer, PhotoSwipe, SunEditor, Jo
 
 The neutral CMS has no required external renderer or ephemeris provider. Veda uses its separately reviewed renderer adapters. The source package, reviewed runtime package and browser asset receipt are distinct objects; a vendor may not replace core files or activate itself. Preserve original license and NOTICE files, provenance, fixed source versions and modification notices. See [Veda](veda-integration.md#renderer-and-data-requirements).
 
-The clean installation archive excludes `vendor/cesiumjs/`, `vendor/threejs/`, `vendor/echarts/` and the development transport under `downloads/`; the source inventory still verifies their exact members. The optional module and template remain installable without these programs. Prepare renderer assets separately from a complete verified source checkout. A source manifest containing already staged `modules/veda/assets/` is rejected for clean installation; the operator stages and qualifies those bytes for the exact build rather than treating them as source.
+The clean installation archive excludes `vendor/cesiumjs/`, `vendor/threejs/`, `vendor/echarts/`; the source inventory still verifies their exact members. The optional module and template remain installable without these programs. All original vendor libraries are stored in their original file form under `vendor/<id>/`, including licenses and provenance; `downloads/vendor/` is reserved for installation ZIP archives and their catalogue, never encoded source files. Prepare renderer assets separately from a complete verified source checkout. A source manifest containing already staged `modules/veda/assets/` is rejected for clean installation; the operator stages and qualifies those bytes for the exact build rather than treating them as source.
 
 ## Central CMS registration and consumption
 
@@ -63,7 +63,7 @@ Use the same arguments with `recover` instead of `install` after an interrupted 
 Use `--browser-set spatial-renderers --sha256 APPROVED_SOURCE_LOCK_SHA256`
 instead of `--id` with the offline managed vendor tool. The input digest
 binds the reviewed `docs/veda/vendor-git-lock.json`, not a generic uploaded
-ZIP. The fixed build adapter restores the pinned source set offline and
+ZIP. The fixed build adapter verifies and copies the pinned source set offline and
 derives the exact-build runtime assets in an external private stage. All
 three registered resources switch as one directory; previous and new
 fingerprints, the recovery journal and the rollback retention follow the

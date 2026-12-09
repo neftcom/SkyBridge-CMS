@@ -81,7 +81,7 @@ def exact_vendor_exemptions(ref, sizes):
             expected[prefix+path] = (row['mode'],'blob',row['git_blob_sha1'],str(row['bytes']))
         present = {p:v for p,v in actual.items() if p.startswith(prefix)}
         if not present:
-            continue
+            raise ValueError('Missing original vendor source tree: ' + vendor)
         if present != expected:
             raise ValueError('Vendor source tree differs from exact lock: '+vendor)
         if prefix+'receipt.json' not in expected or not any(prefix+'library/'+n in expected for n in ('LICENSE','LICENSE.md','LICENSE.txt')):

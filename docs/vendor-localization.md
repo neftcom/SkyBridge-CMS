@@ -41,10 +41,8 @@ change. UTC remains explicitly UTC.
 ## Connection requirements
 
 The source inventory for Veda renderer packages is
-[vendor-git-lock.json](veda/vendor-git-lock.json). Three.js and ECharts
-are present in the source checkout. The full pinned CesiumJS source is
-retained in the separate offline transport package in `downloads/vendor/cesiumjs/`.
-Restore all three packages with the offline CMS tool before admission. See [Veda setup](veda/setup.md). Source packages
+[vendor-git-lock.json](veda/vendor-git-lock.json). All three original renderer packages are present under `vendor/<id>/` in
+the source checkout. Verify them with the offline CMS tool before admission. See [Veda setup](veda/setup.md). Source packages
 are not public browser paths. The Veda module uses reviewed, staged local
 assets with an exact-build receipt; no CDN or arbitrary URL fallback.
 

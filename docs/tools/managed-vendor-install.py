@@ -211,7 +211,7 @@ def browser_snapshot(args, site):
 
 
 def prepare_browser(args, job, stage):
-    # Reconstruct the pinned source set offline. The fixed build adapter
+    # Verify and copy the pinned source set offline. The fixed build adapter
     # derives CSP-safe assets in a private composition tree; no uploaded
     # runtime receipt or executable manifest is trusted.
     browser_source(args)

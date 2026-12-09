@@ -52,6 +52,9 @@ for vendor in registry["vendors"].values():
         else:
             assert kind == "core"
 assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".htaccess"}
+assert {"cesiumjs", "threejs", "echarts"} <= {p.name for p in (ROOT / "vendor").iterdir()}
+assert all(p.is_file() and (p.name == "manifest.json" or p.suffix == ".zip")
+           for p in (ROOT / "downloads/vendor").iterdir())
 assert not (ROOT / "vid/visualizer-workspace.php").exists()
 assert not (ROOT / "vid/visualizer-assets.php").exists()
 assert (ROOT / "templates/veda/template.json").is_file()

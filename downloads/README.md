@@ -4,6 +4,8 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 
 ## Independent packages
 
+`vendor/` in the repository root stores the original unpacked vendor libraries. `downloads/vendor/` contains only installation ZIPs and their catalogue; it is not a library source directory.
+
 `modules/manifest.json` and `vendor/manifest.json` are separate format 1 catalogues (`kind` and `packages`). Each entry declares `id`, `title`, `description`, `purpose`, `version`, `core_api`, `file`, `bytes`, `sha256` and, for vendor packages, `upstream_version` and `license`. Archive names are `<id>-<version>.zip`; the vendor archive includes the original library and its adapter. Publish only verified actual archives and licenses. Catalogue metadata is discovery, not installation authorization; retain independent digest pins and review. Publishing a module or vendor package does not modify the signed core channel.
 
 ## Development candidate

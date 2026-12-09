@@ -30,15 +30,14 @@ for path in ("modules/example/icon.PNG", "templates/default.jpg", "templates/fav
         raise AssertionError("Raster installation asset accepted: " + path)
 assert set(package.install_records({"templates/icon.svg": (10, fake), "tests/fixture.png": (1, fake)})) == {"templates/icon.svg"}
 # The complete source remains verified; the clean install has no upstream
-# renderer distributions, their transport, or unreviewed staged runtime.
+# renderer distributions or unreviewed staged runtime.
 renderer_sources = {f'vendor/{vendor}/{member}': (1, fake)
                     for vendor in ('cesiumjs','threejs','echarts')
                     for member in ('receipt.json','library/LICENSE','library/main.js','library/icon.png')}
 clean_members = {'vendor/.htaccess': (1,fake), 'modules/veda/module.json': (1,fake),
                  'templates/veda/template.json': (1,fake),
                  'templates/admin/modules/veda/workspace.js': (1,fake)}
-assert package.install_records(clean_members | renderer_sources |
-    {'downloads/vendor/cesiumjs/parts/member-000.b64': (1,fake)}) == clean_members
+assert package.install_records(clean_members | renderer_sources) == clean_members
 assert package.install_records({'vendor/jodit/es2021/jodit.min.js': (1,fake)}) == {
     'vendor/jodit/es2021/jodit.min.js': (1,fake)}
 for path in ('modules/veda/assets/receipt.json','modules/veda/assets/echarts/dist/echarts.min.js'):
