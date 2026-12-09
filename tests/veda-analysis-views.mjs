@@ -37,3 +37,5 @@ console.log('VEDA_ROTATABLE_ANALYSIS_PLANE=PASS angles=360');
 await import('./veda-analysis-presentation.mjs');
 
 await import('./veda-terrain-plan.mjs');
+
+await import('./veda-screen-strokes.mjs');

@@ -4,6 +4,7 @@ import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {observerIconCanvas} from './renderer-location.js';
+import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
@@ -29,11 +30,10 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const cam=new T.PerspectiveCamera(45,1,Math.max(0.0001,distance/100000),Math.max(far,distance*24));
     cam.position.copy(eye);cam.up.copy(enu(camera.up).normalize());cam.lookAt(target);
     const g=new T.SphereGeometry(Math.max(0.01,distance*0.012),12,8);
-    const materials=new Map(),lineMaterials=new Map(),labelMaterials=new Map();
-    const materialFor=(color,line=false)=>{
-        const cache=line?lineMaterials:materials;
-        if(!cache.has(color))cache.set(color,line?new T.LineBasicMaterial({color}):new T.MeshBasicMaterial({color}));
-        return cache.get(color);
+    const strokes=createThreeStrokes(T,cam),materials=new Map(),labelMaterials=new Map();
+    const materialFor=color=>{
+        if(!materials.has(color))materials.set(color,new T.MeshBasicMaterial({color}));
+        return materials.get(color);
     };
     const labelMaterial=text=>{
         if(!labelMaterials.has(text)){
@@ -47,7 +47,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         return labelMaterials.get(text);
     };
     const markById=new Map(),pathById=new Map(),labelById=new Map();
-    const marked=materialFor('#ffff00'),markedPath=materialFor('#ffff00',true);
+    const marked=materialFor('#ffff00');
     let observerMaterial=null,observerTexture=null;
     for(const [id,p] of positions){
         const style=appearance.point(id);if(!style.marker)continue;
@@ -67,12 +67,12 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         }
     }
     for(const p of model.paths){
-        const line=new T.Line(new T.BufferGeometry().setFromPoints(p.points.map(id=>positions.get(id))),materialFor(appearance.path(p.id).color,true));
-        line.userData.id=p.id;scene.add(line);pathById.set(p.id,line);
+        const style=appearance.path(p.id),line=strokes.create(polylineSegments(p.points.map(id=>positions.get(id))),style.color,spatialStrokeWidth(style.width));
+        scene.add(line.mesh);pathById.set(p.id,line);
     }
     let activeLinks=[];
-    const aspectLines=new T.LineSegments(new T.BufferGeometry(),materialFor('#c084fc',true));
-    aspectLines.visible=false;aspectLines.raycast=()=>{};scene.add(aspectLines);
+    const aspectLines=strokes.create([],'#c084fc',aspectStrokeWidth);
+    aspectLines.mesh.visible=false;scene.add(aspectLines.mesh);
     let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
     let solarLight=null,lightCenter=null,lightExtent=0;
     if(surface?.faces.length){
@@ -107,7 +107,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const paint=(id,active)=>{
         if(id==='observer'&&observerMaterial)observerMaterial.color.set(active?'#ffe075':'#ffffff');
         else if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
-        if(pathById.has(id))pathById.get(id).material=active?markedPath:materialFor(appearance.path(id).color,true);
+        if(pathById.has(id)){const style=appearance.path(id);pathById.get(id).style(active?'#ffff00':style.color,spatialStrokeWidth(style.width,active));}
         if(faceIndex.has(id)){
             const i=faceIndex.get(id),c=active?new T.Color(0xffff00):faceColors[i],attr=terrain.geometry.getAttribute('color');
             for(let j=0;j<3;j++)attr.setXYZ(3*i+j,c.r,c.g,c.b);
@@ -120,7 +120,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             m.visible=spatialObjectVisible(id,layerMask,active);
             if(labelById.has(id))labelById.get(id).visible=m.visible&&(!appearance.point(id).timed||active.has(id));
         }
-        for(const [id,p] of pathById)p.visible=spatialObjectVisible(id,layerMask,active);
+        for(const [id,p] of pathById)p.mesh.visible=spatialObjectVisible(id,layerMask,active);
         if(terrain)terrain.visible=layerMask.terrain;
         if(shell)shell.visible=layerMask.horizon;
     };
@@ -134,7 +134,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);renderer.render(scene,cam);},timePaint);
     const isSpatialObjectVisible=id=>ids.has(id)&&(
         markById.has(id)?markById.get(id).visible:
-        pathById.has(id)?pathById.get(id).visible:
+        pathById.has(id)?pathById.get(id).mesh.visible:
         faceIndex.has(id)?terrain.visible:false);
     const setSpatialLayers=value=>{
         const next=spatialLayerMask(value);if(!next)return false;
@@ -142,7 +142,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     };
     host.append(renderer.domElement);
     function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);renderer.render(scene,cam);}
+        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);strokes.resize(w,h);renderer.render(scene,cam);}
     const render=()=>{cam.updateMatrixWorld();renderer.render(scene,cam);};
     const controls=new OrbitControls(cam,renderer.domElement);
     controls.target.copy(target);controls.cursor.copy(target);
@@ -153,19 +153,18 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     resize();const ray=new T.Raycaster();
     const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
     const zodiac=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
-        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,materialFor,labelMaterial,distance,render):null;
+        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,strokes,labelMaterial,distance,render):null;
     const houses=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
-        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,materialFor,labelMaterial,distance,render,houseGeometry):null;
+        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,strokes,labelMaterial,distance,render,houseGeometry):null;
     const inverse=p=>[p.x,-p.z,p.y];
     return {...selection,setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,cameraState(){cam.updateMatrixWorld();return {model_sha256:model.model_sha256,frame:model.frame,
             position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
         setAspectLinks(links){
             const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
             activeLinks=links.map(({a,b})=>({a,b}));
-            aspectLines.geometry.dispose();aspectLines.geometry=new T.BufferGeometry().setFromPoints(segments.flat());
-            aspectLines.visible=segments.length>0;render();return true;
+            aspectLines.replace(segments);aspectLines.mesh.visible=segments.length>0;render();return true;
         },
-        aspectLinkCount:()=>aspectLines.geometry.getAttribute('position')?.count/2||0,
+        aspectLinkCount:()=>aspectLines.count(),pathStrokeWidth:id=>pathById.get(id)?.width()??null,
         activeAspectLinks:()=>activeLinks.map(({a,b})=>({a,b})),
         setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
         houseMarkerCount:()=>houses?.count()??0,
@@ -199,9 +198,14 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         },
         resetCamera(){controls.reset();render();},project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
         pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
+            let picked=null,best=Infinity;
             for(const hit of ray.intersectObjects(scene.children,false)){
                 const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
-                if(hit.object.visible&&isSpatialObjectVisible(id))return {model_sha256:model.model_sha256,object_id:id};
-            }return null;},
-        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+                if(hit.object.visible&&isSpatialObjectVisible(id)){picked=id;best=hit.distance;break;}
+            }
+            for(const [id,line] of pathById){
+                const d=line.hit(x,y,ray.ray);if(d<best){picked=id;best=d;}
+            }
+            return picked===null?null:{model_sha256:model.model_sha256,object_id:picked};},
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

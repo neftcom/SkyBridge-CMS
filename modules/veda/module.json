@@ -73,6 +73,7 @@
     "templates/admin/modules/veda/renderer-shared.js",
     "templates/admin/modules/veda/renderer-cesium.js",
     "templates/admin/modules/veda/renderer-three.js",
+    "templates/admin/modules/veda/renderer-strokes.js",
     "templates/admin/modules/veda/renderer-echarts.js",
     "templates/admin/modules/veda/renderer-location.js",
     "templates/admin/modules/veda/earth-controls.php",

@@ -3,6 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
+import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {loadEarthBasemap} from './earth-basemap.js';
 import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null,observerLabel='Observer'}={}){
@@ -75,7 +76,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const paths=s.primitives.add(new C.PolylineCollection());
         for(const p of model.paths){
             const style=appearance.path(p.id);
-            pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
+            pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:spatialStrokeWidth(style.width),material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
         }
         // A neutral display grid on the same Earth-centred body sphere.
         // This is tessellation only, not a second astronomy calculation.
@@ -113,7 +114,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const paint=(id,active)=>{
             if(id===null)return;
             if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(id==='observer'&&observerSurface?'#ffffff':appearance.point(id).color);
-            if(pathById.has(id))pathById.get(id).material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.path(id).color);
+            if(pathById.has(id)){const line=pathById.get(id),style=appearance.path(id);line.material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(style.color);line.width=spatialStrokeWidth(style.width,active);}
             if(faceColors.has(id)){
                 const color=active?C.Color.YELLOW:faceColors.get(id);
                 if(terrain.ready){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
@@ -248,10 +249,10 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
-                aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
+                aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:aspectStrokeWidth,
                     material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})});
                 s.requestRender();return true;
-            },aspectLinkCount:()=>aspectPaths?.length??0,setZodiacRing:b=>zodiac?.set(b)??(b===null),
+            },aspectLinkCount:()=>aspectPaths?.length??0,pathStrokeWidth:id=>pathById.get(id)?.width??null,setZodiacRing:b=>zodiac?.set(b)??(b===null),
             zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
             houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},

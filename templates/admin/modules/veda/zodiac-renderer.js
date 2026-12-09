@@ -54,23 +54,23 @@ export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry){
         active=true;sync();return true;
     },count:()=>paths.show?rows.length:0};
 }
-export function createThreeZodiac(T,scene,origin,radius,enu,materialFor,labelMaterial,distance,render,build=zodiacGeometry){
+export function createThreeZodiac(T,scene,origin,radius,enu,strokes,labelMaterial,distance,render,build=zodiacGeometry){
     const group=new T.Group();group.visible=false;scene.add(group);let rows=[];
-    const geometry=p=>new T.BufferGeometry().setFromPoints(p.map(enu));
+    const segments=p=>p.slice(1).map((v,i)=>[enu(p[i]),enu(v)]);
     return {set(basis){
         if(basis===null){group.visible=false;render();return true;}
         const sectors=build(basis,origin,radius);
         if(!rows.length)rows=sectors.map(s=>{
-            const arc=new T.Line(geometry(s.arc),materialFor(s.color,true)),tick=new T.Line(geometry(s.tick),materialFor(s.color,true));
+            const arc=strokes.create(segments(s.arc),s.color,3),tick=strokes.create(segments(s.tick),s.color,2);
             const label=labelMaterial(s.label.text),sprite=new T.Sprite(label.material);
             sprite.position.copy(enu(s.label.position));sprite.scale.set(distance*.035*label.aspect,distance*.035,1);
-            for(const o of [arc,tick,sprite]){o.raycast=()=>{};group.add(o);}
+            for(const o of [arc.mesh,tick.mesh,sprite]){o.raycast=()=>{};group.add(o);}
             return {arc,tick,sprite};
         });
         else sectors.forEach((s,i)=>{
-            const row=rows[i];row.arc.geometry.dispose();row.arc.geometry=geometry(s.arc);
-            row.tick.geometry.dispose();row.tick.geometry=geometry(s.tick);row.sprite.position.copy(enu(s.label.position));
+            const row=rows[i];row.arc.replace(segments(s.arc));
+            row.tick.replace(segments(s.tick));row.sprite.position.copy(enu(s.label.position));
         });
         group.visible=true;render();return true;
-    },count:()=>group.visible?rows.length:0,dispose(){for(const r of rows){r.arc.geometry.dispose();r.tick.geometry.dispose();}scene.remove(group);rows=[];}};
+    },count:()=>group.visible?rows.length:0,dispose(){for(const r of rows){r.arc.dispose();r.tick.dispose();}scene.remove(group);rows=[];}};
 }

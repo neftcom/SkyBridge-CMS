@@ -412,3 +412,6 @@ try{
         finally:
             server.shutdown()
             thread.join(timeout=10)
+
+# Verify actual pixels of the shared Three.js screen-space strokes at DPR 1/2.
+print(run(sys.executable, '-B', ROOT/'tests/veda-three-strokes-browser.py').decode(), end='')
