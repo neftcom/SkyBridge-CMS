@@ -4,6 +4,7 @@ require_once dirname(__DIR__,2).'/system/core/visualizer/sky-request.php';
 require_once dirname(__DIR__,2).'/system/core/visualizer/sky-map.php';
 require_once dirname(__DIR__,2).'/system/core/visualizer/sky-spatial.php';
 require_once __DIR__.'/renderer.php';
+require_once __DIR__.'/astrology-layer.php';
 
 // The composition never calculates physical coordinates in the renderer.
 // One exact track is reused for every panel and the deterministic fallback.
@@ -48,6 +49,11 @@ function veda_observation_projection(array $input,array $titles,array $names,Cms
                 sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain,$section);
         } catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
     } else $rendererUnavailable=true;
+    if($model!==null) {
+        // A thematic failure never invalidates the authorized physical scene.
+        try {$model['astrology']=veda_astrology_layer($model,$ctx);}
+        catch(Throwable $e){error_log('Veda: astrology overlay unavailable: '.get_class($e));}
+    }
     $fallback??=cms_visualizer_sky_timeline($track,$profile,$options['options'],$options['labels'],$ctx);
     return compact('model','rendererUnavailable');
 }

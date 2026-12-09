@@ -53,3 +53,9 @@ Der geprüfte Ephemeridenanbieter ist nicht verfügbar. Der geografische Standor
 Zu viele Abtastwerte. Intervall oder Körperzahl verkleinern oder Schritt vergrößern.
 Weitere Parameter
 Parameter geändert. Die vorherige Berechnung wird angezeigt; bitte neu berechnen.
+Astrologie-Ebene
+Geozentrische ekliptikale Länge; violette Linien zeigen traditionelle Hauptaspekte der Länge, keine physischen Entfernungen oder Kräfte. Referenzkreise sind auf den anfänglichen UTC-Zeitpunkt fixiert.
+Astrologie-Ebene nicht verfügbar; die physische Beobachtung bleibt verfügbar.
+Tropischer Tierkreis
+Siderischer Tierkreis (Lahiri)
+Hauptaspekte

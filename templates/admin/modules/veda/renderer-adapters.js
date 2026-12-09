@@ -136,6 +136,18 @@ export function visualizerVendorTimeline(model,panels,onChange=()=>{}){
         const i=reverse[panel]?.get(event.selected);return i===undefined?false:setFrame(i);
     },dispose(){closed=true;}};
 }
+// Connect only existing points from the currently active time frame.
+export function visualizerActiveLinks(links,active,positions){
+    if(!Array.isArray(links)||links.length>45)return null;
+    const ids=new Set(active),seen=new Set(),out=[];
+    for(const link of links){
+        if(!link||typeof link.a!=='string'||typeof link.b!=='string')return null;
+        const {a,b}=link,key=[a,b].sort().join(':');
+        if(a===b||!ids.has(a)||!ids.has(b)||!positions.has(a)||!positions.has(b)||seen.has(key))return null;
+        seen.add(key);out.push([positions.get(a),positions.get(b)]);
+    }
+    return out;
+}
 export function visualizerCesium(C,host,model,{locationPreview=false}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
@@ -165,6 +177,7 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
             const style=appearance.path(p.id);
             pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
         }
+        const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
         let terrain=null;
         if(surface?.faces.length){
             const instances=surface.faces.map(f=>{
@@ -234,7 +247,13 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
+        return {...selection,setAspectLinks(links){
+                if(!aspectPaths)return false;
+                const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
+                aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
+                    material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})});
+                s.requestRender();return true;
+            },aspectLinkCount:()=>aspectPaths?.length??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
@@ -298,6 +317,8 @@ export function visualizerThree(T,host,model,OrbitControls){
         const line=new T.Line(new T.BufferGeometry().setFromPoints(p.points.map(id=>positions.get(id))),materialFor(appearance.path(p.id).color,true));
         line.userData.id=p.id;scene.add(line);pathById.set(p.id,line);
     }
+    const aspectLines=new T.LineSegments(new T.BufferGeometry(),materialFor('#c084fc',true));
+    aspectLines.visible=false;aspectLines.raycast=()=>{};scene.add(aspectLines);
     let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
     let solarLight=null,lightCenter=null,lightExtent=0;
     if(surface?.faces.length){
@@ -359,6 +380,12 @@ export function visualizerThree(T,host,model,OrbitControls){
     const inverse=p=>[p.x,-p.z,p.y];
     return {...selection,cameraState(){cam.updateMatrixWorld();return {model_sha256:model.model_sha256,frame:model.frame,
             position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
+        setAspectLinks(links){
+            const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
+            aspectLines.geometry.dispose();aspectLines.geometry=new T.BufferGeometry().setFromPoints(segments.flat());
+            aspectLines.visible=segments.length>0;render();return true;
+        },
+        aspectLinkCount:()=>aspectLines.geometry.getAttribute('position')?.count/2||0,
         setSolarSample(sample){
             if(!solarLight)return;
             const p=sample?.body==='sun'?positions.get(sample.object_id):null;

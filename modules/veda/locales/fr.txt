@@ -53,3 +53,9 @@ Le fournisseur d’éphémérides vérifié est indisponible. Le lieu géographi
 Trop d’échantillons. Réduisez l’intervalle ou le nombre d’astres, ou augmentez le pas.
 Paramètres supplémentaires
 Les paramètres ont changé. Le calcul précédent est affiché ; relancez le calcul.
+Couche astrologique
+Longitude écliptique géocentrique ; les lignes violettes indiquent les aspects majeurs traditionnels en longitude, et non des distances ou forces physiques. Les cercles de référence sont fixés à l’instant UTC initial.
+Couche astrologique indisponible ; l’observation physique reste disponible.
+Zodiaque tropical
+Zodiaque sidéral (Lahiri)
+Aspects majeurs

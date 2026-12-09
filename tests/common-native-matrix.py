@@ -48,9 +48,10 @@ VEDA = [
     ('python3', 'veda-vendor-offline.py'),
     ('python3', 'veda-renderer-staging.py'),
     ('node', 'vendor-localization.mjs'),
+    ('node', 'veda-astrology-layer.mjs'),
     ('node', 'visualizer-vendor-links.mjs'),
     *[('php', name+'.php') for name in (
-        'veda-module-astrology', 'veda-setup-contract', 'veda-avatars',
+        'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars',
         'astro-calculations-archive', 'astro-calendar', 'astro-panchang',
         'astro-months', 'astro-interpretation', 'astro-ai-evidence')],
 ]

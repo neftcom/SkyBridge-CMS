@@ -64,7 +64,9 @@ try:
         copy_contract(common_contract)
         checked = m['checked_site'](args)
         check(not (site/'modules').exists() and len(checked)==2)
-        consumer_contract = ('modules/veda/module.json', 'modules/veda/renderer.php',
+        consumer_contract = ('modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/model.php',
+                             'modules/veda/astrology-layer.php', 'templates/admin/modules/veda/astrology-layer.js',
+                             'templates/admin/modules/veda/workspace.php', 'templates/admin/modules/veda/spatial-result.php',
                              'templates/admin/modules/veda/workspace.js',
                              'templates/admin/modules/veda/renderer-adapters.js',
                              'templates/admin/modules/veda/renderer-location.js',

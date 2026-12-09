@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
+import {mountAstrologyLayer} from './astrology-layer.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
@@ -112,6 +113,7 @@ function attachTimeline(root,models,panels,select,signal){
         if(timer!==null){clearInterval(timer);timer=null;}
         play.textContent=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
     }
+    const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal);
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
         if(sectionTime&&!gridChanged)sectionTime.value=clock.textContent.slice(0,19);
@@ -121,6 +123,7 @@ function attachTimeline(root,models,panels,select,signal){
         tbody.replaceChildren();
         const samples=byEpoch.get(v.epoch)??[];
         panels[1].setSolarSample?.(samples.find(s=>s.body==='sun')??null);
+        astrology(v.index);
         for(const s of samples){
             const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');
             button.type='button';button.textContent=names.get(s.body)??s.body;button.dataset.skyObject=s.object_id;

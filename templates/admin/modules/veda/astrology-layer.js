@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+// Validate the thematic payload against the exact physical sample identities.
+// This display layer never computes astrology or new spatial coordinates.
+const signs=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+const numeric=(s,max)=>typeof s==='string'&&/^[0-9]+(?:\.[0-9]+)?$/.test(s)&&Number(s)>=0&&Number(s)<max;
+export function astrologyFrames(models){
+    const layer=models.astrology,frames=models.timeline.frames;
+    if(layer?.format!==1||layer.track_sha256!==models.observation.track_sha256||
+        layer.profile!=='major'||layer.coordinate_frame!=='geocentric-ecliptic-longitude'||
+        !Array.isArray(layer.frames)||layer.frames.length!==frames.length)throw Error('Invalid astrology layer');
+    const byEpoch=new Map();
+    for(const s of models.samples){if(!byEpoch.has(s.epoch))byEpoch.set(s.epoch,new Map());byEpoch.get(s.epoch).set(s.object_id,s.body);}
+    return layer.frames.map((f,i)=>{
+        const members=byEpoch.get(f.epoch),ids=new Set(),pairs=new Set();
+        if(f.epoch!==frames[i].epoch||!members||!Array.isArray(f.positions)||f.positions.length!==members.size||
+            !Array.isArray(f.aspects)||f.aspects.length>45)throw Error('Invalid astrology epoch');
+        for(const p of f.positions){
+            if(!members.has(p.object_id)||members.get(p.object_id)!==p.body||ids.has(p.object_id))throw Error('Invalid astrology body');
+            ids.add(p.object_id);
+            for(const z of [p.tropical,p.lahiri])if(!numeric(z?.longitude,360)||!Number.isInteger(z.sign)||z.sign<1||z.sign>12)throw Error('Invalid zodiac');
+        }
+        for(const a of f.aspects){
+            const key=[a.a,a.b].sort().join(':');
+            if(!ids.has(a.a)||!ids.has(a.b)||a.a===a.b||pairs.has(key)||![0,60,90,120,180].includes(a.aspect)||!numeric(a.orb,9))throw Error('Invalid aspect');
+            pairs.add(key);
+        }
+        return f;
+    });
+}
+export function mountAstrologyLayer(root,models,panels,names,locale,signal){
+    const section=root.querySelector('[data-astrology-layer]');
+    if(!section)return ()=>{};
+    const toggle=section.querySelector('[data-astrology-toggle]'),mode=section.querySelector('[data-astrology-zodiac]'),
+        output=section.querySelector('[data-astrology-positions]'),aspects=section.querySelector('[data-astrology-aspects]'),
+        status=section.querySelector('[data-astrology-status]');
+    const spatial=panels.slice(0,2);
+    const clear=()=>{for(const panel of spatial)try{panel.setAspectLinks?.([]);}catch{}};
+    let frames;
+    try{frames=astrologyFrames(models);}catch{clear();output.replaceChildren();aspects.replaceChildren();status.hidden=false;toggle.disabled=mode.disabled=true;return ()=>{};}
+    toggle.disabled=mode.disabled=false;status.hidden=true;
+    const formatter=new Intl.NumberFormat(locale,{maximumFractionDigits:3,useGrouping:false});
+    let index=0;
+    function draw(){
+        const frame=frames[index],active=toggle.checked,zodiac=mode.value==='tropical'?'tropical':'lahiri';
+        output.replaceChildren();aspects.replaceChildren();
+        if(!active){clear();status.hidden=true;return;}
+        const labels=new Map();
+        for(const p of frame.positions){
+            const label=names.get(p.body)??p.body,z=p[zodiac];labels.set(p.object_id,label);
+            const li=document.createElement('li');li.textContent=label+' · '+signs[z.sign-1]+' · λ '+formatter.format(Number(z.longitude))+'°';output.append(li);
+        }
+        for(const a of frame.aspects){
+            const li=document.createElement('li');li.textContent=labels.get(a.a)+' — '+labels.get(a.b)+' · '+a.aspect+'° (Δ '+formatter.format(Number(a.orb))+'°)';aspects.append(li);
+        }
+        try{
+            if(!spatial.every(panel=>panel.setAspectLinks?.(frame.aspects)===true))throw Error('Aspect display rejected');
+            status.hidden=true;
+        }catch{clear();status.hidden=false;}
+    }
+    toggle.addEventListener('change',draw,{signal});mode.addEventListener('change',draw,{signal});
+    return next=>{index=next;draw();};
+}

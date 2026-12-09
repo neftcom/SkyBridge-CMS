@@ -71,5 +71,7 @@ assert len(astrology["operations"]) == 35
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
     "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items()}
 assert not (ROOT / "modules/astro-calculations/astrology").exists()
-assert "astrology" not in modules["veda"]["uses"]
+assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
+assert {op for op in modules["veda"]["api_operations"] if op.startswith("block.astrology.")} == {
+    "block.astrology.varga_sign", "block.astrology.longitude_aspect_pairs"}
 print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=4")

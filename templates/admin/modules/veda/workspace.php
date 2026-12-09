@@ -21,6 +21,14 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
         <section class="wide local-observation">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
+            <?php if(isset($visualizerWorkspaceLabels['astrology_layer'])): ?>
+            <section data-astrology-layer>
+                <div class="panel-head"><label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
+                    <select data-astrology-zodiac aria-label="<?=$vw('astrology_layer')?>"><option value="lahiri"><?=$vw('zodiac_lahiri')?></option><option value="tropical"><?=$vw('zodiac_tropical')?></option></select></div>
+                <p><?=$vw('astrology_note')?></p><p data-astrology-status role="status" hidden><?=$vw('astrology_unavailable')?></p>
+                <ul data-astrology-positions></ul><h3><?=$vw('aspects')?></h3><ul data-astrology-aspects></ul>
+            </section>
+            <?php endif; ?>
         </section>
         <section class="wide">
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>

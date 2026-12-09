@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.12",
+  "version": "0.1.0-dev.13",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -13,6 +13,7 @@
     "geometry",
     "position",
     "astronomy",
+    "astrology",
     "visualizer"
   ],
   "core_blocks": {
@@ -27,10 +28,18 @@
     "astronomy": {
       "api": 1,
       "min_version": "0.1.25"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.12"
     }
   },
   "api_operations": {
-    "block.astronomy.observer_track": 1
+    "block.astronomy.observer_track": 1,
+    "block.astronomy.angular_sample": 1,
+    "block.geometry.normalize_exact": 1,
+    "block.astrology.varga_sign": 1,
+    "block.astrology.longitude_aspect_pairs": 1
   },
   "title": "Veda",
   "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",
@@ -43,6 +52,7 @@
   "package_files": [
     "model.php",
     "renderer.php",
+    "astrology-layer.php",
     "README.md"
   ],
   "template_files": [
@@ -50,6 +60,7 @@
     "templates/admin/modules/veda/workspace.php",
     "templates/admin/modules/veda/workspace.css",
     "templates/admin/modules/veda/workspace.js",
+    "templates/admin/modules/veda/astrology-layer.js",
     "templates/admin/modules/veda/renderer-adapters.js",
     "templates/admin/modules/veda/renderer-location.js",
     "templates/admin/modules/veda/owner.js",

@@ -16,7 +16,12 @@ const locationImport="'./renderer-location.js'";
 assert.equal(source.split(locationImport).length,2,'One fixed geographic helper import');
 const locationSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
 source=source.replace(locationImport,JSON.stringify(dataUrl(locationSource)));
-const {visualizerVendorController,visualizerVendorTimeline}=await import(dataUrl(source));
+const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(dataUrl(source));
+const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
+assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[1,0,0],[0,1,0]]]);
+assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
+assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
+assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
 const {createLocationPreview}=await import(dataUrl(locationSource));
 const point={show:true};let camera=null,renders=0;
 class Cartesian3 {static fromDegrees(lon,lat,height){return {lon,lat,height};}}

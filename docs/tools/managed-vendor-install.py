@@ -262,7 +262,9 @@ def checked_site(args):
         # or leftover template must not silently bypass it.
         consumers = ('modules/veda', 'templates/admin/modules/veda')
         if any(os.path.lexists(site/name) for name in consumers):
-            contracts.extend(('modules/veda/module.json', 'modules/veda/renderer.php',
+            contracts.extend(('modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/model.php',
+                              'modules/veda/astrology-layer.php', 'templates/admin/modules/veda/astrology-layer.js',
+                              'templates/admin/modules/veda/workspace.php', 'templates/admin/modules/veda/spatial-result.php',
                               'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
                               'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'))
         for name in contracts:

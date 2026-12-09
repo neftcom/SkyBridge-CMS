@@ -54,5 +54,11 @@
   "observation_provider_unavailable": 52,
   "observation_budget": 53,
   "observation_parameters": 54,
-  "observation_stale": 55
+  "observation_stale": 55,
+  "astrology_layer": 56,
+  "astrology_note": 57,
+  "astrology_unavailable": 58,
+  "zodiac_tropical": 59,
+  "zodiac_lahiri": 60,
+  "aspects": 61
 }

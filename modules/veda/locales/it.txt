@@ -53,3 +53,9 @@ Il fornitore di effemeridi verificato non è disponibile. La posizione geografic
 Troppi campioni. Riduci l’intervallo o il numero di corpi, oppure aumenta il passo.
 Parametri aggiuntivi
 I parametri sono cambiati. È mostrato il calcolo precedente; esegui un nuovo calcolo.
+Livello astrologico
+Longitudine eclittica geocentrica; le linee viola indicano gli aspetti maggiori tradizionali in longitudine, non distanze o forze fisiche. I cerchi di riferimento sono fissi all’UTC iniziale.
+Livello astrologico non disponibile; l’osservazione fisica rimane disponibile.
+Zodiaco tropicale
+Zodiaco siderale (Lahiri)
+Aspetti maggiori

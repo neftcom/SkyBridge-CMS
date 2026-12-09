@@ -140,5 +140,17 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     // Browser qualification uses the same checked model, including real Position mesh.
     if(($argv[1]??'')==='--browser-camera-map')echo json_encode(array_map(static fn($f)=>
         [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);
-    elseif($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+    elseif($argc===2) {
+        require_once dirname(__DIR__).'/modules/veda/astrology-layer.php';
+        $frames=[];
+        foreach($combined['timeline']['frames'] as $i=>$frame) {
+            $samples=array_values(array_filter($combined['samples'],static fn($s)=>$s['epoch']===$frame['epoch']));
+            $angular=['ayanamsa'=>'24','positions'=>[
+                ['body'=>'sun','longitude'=>'0'],['body'=>'moon','longitude'=>['120','142','90','180'][$i]]]];
+            $frames[]=veda_astrology_frame($frame['epoch'],$samples,$angular);
+        }
+        $combined['astrology']=['format'=>1,'track_sha256'=>$combined['observation']['track_sha256'],
+            'profile'=>'major','coordinate_frame'=>'geocentric-ecliptic-longitude','frames'=>$frames];
+        echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+    }
     else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";
