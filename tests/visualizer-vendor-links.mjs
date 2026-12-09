@@ -4,27 +4,26 @@ import {readFileSync} from 'node:fs';
 // Execute the real browser modules in Node without requiring a web root.
 // Rewrite only their fixed absolute import, not their selection logic.
 const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
-const core=readFileSync(new URL('../templates/admin/assets/core/visualizer.js',import.meta.url),'utf8');
-let source=readFileSync(new URL('../templates/admin/modules/veda/renderer-adapters.js',import.meta.url),'utf8');
-const browserImport="'/templates/admin/assets/core/visualizer.js'";
-assert.equal(source.split(browserImport).length,2,'One fixed shared browser import');
-source=source.replace(browserImport,JSON.stringify(dataUrl(core)));
-const terrainImport="'../../assets/core/terrain-region-selection.js'";
-assert.equal(source.split(terrainImport).length,2,'One fixed terrain helper import');
-source=source.replace(terrainImport,JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url),'utf8'))));
-const locationImport="'./renderer-location.js'";
-assert.equal(source.split(locationImport).length,2,'One fixed geographic helper import');
-const locationSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
-source=source.replace(locationImport,JSON.stringify(dataUrl(locationSource)));
-const zodiacImport="'./zodiac-renderer.js'";
-assert.equal(source.split(zodiacImport).length,2,'One fixed zodiac renderer import');
-const zodiacUrl=JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/modules/veda/zodiac-renderer.js',import.meta.url),'utf8')));
-source=source.replace(zodiacImport,zodiacUrl);
-const houseImport="'./house-renderer.js'";
-assert.equal(source.split(houseImport).length,2,'One fixed house renderer import');
-const houseSource=readFileSync(new URL('../templates/admin/modules/veda/house-renderer.js',import.meta.url),'utf8').replace(zodiacImport,zodiacUrl);
-source=source.replace(houseImport,JSON.stringify(dataUrl(houseSource)));
-const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(dataUrl(source));
+const base=new URL('../templates/admin/modules/veda/',import.meta.url);
+const read=name=>readFileSync(new URL(name,base),'utf8');
+const core=dataUrl(read('../../assets/core/visualizer.js'));
+const terrain=dataUrl(read('../../assets/core/terrain-region-selection.js'));
+const locationSource=read('renderer-location.js'),location=dataUrl(locationSource);
+const zodiac=dataUrl(read('zodiac-renderer.js'));
+function rewrite(source,imports){
+    for(const [name,url] of Object.entries(imports)){
+        const key="'"+name+"'";
+        assert.equal(source.split(key).length,2,'One fixed import '+name);
+        source=source.replace(key,JSON.stringify(url));
+    }
+    return dataUrl(source);
+}
+const house=rewrite(read('house-renderer.js'),{'./zodiac-renderer.js':zodiac});
+const shared=rewrite(read('renderer-shared.js'),{'/templates/admin/assets/core/visualizer.js':core});
+const cesium=rewrite(read('renderer-cesium.js'),{'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
+const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
+const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});
+const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
 const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
 assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[1,0,0],[0,1,0]]]);
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);

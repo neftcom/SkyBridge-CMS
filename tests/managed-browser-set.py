@@ -70,6 +70,10 @@ try:
                              'templates/admin/modules/veda/workspace.php', 'templates/admin/modules/veda/spatial-result.php',
                              'templates/admin/modules/veda/workspace.js',
                              'templates/admin/modules/veda/renderer-adapters.js',
+                              'templates/admin/modules/veda/renderer-shared.js',
+                              'templates/admin/modules/veda/renderer-cesium.js',
+                              'templates/admin/modules/veda/renderer-three.js',
+                              'templates/admin/modules/veda/renderer-echarts.js',
                              'templates/admin/modules/veda/renderer-location.js',
                              'templates/admin/modules/veda/observer-location.js')
         copy_contract(consumer_contract[:1])

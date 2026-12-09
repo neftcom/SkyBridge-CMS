@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: MIT
+import {spatial,selectionState,visualizerActiveLinks} from './renderer-shared.js';
+import {createLocationPreview} from './renderer-location.js';
+import {createCesiumZodiac} from './zodiac-renderer.js';
+import {houseGeometry} from './house-renderer.js';
+export function visualizerCesium(C,host,model,{locationPreview=false}={}){
+    const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
+    if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
+    if(C?.VERSION!=='1.148.1'||typeof C.CesiumWidget!=='function') throw new Error('Unexpected Cesium runtime');
+    // Keep Cesium's native canvas/camera but never instantiate its Knockout
+    // Viewer controls. The common visualizer owns the application controls.
+    const v=new C.CesiumWidget(host,{baseLayer:false,skyBox:false,skyAtmosphere:false,
+        scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
+        terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity});
+    try {
+        const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;
+        s.globe.baseColor=C.Color.fromCssColorString('#344d62');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
+        const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
+        const marks=s.primitives.add(new C.PointPrimitiveCollection());
+        const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks):null;
+        const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
+        const labels=s.primitives.add(new C.LabelCollection());
+        for(const [id,p] of positions){
+            const style=appearance.point(id);if(!style.marker)continue;
+            markById.set(id,marks.add({id,position:p,pixelSize:style.size,color:C.Color.fromCssColorString(style.color),outlineColor:C.Color.WHITE,outlineWidth:1}));
+            if(style.label)labelById.set(id,labels.add({id,position:p,text:style.label,show:!style.timed,font:'14px sans-serif',
+                fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
+                pixelOffset:new C.Cartesian2(0,-12),verticalOrigin:C.VerticalOrigin.BOTTOM}));
+        }
+        const paths=s.primitives.add(new C.PolylineCollection());
+        for(const p of model.paths){
+            const style=appearance.path(p.id);
+            pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
+        }
+        const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
+        const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
+        const zodiac=zodiacOrigin&&zodiacEdge?createCesiumZodiac(C,s,zodiacOrigin,
+            Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i]))):null;
+        const houses=zodiacOrigin&&zodiacEdge?createCesiumZodiac(C,s,zodiacOrigin,
+            Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),houseGeometry):null;
+        let terrain=null;
+        if(surface?.faces.length){
+            const instances=surface.faces.map(f=>{
+                const vertices=f.indices.map(i=>cart(surface.vertices[i]));
+                const values=new Float64Array(vertices.flatMap(p=>[p.x,p.y,p.z]));
+                faceColors.set(f.id,C.Color.fromCssColorString(f.color));
+                positions.set(f.id,new C.Cartesian3((values[0]+values[3]+values[6])/3,(values[1]+values[4]+values[7])/3,(values[2]+values[5]+values[8])/3));
+                return new C.GeometryInstance({id:f.id,geometry:new C.Geometry({
+                    attributes:{position:new C.GeometryAttribute({componentDatatype:C.ComponentDatatype.DOUBLE,componentsPerAttribute:3,values})},
+                    indices:new Uint16Array([0,1,2]),primitiveType:C.PrimitiveType.TRIANGLES,boundingSphere:C.BoundingSphere.fromPoints(vertices)
+                }),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(faceColors.get(f.id))}});
+            });
+            terrain=s.primitives.add(new C.Primitive({geometryInstances:instances,asynchronous:false,
+                appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false,closed:false})}));
+        }
+        let pendingFaces=new Map();
+        const paint=(id,active)=>{
+            if(id===null)return;
+            if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.point(id).color);
+            if(pathById.has(id))pathById.get(id).material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.path(id).color);
+            if(faceColors.has(id)){
+                const color=active?C.Color.YELLOW:faceColors.get(id);
+                if(terrain.ready){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
+                else pendingFaces.set(id,color);
+            }
+        };
+        const releaseRender=s.postRender.addEventListener(()=>{
+            if(!terrain?.ready||!pendingFaces.size)return;
+            for(const [id,color] of pendingFaces){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
+            pendingFaces.clear();s.requestRender();
+        });
+        const timePaint=(old,next)=>{
+            for(const id of new Set([...old,...next])){
+                const p=markById.get(id),style=appearance.point(id);
+                if(p&&style.timed){p.pixelSize=next.has(id)?Math.max(style.size+5,10):style.size;
+                    if(labelById.has(id))labelById.get(id).show=next.has(id);}
+            }s.requestRender();
+        };
+        const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);s.requestRender();},timePaint);
+        const pos=cart(camera.position),direction=C.Cartesian3.normalize(C.Cartesian3.subtract(cart(camera.target),pos,new C.Cartesian3()),new C.Cartesian3());
+        const controller=s.screenSpaceCameraController;
+        let releaseReset=null,previousInputs=true;
+        const applyCamera=()=>{
+            v.camera.cancelFlight();
+            v.camera.setView({destination:pos,orientation:{direction,up:cart(camera.up)},endTransform:C.Matrix4.IDENTITY});
+        };
+        const resetCamera=()=>{
+            // Cesium consumes queued mouse input on the next scene update.
+            // Keep the native controller disabled until that update has run.
+            if(releaseReset===null)previousInputs=controller.enableInputs;
+            else releaseReset();
+            controller.enableInputs=false;
+            applyCamera();
+            releaseReset=s.postRender.addEventListener(()=>{
+                releaseReset();releaseReset=null;
+                try {applyCamera();}
+                finally {controller.enableInputs=previousInputs;s.requestRender();}
+            });
+            s.requestRender();
+        };
+        // In the pinned 1.148.1 runtime reactToInput calls maintainInertia
+        // whenever the coefficient is < 1 (even at 0). Use its exact bypass
+        // sentinel: no synthetic drag survives a camera reset.
+        controller.inertiaSpin=1;controller.inertiaTranslate=1;controller.inertiaZoom=1;
+        const span=C.Cartesian3.distance(pos,cart(camera.target));
+        controller.minimumZoomDistance=Math.max(1,span/10000);
+        controller.maximumZoomDistance=Math.max(span*20,1e7);
+        if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
+        const xyz=p=>[p.x,p.y,p.z];
+        return {...selection,setAspectLinks(links){
+                if(!aspectPaths)return false;
+                const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
+                aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
+                    material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})});
+                s.requestRender();return true;
+            },aspectLinkCount:()=>aspectPaths?.length??0,setZodiacRing:b=>zodiac?.set(b)??(b===null),
+            zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
+            houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
+                position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
+            resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
+            pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
+            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}}};
+    }catch(e){v.destroy();throw e;}
+}

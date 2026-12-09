@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT
+import {spatial,selectionState,visualizerActiveLinks} from './renderer-shared.js';
+import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
+import {createThreeZodiac} from './zodiac-renderer.js';
+import {houseGeometry} from './house-renderer.js';
+export function visualizerThree(T,host,model,OrbitControls){
+    const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
+    if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
+    // ENU -> right-handed Y-up display coordinates; never mutate the source.
+    const enu=a=>new T.Vector3(a[0],a[2],-a[1]);
+    const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene();
+    const positions=new Map([...points].map(([id,a])=>[id,enu(a)]));
+    // A translucent visual sphere at the actual model's schematic radius.
+    // It is neither a physical celestial distance nor a selectable object.
+    let sphereMaterial=null;
+    const radius=positions.get('grid-horizon-0')?.length();
+    if(Number.isFinite(radius)&&radius>0) {
+        sphereMaterial=new T.MeshBasicMaterial({color:0x7295b9,wireframe:true,transparent:true,opacity:.08,depthWrite:false});
+        const shell=new T.Mesh(new T.SphereGeometry(radius,36,18),sphereMaterial);
+        shell.raycast=()=>{};scene.add(shell);
+    }
+    const eye=enu(camera.position),target=enu(camera.target),distance=eye.distanceTo(target);
+    const surfacePositions=surface?.vertices.map(enu)??[];
+    const far=Math.max(1,distance,...[...positions.values(),...surfacePositions].map(p=>p.distanceTo(eye)))*4;
+    // Camera motion is display-only. Retain the source coordinates and
+    // widen the clipping budget for the bounded orbit/zoom/pan domain.
+    const cam=new T.PerspectiveCamera(45,1,Math.max(0.0001,distance/100000),Math.max(far,distance*24));
+    cam.position.copy(eye);cam.up.copy(enu(camera.up).normalize());cam.lookAt(target);
+    const g=new T.SphereGeometry(Math.max(0.01,distance*0.012),12,8);
+    const materials=new Map(),lineMaterials=new Map(),labelMaterials=new Map();
+    const materialFor=(color,line=false)=>{
+        const cache=line?lineMaterials:materials;
+        if(!cache.has(color))cache.set(color,line?new T.LineBasicMaterial({color}):new T.MeshBasicMaterial({color}));
+        return cache.get(color);
+    };
+    const labelMaterial=text=>{
+        if(!labelMaterials.has(text)){
+            const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+            ctx.font='24px sans-serif';canvas.width=Math.ceil(ctx.measureText(text).width)+16;canvas.height=34;
+            ctx.font='24px sans-serif';ctx.fillStyle='rgba(15,23,42,0.82)';ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.fillText(text,8,17);
+            const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+            labelMaterials.set(text,{material:new T.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}),aspect:canvas.width/canvas.height});
+        }
+        return labelMaterials.get(text);
+    };
+    const markById=new Map(),pathById=new Map(),labelById=new Map();
+    const marked=materialFor('#ffff00'),markedPath=materialFor('#ffff00',true);
+    for(const [id,p] of positions){
+        const style=appearance.point(id);if(!style.marker)continue;
+        const m=new T.Mesh(g,materialFor(style.color));m.position.copy(p);m.scale.setScalar(style.size/12);m.userData.id=id;scene.add(m);markById.set(id,m);
+        if(style.label){
+            const label=labelMaterial(style.label),sprite=new T.Sprite(label.material);
+            sprite.position.copy(p);sprite.position.y+=distance*.018;
+            sprite.scale.set(distance*.035*label.aspect,distance*.035,1);sprite.visible=!style.timed;
+            sprite.raycast=()=>{};scene.add(sprite);labelById.set(id,sprite);
+        }
+    }
+    for(const p of model.paths){
+        const line=new T.Line(new T.BufferGeometry().setFromPoints(p.points.map(id=>positions.get(id))),materialFor(appearance.path(p.id).color,true));
+        line.userData.id=p.id;scene.add(line);pathById.set(p.id,line);
+    }
+    const aspectLines=new T.LineSegments(new T.BufferGeometry(),materialFor('#c084fc',true));
+    aspectLines.visible=false;aspectLines.raycast=()=>{};scene.add(aspectLines);
+    let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
+    let solarLight=null,lightCenter=null,lightExtent=0;
+    if(surface?.faces.length){
+        const xyz=[],rgb=[];
+        surface.faces.forEach((f,i)=>{
+            const vs=f.indices.map(j=>surfacePositions[j]),color=new T.Color(f.color);
+            positions.set(f.id,new T.Vector3().add(vs[0]).add(vs[1]).add(vs[2]).multiplyScalar(1/3));
+            faceIds.push(f.id);faceIndex.set(f.id,i);faceColors.push(color);
+            for(const p of vs){xyz.push(p.x,p.y,p.z);rgb.push(color.r,color.g,color.b);}
+        });
+        const geometry=new T.BufferGeometry();
+        geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+        geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+        geometry.computeVertexNormals();geometry.computeBoundingSphere();
+        terrainMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+        terrain=new T.Mesh(geometry,terrainMaterial);scene.add(terrain);
+        // Display-only shadows on this reviewed, possibly decimated mesh.
+        // Astronomy remains the authority for sampled visibility/daylight.
+        lightCenter=geometry.boundingSphere.center.clone();
+        lightExtent=Math.max(1,geometry.boundingSphere.radius);
+        renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+        terrain.castShadow=true;terrain.receiveShadow=true;
+        scene.add(new T.AmbientLight(0xffffff,.48));
+        solarLight=new T.DirectionalLight(0xffedc9,0);
+        solarLight.castShadow=true;solarLight.shadow.mapSize.set(1024,1024);
+        const sc=solarLight.shadow.camera;
+        sc.left=-lightExtent;sc.right=lightExtent;sc.top=lightExtent;sc.bottom=-lightExtent;
+        sc.near=Math.max(.001,lightExtent*.01);sc.far=lightExtent*7;sc.updateProjectionMatrix();
+        solarLight.shadow.bias=-.0001;solarLight.shadow.normalBias=lightExtent*.00001;
+        solarLight.target.position.copy(lightCenter);scene.add(solarLight,solarLight.target);
+    }
+    const paint=(id,active)=>{
+        if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
+        if(pathById.has(id))pathById.get(id).material=active?markedPath:materialFor(appearance.path(id).color,true);
+        if(faceIndex.has(id)){
+            const i=faceIndex.get(id),c=active?new T.Color(0xffff00):faceColors[i],attr=terrain.geometry.getAttribute('color');
+            for(let j=0;j<3;j++)attr.setXYZ(3*i+j,c.r,c.g,c.b);
+            attr.needsUpdate=true;
+        }
+    };
+    const timePaint=(old,next)=>{
+        for(const id of new Set([...old,...next])){
+            const m=markById.get(id),style=appearance.point(id);
+            if(m&&style.timed){m.scale.setScalar((next.has(id)?Math.max(style.size+5,10):style.size)/12);
+                if(labelById.has(id))labelById.get(id).visible=next.has(id);}
+        }renderer.render(scene,cam);
+    };
+    const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);renderer.render(scene,cam);},timePaint);
+    host.append(renderer.domElement);
+    function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(scene,cam);}
+    const render=()=>{cam.updateMatrixWorld();renderer.render(scene,cam);};
+    const controls=new OrbitControls(cam,renderer.domElement);
+    controls.target.copy(target);controls.cursor.copy(target);
+    controls.enableDamping=false;controls.enablePan=true;controls.autoRotate=false;
+    controls.minDistance=Math.max(0.001,distance/100);controls.maxDistance=distance*8;
+    controls.maxTargetRadius=distance*2;controls.update();controls.saveState();
+    controls.addEventListener('change',render);
+    resize();const ray=new T.Raycaster();
+    const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
+    const zodiac=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
+        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,materialFor,labelMaterial,distance,render):null;
+    const houses=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
+        Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,materialFor,labelMaterial,distance,render,houseGeometry):null;
+    const inverse=p=>[p.x,-p.z,p.y];
+    return {...selection,cameraState(){cam.updateMatrixWorld();return {model_sha256:model.model_sha256,frame:model.frame,
+            position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
+        setAspectLinks(links){
+            const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
+            aspectLines.geometry.dispose();aspectLines.geometry=new T.BufferGeometry().setFromPoints(segments.flat());
+            aspectLines.visible=segments.length>0;render();return true;
+        },
+        aspectLinkCount:()=>aspectLines.geometry.getAttribute('position')?.count/2||0,
+        setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
+        houseMarkerCount:()=>houses?.count()??0,
+        setSolarSample(sample){
+            if(!solarLight)return;
+            const p=sample?.body==='sun'?positions.get(sample.object_id):null;
+            const above=p&&Number.isFinite(Number(sample.altitude_degrees))&&Number(sample.altitude_degrees)>0;
+            solarLight.intensity=above?1.8:0;
+            if(above){
+                solarLight.position.copy(lightCenter).addScaledVector(p.clone().normalize(),lightExtent*3);
+                solarLight.target.updateMatrixWorld();
+            }
+            render();
+        },
+        cameraOrbit(){return {position:inverse(cam.position),target:inverse(controls.target)};},
+        restoreOrbit(raw){
+            const orbit=regionalCameraOrbit(raw,inverse(target),distance);if(!orbit)return false;
+            cam.position.copy(enu(orbit.position));controls.target.copy(enu(orbit.target));controls.update();render();return true;
+        },
+        onCameraChange(callback,gesture=()=>{}){
+            const start=()=>gesture(true),end=()=>gesture(false);
+            controls.addEventListener('change',callback);controls.addEventListener('start',start);controls.addEventListener('end',end);
+            return ()=>{controls.removeEventListener('change',callback);controls.removeEventListener('start',start);controls.removeEventListener('end',end);};
+        },
+        visibleSurfaceFaces(){
+            if(!surface?.faces.length)return [];
+            cam.updateMatrixWorld();
+            const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+            const box=new T.Box3();
+            return surface.faces.filter(f=>frustum.intersectsBox(box.setFromPoints(f.indices.map(j=>surfacePositions[j])))).map(f=>f.id);
+        },
+        resetCamera(){controls.reset();render();},project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
+        pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
+            for(const hit of ray.intersectObjects(scene.children,false)){
+                const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
+                if(ids.has(id))return {model_sha256:model.model_sha256,object_id:id};
+            }return null;},
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+}

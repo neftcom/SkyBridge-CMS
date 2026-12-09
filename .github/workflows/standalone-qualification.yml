@@ -58,6 +58,9 @@ jobs:
           echo 'MBREGEX=DISABLED; MBSTRING=AVAILABLE'
           python3 -B docs/tools/acceptance-runtime.py check
           python3 -B tests/documentation-contract.py
+          python3 -B tests/candidate-host.py
+          php tests/candidate-host.php
+          node tests/visualizer-vendor-links.mjs
           python3 -B tests/install-tree-package.py --development
           python3 -B tests/common-native-matrix.py core
       - name: Eleven standard modules

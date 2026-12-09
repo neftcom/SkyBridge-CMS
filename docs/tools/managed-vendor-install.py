@@ -267,6 +267,10 @@ def checked_site(args):
                               'templates/admin/modules/veda/astrology-layer.js', 'templates/admin/modules/veda/zodiac-renderer.js', 'templates/admin/modules/veda/house-renderer.js',
                               'templates/admin/modules/veda/workspace.php', 'templates/admin/modules/veda/spatial-result.php',
                               'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
+                              'templates/admin/modules/veda/renderer-shared.js',
+                              'templates/admin/modules/veda/renderer-cesium.js',
+                              'templates/admin/modules/veda/renderer-three.js',
+                              'templates/admin/modules/veda/renderer-echarts.js',
                               'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'))
         for name in contracts:
             plain_file(site/name, True)
