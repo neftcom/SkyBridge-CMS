@@ -87,5 +87,10 @@
   "place_unavailable": 84,
   "place_selected": 85,
   "place_help": 86,
-  "earth_places": 87
+  "earth_places": 87,
+  "height_ellipsoid": 88,
+  "height_ellipsoid_help": 89,
+  "height_terrain_required": 90,
+  "height_terrain_mode": 91,
+  "observation_show_sky": 92
 }

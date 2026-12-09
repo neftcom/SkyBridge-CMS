@@ -85,3 +85,8 @@ City catalogue unavailable.
 Selected location:
 Natural Earth overview coordinates; height is resolved separately.
 Cities
+WGS84 reference ellipsoid (without terrain)
+Reference ellipsoid calculation: h = 0 m by definition. Actual elevation, terrain and shadows are not determined here.
+No reviewed terrain model for this point. Select the reference ellipsoid or enter absolute height.
+Terrain calculations require topocentric mode.
+Show celestial sphere

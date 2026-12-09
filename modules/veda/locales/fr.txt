@@ -85,3 +85,8 @@ Catalogue des villes indisponible.
 Lieu sélectionné :
 Coordonnées générales de Natural Earth ; altitude déterminée séparément.
 Villes
+Ellipsoïde de référence WGS84 (sans relief)
+Calcul sur l’ellipsoïde de référence : h = 0 m par définition. L’altitude réelle, le relief et les ombres ne sont pas déterminés ici.
+Aucun modèle de relief vérifié pour ce point. Choisissez l’ellipsoïde de référence ou indiquez l’altitude absolue.
+Les calculs de relief nécessitent le mode topocentrique.
+Afficher la sphère céleste

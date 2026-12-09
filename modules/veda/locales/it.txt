@@ -85,3 +85,8 @@ Catalogo delle città non disponibile.
 Luogo selezionato:
 Coordinate generali di Natural Earth; quota determinata separatamente.
 Città
+Ellissoide di riferimento WGS84 (senza rilievo)
+Calcolo sull’ellissoide di riferimento: h = 0 m per definizione. Quota reale, rilievo e ombre non sono determinati qui.
+Nessun modello del terreno verificato per questo punto. Selezionare l’ellissoide di riferimento o inserire la quota assoluta.
+I calcoli del terreno richiedono la modalità topocentrica.
+Mostra la sfera celeste

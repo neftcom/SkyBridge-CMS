@@ -85,3 +85,8 @@ Städtekatalog nicht verfügbar.
 Gewählter Ort:
 Übersichtskoordinaten von Natural Earth; Höhe wird separat bestimmt.
 Städte
+WGS84-Referenzellipsoid (ohne Gelände)
+Berechnung auf dem Referenzellipsoid: h = 0 m per Definition. Tatsächliche Höhe, Gelände und Schatten werden hier nicht bestimmt.
+Kein geprüftes Geländemodell für diesen Punkt. Wählen Sie das Referenzellipsoid oder geben Sie die absolute Höhe ein.
+Geländeberechnungen erfordern den topozentrischen Modus.
+Himmelskugel anzeigen

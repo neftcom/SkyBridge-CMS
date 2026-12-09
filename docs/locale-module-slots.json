@@ -2434,7 +2434,12 @@
       "place_unavailable",
       "place_selected",
       "place_help",
-      "earth_places"
+      "earth_places",
+      "height_ellipsoid",
+      "height_ellipsoid_help",
+      "height_terrain_required",
+      "height_terrain_mode",
+      "observation_show_sky"
     ],
     "shared": {
       "pause": -1750,

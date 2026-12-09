@@ -97,6 +97,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B tests/core-block-autonomy.py
+          php tests/veda-sky-reference.php
+          php "$CMS_TEST_SPATIAL_SKY_ROOT/tests/veda-sky-reference.php" --provider
           python3 -B tests/common-native-matrix.py spatial
           echo "COMMON_SPATIAL_NATIVE=PASS source=$(git rev-parse HEAD)"
       - name: Veda composition, scene controls and astrology
