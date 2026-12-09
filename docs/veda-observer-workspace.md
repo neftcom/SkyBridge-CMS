@@ -154,3 +154,29 @@ A missing provider, invalid height, sample budget or other refused calculation l
 The calculated workspace has one presentation state for both native spatial frames: WGS84 ECEF and the observer-local ENU frame. The user can show both, Earth only or the local sky only, without recalculating the observation or replacing either renderer. The common UTC cursor remains available above the scenes. On wide work areas the two scenes are arranged side by side. Physical bodies, their sampled tracks/history, geometric horizon/cardinal references, equator, ecliptic, and reviewed terrain/sections have independently switchable visibility. Disabling track history retains only the body markers of the selected UTC sample. The observer remains visible; calculated samples, identity digests, graph/table, and selection groups are unchanged. Hidden objects are not pickable in either spatial adapter. The zodiac, houses and traditional aspect overlays retain their separate thematic controls and dated basis; a physical reference toggle does not disable a thematic calculation.
 
 The shared state is restored after an accepted regional viewport refresh, together with the existing time cursor and stable selection. A hidden local view or terrain layer disables the camera-driven terrain fit and automatic camera-window submissions; an explicitly requested ground navigator window may still be reviewed. No persistent user settings, network source, vendor admission, or numerical API is added. A real WebGL fixture and actual HTTPS test site must qualify the integrated display.
+
+### Centred square and global direction shells
+
+The initial location canvas and both calculated spatial canvases use a
+responsive square, centred in their panel. The chart remains rectangular.
+The Cesium overview aims at the exact Earth centre, including near the
+poles; the initial globe fits the viewport. In the calculated Earth view,
+the camera also fits the outer schematic shell. Region and local camera
+heights remain unchanged. Rotation, zoom and reset use the native renderer.
+
+The Earth view retains the actual WGS84 globe, observer, terrain and
+section coordinates. It projects physical body directions onto a sphere
+of 1.65 Earth equatorial radii. For geocentric samples the origin is the
+Earth centre; for topocentric samples the positive ray from the actual
+observer intersects that same concentric sphere. Horizon directions
+likewise retain the observer origin. Dated equator and ecliptic use
+geocentric axes. The thematic zodiac and house rings use their existing
+dated angular basis on the separate outer display scale (2.35 Earth
+radii before ring tessellation). The Earth view uses these display-only
+coordinates for rendering and selection, without changing the model,
+physical distances, UTC samples, native surface or selection receipts.
+The local ENU renderer remains observer-centred and unchanged. These
+radii are schematic, not distances to planets. Fixed-star positions and
+constellation figures require a separately verified catalogue, not
+fabricated points. Further geographic layers will use the shared
+Position frame and reviewed source metadata.

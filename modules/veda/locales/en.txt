@@ -1,7 +1,7 @@
 Veda
 One observation location for maps, terrain and astronomical directions. Select reviewed sources; coordinates are not stored by this tool.
 3D renderer not admitted or unavailable. The verified 2D result remains available.
-Sky directions are displayed on a schematic sphere, not at physical distances.
+Sky directions are displayed on a schematic sphere, not at physical distances. In the global view, directions are projected onto an outer Earth-centred sphere; the local view remains centred on the observer.
 Earth
 Local sky
 Play

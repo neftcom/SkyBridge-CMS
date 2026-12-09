@@ -46,9 +46,10 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation}=await import(dataUrl(locationSource));
 const point={show:true};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
+    constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
     static fromDegrees(lon,lat,height){return {lon,lat,height,x:6378137+height,y:0,z:0};}
 }
 const C={Cartesian3,Color:{WHITE:'white',fromCssColorString:s=>s},Matrix4:{IDENTITY:'identity'}};
@@ -96,6 +97,31 @@ const oldCamera=camera;buttons[2].click();assert.equal(camera,oldCamera);
 abort.abort();assert.equal(tools.hidden,true);
 assert.ok(renders>=5&&cancels>=5);
 console.log('VISUALIZER_LOCATION_PREVIEW=PASS');
+const radius=6378137,shells=earthDisplayShells(radius);
+const o=[radius,0,0],raw=new Map([['observer',o],['sky-point-0-0',[radius,100,0]],
+    ['reference-equator-0',[radius,100,0]],['grid-horizon-0',[radius,0,100]],['section-point-0',[radius,2,3]]]);
+for(const mode of ['topocentric-geometric','geocentric']){
+    const mapped=earthSkyProjection(raw,radius,mode),p=mapped.get('sky-point-0-0');
+    for(const id of ['sky-point-0-0','reference-equator-0','grid-horizon-0'])
+        assert.ok(Math.abs(Math.hypot(...mapped.get(id))-shells.body)<1e-6);
+    assert.deepEqual(mapped.get('reference-equator-0'),[0,shells.body,0]);
+    assert.deepEqual(mapped.get('observer'),o);
+    assert.equal(mapped.get('section-point-0'),raw.get('section-point-0'));
+    assert.equal(p[0],mode==='geocentric'?0:radius);
+    assert.deepEqual(raw.get('sky-point-0-0'),[radius,100,0]);
+}
+assert.ok(shells.zodiac>shells.body&&shells.body>radius);
+assert.throws(()=>earthSkyProjection(raw,radius,'invalid'));
+for(const [v,lon] of [[{x:1,y:0,z:0},0],[{x:0,y:0,z:1},0],[{x:0,y:0,z:-1},90],[{x:2,y:3,z:4},56.31]]){
+    const {direction,up}=earthOverviewOrientation(v,lon);
+    assert.ok(Math.abs(Math.hypot(...direction)-1)<1e-12&&Math.abs(Math.hypot(...up)-1)<1e-12);
+    assert.ok(Math.abs(direction.reduce((s,x,i)=>s+x*up[i],0))<1e-12);
+    assert.ok(Math.abs(direction.reduce((s,x,i)=>s-x*[v.x,v.y,v.z][i],0)-Math.hypot(v.x,v.y,v.z))<1e-12);
+}
+assert.ok(earthViewHeight({fovy:.6,aspectRatio:1},radius,'overview',shells.zodiac)>
+    earthViewHeight({fovy:.6,aspectRatio:1},radius,'overview'));
+assert.equal(earthViewHeight({fovy:.6,aspectRatio:1},radius,'region',shells.zodiac),500000);
+console.log('VEDA_EARTH_SHELL_PROJECTION=PASS');
 const digests=['a','b','c'].map(x=>x.repeat(64)),observation='d'.repeat(64);
 const binding={format:1,scene_sha256:digests,observation_sha256:observation,groups:[
     {key:'sample',members:[{panel:0,object_id:'a'},{panel:1,object_id:'b'},{panel:2,object_id:'c'}]},

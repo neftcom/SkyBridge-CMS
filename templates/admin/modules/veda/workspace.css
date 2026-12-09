@@ -30,9 +30,12 @@
 .cms-observation-map{margin-top:16px;background:#fff;color:#152338;border:1px solid #d5dce5;border-radius:12px;padding:12px;overflow:auto}
 .cms-observation-map svg{display:block;max-width:100%;height:auto}
 
-/* The local scene is the primary workspace, not a dashboard thumbnail. */
-.cms-observation-workspace .local-observation .pane{height:clamp(380px,65vh,760px)}
-@media(max-width:850px){.cms-observation-workspace .local-observation .pane{height:clamp(340px,58vh,600px)}}
+/* Both physical spatial views use a centred square viewport. The chart
+   remains rectangular. Limit by viewport height on wide landscape devices. */
+.cms-observation-workspace .pane[data-renderer="three"],.cms-observation-workspace .pane[data-renderer="cesium"],
+.veda-observer-coordinate-pane{width:min(100%,76vh);height:auto;aspect-ratio:1/1;min-height:0;margin-inline:auto;overflow:hidden}
+.cms-observation-workspace .pane[data-renderer="three"],.cms-observation-workspace .pane[data-renderer="cesium"]{display:block}
+.cms-observation-workspace .pane[data-renderer="three"]>canvas{display:block;width:100%;height:100%}
 .veda-observer-location{grid-column:1/-1;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
 .veda-observer-location output{min-width:0;overflow-wrap:anywhere}
 
@@ -58,8 +61,8 @@
 .veda-observer-stage{grid-area:scene;min-width:0;overflow-wrap:anywhere}
 .veda-observer-coordinate-view{margin:0;padding:1rem;border:1px solid var(--line,#d5dce5);border-radius:.6rem}
 .veda-observer-coordinate-view h3{margin:0 0 .7rem}
-.veda-observer-coordinate-pane{position:relative;display:grid;place-items:center;min-height:clamp(280px,54vh,620px);color:inherit;background:transparent;overflow:hidden;border-radius:.35rem}
-.veda-observer-coordinate-pane>[data-observer-coordinate-grid]{display:block;width:100%;max-height:clamp(280px,54vh,620px)}
+.veda-observer-coordinate-pane{position:relative;display:grid;place-items:center;color:inherit;background:transparent;border-radius:.35rem}
+.veda-observer-coordinate-pane>[data-observer-coordinate-grid]{display:block;width:100%;height:auto;max-height:100%}
 .veda-observer-globe{position:absolute;inset:0;visibility:hidden}
 .veda-observer-globe[data-ready="1"]{visibility:visible}
 .veda-observer-coordinate-view[data-globe-ready="1"] [data-observer-coordinate-grid]{display:none!important}
@@ -73,8 +76,7 @@
 .veda-observer-coordinate-view output{font-variant-numeric:tabular-nums;font-weight:600}
 .veda-observer-error{border-inline-start:3px solid #b7791f;padding:.6rem}
 .veda-observer-layout [hidden]{display:none!important}
-.veda-observer-stage .cms-observation-workspace .local-observation .pane{height:clamp(300px,60vh,720px)}
-@media(max-width:850px){.veda-observer-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "controls"}.veda-observer-layout .veda-workspace-form{grid-template-columns:repeat(2,minmax(0,1fr))}.veda-observer-layout .veda-workspace-form>.veda-observer-location,.veda-observer-layout .veda-observer-confirm,.veda-observer-layout .veda-observer-submit,.veda-observer-layout .veda-observer-parameters,.veda-observer-layout .veda-workspace-form>fieldset{grid-column:1/-1}.veda-observer-coordinate-pane{min-height:clamp(220px,42vh,420px)}}
+@media(max-width:850px){.veda-observer-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "controls"}.veda-observer-layout .veda-workspace-form{grid-template-columns:repeat(2,minmax(0,1fr))}.veda-observer-layout .veda-workspace-form>.veda-observer-location,.veda-observer-layout .veda-observer-confirm,.veda-observer-layout .veda-observer-submit,.veda-observer-layout .veda-observer-parameters,.veda-observer-layout .veda-workspace-form>fieldset{grid-column:1/-1}}
 @media(max-width:480px){.veda-observer-layout .veda-workspace-form{grid-template-columns:minmax(0,1fr)}}
 
 .veda-observer-layout .cms-region-ground-navigator svg{max-width:100%;height:auto}
@@ -102,10 +104,14 @@
 .cms-observation-workspace{container-type:inline-size}
 @container (min-width:1000px){
     .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
-    .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel] .pane{height:clamp(340px,52vh,620px)}
 }
 
 .veda-visualization-info{margin:.25rem 0 0;padding:.2rem 0;border:0;font-size:.8rem;color:var(--muted,inherit)}
 .veda-visualization-info summary{cursor:pointer;width:fit-content}
 .veda-visualization-info p{margin:.35rem 0}
 .veda-visualization-info [hidden]{display:none!important}
+
+/* Native canvases and the Cesium widget must fill exactly the same square. */
+.veda-observer-globe,.cms-observation-workspace .pane[data-renderer="cesium"]{padding:0}
+.veda-observer-globe .cesium-widget,.cms-observation-workspace .pane[data-renderer="cesium"] .cesium-widget,
+.veda-observer-globe canvas,.cms-observation-workspace .pane[data-renderer="cesium"] canvas{display:block;width:100%;height:100%;margin:0;padding:0;box-sizing:border-box}

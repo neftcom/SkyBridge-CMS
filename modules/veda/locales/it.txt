@@ -1,7 +1,7 @@
 Veda
 Un punto di osservazione per mappa, terreno e direzioni astronomiche. Fonti verificate; le coordinate non vengono salvate qui.
 Rendering 3D non ammesso o non disponibile. La vista 2D verificata resta disponibile.
-Le direzioni celesti sono rappresentate su una sfera schematica, non in scala delle distanze fisiche.
+Le direzioni celesti sono rappresentate su una sfera schematica, non in scala delle distanze fisiche. Nella vista globale le direzioni sono proiettate su una sfera esterna centrata sulla Terra; la vista locale resta centrata sull’osservatore.
 Terra
 Cielo locale
 Riproduci

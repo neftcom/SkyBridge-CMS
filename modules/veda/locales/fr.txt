@@ -1,7 +1,7 @@
 Veda
 Un lieu d’observation pour la carte, le relief et les directions astronomiques. Sources vérifiées ; les coordonnées ne sont pas conservées ici.
 Rendu 3D non autorisé ou indisponible. La vue 2D vérifiée reste disponible.
-Les directions célestes sont représentées sur une sphère schématique, sans échelle des distances physiques.
+Les directions célestes sont représentées sur une sphère schématique, sans échelle des distances physiques. Dans la vue globale, les directions sont projetées sur une sphère extérieure centrée sur la Terre ; la vue locale reste centrée sur l’observateur.
 Terre
 Ciel local
 Lecture

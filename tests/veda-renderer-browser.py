@@ -59,6 +59,17 @@ def browser_check(origin, model):
             assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
             assert page.evaluate('() => fixture.engines') == {'cesium':'ready','three':'ready','chart':'ready'}
             assert page.locator('.pane canvas').count() >= 3
+            def square(selector):
+                page.wait_for_function("""selector => {
+                    const host=document.querySelector(selector),c=host?.querySelector('canvas');
+                    if(!c)return false;
+                    const h=host.getBoundingClientRect(),r=c.getBoundingClientRect();
+                    return h.width>100&&Math.abs(h.width-h.height)<2&&
+                        Math.abs(r.width-h.width)<2&&Math.abs(r.height-h.height)<2&&
+                        Math.abs(r.x-h.x)<2&&Math.abs(r.y-h.y)<2;
+                }""",arg=selector)
+            square('[data-renderer="cesium"]')
+            square('[data-renderer="three"]')
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
             assert page.locator('[data-earth-controls]').is_visible()
@@ -74,6 +85,10 @@ def browser_check(origin, model):
             page.locator('[data-earth-view="overview"]').click()
             assert page.evaluate("""() => Cesium.Cartographic.fromCartesian(
                 new Cesium.Cartesian3(...fixture.adapters.cesium.cameraState().position)).height""")>=17999900
+            assert page.evaluate("""() => {
+                const {position:p,direction:d}=fixture.adapters.cesium.cameraState();
+                return -p.reduce((s,x,i)=>s+x*d[i],0)/Math.hypot(...p)>0.999999999;
+            }""")
             page.locator('[data-camera-reset="cesium"]').click()
             page.wait_for_function("() => document.querySelector('[data-earth-credit]').textContent.includes('Natural Earth')")
             assert page.locator('[data-earth-info]').get_attribute('open') is None
@@ -251,6 +266,9 @@ def browser_check(origin, model):
             marker=grid.locator('[data-observer-coordinate-marker]')
             assert globe.get_attribute('data-basemap-status')=='ready'
             assert globe.locator('canvas').count()==1
+            square('[data-observer-location-globe]')
+            page.set_viewport_size({'width':800,'height':1000})
+            square('[data-observer-location-globe]')
             assert grid.evaluate("(e) => getComputedStyle(e).display")=='none'
             assert marker.get_attribute('visibility')=='hidden'
             assert not marker.is_visible()

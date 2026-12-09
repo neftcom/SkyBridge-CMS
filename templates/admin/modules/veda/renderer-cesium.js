@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {loadEarthBasemap} from './earth-basemap.js';
-export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer}={}){
+export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
     if(C?.VERSION!=='1.148.1'||typeof C.CesiumWidget!=='function') throw new Error('Unexpected Cesium runtime');
@@ -23,9 +23,16 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
         if(creditContainer)creditContainer.hidden=false;
-        const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
+        // Only the global presentation projects directions outwards.
+        // The source coordinates, terrain, linked identities and local ENU
+        // renderer retain the original physical model without modification.
+        const earthRadius=s.globe.ellipsoid.maximumRadius;
+        const globalSky=!locationPreview&&observationMode!==null&&points.has('observer')&&points.has('grid-horizon-0');
+        const shells=earthDisplayShells(earthRadius);
+        const displayPoints=globalSky?earthSkyProjection(points,earthRadius,observationMode):points;
+        const cart=a=>new C.Cartesian3(...a), positions=new Map([...displayPoints].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
-        const earthNavigation=createEarthNavigation(C,v);
+        const earthNavigation=createEarthNavigation(C,v,globalSky?shells.zodiac:earthRadius);
         if(!locationPreview&&positions.has('observer')){
             const observer=C.Cartographic.fromCartesian(positions.get('observer'));
             if(observer)earthNavigation.setObserver({latitude:C.Math.toDegrees(observer.latitude),longitude:C.Math.toDegrees(observer.longitude)});
@@ -46,11 +53,12 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
         }
         const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
-        const zodiacOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
-        const zodiac=zodiacOrigin&&zodiacEdge?createCesiumZodiac(C,s,zodiacOrigin,
-            Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i]))):null;
-        const houses=zodiacOrigin&&zodiacEdge?createCesiumZodiac(C,s,zodiacOrigin,
-            Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),houseGeometry):null;
+        const observerOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
+        const zodiacOrigin=globalSky?[0,0,0]:observerOrigin;
+        const zodiacRadius=globalSky?shells.zodiac:(observerOrigin&&zodiacEdge?
+            Math.hypot(...zodiacEdge.map((x,i)=>x-observerOrigin[i])):null);
+        const zodiac=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius):null;
+        const houses=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,houseGeometry):null;
         let terrain=null;
         if(surface?.faces.length){
             const instances=surface.faces.map(f=>{
@@ -111,6 +119,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const controller=s.screenSpaceCameraController;
         let releaseReset=null,previousInputs=true;
         const applyCamera=()=>{
+            if(locationPreview||globalSky){v.resize();earthNavigation.navigate('overview',false);return;}
             v.camera.cancelFlight();
             v.camera.setView({destination:pos,orientation:{direction,up:cart(camera.up)},endTransform:C.Matrix4.IDENTITY});
         };
@@ -138,7 +147,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         controller.inertiaSpin=1;controller.inertiaTranslate=1;controller.inertiaZoom=1;
         const span=C.Cartesian3.distance(pos,cart(camera.target));
         controller.minimumZoomDistance=locationPreview?50:Math.min(50,Math.max(1,span/10000));
-        controller.maximumZoomDistance=Math.max(span*20,1e7);
+        controller.maximumZoomDistance=Math.max(span*20,globalSky?shells.zodiac*12:0,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
         return {...selection,basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,

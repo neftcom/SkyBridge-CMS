@@ -1,7 +1,7 @@
 Veda
 Ein Beobachtungsort für Karte, Gelände und astronomische Richtungen. Nur geprüfte Quellen; Koordinaten werden hier nicht gespeichert.
 3D-Darstellung nicht freigegeben oder nicht verfügbar. Die geprüfte 2D-Ansicht bleibt verfügbar.
-Himmelsrichtungen werden auf einer schematischen Kugel dargestellt, nicht in physischen Entfernungen.
+Himmelsrichtungen werden auf einer schematischen Kugel dargestellt, nicht in physischen Entfernungen. In der globalen Ansicht werden Richtungen auf eine äußere erdzentrierte Kugel projiziert; die lokale Ansicht bleibt auf den Beobachter zentriert.
 Erde
 Lokaler Himmel
 Abspielen
