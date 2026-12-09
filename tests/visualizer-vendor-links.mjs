@@ -38,7 +38,7 @@ assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),f
 assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
 const cesium=rewrite(read('renderer-cesium.js'),{'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
-const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
+const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-location.js':location});
 const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
 const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
@@ -46,8 +46,8 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout}=await import(dataUrl(locationSource));
-const point={show:true};let camera=null,renders=0,update=null,flights=0,cancels=0;
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas}=await import(dataUrl(locationSource));
+const point={show:false,disableDepthTestDistance:Infinity};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
     static fromDegrees(lon,lat,height){return {lon,lat,height,x:6378137+height,y:0,z:0};}
@@ -58,7 +58,7 @@ const widget={scene:{requestRender(){++renders;},preUpdate:{addEventListener(fn)
     camera:{positionWC:null,frustum:{fovy:.6,aspectRatio:2},setView(v){camera=v;this.positionWC=v.destination;},
         cancelFlight(){++cancels;},flyTo(v){++flights;this.setView(v);}}};
 const nav=createEarthNavigation(C,widget);
-const preview=createLocationPreview(C,widget,{add(v){Object.assign(point,v);return point;}},nav);
+const preview=createLocationPreview(C,widget,point,nav);
 assert.equal(point.show,false,'No fabricated observer position');
 assert.equal(point.disableDepthTestDistance,Infinity);
 assert.equal(nav.hasObserver(),false);assert.equal(nav.navigate('region'),false);
@@ -199,3 +199,9 @@ assert.equal(laid.size,3);assert.equal(new Set([...laid.values()].map(v=>v.join(
 for(const [id,[x,y]] of laid){assert.ok(100+x>0&&100+x<240&&100+y>0&&100+y<240,id);}
 assert.equal(earthLabelLayout([{id:'off',x:-1,y:20,width:50,height:25}],240,240).size,0);
 console.log('VEDA_SKY_LABEL_LAYOUT=PASS');
+
+// Canvas drawing does not depend on glyphs, fonts, URLs or browser locale.
+const strokes=[],ctx={beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){strokes.push('fill');},stroke(){strokes.push('stroke');}};
+const icon=observerIconCanvas(()=>({getContext:()=>ctx}));
+assert.equal(icon.width,56);assert.equal(icon.height,72);assert.deepEqual(strokes,['stroke','stroke','fill','stroke']);
+console.log('VEDA_OBSERVER_PERSON_ICON=PASS');

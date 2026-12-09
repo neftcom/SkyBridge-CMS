@@ -85,8 +85,10 @@ export function earthLabelLayout(items,width,height){
             p.x<0||p.x>width||p.y<0||p.y>height)continue;
         const w=Math.min(p.width,width-2*pad),h=Math.min(p.height,height-2*pad);
         if(w<=0||h<=0)continue;
+        const gap=p.id==='observer'?36:14;
+        if(p.id==='observer')used.push([p.x-14,p.y-34,p.x+14,p.y+2]);
         let best=null,score=Infinity;
-        for(const [dx,dy] of [[0,-14],[0,h+14],[-w/2-12,0],[w/2+12,0],
+        for(const [dx,dy] of [[0,-gap],[0,h+14],[-w/2-12,0],[w/2+12,0],
             [0,-h-18],[0,2*h+18],[-w/2-16,-h-14],[w/2+16,-h-14],
             [-w/2-16,2*h+14],[w/2+16,2*h+14],[0,-2*h-24],[0,3*h+24]]){
             const x=Math.max(pad+w/2,Math.min(width-pad-w/2,p.x+dx));
@@ -95,7 +97,7 @@ export function earthLabelLayout(items,width,height){
             let overlap=0;
             for(const q of used)overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
                 Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
-            const cost=overlap*10000+(x-p.x)**2+(y-p.y+14)**2;
+            const cost=overlap*10000+(x-p.x)**2+(y-p.y+gap)**2;
             if(cost<score){score=cost;best={box,offset:[x-p.x,y-p.y]};}
         }
         if(best){used.push(best.box);out.set(p.id,best.offset);}
@@ -135,14 +137,32 @@ export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.el
         }
     };
 }
+// A single deterministic vector silhouette. No emoji/font glyph, image
+// download or external texture; feet are the exact geographic anchor.
+export function observerIconCanvas(create=()=>document.createElement('canvas')){
+    const canvas=create();canvas.width=56;canvas.height=72;
+    const c=canvas.getContext('2d');if(!c)throw Error('Observer icon canvas unavailable');
+    c.lineCap=c.lineJoin='round';
+    const person=()=>{
+        c.beginPath();c.moveTo(28,27);c.lineTo(28,46);c.moveTo(13,36);c.lineTo(28,28);c.lineTo(43,36);
+        c.moveTo(28,46);c.lineTo(17,66);c.moveTo(28,46);c.lineTo(39,66);
+    };
+    person();c.lineWidth=13;c.strokeStyle='#fff';c.stroke();
+    person();c.lineWidth=7;c.strokeStyle='#c2410c';c.stroke();
+    c.beginPath();c.arc(28,13,9,0,2*Math.PI);c.fillStyle='#c2410c';c.fill();c.lineWidth=5;c.strokeStyle='#fff';c.stroke();
+    return canvas;
+}
+export function createObserverBillboard(C,scene,position,show=false,id){
+    const billboards=scene.primitives.add(new C.BillboardCollection());
+    return billboards.add({id,position,show,image:observerIconCanvas(),width:25,height:32,
+        verticalOrigin:C.VerticalOrigin.BOTTOM,horizontalOrigin:C.HorizontalOrigin.CENTER,
+        disableDepthTestDistance:Infinity,color:C.Color.WHITE});
+}
 // Geographic preview: an ellipsoid projection, not a measured altitude.
 // Depth-free display avoids a clipped surface marker, but the tangent-plane
 // visibility test still hides it on the far side of the WGS84 ellipsoid.
-export function createLocationPreview(C,widget,marks,navigation=createEarthNavigation(C,widget)){
+export function createLocationPreview(C,widget,marker,navigation=createEarthNavigation(C,widget)){
     const scene=widget.scene;
-    const marker=marks.add({position:new C.Cartesian3(),show:false,pixelSize:15,
-        color:C.Color.fromCssColorString('#eab308'),outlineColor:C.Color.WHITE,outlineWidth:3,
-        disableDepthTestDistance:Infinity});
     let surface=null,normal=null;
     const visibility=()=>{
         const eye=widget.camera.positionWC;
@@ -169,7 +189,7 @@ export function attachEarthControls(root,adapter,signal){
     for(const button of buttons)button.addEventListener('click',()=>{
         if(!button.disabled)adapter.earthView(button.dataset.earthView);
     },{signal});
-    const placeToggle=tools.querySelector('input[data-earth-places]');
+    const placeToggle=root.querySelector('input[data-earth-places]');
     if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
         placeToggle.disabled=!adapter.earthPlacesReady;
         placeToggle.checked=adapter.earthPlacesReady;

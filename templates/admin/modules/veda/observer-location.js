@@ -104,7 +104,7 @@ function attachObserverView(form){
     const credit=view.querySelector('[data-earth-credit]');
     const refresh=()=>{
         const point=observerLocationPoint(lat.value,lon.value);
-        if(point){marker.setAttribute('cx',String(point.x));marker.setAttribute('cy',String(point.y));
+        if(point){marker.setAttribute('transform','translate('+point.x+' '+point.y+')');
             marker.setAttribute('visibility',globe?'hidden':'visible');value.textContent=lat.value+'°, '+lon.value+'°';}
         else {marker.setAttribute('visibility','hidden');value.textContent=view.dataset.locationEmpty;}
         const key=point?point.latitude+','+point.longitude:null;

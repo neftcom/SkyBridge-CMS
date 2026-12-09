@@ -10,16 +10,15 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 };
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
-$tabs=($hasAstrology?['layers'=>'scene_layers','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
+$tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
     +['chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+['info'=>'visualization_info'];
 ?>
-<div class="cms-observation-workspace" data-visualizer-workspace
+<div class="cms-observation-workspace" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
     data-initial-view="<?=($visualizerInitialView??null)==='earth'?'earth':'both'?>"
     data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">
     <header><h1><?=$vw('title')?></h1></header>
     <div class="workspace" data-spatial-layout="both">
-        <?php require __DIR__.'/scene-controls.php'; ?>
         <section class="wide veda-shared-time">
             <div class="time">
                 <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
@@ -29,29 +28,25 @@ $tabs=($hasAstrology?['layers'=>'scene_layers','positions'=>'result_positions','
                 <output data-sky-clock aria-live="polite"></output>
             </div>
         </section>
+        <?php require __DIR__.'/scene-controls.php'; ?>
         <section class="wide local-observation" data-spatial-panel="local">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
         </section>
         <section class="wide" data-spatial-panel="earth">
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
-            <?php $earthText=$vw;require __DIR__.'/earth-controls.php';unset($earthText); ?>
             <output class="veda-observer-point" data-earth-observer-coordinates hidden></output>
             <div class="pane" id="globe" data-renderer="cesium"></div>
             <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
-        <section class="wide veda-result-tabs" data-veda-result-tabs <?=$hasAstrology?'data-astrology-layer':''?>>
+        <section class="wide veda-result-tabs" data-veda-result-tabs>
             <div class="veda-result-tablist" data-result-tablist role="tablist" aria-label="<?=$vw('result_tabs')?>" hidden>
                 <?php foreach($tabs as $tab=>$label): ?><button type="button" role="tab" id="veda-tab-<?=$tab?>" aria-controls="veda-result-<?=$tab?>" data-result-tab="<?=$tab?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
             </div>
             <?php if($hasAstrology): ?>
             <div data-result-panel="layers" id="veda-result-layers" role="tabpanel" aria-labelledby="veda-tab-layers">
                 <div class="veda-astrology-controls">
-                    <label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
                     <select data-astrology-zodiac aria-label="<?=$vw('astrology_layer')?>"><option value="lahiri"><?=$vw('zodiac_lahiri')?></option><option value="tropical"><?=$vw('zodiac_tropical')?></option></select>
-                    <label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
-                    <label><input type="checkbox" data-aspect-toggle <?=($visualizerInitialView??null)==='earth'?'':'checked'?>> <?=$vw('aspects')?></label>
-                    <label><input type="checkbox" data-house-toggle checked> <?=$vw('house_layer')?></label>
                     <select data-house-system aria-label="<?=$vw('house_layer')?>"><option value="equal"><?=$vw('equal_houses')?></option><option value="whole-sign"><?=$vw('whole_sign_houses')?></option></select>
                 </div>
                 <p data-astrology-status role="status" hidden><?=$vw('astrology_unavailable')?></p>

@@ -25,7 +25,11 @@ def check_cities(page,view):
 def check_display(page):
     # The observer is independent of cities and of auxiliary sky layers.
     assert page.locator('[data-earth-observer-coordinates]').is_visible()
-    assert page.evaluate('() => fixture.adapters.cesium.observerVisible()')
+    assert page.evaluate('() => fixture.adapters.cesium.observerVisible() && fixture.adapters.cesium.observerIcon()')
+    assert page.locator('[data-layer-toolbar] input[data-earth-places]').count()==1
+    assert page.locator('[data-layer-toolbar] input[data-astrology-toggle]').count()==1
+    assert page.locator('[data-layer-toolbar] input[data-spatial-layer="bodies"]').count()==1
+    assert page.locator('[data-veda-result-tabs] input[type="checkbox"]').count()==0
     cities=page.locator('[data-earth-places]')
     cities.uncheck()
     assert page.evaluate('() => fixture.adapters.cesium.observerVisible()')

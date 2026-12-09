@@ -101,6 +101,8 @@ try {
     change('[data-house-toggle]',{checked:false});assert(panels.every(p=>p.house===null));
     change('[data-zodiac-toggle]',{checked:true});assert(panels.every(p=>p.ring&&p.house===null));
     change('[data-astrology-toggle]',{checked:false});assert(panels.every(p=>!p.ring&&!p.house&&!p.links.length));
+    assert.equal(get('[data-astrology-positions]').children.length,2);
+    assert.equal(get('[data-house-positions]').children.length,4);
     change('[data-astrology-toggle]',{checked:true});assert(panels.every(p=>p.ring&&!p.house&&!p.links.length));
 } finally {controller.abort();globalThis.document=prevDocument;}
 console.log('VEDA_LAYER_CONTROLS=PASS cases=10 (DOM and renderer doubles)');

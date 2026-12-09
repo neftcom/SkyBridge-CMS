@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {loadEarthBasemap} from './earth-basemap.js';
@@ -40,7 +40,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             const observer=C.Cartographic.fromCartesian(positions.get('observer'));
             if(observer)earthNavigation.setObserver({latitude:C.Math.toDegrees(observer.latitude),longitude:C.Math.toDegrees(observer.longitude)});
         }
-        const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks,earthNavigation):null;
+        const previewMarker=locationPreview?createObserverBillboard(C,s,new C.Cartesian3()):null;
+        const setPreviewLocation=locationPreview?createLocationPreview(C,v,previewMarker,earthNavigation):null;
         const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
         let observerSurface=null,observerNormal=null,closeup=false;
         const observerPoint=positions.get('observer');
@@ -60,9 +61,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         for(const [id,p] of positions){
             const style=appearance.point(id);if(!style.marker)continue;
             const own=id==='observer'&&observerSurface!==null,position=own?observerSurface:p;
-            markById.set(id,marks.add({id,position,pixelSize:own?17:style.size,
-                color:C.Color.fromCssColorString(own?'#dc5c24':style.color),outlineColor:C.Color.WHITE,outlineWidth:own?3:1,
-                ...(own?{disableDepthTestDistance:Infinity}:{})}));
+            markById.set(id,own?createObserverBillboard(C,s,position,true,id):marks.add({id,position,pixelSize:style.size,
+                color:C.Color.fromCssColorString(style.color),outlineColor:C.Color.WHITE,outlineWidth:1}));
             const text=own?observerLabel:style.label;
             if(text)labelById.set(id,labels.add({id,position,text,show:!style.timed,
                 font:own||style.timed?'600 16px sans-serif':'12px sans-serif',...labelColors,
@@ -112,7 +112,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         let pendingFaces=new Map();
         const paint=(id,active)=>{
             if(id===null)return;
-            if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(id==='observer'&&observerSurface?'#dc5c24':appearance.point(id).color);
+            if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(id==='observer'&&observerSurface?'#ffffff':appearance.point(id).color);
             if(pathById.has(id))pathById.get(id).material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.path(id).color);
             if(faceColors.has(id)){
                 const color=active?C.Color.YELLOW:faceColors.get(id);
@@ -241,7 +241,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
             setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
-            celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!markById.get('observer')?.show,
+            celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!(previewMarker??markById.get('observer'))?.show,
+            observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,
             overviewMinimumDistance:()=>earthOverviewFitDistance(v.camera.frustum,shells.zodiac),
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){

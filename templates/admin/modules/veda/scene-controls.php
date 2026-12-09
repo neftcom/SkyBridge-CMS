@@ -9,11 +9,20 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <button type="button" data-spatial-view="<?=$mode?>" aria-pressed="<?=$mode==='both'?'true':'false'?>"><?=$vw($label)?></button>
         <?php endforeach; ?>
     </div>
-    <fieldset class="veda-scene-layers">
-        <legend><?=$vw('scene_layers')?></legend>
+    <?php $earthText=$vw;$earthSharedLayers=true;require __DIR__.'/earth-controls.php';unset($earthText,$earthSharedLayers); ?>
+    <fieldset class="veda-scene-layers" data-layer-toolbar>
+        <legend class="veda-visually-hidden"><?=$vw('scene_layers')?></legend>
+        <label><input type="checkbox" data-earth-places disabled> <?=$vw('earth_places')?></label>
+        <?php if(!empty($hasAstrology)): ?>
+        <label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
+        <?php endif; ?>
         <?php foreach(['bodies'=>'scene_bodies','tracks'=>'scene_tracks','horizon'=>'scene_horizon','equator'=>'reference_equator','ecliptic'=>'reference_ecliptic','terrain'=>'scene_terrain'] as $layer=>$label): ?>
         <label><input type="checkbox" data-spatial-layer="<?=$layer?>" checked> <?=$vw($label)?></label>
         <?php endforeach; ?>
+        <?php if(!empty($hasAstrology)): ?>
+        <label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
+        <label><input type="checkbox" data-aspect-toggle <?=($visualizerInitialView??null)==='earth'?'':'checked'?>> <?=$vw('aspects')?></label>
+        <label><input type="checkbox" data-house-toggle checked> <?=$vw('house_layer')?></label>
+        <?php endif; ?>
     </fieldset>
-    <p><?=$vw('scene_layer_help')?></p>
 </section>

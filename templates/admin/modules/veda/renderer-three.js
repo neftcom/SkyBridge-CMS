@@ -3,6 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
+import {observerIconCanvas} from './renderer-location.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
@@ -47,9 +48,16 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     };
     const markById=new Map(),pathById=new Map(),labelById=new Map();
     const marked=materialFor('#ffff00'),markedPath=materialFor('#ffff00',true);
+    let observerMaterial=null,observerTexture=null;
     for(const [id,p] of positions){
         const style=appearance.point(id);if(!style.marker)continue;
-        const m=new T.Mesh(g,materialFor(id==='observer'?'#dc5c24':style.color));m.position.copy(p);m.scale.setScalar(style.size/12);m.userData.id=id;scene.add(m);markById.set(id,m);
+        let m;
+        if(id==='observer'){
+            observerTexture=new T.CanvasTexture(observerIconCanvas());observerTexture.colorSpace=T.SRGBColorSpace;
+            observerMaterial=new T.SpriteMaterial({map:observerTexture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false});
+            m=new T.Sprite(observerMaterial);m.center.set(.5,0);m.scale.set(.034,.044,1);m.renderOrder=10;
+        }else {m=new T.Mesh(g,materialFor(style.color));m.scale.setScalar(style.size/12);}
+        m.position.copy(p);m.userData.id=id;scene.add(m);markById.set(id,m);
         const text=id==='observer'?observerLabel:style.label;
         if(text){
             const label=labelMaterial(text),sprite=new T.Sprite(label.material);
@@ -96,7 +104,8 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         solarLight.target.position.copy(lightCenter);scene.add(solarLight,solarLight.target);
     }
     const paint=(id,active)=>{
-        if(markById.has(id))markById.get(id).material=active?marked:materialFor(id==='observer'?'#dc5c24':appearance.point(id).color);
+        if(id==='observer'&&observerMaterial)observerMaterial.color.set(active?'#ffe075':'#ffffff');
+        else if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
         if(pathById.has(id))pathById.get(id).material=active?markedPath:materialFor(appearance.path(id).color,true);
         if(faceIndex.has(id)){
             const i=faceIndex.get(id),c=active?new T.Color(0xffff00):faceColors[i],attr=terrain.geometry.getAttribute('color');
@@ -191,5 +200,5 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
                 const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
                 if(hit.object.visible&&isSpatialObjectVisible(id))return {model_sha256:model.model_sha256,object_id:id};
             }return null;},
-        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of [...materials.values(),...lineMaterials.values()])m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }
