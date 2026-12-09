@@ -117,3 +117,7 @@ Sposta la pianta
 Azimut dal nord (gradi)
 Distanza dall’osservatore (km)
 Distanza dal centro della Terra (km)
+Pendenza ed esposizione
+Position calcola pendenza e direzione di discesa nei centri delle celle native DEM, non dai triangoli 3D semplificati. L’azimut di discesa è misurato in senso orario dal nord geodetico.
+Pendenza (°)
+Azimut di discesa (°)

@@ -117,3 +117,7 @@ Plan verschieben
 Azimut ab Norden (Grad)
 Entfernung vom Beobachter (km)
 Entfernung vom Erdmittelpunkt (km)
+Hangneigung und Exposition
+Position berechnet Neigung und Gefällerichtung in den Mittelpunkten nativer DEM-Zellen, nicht aus vereinfachten 3D-Dreiecken. Der Gefälleazimut wird im Uhrzeigersinn ab geodätisch Nord gemessen.
+Neigung (°)
+Gefälleazimut (°)

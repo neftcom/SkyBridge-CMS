@@ -69,12 +69,13 @@ foreach(CMS_LOCALE_IDS as $lang) {
 // The shared spatial-result template serves both site and administration.
 // Exercise actual locale resolution and both distance reference frames.
 if(!defined('DR'))define('DR',$source);
-$renderSamples=static function(string $mode,string $lang)use($source): string {
+$renderSamples=static function(string $mode,string $lang,bool $native=false)use($source): string {
     $_GET['lang']=$lang;
     $h='cms_h';$t=static fn(string $key):string=>cms_h(cms_mt('veda',$key));
     $result=['rendererUnavailable'=>false,'model'=>['observation'=>['mode'=>$mode],
         'samples'=>[['body'=>'sun','altitude_degrees'=>'-57.096','azimuth_degrees'=>'8.187','distance_km'=>'147349962'],
             ['body'=>'moon','altitude_degrees'=>'-62.118','azimuth_degrees'=>'349.905','distance_km'=>'411365']]]];
+    if($native){$result['model']['observation']['terrain_surface']=['faces'=>1];$result['model']['native_terrain_metrics']=['format'=>1];}
     ob_start();require $source.'/templates/admin/modules/veda/spatial-result.php';return ob_get_clean();
 };
 $previousGet=$_GET;
@@ -89,6 +90,12 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
     veda_check(preg_match('~<template data-visualizer-model>(.*?)</template>~s',$html,$match)===1,'Sample model exists');
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
     veda_check(array_column($model['samples'],'distance_km')===['147349962','411365'],'Unchanged distance in kilometres');
+    veda_check(!str_contains($html,'data-result-panel="native-metrics"'),'No native metrics for reference sky');
+    if($mode==='topocentric-geometric'){
+        $ground=$renderSamples($mode,$lang,true);
+        veda_check(str_contains($ground,'data-result-panel="native-metrics"')&&str_contains($ground,'data-native-metrics-rows')&&
+            str_contains($ground,cms_h(cms_mt('veda','native_metrics','',$lang))),'Native result tab with localized heading');
+    }
 }
 $_GET=$previousGet;
 echo "VEDA_SAMPLE_UNITS=PASS locales=6 frames=2\n";

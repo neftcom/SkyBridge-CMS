@@ -3,6 +3,7 @@
 if(!defined('DR')||!in_array($mode??null,['visualizer','astronomy'],true)) {http_response_code(404);return;}
 if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';return;}
 require_once DR.'/modules/veda/model.php';
+require_once DR.'/modules/veda/terrain-metrics.php';
 require_once DR.'/system/admin-session.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
@@ -60,6 +61,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $result=veda_observation_projection($input,$titles,$bodyLabels,$ctx,$visualizerTimeline,
             $reviewed['profile']??null,$reviewed['terrain']??null,$sectionRows?:null);
         $result['height_mode']=$heightMode;
+        if($actor['owner']&&$reviewed!==null&&$result['model']!==null) {
+            $metrics=veda_observer_native_metrics(cms_db(),$reviewed,$result['model'],$radius,time());
+            if($metrics!==null)$result['model']['native_terrain_metrics']=$metrics;
+        }
         $stage='section';
         if($sectionRows) {
             $labels=['title'=>cms_mt('veda','section_title'),'description'=>cms_t('visualizer_terrain_help'),

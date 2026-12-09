@@ -2466,7 +2466,11 @@
       "ground_pan",
       "sample_azimuth",
       "sample_distance_topocentric_km",
-      "sample_distance_geocentric_km"
+      "sample_distance_geocentric_km",
+      "native_metrics",
+      "native_metrics_notice",
+      "native_slope",
+      "native_aspect"
     ],
     "shared": {
       "pause": -1750,

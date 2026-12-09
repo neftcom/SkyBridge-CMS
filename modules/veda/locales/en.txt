@@ -117,3 +117,7 @@ Pan plan
 Azimuth from north (degrees)
 Distance from observer (km)
 Distance from Earth’s centre (km)
+Slope and aspect
+Position computes slope and downhill direction at native DEM cell centres, not from simplified 3D triangles. Downhill azimuth is clockwise from geodetic north.
+Slope (°)
+Downhill azimuth (°)

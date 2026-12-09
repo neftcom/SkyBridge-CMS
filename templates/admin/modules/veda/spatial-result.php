@@ -8,6 +8,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 <?php if($result['model']!==null):
 $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
+$visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
 $visualizerInitialView=($result['height_mode']??null)==='ellipsoid'?'earth':'both';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
     'earth'=>cms_mt('veda','earth'),'sky'=>cms_mt('veda','local'),'play'=>cms_mt('veda','play'),'pause'=>cms_mt('veda','pause'),
@@ -31,6 +32,12 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'observation_parameters'=>cms_mt('veda','observation_parameters'),
     'result_chart'=>cms_mt('veda','result_chart'),'result_samples'=>cms_mt('veda','result_samples'),
     'ground_contours'=>cms_mt('veda','ground_contours'),'ground_zoom'=>cms_mt('veda','ground_zoom'),'ground_pan'=>cms_mt('veda','ground_pan'),
+    'native_metrics'=>cms_mt('veda','native_metrics'),'native_metrics_notice'=>cms_mt('veda','native_metrics_notice'),
+    'native_slope'=>cms_mt('veda','native_slope'),'native_aspect'=>cms_mt('veda','native_aspect'),
+    'native_metric_limit'=>cms_t('visualizer_terrain_region_metric_limit'),'native_metric_flat'=>cms_t('visualizer_terrain_region_metric_flat'),
+    'native_metric_unknown'=>cms_t('visualizer_terrain_region_metric_unknown'),'native_latitude'=>cms_t('visualizer_sky_latitude'),
+    'native_longitude'=>cms_t('visualizer_sky_longitude'),'native_height'=>cms_t('visualizer_terrain_height'),
+    'native_state'=>cms_t('visualizer_terrain_state'),
     'view_ground'=>cms_mt('veda','view_ground'),'ground_notice'=>cms_mt('veda','ground_notice'),'ground_face'=>cms_mt('veda','ground_face'),
     'view_sphere'=>cms_mt('veda','view_sphere'),'view_horizontal'=>cms_mt('veda','view_horizontal'),
     'view_meridian'=>cms_mt('veda','view_meridian'),'view_vertical'=>cms_mt('veda','view_vertical'),

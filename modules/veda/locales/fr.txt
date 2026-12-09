@@ -117,3 +117,7 @@ Déplacer le plan
 Azimut depuis le nord (degrés)
 Distance depuis l’observateur (km)
 Distance depuis le centre de la Terre (km)
+Pente et exposition
+Position calcule la pente et la direction descendante aux centres des cellules natives du MNT, et non à partir des triangles 3D simplifiés. L’azimut est mesuré dans le sens horaire depuis le nord géodésique.
+Pente (°)
+Azimut descendant (°)

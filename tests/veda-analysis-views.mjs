@@ -39,3 +39,5 @@ await import('./veda-analysis-presentation.mjs');
 await import('./veda-terrain-plan.mjs');
 
 await import('./veda-screen-strokes.mjs');
+
+await import('./veda-native-metrics.mjs');

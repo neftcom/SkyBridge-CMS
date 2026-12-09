@@ -40,6 +40,7 @@
     "block.astronomy.ephemeris_sample": 1,
     "block.astronomy.celestial_transform": 1,
     "block.position.local_vectors": 1,
+    "block.position.terrain_region_surface_metrics": 1,
     "block.geometry.normalize_exact": 1,
     "block.geometry.circular_partition": 1,
     "block.astrology.varga_sign": 1,
@@ -59,6 +60,7 @@
     "astrology-layer.php",
     "zodiac-ring.php",
     "house-layer.php",
+    "terrain-metrics.php",
     "README.md"
   ],
   "template_files": [
@@ -104,6 +106,8 @@
     "templates/admin/modules/veda/analysis-presentation.js",
     "templates/admin/modules/veda/terrain-plan.js",
     "templates/admin/modules/veda/terrain-plan.php",
-    "templates/admin/modules/veda/terrain-contours.js"
+    "templates/admin/modules/veda/terrain-contours.js",
+    "templates/admin/modules/veda/terrain-metrics.js",
+    "templates/admin/modules/veda/terrain-metrics.php"
   ]
 }
