@@ -76,6 +76,15 @@ offer={'build':2026120301,'version':'0.1b.14-dev','file':'SkyBridge-CMS-0.1b.14-
        'bytes':123,'sha256':'a'*64,'changes':'Test candidate'}
 raw=encoded(offer)
 check(c['parse_channel'](raw)==offer)
+patch=dict(offer,transition={'kind':'file-patch','schema':40,'base_build':2026120202,'base_sha256':'b'*64})
+check(c['parse_channel'](encoded(patch))==patch)
+check(c['authorize_offer']({'operation':'apply','build':patch['build'],'sha256':patch['sha256']},patch,2026120202)==patch)
+rejected(lambda:c['authorize_offer']({'operation':'apply','build':patch['build'],'sha256':patch['sha256']},patch,2026120201))
+database=dict(offer,transition={'kind':'database-update','schema':41})
+check(c['parse_channel'](encoded(database))==database)
+for bad in (None,{}, {'kind':'patch','schema':40}, {'kind':'database-update','schema':True},dict(patch['transition'],base_sha256='x'*64),dict(patch['transition'],base_build=patch['build']),dict(database['transition'],base_build=2026120202)):
+    rejected(lambda:c['parse_channel'](encoded(dict(offer,transition=bad))))
+
 # The current alpha line is an ordinary signed-channel identifier. Build
 # monotonicity, digest pinning and signatures are independent of this label.
 alpha=dict(offer,version='0.2a.3-dev',file='SkyBridge-CMS-0.2a.3-dev.2026120301-folder.zip')

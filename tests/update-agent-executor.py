@@ -72,7 +72,7 @@ class Crash(BaseException): pass
 class Backend:
     def __init__(self,site,profile,fault=None):
         self.site=site;self.p=profile;self.state=Path(profile['state']);self.fault=fault
-        self.active={'php.service','writer.service'};self.starts=0;self.stops=0
+        self.active={'php.service','writer.service'};self.starts=0;self.stops=0;self.migrations=0;self.restores=0
     def inspect(self): ck(self.site.resolve()==self.site)
     def active_units(self): return ['writer.service','php.service']
     def stop_units(self,active): self.active.clear();self.stops+=1
@@ -92,19 +92,25 @@ class Backend:
     def snapshot(self,site,dest):
         with sqlite3.connect(self.db(site)) as a,sqlite3.connect(dest) as b: a.backup(b)
     def restore(self,site,backup,sha256):
+        self.restores+=1
         ck(E['digest'](backup)==sha256 and not self.active)
         with sqlite3.connect(backup) as a,sqlite3.connect(self.db(site)) as b: a.backup(b)
     def current(self,site,schema):
         with sqlite3.connect(self.db(site)) as db:
             ck(db.execute('PRAGMA user_version').fetchone()==(schema,))
             ck(db.execute('PRAGMA integrity_check').fetchone()==('ok',))
-    def rehearse(self,stage,payload,backup,sha256,source,target):
+    def rehearse(self,stage,payload,backup,sha256,source,target,files_only=False):
         ck(not self.active and E['digest'](backup)==sha256)
         if self.fault=='rehearse': raise RuntimeError('rehearsal fault')
         path=self.db(stage);path.parent.mkdir(parents=True)
         with sqlite3.connect(backup) as a,sqlite3.connect(path) as b: a.backup(b)
+        if files_only:
+            ck(source==target)
+            if self.fault=='patch-plan': raise RuntimeError('Database plan is not empty')
+            self.current(stage,target);return None
         return self.migrate(stage,source,target,update_root=stage/'migration-work/update')
     def migrate(self,site,source,target,expected=None,update_root=None):
+        self.migrations+=1
         ck(not self.active)
         with sqlite3.connect(self.db(site)) as db:
             ck(db.execute('PRAGMA user_version').fetchone()==(source,))
@@ -119,9 +125,11 @@ class Backend:
         ck(self.active=={'php.service'} and (site/'.cms-update-fence').is_file())
         ck(not E['guard'](self.state,self.site,'writer.service','php.service'))
         self.current(site,target['schema'])
+        if self.fault=='patch-db-write':
+            with sqlite3.connect(self.db(site)) as db: db.execute('INSERT INTO sample VALUES(2, "unexpected write")')
         if self.fault=='probe': raise RuntimeError('probe fault')
         if self.fault=='probe-crash': raise Crash('FPM started')
-    def sync_baseline(self,site,target): ck(target['schema']==41 and not any(n.startswith('update/') for n in target['files']))
+    def sync_baseline(self,site,target): ck(target['schema'] in (40,41) and not any(n.startswith('update/') for n in target['files']))
 
 
 def run_case(case):
@@ -198,6 +206,61 @@ def run_case(case):
 
 for case in ('ok','corrupt','conflict','install','link','hardlink','layout','rehearse','migration','start','probe','migration-crash','exchange-crash','probe-crash','finish-crash','intermediate','intermediate-crash','paired-update','foreign-update'):
     run_case(case)
+
+
+# File patches must be tied to the exact baseline, must not stage or execute
+# migrations, and must preserve the owner's database even on rollback.
+def run_patch_case(case):
+    with tempfile.TemporaryDirectory(prefix='cms-file-patch-') as name:
+        root=Path(name);site=root/'site';site.mkdir();state=root/'state';state.mkdir()
+        p={'site':str(site),'state':str(state),'roles':{'code':{'uid':os.geteuid(),'gid':os.getegid()}}}
+        old,oldoffer,_=fixture_bundle(root/'old.zip',1,40)
+        extra={
+            'sql':{'modules/known/schema.sql':b'CREATE TABLE extra(id INTEGER);'},
+            'module-schema':{'modules/known/module.json':b'{"schema_version":2}'},
+            'new-module':{'modules/added/module.json':b'{}'},
+            'data':{'data/example.txt':b'new data'},
+            'db-code':{'system/cli/database-update.php':b'<?php // changed'},
+            'module-code':{'modules/known/module.json':b'{"version":"2.0"}'},
+        }.get(case)
+        target,offer,_=fixture_bundle(root/'new.zip',2,40,new=case=='migration-files',extra=extra)
+        offer['transition']={'kind':'file-patch','schema':40,'base_build':oldoffer['build'],'base_sha256':oldoffer['sha256']}
+        if case=='wrong-sha': offer['transition']['base_sha256']='a'*64
+        if case=='wrong-build': offer['transition']['base_build']=2026113001
+        if case=='wrong-schema': offer['transition']['schema']=41
+        for k,v in old.items():
+            path=site/k;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(v)
+        prep=root/'baseline';prep.mkdir()
+        E['atomic'](state/'baseline.json',E['verified_bundle'](root/'old.zip',oldoffer['sha256'],prep))
+        db=site/'data/private/core/site.sqlite3';db.parent.mkdir(parents=True)
+        with sqlite3.connect(db) as con:
+            con.executescript('CREATE TABLE sample(id INTEGER PRIMARY KEY, title TEXT);INSERT INTO sample VALUES(1,"owner data");PRAGMA user_version=40;')
+        backend=Backend(site,p,case);engine=E['Engine'](p,backend)
+        ok=case in ('ok','module-code');rejected=False
+        try: engine.apply(root/'new.zip',offer)
+        except Crash:
+            ck(case=='probe-crash' and engine.pending.exists())
+            engine.recover();rejected=True
+        except (ValueError,OSError,RuntimeError,zipfile.BadZipFile):
+            rejected=True
+        ck(rejected!=ok,case)
+        ck(backend.migrations==0,'File patch invoked migration')
+        ck(backend.restores==(1 if case=='patch-db-write' else 0),'Unexpected database restore')
+        with sqlite3.connect(db) as con:
+            ck(con.execute('PRAGMA user_version').fetchone()==(40,))
+            ck(con.execute('SELECT * FROM sample').fetchall()==[(1,'owner data')])
+        ck((site/'VERSION').read_bytes()==(target if ok else old)['VERSION'])
+        ck(E['read'](state/'baseline.json')['build']==(offer if ok else oldoffer)['build'])
+        ck(not engine.pending.exists() and not engine.fence.exists())
+        ck(backend.active=={'php.service','writer.service'})
+        ck(not list(site.parent.glob('.cms-update-*/migration-work')))
+        if case in ('sql','module-schema','new-module','data','db-code','migration-files','wrong-sha','wrong-build','wrong-schema'):
+            ck(backend.stops==0)
+        print('PASS: file-patch',case)
+
+
+for case in ('ok','module-code','wrong-sha','wrong-build','wrong-schema','sql','module-schema','new-module','data','db-code','migration-files','patch-plan','probe','probe-crash','patch-db-write'):
+    run_patch_case(case)
 
 # Real FastCGI framing, using a local socket fixture rather than a live FPM.
 def fcgi_case(mode):
