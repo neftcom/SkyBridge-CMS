@@ -3,6 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {createLocationPreview,createEarthNavigation} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
+import {loadEarthBasemap} from './earth-basemap.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
@@ -10,11 +11,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
     // Fixed local map only: no ion account, remote imagery, token or URL from a model.
-    let provider=null;
-    try {
-        provider=await C.SingleTileImageryProvider.fromUrl('/templates/admin/modules/veda/earth-land.svg',
-            {credit:new C.Credit('Natural Earth · 1:110m',true)});
-    } catch { /* The ellipsoid remains usable if local map loading fails. */ }
+    const {provider,status:basemapStatus}=await loadEarthBasemap(C);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
     const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
         creditContainer,contextOptions:{webgl:{alpha:true}},skyBox:false,skyAtmosphere:false,
@@ -24,7 +21,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;
         s.backgroundColor=C.Color.TRANSPARENT;
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
-        host.dataset.basemap=provider?'ready':'unavailable';
+        host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
         if(creditContainer)creditContainer.hidden=false;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
@@ -144,7 +141,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,basemapReady:provider!==null,earthView,hasEarthObserver:earthNavigation.hasObserver,
+        return {...selection,basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
@@ -157,6 +154,6 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
-            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;}};
-    }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;throw e;}
+            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;}};
+    }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;throw e;}
 }

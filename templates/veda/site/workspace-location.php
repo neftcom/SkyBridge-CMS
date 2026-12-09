@@ -38,11 +38,11 @@ $rendererStatus=veda_renderer_status(DR);
     <template data-observer-location-model><?=$h(json_encode($neutral,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
 <?php endif; ?>
 </div>
-<figcaption><div class="veda-earth-credit" data-earth-credit hidden></div><span data-observer-location-caption><?=$t('observation_grid')?></span>
+<figcaption>
     <output data-observer-coordinate-value aria-live="polite"><?=$t('observation_location_required')?></output>
+    <?php $earthText=$t;$earthPreview=true;require dirname(__DIR__,2).'/admin/modules/veda/earth-info.php';unset($earthText,$earthPreview); ?>
 </figcaption>
 <?php if($rendererStatus!=='ready'): ?><p role="status" data-observer-renderer-status="<?=$h($rendererStatus)?>"><?=$t('renderer_unavailable')?>
 <?php if($actor['owner']): ?><small> · <?=$h($rendererStatus)?></small><?php endif; ?></p><?php else: ?>
 <p role="status" data-observer-globe-status hidden></p><?php endif; ?>
-<p><?=$t('observation_waiting')?></p>
 </figure>

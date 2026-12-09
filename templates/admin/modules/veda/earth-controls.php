@@ -9,6 +9,5 @@ if(!is_callable($earthText??null))throw new InvalidArgumentException('earth_view
         <button type="button" data-earth-view="<?=$viewMode?>" disabled><?=$earthText('earth_view_'.$viewMode)?></button>
         <?php endforeach; ?>
     </div>
-    <p><?=$earthText('earth_view_help')?></p>
     <p role="status" data-earth-basemap-missing hidden><?=$earthText('earth_basemap_missing')?></p>
 </div>

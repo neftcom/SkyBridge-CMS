@@ -27,7 +27,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing '
+          'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
@@ -76,8 +76,21 @@ def browser_check(origin, model):
                 new Cesium.Cartesian3(...fixture.adapters.cesium.cameraState().position)).height""")>=17999900
             page.locator('[data-camera-reset="cesium"]').click()
             page.wait_for_function("() => document.querySelector('[data-earth-credit]').textContent.includes('Natural Earth')")
-            assert 'CesiumJS' in page.locator('[data-earth-credit]').inner_text()
+            assert page.locator('[data-earth-info]').get_attribute('open') is None
+            assert not page.locator('[data-earth-credit]').is_visible()
+            assert 'CesiumJS' in page.locator('[data-earth-credit]').text_content()
             assert page.locator('[data-earth-credit] img').count() == 0
+            assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap-status') == 'ready'
+            # Inspect actual browser-generated pixels, not just provider creation.
+            colors=page.evaluate("""async () => {
+                const b=await import('/templates/admin/modules/veda/earth-basemap.js');
+                const raw=new Uint8Array(await (await fetch(b.EARTH_VECTOR_URL)).arrayBuffer());
+                const canvas=b.renderEarthTexture(await b.earthLandPaths(raw));
+                const ctx=canvas.getContext('2d');
+                return [[10,50],[-140,-10]].map(([lon,lat])=>Array.from(ctx.getImageData(
+                    Math.floor((lon+180)*canvas.width/360),Math.floor((90-lat)*canvas.height/180),1,1).data));
+            }""")
+            assert colors==[[165,184,138,255],[113,158,180,255]], colors
             assert page.evaluate("""() => ['cesium','three'].every(name=>{
                 const canvas=document.querySelector('[data-renderer="'+name+'"] canvas');
                 const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');

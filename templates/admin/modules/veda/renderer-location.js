@@ -76,6 +76,9 @@ export function attachEarthControls(root,adapter,signal){
     },{signal});
     const missing=tools.querySelector('[data-earth-basemap-missing]');
     if(missing)missing.hidden=adapter.basemapReady;
+    const diagnostic=root.querySelector('[data-earth-basemap-diagnostic]');
+    if(diagnostic){const status=adapter.basemapStatus;const known=['map-fetch','map-integrity','map-canvas','map-texture'].includes(status);
+        diagnostic.textContent=known?status:'';diagnostic.hidden=!known;}
     sync();tools.hidden=false;
     signal.addEventListener('abort',()=>{tools.hidden=true;},{once:true});
     return sync;

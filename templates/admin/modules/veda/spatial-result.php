@@ -19,6 +19,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'surface'=>cms_t('visualizer_terrain_mesh'),'surface_unavailable'=>cms_t('visualizer_terrain_map_unavailable'),
     'surface_complete'=>cms_t('visualizer_sky_terrain_complete'),'surface_partial'=>cms_t('visualizer_sky_terrain_partial'),
     'mode_topocentric'=>cms_t('visualizer_sky_topocentric'),'mode_geocentric'=>cms_t('visualizer_sky_geocentric'),
+    'visualization_info'=>cms_mt('veda','visualization_info'),
     'earth_view_controls'=>cms_mt('veda','earth_view_controls'),'earth_view_overview'=>cms_mt('veda','earth_view_overview'),
     'earth_view_region'=>cms_mt('veda','earth_view_region'),'earth_view_local'=>cms_mt('veda','earth_view_local'),
     'earth_view_help'=>cms_mt('veda','earth_view_help'),'earth_basemap_missing'=>cms_mt('veda','earth_basemap_missing'),

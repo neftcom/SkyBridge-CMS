@@ -36,7 +36,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
             <?php $earthText=$vw;require __DIR__.'/earth-controls.php';unset($earthText); ?>
             <div class="pane" id="globe" data-renderer="cesium"></div>
-            <div class="veda-earth-credit" data-earth-credit hidden></div>
+            <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
             <?php if(isset($visualizerWorkspaceLabels['astrology_layer'])): ?>
             <section class="wide" data-astrology-layer>

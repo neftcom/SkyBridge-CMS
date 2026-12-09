@@ -47,6 +47,9 @@ if __name__=='__main__':
     data=build()
     assert len(data)<250000
     ET.fromstring(data)
+    loader=(ROOT/'templates/admin/modules/veda/earth-basemap.js').read_text(encoding='utf-8')
+    assert f'const BYTES={len(data)};' in loader
+    assert hashlib.sha256(data).hexdigest() in loader, 'Browser vector pin differs'
     if sys.argv[1:]==['--write']:
         TARGET.write_bytes(data)
     elif sys.argv[1:]:

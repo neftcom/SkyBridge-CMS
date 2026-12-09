@@ -37,7 +37,7 @@ assert.equal(spatialObjectVisible('sky-point-0-1',{...noHistory,bodies:false},ac
 assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),false);
 assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
-const cesium=rewrite(read('renderer-cesium.js'),{'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
+const cesium=rewrite(read('renderer-cesium.js'),{'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
@@ -84,7 +84,10 @@ widget.camera.positionWC={x:20000000,y:0,z:0};update();assert.equal(point.show,t
 const abort=new AbortController();
 const buttons=['overview','region','local'].map(earthView=>({dataset:{earthView},disabled:true,addEventListener(_,fn){this.click=fn;}}));
 const missing={hidden:true},tools={hidden:true,querySelectorAll:()=>buttons,querySelector:()=>missing};
-const sync=attachEarthControls({querySelector:()=>tools},{earthView:nav.navigate,hasEarthObserver:nav.hasObserver,basemapReady:false},abort.signal);
+const diagnostic={hidden:true,textContent:''};
+const sync=attachEarthControls({querySelector:s=>s.includes('diagnostic')?diagnostic:tools},
+    {earthView:nav.navigate,hasEarthObserver:nav.hasObserver,basemapReady:false,basemapStatus:'map-texture'},abort.signal);
+assert.equal(diagnostic.hidden,false);assert.equal(diagnostic.textContent,'map-texture');
 assert.equal(tools.hidden,false);assert.equal(missing.hidden,false);assert.ok(buttons.every(x=>!x.disabled));
 buttons[1].click();assert.equal(camera.destination.height,500000);
 assert.equal(preview(null),true);assert.equal(point.show,false);assert.equal(nav.hasObserver(),false);sync();

@@ -104,3 +104,8 @@
     .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
     .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel] .pane{height:clamp(340px,52vh,620px)}
 }
+
+.veda-visualization-info{margin:.25rem 0 0;padding:.2rem 0;border:0;font-size:.8rem;color:var(--muted,inherit)}
+.veda-visualization-info summary{cursor:pointer;width:fit-content}
+.veda-visualization-info p{margin:.35rem 0}
+.veda-visualization-info [hidden]{display:none!important}
