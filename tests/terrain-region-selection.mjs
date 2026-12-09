@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const regionalSource=await readFile(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url));
-const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex,regionalVisibleViewport}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
+const {regionalEvidenceRow,regionalCellEvidenceRow,regionalViewportTransform,regionalSolarTimeIndex,regionalVisibleViewport,regionalCameraOrbit}=await import('data:text/javascript;base64,'+regionalSource.toString('base64'));
 assert.equal(regionalEvidenceRow('station-0',10),'1');
 assert.equal(regionalEvidenceRow('station-9',10),'10');
 assert.equal(regionalEvidenceRow('station-10',10),'');
@@ -48,3 +48,11 @@ assert.equal(regionalVisibleViewport([[0,0,1]],['face-0'],4,4),null);
 assert.equal(regionalVisibleViewport([[0,4,8]],['face-0'],4,4),null);
 assert.equal(regionalVisibleViewport(faces,['face-0'],1025,4),null);
 console.log('CORE_VISUALIZER_CAMERA_VISIBLE_VIEWPORT=PASS');
+
+const orbit={position:[0,0,10],target:[0,0,0]};
+assert.deepEqual(regionalCameraOrbit(orbit,[0,0,0],10),orbit);
+assert.notEqual(regionalCameraOrbit(orbit,[0,0,0],10).position,orbit.position);
+for(const bad of [null,{position:[0,0,0],target:[0,0,0]}, {position:[0,0,81],target:[0,0,0]},
+    {position:[0,0,35],target:[0,0,25]},{position:['0',0,10],target:[0,0,0]}, {position:[0,0,Infinity],target:[0,0,0]}])
+    assert.equal(regionalCameraOrbit(bad,[0,0,0],10),null);
+console.log('CORE_VISUALIZER_CAMERA_ORBIT=PASS');

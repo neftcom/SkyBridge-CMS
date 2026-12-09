@@ -140,13 +140,14 @@ function attachTimeline(root,models,panels,select,signal){
 }
 
 // Only the owner site form exposes the reviewed face-to-lattice mapping.
-// A camera click makes one ordinary guarded POST, never a new data grant.
+// A settled gesture can submit one ordinary guarded POST, never a data grant.
 function attachCameraViewport(root,models,adapter,signal){
     const scope=root.closest('[data-veda-observer]');
-    const button=scope?.querySelector('[data-region-camera-fit]');
-    const status=scope?.querySelector('[data-region-camera-status]');
+    const button=scope?.querySelector('[data-region-camera-fit]'),status=scope?.querySelector('[data-region-camera-status]');
+    const auto=scope?.querySelector('[data-region-camera-auto]');
     const form=button?.form,field=form?.elements.namedItem('region_viewport'),
-        spec=form?.elements.namedItem('region_spec'),stride=form?.elements.namedItem('region_stride');
+        spec=form?.elements.namedItem('region_spec'),stride=form?.elements.namedItem('region_stride'),
+        saved=form?.elements.namedItem('region_camera_state');
     if(!button||!status||!field||!spec||!stride||!adapter.visibleSurfaceFaces||
         button.dataset.sourceSha256!==models.observation?.terrain_surface?.source_sha256)return;
     try {
@@ -154,17 +155,40 @@ function attachCameraViewport(root,models,adapter,signal){
         if(!Array.isArray(faces)||faces.length!==models.observation.terrain_surface.faces||!faces.length)return;
         const toolbar=root.querySelector('.local-observation .panel-head');
         if(!toolbar||!form.id)return;
-        button.setAttribute('form',form.id);toolbar.append(button,status);
-        button.hidden=false;
-        button.addEventListener('click',()=>{
+        const context=button.dataset.cameraContext;
+        const automatic=!!(auto&&saved&&/^[a-f0-9]{64}$/.test(context??'')&&adapter.cameraOrbit&&adapter.restoreOrbit&&adapter.onCameraChange);
+        button.setAttribute('form',form.id);toolbar.append(button,status);button.hidden=false;
+        if(automatic){
+            let restored=false;
+            try{const state=JSON.parse(saved.value);restored=state.context===context&&adapter.restoreOrbit(state.orbit);}catch{}
+            saved.value='';if(!restored)auto.checked=false;
+            const label=auto.closest('label');auto.setAttribute('form',form.id);toolbar.append(label);label.hidden=false;
+        }
+        const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
+        const initial=snapshot(),readyAt=performance.now()+12000;
+        let timer=null,busy=false;
+        const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
+        const submit=(isAuto)=>{
+            stop();if(busy||signal.aborted||document.hidden||(isAuto&&(!auto.checked||snapshot()!==initial)))return;
             const view=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
             status.hidden=view!==null;if(!view)return;
             const next=JSON.stringify(view);
-            if(field.value===next&&stride.value==='0')return;
-            if(!form.reportValidity())return;
+            if(field.value===next&&stride.value==='0'||!form.reportValidity())return;
+            if(automatic)saved.value=JSON.stringify({context,orbit:adapter.cameraOrbit()});
             field.value=next;stride.value='0';form.requestSubmit();
-        },{signal});
-        signal.addEventListener('abort',()=>{button.hidden=true;status.hidden=true;},{once:true});
+        };
+        button.addEventListener('click',()=>submit(false),{signal});
+        form.addEventListener('submit',()=>{busy=true;stop();},{signal});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
+        if(automatic){
+            const unsubscribe=adapter.onCameraChange(()=>{
+                stop();if(!auto.checked||busy||document.hidden)return;
+                timer=setTimeout(()=>submit(true),Math.max(750,readyAt-performance.now()));
+            });
+            auto.addEventListener('change',stop,{signal});
+            signal.addEventListener('abort',()=>{unsubscribe();auto.closest('label').hidden=true;},{once:true});
+        }
+        signal.addEventListener('abort',()=>{stop();button.hidden=true;status.hidden=true;},{once:true});
     } catch {return;}
 }
 export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={}}={}){

@@ -91,14 +91,29 @@ def browser_check(origin, model):
             # Real renderer frustum -> native lattice -> one guarded form submission.
             assert len(page.evaluate('() => fixture.adapters.three.visibleSurfaceFaces()')) == 8
             page.evaluate("""() => {
-                window.viewportPosts=[];
+                window.viewportPosts=[];window.cameraPosts=[];
                 document.querySelector('#observer-form').addEventListener('submit',e=>{
                     e.preventDefault();viewportPosts.push(JSON.parse(e.target.elements.region_viewport.value));
+                    cameraPosts.push(JSON.parse(e.target.elements.region_camera_state.value));
                 });
             }""")
             fit=page.locator('[data-region-camera-fit]')
             assert fit.is_visible()
+            auto=page.locator('[data-region-camera-auto]')
+            assert auto.is_visible() and not auto.is_checked()
+            assert page.evaluate("() => !fixture.adapters.three.restoreOrbit({position:[0,0,0],target:[0,0,0]})")
+            assert page.evaluate("() => fixture.adapters.three.restoreOrbit(fixture.adapters.three.cameraOrbit())")
+            # Restore the original calculation form before allowing an automatic request.
+            page.evaluate('() => fixture.timeline.setFrame(1)')
+            auto.check()
+            page.evaluate("""() => {
+                const adapter=fixture.adapters.three,orbit=adapter.cameraOrbit();
+                orbit.position=orbit.position.map((v,i)=>orbit.target[i]+(v-orbit.target[i])*1.01);
+                if(!adapter.restoreOrbit(orbit))throw Error('Orbit rejected');
+            }""")
+            page.wait_for_function('() => viewportPosts.length === 1',timeout=20000)
             fit.click();fit.click()
+            assert page.evaluate("() => cameraPosts.length===1 && cameraPosts[0].context==='a'.repeat(64)")
             assert page.evaluate('() => viewportPosts') == [{'column_start':0,'column_end':2,'row_start':0,'row_end':2}]
             for key in ('cesium','three'):
                 assert page.evaluate('(k)=>fixture.adapters[k].objectIds().has("face-0")', key)
@@ -129,7 +144,8 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     camera_faces=run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-camera-map').decode()
     camera_fields=('<input name="region_viewport"><input name="region_stride" value="0">'
         '<input name="region_spec" value="'+escape(json.dumps({'region':{'columns':3,'rows':3}}),quote=True)+'">'
-        '<button type="button" data-region-camera-fit="'+escape(camera_faces,quote=True)+'" data-source-sha256="'+
+        '<input name="region_camera_state"><label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto>Auto</label>'
+        '<button type="button" data-camera-context="'+'a'*64+'" data-region-camera-fit="'+escape(camera_faces,quote=True)+'" data-source-sha256="'+
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',

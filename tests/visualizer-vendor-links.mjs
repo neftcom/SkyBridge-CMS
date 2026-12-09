@@ -9,6 +9,9 @@ let source=readFileSync(new URL('../templates/admin/modules/veda/renderer-adapte
 const browserImport="'/templates/admin/assets/core/visualizer.js'";
 assert.equal(source.split(browserImport).length,2,'One fixed shared browser import');
 source=source.replace(browserImport,JSON.stringify(dataUrl(core)));
+const terrainImport="'../../assets/core/terrain-region-selection.js'";
+assert.equal(source.split(terrainImport).length,2,'One fixed terrain helper import');
+source=source.replace(terrainImport,JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url),'utf8'))));
 const {visualizerVendorController,visualizerVendorTimeline}=await import(dataUrl(source));
 const digests=['a','b','c'].map(x=>x.repeat(64)),observation='d'.repeat(64);
 const binding={format:1,scene_sha256:digests,observation_sha256:observation,groups:[

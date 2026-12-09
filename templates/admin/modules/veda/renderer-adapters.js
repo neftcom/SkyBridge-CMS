@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {visualizerGroupIndex,visualizerGroupSelection,visualizerTimeFrame} from '/templates/admin/assets/core/visualizer.js';
+import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 // Candidate display-only adapters. No vendor discovery, fetching, ACL, domain
 // math, remote imagery, persistence or application activation here.
 const idPattern=/^[a-z][a-z0-9_-]{0,63}$/;
@@ -366,6 +367,12 @@ export function visualizerThree(T,host,model,OrbitControls){
             }
             render();
         },
+        cameraOrbit(){return {position:inverse(cam.position),target:inverse(controls.target)};},
+        restoreOrbit(raw){
+            const orbit=regionalCameraOrbit(raw,inverse(target),distance);if(!orbit)return false;
+            cam.position.copy(enu(orbit.position));controls.target.copy(enu(orbit.target));controls.update();render();return true;
+        },
+        onCameraChange(callback){controls.addEventListener('change',callback);return ()=>controls.removeEventListener('change',callback);},
         visibleSurfaceFaces(){
             if(!surface?.faces.length)return [];
             cam.updateMatrixWorld();

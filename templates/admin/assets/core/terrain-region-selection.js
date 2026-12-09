@@ -52,6 +52,15 @@ export function regionalVisibleViewport(faces,visible,columns,rows) {
     }
     return x0<x1&&y0<y1?{column_start:x0,column_end:x1,row_start:y0,row_end:y1}:null;
 }
+// ENU orbit coordinates are display-only and bounded by the renderer's orbit domain.
+export function regionalCameraOrbit(raw,center,distance) {
+    const vec=v=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='number'&&Number.isFinite(n));
+    if(!raw||!vec(raw.position)||!vec(raw.target)||!vec(center)||!Number.isFinite(distance)||distance<=0)return null;
+    const norm=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+    const span=norm(raw.position,raw.target);
+    if(span<Math.max(.001,distance/100)*.999||span>distance*8.001||norm(raw.target,center)>distance*2.001)return null;
+    return {position:[...raw.position],target:[...raw.target]};
+}
 export function attachRegionalGroundNavigator(section) {
     const form=section.querySelector('[data-region-navigation-form]')??section.querySelector('#cms-region-form');
     const nav=section.querySelector('[data-region-ground-navigator]');

@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "55842f3f980ae75da44e4510dc94fef4407acf79",
-  "local_candidate": "Build 20261209002; candidate based on recorded main commit; camera-visible terrain faces mapped to native lattice viewport for one guarded LOD request. Physical calculation inputs unchanged. Native unit tests and block autonomy passed; browser execution blocked by local HTTP access policy; full SQLite-dependent tests blocked by missing PDO SQLite. Not a signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
-  "inventory_sha256": "c3cc3af21d40c06789cdb6f0cfd3492e2d396f3278d7b07c354697ecf67e3065",
+  "base_code_commit": "6bdbfaed81c8393dfabdff3d313083e0547edc69",
+  "local_candidate": "Build 20261209003; opt-in settled-camera viewport requests with a 12-second per-response cooldown and unchanged calculation form guard; display-only ENU orbit restored for the same reviewed plan and resolved observer. Native unit tests, spatial fixture and block autonomy passed; real browser and SQLite/site qualification pending. Not a signed release or deployment. Inventory SHA-256: UTF-8 compact JSON array of files in path order, fields path,bytes,git_blob_sha1, without final newline.",
+  "inventory_sha256": "9a5c22e527e0685abd1e2f139b1ccde92e13d828a7d924c5522e5ad21341f241",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "d16ba816cd2c2eb90f48b8d4ad166d60fef14a0b"
+      "git_blob_sha1": "ec72f588e5777e8e6c5dd5356dcd861e4dc160ea"
     },
     {
       "path": "account.php",
@@ -593,8 +593,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 9660,
-      "git_blob_sha1": "3763e44f3444b7f5b0df85b42a79eef02e22156b"
+      "bytes": 10031,
+      "git_blob_sha1": "18ec38aa6de0f06aad90dafce1d7207e1f704884"
     },
     {
       "path": "docs/veda/README.md",
@@ -7453,8 +7453,8 @@
     },
     {
       "path": "templates/admin/assets/core/terrain-region-selection.js",
-      "bytes": 9544,
-      "git_blob_sha1": "fb7ab77d379fbcd752ed75fff690d8ed485ec307"
+      "bytes": 10199,
+      "git_blob_sha1": "df1dcbdf4dd0ef13419951c1fb66791bf5425bc2"
     },
     {
       "path": "templates/admin/assets/core/visualizer.css",
@@ -8043,8 +8043,8 @@
     },
     {
       "path": "templates/admin/modules/veda/renderer-adapters.js",
-      "bytes": 28667,
-      "git_blob_sha1": "49fecdf9ec466f3b84f40ec72db7be982a889c84"
+      "bytes": 29254,
+      "git_blob_sha1": "7e9df7ba3b099f789de01a57a70f0d68c928ce1c"
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
@@ -8098,8 +8098,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 13922,
-      "git_blob_sha1": "37b6cb33e2f310b0d0ed6dc1d44fab7f015e8380"
+      "bytes": 15811,
+      "git_blob_sha1": "2af2c60c12a6415958cfacf8b911ed7dc0fc589a"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
@@ -9408,8 +9408,8 @@
     },
     {
       "path": "templates/veda/site/workspace-region.php",
-      "bytes": 3060,
-      "git_blob_sha1": "61b7be16e23b6bfbfb12d519d9390338673b316e"
+      "bytes": 3933,
+      "git_blob_sha1": "f4329168ac0883093940e206e86c74277b34f4d0"
     },
     {
       "path": "templates/veda/site/workspace-section.php",
@@ -11938,8 +11938,8 @@
     },
     {
       "path": "tests/terrain-region-selection.mjs",
-      "bytes": 3327,
-      "git_blob_sha1": "fdf20e743725e2b8a7f4f68fb930b9e55334801b"
+      "bytes": 3864,
+      "git_blob_sha1": "c24d2e59875766eff6947037d66ab791768b3d55"
     },
     {
       "path": "tests/text-library-ai-evidence.php",
@@ -12148,8 +12148,8 @@
     },
     {
       "path": "tests/veda-renderer-browser.py",
-      "bytes": 12144,
-      "git_blob_sha1": "d44aa24df1253d47b868283fd891be15f7cf9ab0"
+      "bytes": 13488,
+      "git_blob_sha1": "287f877be5f2b0be193e916158c5fdecf4ba2323"
     },
     {
       "path": "tests/veda-renderer-staging.py",
@@ -12198,8 +12198,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 4764,
-      "git_blob_sha1": "ac62c0f82e52d6d78d0c27d55d0b09adda0fcad8"
+      "bytes": 5091,
+      "git_blob_sha1": "c52633e868c2255df04c5fc0c400d34072959a4f"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",
