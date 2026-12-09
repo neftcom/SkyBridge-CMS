@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d82836edb0e19e8fd476677ac8ca8d401ad7214b",
-  "local_candidate": "Build 20261209024: pinned local vector-to-PNG browser texture, exclusive 3D/fallback observer presentation, compact localized map information, corrected clean API fixture and real browser qualification gate. Browser and host qualification pending. Signed channel unchanged.",
-  "inventory_sha256": "7e29ac5eb90b27d595c71b442c40d5072cc8608ece6fc057d712969e0e05f305",
+  "base_code_commit": "7134ee80431eae3b2fad559dcb1758824df374c1",
+  "local_candidate": "Build 20261209025: Veda composition rejection for missing Astrology, real dated reference-ring browser model and stricter layer-toggle assertions. Signed channel unchanged; full qualification required.",
+  "inventory_sha256": "0e36693c94ea2fbc2f833fe088b333de80bdb8028460b0fb2eee0b3ce35007bd",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "ace971328c15637cb647f44978336962c3c3be53"
+      "git_blob_sha1": "c354dd410f015e6cf07c2fc7eda740fdd9770a7d"
     },
     {
       "path": "account.php",
@@ -688,8 +688,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 37513,
-      "git_blob_sha1": "c7087d80cfcea14e8e8c9f8107ff106dfc09a1f0"
+      "bytes": 38147,
+      "git_blob_sha1": "cdd8846134448e8ebb355205d3fd29d1fe1ed577"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -10758,8 +10758,8 @@
     },
     {
       "path": "tests/veda-install-matrix.php",
-      "bytes": 7964,
-      "git_blob_sha1": "6201f8c1f5dba029b9863ab83005c63c1b4733e9"
+      "bytes": 8439,
+      "git_blob_sha1": "be4fbd94629d6fe085cec5572ca987d0ff9def64"
     },
     {
       "path": "tests/veda-install-matrix.py",
@@ -10783,8 +10783,8 @@
     },
     {
       "path": "tests/veda-renderer-browser.py",
-      "bytes": 27997,
-      "git_blob_sha1": "14134eff8d541a42c734cce0078892093c4019a3"
+      "bytes": 28430,
+      "git_blob_sha1": "9adb7a08e318c633aa285489d2121753c5def5fc"
     },
     {
       "path": "tests/veda-renderer-staging.py",
@@ -10843,8 +10843,8 @@
     },
     {
       "path": "tests/visualizer-spatial-sky.php",
-      "bytes": 14132,
-      "git_blob_sha1": "1cbc7e24446fc2596b7abf5d9f8dea8378a8bfba"
+      "bytes": 14826,
+      "git_blob_sha1": "882e54a9a22e8341c1d2b8e6924eb39497911323"
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
