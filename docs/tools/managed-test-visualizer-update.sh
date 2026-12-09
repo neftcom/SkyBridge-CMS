@@ -75,6 +75,7 @@ python3 -B tests/common-edition-contract.py
 python3 -B tests/locale-dictionaries.py
 python3 -B tests/documentation-contract.py
 python3 -B tests/veda-earth-basemap.py
+node tests/veda-earth-texture.mjs
 node tests/visualizer-vendor-links.mjs
 node tests/veda-scene-controls.mjs
 node tests/veda-observer-location.mjs

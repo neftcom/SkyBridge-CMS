@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+import {EARTH_VECTOR_URL,earthLandPaths,renderEarthTexture,loadEarthBasemap} from '../templates/admin/modules/veda/earth-basemap.js';
+
+const bytes=new Uint8Array(readFileSync(new URL('../templates/admin/modules/veda/earth-land.svg',import.meta.url)));
+const paths=await earthLandPaths(bytes,webcrypto);
+assert.equal(paths.length,127);
+const changed=bytes.slice();changed[0]^=1;
+await assert.rejects(earthLandPaths(changed,webcrypto));
+await assert.rejects(earthLandPaths(bytes.subarray(1),webcrypto));
+await assert.rejects(earthLandPaths(bytes,{}));
+const fills=[],colors=new Set();let vertices=0,strokes=0;
+const ctx={
+    fillRect(){colors.add(this.fillStyle);},setTransform(...v){assert.deepEqual(v,[2048/360000,0,0,1024/180000,0,0]);},
+    beginPath(){},moveTo(x,y){assert.ok(x>=0&&x<=360000&&y>=0&&y<=180000);++vertices;},
+    lineTo(x,y){assert.ok(x>=0&&x<=360000&&y>=0&&y<=180000);++vertices;},
+    closePath(){},fill(rule){fills.push(rule);colors.add(this.fillStyle);},stroke(){++strokes;}
+};
+const makeCanvas=()=>({width:0,height:0,getContext(type,options){assert.equal(type,'2d');assert.equal(options.alpha,false);return ctx;},
+    toDataURL(type){assert.equal(type,'image/png');return 'data:image/png;base64,fixture';}});
+const canvas=renderEarthTexture(paths,makeCanvas);
+assert.deepEqual([canvas.width,canvas.height],[2048,1024]);
+assert.equal(fills.length,127);assert.ok(fills.every(x=>x==='evenodd'));assert.equal(strokes,129);
+assert.ok(vertices>5100);assert.deepEqual([...colors],['#719eb4','#a5b88a']);
+const invalid=paths.slice();invalid[0]='M0 0L999999 0Z';
+assert.throws(()=>renderEarthTexture(invalid,makeCanvas));
+const requests=[],providerCalls=[];
+const fetcher=async(url,options)=>{
+    requests.push(url);assert.equal(url,EARTH_VECTOR_URL);assert.equal(options.credentials,'same-origin');assert.equal(options.redirect,'error');
+    return new Response(bytes);
+};
+const provider={tileWidth:2048,tileHeight:1024};
+const C={Credit:class {constructor(text,show){this.text=text;this.show=show;}},
+    SingleTileImageryProvider:{async fromUrl(url,options){providerCalls.push(url);assert.equal(url,'data:image/png;base64,fixture');
+        assert.equal(options.credit.text,'Natural Earth · 1:110m');assert.equal(options.credit.show,true);return provider;}}};
+const load=(args={},runtime=C)=>loadEarthBasemap(runtime,{fetcher,makeCanvas,cryptography:webcrypto,...args});
+assert.deepEqual(await load(),{provider,status:'ready'});
+assert.deepEqual(await load({fetcher:async()=>new Response(null,{status:404})}),{provider:null,status:'map-fetch'});
+assert.deepEqual(await load({fetcher:async()=>new Response(changed)}),{provider:null,status:'map-integrity'});
+assert.deepEqual(await load({fetcher:async()=>new Response(bytes.subarray(1))}),{provider:null,status:'map-fetch'});
+assert.deepEqual(await load({makeCanvas:()=>({getContext:()=>null})}),{provider:null,status:'map-canvas'});
+assert.deepEqual(await load({}, {...C,SingleTileImageryProvider:{async fromUrl(){throw Error('private detail');}}}),{provider:null,status:'map-texture'});
+assert.deepEqual(await load({}, {...C,SingleTileImageryProvider:{async fromUrl(){return {tileWidth:1,tileHeight:1};}}}),{provider:null,status:'map-texture'});
+assert.equal(providerCalls.length,1);assert.ok(requests.every(x=>x===EARTH_VECTOR_URL));
+console.log('VEDA_EARTH_TEXTURE=PASS: verified vector, canvas and closed failure stages');
