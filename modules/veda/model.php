@@ -6,6 +6,47 @@ require_once dirname(__DIR__,2).'/system/core/visualizer/sky-spatial.php';
 require_once __DIR__.'/renderer.php';
 require_once __DIR__.'/astrology-layer.php';
 
+// Explicit mathematical reference surface, not a measured observer height.
+function veda_observer_site_defaults(int $utc): array {
+    return ['sky_start'=>gmdate('Y-m-d\TH:i',$utc),'sky_hours'=>'2','sky_minutes'=>'30',
+        'sky_latitude'=>'','sky_longitude'=>'','sky_height_m'=>'','sky_mode'=>'topocentric-geometric',
+        'sky_bodies'=>cms_visualizer_sky_bodies(),'sky_height_mode'=>'ellipsoid',
+        'sky_ground_offset'=>'1.6','sky_terrain_radius'=>'5000','sky_section'=>'90','sky_section_time'=>''];
+}
+function veda_observer_site_request(array $post,bool $owner): array {
+    $mode=$post['sky_height_mode']??($owner?'terrain':'absolute');
+    $height=$post['sky_height_m']??'';
+    $modes=$owner?['ellipsoid','absolute','terrain']:['ellipsoid','absolute'];
+    if(!in_array($mode,$modes,true)||!is_string($height)||strlen($height)>128)
+        throw new InvalidArgumentException('visualizer_sky_observer');
+    if($mode==='absolute'&&$height==='')throw new InvalidArgumentException('observer_height_missing');
+    // Terrain resolves this placeholder later; ellipsoid explicitly uses it.
+    if($mode!=='absolute')$post['sky_height_m']='0';
+    $input=cms_visualizer_sky_request($post);
+    if($mode==='terrain'&&$input['mode']!=='topocentric-geometric')
+        throw new InvalidArgumentException('observer_terrain_mode');
+    return ['input'=>$input,'height_mode'=>$mode,
+        'allow_terrain'=>$owner&&$mode!=='ellipsoid'&&$input['mode']==='topocentric-geometric'];
+}
+function veda_observer_site_resolve(array $request,?array $reviewed): array {
+    $input=$request['input'];$mode=$request['height_mode'];
+    if($reviewed===null) {
+        if($mode==='terrain')throw new InvalidArgumentException('observer_terrain_required');
+        return $input;
+    }
+    if(!$request['allow_terrain']||!is_array($reviewed['input']??null))
+        throw new LogicException('Unexpected observer terrain result.');
+    $resolved=$reviewed['input'];
+    if($mode==='terrain') {
+        $h=$resolved['observer']['height_m']??null;
+        if(!is_string($h)||!is_numeric($h)||!is_finite((float)$h)||(float)$h< -10000||(float)$h>100000)
+            throw new LogicException('Invalid reviewed observer height.');
+        $input['observer']['height_m']=$h;
+    }
+    if($resolved!==$input)throw new LogicException('Observer identity changed during terrain resolution.');
+    return $resolved;
+}
+
 // The composition never calculates physical coordinates in the renderer.
 // One exact track is reused for every panel and the deterministic fallback.
 function veda_observation(PDO $db,array $post,array $titles,array $names,?array &$fallback=null): array {

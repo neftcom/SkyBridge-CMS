@@ -3,6 +3,7 @@
 // Already authorized results, placed first in the persistent visualizer.
 if(!defined('DR')||$result===null){http_response_code(404);return;}
 ?>
+<?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
 <?php require DR.'/templates/admin/modules/veda/spatial-result.php'; ?>
 <?php if($actor['owner']&&$result['rendererUnavailable']):
 $rendererStatus=veda_renderer_status(DR); ?>
@@ -15,7 +16,7 @@ $rendererStatus=veda_renderer_status(DR); ?>
 </details>
 <?php endif; ?>
 <?php if($result!==null): ?>
-<?php if($reviewed===null): ?><p role="status"><?=$t('terrain_missing')?></p>
+<?php if($reviewed===null): ?><?php if(($result['height_mode']??null)!=='ellipsoid'): ?><p role="status"><?=$t('terrain_missing')?></p><?php endif; ?>
 <?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>
 <div class="veda-observer-summary">
 <p><?=$t('height_terrain')?>: <?=$h($source['surface_height_m'])?> m · <?=$tr('visualizer_sky_height_m')?>: <?=$h($reviewed['input']['observer']['height_m'])?> m</p>
