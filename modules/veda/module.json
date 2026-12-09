@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.20",
+  "version": "0.1.0-dev.21",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -92,6 +92,10 @@
     "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
     "templates/admin/modules/veda/spatial-result.php",
     "templates/admin/modules/veda/observer-location.js",
-    "templates/admin/modules/veda/viewport-transport.js"
+    "templates/admin/modules/veda/viewport-transport.js",
+    "templates/admin/modules/veda/earth-places.json",
+    "templates/admin/modules/veda/earth-places.js",
+    "templates/admin/modules/veda/place-search.js",
+    "templates/admin/modules/veda/place-search.php"
   ]
 }
