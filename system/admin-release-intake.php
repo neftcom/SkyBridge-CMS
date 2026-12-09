@@ -10,14 +10,16 @@ function sps_release_folder_pin(): ?string {
 }
 function sps_release_candidate_offer(string $raw): array {
     $offer=sps_release_offer($raw);
-    if(($offer['status']??null)!=='candidate'||$offer['bytes']>SPS_FOLDER_UPLOAD_LIMIT||
+    if(array_key_exists('transition',$offer)||($offer['status']??null)!=='candidate'||$offer['bytes']>SPS_FOLDER_UPLOAD_LIMIT||
         !is_string($offer['source_commit']??null)||!preg_match('/^[a-f0-9]{40}$/D',$offer['source_commit']))
         throw new RuntimeException('up_offline');
     return array_intersect_key($offer,array_flip(['build','version','file','bytes','sha256','changes','status','source_commit']));
 }
 function sps_release_folder_authorized(string $site,$sha): bool {
-    $pin=sps_release_folder_pin();$marker=$site.'/.cms-update-agent';
-    return !file_exists($marker)&&!is_link($marker)&&$pin!==null&&is_string($sha)&&hash_equals($pin,$sha);
+    $pin=sps_release_folder_pin();
+    foreach(['.cms-update-agent','.cms-update-fence'] as $name)
+        if(file_exists($site.'/'.$name)||is_link($site.'/'.$name)) return false;
+    return $pin!==null&&is_string($sha)&&hash_equals($pin,$sha);
 }
 // Check the manually selected modern folder package in private staging before
 // making any launcher executable through the web server. The trusted pin is

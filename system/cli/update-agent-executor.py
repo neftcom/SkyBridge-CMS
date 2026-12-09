@@ -194,7 +194,7 @@ def verified_bundle(outer, sha, work, *, historical=False):
 def patch_storage_inventory(record):
     fixed = {'system/core/db.php','system/core/db-update.php',
              'system/core/db-migrations.php','system/cli/database-update.php',
-             'system/core/schema-contract.json'}
+             'system/core/schema-contract.json','system/core/module-defaults.json','system/core/page-seed.json'}
     return {n:h for n,h in record['files'].items()
             if n in fixed or n.startswith(('data/','system/database/'))
             or n.endswith('.sql') or re.fullmatch(r'system/core/(?:module-schema-|schema-)[^/]+',n)}
@@ -426,8 +426,9 @@ class Engine:
             need(code_stamp(self.site,[r[0] for r in entries],self.role)==initial and installed_folder(self.site,old,target,self.role,previous_installer)==has_install and installed_update(self.site,target,self.role)==has_update,'Code changed during preparation')
             self.backend.current(self.site,old['schema'])
             self.backend.snapshot(self.site,job/'before.sqlite3');journal['backup_sha']=digest(job/'before.sqlite3');self.save(journal,'backup')
-            plan_id=self.backend.rehearse(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],
-                old['schema'],target['schema'],files_only=kind=='file-patch')
+            rehearsal=(stage,job/'payload.zip',job/'before.sqlite3',journal['backup_sha'],old['schema'],target['schema'])
+            plan_id=(self.backend.rehearse(*rehearsal,files_only=True) if kind=='file-patch'
+                     else self.backend.rehearse(*rehearsal))
             self.save(journal,'switching');switch(self.site,stage,entries,True)
             if kind!='file-patch':
                 self.save(journal,'migrating');self.backend.migrate(self.site,old['schema'],target['schema'],plan_id,update_root=migration_root)

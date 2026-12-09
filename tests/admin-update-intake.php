@@ -13,6 +13,18 @@ try {
     touch($dir.'/.cms-update-agent');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-agent');
     symlink($dir.'/missing',$dir.'/.cms-update-agent');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-agent');
     ck(sps_release_candidate_offer(json_encode($offer))===$offer);
+    $patch=['kind'=>'file-patch','schema'=>69,'base_build'=>20261209004,'base_sha256'=>str_repeat('b',64)];
+    $typed=array_replace($offer,['transition'=>$patch]);
+    ck(sps_release_offer(json_encode($typed))===$typed);
+    ck(sps_release_patch_compatible($typed,20261209004,69));
+    ck(!sps_release_patch_compatible($typed,20261209003,69)&&!sps_release_patch_compatible($typed,20261209004,68));
+    reject(fn()=>sps_release_candidate_offer(json_encode($typed)));
+    reject(fn()=>sps_release_download($dir,$typed));
+    foreach([null,[],['kind'=>'file-patch','schema'=>69],array_replace($patch,['base_build'=>20261209005]),
+        array_replace($patch,['base_sha256'=>'bad']),['kind'=>'database-update','schema'=>false]] as $bad)
+        reject(fn()=>sps_release_offer(json_encode(array_replace($offer,['transition'=>$bad]))));
+    touch($dir.'/.cms-update-fence');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-fence');
+    symlink($dir.'/missing',$dir.'/.cms-update-fence');ck(!sps_release_folder_authorized($dir,$pin));unlink($dir.'/.cms-update-fence');
     foreach(['status'=>'release','source_commit'=>'bad','bytes'=>SPS_FOLDER_UPLOAD_LIMIT+1,'file'=>'../evil.zip'] as $key=>$value)
         reject(fn()=>sps_release_candidate_offer(json_encode(array_replace($offer,[$key=>$value]))));
     reject(fn()=>sps_release_download_candidate($dir,$offer,20261209006));
