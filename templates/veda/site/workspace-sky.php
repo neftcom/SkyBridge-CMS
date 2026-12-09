@@ -112,6 +112,7 @@ if(!empty($viewportOnly))return;
     <output data-location-status aria-live="polite"></output>
     <small><?=$t('location_privacy')?></small>
 </div>
+<?php require dirname(__DIR__,2).'/admin/modules/veda/place-search.php'; ?>
 <?php if($actor['owner']): echo sps_admin_csrf_input();else: ?><input type="hidden" name="csrf" value="<?=$h(cms_user_csrf())?>"><?php endif; ?>
 <input type="hidden" name="visualizer_action" value="veda-sky-preview">
 <label><?=$tr('visualizer_sky_start')?> <input type="datetime-local" name="sky_start" value="<?=$h($fields['sky_start'])?>" step="60" required></label>

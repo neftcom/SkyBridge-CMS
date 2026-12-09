@@ -37,7 +37,7 @@ assert.equal(spatialObjectVisible('sky-point-0-1',{...noHistory,bodies:false},ac
 assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),false);
 assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
-const cesium=rewrite(read('renderer-cesium.js'),{'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
+const cesium=rewrite(read('renderer-cesium.js'),{'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const three=rewrite(read('renderer-three.js'),{'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house});
 const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));

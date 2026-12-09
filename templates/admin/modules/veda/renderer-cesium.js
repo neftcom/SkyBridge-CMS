@@ -4,6 +4,7 @@ import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyP
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {loadEarthBasemap} from './earth-basemap.js';
+import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
@@ -11,7 +12,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
     // Fixed local map only: no ion account, remote imagery, token or URL from a model.
-    const {provider,status:basemapStatus}=await loadEarthBasemap(C);
+    const [{provider,status:basemapStatus},places]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces()]);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
     const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
         creditContainer,contextOptions:{webgl:{alpha:true}},skyBox:false,skyAtmosphere:false,
@@ -23,6 +24,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
         if(creditContainer)creditContainer.hidden=false;
+        const placeLayer=createEarthPlaceLayer(C,s,places,document.documentElement.lang||'en');
         // Only the global presentation projects directions outwards.
         // The source coordinates, terrain, linked identities and local ENU
         // renderer retain the original physical model without modification.
@@ -151,6 +153,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
         return {...selection,basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
+            earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
+            earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
+            setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;

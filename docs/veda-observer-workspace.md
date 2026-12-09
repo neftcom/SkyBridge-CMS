@@ -180,3 +180,7 @@ radii are schematic, not distances to planets. Fixed-star positions and
 constellation figures require a separately verified catalogue, not
 fabricated points. Further geographic layers will use the shared
 Position frame and reviewed source metadata.
+
+### Local overview cities
+
+The Veda Earth renderer displays the verified Natural Earth populated-place points from its owned static template data, independently of physical observation and astrological selections. The geographic WGS84/CRS84 position remains the source point. Labels are generalized by source scale rank and camera altitude; points behind the ellipsoid are hidden. The city checkbox changes only presentation. The same verified catalogue provides multilingual client-side search in the observer form, using source names and aliases. Choosing a city writes only the latitude and longitude fields, cancels an outstanding device-location callback, clears any previous height, and marks a calculated observation stale. It never submits a form or implies an elevation. The existing Position validation and reviewed terrain selection remain authoritative at calculation. No new DB schema, remote lookup or persistent location record is introduced. This is a world overview, not a detailed address gazetteer, regional terrain source or street map. Next geographic work should reuse the existing reviewed XYZ tile and DEM catalogue and its coverage/frame APIs, retaining independent source rights and actual measurement identity.

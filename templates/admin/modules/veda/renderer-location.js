@@ -116,6 +116,12 @@ export function attachEarthControls(root,adapter,signal){
     for(const button of buttons)button.addEventListener('click',()=>{
         if(!button.disabled)adapter.earthView(button.dataset.earthView);
     },{signal});
+    const placeToggle=tools.querySelector('input[data-earth-places]');
+    if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
+        placeToggle.disabled=!adapter.earthPlacesReady;
+        placeToggle.checked=adapter.earthPlacesReady;
+        placeToggle.addEventListener('change',()=>adapter.setEarthPlacesVisible(placeToggle.checked),{signal});
+    }
     const missing=tools.querySelector('[data-earth-basemap-missing]');
     if(missing)missing.hidden=adapter.basemapReady;
     const diagnostic=root.querySelector('[data-earth-basemap-diagnostic]');

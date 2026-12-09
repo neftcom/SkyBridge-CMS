@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Browser permission is the only location source. No network request,
+// Browser permission supplies device coordinates; explicit catalogue choices are local. No geocoder request,
 // local storage, IP inference or automatic form submission.
 export function observerDeviceLocation(coords) {
     if(!coords||typeof coords.latitude!=='number'||typeof coords.longitude!=='number'||
@@ -42,6 +42,13 @@ export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
     });
     button.addEventListener('click',request);
     if(form.dataset.autoLocation==='1'&&!lat.value&&!lon.value) request();
+    return point=>{
+        if(!point||!observerLocationPoint(point.latitude,point.longitude))return false;
+        ++generation;button.disabled=false;
+        lat.value=point.latitude;lon.value=point.longitude;height.value='';
+        status.textContent='';if(height.required)say('locationNoHeight');
+        onLocation();return true;
+    };
 }
 // Both the coordinate grid and the admitted globe show the same input.
 // A blank value never becomes a fictitious (0,0) observer.
@@ -111,5 +118,8 @@ function attachObserverView(form){
     return refresh;
 }
 if(typeof document!=='undefined')
-    for(const form of document.querySelectorAll('form[data-veda-location]'))
-        attachObserverLocation(form,navigator.geolocation,window.isSecureContext,attachObserverView(form));
+    for(const form of document.querySelectorAll('form[data-veda-location]')){
+        const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,attachObserverView(form));
+        if(choose&&form.querySelector('[data-place-search]'))
+            import('./place-search.js').then(m=>m.attachPlaceSearch(form,choose)).catch(()=>{});
+    }
