@@ -2,12 +2,12 @@
 .cms-observation-workspace{color:inherit;min-width:0}
 .cms-observation-workspace *{box-sizing:border-box}
 .cms-observation-workspace .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.cms-observation-workspace .workspace>section{min-width:0;background:#fff;color:#152338;border:1px solid #d5dce5;border-radius:12px;padding:12px}
+.cms-observation-workspace .workspace>section{min-width:0;background:var(--surface,transparent);color:var(--text,inherit);border:1px solid var(--line,#d5dce5);border-radius:12px;padding:12px}
 .cms-observation-workspace h2{font-size:16px;margin:0 0 10px}
 .cms-observation-workspace .panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cms-observation-workspace .panel-head h2{margin:0}
-.cms-observation-workspace .pane{position:relative;width:100%;height:420px;overflow:hidden;background:#101b2a}
-.cms-observation-workspace [data-renderer="chart"]{height:310px;background:#fff}
+.cms-observation-workspace .pane{position:relative;width:100%;height:420px;overflow:hidden;background:transparent}
+.cms-observation-workspace [data-renderer="chart"]{height:310px;background:transparent}
 .cms-observation-workspace .wide{grid-column:1/-1}
 .cms-observation-workspace .time{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cms-observation-workspace .time input{flex:1;min-width:140px}
@@ -58,10 +58,17 @@
 .veda-observer-stage{grid-area:scene;min-width:0;overflow-wrap:anywhere}
 .veda-observer-coordinate-view{margin:0;padding:1rem;border:1px solid var(--line,#d5dce5);border-radius:.6rem}
 .veda-observer-coordinate-view h3{margin:0 0 .7rem}
-.veda-observer-coordinate-pane{position:relative;display:grid;place-items:center;min-height:clamp(280px,54vh,620px);color:#e1e9f4;background:#101b2a;overflow:hidden;border-radius:.35rem}
-.veda-observer-coordinate-pane svg{display:block;width:100%;max-height:clamp(280px,54vh,620px)}
+.veda-observer-coordinate-pane{position:relative;display:grid;place-items:center;min-height:clamp(280px,54vh,620px);color:inherit;background:transparent;overflow:hidden;border-radius:.35rem}
+.veda-observer-coordinate-pane>[data-observer-coordinate-grid]{display:block;width:100%;max-height:clamp(280px,54vh,620px)}
 .veda-observer-globe{position:absolute;inset:0;visibility:hidden}
 .veda-observer-globe[data-ready="1"]{visibility:visible}
+.veda-observer-coordinate-view[data-globe-ready="1"] [data-observer-coordinate-grid]{visibility:hidden}
+.veda-earth-credit{color:inherit;font-size:.75rem;line-height:1.4;min-height:1.1em}
+.veda-earth-credit .cesium-widget-credits{position:static;color:inherit;text-shadow:none;font-size:inherit;display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.veda-earth-credit .cesium-credit-textContainer,.veda-earth-credit .cesium-credit-logoContainer,.veda-earth-credit .cesium-credit-expand-link{color:inherit;text-shadow:none}
+.veda-earth-credit .cesium-credit-wrapper{color:inherit}
+.veda-earth-credit a,.veda-earth-credit a:visited{color:inherit}
+.veda-observer-globe .cesium-widget,.veda-observer-globe canvas,.cms-observation-workspace .pane canvas{background:transparent}
 .veda-observer-coordinate-view figcaption{display:grid;gap:.35rem;margin-top:.6rem}
 .veda-observer-coordinate-view output{font-variant-numeric:tabular-nums;font-weight:600}
 .veda-observer-error{border-inline-start:3px solid #b7791f;padding:.6rem}

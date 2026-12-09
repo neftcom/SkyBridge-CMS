@@ -8,7 +8,8 @@ export function visualizerThree(T,host,model,OrbitControls){
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
     // ENU -> right-handed Y-up display coordinates; never mutate the source.
     const enu=a=>new T.Vector3(a[0],a[2],-a[1]);
-    const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene();
+    const renderer=new T.WebGLRenderer({antialias:true,alpha:true}),scene=new T.Scene();
+    renderer.setClearColor(0x000000,0);
     const positions=new Map([...points].map(([id,a])=>[id,enu(a)]));
     // A translucent visual sphere at the actual model's schematic radius.
     // It is neither a physical celestial distance nor a selectable object.

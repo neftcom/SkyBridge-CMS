@@ -71,6 +71,7 @@ function attachObserverView(form){
         caption=view.querySelector('[data-observer-location-caption]'),host=view.querySelector('[data-observer-location-globe]'),
         model=view.querySelector('template[data-observer-location-model]'),status=view.querySelector('[data-observer-globe-status]');
     let globe=null,closed=false,lastPoint=undefined;
+    const credit=view.querySelector('[data-earth-credit]');
     const refresh=()=>{
         const point=observerLocationPoint(lat.value,lon.value);
         if(point){marker.setAttribute('cx',String(point.x));marker.setAttribute('cy',String(point.y));
@@ -82,11 +83,11 @@ function attachObserverView(form){
     refresh();
     if(host&&model){
         host.hidden=false;
-        import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent))).then(adapter=>{
+        import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
             if(closed){adapter.dispose();return;}
-            globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';caption.textContent=view.dataset.globeCaption;
+            globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';view.dataset.globeReady='1';caption.textContent=view.dataset.globeCaption;
         }).catch(()=>{
-            globe?.dispose();globe=null;host.hidden=true;caption.textContent=view.dataset.gridCaption;
+            globe?.dispose();globe=null;host.hidden=true;delete view.dataset.globeReady;caption.textContent=view.dataset.gridCaption;
             if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
         });
         window.addEventListener('pagehide',event=>{

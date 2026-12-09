@@ -1,0 +1,5 @@
+# Natural Earth land overview
+
+The original public-domain Natural Earth vector dataset is `ne_110m_land.geojson`, version 5.1.2, from [the exact upstream commit](https://github.com/nvkelso/natural-earth-vector/blob/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_110m_land.geojson). Upstream Git blob SHA-1: `04811d72fff2701ec67587e30ad8942675b511e3`. [Natural Earth terms of use](https://www.naturalearthdata.com/about/terms-of-use/) place this map data in the public domain. The local SVG is a derived WGS84 longitude/latitude texture with generalized land, ocean and a 30-degree graticule. It is not a DEM, administrative-boundary map, street map or navigation source. Original geography is preserved apart from projection and rounding to 0.001 degree. The derived asset is owned by the Veda module's template namespace, not by a second vendor registry. No external tile request is used.
+
+From the complete source checkout, run `python3 -B tests/veda-earth-basemap.py` to verify exact reproducibility, or add `--write` to regenerate the SVG after an independently reviewed source change. The source pin must remain exact. The renderer uses only the derived local asset.

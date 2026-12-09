@@ -37,7 +37,7 @@ $rendererStatus=veda_renderer_status(DR);
     <template data-observer-location-model><?=$h(json_encode($neutral,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
 <?php endif; ?>
 </div>
-<figcaption><span data-observer-location-caption><?=$t('observation_grid')?></span>
+<figcaption><div class="veda-earth-credit" data-earth-credit hidden></div><span data-observer-location-caption><?=$t('observation_grid')?></span>
     <output data-observer-coordinate-value aria-live="polite"><?=$t('observation_location_required')?></output>
 </figcaption>
 <?php if($rendererStatus!=='ready'): ?><p role="status" data-observer-renderer-status="<?=$h($rendererStatus)?>"><?=$t('renderer_unavailable')?>

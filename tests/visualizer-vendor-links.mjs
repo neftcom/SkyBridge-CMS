@@ -30,15 +30,24 @@ assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null)
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
 const {createLocationPreview}=await import(dataUrl(locationSource));
-const point={show:true};let camera=null,renders=0;
-class Cartesian3 {static fromDegrees(lon,lat,height){return {lon,lat,height};}}
+const point={show:true};let camera=null,renders=0,update=null;
+class Cartesian3 {
+    static fromDegrees(lon,lat,height){return {lon,lat,height,x:6378137+height,y:0,z:0};}
+}
 const C={Cartesian3,Color:{WHITE:'white',fromCssColorString:s=>s},Matrix4:{IDENTITY:'identity'}};
-const preview=createLocationPreview(C,{scene:{requestRender(){++renders;}},camera:{setView(v){camera=v;}}},
-    {add(v){Object.assign(point,v);return point;}});
+const widget={scene:{requestRender(){++renders;},preUpdate:{addEventListener(fn){update=fn;}},
+    globe:{ellipsoid:{maximumRadius:6378137,geodeticSurfaceNormal(){return {x:1,y:0,z:0};}}}},
+    camera:{positionWC:null,frustum:{fovy:.6,aspectRatio:2},setView(v){camera=v;this.positionWC=v.destination;}}};
+const preview=createLocationPreview(C,widget,{add(v){Object.assign(point,v);return point;}});
 assert.equal(point.show,false,'No fabricated observer position');
+assert.equal(point.disableDepthTestDistance,Infinity);
 assert.equal(preview({latitude:52,longitude:6}),true);
-assert.deepEqual(point.position,{lon:6,lat:52,height:0});
-assert.deepEqual(camera.destination,{lon:6,lat:52,height:14000000});
+assert.equal(point.position.height,0);assert.equal(point.position.lon,6);assert.equal(point.position.lat,52);
+assert.ok(camera.destination.height>=18000000);
+assert.equal(point.show,true);
+widget.camera.positionWC={x:-20000000,y:0,z:0};update();
+assert.equal(point.show,false,'Far-side marker is occluded even with depth-free drawing');
+widget.camera.positionWC={x:20000000,y:0,z:0};update();assert.equal(point.show,true);
 assert.equal(preview({latitude:91,longitude:0}),false);
 assert.equal(preview(null),true);assert.equal(point.show,false);assert.equal(renders,2);
 console.log('VISUALIZER_LOCATION_PREVIEW=PASS');

@@ -114,7 +114,7 @@ if(!empty($viewportOnly))return;
 </div>
 <?php if($actor['owner']): echo sps_admin_csrf_input();else: ?><input type="hidden" name="csrf" value="<?=$h(cms_user_csrf())?>"><?php endif; ?>
 <input type="hidden" name="visualizer_action" value="veda-sky-preview">
-<label><?=$tr('visualizer_sky_start')?> (UTC) <input type="datetime-local" name="sky_start" value="<?=$h($fields['sky_start'])?>" step="60" required></label>
+<label><?=$tr('visualizer_sky_start')?> <input type="datetime-local" name="sky_start" value="<?=$h($fields['sky_start'])?>" step="60" required></label>
 <?php foreach(['latitude'=>['-90','90','52.0'],'longitude'=>['-180','180','5.0'],'height_m'=>['-10000','100000','0']] as $key=>[$min,$max,$placeholder]): ?>
 <label><?=$tr('visualizer_sky_'.$key)?> <input type="number" step="any" min="<?=$h($min)?>" max="<?=$h($max)?>" name="sky_<?=$h($key)?>" placeholder="<?=$h($placeholder)?>" value="<?=$h($fields['sky_'.$key])?>" <?=($key!=='height_m'||!$actor['owner'])?'required':''?>></label>
 <?php endforeach; ?>

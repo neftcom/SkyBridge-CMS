@@ -3,18 +3,29 @@ import {spatial,selectionState,visualizerActiveLinks} from './renderer-shared.js
 import {createLocationPreview} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
-export function visualizerCesium(C,host,model,{locationPreview=false}={}){
+export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
     if(C?.VERSION!=='1.148.1'||typeof C.CesiumWidget!=='function') throw new Error('Unexpected Cesium runtime');
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
-    const v=new C.CesiumWidget(host,{baseLayer:false,skyBox:false,skyAtmosphere:false,
+    // Fixed local map only: no ion account, remote imagery, token or URL from a model.
+    let provider=null;
+    try {
+        provider=await C.SingleTileImageryProvider.fromUrl('/templates/admin/modules/veda/earth-land.svg',
+            {credit:new C.Credit('Natural Earth · 1:110m',true)});
+    } catch { /* The ellipsoid remains usable if local map loading fails. */ }
+    C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
+    const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
+        creditContainer,contextOptions:{webgl:{alpha:true}},skyBox:false,skyAtmosphere:false,
         scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
         terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity});
     try {
         const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;
-        s.globe.baseColor=C.Color.fromCssColorString('#344d62');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
+        s.backgroundColor=C.Color.TRANSPARENT;
+        s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
+        host.dataset.basemap=provider?'ready':'unavailable';
+        if(creditContainer)creditContainer.hidden=false;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
         const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks):null;
@@ -103,11 +114,11 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
         // sentinel: no synthetic drag survives a camera reset.
         controller.inertiaSpin=1;controller.inertiaTranslate=1;controller.inertiaZoom=1;
         const span=C.Cartesian3.distance(pos,cart(camera.target));
-        controller.minimumZoomDistance=Math.max(1,span/10000);
+        controller.minimumZoomDistance=locationPreview?50:Math.max(1,span/10000);
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,setAspectLinks(links){
+        return {...selection,basemapReady:provider!==null,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
                 aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
@@ -119,6 +130,6 @@ export function visualizerCesium(C,host,model,{locationPreview=false}={}){
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
-            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}}};
-    }catch(e){v.destroy();throw e;}
+            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;}};
+    }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;throw e;}
 }

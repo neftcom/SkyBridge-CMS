@@ -56,6 +56,16 @@ def browser_check(origin, model):
             assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
             assert page.evaluate('() => fixture.engines') == {'cesium':'ready','three':'ready','chart':'ready'}
             assert page.locator('.pane canvas').count() >= 3
+            assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
+            assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
+            page.wait_for_function("() => document.querySelector('[data-earth-credit]').textContent.includes('Natural Earth')")
+            assert 'CesiumJS' in page.locator('[data-earth-credit]').inner_text()
+            assert page.locator('[data-earth-credit] img').count() == 0
+            assert page.evaluate("""() => ['cesium','three'].every(name=>{
+                const canvas=document.querySelector('[data-renderer="'+name+'"] canvas');
+                const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+                return gl?.getContextAttributes()?.alpha===true;
+            })""")
             assert page.locator('[data-sky-legend] .key').count() == 2
             assert page.locator('[data-sky-samples] tr').count() == 2
             assert page.locator('[data-sky-surface]').is_visible()
@@ -215,7 +225,7 @@ try{
     # Serve only exact staged members and declared static program files.
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
     manifest = json.loads((module / 'module.json').read_bytes())
-    files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css')})
+    files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg')})
     for name in ('visualizer.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
     memory = {'/':(html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),

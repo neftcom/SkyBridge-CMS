@@ -39,6 +39,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
         <section class="wide">
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
             <div class="pane" id="globe" data-renderer="cesium"></div>
+            <div class="veda-earth-credit" data-earth-credit hidden></div>
         </section>
         <section class="wide">
             <div class="time">

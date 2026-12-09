@@ -75,6 +75,7 @@ try:
                               'templates/admin/modules/veda/renderer-three.js',
                               'templates/admin/modules/veda/renderer-echarts.js',
                              'templates/admin/modules/veda/renderer-location.js',
+                             'templates/admin/modules/veda/earth-land.svg',
                              'templates/admin/modules/veda/observer-location.js')
         copy_contract(consumer_contract[:1])
         reject(lambda: m['checked_site'](args))
