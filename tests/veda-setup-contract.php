@@ -9,6 +9,9 @@ $config=cms_theme_setup('veda');$base=cms_theme_setup('base-minimal');
 veda_check(!is_file($source.'/system/core/veda-setup.json')&&!is_file($source.'/install/demo/site.json')&&!is_file($source.'/system/core/composition-profiles.json'),'One source per template');
 veda_check(array_keys(cms_theme_setup_catalogue())===['base-minimal','veda'],'Both recipes registered');
 veda_check(array_keys(sps_site_template_catalog())===['base-minimal','veda']&&!sps_site_template_discovery()['errors'],'Theme catalogue');
+foreach(sps_site_template_catalog() as $id=>$theme)
+    veda_check(cms_package_version($theme['version']),'Independent theme package version: '.$id);
+veda_check(sps_site_template_current('veda')==='veda'&&sps_site_template_current('base-minimal')==='base-minimal','Only the selected theme is current');
 veda_check(sps_site_template_root('unknown')===realpath($source.'/templates/base-minimal'),'Safe visual fallback');
 $plan=sps_install_choice(['mode'=>'theme','theme'=>'veda']);
 veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astrology','astronomy']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');

@@ -309,6 +309,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-providers.
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "sitemap-state.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-public-routes.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "wysiwyg-packages.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "vendor-registry.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "package-catalog.php")])
 check([node, str(root / "tests" / "alternate-frame.mjs")])
 gate.run("functional", "neutral composition fixtures and native setup", [sys.executable, "-B", str(root / "tests" / "composition_fixture.py"), "--native"])

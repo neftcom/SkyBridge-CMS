@@ -28,7 +28,7 @@ function sps_site_template_discovery(): array {
             }
             cms_theme_neutral_avatar($root);
         } catch(Throwable $e) {$errors[]='Invalid or incomplete theme.';continue;}
-        $out[$id]=['label'=>$label,'directory'=>$directory];
+        $out[$id]=['label'=>$label,'directory'=>$directory,'version'=>cms_theme_manifest($root)['version']??''];
     }
     if (!isset($names['base-minimal'])) $errors[]='Missing base theme registration.';
     return $catalog=['themes'=>$out,'errors'=>$errors];

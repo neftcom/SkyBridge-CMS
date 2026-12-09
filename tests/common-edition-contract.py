@@ -38,9 +38,19 @@ payment = modules["payments"]
 assert payment["storage"] == "sql" and payment["schema_version"] == 1
 assert set(payment["database_candidates"]["postgresql"]["tables"]) == {
     "mod_payments__services", "mod_payments__orders"}
-approved_vendors = {"phpmailer", "photoswipe", "suneditor", "jodit",
-                    "highlight.js", "sortablejs", "glightbox", "video.js",
-                    "cesiumjs", "threejs", "echarts"}
+registry = read("system/core/vendor-registry.json")
+assert registry["format"] == 1
+approved_vendors = set(registry["vendors"])
+assert {"cesiumjs", "threejs", "echarts", "astronomy-php", "jodit", "suneditor"} <= approved_vendors
+for vendor in registry["vendors"].values():
+    for consumer in vendor["consumers"]:
+        kind, name = consumer.split(":", 1)
+        if kind == "module":
+            assert name in modules
+        elif kind == "block":
+            assert name in catalog["blocks"]
+        else:
+            assert kind == "core"
 assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".htaccess"}
 assert not (ROOT / "vid/visualizer-workspace.php").exists()
 assert not (ROOT / "vid/visualizer-assets.php").exists()

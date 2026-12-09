@@ -2,6 +2,7 @@
 // Template entrypoints are deployment-owned. Data models select keys, never paths.
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/presentation-functions.php';
+require_once __DIR__.'/package-values.php';
 // One registry covers every collection and its corresponding detail surface.
 // A type never chooses a PHP filename; a validated placement chooses a view.
 function cms_theme_collection_contracts(): array {return cms_presentation_catalog()['collections'];}
@@ -48,7 +49,8 @@ function cms_theme_manifest(?string $root=null): array {
     $path=$root.'/template.json';
     if (realpath($path)!==$path||!is_file($path)) throw new RuntimeException('Template contract unavailable.');
     $manifest=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
-    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','files','variants','variant_files','setup'])||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
+    if (($manifest['schema']??null)!=='sps.theme'||array_diff(array_keys($manifest),['schema','version','files','variants','variant_files','setup'])||
+        (array_key_exists('version',$manifest)&&!cms_package_version($manifest['version']))||!is_array($manifest['files']??null)) throw new RuntimeException('Invalid template contract.');
     $views=[];$known=cms_theme_content_views();
     foreach($manifest['files'] as $name=>$spec) {
         if (!is_string($name)||str_starts_with($name,'components/')||!preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\.(?:php|css|js)$~D',$name)||

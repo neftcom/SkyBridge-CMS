@@ -19,7 +19,11 @@ function sps_admin_update_inventory(string $kind): array {
             foreach($m['issues'] as $id=>$state) $issues[]=$id.' · '.cms_core_service_block_state_label($state,cms_ui_locale());
             break;
         case 'templates':
-            foreach(sps_site_template_catalog() as $id=>$theme) $rows[$id]=['label'=>$theme['label'],'version'=>'','state'=>cms_t('module_ready')];
+            $active=sps_site_template_current($GLOBALS['Config']->template??null);
+            foreach(sps_site_template_catalog() as $id=>$theme) {
+                $rows[$id]=['label'=>$theme['label'],'version'=>$theme['version'],'state'=>cms_t($id===$active?'up_theme_active':'up_theme_inactive')];
+                if($theme['version']!=='')$installed[$id]=$theme['version'];
+            }
             $issues=array_values(sps_site_template_discovery()['errors']);
             break;
         case 'vendor':
