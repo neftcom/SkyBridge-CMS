@@ -99,7 +99,8 @@
 .veda-scene-layers label{display:inline-flex;align-items:center;gap:.3rem;white-space:normal}
 .veda-scene-layers input{width:auto;margin:0}
 .veda-scene-controls p{margin:.35rem 0 0;font-size:.8rem;color:var(--muted,inherit)}
-@media(min-width:1200px){
+.cms-observation-workspace{container-type:inline-size}
+@container (min-width:1000px){
     .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
     .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel] .pane{height:clamp(340px,52vh,620px)}
 }

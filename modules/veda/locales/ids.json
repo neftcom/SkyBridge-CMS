@@ -72,5 +72,13 @@
   "earth_view_region": 70,
   "earth_view_local": 71,
   "earth_view_help": 72,
-  "earth_basemap_missing": 73
+  "earth_basemap_missing": 73,
+  "scene_view": 74,
+  "scene_both": 75,
+  "scene_layers": 76,
+  "scene_bodies": 77,
+  "scene_tracks": 78,
+  "scene_horizon": 79,
+  "scene_terrain": 80,
+  "scene_layer_help": 81
 }

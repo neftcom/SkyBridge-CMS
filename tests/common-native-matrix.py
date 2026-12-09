@@ -24,6 +24,7 @@ CORE = [
     ('python3', 'managed-browser-set.py'),
     ('python3', 'veda-renderer-staging.py'),
     ('node', 'veda-observer-location.mjs'),
+    ('node', 'veda-scene-controls.mjs'),
     ('node', 'visualizer-vendor-links.mjs'),
     ('python3', 'update-agent-contract.py'),
     ('python3', 'update-agent-executor.py'),

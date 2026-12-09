@@ -71,3 +71,11 @@ Region (500 km)
 Local area (20 km)
 The indicated heights are camera altitudes above the WGS84 ellipsoid, not the observer's altitude. Detail depends on the map.
 The overview map did not load; the ellipsoid is displayed.
+Spatial view
+Earth and sky
+Spatial model layers
+Celestial bodies
+Tracks and history
+Horizon and landmarks
+Terrain and sections
+Layer visibility does not change the calculation. Without tracks, only bodies at the selected UTC sample are displayed.

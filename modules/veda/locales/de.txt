@@ -71,3 +71,11 @@ Region (500 km)
 Umgebung (20 km)
 Die Angaben bezeichnen die Kamerahöhe über dem WGS84-Ellipsoid, nicht die Höhe des Beobachters. Die Details hängen von der Karte ab.
 Die Übersichtskarte konnte nicht geladen werden; das Ellipsoid wird angezeigt.
+Räumliche Ansicht
+Erde und Himmel
+Ebenen des räumlichen Modells
+Himmelskörper
+Bahnen und Verlauf
+Horizont und Orientierungspunkte
+Gelände und Schnitte
+Die Sichtbarkeit der Ebenen ändert die Berechnung nicht. Ohne Bahnen werden nur die Körper des gewählten UTC-Zeitpunkts angezeigt.

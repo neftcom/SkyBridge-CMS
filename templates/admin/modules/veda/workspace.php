@@ -19,10 +19,18 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p></header>
     <div class="workspace" data-spatial-layout="both">
         <?php require __DIR__.'/scene-controls.php'; ?>
+        <section class="wide veda-shared-time">
+            <div class="time">
+                <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
+                <label for="time-cursor">UTC</label><input id="time-cursor" type="range" min="0" max="0" value="0" step="1" data-sky-time>
+                <button type="button" data-sky-step="1" aria-label="<?=$vw('next')?>">+</button>
+                <button type="button" data-sky-play data-play-label="<?=$vw('play')?>" data-pause-label="<?=$vw('pause')?>" aria-pressed="false"><?=$vw('play')?></button>
+                <output data-sky-clock aria-live="polite"></output>
+            </div>
+        </section>
         <section class="wide local-observation" data-spatial-panel="local">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
-
         </section>
         <section class="wide" data-spatial-panel="earth">
             <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
@@ -45,13 +53,6 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
             </section>
             <?php endif; ?>
         <section class="wide">
-            <div class="time">
-                <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
-                <label for="time-cursor">UTC</label><input id="time-cursor" type="range" min="0" max="0" value="0" step="1" data-sky-time>
-                <button type="button" data-sky-step="1" aria-label="<?=$vw('next')?>">+</button>
-                <button type="button" data-sky-play data-play-label="<?=$vw('play')?>" data-pause-label="<?=$vw('pause')?>" aria-pressed="false"><?=$vw('play')?></button>
-                <output data-sky-clock aria-live="polite"></output>
-            </div>
             <div data-sky-legend></div>
             <h2><?=$vw('altitude_chart')?></h2><div class="pane" id="chart" data-renderer="chart"></div>
         </section>

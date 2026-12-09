@@ -258,6 +258,11 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
 export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/spatial-renderers/assets/',state={},onViewport=null,presentation=null}={}){
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
     if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
+    // A previous viewport refresh may have left one panel hidden. Both
+    // renderers must be initialized with nonzero host dimensions.
+    const layout=root.querySelector('[data-spatial-layout]');
+    if(layout)layout.dataset.spatialLayout='both';
+    for(const section of root.querySelectorAll('[data-spatial-panel]'))section.hidden=false;
     const adapters=state.adapters={},engines=state.engines={};
     Object.assign(state,{models,selection:null,changes:0,violations:[]});
     const abort=new AbortController(),signal=abort.signal;

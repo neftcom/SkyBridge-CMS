@@ -28,6 +28,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing '
+          'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
 
@@ -89,6 +90,44 @@ def browser_check(origin, model):
             def frame(index):
                 assert page.evaluate('() => fixture.timeline.index()') == index
                 assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.timeObjects().length)') == [2,2,2]
+            frame(1)
+            assert page.locator('[data-spatial-controls]').is_visible()
+            assert page.locator('[data-spatial-panel="earth"]').is_visible()
+            assert page.locator('[data-spatial-panel="local"]').is_visible()
+            before_identity=page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]')
+            tracks=page.locator('[data-spatial-layer="tracks"]')
+            tracks.uncheck()
+            assert page.evaluate("""() => [fixture.adapters.cesium,fixture.adapters.three].every(a=>
+                !a.isSpatialObjectVisible('sky-track-0')&&!a.isSpatialObjectVisible('sky-point-0-0')&&
+                a.isSpatialObjectVisible('sky-point-0-1')&&a.isSpatialObjectVisible('observer'))""")
+            frame(1)
+            bodies=page.locator('[data-spatial-layer="bodies"]')
+            bodies.uncheck()
+            assert page.evaluate("""() => [fixture.adapters.cesium,fixture.adapters.three].every(a=>
+                !a.isSpatialObjectVisible('sky-point-0-1')&&a.project('sky-point-0-1')===null)""")
+            bodies.check();tracks.check()
+            for layer, object_id in [('horizon','cardinal-0'),('equator','reference-equator'),
+                                     ('ecliptic','reference-ecliptic-0'),('terrain','face-0')]:
+                toggle=page.locator('[data-spatial-layer="'+layer+'"]')
+                toggle.uncheck()
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>!a.isSpatialObjectVisible(id))',object_id)
+                if layer=='terrain':
+                    assert page.evaluate('() => fixture.adapters.three.visibleSurfaceFaces().length')==0
+                    assert page.locator('[data-region-camera-fit]').is_disabled()
+                toggle.check()
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.isSpatialObjectVisible(id))',object_id)
+            page.locator('[data-spatial-view="earth"]').click()
+            assert not page.locator('[data-spatial-panel="local"]').is_visible()
+            assert page.locator('[data-spatial-panel="earth"]').is_visible()
+            assert page.locator('[data-astrology-layer]').is_visible()
+            assert page.locator('[data-region-camera-fit]').is_disabled()
+            page.locator('[data-spatial-view="local"]').click()
+            assert page.locator('[data-spatial-panel="local"]').is_visible()
+            assert not page.locator('[data-spatial-panel="earth"]').is_visible()
+            page.locator('[data-spatial-view="both"]').click()
+            assert page.locator('[data-spatial-panel="earth"]').is_visible()
+            assert page.locator('[data-spatial-panel="local"]').is_visible()
+            assert page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]')==before_identity
             frame(1)
             assert page.locator('[data-astrology-positions] li').count() == 2
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]

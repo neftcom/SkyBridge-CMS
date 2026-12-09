@@ -2420,7 +2420,15 @@
       "earth_view_region",
       "earth_view_local",
       "earth_view_help",
-      "earth_basemap_missing"
+      "earth_basemap_missing",
+      "scene_view",
+      "scene_both",
+      "scene_layers",
+      "scene_bodies",
+      "scene_tracks",
+      "scene_horizon",
+      "scene_terrain",
+      "scene_layer_help"
     ],
     "shared": {
       "pause": -1750
