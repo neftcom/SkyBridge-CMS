@@ -93,5 +93,3 @@ Afficher la sphère céleste
 Point d’observation
 Résultats de l’observation
 Positions
-Graphique
-Données

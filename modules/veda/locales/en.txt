@@ -93,5 +93,3 @@ Show celestial sphere
 Observation point
 Observation results
 Positions
-Chart
-Data

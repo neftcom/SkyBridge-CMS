@@ -2442,13 +2442,13 @@
       "observation_show_sky",
       "observer_marker",
       "result_tabs",
-      "result_positions",
-      "result_chart",
-      "result_samples"
+      "result_positions"
     ],
     "shared": {
       "pause": -1750,
-      "scene_bodies": -1622
+      "scene_bodies": -1622,
+      "result_chart": -1598,
+      "result_samples": -1087
     }
   }
 }

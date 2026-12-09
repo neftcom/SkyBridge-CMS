@@ -93,5 +93,3 @@ Himmelskugel anzeigen
 Beobachtungspunkt
 Beobachtungsergebnisse
 Positionen
-Diagramm
-Daten
