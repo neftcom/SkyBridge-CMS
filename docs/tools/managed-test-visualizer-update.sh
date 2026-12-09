@@ -75,6 +75,8 @@ python3 -B tests/common-edition-contract.py
 python3 -B tests/locale-dictionaries.py
 python3 -B tests/documentation-contract.py
 python3 -B tests/veda-earth-basemap.py
+python3 -B tests/veda-earth-places.py
+node tests/veda-earth-places.mjs
 node tests/veda-earth-texture.mjs
 node tests/visualizer-vendor-links.mjs
 node tests/veda-scene-controls.mjs
@@ -88,6 +90,8 @@ fi
 export CMS_TEST_SPATIAL_SKY_ROOT="$WORK/sky-test-tree"
 node tests/veda-astrology-layer.mjs
 "$PHP" tests/visualizer-spatial-sky.php
+"$PHP" tests/veda-sky-reference.php
+"$PHP" "$CMS_TEST_SPATIAL_SKY_ROOT/tests/veda-sky-reference.php" --provider
 unset CMS_TEST_SPATIAL_SKY_ROOT
 "$PHP" tests/veda-observer-stage.php
 python3 -B tests/managed-browser-set.py
@@ -155,6 +159,19 @@ systemctl is-active --quiet "$UNIT"
 stopped=0
 conf_changed=0
 echo "VISUALIZER_ADMISSION=PASS build=$BUILD"
+# The isolated provider used by the tests is not the deployed provider.
+# Report the actual site's installed bytes and runtime availability separately.
+if runuser -u "$WEBUSER" -- "$PHP" -r '
+require $argv[1]."/system/core/vendor-inventory.php";
+$spec=cms_vendor_registry()["vendors"]["astronomy-php"]["tree"];
+$r=cms_vendor_php_tree_report($argv[1],$spec);
+echo "ASTRONOMY_PROVIDER=".$r["status"]." version=".$r["version"].PHP_EOL;
+exit($r["status"]==="ready" && extension_loaded("mbstring") ? 0 : 1);
+' "$SITE"; then
+    echo "ASTRONOMY_RUNTIME_FILES=PASS"
+else
+    echo "ASTRONOMY_RUNTIME_FILES=NOT_READY; install the independently reviewed pinned provider before testing the sky" >&2
+fi
 cat "$SITE/VERSION"
 echo "TEST_UPDATE=PASS build=$BUILD source=$REV"
 echo "Live HTTPS and actual browser checks remain required."

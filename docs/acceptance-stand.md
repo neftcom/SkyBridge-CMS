@@ -193,3 +193,7 @@ clean. The test copy is disposable and must not be used as a distribution
 or live deployment. Provider precision, license release approval and
 production admission remain independent. Missing or invalid provider bytes
 fail qualification, never substitute synthetic physical reference circles.
+
+### Reference-sky qualification
+
+The isolated pinned-provider tree must also pass `php tests/veda-sky-reference.php --provider` inside that tree. It exercises all ten bodies, real dated reference circles and the thematic layers on the mathematical WGS84 reference surface without a DEM. The managed test-site helper runs this gate and checks the actual installed PHP provider under the site's PHP user separately after switching. `ASTRONOMY_RUNTIME_FILES=PASS` means the pinned library inventory and required mbstring extension are available in that CLI environment; it does not certify FPM execution or browser behavior. `NOT_READY` means the map update alone cannot establish celestial readiness. Do not copy the disposable test tree into the live site or interpret `TEST_UPDATE=PASS` as proof that the ephemeris provider has been installed. Use the existing independently reviewed provider package and the managed vendor transaction for deployment.
