@@ -6,10 +6,11 @@ define('VERSION','0.1b.9-dev');
 function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}
 function cms_t(string $id): string {return $id;}
 function sps_admin_csrf_input(): string {return '';}
-function release_panel(bool $hasInstall,bool $writable,bool $completed,bool $showSteps,int $offeredBuild=20261207107,bool $validWizard=true,?array $cleanup=null,bool $cleared=false,?string $phase=null,bool $verified=true): string {
+function release_panel(bool $hasInstall,bool $writable,bool $completed,bool $showSteps,int $offeredBuild=20261207107,bool $validWizard=true,?array $cleanup=null,bool $cleared=false,?string $phase=null,bool $verified=true,?array $transition=null): string {
     $build=20261207106;$schema=38;$error='';$wizard=$hasInstall&&$validWizard;
     $agentRegistered=$phase!==null;$agentVerified=$verified;$agentStatus=$agentRegistered?sps_agent_normalize_status(['phase'=>$phase,'build'=>20261207107]):null;
     $offer=['version'=>'test','build'=>$offeredBuild,'changes'=>'Changes','bytes'=>16384,'sha256'=>str_repeat('f',64),'file'=>'SkyBridge-CMS-test-folder.zip'];
+    if ($transition!==null) $offer['transition']=$transition;
     ob_start();
     require dirname(__DIR__).'/templates/admin/update.php';
     $html=ob_get_clean();
@@ -45,6 +46,12 @@ try {sps_agent_apply('/unregistered',['build'=>20261207107,'sha256'=>str_repeat(
 catch(RuntimeException $e) {if ($e->getMessage()!=='mt_stale') throw $e;}
 expect_panel(release_panel(false,true,false,false,2026120799),['up_channel_behind'],['up_available','value="download"']);
 expect_panel(release_panel(false,true,false,false,2026120801),['up_available'],['up_channel_behind','up_current']);
+$patch=['kind'=>'file-patch','schema'=>38,'base_build'=>20261207106,'base_sha256'=>str_repeat('a',64)];
+expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,$patch),['data-update-kind="file-patch"','up_kind_file_patch','value="apply_agent"'],['up_patch_incompatible']);
+expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,array_replace($patch,['base_build'=>20261207105])),['up_patch_incompatible'],['value="apply_agent"']);
+expect_panel(release_panel(false,false,false,false,20261207107,true,null,false,'idle',true,['kind'=>'database-update','schema'=>39]),['up_kind_database_update','value="apply_agent"'],[]);
+expect_panel(release_panel(false,true,false,false,20261207107,true,null,false,null,false,$patch),['up_typed_requires_agent'],['value="download"','data-update-kind="file-patch"']);
+echo "PASS: package type presentation, baseline mismatch and protected-only application.\n";
 echo "PASS: five protected-panel scenarios, status validation, stale choice rejection.\n";
 echo "PASS: update offer, local wizard, hosting permissions and explicit opening.\n";
 

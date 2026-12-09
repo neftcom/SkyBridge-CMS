@@ -21,24 +21,34 @@ $candidate=$candidate??null;$candidateError=$candidateError??false;$folderPin=$f
 <?php elseif($offer): ?>
 <h2><?=$t('up_changes')?></h2>
 <p><?=cms_h($offer['version'])?> · <?=cms_h($offer['build'])?> · <?=cms_h(number_format($offer['bytes']/1048576,2,'.',' '))?> MiB</p><p><?=nl2br(cms_h($offer['changes']))?></p>
+<?php $transition=$offer['transition']??null;
+$patchCompatible=sps_release_patch_compatible($offer,$build,$schema); ?>
+<?php if($agentVerified&&$agentRegistered): ?>
+<p data-update-kind="<?=cms_h($transition['kind']??'legacy')?>"><?=$t(match($transition['kind']??null) {
+    'file-patch'=>'up_kind_file_patch','database-update'=>'up_kind_database_update',default=>'up_kind_legacy'
+})?><?php if($transition!==null): ?> · <?=$t('module_db_schema')?> <?=cms_h($transition['schema'])?><?php endif; ?><?php if(($transition['kind']??null)==='file-patch'): ?> · <?=cms_h($transition['base_build'])?> → <?=cms_h($offer['build'])?><?php endif; ?></p>
+<?php endif; ?>
 <?php if(cms_build_compare($offer['build'],$build)===0): ?>
 <p role="status"><?=$t('up_current')?></p>
 <?php else: ?>
 <p role="status"><?=$t('up_available')?></p>
 <?php if($agentRegistered): ?>
-<?php if($agentVerified&&!$agentBusy&&!in_array($agentStatus['phase'],['offline','recovery_required'],true)): ?>
+<?php if($agentVerified&&!$patchCompatible): ?><p role="alert"><?=$t('up_patch_incompatible')?></p><?php endif; ?>
+<?php if($agentVerified&&$patchCompatible&&!$agentBusy&&!in_array($agentStatus['phase'],['offline','recovery_required'],true)): ?>
 <form method="post" action="/vid/update.php" data-agent-apply><?=sps_admin_csrf_input()?>
 <input type="hidden" name="build" value="<?=cms_h($offer['build'])?>"><input type="hidden" name="sha" value="<?=cms_h($offer['sha256'])?>">
 <p><?=$t('mt_backup')?></p><label><?=$t('password')?> <input type="password" name="password" autocomplete="current-password" required></label>
 <button name="release" value="apply_agent"><?=$t('mt_apply')?></button></form>
 <?php endif; ?>
 <?php else: ?>
+<?php if($transition!==null): ?><p role="alert"><?=$t('up_typed_requires_agent')?></p>
+<?php else: ?>
 <?php if(!$writable): ?><p><?=$t('up_host_install')?></p><?php endif; ?>
 <?php if(!$hasInstall&&$writable): ?>
 <form method="post" action="/vid/update.php"><?=sps_admin_csrf_input()?><input type="hidden" name="sha" value="<?=cms_h($offer['sha256'])?>"><button name="release" value="download"><?=$t('up_download')?></button></form>
 <?php elseif(!$writable): ?>
 <a class="button" href="<?=cms_h(SPS_RELEASE_SOURCE.rawurlencode($offer['file']))?>"><?=$t('up_device_zip')?></a>
-<?php endif; endif; endif; endif; ?>
+<?php endif; endif; endif; endif; endif; ?>
 <section class="core-field-form" aria-label="<?=$t('up_candidate') ?>">
 <h2><?=$t('up_candidate')?></h2>
 <p><?=$t('up_candidate_help')?></p>
