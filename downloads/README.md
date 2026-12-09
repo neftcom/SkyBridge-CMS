@@ -5,3 +5,7 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 ## Independent packages
 
 `modules/manifest.json` and `vendor/manifest.json` are separate format 1 catalogues (`kind` and `packages`). Each entry declares `id`, `title`, `description`, `purpose`, `version`, `core_api`, `file`, `bytes`, `sha256` and, for vendor packages, `upstream_version` and `license`. Archive names are `<id>-<version>.zip`; the vendor archive includes the original library and its adapter. Publish only verified actual archives and licenses. Catalogue metadata is discovery, not installation authorization; retain independent digest pins and review. Publishing a module or vendor package does not modify the signed core channel.
+
+## Development candidate
+
+[Build 20261209005](SkyBridge-CMS-0.2a.3-dev.20261209005-folder.zip) and [candidate.json](candidate.json) are a manually reviewed, unsigned folder-update candidate. The signed channel remains unchanged. Do not treat this candidate as an authorized automatic update; the installed database and code must pass the existing folder wizard checks.
