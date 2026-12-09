@@ -1779,5 +1779,18 @@
   "up_candidate_help": 1754,
   "up_folder_upload": 1755,
   "up_folder_pin_help": 1756,
-  "up_extension_help": 1757
+  "up_extension_help": 1757,
+  "up_vendor_rendering": 1758,
+  "up_vendor_ephemerides": 1759,
+  "up_vendor_consumers": 1760,
+  "up_vendor_unregistered": 1761,
+  "up_vendor_inactive": 1762,
+  "up_vendor_staged": 1763,
+  "up_vendor_admitted": 1764,
+  "up_vendor_stale": 1765,
+  "up_vendor_unverified": 1766,
+  "up_vendor_source": 1767,
+  "up_vendor_verified": 1768,
+  "up_theme_active": 1769,
+  "up_theme_inactive": 1770
 }

@@ -1755,3 +1755,16 @@ Kandidaten ersetzen den signierten Kanal nicht. Herkunft und Prüfsumme getrennt
 Update-ZIP hochladen
 Für die lokale Installation ist die separat bestätigte Prüfsumme SKYBRIDGE_FOLDER_PACKAGE_SHA256 erforderlich. Der Upload bereitet den Assistenten vor und installiert nichts.
 Der Katalog dient der Paketsuche. Die separate Installation dieser Kategorie über die Website wird noch nicht unterstützt; verwenden Sie ein geprüftes CMS-Paket oder das Bereitstellungsverfahren.
+Räumliche Visualisierung und Diagramme
+Astronomische Ephemeriden
+Verwendet von
+Nicht registriertes Anbieter-Verzeichnis; Einbindung nicht autorisiert
+Installiert, nicht aktiviert
+Dateien geprüft; keine Ausführungsfreigabe
+Für die aktuelle Build-Version freigegeben
+Installiert; Vorbereitung für die aktuelle Build-Version nötig
+Dateien gefunden, Integrität nicht bestätigt
+Quellverzeichnis gefunden; Laufzeitressourcen nicht vorbereitet
+Dateien geprüft; über den registrierten Verbraucher verfügbar
+Aktives Theme
+Installiert, nicht ausgewählt

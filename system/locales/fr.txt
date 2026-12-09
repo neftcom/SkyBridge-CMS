@@ -1755,3 +1755,16 @@ Les candidats ne remplacent pas le canal signé. Vérifiez séparément la prove
 Téléverser le ZIP de mise à jour
 L’installation locale nécessite la somme SKYBRIDGE_FOLDER_PACKAGE_SHA256 approuvée séparément. Le téléversement prépare l’assistant sans appliquer la mise à jour.
 Le catalogue sert à découvrir les paquets. L’installation indépendante de cette catégorie via le site n’est pas encore prise en charge ; utilisez un ensemble CMS contrôlé ou la procédure de déploiement.
+Visualisation spatiale et graphiques
+Éphémérides astronomiques
+Utilisé par
+Répertoire fournisseur non enregistré ; intégration non autorisée
+Installé, non activé
+Fichiers vérifiés ; exécution non autorisée
+Exécution autorisée pour la compilation actuelle
+Installé ; préparation requise pour la compilation actuelle
+Fichiers détectés, intégrité non vérifiée
+Répertoire source trouvé ; ressources d’exécution non préparées
+Fichiers vérifiés ; disponibles via le consommateur enregistré
+Thème actif
+Installé, non sélectionné

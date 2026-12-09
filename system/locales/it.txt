@@ -1755,3 +1755,16 @@ I candidati non sostituiscono il canale firmato. Verificare separatamente proven
 Carica ZIP di aggiornamento
 L’installazione locale richiede la somma SKYBRIDGE_FOLDER_PACKAGE_SHA256 approvata separatamente. Il caricamento prepara la procedura guidata senza applicare l’aggiornamento.
 Il catalogo consente di trovare i pacchetti. L’installazione indipendente di questa categoria dal sito non è ancora supportata; usare un pacchetto CMS verificato o la procedura di distribuzione.
+Visualizzazione spaziale e grafici
+Effemeridi astronomiche
+Utilizzato da
+Directory del fornitore non registrata; integrazione non autorizzata
+Installato, non attivato
+File verificati; esecuzione non autorizzata
+Esecuzione autorizzata per la build corrente
+Installato; preparazione necessaria per la build corrente
+File rilevati, integrità non verificata
+Directory sorgente trovata; risorse di runtime non preparate
+File verificati; disponibili tramite il componente registrato
+Tema attivo
+Installato, non selezionato

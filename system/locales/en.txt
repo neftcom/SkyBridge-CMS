@@ -1755,3 +1755,16 @@ Candidates do not replace the signed channel. Verify origin and checksum indepen
 Upload update ZIP
 Local installation requires the independently approved SKYBRIDGE_FOLDER_PACKAGE_SHA256 digest. Upload prepares the wizard; it does not apply the update.
 The catalogue is for package discovery. Independent installation of this category through the site is not supported yet; use a reviewed CMS bundle or deployment procedure.
+Spatial visualization and charts
+Astronomical ephemerides
+Used by
+Unregistered vendor directory; integration not authorized
+Installed, not enabled
+Files verified; execution not admitted
+Admitted for execution on the current build
+Installed; preparation required for the current build
+Files detected, integrity not verified
+Source directory found; runtime assets not prepared
+Files verified; available through the registered consumer
+Active theme
+Installed, not selected

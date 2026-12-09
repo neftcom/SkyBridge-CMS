@@ -1756,7 +1756,20 @@
     "up_candidate_help",
     "up_folder_upload",
     "up_folder_pin_help",
-    "up_extension_help"
+    "up_extension_help",
+    "up_vendor_rendering",
+    "up_vendor_ephemerides",
+    "up_vendor_consumers",
+    "up_vendor_unregistered",
+    "up_vendor_inactive",
+    "up_vendor_staged",
+    "up_vendor_admitted",
+    "up_vendor_stale",
+    "up_vendor_unverified",
+    "up_vendor_source",
+    "up_vendor_verified",
+    "up_theme_active",
+    "up_theme_inactive"
   ],
   "aliases": {
     "content_files": "files",
