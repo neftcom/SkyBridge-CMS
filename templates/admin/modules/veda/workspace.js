@@ -108,11 +108,12 @@ function attachTimeline(root,models,panels,select,signal){
     // Only the site view owns the section calculation form. A numerical
     // layer remains tied to its exact UTC sample, never the moving mesh.
     const scope=root.closest('[data-veda-observer]'),section=scope?.querySelector('[data-section-solar]'),
-        sectionTime=scope?.querySelector('input[name="sky_section_time"]'),stale=section?.querySelector('[data-section-stale]');
+        sectionTime=scope?.querySelector('input[name="sky_section_time"]'),stale=section?.querySelector('[data-section-stale]'),
+        viewStale=root.querySelector('[data-section-view-stale]');
     let gridChanged=false;
     if(sectionTime?.form)for(const name of ['sky_start','sky_hours','sky_minutes']) {
         sectionTime.form.elements.namedItem(name)?.addEventListener('change',()=>{
-            gridChanged=true;sectionTime.value='';if(stale)stale.hidden=false;
+            gridChanged=true;sectionTime.value='';if(stale)stale.hidden=false;if(viewStale)viewStale.hidden=false;
         },{signal});
     }
     const count=models.timeline.frames.length,format=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
@@ -126,6 +127,7 @@ function attachTimeline(root,models,panels,select,signal){
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
         if(sectionTime&&!gridChanged)sectionTime.value=clock.textContent.slice(0,19);
         if(stale)stale.hidden=!gridChanged&&section.dataset.sectionEpoch===String(v.epoch);
+        if(viewStale)viewStale.hidden=!gridChanged&&section?.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
         if(v.index===count-1)stop();
         tbody.replaceChildren();
@@ -193,7 +195,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         const baseline=automatic?adapter.cameraOrbit():null;
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
-        const canCameraRegion=()=>root.dataset.activeView!=='horizontal'&&root.dataset.activeView!=='meridian'&&root.dataset.activeView!=='vertical'&&root.dataset.activeView!=='terrain'&&
+        const canCameraRegion=()=> (!root.dataset.activeView||root.dataset.activeView==='sphere')&&
             !root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers().terrain;
         const syncCamera=()=>{
             const enabled=canCameraRegion();button.disabled=!enabled;

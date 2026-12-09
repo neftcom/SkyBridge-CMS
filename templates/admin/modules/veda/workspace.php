@@ -53,7 +53,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere','hous
         </div></section>
         <section class="wide veda-main-view" data-view-panel="plane" id="veda-view-panel-plane" role="tabpanel" aria-labelledby="veda-view-horizontal" hidden>
             <h2 data-plane-title></h2>
-            <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="img"></svg>
+            <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg>
             <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
         </section>
         <?php if($sectionMarkup!==''): ?><section class="wide veda-main-view" data-view-panel="terrain" id="veda-view-panel-terrain" role="tabpanel" aria-labelledby="veda-view-terrain" hidden><?=$sectionMarkup?></section><?php endif; ?>

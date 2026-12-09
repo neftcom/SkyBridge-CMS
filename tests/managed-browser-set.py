@@ -79,7 +79,7 @@ try:
                              'templates/admin/modules/veda/earth-info.php', 'templates/admin/modules/veda/earth-basemap.js',
                              'templates/admin/modules/veda/scene-controls.php', 'templates/admin/modules/veda/scene-controls.js',
                              'templates/admin/modules/veda/earth-land.svg',
-                             'templates/admin/modules/veda/observer-location.js', 'templates/admin/modules/veda/result-tabs.js',
+                             'templates/admin/modules/veda/observer-location.js', 'templates/admin/modules/veda/result-tabs.js', 'templates/admin/modules/veda/analysis-views.js',
                              'templates/admin/modules/veda/earth-places.js', 'templates/admin/modules/veda/earth-places.json',
                              'templates/admin/modules/veda/place-search.js', 'templates/admin/modules/veda/place-search.php',
                              'templates/admin/modules/veda/workspace.css')

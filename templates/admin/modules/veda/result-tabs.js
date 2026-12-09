@@ -10,10 +10,11 @@ export function attachResultTabs(root,signal,resizeChart=()=>{}){
     if(!tabs.length||panels.size!==tabs.length||new Set(tabs.map(t=>t.dataset.resultTab)).size!==tabs.length||
         tabs.some(t=>!panels.has(t.dataset.resultTab)))throw Error('Invalid result tabs');
     let active=null,context='sphere',available=[];
+    const contextKey=k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,31}$/.test(k);
     const history=Object.create(null);
     try{
         const saved=JSON.parse(root.dataset.resultHistory??'{}');
-        for(const [k,v] of Object.entries(saved))if(/^(sphere|horizontal|meridian|vertical|terrain)$/.test(k)&&panels.has(v))history[k]=v;
+        for(const [k,v] of Object.entries(saved))if(contextKey(k)&&panels.has(v))history[k]=v;
     }catch{}
     const allowed=(t,key)=>!t.dataset.resultViews||t.dataset.resultViews.split(' ').includes(key);
     const set=(key,focus=false)=>{
@@ -30,7 +31,7 @@ export function attachResultTabs(root,signal,resizeChart=()=>{}){
         return true;
     };
     const setContext=key=>{
-        if(signal.aborted||!/^(sphere|horizontal|meridian|vertical|terrain)$/.test(key))return false;
+        if(signal.aborted||!contextKey(key))return false;
         const next=tabs.filter(t=>allowed(t,key));
         if(!next.length)return false;
         context=key;available=next;
