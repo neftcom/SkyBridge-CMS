@@ -117,6 +117,29 @@ def check_plan(php, site, owner):
     return plan['target']
 
 
+def profile_action(php, site, owner, mode, request):
+    helper = Path(__file__).with_name('managed-block-selection.php').read_text(encoding='utf-8')
+    if not helper.startswith('<?php\n'):
+        raise ValueError('Invalid operator profile helper')
+    # Pass fixed reviewed code to the unprivileged PHP process.
+    response = subprocess.check_output(
+        [php, '-r', helper.removeprefix('<?php\n') + '\ncms_managed_profile_cli($argv);',
+         '--', str(site), mode], input=json.dumps(request), text=True, cwd=site,
+        env={**os.environ, 'SKYBRIDGE_MAINTENANCE_DIR': ''}, **owner)
+    return json.loads(response)
+
+
+def preserve_snapshot(stage):
+    snapshot = stage/'data/private/core/site.sqlite3'
+    backup = stage/'before.sqlite3'
+    with snapshot.open('rb') as src, os.fdopen(os.open(backup, os.O_CREAT|os.O_EXCL|os.O_WRONLY, 0o600), 'wb') as out:
+        shutil.copyfileobj(src, out)
+        out.flush()
+        os.fsync(out.fileno())
+    if digest(snapshot) != digest(backup):
+        raise ValueError('Independent database snapshot differs')
+    sync_dir(stage)
+
 def checkpoint(site, stage, db, owner):
     core = stage/'data/private/core'
     core.mkdir(parents=True)
@@ -180,6 +203,11 @@ def switch(site, stage, entries, use_new, exchange):
 
 def run(args):
     site = args.site
+    enable = getattr(args, 'enable_blocks', None) or []
+    if enable and (not getattr(args, 'writers_paused', False) or not isinstance(enable, list)
+                   or any(not isinstance(x, str) or not re.fullmatch('[a-z][a-z0-9]*(?:-[a-z0-9]+)*', x) for x in enable)
+                   or len(enable) != len(set(enable))):
+        raise ValueError('Explicit block IDs and paused external writers confirmation required')
     if site.resolve(strict=True) != site or not re.fullmatch(r'[A-Za-z0-9_.@-]+\.service', args.service):
         raise ValueError('Use the canonical site directory and a dedicated systemd service')
     state = site.parent/('.managed-update-' + site.name)
@@ -223,7 +251,21 @@ def run(args):
         job = json.loads(journal.read_text())
         if job['site'] != str(site) or job['unit'] != args.service:
             raise ValueError('Pending operation belongs to a different deployment')
+        if job.get('profile') and not getattr(args, 'writers_paused', False):
+            raise ValueError('Confirm external writers paused before profile recovery')
+        if job.get('phase') == 'committed':
+            # No rollback after the verified configuration may have become visible.
+            check_plan(args.php, site, owner)
+            unit('start')
+            unit('is-active')
+            journal.replace(state/'complete.json')
+            sync_dir(state)
+            Path(job['stage']).chmod(0o700)
+            print('Committed update finalized.')
+            return True
         unit('stop')
+        if job.get('profile') and job.get('phase') == 'profile-applying':
+            profile_action(args.php, site, owner, 'rollback', job['profile'])
         switch(site, Path(job['stage']), job['entries'], False, worker['exchange'])
         unit('start')
         journal.unlink()
@@ -277,11 +319,19 @@ def run(args):
             if not (stage/k).is_file() or (stage/k).resolve() != stage/k:
                 raise ValueError(f'Missing or linked candidate file: {k}')
         checkpoint(site, stage, db, owner)
+        profile = None
+        if enable:
+            preserve_snapshot(stage)
+            profile = profile_action(args.php, stage, owner, 'plan', {'enable': enable})
+            if profile:
+                print('Explicit block selection rehearsed: ' + ', '.join(enable), flush=True)
         schema = check_plan(args.php, stage, owner)
         print(f'Backup verified; target code on the DB copy: schema {schema}, no migrations pending.', flush=True)
         entries = [(name, inode(site/name), inode(stage/name)) for name in roots]
         job = {'site': str(site), 'unit': args.service, 'stage': str(stage), 'entries': entries,
                'target': args.target_sha}
+        if profile:
+            job.update(profile=profile, phase='prepared')
         worker['save'](state, 'pending', job)
     except BaseException:
         if not journal.exists():
@@ -291,17 +341,37 @@ def run(args):
         unit('stop')
         if code_state(site, roots) != initial:
             raise ValueError('Live code changed during preparation, retry after reviewing the changes')
+        if profile:
+            profile_action(args.php, site, owner, 'verify-before', profile)
         switch(site, stage, entries, True, worker['exchange'])
+        if profile:
+            job['phase'] = 'profile-applying'
+            worker['save'](state, 'pending', job)
+            profile_action(args.php, site, owner, 'apply', profile)
         check_plan(args.php, site, owner)
-        unit('start')
-        unit('is-active')
+        if profile:
+            # Commit before reopening. Interrupted post-commit start is
+            # finalized, never reverted over new writes.
+            job['phase'] = 'committed'
+            worker['save'](state, 'pending', job)
+        else:
+            unit('start')
+            unit('is-active')
     except BaseException:
         unit('stop')
+        recorded = json.loads(journal.read_text())
+        if recorded.get('phase') == 'committed':
+            raise
+        if recorded.get('profile') and recorded.get('phase') == 'profile-applying':
+            profile_action(args.php, site, owner, 'rollback', recorded['profile'])
         switch(site, stage, entries, False, worker['exchange'])
         unit('start')
         journal.unlink()
         sync_dir(state)
         raise
+    if profile:
+        unit('start')
+        unit('is-active')
     # Keep both the previous code and independent SQLite snapshot outside the site.
     journal.replace(completed)
     sync_dir(state)
