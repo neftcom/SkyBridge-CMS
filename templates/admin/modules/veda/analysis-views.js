@@ -4,6 +4,7 @@
 // coordinate engine, a physical distance or an intersection with terrain.
 import {spatial,spatialLayer,spatialObjectVisible} from './renderer-shared.js';
 import {earthLabelLayout} from './renderer-location.js';
+import {syncAnalysisLayerToolbar,replaceObjectChildren} from './analysis-presentation.js';
 
 export const analysisAxes=Object.freeze({
     horizontal:Object.freeze({indices:Object.freeze([0,1,2]),labels:Object.freeze(['E','N','U'])}),
@@ -85,7 +86,7 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspect
             'paint-order':'stroke',stroke:'#fff','stroke-width':3,fill:'#243746'},r.label));
         nodes.push(g);
     }
-    svg.replaceChildren(...nodes);
+    replaceObjectChildren(svg,nodes,'data-plane-object');
 }
 
 export function attachAnalysisViews(root,models,panels,results,presentation,select,signal){
@@ -121,6 +122,10 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         if(sectionPreset)sectionPreset.setAttribute('aria-pressed',String(Number(sectionPreset.dataset.planeSectionBearing)===azimuth));
     };
     syncAngle();
+    const syncToolbar=()=>{
+        const section=root.querySelector('[data-section-overlay]');
+        syncAnalysisLayerToolbar(toolbar,active,!!section&&!section.hidden,presentation.snapshot().mode);
+    };
     const draw=()=>{
         if(!Object.hasOwn(analysisAxes,active)||signal.aborted)return;
         const axes=analysisAxes[active],mask=presentation.snapshot().layers,ids=new Set(panels[1].timeObjects());
@@ -157,7 +162,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
             for(const v of row.vector){const cell=doc.createElement('td');cell.textContent=format.format(v);tr.append(cell);}
             trs.push(tr);
         }
-        data.replaceChildren(...trs);
+        replaceObjectChildren(data,trs,'data-plane-select');
     };
     const set=key=>{
         const tab=tabs.find(t=>t.dataset.viewTab===key);
@@ -168,12 +173,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         settings.hidden=key!=='custom';
         if(projection){title.textContent=tab.textContent;svg.setAttribute('aria-label',tab.textContent);plane.setAttribute('aria-labelledby',tab.id);}
         for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;}
-        for(const label of toolbar?.querySelectorAll('label')??[]){
-            // Keep values of unsupported layers intact, and show only the
-            // controls that affect the current representation.
-            label.hidden=label.querySelector('[data-plane-rays]')?!projection:
-                projection&&!!label.querySelector('[data-earth-places],[data-zodiac-toggle],[data-house-toggle],[data-spatial-layer="terrain"]');
-        }
+        syncToolbar();
         if(key==='sphere'){
             for(const [i,name] of [[0,'earth'],[1,'local']]){
                 const host=root.querySelector('[data-spatial-panel="'+name+'"]');
@@ -219,7 +219,12 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         sectionPreset.addEventListener('click',()=>{if(!sectionPreset.disabled)changeAngle(bearing);},{signal});
     }
     rayToggle.addEventListener('change',draw,{signal});
-    for(const event of ['veda:timeline','veda:selection','veda:spatial-presentation','veda:astrology-presentation'])root.addEventListener(event,draw,{signal});
+    for(const event of ['veda:timeline','veda:selection','veda:astrology-presentation'])root.addEventListener(event,draw,{signal});
+    root.addEventListener('veda:spatial-presentation',()=>{syncToolbar();draw();},{signal});
+    root.addEventListener('veda:section-availability',()=>{
+        syncToolbar();
+        if(active==='terrain')results.setContext(active);
+    },{signal});
     bar.hidden=false;set(root.dataset.activeView||'sphere')||set('sphere');
     signal.addEventListener('abort',()=>{bar.hidden=true;},{once:true});
     return {set,active:()=>active,azimuth:()=>azimuth,update:draw};

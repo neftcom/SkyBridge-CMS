@@ -5,6 +5,7 @@
 import {spatial,validDigest} from './renderer-shared.js';
 import {projectAnalysisVector,validPlaneAzimuth} from './analysis-views.js';
 import {earthLabelLayout} from './renderer-location.js';
+import {sectionDirectionsVisible,replaceObjectChildren} from './analysis-presentation.js';
 
 export function metricSectionProjection(point,origin,bearing){
     if(!validPlaneAzimuth(bearing)||!Array.isArray(point)||!Array.isArray(origin)||
@@ -95,19 +96,25 @@ function render(svg,section,rows,extent,selected,showRays,format,bearing,observe
     for(const [stroke,width] of [['#fff',6],['#c2410c',3]])person.append(element(doc,'path',{d:'M0 -16V-8 M-6 -12L0 -16 6 -12 M0 -8L-5 0 M0 -8L5 0',
         fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
     person.append(element(doc,'circle',{cx:0,cy:-21,r:3.5,fill:'#c2410c',stroke:'#fff','stroke-width':1.5}));nodes.push(person);
-    svg.replaceChildren(...nodes);
+    replaceObjectChildren(svg,nodes,'data-section-object');
 }
 export function attachSectionOverlay(root,models,localAdapter,select,signal){
     const host=root.querySelector('[data-section-overlay]');
     if(!host)return null;
     const missing=root.querySelector('[data-section-overlay-missing]'),svg=host.querySelector('[data-section-overlay-svg]'),
-        table=root.querySelector('[data-section-rays-data]'),toggle=host.querySelector('[data-section-ray-toggle]');
+        table=root.querySelector('[data-section-rays-data]'),toggle=root.querySelector('input[data-section-ray-toggle]'),
+        tab=root.querySelector('[data-result-tab="section-rays"]');
+    const publish=ready=>{
+        if(tab)tab.disabled=!ready;
+        root.dispatchEvent(new Event('veda:section-availability'));
+    };
     const rawBearing=host.dataset.sectionBearing;
     const bearing=/^(?:0|[1-9][0-9]{0,2})$/.test(rawBearing??'')?Number(rawBearing):NaN;
     const section=metricSectionGeometry(models,host.dataset.sectionDigest,bearing);
     const extent=section&&metricSectionExtent(section.samples),radius=Number(models.observation?.display_radius_m);
     if(!section||!extent||!svg||!table||!toggle||!Number.isFinite(radius)||radius<=0){
-        if(missing)missing.hidden=false;host.hidden=true;return null;
+        if(missing)missing.hidden=false;
+        host.hidden=true;svg?.replaceChildren();table?.replaceChildren();publish(false);return null;
     }
     host.hidden=false;if(missing)missing.hidden=true;
     const labels=new Map(models.legend.map(v=>[v.id,v.label])),samples=new Map(models.samples.map(s=>[s.object_id,s]));
@@ -123,7 +130,7 @@ export function attachSectionOverlay(root,models,localAdapter,select,signal){
             if(vector)rows.push({id,vector,label:labels.get(s.body)??s.body,color:section.local.appearance.point(id).color});
         }
         const selected=localAdapter.selected();
-        render(svg,section,rows,extent,selected,toggle.checked,metres,bearing,root.dataset.observerLabel||'Observer');
+        render(svg,section,rows,extent,selected,sectionDirectionsVisible(localAdapter.spatialLayers(),toggle.checked),metres,bearing,root.dataset.observerLabel||'Observer');
         const doc=table.ownerDocument,trs=[];
         for(const r of rows){
             const tr=doc.createElement('tr'),td=doc.createElement('td'),b=doc.createElement('button');
@@ -132,7 +139,7 @@ export function attachSectionOverlay(root,models,localAdapter,select,signal){
             for(const x of r.vector){const cell=doc.createElement('td');cell.textContent=number.format(x);tr.append(cell);}
             trs.push(tr);
         }
-        table.replaceChildren(...trs);
+        replaceObjectChildren(table,trs,'data-section-select');
     };
     const choose=e=>{
         const target=e.target.closest?.('[data-section-object],[data-section-select]'),id=target?.dataset.sectionObject??target?.dataset.sectionSelect;
@@ -141,7 +148,8 @@ export function attachSectionOverlay(root,models,localAdapter,select,signal){
     svg.addEventListener('click',choose,{signal});
     svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('[data-section-object]')){e.preventDefault();choose(e);}},{signal});
     table.addEventListener('click',choose,{signal});toggle.addEventListener('change',draw,{signal});
-    for(const event of ['veda:timeline','veda:selection','veda:analysis-view'])root.addEventListener(event,draw,{signal});
-    draw();
+    for(const event of ['veda:timeline','veda:selection','veda:analysis-view','veda:spatial-presentation'])root.addEventListener(event,draw,{signal});
+    signal.addEventListener('abort',()=>{host.hidden=true;},{once:true});
+    draw();publish(true);
     return {update:draw,bearing,sectionDigest:host.dataset.sectionDigest};
 }

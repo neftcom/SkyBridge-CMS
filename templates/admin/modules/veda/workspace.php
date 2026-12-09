@@ -75,7 +75,6 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php if($hasSectionOverlay): ?>
             <div data-section-overlay data-section-bearing="<?=$sectionBearing?>" data-section-digest="<?=$sectionDigest?>" hidden>
                 <h2><?=$vw('section_overlay')?></h2>
-                <label><input type="checkbox" data-section-ray-toggle checked> <?=$vw('plane_rays')?></label>
                 <svg class="veda-analysis-plane" data-section-overlay-svg viewBox="0 0 640 440" role="group" aria-label="<?=$vw('section_overlay')?>"></svg>
                 <p class="veda-plane-caption"><?=$vw('section_overlay_notice')?></p>
             </div>

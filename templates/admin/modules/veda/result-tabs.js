@@ -16,7 +16,7 @@ export function attachResultTabs(root,signal,resizeChart=()=>{}){
         const saved=JSON.parse(root.dataset.resultHistory??'{}');
         for(const [k,v] of Object.entries(saved))if(contextKey(k)&&panels.has(v))history[k]=v;
     }catch{}
-    const allowed=(t,key)=>!t.dataset.resultViews||t.dataset.resultViews.split(' ').includes(key);
+    const allowed=(t,key)=>!t.disabled&&(!t.dataset.resultViews||t.dataset.resultViews.split(' ').includes(key));
     const set=(key,focus=false)=>{
         if(signal.aborted||!available.some(t=>t.dataset.resultTab===key))return false;
         active=key;history[context]=key;root.dataset.activeResultTab=key;root.dataset.resultHistory=JSON.stringify(history);

@@ -5,9 +5,12 @@ const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
 const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const core=url(read('../../assets/core/visualizer.js')),location=url(read('renderer-location.js'));
 const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./renderer-location.js'",JSON.stringify(location)));
+const presentation=url(read('analysis-presentation.js'));
+const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./renderer-location.js'",JSON.stringify(location))
+    .replace("'./analysis-presentation.js'",JSON.stringify(presentation)));
 const source=read('section-overlay.js').replace("'./renderer-shared.js'",JSON.stringify(shared))
-    .replace("'./analysis-views.js'",JSON.stringify(analysis)).replace("'./renderer-location.js'",JSON.stringify(location));
+    .replace("'./analysis-views.js'",JSON.stringify(analysis)).replace("'./renderer-location.js'",JSON.stringify(location))
+    .replace("'./analysis-presentation.js'",JSON.stringify(presentation));
 const {metricSectionProjection,metricSectionGeometry,metricSectionExtent,clipSectionDirection}=await import(url(source));
 const near=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-8);
 assert(near(metricSectionProjection([110,220,35],[10,20,5],0),[200,30,100]));

@@ -113,7 +113,11 @@ def check_analysis_views(page):
             assert page.locator('[data-plane-object]').count()==0
             assert page.locator('[data-plane-data] tr').count()==2
             bodies.check()
-            page.locator('[data-plane-data] button').first.click()
+            row=page.locator('[data-plane-data] button').first
+            row.focus()
+            identity=row.get_attribute('data-plane-select')
+            row.press('Enter')
+            assert page.evaluate('() => document.activeElement.dataset.planeSelect')==identity
             assert page.evaluate('() => fixture.adapters.three.selected()===fixture.adapters.cesium.selected()')
             lower('samples')
     view('custom')
@@ -164,10 +168,17 @@ def check_analysis_views(page):
     lower('samples')
     view('terrain')
     assert tabs()==['terrain','section-rays','info']
+    assert page.locator('[data-layer-toolbar] input:visible').count()==2
+    assert page.locator('[data-layer-toolbar] [data-spatial-layer="bodies"]').is_visible()
+    assert page.locator('[data-layer-toolbar] [data-section-ray-toggle]').is_visible()
+    assert not page.locator('[data-plane-rays]').is_visible()
+    assert not page.locator('[data-earth-places]').is_visible()
     assert page.locator('[data-fixture-section]').is_visible()
     assert page.locator('[data-fixture-terrain]').is_visible()
     check_section_overlay(page)
     view('custom')
+    assert page.locator('[data-plane-rays]').is_visible()
+    assert not page.locator('[data-section-ray-toggle]').is_visible()
     assert page.locator('[data-result-panel="samples"]').is_visible()
     assert page.locator('[data-plane-azimuth-value]').inner_text()=='137° / 317°'
     view('horizontal')
@@ -193,6 +204,13 @@ def check_section_overlay(page):
     assert page.locator('[data-section-object]').count()==2
     before=page.locator('[data-section-trace]').get_attribute('points')
     toggle=page.locator('[data-section-ray-toggle]')
+    bodies=page.locator('[data-spatial-layer="bodies"]')
+    bodies.uncheck()
+    assert page.locator('[data-section-object]').count()==0
+    assert page.locator('[data-section-trace]').get_attribute('points')==before
+    assert page.locator('[data-section-rays-data] tr').count()==2
+    bodies.check()
+    assert page.locator('[data-section-object]').count()==2
     toggle.uncheck()
     assert page.locator('[data-section-object]').count()==0
     assert page.locator('[data-section-trace]').get_attribute('points')==before
@@ -206,8 +224,26 @@ def check_section_overlay(page):
         const actual=[...document.querySelector('[data-section-rays-data] tr').cells].slice(1).map(td=>Number(td.textContent));
         return [e/r,u/r,-n/r].every((v,i)=>Math.abs(v-actual[i])<0.000002);
     }""")
-    page.locator('[data-section-rays-data] button').first.click()
+    row=page.locator('[data-section-rays-data] button').first
+    row.focus()
+    identity=row.get_attribute('data-section-select')
+    row.press('Enter')
+    assert page.evaluate('() => document.activeElement.dataset.sectionSelect')==identity
     assert page.evaluate('() => fixture.adapters.three.selected()===fixture.adapters.cesium.selected()')
+    # A stale/mismatched section receipt must not show previous rays, samples or an empty result tab.
+    assert page.evaluate("""async () => {
+        const {attachSectionOverlay}=await import('/templates/admin/modules/veda/section-overlay.js');
+        const root=document.querySelector('[data-visualizer-workspace]').cloneNode(true);
+        const model={...fixture.models,observation:{...fixture.models.observation,section_sha256:'f'.repeat(64)}};
+        const abort=new AbortController();
+        const result=attachSectionOverlay(root,model,fixture.adapters.three,()=>{},abort.signal);
+        abort.abort();
+        return result===null&&root.querySelector('[data-section-overlay]').hidden&&
+            !root.querySelector('[data-section-overlay-missing]').hidden&&
+            root.querySelector('[data-result-tab="section-rays"]').disabled&&
+            root.querySelector('[data-section-overlay-svg]').children.length===0&&
+            root.querySelector('[data-section-rays-data]').children.length===0;
+    }""")
     page.evaluate('(index)=>fixture.timeline.setFrame(index)',saved)
     page.locator('[data-result-tab="terrain"]').click()
     print('VEDA_SECTION_OVERLAY_BROWSER=PASS')

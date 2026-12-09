@@ -145,7 +145,7 @@
 .cms-observation-workspace[data-sphere-mode="local"] [data-earth-controls]{display:none}
 .cms-observation-workspace:not([data-active-view="sphere"]) [data-earth-controls],
 .cms-observation-workspace:not([data-active-view="sphere"]) .veda-scene-buttons{display:none}
-.cms-observation-workspace[data-active-view="terrain"] [data-layer-toolbar]{display:none}
+.cms-observation-workspace [data-layer-toolbar][hidden]{display:none!important}
 .veda-scene-controls .veda-scene-layers{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.45rem .85rem;
     padding:.3rem 0 .45rem;border:0;margin:0;align-items:center}
 .veda-scene-controls .veda-scene-layers label{white-space:nowrap;flex:0 0 auto;min-height:32px;font-size:.86rem}

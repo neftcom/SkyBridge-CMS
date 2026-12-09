@@ -20,6 +20,9 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <label><input type="checkbox" data-spatial-layer="<?=$layer?>" checked> <?=$vw($label)?></label>
         <?php endforeach; ?>
         <label hidden><input type="checkbox" data-plane-rays> <?=$vw('plane_rays')?></label>
+        <?php if(!empty($hasSectionOverlay)): ?>
+        <label hidden><input type="checkbox" data-section-ray-toggle checked> <?=$vw('plane_rays')?></label>
+        <?php endif; ?>
         <?php if(!empty($hasAstrology)): ?>
         <label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
         <label><input type="checkbox" data-aspect-toggle <?=($visualizerInitialView??null)==='earth'?'':'checked'?>> <?=$vw('aspects')?></label>
