@@ -18,16 +18,21 @@ function reject(callable $fn): void {
 }
 function fixture_zip(string $root,string $case,string $id='mail-fixture',string $version='1.0.0',string $upstream='1.0.0'): string {
     $payload=['library/LICENSE'=>'original license fixture','library/src.php'=>'<?php throw new LogicException("library executed");',
-        'library/composer.json'=>'{"name":"fixture/mail","require":{"php":">=8.4","ext-openssl":"*"}}',
+        'library/composer.json'=>'{"name":"fixture/mail","require":{"php":">=8.4","ext-hash":"*"}}',
         'adapter/LICENSE'=>'adapter license fixture','adapter/entry.php'=>'<?php throw new LogicException("adapter executed");',
         'sbom.json'=>'{"component":"fixture"}'];
     if ($case==='dependency') $payload['library/composer.json']='{"name":"fixture/mail","require":{"other/library":"1"}}';
+    $extensions=['hash'];
+    if($case==='operator-missing-extension') {
+        $extensions[]='cms_fixture_missing_extension';
+        $payload['library/composer.json']='{"name":"fixture/mail","require":{"ext-hash":"*","ext-cms_fixture_missing_extension":"*"}}';
+    }
     $files=[];
     foreach($payload as $path=>$bytes) $files[]=['path'=>$path,'bytes'=>strlen($bytes),'sha256'=>hash('sha256',$bytes)];
     $m=['format'=>1,'id'=>$id,'version'=>$version,'upstream_version'=>$upstream,'upstream_url'=>'https://example.test/original.zip',
         'upstream_sha256'=>str_repeat('a',64),'core_api'=>1,'license'=>'MIT','license_files'=>['library/LICENSE'],
-        'adapter_license'=>'MIT','adapter_license_files'=>['adapter/LICENSE'],'requires'=>[],'php_extensions'=>['openssl'],
-        'capabilities'=>['mail.transport'],'adapter'=>'adapter/entry.php','resources'=>[],'sbom'=>'sbom.json','files'=>$files];
+        'adapter_license'=>'MIT','adapter_license_files'=>['adapter/LICENSE'],'requires'=>[],'php_extensions'=>$extensions,
+        'capabilities'=>[$id==='astronomy-php'?'astronomy.ephemeris':'mail.transport'],'adapter'=>'adapter/entry.php','resources'=>[],'sbom'=>'sbom.json','files'=>$files];
     if ($case==='tampered') $payload['library/src.php']=str_replace('library','changed',$payload['library/src.php']);
     if ($case==='missing') unset($payload['library/LICENSE']);
     if ($case==='extra') $payload['library/extra.php']='<?php';
@@ -48,7 +53,7 @@ function fixture_zip(string $root,string $case,string $id='mail-fixture',string 
 }
 $path=fixture_zip($root,'good');$review=cms_vendor_zip_review($path);
 ck($review['status']==='REVIEWED_NOT_QUALIFIED'&&$review['sha256']===hash_file('sha256',$path)&&$review['roots']===['vendor/mail-fixture']);
-ck($review['php_extensions']===['openssl']&&$review['capabilities']===['mail.transport']);
+ck($review['php_extensions']===['hash']&&$review['capabilities']===['mail.transport']);
 $stage=$root.'/stage';mkdir($stage,0700);
 cms_package_zip_unpack($path,$review['files'],$stage);
 ck(is_file($stage.'/vendor/mail-fixture/library/LICENSE')&&str_contains(file_get_contents($stage.'/vendor/mail-fixture/adapter/entry.php'),'adapter executed'));
@@ -88,6 +93,11 @@ try {
 // compatibility, a strictly newer managed version and the complete tree.
 $live=$root.'/live-site';mkdir($live.'/vendor',0700,true);
 $stage=$root.'/operator-stage';mkdir($stage,0700);
+$missing=fixture_zip($root,'operator-missing-extension','phpmailer');
+$missingStage=$root.'/operator-missing-stage';mkdir($missingStage,0700);
+ck(!extension_loaded('cms_fixture_missing_extension'));
+reject(fn()=>cms_vendor_stage_archive($missing,hash_file('sha256',$missing),$missingStage,$live));
+ck(!file_exists($live.'/vendor/phpmailer'));
 $archive=fixture_zip($root,'operator-first','phpmailer');
 $sha=hash_file('sha256',$archive);
 reject(fn()=>cms_vendor_stage_archive($archive,str_repeat('0',64),$stage,$live));

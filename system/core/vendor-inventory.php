@@ -19,6 +19,10 @@ function cms_vendor_inventory_members(string $base,array $expected): bool {
     }
     return count($seen)===count($expected);
 }
+// Same deployment guard for the stager, runtime and inventory.
+function cms_vendor_browser_access_policy(): string {
+    return "Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n";
+}
 function cms_vendor_browser_report(string $site,string $id,string $build): array {
     $set=cms_vendor_browser_set($id);$vendors=$set['vendors'];$base=$site.'/'.$set['directory'];
     $present=[];
@@ -63,7 +67,10 @@ function cms_vendor_browser_report(string $site,string $id,string $build): array
             if(!isset($seen[$vendor.'/'.$member])) {
                 $result['status']='asset-incomplete';return $result;
             }
-        if(!cms_vendor_inventory_members($base,$seen+['receipt.json'=>true,'.htaccess'=>true])) {
+        $guard=$base.'/.htaccess';clearstatcache(true,$guard);
+        $policy=cms_vendor_browser_access_policy();
+        if(realpath($guard)!==$guard||!is_file($guard)||filesize($guard)!==strlen($policy)||
+            file_get_contents($guard)!==$policy||!cms_vendor_inventory_members($base,$seen+['receipt.json'=>true,'.htaccess'=>true])) {
             $result['status']='asset-integrity';return $result;
         }
         $result['versions']=array_map(static fn($pin)=>$pin['version'],$r['pins']);

@@ -31,7 +31,7 @@ try {
         $bytes='fixture '.$name;file_put_contents($path,$bytes);
         $files[]=['path'=>$name,'bytes'=>strlen($bytes),'sha256'=>hash('sha256',$bytes)];
     }
-    file_put_contents($base.'/.htaccess','fixture');
+    file_put_contents($base.'/.htaccess',cms_vendor_browser_access_policy());
     $receipt=['format'=>1,'build'=>'20261209007','pins'=>$pins,'files'=>$files];
     $write=static function(array $r)use($base):void {file_put_contents($base.'/receipt.json',json_encode($r,JSON_THROW_ON_ERROR));};
     $write($receipt);
@@ -42,6 +42,9 @@ try {
     ck(!$report()['admitted'],'Old operator admission does not carry forward');
     putenv($set['admission_env'].'='.$build);
     ck($report()['admitted'],'Exact build admission');
+    file_put_contents($base.'/.htaccess','modified guard');
+    ck($report()['status']==='asset-integrity'&&!$report()['admitted'],'Changed public resource guard refused');
+    file_put_contents($base.'/.htaccess',cms_vendor_browser_access_policy());
     $bad=$receipt;$bad['pins']['cesiumjs']['version']='9.9.9';$write($bad);
     ck($report()['status']==='receipt-pins-mismatch'&&$report()['versions']===[],'Foreign pin refused');
     $bad=$receipt;$bad['files'][]=$bad['files'][0];$write($bad);

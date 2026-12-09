@@ -3,10 +3,14 @@
 // No database, ephemeris, network or real browser assets are needed for
 // the unadmitted initial geographic view.
 declare(strict_types=1);
-define('DR',dirname(__DIR__));
+$source=dirname(__DIR__);
+$site=$argc===3&&$argv[1]==='--admitted'?realpath($argv[2]):null;
+if($argc!==1&&($site===null||$site===false||!is_dir($site)))throw new InvalidArgumentException('Observer stage test arguments');
+define('DR',$site??$source);
 $version=file(DR.'/VERSION',FILE_IGNORE_NEW_LINES);
 define('BUILD_ID',$version[1]);
-require DR.'/modules/veda/renderer.php';
+require $source.'/modules/veda/renderer.php';
+require $source.'/system/core/visualizer/spatial-model.php';
 putenv('CMS_VISUALIZER_CANDIDATE=00000000000');
 function observer_check(bool $ok,string $why): void {if(!$ok)throw new RuntimeException($why);}
 $t=$h=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -14,7 +18,7 @@ $actor=['owner'=>true];
 observer_check(veda_renderer_status(DR)==='admission-mismatch','Admission status');
 observer_check(!veda_renderer_ready(DR),'Unadmitted renderer must remain disabled');
 ob_start();
-require DR.'/templates/veda/site/workspace-location.php';
+require $source.'/templates/veda/site/workspace-location.php';
 $html=ob_get_clean();
 observer_check(str_contains($html,'data-observer-coordinate-grid'),'Visible initial coordinate grid');
 observer_check(str_contains($html,'data-observer-coordinate-marker'),'Location marker available');
@@ -23,4 +27,12 @@ observer_check(!str_contains($html,'data-observer-location-model'),'No unadmitte
 observer_check(str_contains($html,'admission-mismatch'),'Owner receives precise availability code');
 putenv('CMS_VISUALIZER_CANDIDATE='.BUILD_ID);
 observer_check(veda_renderer_status(DR.'/tests/no-renderer-fixture')==='receipt-missing','Missing receipt diagnostic');
+if($site!==null) {
+    observer_check(veda_renderer_ready(DR),'Verified staged renderer is ready');
+    ob_start();require $source.'/templates/veda/site/workspace-location.php';$html=ob_get_clean();
+    observer_check(str_contains($html,'data-observer-location-globe'),'Visible geographic workspace has a real globe host');
+    observer_check(preg_match('~<template data-observer-location-model>(.*?)</template>~s',$html,$match)===1,'Neutral location model present');
+    $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
+    observer_check($model['frame']==='WGS84-ECEF-m'&&$model['points']===[]&&$model['paths']===[],'Neutral globe contains no fabricated observer objects');
+}
 echo "VEDA_OBSERVER_STAGE=PASS\n";

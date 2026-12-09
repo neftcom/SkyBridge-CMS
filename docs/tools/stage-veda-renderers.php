@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: MIT
 // Deployment-only preparation of verified public program assets. Never a web controller.
 if(PHP_SAPI!=='cli'||$argc!==4)exit(2);
+require dirname(__DIR__,2).'/modules/veda/vendor-assets.php';
+require_once dirname(__DIR__,2).'/system/core/vendor-inventory.php';
+$set=cms_vendor_browser_set('spatial-renderers');
 $root=realpath($argv[1]);$dest=realpath($argv[2]);$build=$argv[3];
+$relative=$set['directory'];
 if(!$root||!$dest||$root===$dest||str_starts_with($dest,$root.'/')||
-    !preg_match('/^[0-9]{11}$/D',$build)||file_exists($dest.'/modules/veda/assets')||
+    !preg_match('/^[0-9]{11}$/D',$build)||file_exists($dest.'/'.$relative)||
     !is_file($dest.'/modules/veda/module.json')||trim(explode("\n",file_get_contents($dest.'/VERSION'))[1]??'')!==$build)
     throw new InvalidArgumentException('Use a new private composition staging tree.');
-require dirname(__DIR__,2).'/modules/veda/vendor-assets.php';
 // Check the complete input set before creating any destination directory.
 // A missing optional source must not prevent a later, corrected attempt.
 $pins=cms_visualizer_vendor_pins();
@@ -17,7 +20,7 @@ foreach($pins as $id=>$pin){
         !hash_equals($pin['receipt'],hash_file('sha256',$receipt)))
         throw new RuntimeException('Vendor source unavailable: '.$id);
 }
-$final=$dest.'/modules/veda/assets';
+$final=$dest.'/'.$relative;
 if(file_exists($final)||is_link($final)||realpath(dirname($final))!==dirname($final))
     throw new RuntimeException('Asset destination unavailable.');
 $target=dirname($final).'/.veda-assets-'.bin2hex(random_bytes(12));
@@ -71,7 +74,7 @@ foreach(['Cesium.csp.js','SkyBridgeWorkers.js'] as $name){
 ksort($rows,SORT_STRING);
 $receipt=json_encode(['format'=>1,'build'=>$build,'pins'=>cms_visualizer_vendor_pins(),'files'=>array_values($rows)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
 if(file_put_contents($target.'/receipt.json',$receipt)!==strlen($receipt))throw new RuntimeException('Asset receipt.');
-$access="Options -Indexes\n<Files \"receipt.json\">\n    Require all denied\n</Files>\n";
+$access=cms_vendor_browser_access_policy();
 if(file_put_contents($target.'/.htaccess',$access)!==strlen($access))throw new RuntimeException('Asset access policy.');
 if(!chmod($target,0755)||file_exists($final)||is_link($final)||!rename($target,$final))
     throw new RuntimeException('Asset publication failed.');

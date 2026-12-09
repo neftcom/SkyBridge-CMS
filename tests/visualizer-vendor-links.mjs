@@ -12,7 +12,24 @@ source=source.replace(browserImport,JSON.stringify(dataUrl(core)));
 const terrainImport="'../../assets/core/terrain-region-selection.js'";
 assert.equal(source.split(terrainImport).length,2,'One fixed terrain helper import');
 source=source.replace(terrainImport,JSON.stringify(dataUrl(readFileSync(new URL('../templates/admin/assets/core/terrain-region-selection.js',import.meta.url),'utf8'))));
+const locationImport="'./renderer-location.js'";
+assert.equal(source.split(locationImport).length,2,'One fixed geographic helper import');
+const locationSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
+source=source.replace(locationImport,JSON.stringify(dataUrl(locationSource)));
 const {visualizerVendorController,visualizerVendorTimeline}=await import(dataUrl(source));
+const {createLocationPreview}=await import(dataUrl(locationSource));
+const point={show:true};let camera=null,renders=0;
+class Cartesian3 {static fromDegrees(lon,lat,height){return {lon,lat,height};}}
+const C={Cartesian3,Color:{WHITE:'white',fromCssColorString:s=>s},Matrix4:{IDENTITY:'identity'}};
+const preview=createLocationPreview(C,{scene:{requestRender(){++renders;}},camera:{setView(v){camera=v;}}},
+    {add(v){Object.assign(point,v);return point;}});
+assert.equal(point.show,false,'No fabricated observer position');
+assert.equal(preview({latitude:52,longitude:6}),true);
+assert.deepEqual(point.position,{lon:6,lat:52,height:0});
+assert.deepEqual(camera.destination,{lon:6,lat:52,height:14000000});
+assert.equal(preview({latitude:91,longitude:0}),false);
+assert.equal(preview(null),true);assert.equal(point.show,false);assert.equal(renders,2);
+console.log('VISUALIZER_LOCATION_PREVIEW=PASS');
 const digests=['a','b','c'].map(x=>x.repeat(64)),observation='d'.repeat(64);
 const binding={format:1,scene_sha256:digests,observation_sha256:observation,groups:[
     {key:'sample',members:[{panel:0,object_id:'a'},{panel:1,object_id:'b'},{panel:2,object_id:'c'}]},
