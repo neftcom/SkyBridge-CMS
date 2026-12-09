@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c22e5ca81c0cd789de00596d7ce54a28fe46444d",
-  "local_candidate": "Build 20261209030: reference celestial sphere and city catalogue. Test-deployment tooling also installs the pinned candidate ephemeris provider if absent and requires a real ten-body sample. Runtime bytes unchanged from previous 030 candidate; full qualification, FPM and live browser verification pending. No signed-channel change.",
-  "inventory_sha256": "216d922077f232c7f097a931c0a232bc91206a2c277ec923e64be59ebcc61d25",
+  "base_code_commit": "96fab99d23d63780f5308bbabdaf0091819225f6",
+  "local_candidate": "Build 20261209031: common chart capacity follows existing dataset column contract rather than eight-series limit, with regression cases for 1, 8, 9, 10 and 15 series and all ten real celestial tracks. Existing safety budgets retained. Test-site deployment, real provider and browser qualification required; signed-channel unchanged.",
+  "inventory_sha256": "51046f4f4fec9ebdc1cdd4796f0b5a5ed904914af515cb7e9d2ccd648b45f22a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 6618,
-      "git_blob_sha1": "37b456b9d539bcf2a74d4ec023f4dd4b179d2e1d"
+      "bytes": 6668,
+      "git_blob_sha1": "2a4860f0b00149f8e5e375bd100c0182ea67a7d3"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "18228a697505d7f8cb924d75ec79f5822864176e"
+      "git_blob_sha1": "da9453f9d85359179edfab22796d5396684a724c"
     },
     {
       "path": "account.php",
@@ -513,8 +513,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 8400,
-      "git_blob_sha1": "fa06fe9191bd5e3b533d0001254c567b676e54a2"
+      "bytes": 8443,
+      "git_blob_sha1": "21c4f6527deaa32de8cb9696b0f1984ae2fc3295"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -753,8 +753,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 36808,
-      "git_blob_sha1": "650bebc33b9c224ef98b35316460b12fb1e392f0"
+      "bytes": 36932,
+      "git_blob_sha1": "2319442f71d36a01867560f5549122e1c54da09d"
     },
     {
       "path": "downloads/README.md",
@@ -4963,8 +4963,8 @@
     },
     {
       "path": "system/core/visualizer/chart.php",
-      "bytes": 9990,
-      "git_blob_sha1": "8e24ca1603fa9258c17660373853434248adbcde"
+      "bytes": 10153,
+      "git_blob_sha1": "848bfddd0b2e7924f4715ab5bb0a069fcae65b97"
     },
     {
       "path": "system/core/visualizer/dataset.php",
@@ -8718,8 +8718,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 3463,
-      "git_blob_sha1": "a932d96941af765ac9260a3a967a389fd576cc21"
+      "bytes": 3509,
+      "git_blob_sha1": "dc386c2944f85e89e34d94ea973934e2f1587de8"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10868,8 +10868,8 @@
     },
     {
       "path": "tests/veda-sky-reference.php",
-      "bytes": 4661,
-      "git_blob_sha1": "9ed486c39b199eb8a993434d233351ea8d586e38"
+      "bytes": 5153,
+      "git_blob_sha1": "ceb13549ea487c5e0f568b975d7387aa3c1a6d2b"
     },
     {
       "path": "tests/veda-vendor-offline.py",
@@ -10915,6 +10915,11 @@
       "path": "tests/visualizer-browser.mjs",
       "bytes": 4029,
       "git_blob_sha1": "7d9edc8e2d48010ebf3d38d32efedb6c34ebe72f"
+    },
+    {
+      "path": "tests/visualizer-chart-capacity.php",
+      "bytes": 2989,
+      "git_blob_sha1": "892c747cd630c9e765490c19eb2f55e52d3de275"
     },
     {
       "path": "tests/visualizer-spatial-sky.php",
