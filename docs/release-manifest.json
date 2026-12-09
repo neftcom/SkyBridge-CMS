@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "3ec64702de78a88783716ffc47c64d8c6c209c81",
-  "local_candidate": "Build 20261209019: whole-sign houses, independent overlay controls, exact same-schema test-update baseline; live provider, browser and database update pending. Signed channel unchanged.",
-  "inventory_sha256": "22582331a3dd4f4fa3fdd2fa807158092edb60171a4ad70893414d9eda4f413b",
+  "base_code_commit": "3e772b8dcfe4d5928a1a8bb0f33c2f4900860897",
+  "local_candidate": "Build 20261209019: unsigned test folder package published; exact same-schema baseline and local regression checks passed; live provider, browser and database update pending. Signed channel unchanged.",
+  "inventory_sha256": "b5ae70fc629633160e84fbe0eab9623203b7cb61987694109e5275469b357e10",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 8532,
-      "git_blob_sha1": "4ccad4b4fba74e41822eae6bb999cb8af585e1b6"
+      "bytes": 8640,
+      "git_blob_sha1": "a9e3629fa4b21f72c9f1b9639dcd1d835f3dc9f5"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -473,8 +473,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 9598,
-      "git_blob_sha1": "ec3e3be488d15ecbd50d1fd799573f394d8d9ff1"
+      "bytes": 9932,
+      "git_blob_sha1": "365f323bc29b54e9d630a25a9c0dfc688ce0cd10"
     },
     {
       "path": "docs/tools/import-veda-vendors.py",
@@ -703,8 +703,8 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 2148,
-      "git_blob_sha1": "2174f14a9a7e5de9ecbeac15d6f3301bb7d72d11"
+      "bytes": 2391,
+      "git_blob_sha1": "03a15ba720bcec698d192bb7a2399f2561969829"
     },
     {
       "path": "downloads/SHA256SUMS",
@@ -722,9 +722,19 @@
       "git_blob_sha1": "aed393c6f4272dad2708624e8d6d00f0422cc502"
     },
     {
+      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261209019-folder.zip",
+      "bytes": 2867848,
+      "git_blob_sha1": "e3cffc98585e58ad840805783ba3aa60e300ca93"
+    },
+    {
       "path": "downloads/SkyBridge-CMS-20261209005-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "913a0291305fef84b6430d08f39f7aa14424ae3d"
+    },
+    {
+      "path": "downloads/SkyBridge-CMS-20261209019-folder.sha256",
+      "bytes": 114,
+      "git_blob_sha1": "10bb86939a16e8b169f8a3a1b663e40cb465fc71"
     },
     {
       "path": "downloads/agent-upgrade.2026120310.json",
@@ -747,9 +757,14 @@
       "git_blob_sha1": "ad9245d6538ff91dc658219e82a452004d4956c2"
     },
     {
-      "path": "downloads/candidate.json",
+      "path": "downloads/candidate.20261209005.json",
       "bytes": 508,
       "git_blob_sha1": "d292dcea2cec64b08e9b3fb894c163015f89864b"
+    },
+    {
+      "path": "downloads/candidate.json",
+      "bytes": 513,
+      "git_blob_sha1": "feba877078a63b7b8d60931aeaf6ef9212a18981"
     },
     {
       "path": "downloads/channel.json",
@@ -9463,8 +9478,8 @@
     },
     {
       "path": "tests/folder-candidate-baseline.py",
-      "bytes": 3411,
-      "git_blob_sha1": "eff0f379d758df2f4b6c8939c0e785900801d367"
+      "bytes": 3744,
+      "git_blob_sha1": "5580e69870e658943dfa275ebd159212475a4aa6"
     },
     {
       "path": "tests/folder-package.py",
