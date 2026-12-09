@@ -4,7 +4,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face')
+          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face ground_contours ground_zoom ground_pan')
 def city_markup(run,root):
     return run('php','-r',
                '$t=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");require $argv[1];',
@@ -256,7 +256,7 @@ def check_section_overlay(page):
 def check_terrain_plan(page, count):
     assert page.locator('[data-terrain-plan-svg]').is_visible()
     assert page.locator('[data-terrain-plan-object]').count()==count
-    assert page.locator('[data-layer-toolbar] input:visible').count()==1
+    assert page.locator('[data-layer-toolbar] input:visible').count()==2
     assert page.locator('[data-terrain-plan-observer]').is_visible()
     picker=page.locator('[data-terrain-plan-face]')
     picker.select_option('face-0')

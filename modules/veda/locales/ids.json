@@ -115,5 +115,8 @@
   "section_directions": 110,
   "view_ground": 111,
   "ground_notice": 112,
-  "ground_face": 113
+  "ground_face": 113,
+  "ground_contours": 114,
+  "ground_zoom": 115,
+  "ground_pan": 116
 }

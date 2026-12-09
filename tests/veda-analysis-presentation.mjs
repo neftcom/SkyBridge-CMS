@@ -13,6 +13,9 @@ for(const view of ['horizontal','meridian','vertical','custom']){
     assert.deepEqual(expected(view,true,'local'),['astrology','bodies','tracks','horizon','equator','ecliptic','aspects','plane-rays']);
 }
 assert.deepEqual(expected('ground',true,'both'),['terrain']);
+assert.equal(analysisLayerVisible('ground','contours'),true);
+assert.equal(analysisLayerVisible('sphere','contours'),false);
+assert.equal(analysisLayerVisible('custom','contours'),false);
 assert.deepEqual(expected('terrain',true,'both'),['bodies','section-rays']);
 assert.deepEqual(expected('terrain',false,'both'),[]);
 assert.equal(analysisLayerVisible('sphere','unknown'),false);

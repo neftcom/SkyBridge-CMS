@@ -193,3 +193,13 @@
 [data-terrain-plan-svg] [data-terrain-plan-object]{cursor:pointer}
 [data-terrain-plan-svg][hidden],[data-terrain-plan-missing][hidden]{display:none!important}
 [data-terrain-plan-summary]{overflow-wrap:anywhere}
+
+/* Metric and schematic SVG line styling: preserve the actual geometry. */
+.veda-analysis-plane :is(line,polyline,polygon,path){vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;shape-rendering:geometricPrecision}
+.veda-analysis-plane text[paint-order]{stroke-linejoin:round}
+.veda-analysis-plane text{font-size:13px}
+.veda-ground-navigation,.veda-ground-navigation>div{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.veda-ground-navigation{justify-content:center;margin:.3rem 0 .45rem}
+.veda-ground-navigation button{width:auto;min-width:36px;min-height:36px;padding:.3rem .6rem}
+.veda-ground-navigation[hidden]{display:none!important}
+@media(max-width:600px){.veda-analysis-plane text{font-size:16px}}

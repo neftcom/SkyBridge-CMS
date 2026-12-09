@@ -2460,7 +2460,10 @@
       "section_directions",
       "view_ground",
       "ground_notice",
-      "ground_face"
+      "ground_face",
+      "ground_contours",
+      "ground_zoom",
+      "ground_pan"
     ],
     "shared": {
       "pause": -1750,

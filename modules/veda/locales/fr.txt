@@ -111,3 +111,6 @@ Directions dans la coupe
 Plan du relief
 Plan orthogonal du maillage de terrain vérifié, en mètres par rapport à l’observateur (E est, N nord, U haut). La couleur indique la moyenne U des sommets du triangle, non l’altitude absolue ni l’éclairement. Les lacunes restent ouvertes.
 Triangle du relief
+Courbes de niveau (U)
+Zoom du plan
+Déplacer le plan

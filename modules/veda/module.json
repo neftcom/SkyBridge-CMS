@@ -102,6 +102,7 @@
     "templates/admin/modules/veda/section-overlay.js",
     "templates/admin/modules/veda/analysis-presentation.js",
     "templates/admin/modules/veda/terrain-plan.js",
-    "templates/admin/modules/veda/terrain-plan.php"
+    "templates/admin/modules/veda/terrain-plan.php",
+    "templates/admin/modules/veda/terrain-contours.js"
   ]
 }

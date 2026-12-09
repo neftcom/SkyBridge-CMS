@@ -29,6 +29,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'result_tabs'=>cms_mt('veda','result_tabs'),'result_positions'=>cms_mt('veda','result_positions'),
     'observation_parameters'=>cms_mt('veda','observation_parameters'),
     'result_chart'=>cms_mt('veda','result_chart'),'result_samples'=>cms_mt('veda','result_samples'),
+    'ground_contours'=>cms_mt('veda','ground_contours'),'ground_zoom'=>cms_mt('veda','ground_zoom'),'ground_pan'=>cms_mt('veda','ground_pan'),
     'view_ground'=>cms_mt('veda','view_ground'),'ground_notice'=>cms_mt('veda','ground_notice'),'ground_face'=>cms_mt('veda','ground_face'),
     'view_sphere'=>cms_mt('veda','view_sphere'),'view_horizontal'=>cms_mt('veda','view_horizontal'),
     'view_meridian'=>cms_mt('veda','view_meridian'),'view_vertical'=>cms_mt('veda','view_vertical'),

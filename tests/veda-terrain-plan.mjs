@@ -13,7 +13,9 @@ for(const entry of readdirSync(dir,{recursive:true,withFileTypes:true}))if(entry
 }
 const core=url(read('../../assets/core/visualizer.js'));
 const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const {terrainPlanGeometry,terrainPlanFrame,terrainPlanColor}=await import(url(read('terrain-plan.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
+const contours=url(read('terrain-contours.js'));
+const {terrainContourLines,contourInterval}=await import(contours);
+const {terrainPlanGeometry,terrainPlanFrame,terrainPlanColor}=await import(url(read('terrain-plan.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./terrain-contours.js'",JSON.stringify(contours))));
 const hash='a'.repeat(64),point=(id,position)=>({id,position:position.map(String)});
 const vertices=[[10,20,5],[110,20,15],[10,120,25],[210,120,-5],[310,120,10],[210,220,35],[10,20,30],[10,20,50]];
 const faces=[{id:'face-0',a:0,b:1,c:2,color:'#668b63'},{id:'face-1',a:3,b:4,c:5,color:'#668b63'},
@@ -42,3 +44,29 @@ for(const mutate of [m=>m.earth.surface.source_sha256='b'.repeat(64),m=>m.local.
 }
 const distant=terrainPlanFrame([[1000,2000,3],[1200,2400,4]]);const [x,y]=distant.project([0,0]);assert(x>60&&x<580&&y>48&&y<424);
 console.log('VEDA_TERRAIN_PLAN=PASS receipts, gaps, degenerate faces, equal metres, relative coordinates, colour bands');
+
+const cuts=terrainContourLines(g);
+assert.equal(cuts.step,5);
+assert.equal(cuts.levels.find(l=>l.height===10).paths.length,2); // separate observed islands
+for(const l of cuts.levels)for(const chain of l.paths)for(const [e,n] of chain){
+    assert(Number.isFinite(e)&&Number.isFinite(n));
+    assert(e<=100||e>=200); // never bridge the gap
+}
+const vertices2=[[0,0,0],[100,0,20],[100,100,20],[0,100,0]];
+const face=indices=>({indices,points:indices.map(i=>vertices2[i])});
+const adjacent={minU:0,maxU:20,faces:new Map([['a',face([0,1,2])],['b',face([0,2,3])]])};
+const connected=terrainContourLines(adjacent).levels.find(l=>l.height===10);
+assert.equal(connected.paths.length,1);assert.equal(connected.paths[0].length,3);
+for(const p of connected.paths[0])assert.equal(p[0],50);
+const exactVertices=[[0,0,0],[100,0,10],[100,100,10],[0,100,20]];
+const exactFace=indices=>({indices,points:indices.map(i=>exactVertices[i])});
+const exact={minU:0,maxU:20,faces:new Map([['a',exactFace([0,1,2])],['b',exactFace([1,3,2])]])};
+assert.equal(terrainContourLines(exact).levels.find(l=>l.height===10).paths.length,1); // shared edge only once
+assert.deepEqual(terrainContourLines({...adjacent,minU:10,maxU:10}),{step:null,levels:[]});
+assert.equal(contourInterval(0,0),null);assert.equal(contourInterval(0,Infinity),null);
+assert.equal(terrainPlanFrame(g.samples,{zoom:6,e:0,n:0}),null);
+const zoom=terrainPlanFrame(g.samples,{zoom:2,e:25,n:-15});
+assert(Math.abs(zoom.scale/f.scale-2.25)<1e-10);
+assert(Math.abs(zoom.project([100,0])[0]-zoom.project([0,0])[0]-(zoom.project([0,0])[1]-zoom.project([0,100])[1]))<1e-10);
+assert.deepEqual(model,saved);
+console.log('VEDA_CONTOURS_ZOOM=PASS disconnected paths, joined edges, plateau, equal scale, unchanged model');

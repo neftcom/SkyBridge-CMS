@@ -111,3 +111,6 @@ Directions in the section
 Terrain plan
 Orthographic plan of the reviewed terrain mesh in metres relative to the observer (E east, N north, U up). Colour shows the mean vertex U of each triangle, not absolute elevation or illumination. Gaps are not filled.
 Terrain triangle
+Contours (U)
+Plan zoom
+Pan plan

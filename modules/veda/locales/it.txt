@@ -111,3 +111,6 @@ Direzioni nella sezione
 Pianta del rilievo
 Pianta ortogonale della maglia del terreno verificata, in metri rispetto all’osservatore (E est, N nord, U alto). Il colore indica la media U dei vertici del triangolo, non la quota assoluta o l’illuminazione. Le lacune restano vuote.
 Triangolo del rilievo
+Curve di livello (U)
+Zoom della pianta
+Sposta la pianta

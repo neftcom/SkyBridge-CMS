@@ -111,3 +111,6 @@ Richtungen im Schnitt
 Geländeplan
 Orthogonaler Plan des geprüften Geländenetzes in Metern relativ zum Beobachter (E Ost, N Nord, U oben). Die Farbe zeigt den mittleren U-Wert der Dreiecksecken, nicht die absolute Höhe oder Beleuchtung. Lücken bleiben offen.
 Geländedreieck
+Höhenlinien (U)
+Planmaßstab
+Plan verschieben

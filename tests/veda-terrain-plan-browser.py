@@ -60,6 +60,21 @@ with sync_playwright() as pw:
             page.locator('[data-view-tab="ground"]').click()
             assert page.locator('[data-result-panel="ground"]').is_visible()
             check_terrain_plan(page,2)
+            before=page.locator('[data-terrain-plan-object="face-0"]').get_attribute('points')
+            contours=page.locator('[data-terrain-contour]')
+            assert contours.count()>0 and contours.first.is_visible()
+            assert contours.first.evaluate("e=>getComputedStyle(e).vectorEffect")=='non-scaling-stroke'
+            assert contours.first.evaluate("e=>getComputedStyle(e).strokeLinejoin")=='round'
+            toggle=page.locator('[data-terrain-contours]')
+            toggle.uncheck();assert not contours.first.is_visible()
+            toggle.check();assert contours.first.is_visible()
+            page.locator('[data-terrain-plan-nav="in"]').click()
+            assert page.evaluate('() => fixture.ground.view().zoom')==1
+            assert page.locator('[data-terrain-plan-object="face-0"]').get_attribute('points')!=before
+            page.locator('[data-terrain-plan-nav="e"]').click()
+            assert page.evaluate('() => fixture.ground.view().e')>0
+            page.locator('[data-terrain-plan-nav="reset"]').click()
+            assert page.locator('[data-terrain-plan-object="face-0"]').get_attribute('points')==before
             p=page.locator('[data-terrain-plan-object="face-1"]');p.click()
             assert page.evaluate('() => fixture.selected()')=='face-1'
             assert page.locator('[data-terrain-plan-face]').input_value()=='face-1'
