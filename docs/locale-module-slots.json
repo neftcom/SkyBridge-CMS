@@ -2457,7 +2457,10 @@
       "section_overlay_notice",
       "section_overlay_unavailable",
       "section_profile",
-      "section_directions"
+      "section_directions",
+      "view_ground",
+      "ground_notice",
+      "ground_face"
     ],
     "shared": {
       "pause": -1750,

@@ -99,6 +99,9 @@
     "templates/admin/modules/veda/place-search.php",
     "templates/admin/modules/veda/result-tabs.js",
     "templates/admin/modules/veda/analysis-views.js",
-    "templates/admin/modules/veda/section-overlay.js"
+    "templates/admin/modules/veda/section-overlay.js",
+    "templates/admin/modules/veda/analysis-presentation.js",
+    "templates/admin/modules/veda/terrain-plan.js",
+    "templates/admin/modules/veda/terrain-plan.php"
   ]
 }

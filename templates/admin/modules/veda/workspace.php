@@ -14,15 +14,16 @@ $sectionMarkup=is_string($visualizerSectionMarkup??null)?$visualizerSectionMarku
 $sectionBearing=$visualizerSectionBearing??null;$sectionDigest=$visualizerSectionDigest??null;
 $hasSectionOverlay=$sectionMarkup!==''&&is_int($sectionBearing)&&$sectionBearing>=0&&$sectionBearing<180&&
     $sectionBearing%5===0&&is_string($sectionDigest)&&preg_match('/^[a-f0-9]{64}$/D',$sectionDigest);
+$hasGround=!empty($visualizerGroundAvailable);
 $views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical','custom'=>'view_custom_plane']
-    +($sectionMarkup!==''?['terrain'=>'section_title']:[]);
+    +($hasGround?['ground'=>'view_ground']:[])+($sectionMarkup!==''?['terrain'=>'section_title']:[]);
 $tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
-    +['chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])
-    +($hasSectionOverlay?['section-rays'=>'section_directions']:[])+['info'=>'visualization_info'];
+    +['chart'=>'result_chart','samples'=>'result_samples']+($hasGround?['ground'=>'ground_face']:[])
+    +($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+($hasSectionOverlay?['section-rays'=>'section_directions']:[])+['info'=>'visualization_info'];
 $planeViews='horizontal meridian vertical custom';
 $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$planeViews,'houses'=>'sphere',
     'plane'=>$planeViews,'chart'=>'sphere '.$planeViews,
-    'samples'=>'sphere '.$planeViews,'terrain'=>$sectionMarkup!==''?'terrain':'sphere','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
+    'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
 ?>
 <div class="cms-observation-workspace" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
@@ -40,7 +41,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             </div>
         </section>
         <nav class="wide veda-view-tablist" data-view-tabs role="tablist" aria-label="<?=$vw('scene_view')?>" hidden>
-            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=$key==='sphere'||$key==='terrain'?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
+            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
         </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
@@ -71,6 +72,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg>
             <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
         </section>
+        <?php if($hasGround)require __DIR__.'/terrain-plan.php'; ?>
         <?php if($sectionMarkup!==''): ?><section class="wide veda-main-view" data-view-panel="terrain" id="veda-view-panel-terrain" role="tabpanel" aria-labelledby="veda-view-terrain" hidden>
             <?php if($hasSectionOverlay): ?>
             <div data-section-overlay data-section-bearing="<?=$sectionBearing?>" data-section-digest="<?=$sectionDigest?>" hidden>
@@ -117,6 +119,10 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                 </tr></thead><tbody data-sky-samples></tbody></table></div>
             </div>
             <?php if($terrainMarkup!==''): ?><div data-result-panel="terrain" id="veda-result-terrain" role="tabpanel" aria-labelledby="veda-tab-terrain"><?=$terrainMarkup?></div><?php endif; ?>
+            <?php if($hasGround): ?><div data-result-panel="ground" id="veda-result-ground" role="tabpanel" aria-labelledby="veda-tab-ground">
+                <label><?=$vw('ground_face')?> <select data-terrain-plan-face disabled><option value="">—</option></select></label>
+                <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">E (m)</th><th scope="col">N (m)</th><th scope="col">U (m)</th></tr></thead><tbody data-terrain-plan-vertices></tbody></table></div>
+            </div><?php endif; ?>
             <?php if($hasSectionOverlay): ?><div data-result-panel="section-rays" id="veda-result-section-rays" role="tabpanel" aria-labelledby="veda-tab-section-rays">
                 <p><?=$vw('section_overlay_notice')?></p>
                 <div class="table-wrap"><table><thead><tr><th scope="col"><?=$vw('body')?></th>

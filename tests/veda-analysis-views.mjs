@@ -35,3 +35,5 @@ for(const bad of [-1,360,NaN,Infinity,'90',90.5]){assert.equal(validPlaneAzimuth
 console.log('VEDA_ROTATABLE_ANALYSIS_PLANE=PASS angles=360');
 
 await import('./veda-analysis-presentation.mjs');
+
+await import('./veda-terrain-plan.mjs');

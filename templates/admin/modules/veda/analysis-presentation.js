@@ -8,6 +8,7 @@ const controls=[['data-earth-places','cities'],['data-astrology-toggle','astrolo
     ['data-plane-rays','plane-rays'],['data-section-ray-toggle','section-rays']];
 
 export function analysisLayerVisible(view,key,sectionReady=false,sphereMode='both'){
+    if(view==='ground')return key==='terrain';
     if(view==='terrain')return sectionReady&&['bodies','section-rays'].includes(key);
     if(view==='sphere')return sphereLayers.includes(key)&&!(key==='cities'&&sphereMode==='local');
     return planeViews.includes(view)&&planeLayers.includes(key);

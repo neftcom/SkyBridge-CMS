@@ -4,7 +4,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
+          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face')
 def city_markup(run,root):
     return run('php','-r',
                '$t=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");require $argv[1];',
@@ -176,6 +176,10 @@ def check_analysis_views(page):
     assert page.locator('[data-fixture-section]').is_visible()
     assert page.locator('[data-fixture-terrain]').is_visible()
     check_section_overlay(page)
+    view('ground')
+    assert tabs()==['ground','terrain','info']
+    check_terrain_plan(page,8)
+    assert page.evaluate('() => fixture.adapters.cesium.selected()===fixture.adapters.three.selected()')
     view('custom')
     assert page.locator('[data-plane-rays]').is_visible()
     assert not page.locator('[data-section-ray-toggle]').is_visible()
@@ -247,3 +251,31 @@ def check_section_overlay(page):
     page.evaluate('(index)=>fixture.timeline.setFrame(index)',saved)
     page.locator('[data-result-tab="terrain"]').click()
     print('VEDA_SECTION_OVERLAY_BROWSER=PASS')
+
+
+def check_terrain_plan(page, count):
+    assert page.locator('[data-terrain-plan-svg]').is_visible()
+    assert page.locator('[data-terrain-plan-object]').count()==count
+    assert page.locator('[data-layer-toolbar] input:visible').count()==1
+    assert page.locator('[data-terrain-plan-observer]').is_visible()
+    picker=page.locator('[data-terrain-plan-face]')
+    picker.select_option('face-0')
+    assert page.evaluate("() => !fixture.adapters || [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.selected()==='face-0')")
+    assert page.locator('[data-terrain-plan-vertices] tr').count()==3
+    assert page.locator('[data-terrain-plan-object="face-0"]').get_attribute('stroke')=='#f59e0b'
+    assert page.evaluate("""() => {
+        const m=fixture.models.local,f=m.surface.faces[0],origin=m.points.find(p=>p.id==='observer').position.map(Number);
+        const actual=[...document.querySelectorAll('[data-terrain-plan-vertices] tr')].map(tr=>[...tr.cells].slice(1).map(td=>Number(td.textContent)));
+        return [f.a,f.b,f.c].every((v,i)=>m.surface.vertices[v].every((p,j)=>Math.abs(Number(p)-origin[j]-actual[i][j])<.005001));
+    }""")
+    terrain=page.locator('[data-spatial-layer="terrain"]')
+    terrain.uncheck()
+    assert not page.locator('[data-terrain-plan-object="face-0"]').is_visible()
+    assert page.locator('[data-terrain-plan-observer]').is_visible()
+    assert page.locator('[data-terrain-plan-vertices] tr').count()==3
+    terrain.check()
+    assert page.locator('[data-terrain-plan-object="face-0"]').is_visible()
+    picker.select_option('')
+    assert page.locator('[data-terrain-plan-vertices] tr').count()==0
+    assert page.locator('[data-terrain-plan-object="face-0"]').get_attribute('stroke')=='#466b61'
+    print('VEDA_TERRAIN_PLAN_BROWSER=PASS')

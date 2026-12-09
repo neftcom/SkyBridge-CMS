@@ -108,3 +108,6 @@ Les deux axes de la coupe sont en mètres par rapport à l’observateur, à la 
 La vue combinée n’est pas disponible pour cette coupe. Utilisez le profil original.
 Profil altimétrique original
 Directions dans la coupe
+Plan du relief
+Plan orthogonal du maillage de terrain vérifié, en mètres par rapport à l’observateur (E est, N nord, U haut). La couleur indique la moyenne U des sommets du triangle, non l’altitude absolue ni l’éclairement. Les lacunes restent ouvertes.
+Triangle du relief

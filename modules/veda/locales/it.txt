@@ -108,3 +108,6 @@ Entrambi gli assi della sezione sono in metri rispetto all’osservatore, con la
 La vista combinata non è disponibile per questa sezione. Usare il profilo originale.
 Profilo altimetrico originale
 Direzioni nella sezione
+Pianta del rilievo
+Pianta ortogonale della maglia del terreno verificata, in metri rispetto all’osservatore (E est, N nord, U alto). Il colore indica la media U dei vertici del triangolo, non la quota assoluta o l’illuminazione. Le lacune restano vuote.
+Triangolo del rilievo

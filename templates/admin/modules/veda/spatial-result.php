@@ -7,6 +7,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 <?php if($result['rendererUnavailable']): ?><p role="status"><?=$t('renderer_unavailable')?></p><?php endif; ?>
 <?php if($result['model']!==null):
 $workspace=$result['model'];
+$visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerInitialView=($result['height_mode']??null)==='ellipsoid'?'earth':'both';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
     'earth'=>cms_mt('veda','earth'),'sky'=>cms_mt('veda','local'),'play'=>cms_mt('veda','play'),'pause'=>cms_mt('veda','pause'),
@@ -28,6 +29,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'result_tabs'=>cms_mt('veda','result_tabs'),'result_positions'=>cms_mt('veda','result_positions'),
     'observation_parameters'=>cms_mt('veda','observation_parameters'),
     'result_chart'=>cms_mt('veda','result_chart'),'result_samples'=>cms_mt('veda','result_samples'),
+    'view_ground'=>cms_mt('veda','view_ground'),'ground_notice'=>cms_mt('veda','ground_notice'),'ground_face'=>cms_mt('veda','ground_face'),
     'view_sphere'=>cms_mt('veda','view_sphere'),'view_horizontal'=>cms_mt('veda','view_horizontal'),
     'view_meridian'=>cms_mt('veda','view_meridian'),'view_vertical'=>cms_mt('veda','view_vertical'),
     'plane_components'=>cms_mt('veda','plane_components'),'plane_notice'=>cms_mt('veda','plane_notice'),

@@ -188,3 +188,8 @@
 .veda-plane-presets{display:flex;flex-wrap:wrap;gap:.3rem;flex-basis:100%}
 .veda-plane-presets button{width:auto;padding:.3rem .6rem;min-height:32px}
 .veda-plane-presets button[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}
+
+.veda-analysis-plane[data-terrain-plan-svg]{width:min(100%,84vh);aspect-ratio:640/520;max-height:76vh}
+[data-terrain-plan-svg] [data-terrain-plan-object]{cursor:pointer}
+[data-terrain-plan-svg][hidden],[data-terrain-plan-missing][hidden]{display:none!important}
+[data-terrain-plan-summary]{overflow-wrap:anywhere}

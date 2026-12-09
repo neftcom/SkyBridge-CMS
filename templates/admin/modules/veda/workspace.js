@@ -4,6 +4,7 @@ import {mountAstrologyLayer} from './astrology-layer.js';
 import {attachResultTabs} from './result-tabs.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
+import {attachTerrainPlan} from './terrain-plan.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
@@ -324,6 +325,8 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
             id=>select(1,panels[1].scene_sha256,id),signal);
         state.sectionOverlay=attachSectionOverlay(root,models,panels[1],
+            id=>select(1,panels[1].scene_sha256,id),signal);
+        state.terrainPlan=attachTerrainPlan(root,models,panels[1],
             id=>select(1,panels[1].scene_sha256,id),signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;

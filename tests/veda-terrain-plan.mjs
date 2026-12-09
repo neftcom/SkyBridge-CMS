@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {relative,resolve,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
+const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const manifest=JSON.parse(read('../../../../modules/veda/module.json'));
+const declared=new Set(manifest.template_files);
+for(const entry of readdirSync(dir,{recursive:true,withFileTypes:true}))if(entry.isFile()){
+    const path='templates/admin/modules/veda/'+relative(fileURLToPath(dir),resolve(entry.parentPath,entry.name)).split(sep).join('/');
+    assert(declared.has(path),'Missing Veda package member: '+path);
+}
+const core=url(read('../../assets/core/visualizer.js'));
+const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
+const {terrainPlanGeometry,terrainPlanFrame,terrainPlanColor}=await import(url(read('terrain-plan.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
+const hash='a'.repeat(64),point=(id,position)=>({id,position:position.map(String)});
+const vertices=[[10,20,5],[110,20,15],[10,120,25],[210,120,-5],[310,120,10],[210,220,35],[10,20,30],[10,20,50]];
+const faces=[{id:'face-0',a:0,b:1,c:2,color:'#668b63'},{id:'face-1',a:3,b:4,c:5,color:'#668b63'},
+    {id:'face-2',a:0,b:6,c:7,color:'#668b63'}];
+const local={format:1,frame:'local-ENU-m',model_sha256:hash,dataset_sha256:hash,
+    camera:{position:['100','200','300'],target:['0','0','0'],up:['0','0','1']},points:[point('observer',[10,20,5])],paths:[],
+    surface:{frame:'local-ENU-m',source_sha256:hash,vertices:vertices.map(p=>p.map(String)),faces}};
+const model={observation:{terrain_surface:{faces:3,source_sha256:hash,dataset_sha256:hash}},local,
+    earth:{surface:{source_sha256:hash,faces:structuredClone(faces)}}};
+const saved=structuredClone(model),g=terrainPlanGeometry(model);
+assert.equal(g.faces.size,2);assert.equal(g.omitted,1);assert.equal(g.samples.length,6);
+assert.deepEqual(g.faces.get('face-0').points,[[0,0,0],[100,0,10],[0,100,20]]);
+assert.equal(g.faces.get('face-0').meanU,10);assert.equal(g.minU,-10);assert.equal(g.maxU,30);
+assert.deepEqual(model,saved);
+const f=terrainPlanFrame(g.samples),o=f.project([0,0]),e=f.project([100,0]),n=f.project([0,100]);
+assert(Math.abs(e[0]-o[0]-(o[1]-n[1]))<1e-10);
+assert.equal(o[0],n[0]);assert.equal(o[1],e[1]);
+for(const p of [[0,0],...g.samples]){const [x,y]=f.project(p);assert(x>60&&x<580&&y>48&&y<424);}
+assert.equal(terrainPlanColor(-10,-10,30),'#d9ece7');assert.equal(terrainPlanColor(30,-10,30),'#805c49');
+assert.equal(terrainPlanColor(5,5,5),'#73aa86');assert.equal(terrainPlanColor(NaN,0,1),null);
+assert.equal(terrainPlanFrame([]),null);assert.equal(terrainPlanGeometry({}),null);
+for(const mutate of [m=>m.earth.surface.source_sha256='b'.repeat(64),m=>m.local.surface.source_sha256='b'.repeat(64),
+    m=>m.observation.terrain_surface.faces=2,m=>m.earth.surface.faces[0].b=2,m=>m.local.surface.vertices[1][0]='NaN',
+    m=>m.local.points=[],m=>m.observation.terrain_surface.dataset_sha256='bad']){
+    const bad=structuredClone(model);mutate(bad);assert.equal(terrainPlanGeometry(bad),null);
+}
+const distant=terrainPlanFrame([[1000,2000,3],[1200,2400,4]]);const [x,y]=distant.project([0,0]);assert(x>60&&x<580&&y>48&&y<424);
+console.log('VEDA_TERRAIN_PLAN=PASS receipts, gaps, degenerate faces, equal metres, relative coordinates, colour bands');

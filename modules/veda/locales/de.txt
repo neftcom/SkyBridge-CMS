@@ -108,3 +108,6 @@ Beide Schnittachsen zeigen Meter relativ zum Beobachter im gleichen Maßstab. Di
 Die kombinierte Ansicht ist für diesen Schnitt nicht verfügbar. Verwenden Sie das ursprüngliche Profil.
 Ursprüngliches Höhenprofil
 Richtungen im Schnitt
+Geländeplan
+Orthogonaler Plan des geprüften Geländenetzes in Metern relativ zum Beobachter (E Ost, N Nord, U oben). Die Farbe zeigt den mittleren U-Wert der Dreiecksecken, nicht die absolute Höhe oder Beleuchtung. Lücken bleiben offen.
+Geländedreieck
