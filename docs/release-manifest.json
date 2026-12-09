@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d1a851ed0bb964a57452e2c94131f39f0ab33437",
-  "local_candidate": "Build 20261209037: first Veda-only package after fast-forward of main to 036. Distinct azimuth state/control attribute, precise integer entry, cardinal and receipt-bound terrain bearing presets. Corrects unpublished future-dated labels 20261210035/036: previous valid 034 (cf7101992ef687cfa91ff279ab522d6c9684e2b0), UTC assignment 2026-12-09, reserve sequences through 036; retained history and parallel branch untouched. Signed releases unchanged. Full real-browser and live tablet qualification required.",
-  "inventory_sha256": "5ff2999999785d228fa05526d48f7d6ba320a19fbf21ee798eb92a081dbdd027",
+  "base_code_commit": "7ca05160822bbc7276a98589df4aa11478febd47",
+  "local_candidate": "Build 20261209038: Veda contextual layer strip for sphere, local sky, four analytical planes and admitted terrain sections; independent direction-ray visibility with shared body mask; fail-closed section receipt mismatch clears stale overlay and numerical rows and removes unavailable result tab; keyboard focus restored by object identity without scrolling. New pure controller unit scenario passed locally with Git blob identity verified; expanded real-browser regression awaits exact-commit CI and live tablet qualification. No DB/schema, other module runtime or signed-channel changes.",
+  "inventory_sha256": "6de654342da87cc006eee33243441a515a67bb227fc927efca8fd19f937919d7",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "78cf32cf3cbd16f6c15d94767d39f66f39c41403"
+      "git_blob_sha1": "5c2a316f1da67f49122ea38ed48384886bb95457"
     },
     {
       "path": "account.php",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 27729,
-      "git_blob_sha1": "37ad2982a2d13d391f774c9c75dccdfd19ed5a12"
+      "bytes": 28815,
+      "git_blob_sha1": "3e8480eba143995f2c75cfadaf4b3ea0dad3175e"
     },
     {
       "path": "docs/veda/README.md",
@@ -6542,9 +6542,14 @@
       "git_blob_sha1": "cbe37badb1d408c08d62b72aa7e31cc0e70f2278"
     },
     {
+      "path": "templates/admin/modules/veda/analysis-presentation.js",
+      "bytes": 2230,
+      "git_blob_sha1": "c69d7c12ca7596cdf9b90f949f0aca925bf5e96e"
+    },
+    {
       "path": "templates/admin/modules/veda/analysis-views.js",
-      "bytes": 14909,
-      "git_blob_sha1": "bb936234fa7cc00d5412e8780d977c472b8748a7"
+      "bytes": 15059,
+      "git_blob_sha1": "a882d82f44c4674b3841d315874e40ee564ad683"
     },
     {
       "path": "templates/admin/modules/veda/astrology-layer.js",
@@ -6643,8 +6648,8 @@
     },
     {
       "path": "templates/admin/modules/veda/result-tabs.js",
-      "bytes": 3033,
-      "git_blob_sha1": "2c0b1032973c9734ac723d1d980de7e5998c69ee"
+      "bytes": 3048,
+      "git_blob_sha1": "b6b2edfe401691a89a6e09a02d2be2e44f642e68"
     },
     {
       "path": "templates/admin/modules/veda/scene-controls.js",
@@ -6653,13 +6658,13 @@
     },
     {
       "path": "templates/admin/modules/veda/scene-controls.php",
-      "bytes": 2055,
-      "git_blob_sha1": "b44f3b62769887d6ec27794e47509dc379d0c60e"
+      "bytes": 2237,
+      "git_blob_sha1": "eaac357b1c532016e2721744da950f04960be904"
     },
     {
       "path": "templates/admin/modules/veda/section-overlay.js",
-      "bytes": 9761,
-      "git_blob_sha1": "6555bbc27d7e7987f20a4ec8fbc69afa854461dd"
+      "bytes": 10356,
+      "git_blob_sha1": "b76dfc8ffa841d2afee0fb986322898bab6db9d8"
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
@@ -6713,8 +6718,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.css",
-      "bytes": 15950,
-      "git_blob_sha1": "650037f1ab848f994021124a0ab06a854ee59b33"
+      "bytes": 15940,
+      "git_blob_sha1": "511cc16be95baa9cffee30a0f746eee9b00bacb9"
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
@@ -6723,8 +6728,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
-      "bytes": 12279,
-      "git_blob_sha1": "13c974212794efd24e831c8f42f28f6a36e5a89a"
+      "bytes": 12169,
+      "git_blob_sha1": "562c1227dc43051061deca2efab56f75d62ebde6"
     },
     {
       "path": "templates/admin/modules/veda/zodiac-renderer.js",
@@ -10802,9 +10807,14 @@
       "git_blob_sha1": "5333d4a70fa450cc845e1f57b5087426cffe14e7"
     },
     {
+      "path": "tests/veda-analysis-presentation.mjs",
+      "bytes": 3855,
+      "git_blob_sha1": "06faea24c4687b5fe2d410958638edf8164d168d"
+    },
+    {
       "path": "tests/veda-analysis-views.mjs",
-      "bytes": 2436,
-      "git_blob_sha1": "b33f6d5016ca756edaa8bad4eeebfef553b91ce9"
+      "bytes": 2586,
+      "git_blob_sha1": "a2da5c6eb91b7356960a89259ea41f8ff6df0fef"
     },
     {
       "path": "tests/veda-astrology-layer.mjs",
@@ -10888,8 +10898,8 @@
     },
     {
       "path": "tests/veda-section-overlay.mjs",
-      "bytes": 3683,
-      "git_blob_sha1": "913110ecd7b547ea6b5b6d00a27d6418e4c47ebf"
+      "bytes": 3889,
+      "git_blob_sha1": "8a2370492e8e190c865c27c2fc3d2e9fe90d64ec"
     },
     {
       "path": "tests/veda-setup-contract.php",
@@ -10913,8 +10923,8 @@
     },
     {
       "path": "tests/veda_places_browser.py",
-      "bytes": 13329,
-      "git_blob_sha1": "d03f1ae4c546f9dd8b2a485ee0f08b6d57c629b1"
+      "bytes": 15607,
+      "git_blob_sha1": "d4ee31a8061985c59e2e439d069191627bd2c75c"
     },
     {
       "path": "tests/vendor-catalog-intake.php",
