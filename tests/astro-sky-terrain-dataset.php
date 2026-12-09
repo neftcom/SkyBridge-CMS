@@ -99,6 +99,10 @@ $eq['positions'][0]['right_ascension_degrees']='45';
 $gap=cms_visualizer_sky_section_solar_projection($rows,$tile,['5000'],$eq,$ctx);
 sky_dataset_check(count(array_filter($gap['rows'],static fn($r)=>$r['solar_state']==='unknown'))===count($rows)&&
     !$gap['boundaries'],'No coverage never becomes dark or clear');
+$regional=cms_visualizer_sky_tile_region($tile);
+$regionalCheck=cms_visualizer_sky_section_solar_projection($rows,null,['25','50','100'],$eq,$ctx,$regional);
+sky_dataset_check($regionalCheck['rows']===$checked['rows']&&$regionalCheck['references']===$checked['references'],
+    'The section consumes the same native regional ray API with an explicit regional input');
 $sample=$checked['rows'];
 $sample[0]['solar_state']='sampled-obstructed';$sample[2]['solar_state']='unknown';
 $sample[3]['solar_state']='sampled-obstructed';

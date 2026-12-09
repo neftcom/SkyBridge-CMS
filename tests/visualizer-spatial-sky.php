@@ -82,6 +82,22 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     sky_spatial_check($selected['local']['camera']===$combined['local']['camera']&&
         $selected['earth']['camera']===$combined['earth']['camera'],
         'A terrain section must not change the numeric sphere scale or camera');
+    // The full validated regional profile is accepted by the very same
+    // 2D and 3D adapters; changing the mesh cannot mutate its track.
+    require_once dirname(__DIR__).'/system/core/visualizer/sky-section-solar.php';
+    $regional=cms_visualizer_sky_tile_region($tile);
+    $rh=cms_core_api_call('block.position.terrain_region_horizon',$regional+[
+        'observer'=>$obs,'azimuths_degrees'=>['0','90','180','270'],'distances_m'=>['25','100']],null,1);
+    $vm=cms_core_api_call('block.position.terrain_region_view_mesh',$regional+[
+        'origin'=>$obs,'stride'=>0,'face_limit'=>1000,
+        'viewport'=>['column_start'=>0,'column_end'=>1,'row_start'=>0,'row_end'=>1]],null,1);
+    $viewModel=cms_visualizer_spatial_sky($track,$rh,$options,$labels,'1000000',null,$fallback,false,
+        ['dataset_sha256'=>$digest,'mesh'=>$vm],$section);
+    sky_spatial_check($viewModel['observation']['track_sha256']===$selected['observation']['track_sha256']&&
+        $viewModel['local']['camera']===$selected['local']['camera']&&
+        $viewModel['observation']['terrain_surface']['state']==='complete'&&
+        $viewModel['observation']['terrain_surface']['represented_cells']===1&&
+        $viewModel['observation']['terrain_surface']['faces']===2,'Regional profile and viewport preserve track and display receipt');
     // Browser qualification uses the same checked model, including real Position mesh.
     if($argc===2)echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     else echo "VISUALIZER_SPATIAL_SKY=PASS checks=$n\n";
