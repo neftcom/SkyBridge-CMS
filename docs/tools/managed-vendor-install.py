@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline, digest-pinned installation and rollback of one registered vendor."""
+"""Offline installation and rollback of a registered vendor or browser set."""
 import argparse
 from contextlib import ExitStack
 import fcntl
@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import shutil
 import stat
 import subprocess
 import sys
@@ -19,6 +20,8 @@ LIMIT = 268435456
 TREE_LIMIT = 536870912
 ID = re.compile(r'[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*')
 SHA = re.compile(r'[a-f0-9]{64}')
+# Only deployment-reviewed build adapters may prepare browser sets.
+BROWSER_LOCKS = {'spatial-renderers': 'docs/veda/vendor-git-lock.json'}
 
 
 def canonical_dir(path, private=False):
@@ -174,6 +177,62 @@ def php(args, *values):
     return json.loads(result.stdout)
 
 
+def browser_mode(args):
+    return getattr(args, 'browser_set', None) is not None
+
+
+def deployment_path(args):
+    if not browser_mode(args):
+        return Path('vendor')/args.id
+    registry = read_record(ROOT/'system/core/vendor-registry.json', 131072, False)
+    set_id = args.browser_set
+    if set_id != args.id or set_id not in BROWSER_LOCKS or set_id in registry['vendors']:
+        raise ValueError('Browser set has no independent reviewed staging adapter')
+    spec = registry['browser_sets'].get(set_id)
+    if not spec or not re.fullmatch(r'(?:modules/[a-z][a-z0-9-]*|vendor/[a-z][a-z0-9._-]*)/assets',
+                                   spec['directory']):
+        raise ValueError('Invalid registered browser destination')
+    return Path(spec['directory'])
+
+
+def browser_source(args):
+    lock = ROOT/BROWSER_LOCKS[args.browser_set]
+    plain_file(lock, True)
+    if file_hash(lock) != args.sha256:
+        raise ValueError('Reviewed browser source lock SHA-256 differs')
+    return lock
+
+
+def browser_snapshot(args, site):
+    result = subprocess.run([args.php, str(ROOT/'system/cli/vendor-browser-set.php'),
+                             'inspect', str(site), args.browser_set],
+                            check=True, stdout=subprocess.PIPE)
+    return json.loads(result.stdout)
+
+
+def prepare_browser(args, job, stage):
+    # Reconstruct the pinned source set offline. The fixed build adapter
+    # derives CSP-safe assets in a private composition tree; no uploaded
+    # runtime receipt or executable manifest is trusted.
+    browser_source(args)
+    relative = deployment_path(args)
+    if args.browser_set != 'spatial-renderers':
+        raise ValueError('No reviewed browser staging implementation')
+    verified = job/'verified-source'
+    subprocess.run([sys.executable, '-I', str(ROOT/'docs/tools/import-veda-vendors.py'),
+                    '--output', str(verified)], check=True, stdout=sys.stderr)
+    (stage/relative.parent).mkdir(parents=True, mode=0o700)
+    shutil.copyfile(ROOT/'VERSION', stage/'VERSION')
+    shutil.copyfile(ROOT/'modules/veda/module.json', stage/'modules/veda/module.json')
+    build = (ROOT/'VERSION').read_text(encoding='ascii').splitlines()[1]
+    subprocess.run([args.php, str(ROOT/'docs/tools/stage-veda-renderers.php'),
+                    str(verified), str(stage), build], check=True, stdout=sys.stderr)
+    package = browser_snapshot(args, stage)
+    if package is None or package['status'] != 'ready' or package['build'] != build:
+        raise ValueError('Staged browser set did not pass the CMS registry check')
+    return package
+
+
 def checked_site(args):
     site = args.site
     canonical_dir(ROOT)
@@ -193,6 +252,19 @@ def checked_site(args):
         if file_hash(site/name) != file_hash(ROOT/name):
             raise ValueError('Operator checkout differs from the installed site: ' + name)
     reg = read_record(ROOT/'system/core/vendor-registry.json', 131072, False)
+    if browser_mode(args):
+        relative = deployment_path(args)
+        browser_source(args)
+        canonical_dir(site/relative.parent.parent)
+        canonical_dir(site/relative.parent)
+        for name in ('system/cli/vendor-browser-set.php', 'system/core/release-identity.php',
+                     'modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/vendor-assets.php',
+                     'templates/admin/modules/veda/workspace.js', 'templates/admin/modules/veda/renderer-adapters.js',
+                     'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/observer-location.js'):
+            plain_file(site/name, True)
+            if file_hash(site/name) != file_hash(ROOT/name):
+                raise ValueError('Browser consumer contract differs: ' + name)
+        return file_hash(site/'VERSION'), file_hash(site/'system/core/vendor-registry.json')
     spec = reg['vendors'].get(args.id)
     if spec is None:
         raise ValueError('Vendor not registered')
@@ -241,6 +313,7 @@ def bind_job(args, state, rec, identity):
             or rec.get('unit') != args.service or rec.get('id') != args.id
             or rec.get('sha256') != args.sha256 or rec.get('build') != identity[0]
             or rec.get('registry') != identity[1] or rec.get('action') not in ('install', 'rollback')
+            or rec.get('target', 'vendor') != ('browser-set' if browser_mode(args) else 'vendor')
             or not isinstance(rec.get('job'), str)
             or not re.fullmatch('vendor-' + re.escape(args.id) + r'-[a-z0-9_]{8}', rec['job'])
             or not isinstance(rec.get('after'), str) or not SHA.fullmatch(rec['after'])
@@ -253,13 +326,15 @@ def bind_job(args, state, rec, identity):
     job = state/rec['job']
     canonical_dir(job, private=True)
     canonical_dir(job/'stage', private=True)
-    canonical_dir(job/'stage/vendor', private=True)
-    return job, args.site/'vendor'/args.id, job/'stage/vendor'/args.id
+    relative = deployment_path(args)
+    canonical_dir(job/'stage'/relative.parent, private=True)
+    return job, args.site/relative, job/'stage'/relative
 
 
 def verify_position(args, live, staged, rec):
     side = position(live, staged, rec)
-    result = php(args, 'check-installed', args.site, args.id)
+    result = (browser_snapshot(args, args.site) if browser_mode(args)
+              else php(args, 'check-installed', args.site, args.id))
     if result != (rec['package'] if side == 'after' else rec['previous']):
         raise ValueError('Live vendor compatibility differs from the journal')
     return side
@@ -306,10 +381,14 @@ def main():
     parser.add_argument('--site', type=Path, required=True)
     parser.add_argument('--php', required=True)
     parser.add_argument('--service', required=True)
-    parser.add_argument('--id', required=True)
-    parser.add_argument('--sha256', required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument('--id', help='Registered independent vendor package')
+    selection.add_argument('--browser-set', help='Registered browser staging set')
+    parser.add_argument('--sha256', required=True, help='Approved archive digest, or exact browser source lock digest')
     parser.add_argument('--writers-paused', action='store_true')
     args = parser.parse_args()
+    if browser_mode(args):
+        args.id = args.browser_set
     if (os.geteuid() != 0 or not args.writers_paused or not args.site.is_absolute()
             or not Path(args.php).is_absolute() or not ID.fullmatch(args.id)
             or not SHA.fullmatch(args.sha256)
@@ -337,7 +416,7 @@ def main():
                 raise ValueError('Linked vendor preparation area')
             if os.path.lexists(area/'control.lock'):
                 lock_file(locks, area/'control.lock', trusted=False)
-            elif args.action == 'install':
+            elif args.action == 'install' and not browser_mode(args):
                 raise ValueError('Prepared vendor lock missing')
         pending = state/'vendor-pending.json'
         if os.path.lexists(pending):
@@ -355,27 +434,44 @@ def main():
             rec = {k:v for k,v in rec.items() if k != 'outcome'}
             rec['action'] = 'rollback'
         else:
-            live = args.site/'vendor'/args.id
+            relative = deployment_path(args)
+            live = args.site/relative
             before = tree_hash(live)
             job = Path(tempfile.mkdtemp(prefix='vendor-' + args.id + '-', dir=state))
             stage = job/'stage'
             stage.mkdir(mode=0o700)
-            archive, prepared = copy_prepared(args, area, job)
-            plan = php(args, 'stage', archive, args.sha256, stage, args.site)
-            if plan.get('prepared') != prepared or plan.get('id') != args.id or plan.get('sha256') != args.sha256:
-                raise ValueError('Prepared package or registry differs from the reviewed copy')
-            staged = stage/'vendor'/args.id
+            if browser_mode(args):
+                previous = browser_snapshot(args, args.site)
+                package = prepare_browser(args, job, stage)
+            else:
+                archive, prepared = copy_prepared(args, area, job)
+                plan = php(args, 'stage', archive, args.sha256, stage, args.site)
+                if plan.get('prepared') != prepared or plan.get('id') != args.id or plan.get('sha256') != args.sha256:
+                    raise ValueError('Prepared package or registry differs from the reviewed copy')
+                package = {k:plan[k] for k in ('id','version','upstream_version','kind','status')}
+                previous = plan['previous']
+            staged = stage/relative
             protect_stage(staged)
-            for directory in (staged.parent, stage, job):
+            directory = staged.parent
+            while directory != job.parent:
                 sync_dir(directory)
+                directory = directory.parent
             after = tree_hash(staged)
-            if tree_hash(live) != before or before == after:
-                raise ValueError('Live vendor changed or package is identical')
-            package = {k:plan[k] for k in ('id','version','upstream_version','kind','status')}
+            if tree_hash(live) != before:
+                raise ValueError('Live vendor changed after review')
+            if before == after:
+                if browser_mode(args) and package == previous:
+                    print(json.dumps(dict(package, outcome='already-installed')))
+                    shutil.rmtree(job)
+                    sync_dir(state)
+                    return
+                raise ValueError('Package is identical')
             rec = dict(format=1, site=str(args.site), unit=args.service, id=args.id,
                        sha256=args.sha256, build=identity[0], registry=identity[1],
                        job=job.name, before=before, after=after, action='install',
-                       package=package, previous=plan['previous'])
+                       package=package, previous=previous)
+            if browser_mode(args):
+                rec['target'] = 'browser-set'
         offline(args.service)
         perform(args, state, rec, identity, worker)
 
