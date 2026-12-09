@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0aca687b7ba7fe3cb519595217c8283fb549a624",
-  "local_candidate": "Build 20261209011: source-only vendor normalization; original CesiumJS, Three.js and ECharts under vendor/<id>/; verified original bytes, browser staging, localization, and repository inventory. Temporary migration workflow removed; signed channel and runtime unchanged.",
-  "inventory_sha256": "df9357a376c2a9a5e0185b3d6639c7108ccb9329c8c16f34e7fd35ffdcb857ec",
+  "base_code_commit": "aa6852a9c29548d3d3ce3d4fef9cbf2cc430e77c",
+  "local_candidate": "Build 20261209012: centralized browser vendor staging; source, registry, offline switch and rollback, clean distribution and HTTP guard checked; full browser/native deployment qualification pending. Signed channel unchanged.",
+  "inventory_sha256": "7c5888a5712f509b87568652c7ef6a88c05e0da2b45f927e5de9a69369af49bd",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,13 +18,13 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 1051,
-      "git_blob_sha1": "4801864184af58d6155d55cf21dc6b1c6872aa22"
+      "bytes": 1146,
+      "git_blob_sha1": "c9498081a3c5f5dfa8ba3e12965a0f85c4f9d8b6"
     },
     {
       "path": ".htaccess",
-      "bytes": 3531,
-      "git_blob_sha1": "8304b63f6ef7d6b03101b0da82f69e27a28d9aa6"
+      "bytes": 4204,
+      "git_blob_sha1": "6deceae17055da32f23453e460e2d6912414cb62"
     },
     {
       "path": "LICENSE-MIT.txt",
@@ -44,7 +44,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "49fea749a4c5425f8834a15bc61bc56605f1b292"
+      "git_blob_sha1": "470c0966d94ee3e3e103b75daf1a59575f96fb71"
     },
     {
       "path": "account.php",
@@ -448,8 +448,8 @@
     },
     {
       "path": "docs/tools/clean-site-candidate.py",
-      "bytes": 10511,
-      "git_blob_sha1": "2066ea51591869c033ef2dde0b17aa7e34d453be"
+      "bytes": 10523,
+      "git_blob_sha1": "de557dacc2e907280e6a3d689b5c8fbc5f26388e"
     },
     {
       "path": "docs/tools/compare-storage.py",
@@ -498,8 +498,8 @@
     },
     {
       "path": "docs/tools/managed-vendor-install.py",
-      "bytes": 21990,
-      "git_blob_sha1": "0744661b811166a80ed7870982e95ff8a0617645"
+      "bytes": 22029,
+      "git_blob_sha1": "d2eea180cf6e4a6dcf92985f38ccafbce4cb9104"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -548,8 +548,8 @@
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
-      "bytes": 10011,
-      "git_blob_sha1": "354eaed9382af4a333df2c0cc75b6370fe3aeb57"
+      "bytes": 10023,
+      "git_blob_sha1": "e4aef3f417e59aed2462dddd5eced9b3b58327f6"
     },
     {
       "path": "docs/tools/run-native-gate.py",
@@ -608,8 +608,8 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 16816,
-      "git_blob_sha1": "5a218acfe6aae62de6f8ddf1dd63eaf465a36a07"
+      "bytes": 16828,
+      "git_blob_sha1": "1fb13709f53697bebf6f3208a17e13fd08acd206"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 32360,
-      "git_blob_sha1": "5121fbdb6614a0a1a07c177ccc48e70abb0a2eea"
+      "bytes": 32607,
+      "git_blob_sha1": "552d0b4ea6f6be6abc6a8a23a80ab12bf76de04b"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -683,8 +683,8 @@
     },
     {
       "path": "docs/vendor-package-contract.md",
-      "bytes": 12215,
-      "git_blob_sha1": "261ce871392d6d6e600225f6f5f4e2fb33ec7c74"
+      "bytes": 12416,
+      "git_blob_sha1": "7a43d450b43e3b75a6580c2f473b346a9f555f32"
     },
     {
       "path": "docs/versioning.md",
@@ -2543,8 +2543,8 @@
     },
     {
       "path": "system/cli/package-site.py",
-      "bytes": 14950,
-      "git_blob_sha1": "25810c6e626e8231cf760cfdd896c935f61138ff"
+      "bytes": 15025,
+      "git_blob_sha1": "87740fce69af0e17dfc31bb90cb9f8c09730927e"
     },
     {
       "path": "system/cli/recover-ownership.php",
@@ -3348,8 +3348,8 @@
     },
     {
       "path": "system/core/diagnostics/integrity.php",
-      "bytes": 8308,
-      "git_blob_sha1": "6989623671ed3cfd46cd87993b5b1cbbef488b61"
+      "bytes": 9480,
+      "git_blob_sha1": "b27f2cbf42f9b2287ce8ef94c44fc3025e1ba897"
     },
     {
       "path": "system/core/diagnostics/locales/be.txt",
@@ -4758,8 +4758,8 @@
     },
     {
       "path": "system/core/vendor-apps.php",
-      "bytes": 6130,
-      "git_blob_sha1": "dc1a08a76f67be6b58492ed4d1dcaa8ac9707413"
+      "bytes": 6265,
+      "git_blob_sha1": "3703b299becb8178081f8f2b9fa43a691b297cc5"
     },
     {
       "path": "system/core/vendor-deployed.php",
@@ -4768,8 +4768,8 @@
     },
     {
       "path": "system/core/vendor-inventory.php",
-      "bytes": 7165,
-      "git_blob_sha1": "82faf3b43e7ad384791c91f9919d1a07c3cc7c25"
+      "bytes": 7305,
+      "git_blob_sha1": "15fe19172d66cf6e88e0f469e93fe867ea9b071f"
     },
     {
       "path": "system/core/vendor-package.php",
@@ -4783,13 +4783,13 @@
     },
     {
       "path": "system/core/vendor-registry.json",
-      "bytes": 3618,
-      "git_blob_sha1": "07c6f6a3a50fc9c79352a5136ef4e22df84af6b8"
+      "bytes": 3630,
+      "git_blob_sha1": "7f8bb901e37b5d071bc4fad410da2caf11b79395"
     },
     {
       "path": "system/core/vendor-registry.php",
-      "bytes": 6351,
-      "git_blob_sha1": "883ba6e1723db298cec3021d154620c1102e9f09"
+      "bytes": 6312,
+      "git_blob_sha1": "22663f9863d158f10b17e78f92a21a9e3bd8a8fd"
     },
     {
       "path": "system/core/visualizer/admin-preview.php",
@@ -6468,8 +6468,8 @@
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
-      "bytes": 2095,
-      "git_blob_sha1": "8afa583e8b5964761cc12781634d0d230f056fc7"
+      "bytes": 2107,
+      "git_blob_sha1": "ee026d1f3e56a30a5fcff8e8a41476c20747a3dd"
     },
     {
       "path": "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
@@ -6523,8 +6523,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 18898,
-      "git_blob_sha1": "e115574ac0c522d5f9699fc9de48fe0398f065ed"
+      "bytes": 18934,
+      "git_blob_sha1": "cfec7cc9d24de0298b0a42136561f90585e74833"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
@@ -7833,8 +7833,8 @@
     },
     {
       "path": "templates/veda/site/workspace-location.php",
-      "bytes": 3133,
-      "git_blob_sha1": "ddfed7f43caa704e153a15903142d4cd0158fa75"
+      "bytes": 3145,
+      "git_blob_sha1": "ddb7cd644c6649a92178b397683041a0d75e33c8"
     },
     {
       "path": "templates/veda/site/workspace-region.php",
@@ -8163,8 +8163,8 @@
     },
     {
       "path": "tests/asset-policy.py",
-      "bytes": 2227,
-      "git_blob_sha1": "00d4b5de579e68cc989f40d6d02a0cbc75d7ca33"
+      "bytes": 2188,
+      "git_blob_sha1": "d9c83c02d557867739727c7a65b22f79e04784ef"
     },
     {
       "path": "tests/astro-ai-evidence.php",
@@ -8498,8 +8498,8 @@
     },
     {
       "path": "tests/clean-site-candidate.py",
-      "bytes": 3296,
-      "git_blob_sha1": "8a876dc55d18e0b7c390a18e85e8ba40afa34986"
+      "bytes": 3331,
+      "git_blob_sha1": "b560d7c3ecf076e42a9677110041fd938fd46323"
     },
     {
       "path": "tests/code-comparison-browser.py",
@@ -9148,8 +9148,8 @@
     },
     {
       "path": "tests/deployment-http.py",
-      "bytes": 4732,
-      "git_blob_sha1": "684ce7c20bedd5e5159733b59b66e1ef05a678e5"
+      "bytes": 5147,
+      "git_blob_sha1": "474b40ea2adc06284d2a1f8ac884fb9c558c8f66"
     },
     {
       "path": "tests/derived-cache.php",
@@ -9168,8 +9168,8 @@
     },
     {
       "path": "tests/diagnostics-integrity.php",
-      "bytes": 10755,
-      "git_blob_sha1": "c2455032ea7b37ab43c9960e14a6736d464a90bb"
+      "bytes": 11545,
+      "git_blob_sha1": "209e8d94bc4274fc4ee82af58e837173b137b302"
     },
     {
       "path": "tests/diagnostics-localization.php",
@@ -9653,8 +9653,8 @@
     },
     {
       "path": "tests/managed-browser-set.py",
-      "bytes": 4266,
-      "git_blob_sha1": "34451a8980f89cec3a66e863c8533c5576544583"
+      "bytes": 4278,
+      "git_blob_sha1": "2bba75b3a33b36de43d9fc908d405a792d4c31ef"
     },
     {
       "path": "tests/managed-code-checkpoint.py",
@@ -9923,8 +9923,8 @@
     },
     {
       "path": "tests/package-budget.py",
-      "bytes": 6353,
-      "git_blob_sha1": "834f970e87bfa9120bbf55817d9782a8084c19e2"
+      "bytes": 6476,
+      "git_blob_sha1": "c88ae8c75af946fe6686cdc7764f128244875cd0"
     },
     {
       "path": "tests/package-catalog.php",
@@ -10593,8 +10593,8 @@
     },
     {
       "path": "tests/veda-install-matrix.py",
-      "bytes": 2861,
-      "git_blob_sha1": "f3cb107c418e70f18d22ce54a4c91f40963f99f2"
+      "bytes": 2898,
+      "git_blob_sha1": "d63b67979d5e360dfc82ce005243065be366899f"
     },
     {
       "path": "tests/veda-module-astrology.php",
@@ -10613,13 +10613,13 @@
     },
     {
       "path": "tests/veda-renderer-browser.py",
-      "bytes": 13789,
-      "git_blob_sha1": "92c8ee1c764c26afd10018cd0c9890871254db59"
+      "bytes": 13894,
+      "git_blob_sha1": "14e75bc2040fa148aea53dbbfca86e7b4216661a"
     },
     {
       "path": "tests/veda-renderer-staging.py",
-      "bytes": 4340,
-      "git_blob_sha1": "db42a4cf9e1cec2a7898ede933b493ee2c02de2c"
+      "bytes": 4428,
+      "git_blob_sha1": "0b7536e80e213240d9279a40e8324383a7938c91"
     },
     {
       "path": "tests/veda-setup-contract.php",
@@ -10643,8 +10643,8 @@
     },
     {
       "path": "tests/vendor-registry.php",
-      "bytes": 6066,
-      "git_blob_sha1": "714e4699d7387fce919de0c0c1125f75fa82fb3f"
+      "bytes": 6777,
+      "git_blob_sha1": "9298329f8aab1f5422280e7f948fc281bc68bbfe"
     },
     {
       "path": "tests/vendor-zip.php",
@@ -12280,6 +12280,11 @@
       "path": "vendor/echarts/receipt.json",
       "bytes": 1575,
       "git_blob_sha1": "545d9513aef11ac84a195f50d3c6d9b525c915f3"
+    },
+    {
+      "path": "vendor/spatial-renderers/.htaccess",
+      "bytes": 57,
+      "git_blob_sha1": "65cee39a1dff14053d3e5fcf3aeea5fcbfdcee11"
     },
     {
       "path": "vendor/threejs/library/LICENSE",
