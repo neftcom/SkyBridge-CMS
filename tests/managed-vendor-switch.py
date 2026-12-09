@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pure filesystem checks for exact vendor switches; no service or DB writes."""
-import hashlib
+from argparse import Namespace
 import os
 from pathlib import Path
 import runpy
@@ -64,4 +64,54 @@ with tempfile.TemporaryDirectory() as name:
     (stage/'hardlink').unlink()
     check(position(live, stage, job) == 'before')
     reject(lambda: position(live, stage, {'before':after,'after':after}))
+# Interruptions are distinguished by the exact directory pair, not by
+# trusting an "installed" flag. Exercise durable receipts with a local
+# compatibility stub; the real PHP package contract has its own ZIP tests.
+with tempfile.TemporaryDirectory() as name:
+    root = Path(name)
+    site = root/'site'
+    (site/'vendor').mkdir(parents=True, mode=0o755)
+    state = root/'state'; state.mkdir(mode=0o700)
+    job = Path(tempfile.mkdtemp(prefix='vendor-phpmailer-', dir=state))
+    (job/'stage').mkdir(mode=0o700)
+    (job/'stage/vendor').mkdir(mode=0o700)
+    staged = job/'stage/vendor/phpmailer'; staged.mkdir(mode=0o755)
+    (staged/'vendor.json').write_text('package')
+    (staged/'vendor.json').chmod(0o644)
+    live = site/'vendor/phpmailer'
+    args = Namespace(site=site, service='test.service', id='phpmailer', sha256='a'*64)
+    identity = ('b'*64,'c'*64)
+    package = {'id':'phpmailer','version':'1.0.0','upstream_version':'1.0.0',
+               'kind':'candidate','status':'COMPATIBLE_NOT_ACTIVATED'}
+    rec = dict(format=1, site=str(site), unit=args.service, id=args.id,
+               sha256=args.sha256, build=identity[0], registry=identity[1],
+               job=job.name, before=None, after=stamp(staged), action='install',
+               package=package, previous=None)
+    def php_fixture(*unused):
+        return package if stamp(live) == rec['after'] else None
+    m['verify_position'].__globals__['php'] = php_fixture
+    finish = m['finish']; save = worker['save']
+    pending = state/'vendor-pending.json'
+    pointer = state/'vendor-phpmailer.json'
+    save(state, 'vendor-pending', rec)
+    check(finish(args, state, rec, identity, save) == 'aborted')
+    check(not pending.exists() and not pointer.exists())
+    save(state, 'vendor-pending', rec)
+    switch(live, staged, rec, 'after', worker['exchange'])
+    check(finish(args, state, rec, identity, save) == 'installed')
+    check(not pending.exists() and m['read_record'](pointer)['outcome'] == 'installed')
+    rollback = dict(rec, action='rollback')
+    save(state, 'vendor-pending', rollback)
+    check(finish(args, state, rollback, identity, save) == 'aborted')
+    check(m['read_record'](pointer)['outcome'] == 'installed')
+    save(state, 'vendor-pending', rollback)
+    reject(lambda: finish(args, state, rollback, ('d'*64, identity[1]), save))
+    check(pending.exists())
+    (live/'vendor.json').write_text('conflict')
+    reject(lambda: finish(args, state, rollback, identity, save))
+    check(pending.exists() and (live/'vendor.json').read_text() == 'conflict')
+    (live/'vendor.json').write_text('package')
+    switch(live, staged, rollback, 'before', worker['exchange'])
+    check(finish(args, state, rollback, identity, save) == 'rolled_back')
+    check(not pending.exists() and not live.exists() and m['read_record'](pointer)['outcome'] == 'rolled_back')
 print(f'MANAGED_VENDOR_SWITCH=PASS checks={n}')

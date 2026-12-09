@@ -366,6 +366,8 @@ def main():
                 raise ValueError('Prepared package or registry differs from the reviewed copy')
             staged = stage/'vendor'/args.id
             protect_stage(staged)
+            for directory in (staged.parent, stage, job):
+                sync_dir(directory)
             after = tree_hash(staged)
             if tree_hash(live) != before or before == after:
                 raise ValueError('Live vendor changed or package is identical')

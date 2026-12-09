@@ -5,11 +5,16 @@
 require_once __DIR__.'/vendor-package.php';
 require_once __DIR__.'/vendor-inventory.php';
 
+function cms_vendor_deployed_json(string $path): array {
+    $value=cms_vendor_read_json($path,1048576);
+    if(array_is_list($value))throw new InvalidArgumentException('Invalid vendor metadata object.');
+    return $value;
+}
 function cms_vendor_deployed_package(string $root,string $id): array {
     if(!cms_package_id($id)||realpath($root)!==$root||!is_dir($root))
         throw new InvalidArgumentException('Invalid deployed vendor root.');
     $path=$root.'/vendor.json';
-    $raw=cms_vendor_read_json($path,1048576);
+    $raw=cms_vendor_deployed_json($path);
     $m=cms_vendor_package_manifest($raw,$id);
     $expected=['vendor.json'=>true];
     foreach($m['inventory'] as $name=>$row) {
@@ -20,10 +25,10 @@ function cms_vendor_deployed_package(string $root,string $id): array {
         if(!is_string($hash)||!hash_equals($row['sha256'],$hash))
             throw new RuntimeException('Vendor file missing or changed.');
         if(str_starts_with($name,'library/')&&in_array(basename($name),['package.json','composer.json'],true))
-            cms_vendor_package_dependencies(basename($name),cms_vendor_read_json($file,1048576),$m['php_extensions']);
+            cms_vendor_package_dependencies(basename($name),cms_vendor_deployed_json($file),$m['php_extensions']);
         $expected[$name]=true;
     }
-    cms_vendor_read_json($root.'/'.$m['sbom'],1048576);
+    cms_vendor_deployed_json($root.'/'.$m['sbom']);
     if(!cms_vendor_inventory_members($root,$expected))
         throw new RuntimeException('Vendor files differ from package manifest.');
     return $m;
