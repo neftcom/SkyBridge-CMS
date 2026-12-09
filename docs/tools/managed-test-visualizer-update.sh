@@ -82,6 +82,7 @@ node tests/visualizer-vendor-links.mjs
 node tests/veda-scene-controls.mjs
 node tests/veda-result-tabs.mjs
 node tests/veda-analysis-views.mjs
+node tests/veda-section-overlay.mjs
 node tests/veda-observer-location.mjs
 "$PHP" tests/visualizer-chart-capacity.php
 # Keep the optional provider outside the verified clean package source.

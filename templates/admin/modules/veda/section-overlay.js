@@ -20,7 +20,7 @@ export function metricSectionGeometry(model,sectionDigest,bearing){
     const samples=new Map();
     for(const [id,p] of local.points)if(/^section-point-[0-9]+$/.test(id)){
         const v=metricSectionProjection(p,origin,bearing);
-        if(!v||Math.hypot(...v)>2e7||samples.size>=33)return null;
+        if(!v||Math.hypot(...v)>2e7||samples.size>=33||Number(id.slice('section-point-'.length))>32)return null;
         samples.set(id,v);
     }
     const paths=[],used=new Set();
@@ -102,7 +102,9 @@ export function attachSectionOverlay(root,models,localAdapter,select,signal){
     if(!host)return null;
     const missing=root.querySelector('[data-section-overlay-missing]'),svg=host.querySelector('[data-section-overlay-svg]'),
         table=root.querySelector('[data-section-rays-data]'),toggle=host.querySelector('[data-section-ray-toggle]');
-    const bearing=Number(host.dataset.sectionBearing),section=metricSectionGeometry(models,host.dataset.sectionDigest,bearing);
+    const rawBearing=host.dataset.sectionBearing;
+    const bearing=/^(?:0|[1-9][0-9]{0,2})$/.test(rawBearing??'')?Number(rawBearing):NaN;
+    const section=metricSectionGeometry(models,host.dataset.sectionDigest,bearing);
     const extent=section&&metricSectionExtent(section.samples),radius=Number(models.observation?.display_radius_m);
     if(!section||!extent||!svg||!table||!toggle||!Number.isFinite(radius)||radius<=0){
         if(missing)missing.hidden=false;host.hidden=true;return null;

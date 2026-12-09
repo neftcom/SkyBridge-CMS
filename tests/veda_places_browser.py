@@ -169,7 +169,13 @@ def check_section_overlay(page):
     assert page.locator('[data-section-overlay]').is_visible()
     assert page.locator('[data-section-overlay-svg] [data-section-trace]').count()==1
     assert page.locator('[data-section-overlay-svg] [data-section-sample]').count()==3
-    assert page.locator('[data-section-overlay-svg] [data-section-object]').count()==2
+    # Fixture frame 1 includes one exactly perpendicular direction: no
+    # fictitious line for that body. Frame 2 has two in-plane directions.
+    saved=page.evaluate('() => fixture.timeline.index()')
+    page.evaluate('() => fixture.timeline.setFrame(1)')
+    assert page.locator('[data-section-object]').count()==1
+    page.evaluate('() => fixture.timeline.setFrame(2)')
+    assert page.locator('[data-section-object]').count()==2
     before=page.locator('[data-section-trace]').get_attribute('points')
     toggle=page.locator('[data-section-ray-toggle]')
     toggle.uncheck()
@@ -187,5 +193,6 @@ def check_section_overlay(page):
     }""")
     page.locator('[data-section-rays-data] button').first.click()
     assert page.evaluate('() => fixture.adapters.three.selected()===fixture.adapters.cesium.selected()')
+    page.evaluate('(index)=>fixture.timeline.setFrame(index)',saved)
     page.locator('[data-result-tab="terrain"]').click()
     print('VEDA_SECTION_OVERLAY_BROWSER=PASS')
