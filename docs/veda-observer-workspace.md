@@ -17,21 +17,23 @@ object identities and physical samples. A reviewed installed horizon dataset
 may also provide a bounded regional DEM mesh, with a 1000-face limit and
 explicit coverage, stride, face count and data digest. Missing cells are not
 fabricated. A rejected surface does not invalidate independent horizon data.
-The mesh is a bounded server-selected window, not a camera-driven LOD system.
+The display mesh is a bounded server-selected viewport with automatic native stride selection. Ground-lattice zoom and pan gestures submit the next authorized view. The camera itself does not yet request a new viewport.
 For the site owner, catalogue selection checks display permission, expiry,
 the reviewed terrain-height dataset, and actual height samples at the
 centre and all requested radial stations. The selected source maximizes
 complete angular rays, then measured sample count, then finer nominal
 angular grid spacing, with catalogue ID as the deterministic final tie.
-Spacing is not a claim about vertical accuracy. It requires a reviewed
+Spacing is not a claim about vertical accuracy. If the best centre source is incomplete, compatible neighbouring reviewed DEMs can be assembled on its native lattice through the existing Position footprint planner and mosaic operations. The aligned windows are accepted only if the measured radial coverage improves. The adapter does not mix different models, vertical datums or off-lattice resolutions. Conflicting shared nodes reject the join; missing samples remain unknown. The regional attempt is bounded to 16 windows, 131072 selected nodes and 8 MiB of unique reviewed source envelopes. A single-source fallback remains when the regional attempt is unavailable or cannot improve coverage. It requires a reviewed
 ellipsoidal WGS84 DTM, and can resolve observer height from the surface
 plus an explicit above-ground offset. The coverage plan lists missing
 WGS84 stations and reasons and binds the catalogue and selected source
 identity by digest. It does not publish raw terrain or request external
 data. The same read-only plan is available to the operator via
-`geodata-catalog.php plan-observer OBSERVER_JSON`. The same source supplies
+`geodata-catalog.php plan-observer OBSERVER_JSON`. The same selected source or assembled region supplies
 the terrain horizon, the surface and a sampled solar-centre transition
-scan. Daylight duration is an estimate over the selected UTC interval;
+scan. The common API preserves the exact full-resolution horizon and
+section even when the display viewport changes. The region receipt binds
+the catalogue, contributing source digests and each native mosaic window. Daylight duration is an estimate over the selected UTC interval;
 unknown intervals are not counted as darkness. The vertical section
 through the observer uses two opposing sampled radial profiles and the
 same WGS84 frame; missing rows split its 3D path. The current solar
@@ -57,7 +59,15 @@ data does not disable independent sky calculations.
 
 The workspace provides the linked time cursor, local and Earth-fixed views,
 altitude chart and samples, reviewed terrain profiles, selection and camera
-reset. Cesium uses the pinned widget and local assets, Three.js uses its
+reset. Its shared ground-lattice navigator supports zoom, pan and reset.
+Position selects a stride within a 1000-face display budget; all fine nodes
+under a coarse patch must be available. The scene uses a fixed schematic
+sky radius for the selected radial search interval. Navigation never
+changes the physical horizon, daylight or section. The server regenerates
+the regional specification and rejects invalid viewport indices; a changed
+plan digest resets a stale viewport. No browser-supplied terrain or source
+selector is accepted. Direct 3D camera-to-viewport integration remains a
+separate interaction task. Cesium uses the pinned widget and local assets, Three.js uses its
 local scene, ECharts uses a registered language object. Native controls
 not used by the adapter are not activated. The deterministic two-dimensional
 fallback remains available when renderer admission fails.

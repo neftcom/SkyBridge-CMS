@@ -885,7 +885,7 @@
       },
       "veda": {
         "api": 1,
-        "min_version": "0.1.0-dev.6",
+        "min_version": "0.1.0-dev.7",
         "activate": true
       }
     },
