@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "5be24cf83ad8560d2f404a4127eb837150c2f87e",
-  "local_candidate": "Build 20261209006; central administration update route catalogue, independently pinned folder intake for legacy deployments, four extension discovery catalogues. Existing signed agent channel unchanged. Native ZIP/SQLite/HTTPS update qualification pending. Operator-only worker digest pin and regression test corrected; installed runtime and build unchanged. Managed code-only transition excludes temporary migration files and refuses migration inventory changes.",
-  "inventory_sha256": "9951a1adf7d3756c0ae485aa1a23465d09ab330a981221f2550025cf0dbd1086",
+  "base_code_commit": "2d711a140840a6e9ea6089d68ce9c72a413a10dc",
+  "local_candidate": "Build 20261209006; central administration update route catalogue, independently pinned folder intake for legacy deployments, four extension discovery catalogues. Existing signed agent channel unchanged. Native ZIP/SQLite/HTTPS update qualification pending. Operator-only worker digest pin and regression test corrected; installed runtime and build unchanged. Managed code-only transition excludes temporary migration files and refuses migration inventory changes. Operator-only explicit composition transition with staged profile CAS, recovery and isolated regression cases.",
+  "inventory_sha256": "71c6354bfc3dafeaab105dde5101cf75a56dfe0871fceaf7e524183ec8996417",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -482,9 +482,14 @@
       "git_blob_sha1": "558c135150550ebdf48b0ef4983de15bcda04c54"
     },
     {
+      "path": "docs/tools/managed-block-selection.php",
+      "bytes": 5600,
+      "git_blob_sha1": "9566a38bf547c14291ef7172e37f6bfc82d5c0a9"
+    },
+    {
       "path": "docs/tools/managed-code-update.py",
-      "bytes": 28255,
-      "git_blob_sha1": "1cd50e86d03efb27d806e06c4f9c73b7e7508686"
+      "bytes": 31764,
+      "git_blob_sha1": "f69cbad134d8e58db15a55855ed7816e44e138c3"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -588,8 +593,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 5540,
-      "git_blob_sha1": "be74f9495b9a33fffce1a80d0ff262a1af755a7b"
+      "bytes": 6850,
+      "git_blob_sha1": "aec4c8c023daf78198818d8ea8c278a78d81c6ec"
     },
     {
       "path": "docs/veda-integration.md",
@@ -11265,6 +11270,11 @@
       "path": "tests/login-policy.php",
       "bytes": 1936,
       "git_blob_sha1": "18b761e41d40485cccc1f7580619eca1d89562cc"
+    },
+    {
+      "path": "tests/managed-block-selection.php",
+      "bytes": 4330,
+      "git_blob_sha1": "4d49a7bcd3f438fa7a05e6604130987d6cf0e34d"
     },
     {
       "path": "tests/managed-code-checkpoint.py",
