@@ -166,3 +166,10 @@
 .veda-analysis-plane [data-plane-object]:focus circle{stroke:#f59e0b;stroke-width:3}
 .veda-plane-caption{font-size:.8rem;color:var(--muted,inherit)}
 .veda-result-tabs [data-plane-data] button{border:0;background:transparent;color:inherit;text-decoration:underline;padding:4px}
+
+.veda-custom-plane-settings{display:flex;flex-wrap:wrap;gap:.45rem .8rem;align-items:center;margin-bottom:.6rem}
+.veda-custom-plane-settings[hidden]{display:none!important}
+.veda-custom-plane-settings label{display:flex;flex:1 1 12rem;align-items:center;gap:.5rem;min-width:0}
+.veda-custom-plane-settings input{flex:1;min-width:6rem;width:auto}
+.veda-custom-plane-settings output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.veda-custom-plane-settings small{flex-basis:100%}

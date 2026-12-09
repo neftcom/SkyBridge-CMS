@@ -80,6 +80,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
             houseStatus.hidden=true;
         }catch{for(const panel of spatial)try{panel.setHouseRing?.(null);}catch{} houseStatus.hidden=false;}
         else if(houseStatus)houseStatus.hidden=true;
+        root.dispatchEvent?.(new Event('veda:astrology-presentation'));
     }
     toggle.addEventListener('change',draw,{signal});mode.addEventListener('change',draw,{signal});houseToggle?.addEventListener('change',draw,{signal});houseSystem?.addEventListener('change',draw,{signal});
     for(const control of [aspectToggle,ringToggle])control?.addEventListener('change',draw,{signal});

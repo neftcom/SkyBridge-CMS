@@ -70,6 +70,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         const line=new T.Line(new T.BufferGeometry().setFromPoints(p.points.map(id=>positions.get(id))),materialFor(appearance.path(p.id).color,true));
         line.userData.id=p.id;scene.add(line);pathById.set(p.id,line);
     }
+    let activeLinks=[];
     const aspectLines=new T.LineSegments(new T.BufferGeometry(),materialFor('#c084fc',true));
     aspectLines.visible=false;aspectLines.raycast=()=>{};scene.add(aspectLines);
     let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
@@ -160,10 +161,12 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             position:inverse(cam.position),direction:inverse(cam.getWorldDirection(new T.Vector3())),up:inverse(new T.Vector3(0,1,0).applyQuaternion(cam.quaternion))};},
         setAspectLinks(links){
             const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
+            activeLinks=links.map(({a,b})=>({a,b}));
             aspectLines.geometry.dispose();aspectLines.geometry=new T.BufferGeometry().setFromPoints(segments.flat());
             aspectLines.visible=segments.length>0;render();return true;
         },
         aspectLinkCount:()=>aspectLines.geometry.getAttribute('position')?.count/2||0,
+        activeAspectLinks:()=>activeLinks.map(({a,b})=>({a,b})),
         setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
         houseMarkerCount:()=>houses?.count()??0,
         setSolarSample(sample){

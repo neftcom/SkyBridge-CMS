@@ -4,7 +4,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
-          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice section_title observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
+          'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 def city_markup(run,root):
     return run('php','-r',
                '$t=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");require $argv[1];',
@@ -93,7 +93,7 @@ def check_analysis_views(page):
         assert page.locator('[data-view-panel]:visible').count()==1
         assert page.locator('[data-view-panel="plane"]').is_visible()
         assert not page.locator('[data-view-panel="sphere"]').is_visible()
-        assert tabs()==['plane','chart','samples','info']
+        assert tabs()==['plane','aspects','chart','samples','info']
         assert page.locator('[data-result-panel="plane"]').is_visible()
         assert page.locator('[data-plane-x],[data-plane-y],[data-plane-normal]').all_text_contents()==axes
         assert page.locator('[data-plane-data] tr').count()==2
@@ -116,10 +116,44 @@ def check_analysis_views(page):
             page.locator('[data-plane-data] button').first.click()
             assert page.evaluate('() => fixture.adapters.three.selected()===fixture.adapters.cesium.selected()')
             lower('samples')
+    view('custom')
+    assert page.locator('[data-custom-plane-settings]').is_visible()
+    assert page.locator('[data-plane-x],[data-plane-y],[data-plane-normal]').all_text_contents()==['A','U','R']
+    angle=page.locator('[data-plane-azimuth]')
+    angle.evaluate("(el)=>{el.value='137';el.dispatchEvent(new Event('input',{bubbles:true}))}")
+    assert page.locator('[data-plane-azimuth-value]').inner_text()=='137° / 317°'
+    assert page.evaluate('() => fixture.analysisViews.azimuth()')==137
+    assert page.evaluate("""() => {
+        const id=document.querySelector('[data-plane-data] button').dataset.planeSelect;
+        const [e,n,u]=fixture.models.local.points.find(p=>p.id===id).position.map(Number);
+        const r=Number(fixture.models.observation.display_radius_m),a=137*Math.PI/180;
+        const expected=[(e*Math.sin(a)+n*Math.cos(a))/r,u/r,(e*Math.cos(a)-n*Math.sin(a))/r];
+        const actual=[...document.querySelector('[data-plane-data] tr').cells].slice(1).map(td=>Number(td.textContent));
+        return expected.every((v,i)=>Math.abs(v-actual[i])<0.000002);
+    }""")
+    rays=page.locator('[data-plane-rays]')
+    rays.check()
+    assert page.locator('[data-plane-ray]').count()==2
+    rays.uncheck()
+    assert page.locator('[data-plane-ray]').count()==0
+    page.evaluate('() => fixture.timeline.setFrame(0)')
+    assert page.locator('[data-plane-aspect]').count()==1
+    aspect=page.locator('[data-aspect-toggle]')
+    aspect.uncheck()
+    assert page.locator('[data-plane-aspect]').count()==0
+    lower('aspects')
+    assert page.locator('[data-astrology-aspects] li').count()==1
+    aspect.check()
+    assert page.locator('[data-plane-aspect]').count()==1
+    page.evaluate('(index)=>fixture.timeline.setFrame(index)',before)
+    lower('samples')
     view('terrain')
     assert tabs()==['terrain','info']
     assert page.locator('[data-fixture-section]').is_visible()
     assert page.locator('[data-fixture-terrain]').is_visible()
+    view('custom')
+    assert page.locator('[data-result-panel="samples"]').is_visible()
+    assert page.locator('[data-plane-azimuth-value]').inner_text()=='137° / 317°'
     view('horizontal')
     assert page.locator('[data-result-panel="samples"]').is_visible()
     view('sphere')

@@ -11,13 +11,14 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
 $sectionMarkup=is_string($visualizerSectionMarkup??null)?$visualizerSectionMarkup:'';
-$views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical']
+$views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical','custom'=>'view_custom_plane']
     +($sectionMarkup!==''?['terrain'=>'section_title']:[]);
-$tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
-    +['plane'=>'plane_components','chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+['info'=>'visualization_info'];
-$resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere','houses'=>'sphere',
-    'plane'=>'horizontal meridian vertical','chart'=>'sphere horizontal meridian vertical',
-    'samples'=>'sphere horizontal meridian vertical','terrain'=>$sectionMarkup!==''?'terrain':'sphere','info'=>implode(' ',array_keys($views))];
+$tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
+    +['chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+['info'=>'visualization_info'];
+$planeViews='horizontal meridian vertical custom';
+$resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$planeViews,'houses'=>'sphere',
+    'plane'=>$planeViews,'chart'=>'sphere '.$planeViews,
+    'samples'=>'sphere '.$planeViews,'terrain'=>$sectionMarkup!==''?'terrain':'sphere','info'=>implode(' ',array_keys($views))];
 ?>
 <div class="cms-observation-workspace" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
@@ -53,6 +54,11 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere','hous
         </div></section>
         <section class="wide veda-main-view" data-view-panel="plane" id="veda-view-panel-plane" role="tabpanel" aria-labelledby="veda-view-horizontal" hidden>
             <h2 data-plane-title></h2>
+            <div class="veda-custom-plane-settings" data-custom-plane-settings hidden>
+                <label><?=$vw('plane_azimuth')?> <input type="range" min="0" max="359" step="1" value="45" data-plane-azimuth></label>
+                <output data-plane-azimuth-value></output>
+                <small><?=$vw('custom_plane_notice')?></small>
+            </div>
             <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg>
             <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
         </section>

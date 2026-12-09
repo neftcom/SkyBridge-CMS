@@ -31,6 +31,8 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'view_sphere'=>cms_mt('veda','view_sphere'),'view_horizontal'=>cms_mt('veda','view_horizontal'),
     'view_meridian'=>cms_mt('veda','view_meridian'),'view_vertical'=>cms_mt('veda','view_vertical'),
     'plane_components'=>cms_mt('veda','plane_components'),'plane_notice'=>cms_mt('veda','plane_notice'),
+    'view_custom_plane'=>cms_mt('veda','view_custom_plane'),'plane_azimuth'=>cms_mt('veda','plane_azimuth'),
+    'custom_plane_notice'=>cms_mt('veda','custom_plane_notice'),'plane_rays'=>cms_mt('veda','plane_rays'),
     'section_title'=>cms_mt('veda','section_title'),
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),

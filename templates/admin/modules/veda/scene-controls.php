@@ -19,6 +19,7 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <?php foreach(['bodies'=>'scene_bodies','tracks'=>'scene_tracks','horizon'=>'scene_horizon','equator'=>'reference_equator','ecliptic'=>'reference_ecliptic','terrain'=>'scene_terrain'] as $layer=>$label): ?>
         <label><input type="checkbox" data-spatial-layer="<?=$layer?>" checked> <?=$vw($label)?></label>
         <?php endforeach; ?>
+        <label hidden><input type="checkbox" data-plane-rays> <?=$vw('plane_rays')?></label>
         <?php if(!empty($hasAstrology)): ?>
         <label><input type="checkbox" data-zodiac-toggle checked> <?=$vw('zodiac_ring')?></label>
         <label><input type="checkbox" data-aspect-toggle <?=($visualizerInitialView??null)==='earth'?'':'checked'?>> <?=$vw('aspects')?></label>

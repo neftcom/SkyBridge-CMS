@@ -8,15 +8,24 @@ import {earthLabelLayout} from './renderer-location.js';
 export const analysisAxes=Object.freeze({
     horizontal:Object.freeze({indices:Object.freeze([0,1,2]),labels:Object.freeze(['E','N','U'])}),
     meridian:Object.freeze({indices:Object.freeze([1,2,0]),labels:Object.freeze(['N','U','E'])}),
-    vertical:Object.freeze({indices:Object.freeze([0,2,1]),labels:Object.freeze(['E','U','N'])})
+    vertical:Object.freeze({indices:Object.freeze([0,2,1]),labels:Object.freeze(['E','U','N'])}),
+    custom:Object.freeze({labels:Object.freeze(['A','U','R'])})
 });
-export function projectAnalysisVector(point,origin,radius,view){
+export function validPlaneAzimuth(value){
+    return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<360;
+}
+export function projectAnalysisVector(point,origin,radius,view,azimuth=45){
     const axes=Object.hasOwn(analysisAxes,view)?analysisAxes[view]:null;
     if(!axes||!Array.isArray(point)||!Array.isArray(origin)||point.length!==3||origin.length!==3||
         !point.every(Number.isFinite)||!origin.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return null;
     const values=point.map((x,i)=>(x-origin[i])/radius);
     if(!values.every(Number.isFinite)||Math.hypot(...values)>1.000001)return null;
-    return axes.indices.map(i=>Math.abs(values[i])<1e-12?0:values[i]);
+    // A is the horizontal direction clockwise from geodetic north;
+    // R is the horizontal normal 90 degrees clockwise from A.
+    if(view==='custom'&&!validPlaneAzimuth(azimuth))return null;
+    const a=azimuth*Math.PI/180,[e,n,u]=values;
+    const projected=view==='custom'?[e*Math.sin(a)+n*Math.cos(a),u,e*Math.cos(a)-n*Math.sin(a)]:axes.indices.map(i=>values[i]);
+    return projected.map(x=>Math.abs(x)<1e-12?0:x);
 }
 const NS='http://www.w3.org/2000/svg',center=260,scale=210;
 const xy=p=>[center+scale*p[0],center-scale*p[1]];
@@ -26,7 +35,7 @@ function svgNode(doc,tag,attributes={},text=null){
     if(text!==null)node.textContent=text;
     return node;
 }
-function drawPlane(svg,view,rows,paths,selected,observerLabel){
+function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspects=[]}={}){
     const doc=svg.ownerDocument,axes=analysisAxes[view],nodes=[];
     const add=(tag,attrs,text)=>nodes.push(svgNode(doc,tag,attrs,text));
     add('circle',{cx:center,cy:center,r:scale,fill:'none',stroke:'#9baab7','stroke-width':1});
@@ -43,6 +52,20 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel){
         add('polyline',{points:path.points.map(p=>xy(p).map(v=>v.toFixed(3)).join(',')).join(' '),
             fill:'none',stroke:path.color,'stroke-width':Math.max(1,path.width*.65),'stroke-opacity':.8});
     }
+    const visible=rows.filter(r=>r.visible);
+    const visibleById=new Map(visible.map(r=>[r.id,r]));
+    if(rays)for(const r of visible){
+        const [x,y]=xy(r.vector);
+        add('line',{'data-plane-ray':r.id,x1:center,y1:center,x2:x,y2:y,stroke:r.color,'stroke-opacity':.6,'stroke-width':1.25});
+    }
+    // Aspect links connect only the accepted, currently displayed samples;
+    // their projected angle is not a new measurement of an aspect.
+    for(const a of aspects){
+        const first=visibleById.get(a.a),second=visibleById.get(a.b);
+        if(!first||!second)continue;
+        const [x1,y1]=xy(first.vector),[x2,y2]=xy(second.vector);
+        add('line',{'data-plane-aspect':a.a+':'+a.b,x1,y1,x2,y2,stroke:'#a855f7','stroke-opacity':.8,'stroke-width':1.8,'stroke-dasharray':'5 3'});
+    }
     // Same visual anchor as the 3D views, at the exact projected origin.
     const person=svgNode(doc,'g',{transform:'translate(260 260)','aria-label':observerLabel});
     for(const [stroke,width] of [['#fff',6],['#c2410c',3]])
@@ -50,7 +73,6 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel){
             fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
     person.append(svgNode(doc,'circle',{cx:0,cy:-21,r:3.5,fill:'#c2410c',stroke:'#fff','stroke-width':1.5}));
     nodes.push(person);
-    const visible=rows.filter(r=>r.visible);
     const labels=visible.map(r=>{const [x,y]=xy(r.vector);return {id:r.id,x,y,width:Math.min(190,r.label.length*7+12),height:18};});
     const offsets=earthLabelLayout([{id:'observer',x:center,y:center,width:Math.min(190,observerLabel.length*7+12),height:18},...labels],520,520);
     for(const r of visible){
@@ -83,15 +105,24 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
     const names=new Map(models.legend.map(v=>[v.id,v.label]));
     const samples=new Map(models.samples.map(s=>[s.object_id,s]));
     const format=new Intl.NumberFormat(root.lang||document.documentElement.lang||'en',{maximumFractionDigits:6,useGrouping:false});
-    const toolbar=root.querySelector('[data-layer-toolbar]');
-    let active=null;
+    const toolbar=root.querySelector('[data-layer-toolbar]'),settings=plane.querySelector('[data-custom-plane-settings]'),
+        angleInput=plane.querySelector('[data-plane-azimuth]'),angleOutput=plane.querySelector('[data-plane-azimuth-value]'),
+        rayToggle=root.querySelector('[data-plane-rays]');
+    if(!settings||!angleInput||!angleOutput||!rayToggle)throw Error('Missing plane presentation controls');
+    let active=null,azimuth=Number(root.dataset.planeAzimuth??45);
+    if(!validPlaneAzimuth(azimuth))azimuth=45;
+    const syncAngle=()=>{
+        angleInput.value=String(azimuth);angleOutput.textContent=String(azimuth)+'° / '+String((azimuth+180)%360)+'°';
+        root.dataset.planeAzimuth=String(azimuth);
+    };
+    syncAngle();
     const draw=()=>{
         if(!Object.hasOwn(analysisAxes,active)||signal.aborted)return;
         const axes=analysisAxes[active],mask=presentation.snapshot().layers,ids=new Set(panels[1].timeObjects());
         const projected=new Map();
         for(const [id,p] of local.points){
             if(spatialLayer(id)==='terrain')continue;
-            const v=projectAnalysisVector(p,origin,radius,active);
+            const v=projectAnalysisVector(p,origin,radius,active,azimuth);
             if(v)projected.set(id,v);
         }
         const rows=[];
@@ -110,7 +141,8 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
             paths.push({...local.appearance.path(path.id),points});
         }
         const selected=panels[1].selected();
-        drawPlane(svg,active,rows,paths,selected,root.dataset.observerLabel||'Observer');
+        drawPlane(svg,active,rows,paths,selected,root.dataset.observerLabel||'Observer',{
+            rays:rayToggle.checked,aspects:panels[1].activeAspectLinks?.()??[]});
         headings.forEach((h,i)=>h.textContent=axes.labels[i]);
         const doc=data.ownerDocument,trs=[];
         for(const row of rows){
@@ -128,12 +160,14 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         const projection=Object.hasOwn(analysisAxes,key),panel=projection?'plane':key;
         active=key;root.dataset.activeView=key;
         for(const [id,node] of sections)node.hidden=id!==panel;
+        settings.hidden=key!=='custom';
         if(projection){title.textContent=tab.textContent;svg.setAttribute('aria-label',tab.textContent);plane.setAttribute('aria-labelledby',tab.id);}
         for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;}
         for(const label of toolbar?.querySelectorAll('label')??[]){
-            // In a projection only physical sky directions are displayed.
-            // Keep the sphere-only values intact while their controls are hidden.
-            label.hidden=projection&&!!label.querySelector('[data-earth-places],[data-astrology-toggle],[data-zodiac-toggle],[data-aspect-toggle],[data-house-toggle],[data-spatial-layer="terrain"]');
+            // Keep values of unsupported layers intact, and show only the
+            // controls that affect the current representation.
+            label.hidden=label.querySelector('[data-plane-rays]')?!projection:
+                projection&&!!label.querySelector('[data-earth-places],[data-zodiac-toggle],[data-house-toggle],[data-spatial-layer="terrain"]');
         }
         if(key==='sphere'){
             for(const [i,name] of [[0,'earth'],[1,'local']]){
@@ -162,8 +196,13 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
     svg.addEventListener('click',choose,{signal});
     svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e);}},{signal});
     data.addEventListener('click',choose,{signal});
-    for(const event of ['veda:timeline','veda:selection','veda:spatial-presentation'])root.addEventListener(event,draw,{signal});
+    angleInput.addEventListener('input',()=>{
+        const value=Number(angleInput.value);
+        if(validPlaneAzimuth(value)){azimuth=value;syncAngle();draw();}
+    },{signal});
+    rayToggle.addEventListener('change',draw,{signal});
+    for(const event of ['veda:timeline','veda:selection','veda:spatial-presentation','veda:astrology-presentation'])root.addEventListener(event,draw,{signal});
     bar.hidden=false;set(root.dataset.activeView||'sphere')||set('sphere');
     signal.addEventListener('abort',()=>{bar.hidden=true;},{once:true});
-    return {set,active:()=>active,update:draw};
+    return {set,active:()=>active,azimuth:()=>azimuth,update:draw};
 }
