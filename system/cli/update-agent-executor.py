@@ -208,6 +208,8 @@ def transition_kind(offer, old, target):
          and IDENTITY['version_key'](target['version'])>=IDENTITY['version_key'](old['version']),
          'Signed transition schema or version differs')
     kind=transition['kind']
+    if kind=='database-update':
+        need(transition['base_schema']==target['base'],'Signed migration base differs')
     if kind=='file-patch':
         need((transition['base_build'],transition['base_sha256'],transition['schema'])==
              (old['build'],old['bundle'],old['schema']), 'File patch baseline differs')

@@ -201,8 +201,7 @@ def optional_rotation(name):
 
 def signed_offer(p, evidence=False):
     state=Path(p['state']);trust=T['refresh'](state,p['openssl_cli'],optional_rotation)
-    raw=fetch('channel.json',65536);sig=fetch('channel.json.sig',64,exact_size=True)
-    offer=T['offer'](raw,sig,trust,p['openssl_cli'])
+    offer,raw,sig=T['latest_offer'](trust,p['openssl_cli'],read(state/'baseline.json'),optional_rotation,fetch)
     return (offer,trust,raw,sig) if evidence else offer
 
 

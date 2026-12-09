@@ -45,6 +45,8 @@ def prepare(baseline, base_sha, target, target_sha, kind, changes):
         }
         if kind == 'file-patch':
             offer['transition'].update(base_build=old['build'], base_sha256=base_sha)
+        else:
+            offer['transition']['base_schema']=new['base']
         raw = (json.dumps(offer, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
         require(C['parse_channel'](raw) == offer, 'Invalid offer')
         require(E['transition_kind'](offer, old, new) == kind, 'Invalid transition')

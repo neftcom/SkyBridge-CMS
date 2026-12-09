@@ -237,7 +237,9 @@ def transition_contract(offer):
     require(isinstance(t, dict) and type(t.get('schema')) is int
             and 0 < t['schema'] <= 2**31-1, 'Invalid transition schema')
     if t.get('kind') == 'database-update':
-        require(set(t) == {'kind','schema'}, 'Invalid database update declaration')
+        require(set(t) == {'kind','schema','base_schema'}
+                and type(t['base_schema']) is int and 0 < t['base_schema'] <= t['schema'],
+                'Invalid database update declaration')
     else:
         require(t.get('kind') == 'file-patch' and set(t) == {'kind','schema','base_build','base_sha256'}
                 and integer(t['base_build']) and isinstance(t['base_sha256'],str)
@@ -259,6 +261,53 @@ def parse_channel(raw):
     build_key(obj['build'])
     transition_contract(obj)
     return obj
+
+
+CATALOG_FORMAT = 'skybridge.cms.release-catalog/1'
+CATALOG_LIMIT = 65536
+CATALOG_COUNT = 32
+
+
+def parse_catalog(raw):
+    """Bounded, typed release evidence from the one signed downloads index."""
+    require(isinstance(raw,bytes) and 0<len(raw)<=CATALOG_LIMIT,'Invalid release catalog size')
+    doc=decode(raw)
+    require(isinstance(doc,dict) and set(doc)=={'format','offers'} and doc['format']==CATALOG_FORMAT
+            and isinstance(doc['offers'],list) and 0<len(doc['offers'])<=CATALOG_COUNT,
+            'Invalid release catalog')
+    entries=[];seen=set()
+    for entry in doc['offers']:
+        require(isinstance(entry,dict) and set(entry)=={'record','signature'}
+                and isinstance(entry['record'],str) and len(entry['record'])<=16384
+                and re.fullmatch(r'(?:[0-9a-f]{2})+',entry['record'])
+                and isinstance(entry['signature'],str) and re.fullmatch(r'[0-9a-f]{128}',entry['signature']),
+                'Invalid catalog evidence')
+        message=bytes.fromhex(entry['record']);signature=bytes.fromhex(entry['signature'])
+        offer=parse_channel(message);key=build_key(offer['build'])
+        require('transition' in offer and key not in seen,'Untyped or duplicate catalog build')
+        seen.add(key);entries.append((offer,message,signature))
+    return sorted(entries,key=lambda item:build_key(item[0]['build']),reverse=True)
+
+
+def select_catalog(entries,baseline):
+    require(isinstance(baseline,dict) and integer(baseline.get('build'))
+            and integer(baseline.get('schema')) and isinstance(baseline.get('bundle'),str)
+            and HEX.fullmatch(baseline['bundle']),'Missing trusted installed baseline')
+    installed=build_key(baseline['build'])
+    newer=False
+    for offer,raw,sig in entries:
+        if build_key(offer['build'])<=installed: continue
+        newer=True
+        if version_key(offer['version'])<version_key(baseline['version']): continue
+        t=offer['transition']
+        if t['kind']=='file-patch':
+            compatible=(t['base_build'],t['base_sha256'],t['schema'])==(baseline['build'],baseline['bundle'],baseline['schema'])
+        else:
+            compatible=t['base_schema']<=baseline['schema']<=t['schema']
+        if compatible: return offer,raw,sig
+    require(not newer,'No compatible newer signed package')
+    # Preserve the existing current/behind UI when all signed builds are old.
+    return entries[0]
 
 
 def ed25519_der(raw):
@@ -292,6 +341,16 @@ def verify_channel(raw, signature, public_key, openssl):
     require(isinstance(signature, bytes) and len(signature) == 64, 'Invalid Ed25519 signature')
     verify_ed25519(raw, signature, read_ed25519_public(public_key, openssl), openssl)
     return parse_channel(raw)
+
+
+def verify_catalog(raw,signature,der,openssl):
+    verify_ed25519(raw,signature,der,openssl)
+    entries=parse_catalog(raw)
+    # Individual signed channel records are retained for the existing
+    # privileged-agent handoff and can never be synthesized from metadata.
+    for offer,message,sig in entries:
+        verify_ed25519(message,sig,der,openssl)
+    return entries
 
 
 def authorize_offer(req, offer, installed_build):

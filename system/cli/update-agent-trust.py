@@ -86,6 +86,18 @@ def offer(raw,signature,trust,openssl):
     return C['parse_channel'](raw)
 
 
+def latest_offer(trust,openssl,baseline,fetch_optional,fetch):
+    trust=trust_record(trust)
+    raw=fetch_optional('catalog.json')
+    if raw is None:
+        # Only a genuine 404 permits the historical single-offer channel.
+        raw=fetch('channel.json',65536);sig=fetch('channel.json.sig',64,exact_size=True)
+        return offer(raw,sig,trust,openssl),raw,sig
+    sig=fetch('catalog.json.sig',64,exact_size=True)
+    entries=C['verify_catalog'](raw,sig,key(trust['release']),openssl)
+    return C['select_catalog'](entries,baseline)
+
+
 def upgrade(raw,signature,trust,openssl,channel,files):
     trust=trust_record(trust);verify(raw,signature,trust['agent'],openssl);m=C['decode'](raw)
     need(isinstance(m,dict) and set(m)=={'format','protocol','generation','build','bundle','files'} and m['format']==UPGRADE and type(m['protocol']) is int and m['protocol']==1,'Unsupported privileged update protocol')
