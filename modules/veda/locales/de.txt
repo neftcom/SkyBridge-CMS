@@ -99,3 +99,7 @@ Meridianebene (Nord–Süd)
 Vertikalebene (Ost–West)
 Richtungskomponenten
 Orthogonale Projektion der berechneten Himmelsrichtungen im Beobachterrahmen: E — Ost, N — Nord, U — oben. Die Tabelle enthält dimensionslose Komponenten der Einheitsrichtung; die dritte Komponente steht senkrecht zur Ebene. Dies ist kein physischer Schnitt durch Himmelskörper oder Gelände.
+Drehbare Vertikalebene
+Ebenenazimut
+A folgt dem gewählten Azimut, U zeigt nach oben, R ist die horizontale Normale nach rechts (Azimut + 90°). Aspektlinien zeigen bereits berechnete Verbindungen, keine neuen Winkel in der Ebene.
+Strahlen vom Beobachter

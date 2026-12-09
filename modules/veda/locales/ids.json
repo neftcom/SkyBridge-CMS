@@ -103,5 +103,9 @@
   "view_meridian": 98,
   "view_vertical": 99,
   "plane_components": 100,
-  "plane_notice": 101
+  "plane_notice": 101,
+  "view_custom_plane": 102,
+  "plane_azimuth": 103,
+  "custom_plane_notice": 104,
+  "plane_rays": 105
 }

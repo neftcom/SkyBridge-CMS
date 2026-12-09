@@ -99,3 +99,7 @@ Meridian plane (north–south)
 Vertical plane (east–west)
 Direction components
 Orthographic projection of the calculated celestial directions in the observer frame: E — east, N — north, U — up. The table shows dimensionless unit-direction components; the third component is perpendicular to the plane. This is not a physical section of celestial bodies or terrain.
+Rotatable vertical plane
+Plane azimuth
+A follows the selected bearing, U points up, R is the horizontal normal to the right (bearing + 90°). Aspect lines display previously calculated links, not new angles in the plane.
+Rays from observer

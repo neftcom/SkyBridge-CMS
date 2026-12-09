@@ -99,3 +99,7 @@ Piano meridiano (nord–sud)
 Piano verticale (est–ovest)
 Componenti della direzione
 Proiezione ortogonale delle direzioni celesti calcolate nel sistema dell’osservatore: E — est, N — nord, U — alto. La tabella mostra le componenti adimensionali della direzione unitaria; la terza componente è perpendicolare al piano. Non è una sezione fisica dei corpi celesti o del terreno.
+Piano verticale orientabile
+Azimut del piano
+A segue l’azimut scelto, U è verso l’alto, R è la normale orizzontale a destra (azimut + 90°). Le linee degli aspetti mostrano i collegamenti già calcolati, non nuovi angoli nel piano.
+Raggi dall’osservatore

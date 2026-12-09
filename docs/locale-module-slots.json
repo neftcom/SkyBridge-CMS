@@ -2448,7 +2448,11 @@
       "view_meridian",
       "view_vertical",
       "plane_components",
-      "plane_notice"
+      "plane_notice",
+      "view_custom_plane",
+      "plane_azimuth",
+      "custom_plane_notice",
+      "plane_rays"
     ],
     "shared": {
       "pause": -1750,
