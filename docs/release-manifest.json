@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ae2cc7145de618121b204924d80382b225dc1a42",
-  "local_candidate": "Build 20261209040: relative-U contour lines derived only inside admitted terrain triangles, bounded plan zoom/pan/reset, independent contours toggle, crisp non-scaling SVG strokes and improved numeric axis labels. Shared edge deduplication and disconnected gaps preserved. Geometry and isolated Chromium scenarios (1200 and 390 px), analytical/section regression, Veda PHP syntax and package inventory passed locally. Full native WebGL/astronomy and live tablet qualification still required. No core runtime, DB/schema, other module runtime or signed-channel changes.",
-  "inventory_sha256": "00348547e946a09d94234c0fa04ddc83543f25c2e947d2979586806efebd97e9",
+  "base_code_commit": "51f89a4f9fd96709f8865d45d66620f7929c57cc",
+  "local_candidate": "Build 20261209041: correct Veda sample table azimuth from geodetic north and kilometre distances with topocentric observer or geocentric Earth-centre headings. All six locales and both observation modes verified in the real PHP presentation template, with original distance_km values preserved. Veda setup, locale dictionary, analytical planes, terrain contours and section tests passed locally. No numerical algorithms, core runtime, DB/schema, other module runtime or signed-channel changes.",
+  "inventory_sha256": "38e1fe7538081e84d5262ec5ea7de24ed98a7912356cea756ae7155e7ce56eeb",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "d8e5b5ee7af568bd90c6af8f4ea4d785a11a6d46"
+      "git_blob_sha1": "2264373085f38382b159460770d413c4866b95dd"
     },
     {
       "path": "account.php",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/locale-module-slots.json",
-      "bytes": 60641,
-      "git_blob_sha1": "7ed2483922f003a2f289f1df69cbedee363da4b0"
+      "bytes": 60744,
+      "git_blob_sha1": "f80281e01d202f4c0fd5c99653536e4d51ae7e83"
     },
     {
       "path": "docs/mobile-api.md",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 30646,
-      "git_blob_sha1": "5ec6b77219df69fb004041ed1d93772cdf2560fe"
+      "bytes": 31108,
+      "git_blob_sha1": "f691c2e85b7dc091183ff98c5461eb4a404818fa"
     },
     {
       "path": "docs/veda/README.md",
@@ -2293,38 +2293,38 @@
     },
     {
       "path": "modules/veda/locales/be.txt",
-      "bytes": 11592,
-      "git_blob_sha1": "ca85ffcbbeddd0da6c505680ab51bbef4360237c"
+      "bytes": 11756,
+      "git_blob_sha1": "df7a82dd9b6214ddc67be888b2632b8c94707f9e"
     },
     {
       "path": "modules/veda/locales/de.txt",
-      "bytes": 7158,
-      "git_blob_sha1": "78c2fd328aa8dc3e1df7c6305e585426e87b3d55"
+      "bytes": 7248,
+      "git_blob_sha1": "7dc711e2cec6547c4256d2c0fa6d2da62b329df8"
     },
     {
       "path": "modules/veda/locales/en.txt",
-      "bytes": 6384,
-      "git_blob_sha1": "2feb2e9769af7bbff88168497547230c0315ff43"
+      "bytes": 6477,
+      "git_blob_sha1": "caf028853ee6ab1e8339912245bf4f42dfe481c0"
     },
     {
       "path": "modules/veda/locales/fr.txt",
-      "bytes": 7608,
-      "git_blob_sha1": "b6d631f47892e7a7b1689dda2b8d9354a886aaca"
+      "bytes": 7720,
+      "git_blob_sha1": "683fa8d0e386551718c76a4b752a183a50eeaf4d"
     },
     {
       "path": "modules/veda/locales/ids.json",
-      "bytes": 3043,
-      "git_blob_sha1": "b14ddecb800755f7597e7e9fa4cd0af3c588d15b"
+      "bytes": 3149,
+      "git_blob_sha1": "ddf4b260bda5965a55587df27b064eec71b4bd61"
     },
     {
       "path": "modules/veda/locales/it.txt",
-      "bytes": 7270,
-      "git_blob_sha1": "2d21ea88415bc061f499d67d3c88ba75b76588c8"
+      "bytes": 7364,
+      "git_blob_sha1": "e279400d0d873fc0c50066d9e44beb9dc9427a07"
     },
     {
       "path": "modules/veda/locales/ru.txt",
-      "bytes": 11949,
-      "git_blob_sha1": "e6a2856dcb3d92728ddc34179c5a6284a73e517a"
+      "bytes": 12109,
+      "git_blob_sha1": "6d7310b740702829876622e30a2cab5e2dde8375"
     },
     {
       "path": "modules/veda/model.php",
@@ -6668,8 +6668,8 @@
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
-      "bytes": 5291,
-      "git_blob_sha1": "6aab0e40b7b40e6a6d47b6677dacdc9c6372f301"
+      "bytes": 5400,
+      "git_blob_sha1": "87890e09a029eedac5be03b11cd81d408008d9fa"
     },
     {
       "path": "templates/admin/modules/veda/terrain-contours.js",
@@ -10918,8 +10918,8 @@
     },
     {
       "path": "tests/veda-setup-contract.php",
-      "bytes": 6932,
-      "git_blob_sha1": "b4d90fbd4d3174e02cd174644e1013f5b7f5c6c1"
+      "bytes": 9082,
+      "git_blob_sha1": "e8c983a43dc1617e9d4e6b137c2a324ea72bda6b"
     },
     {
       "path": "tests/veda-sky-reference.php",
