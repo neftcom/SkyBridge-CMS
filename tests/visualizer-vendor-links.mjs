@@ -46,7 +46,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible}=await import(dataUrl(locationSource));
 const point={show:true};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
@@ -178,3 +178,18 @@ assert.equal(tc.setFrame(3),false);assert.equal(tc.setFrame(2),true);assert.deep
 assert.deepEqual(ticks.map(t=>t.epoch),[100,200,300]);tc.dispose();assert.equal(tc.setFrame(0),false);
 assert.throws(()=>visualizerVendorTimeline({...timeline,frames:[...timeline.frames,{epoch:400,objects:[{panel:0,object_id:'a'}]}]},panels));
 console.log('VISUALIZER_VENDOR_TIMELINE=PASS');
+
+// Fit the whole sphere in perspective, keep the exact radial direction, and
+// cap native pixel resolution without changing the square CSS viewport.
+const fit=earthOverviewFitDistance({fovy:.6,aspectRatio:1},shells.zodiac);
+assert.ok(fit>shells.zodiac);
+assert.ok(earthOverviewFitDistance({fovy:.6,aspectRatio:.5},shells.zodiac)>fit);
+const constrained=earthOverviewConstraint([fit/2,0,0],[-1,0,0],{fovy:.6,aspectRatio:1},shells.zodiac);
+assert.ok(Math.abs(constrained[0]-fit)<1e-7);
+assert.equal(earthOverviewConstraint([fit*1.1,0,0],[-1,0,0],{fovy:.6,aspectRatio:1},shells.zodiac),null);
+assert.deepEqual(earthOverviewConstraint([fit*2,0,0],[0,1,0],{fovy:.6,aspectRatio:1},shells.zodiac),[fit*2,0,0]);
+assert.equal(earthResolutionScale(700,700,2),1);
+assert.equal(earthResolutionScale(1500,1500,3),2048/4500);
+assert.equal(earthSurfaceVisible({x:2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),true);
+assert.equal(earthSurfaceVisible({x:-2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),false);
+console.log('VEDA_OVERVIEW_FIT_OBSERVER=PASS');

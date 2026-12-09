@@ -51,6 +51,33 @@ export function earthViewHeight(frustum,radius,mode,outerRadius=radius){
         Math.min(vertical,2*Math.atan(Math.tan(vertical/2)*aspect)):0.6;
     return Math.min(90000000,Math.max(18000000,outerRadius/Math.sin(Math.max(.04,angle*.42))-radius));
 }
+// Exact perspective fit of a centred bounding sphere, leaving room for
+// screen-space labels. The minimum applies only to the whole-sky overview.
+export function earthOverviewFitDistance(frustum,radius,fraction=.86){
+    const v=frustum?.fovy,a=frustum?.aspectRatio;
+    if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(fraction)||fraction<=0||fraction>=1)return null;
+    const half=Number.isFinite(v)&&v>0&&v<Math.PI&&Number.isFinite(a)&&a>0?
+        Math.atan(Math.tan(v/2)*Math.min(1,a)):.3;
+    return radius/Math.sin(Math.atan(Math.tan(half)*fraction));
+}
+export function earthOverviewConstraint(position,direction,frustum,radius){
+    const min=earthOverviewFitDistance(frustum,radius);
+    if(min===null||!Array.isArray(position)||!Array.isArray(direction)||position.length!==3||direction.length!==3||
+        !position.every(Number.isFinite)||!direction.every(Number.isFinite))return null;
+    const distance=Math.hypot(...position);if(!(distance>0))return null;
+    const inward=-position.reduce((sum,x,i)=>sum+x*direction[i],0)/distance;
+    if(distance>=min&&inward>1-1e-8)return null;
+    return position.map(x=>x*Math.max(1,min/distance));
+}
+// Render at device pixel density where practical, with a bounded 2D
+// drawing buffer on tablets. Never enlarge a CSS canvas beyond its pane.
+export function earthResolutionScale(width,height,ratio=1){
+    const side=Math.max(1,width||1,height||1),dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
+    return Math.min(1,2/dpr,2048/(side*dpr));
+}
+export function earthSurfaceVisible(eye,p,n){
+    return !!(eye&&p&&n&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));
+}
 export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.ellipsoid.maximumRadius){
     let observer=null;
     return {
@@ -92,8 +119,7 @@ export function createLocationPreview(C,widget,marks,navigation=createEarthNavig
     let surface=null,normal=null;
     const visibility=()=>{
         const eye=widget.camera.positionWC;
-        marker.show=!!(surface&&normal&&eye&&
-            (eye.x-surface.x)*normal.x+(eye.y-surface.y)*normal.y+(eye.z-surface.z)*normal.z>0);
+        marker.show=earthSurfaceVisible(eye,surface,normal);
     };
     scene.preUpdate.addEventListener(visibility);
     return point=>{

@@ -38,17 +38,20 @@ export function zodiacGeometry(basis,origin,radius){
 // Auxiliary geometry cannot enter the physical selection or timeline sets.
 export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry){
     const paths=scene.primitives.add(new C.PolylineCollection()),labels=scene.primitives.add(new C.LabelCollection());
-    const cart=p=>new C.Cartesian3(...p);let rows=[];
-    return {set(basis){
-        if(basis===null){paths.show=labels.show=false;scene.requestRender();return true;}
+    const cart=p=>new C.Cartesian3(...p);let rows=[],active=false,viewVisible=true;
+    const sync=()=>{paths.show=labels.show=active&&viewVisible;scene.requestRender();};
+    return {setViewVisible(value){if(viewVisible!==value){viewVisible=value;sync();}},set(basis){
+        if(basis===null){active=false;sync();return true;}
         const sectors=build(basis,origin,radius);
         if(!rows.length)rows=sectors.map(s=>({
             arc:paths.add({positions:s.arc.map(cart),width:3,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
             tick:paths.add({positions:s.tick.map(cart),width:2,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
-            label:labels.add({position:cart(s.label.position),text:s.label.text,font:'18px sans-serif',fillColor:C.Color.WHITE,
-                outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE})}));
+            label:labels.add({position:cart(s.label.position),text:zodiacSigns.includes(s.label.text)?s.label.text+'\uFE0E':s.label.text,
+                font:'600 19px sans-serif',fillColor:C.Color.fromCssColorString('#29343c'),
+                style:C.LabelStyle.FILL,showBackground:true,backgroundColor:C.Color.WHITE.withAlpha(.90),
+                backgroundPadding:new C.Cartesian2(3,2)})}));
         else sectors.forEach((s,i)=>{rows[i].arc.positions=s.arc.map(cart);rows[i].tick.positions=s.tick.map(cart);rows[i].label.position=cart(s.label.position);});
-        paths.show=labels.show=true;scene.requestRender();return true;
+        active=true;sync();return true;
     },count:()=>paths.show?rows.length:0};
 }
 export function createThreeZodiac(T,scene,origin,radius,enu,materialFor,labelMaterial,distance,render,build=zodiacGeometry){

@@ -280,7 +280,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     };
     try{
         const r=loadRuntime(assetBase);
-        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,creditContainer:root.querySelector('[data-earth-credit]')??undefined}));
+        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',creditContainer:root.querySelector('[data-earth-credit]')??undefined}));
         await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls);});
         await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
@@ -292,6 +292,11 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
         state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation??initialSpatialPresentation(root));
         attachEarthControls(root,adapters.cesium,signal);
+        const point=root.querySelector('[data-earth-observer-coordinates]'),obs=models.observation?.observer;
+        if(point&&obs){
+            point.textContent=(root.dataset.observerLabel||'Observer')+' · '+obs.latitude+'°, '+obs.longitude+'°';
+            point.hidden=false;
+        }
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');
             b.addEventListener('click',()=>a.resetCamera(),{signal});

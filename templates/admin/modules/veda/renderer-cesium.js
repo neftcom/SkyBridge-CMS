@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection} from './renderer-location.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer} from './renderer-shared.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthResolutionScale,earthSurfaceVisible} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {loadEarthBasemap} from './earth-basemap.js';
 import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
-export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null}={}){
+export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null,observerLabel='Observer'}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
     if(C?.VERSION!=='1.148.1'||typeof C.CesiumWidget!=='function') throw new Error('Unexpected Cesium runtime');
@@ -17,6 +17,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
     const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
         creditContainer,contextOptions:{webgl:{alpha:true}},skyBox:false,skyAtmosphere:false,
         scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
+        useBrowserRecommendedResolution:false,
         terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity});
     try {
         const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;
@@ -41,13 +42,30 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         }
         const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks,earthNavigation):null;
         const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
+        let observerSurface=null,observerNormal=null,closeup=false;
+        const observerPoint=positions.get('observer');
+        if(observerPoint){
+            const geo=C.Cartographic.fromCartesian(observerPoint);
+            if(geo){
+                observerSurface=C.Cartesian3.fromRadians(geo.longitude,geo.latitude,0);
+                observerNormal=s.globe.ellipsoid.geodeticSurfaceNormal(observerSurface,new C.Cartesian3());
+            }
+        }
+        const labelColors={fillColor:C.Color.fromCssColorString('#172b36'),showBackground:true,
+            backgroundColor:C.Color.WHITE.withAlpha(.9),backgroundPadding:new C.Cartesian2(5,3),
+            style:C.LabelStyle.FILL};
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
             const style=appearance.point(id);if(!style.marker)continue;
-            markById.set(id,marks.add({id,position:p,pixelSize:style.size,color:C.Color.fromCssColorString(style.color),outlineColor:C.Color.WHITE,outlineWidth:1}));
-            if(style.label)labelById.set(id,labels.add({id,position:p,text:style.label,show:!style.timed,font:'14px sans-serif',
-                fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
-                pixelOffset:new C.Cartesian2(0,-12),verticalOrigin:C.VerticalOrigin.BOTTOM}));
+            const own=id==='observer'&&observerSurface!==null,position=own?observerSurface:p;
+            markById.set(id,marks.add({id,position,pixelSize:own?17:style.size,
+                color:C.Color.fromCssColorString(own?'#dc5c24':style.color),outlineColor:C.Color.WHITE,outlineWidth:own?3:1,
+                ...(own?{disableDepthTestDistance:Infinity}:{})}));
+            const text=own?observerLabel:style.label;
+            if(text)labelById.set(id,labels.add({id,position,text,show:!style.timed,
+                font:own?'600 16px sans-serif':style.timed?'600 16px sans-serif':'13px sans-serif',...labelColors,
+                pixelOffset:new C.Cartesian2(0,own?-17:-12),verticalOrigin:C.VerticalOrigin.BOTTOM,
+                ...(own?{disableDepthTestDistance:Infinity,fillColor:C.Color.fromCssColorString('#9a3412')}:{})}));
         }
         const paths=s.primitives.add(new C.PolylineCollection());
         for(const p of model.paths){
@@ -89,7 +107,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         let pendingFaces=new Map();
         const paint=(id,active)=>{
             if(id===null)return;
-            if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.point(id).color);
+            if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(id==='observer'&&observerSurface?'#dc5c24':appearance.point(id).color);
             if(pathById.has(id))pathById.get(id).material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(appearance.path(id).color);
             if(faceColors.has(id)){
                 const color=active?C.Color.YELLOW:faceColors.get(id);
@@ -102,15 +120,28 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             for(const [id,color] of pendingFaces){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
             pendingFaces.clear();s.requestRender();
         });
+        function syncObserver(){
+            if(!observerSurface||!markById.has('observer'))return;
+            const show=earthSurfaceVisible(v.camera.positionWC,observerSurface,observerNormal);
+            markById.get('observer').show=show;
+            if(labelById.has('observer'))labelById.get('observer').show=show;
+        }
         let layerMask=defaultSpatialLayers();
         const refreshVisibility=active=>{
             for(const [id,p] of markById){
-                p.show=spatialObjectVisible(id,layerMask,active);
+                const layer=spatialLayer(id);
+                p.show=spatialObjectVisible(id,layerMask,active)&&(!closeup||layer===null||layer==='terrain');
                 if(labelById.has(id))labelById.get(id).show=p.show&&(!appearance.point(id).timed||active.has(id));
             }
-            for(const [id,p] of pathById)p.show=spatialObjectVisible(id,layerMask,active);
+            for(const [id,p] of pathById){
+                const layer=spatialLayer(id);
+                p.show=spatialObjectVisible(id,layerMask,active)&&(!closeup||layer===null||layer==='terrain');
+            }
             if(terrain)terrain.show=layerMask.terrain;
-            if(skyShell)skyShell.show=layerMask.horizon;
+            if(skyShell)skyShell.show=layerMask.horizon&&!closeup;
+            if(aspectPaths)aspectPaths.show=!closeup;
+            zodiac?.setViewVisible(!closeup);houses?.setViewVisible(!closeup);
+            syncObserver();
         };
         const timePaint=(old,next)=>{
             for(const id of new Set([...old,...next])){
@@ -131,8 +162,31 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const pos=cart(camera.position),direction=C.Cartesian3.normalize(C.Cartesian3.subtract(cart(camera.target),pos,new C.Cartesian3()),new C.Cartesian3());
         const controller=s.screenSpaceCameraController;
         let releaseReset=null,previousInputs=true;
+        const setSkyView=mode=>{
+            if(!globalSky)return;
+            closeup=mode!=='overview';
+            controller.enableTilt=controller.enableLook=controller.enableTranslate=closeup;
+            refreshVisibility(new Set(selection.timeObjects()));
+        };
+        const releaseOverview=s.preUpdate.addEventListener(()=>{
+            if(globalSky&&!closeup){
+                const p=v.camera.positionWC,d=v.camera.directionWC;
+                const fit=earthOverviewConstraint([p.x,p.y,p.z],[d.x,d.y,d.z],v.camera.frustum,shells.zodiac);
+                if(fit){
+                    const destination=cart(fit),longitude=Math.atan2(fit[1],fit[0])*180/Math.PI;
+                    const o=earthOverviewOrientation(destination,longitude);
+                    v.camera.setView({destination,orientation:{direction:cart(o.direction),up:cart(o.up)},endTransform:C.Matrix4.IDENTITY});
+                }
+            }
+            syncObserver();
+        });
+        const resize=()=>{
+            const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio);
+            if(v.resolutionScale!==scale)v.resolutionScale=scale;
+            v.resize();s.requestRender();
+        };
         const applyCamera=()=>{
-            if(locationPreview||globalSky){v.resize();earthNavigation.navigate('overview',false);return;}
+            if(locationPreview||globalSky){resize();setSkyView('overview');earthNavigation.navigate('overview',false);return;}
             v.camera.cancelFlight();
             v.camera.setView({destination:pos,orientation:{direction,up:cart(camera.up)},endTransform:C.Matrix4.IDENTITY});
         };
@@ -152,7 +206,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         };
         const earthView=(mode,animate=true)=>{
             if(releaseReset!==null){releaseReset();releaseReset=null;controller.enableInputs=previousInputs;}
-            return earthNavigation.navigate(mode,animate);
+            const ok=earthNavigation.navigate(mode,globalSky?false:animate);
+            if(ok)setSkyView(mode);
+            return ok;
         };
         // In the pinned 1.148.1 runtime reactToInput calls maintainInertia
         // whenever the coefficient is < 1 (even at 0). Use its exact bypass
@@ -167,7 +223,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
             setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
-            celestialShellVisible:()=>!!skyShell?.show,
+            celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!markById.get('observer')?.show,
+            overviewFit:()=>globalSky&&!closeup,
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
@@ -178,8 +235,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
             houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
-            resetCamera,project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
+            resetCamera,project(id){const p=id==='observer'&&observerSurface?observerSurface:positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
-            resize(){v.resize();s.requestRender();},dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;}};
+            resize,dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();releaseOverview();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;}};
     }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;throw e;}
 }
