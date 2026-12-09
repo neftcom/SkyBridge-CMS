@@ -5,6 +5,7 @@
 // requests, source grants, browser coordinates stored in a registry or
 // fabricated missing values. Use the existing owner/CLI catalogue guard.
 require_once __DIR__.'/geodata-site-map.php';
+require_once __DIR__.'/geodata-observer-region.php';
 
 function cms_geodata_observer_grid(string $radius): array {
     if(!in_array($radius,['1000','5000','10000','20000'],true))
@@ -121,15 +122,27 @@ function cms_geodata_observer_terrain_plan_inside(PDO $db,array $point,string $r
         }
         unset($samples,$measured,$record,$review,$tile,$g);
     }
+    // A neighbouring window can improve a partial centre source. If
+    // alignment, overlapping values or native resource limits reject the
+    // joined region, preserve the original reviewed single-source result.
+    if($best!==null&&$best['coverage']['state']!=='sampled-complete') {
+        try {
+            $joined=cms_geodata_observer_region_inside($db,$snapshot,$best,$point,$points,$grid,$now,$ctx);
+            if($joined!==null)$best=$joined;
+        } catch(InvalidArgumentException|LengthException $e) {
+            // Expected native compatibility/budget rejection, not a
+            // permission or integrity bypass. No blended substitute.
+        }
+    }
     if($best===null) {
         $points??=cms_geodata_observer_points($point,$grid,$ctx);
         $best=cms_geodata_observer_coverage($points,array_fill(0,count($points),['state'=>'uncovered','height_m'=>null]))
             +['source'=>null,'tile'=>null];
     }
-    $tile=$best['tile'];unset($best['tile']);
+    $tile=$best['tile'];$regional=$best['regional']??null;unset($best['tile'],$best['regional']);
     $plan=['format'=>1,'algorithm'=>'reviewed-observer-radial-coverage-v1',
         'catalogue_sha256'=>$snapshot['sha256'],'observer'=>$point,'radius_m'=>$radius,'grid'=>$grid]+$best;
-    return $plan+['plan_sha256'=>cms_calculation_digest($plan),'tile'=>$tile];
+    return $plan+['plan_sha256'=>cms_calculation_digest($plan),'tile'=>$tile,'regional'=>$regional];
 }
 
 // Operator-facing read-only preparation receipt. Missing WGS84 positions
@@ -142,6 +155,6 @@ function cms_geodata_observer_terrain_plan(PDO $db,array $request,int $now): arr
     $point=['latitude'=>$request['latitude'],'longitude'=>$request['longitude']];
     return cms_transaction($db,static function(PDO $db)use($point,$request,$now):array {
         $plan=cms_geodata_observer_terrain_plan_inside($db,$point,$request['radius_m'],$now);
-        unset($plan['tile']);return $plan;
+        unset($plan['tile'],$plan['regional']);return $plan;
     });
 }

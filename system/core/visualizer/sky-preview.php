@@ -14,7 +14,12 @@ function cms_visualizer_sky_preview(array $track,?array $profile,array $options,
         !in_array($track['mode'],['geocentric','topocentric-geometric'],true))
         throw new InvalidArgumentException('visualizer_sky_track');
     if($profile!==null) {
-        $pc=$defs['block.position.terrain_horizon']['result']??null;
+        $op=match($profile['algorithm']??null) {
+            'sampled-geodesic-ecef-enu-horizon-v1'=>'block.position.terrain_horizon',
+            'sampled-aligned-regional-geodesic-ecef-enu-horizon-v1'=>'block.position.terrain_region_horizon',
+            default=>''
+        };
+        $pc=$defs[$op]['result']??null;
         if($pc===null||!cms_core_api_type($profile,$pc)||$track['mode']!=='topocentric-geometric')
             throw new InvalidArgumentException('visualizer_sky_horizon');
     }

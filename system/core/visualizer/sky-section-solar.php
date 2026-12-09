@@ -44,16 +44,17 @@ function cms_visualizer_sky_section_boundaries(array $rows): array {
     return $out;
 }
 
-function cms_visualizer_sky_section_solar(array $section,array $tile,array $distances,int $utc,
-    CmsCoreApiContext $context): array {
+function cms_visualizer_sky_section_solar(array $section,?array $tile,array $distances,int $utc,
+    CmsCoreApiContext $context,?array $regional=null): array {
     $ephemeris=cms_core_api_call('block.astronomy.equatorial_sample',['utc'=>$utc,'bodies'=>['sun']],$context,1);
-    return cms_visualizer_sky_section_solar_projection($section,$tile,$distances,$ephemeris,$context);
+    return cms_visualizer_sky_section_solar_projection($section,$tile,$distances,$ephemeris,$context,$regional);
 }
 
 // The ephemeris is a trusted typed result, not a second request interface.
 // One equatorial sample supplies all exact topocentric directions.
-function cms_visualizer_sky_section_solar_projection(array $section,array $tile,array $distances,
-    array $ephemeris,CmsCoreApiContext $context): array {
+function cms_visualizer_sky_section_solar_projection(array $section,?array $tile,array $distances,
+    array $ephemeris,CmsCoreApiContext $context,?array $regional=null): array {
+    if(($tile===null)===($regional===null))throw new InvalidArgumentException('visualizer_section_source');
     if(!array_is_list($section)||!$section||count($section)>33||count($ephemeris['positions'])!==1||
         $ephemeris['positions'][0]['body']!=='sun')throw new InvalidArgumentException('visualizer_section_solar');
     $sun=$ephemeris['positions'][0];$direction=['id'=>'sun','right_ascension_degrees'=>$sun['right_ascension_degrees'],
@@ -82,7 +83,7 @@ function cms_visualizer_sky_section_solar_projection(array $section,array $tile,
             $queries[]=['id'=>$i,'observer'=>$observer,'azimuth_degrees'=>$d['azimuth_degrees'],
                 'altitude_degrees'=>$d['altitude_degrees']];
     }
-    $region=cms_visualizer_sky_tile_region($tile);
+    $region=$regional??cms_visualizer_sky_tile_region($tile);
     $reference=null;
     // The native API owns validation, finite radial coverage and obstruction
     // classification. Split only its per-call batch budget, never samples.
