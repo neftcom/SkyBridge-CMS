@@ -7,7 +7,7 @@ const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toStrin
 const core=dataUrl(read('../../assets/core/visualizer.js'));
 const shared=dataUrl(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
 const {spatialLayerKeys,defaultSpatialLayers}=await import(shared);
-const {spatialPresentation,attachSpatialControls}=await import(dataUrl(read('scene-controls.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
+const {spatialPresentation,attachSpatialControls,initialSpatialPresentation}=await import(dataUrl(read('scene-controls.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
 class Element extends EventTarget {
     constructor(dataset={}){super();this.dataset=dataset;this.hidden=true;this.checked=false;this.attrs={};this.host={clientWidth:320};}
     setAttribute(k,v){this.attrs[k]=v;}
@@ -52,4 +52,12 @@ next.buttons[2].dispatchEvent(new Event('click'));
 assert.equal(next.earth.hidden,true);assert.equal(next.local.hidden,false);
 assert.equal(next.adapters[1].mask.terrain,false);
 nextAbort.abort();
+const initial=setup(),initialAbort=new AbortController();
+assert.equal(initialSpatialPresentation(initial.root),null);
+initial.root.dataset.initialView='earth';
+const defaultView=attachSpatialControls(initial.root,...initial.adapters,initialAbort.signal,initialSpatialPresentation(initial.root));
+assert.equal(defaultView.snapshot().mode,'earth');assert.equal(defaultView.snapshot().layers.tracks,false);
+assert.equal(initial.local.hidden,true);assert.equal(initial.earth.hidden,false);
+initial.buttons[0].dispatchEvent(new Event('click'));assert.equal(initial.local.hidden,false);
+initialAbort.abort();
 console.log('VEDA_SHARED_SCENE_PRESENTATION=PASS');

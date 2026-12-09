@@ -77,6 +77,7 @@ def browser_check(origin, model):
             assert page.locator('[data-earth-controls]').is_visible()
             assert not page.locator('[data-earth-basemap-missing]').is_visible()
             assert page.evaluate('() => fixture.adapters.cesium.hasEarthObserver()')
+            assert page.evaluate('() => fixture.adapters.cesium.celestialShellVisible()')
             scene_identity=page.evaluate('() => fixture.adapters.cesium.scene_sha256')
             for preset, height in [('region',500000),('local',20000)]:
                 page.locator('[data-earth-view="'+preset+'"]').click()

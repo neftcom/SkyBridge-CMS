@@ -10,6 +10,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 };
 ?>
 <div class="cms-observation-workspace" data-visualizer-workspace
+    data-initial-view="<?=($visualizerInitialView??null)==='earth'?'earth':'both'?>"
     data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">
     <header><h1><?=$vw('title')?></h1><p data-sky-source></p><p><?=$vw('notice')?></p>
         <p data-sky-reference hidden data-equator="<?=isset($visualizerWorkspaceLabels['reference_equator'])?$vw('reference_equator'):'δ = 0°'?>"

@@ -9,6 +9,9 @@ export function spatialPresentation(value){
     if(!layers||!modes.includes(value?.mode))return null;
     return {mode:value.mode,layers};
 }
+export function initialSpatialPresentation(root){
+    return root.dataset.initialView==='earth'?{mode:'earth',layers:{...defaultSpatialLayers(),tracks:false}}:null;
+}
 export function attachSpatialControls(root,earth,local,signal,initial=null){
     const controls=root.querySelector('[data-spatial-controls]'),layout=root.querySelector('[data-spatial-layout]');
     const sections={earth:root.querySelector('[data-spatial-panel="earth"]'),local:root.querySelector('[data-spatial-panel="local"]')};

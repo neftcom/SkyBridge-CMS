@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const raw=readFileSync(new URL('../templates/admin/modules/veda/observer-location.js',import.meta.url),'utf8');
-const {observerDeviceLocation,attachObserverLocation,observerLocationPoint,setObserverGlobeReady}=await import('data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
+const {observerDeviceLocation,attachObserverLocation,observerLocationPoint,setObserverGlobeReady,attachObserverHeightMode}=await import('data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
 assert.deepEqual(observerDeviceLocation({latitude:52.123456789,longitude:-5.2,altitude:null,accuracy:4.7}),
     {latitude:'52.12345679',longitude:'-5.20000000',height:null,accuracy:5});
 assert.equal(observerDeviceLocation({latitude:91,longitude:0}),null);
@@ -57,4 +57,11 @@ oldFix.ok({coords:{latitude:0,longitude:0,altitude:400}});
 assert.equal(lat.value,'55.754110');assert.equal(lon.value,'37.613577');assert.equal(height.value,'');
 assert.equal(choose({latitude:'91.000000',longitude:'0.000000'}),false);
 assert.equal(lat.value,'55.754110');
+const hm=node('ellipsoid'),alt=node('20'),hint={hidden:true};
+attachObserverHeightMode({elements:{namedItem:k=>k==='sky_height_mode'?hm:alt},querySelector:()=>hint});
+assert.equal(alt.required,false);assert.equal(alt.disabled,true);assert.equal(hint.hidden,false);
+hm.value='absolute';hm.events.change();
+assert.equal(alt.required,true);assert.equal(alt.disabled,false);assert.equal(alt.value,'20');assert.equal(hint.hidden,true);
+hm.value='terrain';hm.events.change();
+assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');

@@ -10,6 +10,16 @@ export function observerDeviceLocation(coords) {
         height:typeof h==='number'&&Number.isFinite(h)&&h>=-10000&&h<=100000?h.toFixed(2):null,
         accuracy:typeof coords.accuracy==='number'&&Number.isFinite(coords.accuracy)&&coords.accuracy>=0?Math.round(coords.accuracy):null};
 }
+export function attachObserverHeightMode(form){
+    const mode=form.elements.namedItem('sky_height_mode'),height=form.elements.namedItem('sky_height_m');
+    if(!mode||!height)return;
+    const hint=form.querySelector('[data-observer-ellipsoid-help]');
+    const sync=()=>{
+        height.required=mode.value==='absolute';height.disabled=!height.required;
+        if(hint)hint.hidden=mode.value!=='ellipsoid';
+    };
+    mode.addEventListener('change',sync);sync();
+}
 export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
     const lat=form.elements.namedItem('sky_latitude'),lon=form.elements.namedItem('sky_longitude'),
         height=form.elements.namedItem('sky_height_m'),button=form.querySelector('[data-location-request]'),
@@ -119,6 +129,7 @@ function attachObserverView(form){
 }
 if(typeof document!=='undefined')
     for(const form of document.querySelectorAll('form[data-veda-location]')){
+        attachObserverHeightMode(form);
         const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,attachObserverView(form));
         if(choose&&form.querySelector('[data-place-search]'))
             import('./place-search.js').then(m=>m.attachPlaceSearch(form,choose)).catch(()=>{});

@@ -54,6 +54,16 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             const style=appearance.path(p.id);
             pathById.set(p.id,paths.add({id:p.id,positions:p.points.map(id=>positions.get(id)),width:style.width,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(style.color)})}));
         }
+        // A neutral display grid on the same Earth-centred body sphere.
+        // This is tessellation only, not a second astronomy calculation.
+        const skyShell=globalSky?s.primitives.add(new C.Primitive({
+            geometryInstances:new C.GeometryInstance({
+                geometry:new C.EllipsoidOutlineGeometry({radii:new C.Cartesian3(shells.body,shells.body,shells.body),
+                    stackPartitions:7,slicePartitions:12,subdivisions:72}),
+                attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#7295b9').withAlpha(.22))}
+            }),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true,closed:false}),
+            asynchronous:false,allowPicking:false
+        })):null;
         const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
         const observerOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
         const zodiacOrigin=globalSky?[0,0,0]:observerOrigin;
@@ -100,6 +110,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             }
             for(const [id,p] of pathById)p.show=spatialObjectVisible(id,layerMask,active);
             if(terrain)terrain.show=layerMask.terrain;
+            if(skyShell)skyShell.show=layerMask.horizon;
         };
         const timePaint=(old,next)=>{
             for(const id of new Set([...old,...next])){
@@ -156,6 +167,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
             setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
+            celestialShellVisible:()=>!!skyShell?.show,
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;

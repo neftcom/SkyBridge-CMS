@@ -2,7 +2,7 @@
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
 import {attachEarthControls} from './renderer-location.js';
-import {attachSpatialControls} from './scene-controls.js';
+import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
@@ -290,7 +290,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
         });
         for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
-        state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation);
+        state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation??initialSpatialPresentation(root));
         attachEarthControls(root,adapters.cesium,signal);
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');

@@ -7,6 +7,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 <?php if($result['rendererUnavailable']): ?><p role="status"><?=$t('renderer_unavailable')?></p><?php endif; ?>
 <?php if($result['model']!==null):
 $workspace=$result['model'];
+$visualizerInitialView=($result['height_mode']??null)==='ellipsoid'?'earth':'both';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
     'earth'=>cms_mt('veda','earth'),'sky'=>cms_mt('veda','local'),'play'=>cms_mt('veda','play'),'pause'=>cms_mt('veda','pause'),
     'sample'=>cms_mt('veda','sample'),'body'=>cms_mt('veda','body'),
