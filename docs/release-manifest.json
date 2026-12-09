@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "fb4a1427b70b77aed337902ef2e54fac952c61a0",
-  "local_candidate": "Build 20261209026: typed signed file-patch and database-update paths, exact baseline and database verification, highest compatible signed downloads catalog, offline offer preparation and cryptographic tests. Work branch; protected agent upgrade and host qualification pending. Published signatures unchanged.",
-  "inventory_sha256": "8dfa74a34ae1b9cc4bf7ae472c25992332b21f9dda2737efc4c67320643fa703",
+  "base_code_commit": "15383a73d169597aca06fb711059474df93ec4da",
+  "local_candidate": "Build 20261209027: isolated verified pinned provider for real dated sky-reference fixture; CLI test-only subprocess and managed test-site preparation. Includes typed signed update paths from 026. Native/browser qualification and protected-agent upgrade pending; published signatures unchanged.",
+  "inventory_sha256": "3c1870ab5a4deb3693c9447af073cef91ca9a60ad145185a82acc03bf92cc09e",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 5959,
-      "git_blob_sha1": "93715682ed3c0a9c54bfa2c5323a5232669187ab"
+      "bytes": 6401,
+      "git_blob_sha1": "a9261937f831939ac45f82982b657800a36f6a9e"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "b191d4e656684b182bf439efa11aa9ab3b7d06c0"
+      "git_blob_sha1": "fe9b8be72f9cd6249bcf114ca823738a13f9790f"
     },
     {
       "path": "account.php",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 14730,
-      "git_blob_sha1": "d6192744e2b7ae8b5e9d3f0ccda5adcbb921d10a"
+      "bytes": 15891,
+      "git_blob_sha1": "e0057a70c588171eaa42fc7ac7e131ff32d55c42"
     },
     {
       "path": "docs/admin-updates.md",
@@ -508,8 +508,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 7052,
-      "git_blob_sha1": "1f6afa989d6c904ed005ecbcbd5911da23b9b8ac"
+      "bytes": 7494,
+      "git_blob_sha1": "5e1e45d3c948dc063ad14b1e3f4566960022f0e9"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -545,6 +545,11 @@
       "path": "docs/tools/prepare-position-terrain.py",
       "bytes": 12846,
       "git_blob_sha1": "5c8333772b16b475a0a15cfeed3da7f8ccd4dbf0"
+    },
+    {
+      "path": "docs/tools/prepare-sky-test-tree.py",
+      "bytes": 2927,
+      "git_blob_sha1": "1f5cabfdde903212463587b60af7a026a438145a"
     },
     {
       "path": "docs/tools/prepare-update-catalog.py",
@@ -8688,8 +8693,8 @@
     },
     {
       "path": "tests/common-spatial-qualification.py",
-      "bytes": 1615,
-      "git_blob_sha1": "5d3670ba4917da63ddd32f969db91ad5639c3b65"
+      "bytes": 1622,
+      "git_blob_sha1": "6019d0c20e5527bc73142d714baaa17dffb071d5"
     },
     {
       "path": "tests/component-editor.mjs",
@@ -10863,8 +10868,8 @@
     },
     {
       "path": "tests/visualizer-spatial-sky.php",
-      "bytes": 14826,
-      "git_blob_sha1": "882e54a9a22e8341c1d2b8e6924eb39497911323"
+      "bytes": 15981,
+      "git_blob_sha1": "608773b9e56248a27b776dc3a6bea1814a2f4ea7"
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
