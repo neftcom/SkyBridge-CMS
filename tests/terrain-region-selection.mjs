@@ -74,3 +74,34 @@ for(const bad of [null,cellView(-1,5,0,5),cellView(0,51,0,5),cellView(5,5,0,5)])
 assert.equal(regionalCameraViewport(current,inside,51,51,orbit,{position:[0,0,0],target:[0,0,0]}),null);
 assert.equal(regionalCameraViewport(current,inside,1025,51,orbit,orbit),null);
 console.log('CORE_VISUALIZER_CAMERA_NEIGHBOURS=PASS');
+
+// The real PHP fixture passes through the same bounded transport guard.
+const {execFileSync}=await import('node:child_process');
+const {viewportResponse,fetchViewport}=await import('../templates/admin/modules/veda/viewport-transport.js');
+const payload=JSON.parse(execFileSync('php',[new URL('./visualizer-spatial-sky.php',import.meta.url).pathname,'--browser-viewport']));
+const region={columns:3,rows:3},wanted=payload.viewport;
+assert.equal(viewportResponse(payload,payload.plan,payload.physical,region,wanted),payload);
+for(const mutate of [v=>v.plan='b'.repeat(64),v=>v.physical='b'.repeat(64),v=>v.source='b'.repeat(64),
+    v=>v.faces[0][0]=8,v=>v.model.local.surface.faces.pop(),v=>v.detail[0]=-1,v=>v.viewport.column_end=2]){
+    const bad=structuredClone(payload);mutate(bad);assert.equal(viewportResponse(bad,payload.plan,payload.physical,region,wanted),null);
+}
+const oldFetch=globalThis.fetch,oldForm=globalThis.FormData,oldLocation=globalThis.location;
+try {
+    globalThis.location=new URL('https://fixture.invalid/');
+    globalThis.FormData=class extends Map {constructor(){super([['sky_region_plan',payload.plan],['csrf','fixture']]);}};
+    const form={action:'https://fixture.invalid/?veda_tool=visualizer'};
+    const sig=new AbortController().signal;
+    globalThis.fetch=async (url,options)=>{
+        assert.equal(url.origin,'https://fixture.invalid');assert.equal(options.method,'POST');
+        assert.equal(options.body.get('region_physical'),payload.physical);assert.equal(options.body.get('csrf'),'fixture');
+        assert.equal(options.redirect,'error');assert.equal(options.signal,sig);
+        return new Response(JSON.stringify(payload),{headers:{'Content-Type':'application/json; charset=utf-8'}});
+    };
+    assert.deepEqual(await fetchViewport(form,wanted,payload.physical,region,sig),payload);
+    await assert.rejects(fetchViewport({action:'https://other.invalid/'},wanted,payload.physical,region,sig),/origin/);
+    globalThis.fetch=async()=>new Response('denied',{status:403});
+    await assert.rejects(fetchViewport(form,wanted,payload.physical,region,sig),/response/);
+    globalThis.fetch=async()=>new Response(' '.repeat(4194305),{headers:{'Content-Type':'application/json'}});
+    await assert.rejects(fetchViewport(form,wanted,payload.physical,region,sig),/size/);
+}finally{globalThis.fetch=oldFetch;globalThis.FormData=oldForm;globalThis.location=oldLocation;}
+console.log('VEDA_VIEWPORT_JSON_TRANSPORT=PASS');

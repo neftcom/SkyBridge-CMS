@@ -5,6 +5,7 @@ if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unav
 require_once DR.'/modules/veda/model.php';
 require_once DR.'/system/admin-session.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
+if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
 $h='cms_h';$tr=static fn(string $k):string=>cms_h(cms_t($k));
 $t=static fn(string $k):string=>cms_h(cms_mt('veda',$k,$k));$ct=$tr;
 echo '<p>'.$t('observer_help').'</p>';
@@ -74,6 +75,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         };
     }
 }
+if(!empty($viewportOnly))return;
 ?>
 <?php if($error!==''): ?><p role="alert"><?=$error?></p><?php endif; ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">

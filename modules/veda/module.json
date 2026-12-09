@@ -62,6 +62,7 @@
     "templates/admin/modules/veda/vendor-i18n/NOTICE.txt",
     "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
     "templates/admin/modules/veda/spatial-result.php",
-    "templates/admin/modules/veda/observer-location.js"
+    "templates/admin/modules/veda/observer-location.js",
+    "templates/admin/modules/veda/viewport-transport.js"
   ]
 }

@@ -29,6 +29,7 @@ $n=$reviewed['terrain_navigation'];$mesh=$reviewed['terrain']['mesh']??null;
 </div>
 <?php if($mesh!==null&&$mesh['faces']&&isset($result['model']['observation']['terrain_surface']['source_sha256'])):
     $faces=array_map(static fn($f)=>[$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']);
+    $viewportPayload=veda_workspace_viewport_payload($reviewed,$result);
     // The camera is not a physical input. Echo only bounded state for the same reviewed plan and ENU origin.
     $cameraContext=hash('sha256',json_encode([$n['plan_sha256'],$reviewed['input']['observer']],JSON_THROW_ON_ERROR));
     $cameraRaw=$_POST['region_camera_state']??'';$cameraState='';
@@ -41,12 +42,12 @@ $n=$reviewed['terrain_navigation'];$mesh=$reviewed['terrain']['mesh']??null;
 <label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto
     <?=(($_POST['region_camera_mode_present']??null)!=='1'||($_POST['region_camera_auto']??null)==='1')?'checked':''?>> <?=$tr('content_auto')?> · 3D</label>
 <button type="button" data-region-camera-fit="<?=$h(json_encode($faces,JSON_THROW_ON_ERROR))?>"
-    data-camera-context="<?=$h($cameraContext)?>" data-source-sha256="<?=$h(hash('sha256',cms_visualizer_dataset_bytes($mesh)))?>" hidden>3D → <?=$tr('visualizer_terrain_region_viewport')?></button>
+    data-viewport-physical="<?=$h($viewportPayload['physical']??'')?>" data-camera-context="<?=$h($cameraContext)?>" data-source-sha256="<?=$h(hash('sha256',cms_visualizer_dataset_bytes($mesh)))?>" hidden>3D → <?=$tr('visualizer_terrain_region_viewport')?></button>
 <output data-region-camera-status aria-live="polite" hidden><?=$tr('visualizer_terrain_map_unavailable')?></output>
 <?php endif; ?>
 <?php if($mesh!==null): ?>
-<p><?=$tr('visualizer_terrain_region_detail')?>: <?=$h((string)$mesh['stride'])?> ·
-<?=$tr('visualizer_terrain_region_selected')?>: <?=$h((string)$mesh['visible_windows'])?> / <?=$h((string)$mesh['selected_windows'])?> ·
-<?=$tr('visualizer_terrain_region_cells')?>: <?=$h((string)$mesh['represented_viewport_cells'])?> / <?=$h((string)$mesh['viewport_cells'])?></p>
+<p><?=$tr('visualizer_terrain_region_detail')?>: <span data-viewport-detail="0"><?=$h((string)$mesh['stride'])?></span> ·
+<?=$tr('visualizer_terrain_region_selected')?>: <span data-viewport-detail="1"><?=$h((string)$mesh['visible_windows'])?></span> / <span data-viewport-detail="2"><?=$h((string)$mesh['selected_windows'])?></span> ·
+<?=$tr('visualizer_terrain_region_cells')?>: <span data-viewport-detail="3"><?=$h((string)$mesh['represented_viewport_cells'])?></span> / <span data-viewport-detail="4"><?=$h((string)$mesh['viewport_cells'])?></span></p>
 <?php endif; ?>
 </fieldset>

@@ -141,7 +141,7 @@ function attachTimeline(root,models,panels,select,signal){
 
 // Only the owner site form exposes the reviewed face-to-lattice mapping.
 // A settled gesture can submit one ordinary guarded POST, never a data grant.
-function attachCameraViewport(root,models,adapter,signal){
+function attachCameraViewport(root,models,adapter,signal,onViewport){
     const scope=root.closest('[data-veda-observer]');
     const button=scope?.querySelector('[data-region-camera-fit]'),status=scope?.querySelector('[data-region-camera-status]');
     const auto=scope?.querySelector('[data-region-camera-auto]');
@@ -164,11 +164,11 @@ function attachCameraViewport(root,models,adapter,signal){
             const label=auto.closest('label');auto.setAttribute('form',form.id);toolbar.append(label);label.hidden=false;
         }
         const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
-        const initial=snapshot(),readyAt=performance.now()+12000;
+        const initial=snapshot();let readyAt=performance.now()+12000;
         const baseline=automatic?adapter.cameraOrbit():null;
-        let timer=null,busy=false,gesturing=false,changed=false;
+        let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
-        const submit=(isAuto)=>{
+        const submit=async(isAuto)=>{
             stop();if(busy||signal.aborted||document.hidden||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
             const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
             let view=visible;
@@ -179,7 +179,22 @@ function attachCameraViewport(root,models,adapter,signal){
             status.hidden=view!==null;if(!view)return;
             const next=JSON.stringify(view);
             if(field.value===next&&stride.value==='0'||!form.reportValidity())return;
-            if(automatic)saved.value=JSON.stringify({context,orbit:adapter.cameraOrbit()});
+            const orbit=automatic?adapter.cameraOrbit():null;
+            if(onViewport&&automatic&&button.dataset.viewportPhysical&&snapshot()===initial){
+                busy=true;readyAt=performance.now()+12000;
+                const controller=new AbortController();const cancel=()=>controller.abort();
+                signal.addEventListener('abort',cancel,{once:true});
+                form.addEventListener('submit',cancel,{once:true});
+                window.addEventListener('pagehide',cancel,{once:true});
+                const stillCurrent=()=>!controller.signal.aborted&&!document.hidden&&snapshot()===initial&&
+                    (!isAuto||auto.checked)&&JSON.stringify(adapter.cameraOrbit())===JSON.stringify(orbit);
+                try {await onViewport({form,view,region,button,orbit,context,signal:controller.signal,stillCurrent});}
+                catch {if(stillCurrent())status.hidden=false;}
+                finally {signal.removeEventListener('abort',cancel);form.removeEventListener('submit',cancel);
+                    window.removeEventListener('pagehide',cancel);busy=false;if(automatic&&!signal.aborted)schedule();}
+                return;
+            }
+            if(automatic)saved.value=JSON.stringify({context,orbit});
             field.value=next;stride.value='0';form.requestSubmit();
         };
         button.addEventListener('click',()=>submit(false),{signal});
@@ -187,7 +202,7 @@ function attachCameraViewport(root,models,adapter,signal){
         document.addEventListener('visibilitychange',()=>{if(document.hidden){changed=false;stop();}},{signal});
         window.addEventListener('pagehide',stop,{signal});
         if(automatic){
-            const schedule=()=>{
+            schedule=()=>{
                 stop();if(!changed||gesturing||!auto.checked||busy||document.hidden)return;
                 timer=setTimeout(()=>{changed=false;submit(true);},Math.max(750,readyAt-performance.now()));
             };
@@ -200,7 +215,7 @@ function attachCameraViewport(root,models,adapter,signal){
         signal.addEventListener('abort',()=>{stop();button.hidden=true;status.hidden=true;},{once:true});
     } catch {return;}
 }
-export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={}}={}){
+export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/veda/assets/',state={},onViewport=null}={}){
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
     if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
     const adapters=state.adapters={},engines=state.engines={};
@@ -235,7 +250,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/modules/
             b.addEventListener('click',()=>a.resetCamera(),{signal});
         }
         if(models.timeline)timeline=state.timeline=attachTimeline(root,models,panels,select,signal);
-        attachCameraViewport(root,models,adapters.three,signal);
+        attachCameraViewport(root,models,adapters.three,signal,onViewport);
         observer=new ResizeObserver(entries=>{
             if(disposed)return;
             for(const entry of entries){const i=hosts.indexOf(entry.target);

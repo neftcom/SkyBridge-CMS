@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+import {regionalViewportTransform,regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
+const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export function viewportResponse(raw,plan,physical,region,wanted){
+    if(raw?.format!==1||!digest(plan)||!digest(physical)||raw.plan!==plan||raw.physical!==physical||!digest(raw.source))return null;
+    const view=regionalViewportTransform(raw.viewport,region.columns-1,region.rows-1);
+    if(!view||JSON.stringify(view)!==JSON.stringify(wanted))return null;
+    const surface=raw.model?.observation?.terrain_surface;
+    if(surface?.source_sha256!==raw.source||!Array.isArray(raw.faces)||surface.faces!==raw.faces.length||raw.faces.length>1000)return null;
+    const bounds=regionalVisibleViewport(raw.faces,raw.faces.map((_,i)=>'face-'+i),region.columns,region.rows);
+    if(!bounds||bounds.column_start<view.column_start||bounds.column_end>view.column_end||
+        bounds.row_start<view.row_start||bounds.row_end>view.row_end)return null;
+    for(const panel of [raw.model?.local,raw.model?.earth]){
+        const s=panel?.surface;
+        if(s?.source_sha256!==raw.source||!Array.isArray(s.faces)||s.faces.length!==raw.faces.length||
+            s.faces.some((f,i)=>f?.id!=='face-'+i))return null;
+    }
+    if(!digest(raw.model?.binding?.observation_sha256)||!Array.isArray(raw.detail)||raw.detail.length!==5||
+        raw.detail.some(v=>!Number.isInteger(v)||v<0))return null;
+    return raw;
+}
+export async function fetchViewport(form,wanted,physical,region,signal){
+    const url=new URL(form.action,location.href);if(url.origin!==location.origin)throw Error('Viewport origin');
+    const body=new FormData(form),plan=body.get('sky_region_plan');
+    body.set('region_viewport',JSON.stringify(wanted));body.set('region_stride','0');body.set('region_physical',physical);
+    const response=await fetch(url,{method:'POST',body,signal,credentials:'same-origin',redirect:'error',cache:'no-store',
+        headers:{'X-Veda-Viewport':'1','Accept':'application/json'}});
+    if(!response.ok||!/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type')??''))throw Error('Viewport response');
+    const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let text='',bytes=0;
+    try {for(;;){const {done,value}=await reader.read();if(done)break;
+        bytes+=value.byteLength;if(bytes>4194304)throw Error('Viewport size');text+=decoder.decode(value,{stream:true});}
+        text+=decoder.decode();}
+    finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
+    const value=viewportResponse(JSON.parse(text),plan,physical,region,wanted);
+    if(!value)throw Error('Viewport identity');return value;
+}

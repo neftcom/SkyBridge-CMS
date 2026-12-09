@@ -134,3 +134,7 @@ dataset candidates. Preparation receipts do not install data or grant
 display rights; installation uses the existing dataset and catalogue
 commands, with independently reviewed source rights. No automatically
 downloaded or unreviewed DEM becomes a trusted installed source.
+
+### Asynchronous camera viewport
+
+The owner site posts viewport requests to the same primary workspace route with a dedicated request header. The template runs the existing POST/CSRF, rate, actor and catalogue admission before emitting bounded JSON; it refuses a changed plan or physical observation digest. The browser never parses HTML or executes response code, checks both surface receipts, and discards stale responses when the form or camera changes. It replaces the renderer set together (new scene/group/timeline identities), preserving the ENU orbit; physical section, solar results and the deterministic fallback remain unchanged. The ordinary form is retained for explicit calculation changes and non-JavaScript navigation. No new public endpoint or grant is registered. Browser and site qualification are required before release.

@@ -87,3 +87,41 @@ function veda_workspace_render(string $mode): void {
     } catch(Throwable $e) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';error_log('Veda workspace: '.get_class($e));}
     echo '</section>';
 }
+
+// Viewport changes may replace only a model derived from the exact same
+// physical observation and currently admitted regional plan.
+function veda_workspace_viewport_payload(array $reviewed,array $result): ?array {
+    $model=$result['model']??null;$mesh=$reviewed['terrain']['mesh']??null;
+    if(!is_array($model)||!is_array($mesh)||!$mesh['faces'])return null;
+    $n=$reviewed['terrain_navigation'];$observation=$model['observation'];
+    $surface=$observation['terrain_surface']??null;if(!is_array($surface))return null;
+    unset($observation['terrain_surface']);
+    $source=hash('sha256',cms_visualizer_dataset_bytes($mesh));
+    if(!hash_equals($source,$surface['source_sha256'])||$surface['faces']!==count($mesh['faces']))return null;
+    $physical=hash('sha256',cms_visualizer_dataset_bytes([$n['plan_sha256'],$observation,
+        $reviewed['input'],$reviewed['solar'],$reviewed['section_solar']]));
+    return ['format'=>1,'plan'=>$n['plan_sha256'],'physical'=>$physical,'source'=>$source,
+        'viewport'=>$n['viewport'],'faces'=>array_map(static fn($f)=>
+            [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),
+        'detail'=>[$mesh['stride'],$mesh['visible_windows'],$mesh['selected_windows'],
+            $mesh['represented_viewport_cells'],$mesh['viewport_cells']], 'model'=>$model];
+}
+function veda_workspace_viewport_response(string $mode): void {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');header('Referrer-Policy: no-referrer');
+    if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){http_response_code(405);echo '{}';return;}
+    $viewportOnly=true;$level=ob_get_level();ob_start();$payload=null;
+    try {
+        require __DIR__.'/workspace-sky.php';
+        if(!empty($actor['owner'])&&isset($reviewed,$result)&&($error??null)==='') {
+            $candidate=veda_workspace_viewport_payload($reviewed,$result);
+            if($candidate!==null&&$candidate['plan']===($_POST['sky_region_plan']??null)&&
+                $candidate['physical']===($_POST['region_physical']??null))$payload=$candidate;
+        }
+        $raw=json_encode($payload??['error'=>'viewport_unavailable'],JSON_THROW_ON_ERROR);
+        if(strlen($raw)>4194304){$payload=null;$raw='{"error":"viewport_unavailable"}';}
+    } catch(Throwable $e){$payload=null;$raw='{"error":"viewport_unavailable"}';}
+    finally {while(ob_get_level()>$level)ob_end_clean();}
+    if($payload===null&&http_response_code()<400)http_response_code(409);
+    echo $raw;
+}

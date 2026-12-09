@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 // Independent synthetic observation fixture; no optional ephemeris bytes.
-if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model'],['--browser-camera-map']],true))exit(2);
+if(PHP_SAPI!=='cli'||!in_array(array_slice($argv,1),[[],['--browser-model'],['--browser-camera-map'],['--browser-viewport']],true))exit(2);
 require_once dirname(__DIR__).'/system/core/visualizer/sky-spatial.php';
 $obs=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];$start=946728000;
 $names=['sun'=>'Sun','moon'=>'Moon','mercury'=>'Mercury','venus'=>'Venus','mars'=>'Mars','jupiter'=>'Jupiter','saturn'=>'Saturn'];
@@ -101,10 +101,11 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
     // Check the actual owner template, including first admission and an
     // explicit opt-out independent of the validity of the saved camera.
     if(!defined('DR'))define('DR',dirname(__DIR__).'/');
+    require_once DR.'templates/veda/site/workspaces.php';
     $renderControls=static function(array $post)use($vm,$viewModel,$regional,$obs):string {
         $previous=$_POST;$_POST=$post;
         $actor=['owner'=>true];$reviewed=['terrain_navigation'=>['plan_sha256'=>str_repeat('a',64),
-            'spec'=>$regional,'viewport'=>$vm['viewport']],'terrain'=>['mesh'=>$vm],'input'=>['observer'=>$obs]];
+            'spec'=>$regional,'viewport'=>$vm['viewport']],'terrain'=>['mesh'=>$vm],'input'=>['observer'=>$obs],'solar'=>null,'section_solar'=>null];
         $result=['model'=>$viewModel];$h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES,'UTF-8');$tr=$h;
         ob_start();try {require DR.'templates/veda/site/workspace-region.php';return ob_get_contents();}
         finally {ob_end_clean();$_POST=$previous;}
@@ -117,6 +118,25 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
             str_contains($match[0],'checked')===($i!==3)&&str_contains($html,'name="region_camera_mode_present"'),
             'Automatic mode default and independent opt-out');
     }
+    $reviewed=['terrain_navigation'=>['plan_sha256'=>str_repeat('a',64),'viewport'=>$vm['viewport']],
+        'terrain'=>['mesh'=>$vm],'input'=>['observer'=>$obs],'solar'=>null,'section_solar'=>null];
+    $payload=veda_workspace_viewport_payload($reviewed,['model'=>$viewModel]);
+    sky_spatial_check($payload!==null&&count($payload['faces'])===2&&$payload['source']===$viewModel['local']['surface']['source_sha256'],
+        'Viewport JSON binds the exact native face mapping to both rendered surfaces');
+    $full=cms_core_api_call('block.position.terrain_region_view_mesh',$regional+[
+        'origin'=>$obs,'stride'=>0,'face_limit'=>1000,
+        'viewport'=>['column_start'=>0,'column_end'=>2,'row_start'=>0,'row_end'=>2]],null,1);
+    $fullModel=cms_visualizer_spatial_sky($track,$rh,$options,$labels,'1000000',null,$fallback,false,
+        ['dataset_sha256'=>$digest,'mesh'=>$full],$section);
+    $fullReview=$reviewed;$fullReview['terrain']['mesh']=$full;$fullReview['terrain_navigation']['viewport']=$full['viewport'];
+    $other=veda_workspace_viewport_payload($fullReview,['model'=>$fullModel]);
+    sky_spatial_check($other!==null&&$other['physical']===$payload['physical']&&$other['source']!==$payload['source'],
+        'Changing the viewport leaves the physical observation digest invariant');
+    $fullReview['terrain_navigation']['plan_sha256']=str_repeat('b',64);
+    sky_spatial_check(veda_workspace_viewport_payload($fullReview,['model'=>$fullModel])['physical']!==$payload['physical'],
+        'A changed plan cannot reuse a previous physical identity');
+    sky_spatial_check(veda_workspace_viewport_payload($reviewed,['model'=>$fullModel])===null,'Reject mixed mesh/model identity');
+    if(($argv[1]??'')==='--browser-viewport'){echo json_encode($payload,JSON_THROW_ON_ERROR);exit;}
     // Browser qualification uses the same checked model, including real Position mesh.
     if(($argv[1]??'')==='--browser-camera-map')echo json_encode(array_map(static fn($f)=>
         [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),JSON_THROW_ON_ERROR);

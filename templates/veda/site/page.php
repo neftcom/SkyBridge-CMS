@@ -1,6 +1,10 @@
 <?php
 if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
 $workspaceMode=veda_workspace_primary_home($page,$Config)?veda_workspace_mode($_GET['veda_tool']??null):null;
+// The same authorized site route supplies a JSON-only viewport response.
+if(in_array($workspaceMode,['visualizer','astronomy'],true)&&($_SERVER['HTTP_X_VEDA_VIEWPORT']??null)==='1') {
+    veda_workspace_viewport_response($workspaceMode);return;
+}
 // Location capability is restricted to the same-origin observer page.
 // Other pages retain the restrictive deployment policy.
 if(in_array($workspaceMode,['visualizer','astronomy'],true)&&defined('HTTPS')&&HTTPS) {
