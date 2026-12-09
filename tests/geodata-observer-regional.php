@@ -25,6 +25,13 @@ observer_plan_check($p['coverage']['state']==='sampled-complete'&&$p['coverage']
     count($p['source']['region_windows'])===4&&$p['source']['surface_height_m']==='50'&&
     !array_key_exists('tile',$p)&&!array_key_exists('regional',$p),
     'Four aligned reviewed quadrants provide a complete multi-window radial plan.');
+$cacheDir=cms_geodata_region_cache_dir(false);
+observer_plan_check(is_string($cacheDir)&&count(glob($cacheDir.'/[0-9a-f].json'))>0,
+    'Reviewed observer uses the existing persistent window cache.');
+observer_plan_check(cms_geodata_observer_terrain_plan($db,$request,$now)===$p,
+    'Warm observer cache retains the exact plan identity.');
+observer_plan_check(cms_geodata_observer_terrain_plan($db,$request,2000)['source']===null,
+    'Warm windows cannot bypass live source expiry.');
 $ctx=CmsCoreApiContext::session($db);
 $input=['mode'=>'topocentric-geometric','observer'=>['latitude'=>'0','longitude'=>'0','height_m'=>'0'],
     'start_utc'=>1704067200,'end_utc'=>1704074400,'step_seconds'=>900,'bodies'=>['sun']];

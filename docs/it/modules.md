@@ -16,7 +16,7 @@
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | Mappa HTML/XML, invio e monitoraggio, osservazioni URL e IndexNow; niente report aggregati. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
 | `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Opere, testimoni manoscritti, sezioni annidate, edizioni e lettura parallela. |
-| `veda` | `0.1.0-dev.8` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
+| `veda` | `0.1.0-dev.9` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
 
 ## Installazione e utilizzo
 

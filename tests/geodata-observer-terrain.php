@@ -3,7 +3,9 @@
 // Native Position and reviewed-catalogue fixture, no real device location,
 // external network, provider ephemeris or deployed site data.
 if(PHP_SAPI!=='cli')exit(2);
-require_once dirname(__DIR__).'/system/core/geodata-observer-terrain.php';
+require_once __DIR__.'/calculation-fixture.php';
+$source=calculation_fixture_source();
+require_once $source.'/system/core/geodata-observer-terrain.php';
 function observer_plan_check(bool $ok,string $label): void {
     if(!$ok)throw new LogicException($label);
 }

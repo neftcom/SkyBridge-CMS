@@ -127,6 +127,8 @@ export function attachRegionalGroundNavigator(section) {
         stop();if(!view||!dims) return;
         const next=JSON.stringify(view);
         if(input.value===next&&stride.value==='0') return;
+        const event=new CustomEvent('cms:region-viewport-request',{cancelable:true,detail:{viewport:{...view}}});
+        if(!form.dispatchEvent(event)){reset();return;}
         input.value=next;stride.value='0';
         form.requestSubmit();
     };

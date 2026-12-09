@@ -34,3 +34,19 @@ export async function fetchViewport(form,wanted,physical,region,signal){
     const value=viewportResponse(JSON.parse(text),plan,physical,region,wanted);
     if(!value)throw Error('Viewport identity');return value;
 }
+
+// A face index is local to one display mesh. Retain only the exact native
+// triangle (independent of vertex order), never a different coarser face.
+export function viewportSelection(key,oldFaces,nextFaces,groups){
+    if(typeof key!=='string'||!Array.isArray(groups))return null;
+    if(/^face-(0|[1-9][0-9]{0,2})$/.test(key)){
+        const signature=f=>Array.isArray(f)&&f.length===3&&new Set(f).size===3&&f.every(n=>Number.isSafeInteger(n)&&n>=0)
+            ? [...f].sort((a,b)=>a-b).join(','):null;
+        const before=signature(oldFaces?.[Number(key.slice(5))]);if(!before||!Array.isArray(nextFaces))return null;
+        const matches=nextFaces.map((f,i)=>signature(f)===before?i:-1).filter(i=>i>=0);
+        if(matches.length!==1)return null;key='face-'+matches[0];
+    }
+    const group=groups.filter(g=>g.key===key);
+    if(group.length!==1||!Array.isArray(group[0].members)||!group[0].members.length)return null;
+    return group[0].members[0];
+}

@@ -7,7 +7,7 @@ TESTS = [
     "position-geodesy.php", "astro-cartography.php", "astro-observer-track.php",
     "astro-sky-terrain-dataset.php", "geodata-acquisition.php",
     "geodata-catalog.php", "geodata-observer-terrain.php", "geodata-observer-regional.php", "geodata-observer-acquisition.php", "geodata-tiles.php",  # includes terrain-map and astrocartography cases
-    "position-reviewed-terrain-routing.php",
+    "position-reviewed-terrain-routing.php", "geodata-region-cache.php",
     "position-terrain-dataset-preview.php", "position-terrain-region-evidence.php",
     "position-terrain-region-mesh.php", "position-terrain-region-metrics.php",
     "position-terrain-region-profiles.php", "position-terrain-region-view.php",

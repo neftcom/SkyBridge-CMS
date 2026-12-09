@@ -3,8 +3,10 @@
 // Read-only observer-region assembly from the same approved catalogue.
 // Grid indexing is presentation planning; all alignment, mosaic, sampling
 // and reference validation are delegated to the existing Position API.
-// No new persistent location cache, network requests or dataset writes.
+// Reuse the bounded private prepared-window cache after live review;
+// no observer profile cache, network requests or dataset writes.
 require_once __DIR__.'/geodata-site-map.php';
+require_once __DIR__.'/geodata-terrain-region.php';
 
 const CMS_OBSERVER_REGION_BYTES=8388608;
 
@@ -80,9 +82,11 @@ function cms_geodata_observer_region_inside(PDO $db,array $snapshot,array $best,
     $tiles=[];$windows=[];
     foreach($plan['windows'] as $w) {
         if(!$w['sources'])continue;
-        $m=cms_core_api_call('block.position.terrain_mosaic',[
-            'tiles'=>array_map(static fn($id)=>$rawTiles[$id],$w['sources']),
-            'anchor_longitude'=>$spec['anchor_longitude'],'window'=>$w['window']],$ctx,1);
+        $members=array_map(static fn($id)=>$needed[$id],$w['sources']);
+        $cached=cms_geodata_region_cached_mosaic($db,['catalogue_sha256'=>$snapshot['sha256'],
+            'anchor_longitude'=>$spec['anchor_longitude'],'window'=>$w['window']],$members,
+            array_map(static fn($id)=>$rawTiles[$id],$w['sources']));
+        $m=$cached['mosaic'];unset($cached);
         // Keep even all-NoData intersecting windows. Native seam checks
         // must see the same missing nodes along shared edges.
         $tiles[]=['index'=>$w['index'],'terrain'=>$m['terrain']];

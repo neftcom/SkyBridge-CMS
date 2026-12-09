@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
-import {regionalVisibleViewport,regionalCameraViewport} from '../../assets/core/terrain-region-selection.js';
+import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
 // The caller supplies an already authorized, immutable server model.
 // The loader accepts only the fixed local resource prefix; no URL from data.
@@ -168,20 +168,24 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         const baseline=automatic?adapter.cameraOrbit():null;
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
-        const submit=async(isAuto)=>{
+        const eligible=()=>!!(onViewport&&automatic&&button.dataset.viewportPhysical&&snapshot()===initial);
+        const submit=async(isAuto,ground=null)=>{
             stop();if(busy||signal.aborted||document.hidden||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
-            const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
-            let view=visible;
-            if(isAuto){
-                let current;try{current=JSON.parse(field.value);}catch{return;}
-                view=regionalCameraViewport(current,visible,region.columns,region.rows,baseline,adapter.cameraOrbit());
+            let view=ground;
+            if(!view){
+                const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
+                view=visible;
+                if(isAuto){
+                    let current;try{current=JSON.parse(field.value);}catch{return;}
+                    view=regionalCameraViewport(current,visible,region.columns,region.rows,baseline,adapter.cameraOrbit());
+                }
             }
             status.hidden=view!==null;if(!view)return;
             const next=JSON.stringify(view);
             if(field.value===next&&stride.value==='0'||!form.reportValidity())return;
             const orbit=automatic?adapter.cameraOrbit():null;
-            if(onViewport&&automatic&&button.dataset.viewportPhysical&&snapshot()===initial){
-                busy=true;readyAt=performance.now()+12000;
+            if(eligible()){
+                busy=true;readyAt=performance.now()+12000;button.setAttribute('aria-busy','true');
                 const controller=new AbortController();const cancel=()=>controller.abort();
                 signal.addEventListener('abort',cancel,{once:true});
                 form.addEventListener('submit',cancel,{once:true});
@@ -191,13 +195,20 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 try {await onViewport({form,view,region,button,orbit,context,signal:controller.signal,stillCurrent});}
                 catch {if(stillCurrent())status.hidden=false;}
                 finally {signal.removeEventListener('abort',cancel);form.removeEventListener('submit',cancel);
-                    window.removeEventListener('pagehide',cancel);busy=false;if(automatic&&!signal.aborted)schedule();}
+                    window.removeEventListener('pagehide',cancel);busy=false;button.removeAttribute('aria-busy');
+                    if(automatic&&!signal.aborted)schedule();}
                 return;
             }
             if(automatic)saved.value=JSON.stringify({context,orbit});
             field.value=next;stride.value='0';form.requestSubmit();
         };
         button.addEventListener('click',()=>submit(false),{signal});
+        form.addEventListener('cms:region-viewport-request',e=>{
+            if(!eligible()&&!busy)return;
+            e.preventDefault();
+            const view=regionalViewportTransform(e.detail?.viewport,region.columns-1,region.rows-1);
+            if(view&&!busy)submit(false,view);
+        },{signal});
         form.addEventListener('submit',()=>{busy=true;stop();},{signal});
         document.addEventListener('visibilitychange',()=>{if(document.hidden){changed=false;stop();}},{signal});
         window.addEventListener('pagehide',stop,{signal});

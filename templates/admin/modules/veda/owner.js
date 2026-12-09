@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {mountVisualizerWorkspace} from './workspace.js';
-import {fetchViewport} from './viewport-transport.js';
+import {fetchViewport,viewportSelection} from './viewport-transport.js';
 const root=document.querySelector('[data-visualizer-workspace]'),template=document.querySelector('template[data-visualizer-model]'),
     fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
 let state=null,leaving=false;
@@ -17,6 +17,9 @@ async function updateViewport(request){
     const response=await fetchViewport(form,view,button.dataset.viewportPhysical,region,signal);
     if(leaving||!stillCurrent())return;
     const current=state;if(!current)return;
+    const selection=viewportSelection(current.selection?.key,JSON.parse(button.dataset.regionCameraFit),
+        response.faces,response.model.binding.groups);
+    const epoch=current.models.timeline?.frames[current.timeline?.index()]?.epoch;
     current.dispose();state=null;
     button.dataset.sourceSha256=response.source;button.dataset.regionCameraFit=JSON.stringify(response.faces);
     form.elements.namedItem('region_viewport').value=JSON.stringify(response.viewport);
@@ -27,6 +30,11 @@ async function updateViewport(request){
     try {
         const next=await mountVisualizerWorkspace(root,response.model,{onViewport:updateViewport});
         if(leaving){next.dispose();return;}state=next;
+        const panel=selection?[next.adapters.cesium,next.adapters.three,next.adapters.chart][selection.panel]:null;
+        if(panel)next.controller.select(selection.panel,{observation_sha256:response.model.binding.observation_sha256,
+            scene_sha256:panel.scene_sha256,selected:selection.object_id});
+        const frame=response.model.timeline?.frames.findIndex(f=>f.epoch===epoch)??-1;
+        if(frame>=0&&frame!==next.timeline?.index())next.timeline?.setFrame(frame);
     }catch{fail();}
 }
 if(root&&template&&status&&fallback){

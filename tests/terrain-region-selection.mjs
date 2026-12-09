@@ -105,3 +105,18 @@ try {
     await assert.rejects(fetchViewport(form,wanted,payload.physical,region,sig),/size/);
 }finally{globalThis.fetch=oldFetch;globalThis.FormData=oldForm;globalThis.location=oldLocation;}
 console.log('VEDA_VIEWPORT_JSON_TRANSPORT=PASS');
+
+const {viewportSelection}=await import('../templates/admin/modules/veda/viewport-transport.js');
+const groups=[{key:'face-1',members:[{panel:0,object_id:'face-1'}]},
+    {key:'terrain-section-0',members:[{panel:0,object_id:'terrain-section-0'}]}];
+const oldFaces=[[0,1,3],[1,3,4]],nextFaces=[[1,4,3],[3,0,1]];
+assert.equal(viewportSelection('face-0',oldFaces,nextFaces,groups),groups[0].members[0]);
+assert.equal(viewportSelection('face-0',oldFaces,[[0,2,6]],groups),null);
+assert.equal(viewportSelection('face-0',oldFaces,[[0,1,3],[3,0,1]],groups),null);
+assert.equal(viewportSelection('terrain-section-0',oldFaces,nextFaces,groups),groups[1].members[0]);
+assert.equal(viewportSelection('face-9',oldFaces,nextFaces,groups),null);
+const actualGroups=payload.model.binding.groups;
+const faceGroup=actualGroups.find(g=>g.key==='face-0');
+assert.ok(faceGroup);
+assert.equal(viewportSelection('face-0',payload.faces,payload.faces,actualGroups),faceGroup.members[0]);
+console.log('VEDA_VIEWPORT_SELECTION_IDENTITY=PASS');
