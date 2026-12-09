@@ -27,13 +27,21 @@ $optional=['astro-calculations','astro-calendar','astro-interpretation','veda'];
 $allBlocks=['geometry','position','astrology','astronomy'];
 $origin='https://veda-install.example.test';
 if($argv[1]==='components'){
+    // The observer now includes astrology layers. Missing Astrology must
+    // be rejected at composition, not silently enabled or bypassed.
+    try {
+        sps_install_choice(['mode'=>'manual','blocks'=>['geometry','position','astronomy'],'modules'=>['veda']]);
+        throw new LogicException('Veda accepted without its required Astrology block');
+    } catch(DomainException $e) {
+        matrix_check(str_contains($e->getMessage(),'astrology'),'Missing required Astrology diagnosed');
+    }
     $cases=[
         ['neutral',[],[]],
         ['astrology-library',['geometry','position','astrology'],[]],
         ['calculations',$allBlocks,['astro-calculations']],
         ['calendar',['geometry','position'],['astro-calendar']],
         ['interpretation',[],['astro-interpretation']],
-        ['observer',['geometry','position','astronomy'],['veda']],
+        ['observer',$allBlocks,['veda']],
         ['calendar-interpretation',['geometry','position'],['astro-calendar','astro-interpretation']],
         ['observer-calculations',$allBlocks,['veda','astro-calculations']],
         ['all-optional',$allBlocks,$optional],

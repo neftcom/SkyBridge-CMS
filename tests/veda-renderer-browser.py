@@ -122,13 +122,15 @@ def browser_check(origin, model):
             for layer, object_id in [('horizon','cardinal-0'),('equator','reference-equator'),
                                      ('ecliptic','reference-ecliptic-0'),('terrain','face-0')]:
                 toggle=page.locator('[data-spatial-layer="'+layer+'"]')
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.objectIds().has(id))',object_id), (layer,object_id,'fixture missing object')
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.isSpatialObjectVisible(id))',object_id), (layer,object_id,'initially hidden')
                 toggle.uncheck()
-                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>!a.isSpatialObjectVisible(id))',object_id)
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>!a.isSpatialObjectVisible(id))',object_id), (layer,object_id,'not hidden')
                 if layer=='terrain':
                     assert page.evaluate('() => fixture.adapters.three.visibleSurfaceFaces().length')==0
                     assert page.locator('[data-region-camera-fit]').is_disabled()
                 toggle.check()
-                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.isSpatialObjectVisible(id))',object_id)
+                assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.isSpatialObjectVisible(id))',object_id), (layer,object_id,'not restored')
             page.locator('[data-spatial-view="earth"]').click()
             assert not page.locator('[data-spatial-panel="local"]').is_visible()
             assert page.locator('[data-spatial-panel="earth"]').is_visible()
