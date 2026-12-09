@@ -63,3 +63,15 @@ for(const mutate of [f=>delete f.houses,f=>f.houses.epoch++,f=>f.houses.system='
     assert.equal(zodiacFrameBasis(valid,'tropical').length,2);
 }
 console.log('VEDA_HOUSE_GEOMETRY=PASS cases=16 (synthetic dated houses)');
+const whole=houseFrame(frames[0],'tropical','whole-sign');
+assert.equal(whole.cusps[0],'330.0000000000');
+assert.equal(whole.ascendant,tropicalHouse.ascendant);
+assert.equal(houseFrame(frames[0],'lahiri','whole-sign').cusps[0],'300.0000000000');
+const wholeRing=houseGeometry({basis:earth,house:whole},[10,20,30],100);
+assert(!near(wholeRing[0].arc[0],houseRing[0].arc[0]));
+assert(near(wholeRing[12].tick[1],houseRing[12].tick[1]));
+assert.throws(()=>houseFrame(frames[0],'tropical','unknown'));
+const badWhole=structuredClone(frames[0]);badWhole.whole_sign_houses.modes.lahiri.cusps[0]='326.0000000000';
+assert.throws(()=>houseFrame(badWhole,'tropical','whole-sign'));
+assert.equal(houseFrame(badWhole,'tropical').ascendant,tropicalHouse.ascendant);
+console.log('VEDA_WHOLE_SIGN=PASS cases=8');

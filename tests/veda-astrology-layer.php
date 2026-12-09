@@ -73,4 +73,13 @@ foreach(['missing','duplicate','width','first','offset','angle'] as $fault) {
     try {veda_house_layer($frame,$bad);throw new RuntimeException('Invalid house accepted');}
     catch(LogicException $e){ck(true);}
 }
+$whole=veda_house_layer($frame,veda_fixture_houses(),null,'whole-sign');
+ck($whole['system']==='whole-sign');
+ck($whole['modes']['tropical']['cusps'][0]==='330.0000000000');
+ck($whole['modes']['lahiri']['cusps'][0]==='300.0000000000');
+ck($whole['modes']['tropical']['ascendant']===$house['modes']['tropical']['ascendant']);
+ck($whole['modes']['lahiri']['midheaven']===$house['modes']['lahiri']['midheaven']);
+ck(array_column($whole['modes']['tropical']['members'],'house')===[2,6]);
+ck(array_column($whole['modes']['lahiri']['members'],'house')===[2,6]);
+try {veda_house_layer($frame,veda_fixture_houses(),null,'unknown');throw new RuntimeException('Invalid house system accepted');}catch(LogicException $e){ck(true);}
 echo "VEDA_ASTROLOGY_LAYER=PASS checks=$n (synthetic ephemeris, real block calculations)\n";

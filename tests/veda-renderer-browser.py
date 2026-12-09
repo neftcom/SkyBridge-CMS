@@ -27,7 +27,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
-          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable')
+          'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses')
 
 
 def run(*args):
@@ -94,6 +94,10 @@ def browser_check(origin, model):
             assert '♓' in page.locator('[data-astrology-positions]').inner_text()
             page.locator('[data-astrology-zodiac]').select_option('tropical')
             assert '♈' in page.locator('[data-astrology-positions]').inner_text()
+            page.locator('[data-house-system]').select_option('whole-sign')
+            assert not page.locator('[data-house-status]').is_visible()
+            assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [14,14]
+            page.locator('[data-house-system]').select_option('equal')
             page.locator('[data-house-toggle]').uncheck()
             assert page.evaluate('() => [fixture.adapters.cesium.houseMarkerCount(),fixture.adapters.three.houseMarkerCount()]') == [0,0]
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]

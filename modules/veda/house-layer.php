@@ -1,10 +1,11 @@
 <?php
 // SPDX-License-Identifier: MIT
-// Display one explicitly equal-house convention. Astronomy owns angles and
-// cusps, Geometry owns circle partition/normalization; no alternate engine.
+// Equal and whole-sign houses. Astronomy owns angles and cusps, Astrology
+// identifies the rising sign, Geometry partitions the circle.
 require_once dirname(__DIR__,2).'/system/core/api.php';
 
-function veda_house_layer(array $frame,array $raw,?CmsCoreApiContext $ctx=null): array {
+function veda_house_layer(array $frame,array $raw,?CmsCoreApiContext $ctx=null,string $system='equal'): array {
+    if(!in_array($system,['equal','whole-sign'],true))throw new LogicException('Veda house system.');
     $cusps=$raw['cusps']??[];
     if(array_column($cusps,'house')!==range(1,12))throw new LogicException('Veda house coverage.');
     $offset=$raw['ayanamsa']??null;
@@ -32,11 +33,17 @@ function veda_house_layer(array $frame,array $raw,?CmsCoreApiContext $ctx=null):
             'starts'=>$starts,'angles'=>$positions,'minimum_width'=>'0.00000001'],$ctx,1);
         foreach($partition['widths'] as $width)if(abs((float)$width-30)>1e-7)
             throw new LogicException('Veda equal-house width.');
+        if($system==='whole-sign') {
+            $sign=cms_core_api_call('block.astrology.varga_sign',['longitude'=>$longitudes[0],'division'=>1],$ctx,1)['sign'];
+            $starts=[];for($j=0;$j<12;$j++)$starts[]=number_format((($sign-1+$j)%12)*30,10,'.','');
+            $partition=cms_core_api_call('block.geometry.circular_partition',[
+                'starts'=>$starts,'angles'=>$positions,'minimum_width'=>'0.00000001'],$ctx,1);
+        }
         $rows=[];
         foreach($frame['positions'] as $j=>$p)$rows[]=['object_id'=>$p['object_id'],'house'=>$partition['sectors'][$j]];
         // Classification is explicitly in the selected zodiac; near-boundary
         // rounding may differ, so preserve each mode's own authoritative rows.
         $modes[$mode]=['ascendant'=>$longitudes[0],'midheaven'=>$longitudes[1],'cusps'=>$starts,'members'=>$rows];
     }
-    return ['format'=>1,'epoch'=>$frame['epoch'],'system'=>'equal','modes'=>$modes];
+    return ['format'=>1,'epoch'=>$frame['epoch'],'system'=>$system,'modes'=>$modes];
 }

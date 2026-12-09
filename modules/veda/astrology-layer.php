@@ -73,7 +73,10 @@ function veda_astrology_layer(array $model,?CmsCoreApiContext $ctx=null): array 
             $row=cms_core_api_call('block.astronomy.angular_sample',$request,$ctx,1);
             $frame=veda_astrology_frame($epoch,$byEpoch[$epoch],$row,$ctx);
         }
-        if($raw!==null)try {$frame['houses']=veda_house_layer($frame,$raw,$ctx);}
+        if($raw!==null)try {
+            $frame['houses']=veda_house_layer($frame,$raw,$ctx);
+            $frame['whole_sign_houses']=veda_house_layer($frame,$raw,$ctx,'whole-sign');
+        }
         catch(Throwable $e){if(!$houseFailureLogged){error_log('Veda: houses unavailable: '.get_class($e));$houseFailureLogged=true;}}
         try {$frame['ring']=veda_zodiac_axes($epoch,$observer,$row['ayanamsa'],$ctx);}
         catch(Throwable $e){if(!$ringFailureLogged){error_log('Veda: zodiac ring unavailable: '.get_class($e));$ringFailureLogged=true;}}

@@ -34,7 +34,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
     const toggle=section.querySelector('[data-astrology-toggle]'),mode=section.querySelector('[data-astrology-zodiac]'),
         output=section.querySelector('[data-astrology-positions]'),aspects=section.querySelector('[data-astrology-aspects]'),
         status=section.querySelector('[data-astrology-status]'),ringStatus=section.querySelector('[data-zodiac-status]'),
-        houseToggle=section.querySelector('[data-house-toggle]'),houseStatus=section.querySelector('[data-house-status]'),
+        houseToggle=section.querySelector('[data-house-toggle]'),houseSystem=section.querySelector('[data-house-system]'),houseStatus=section.querySelector('[data-house-status]'),
         houseOutput=section.querySelector('[data-house-positions]');
     const spatial=panels.slice(0,2);
     const clear=()=>{for(const panel of spatial)try{panel.setAspectLinks?.([]);}catch{}};
@@ -69,7 +69,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
         }catch{clearRing();if(ringStatus)ringStatus.hidden=false;}
         clearHouses();
         if(houseToggle?.checked)try{
-            const house=houseFrame(frame,zodiac);
+            const house=houseFrame(frame,zodiac,houseSystem?.value??'equal');
             for(const [label,value] of [['ASC',house.ascendant],['MC',house.midheaven],...house.members.map(m=>[labels.get(m.object_id),m.house])]){
                 const li=document.createElement('li');li.textContent=label+' · '+(typeof value==='number'?'H '+value:formatter.format(Number(value))+'°');houseOutput.append(li);
             }
@@ -78,6 +78,6 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
         }catch{for(const panel of spatial)try{panel.setHouseRing?.(null);}catch{} houseStatus.hidden=false;}
         else if(houseStatus)houseStatus.hidden=true;
     }
-    toggle.addEventListener('change',draw,{signal});mode.addEventListener('change',draw,{signal});houseToggle?.addEventListener('change',draw,{signal});
+    toggle.addEventListener('change',draw,{signal});mode.addEventListener('change',draw,{signal});houseToggle?.addEventListener('change',draw,{signal});houseSystem?.addEventListener('change',draw,{signal});
     return next=>{index=next;draw();};
 }

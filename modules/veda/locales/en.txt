@@ -62,3 +62,5 @@ Major aspects
 Dated zodiac ring unavailable; positions and aspects remain available.
 Equal houses — ASC and MC
 Equal houses or their spatial display are unavailable. Other layers remain available.
+Houses — ASC and MC
+Whole-sign houses

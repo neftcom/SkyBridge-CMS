@@ -63,5 +63,7 @@
   "aspects": 61,
   "zodiac_ring_unavailable": 62,
   "equal_houses": 63,
-  "houses_unavailable": 64
+  "houses_unavailable": 64,
+  "house_layer": 65,
+  "whole_sign_houses": 66
 }

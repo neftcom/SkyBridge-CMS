@@ -62,3 +62,5 @@ Aspects majeurs
 Anneau zodiacal dynamique indisponible ; les positions et les aspects restent disponibles.
 Maisons égales — ASC et MC
 Maisons égales ou leur affichage spatial indisponibles. Les autres couches restent disponibles.
+Maisons — ASC et MC
+Maisons en signes entiers

@@ -4,14 +4,17 @@
 import {zodiacBasis} from './zodiac-renderer.js';
 const degrees=s=>typeof s==='string'&&/^[0-9]+(?:\.[0-9]+)?$/.test(s)&&Number(s)>=0&&Number(s)<360;
 const numerals=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-export function houseFrame(frame,mode){
-    const h=frame?.houses;
-    if(!['tropical','lahiri'].includes(mode)||h?.format!==1||h.epoch!==frame.epoch||h.system!=='equal')throw Error('House identity');
+export function houseFrame(frame,mode,system='equal'){
+    if(!['equal','whole-sign'].includes(system))throw Error('House system');
+    const h=system==='equal'?frame?.houses:frame?.whole_sign_houses;
+    if(!['tropical','lahiri'].includes(mode)||h?.format!==1||h.epoch!==frame.epoch||h.system!==system)throw Error('House identity');
     const ids=new Set(frame.positions.map(p=>p.object_id));
     for(const z of ['tropical','lahiri']){
         const row=h.modes?.[z];
         if(!row||!degrees(row.ascendant)||!degrees(row.midheaven)||!Array.isArray(row.cusps)||row.cusps.length!==12||
-            !row.cusps.every(degrees)||row.cusps[0]!==row.ascendant||!Array.isArray(row.members)||row.members.length!==ids.size)throw Error('House coverage');
+            !row.cusps.every(degrees)||!Array.isArray(row.members)||row.members.length!==ids.size)throw Error('House coverage');
+        const start=system==='equal'?Number(row.ascendant):Math.floor(Number(row.ascendant)/30)*30;
+        if(Number(row.cusps[0])!==start)throw Error('House origin');
         const seen=new Set();
         for(const m of row.members){
             if(!ids.has(m.object_id)||seen.has(m.object_id)||!Number.isInteger(m.house)||m.house<1||m.house>12)throw Error('House member');
