@@ -24,10 +24,19 @@ function sps_admin_update_inventory(string $kind): array {
             break;
         case 'vendor':
             require_once __DIR__.'/core/wysiwyg.php';require_once __DIR__.'/core/vendor-apps.php';
-            foreach(cms_vendor_apps(cms_wysiwyg_model()) as $row) {
-                $id=$row['id'];$rows[$id]=['label'=>$row['name'],'version'=>$row['version'],'state'=>cms_t($row['state'])];
+            $vendors=cms_vendor_inventory(cms_wysiwyg_model());
+            foreach($vendors['rows'] as $row) {
+                $id=$row['id'];$consumers=[];
+                foreach($row['consumers'] as $consumer) {
+                    [$type,$owner]=explode(':',$consumer,2);
+                    $consumers[]=cms_t(match($type){'core'=>'core','block'=>'thematic_blocks','module'=>'modules'}).' · '.$owner;
+                }
+                $rows[$id]=['label'=>$row['name'],'version'=>$row['version'],'state'=>cms_t($row['state']),
+                    'consumers'=>$consumers,'expected_version'=>$row['expected_version'],
+                    'receipt_build'=>$row['receipt_build'],'diagnostic'=>$row['diagnostic']];
                 if($row['version']!=='') $installed[$id]=$row['version'];
             }
+            foreach($vendors['unregistered'] as $id)$issues[]=cms_t('up_vendor_unregistered').' · '.$id;
             break;
         default: throw new InvalidArgumentException('Unknown update inventory.');
     }

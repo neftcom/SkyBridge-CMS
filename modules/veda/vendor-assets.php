@@ -2,12 +2,9 @@
 // SPDX-License-Identifier: MIT
 // Fixed, byte-checked candidate asset reader. No HTTP authorization, route,
 // activation or vendor execution is granted by reading these bytes.
+require_once dirname(__DIR__,2).'/system/core/vendor-registry.php';
 function cms_visualizer_vendor_pins(): array {
-    return [
-        'cesiumjs'=>['version'=>'1.148.1','receipt'=>'a3f9292729fded77e2962e727c782d80b0f354208c485910d4569da3d79da069'],
-        'threejs'=>['version'=>'0.187.0','receipt'=>'394aad328d23c2836bae25b863be9f8ed72f5c35892e6801e74c73a98d45638b'],
-        'echarts'=>['version'=>'6.1.0','receipt'=>'3cdd71c4981bb1be97d90293b36b7f1be2c5251e68d9005bc562851a524bca1d'],
-    ];
+    return cms_vendor_browser_pins('spatial-renderers');
 }
 function cms_visualizer_vendor_asset(string $root,string $vendor,string $member): array {
     $pin=cms_visualizer_vendor_pins()[$vendor]??throw new InvalidArgumentException('visualizer_vendor_id');

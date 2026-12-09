@@ -1,14 +1,15 @@
 <?php
 require_once __DIR__.'/db.php';
 require_once __DIR__.'/locale.php';
+require_once __DIR__.'/vendor-registry.php';
 
 // Only local, reviewed distributions. A web form cannot install executable
 // JavaScript or choose an arbitrary URL. The native editor is never disabled.
 function cms_wysiwyg_catalog(): array {
-    return [
-        'jodit'=>['name'=>'Jodit','major'=>4,'js'=>'es2021/jodit.min.js','css'=>'es2021/jodit.min.css'],
-        'suneditor'=>['name'=>'SunEditor','major'=>3,'js'=>'dist/suneditor.min.js','css'=>'dist/suneditor.min.css']
-    ];
+    $out=[];
+    foreach(cms_vendor_registry()['vendors'] as $id=>$row)
+        if($row['kind']==='editor')$out[$id]=['name'=>$row['name']]+$row['editor'];
+    return $out;
 }
 function cms_wysiwyg_assets(string $id,?string $root=null): array {
     $spec=cms_wysiwyg_catalog()[$id]??throw new InvalidArgumentException('Unknown editor.');

@@ -1,15 +1,12 @@
 <?php
-// The deployment owns this inventory. Candidate discovery is metadata-only,
-// never an implicit installation, license approval or runtime qualification.
+// SPDX-License-Identifier: MIT
+// One inventory for all registered vendors, independent of their consumers.
+require_once __DIR__.'/vendor-inventory.php';
 function cms_vendor_candidates(): array {
-    return [
-        'phpmailer'=>['name'=>'PHPMailer','category'=>'admin_vendor_mail','target'=>'','adapter'=>null],
-        'video.js'=>['name'=>'Video.js','category'=>'admin_vendor_player','target'=>'10.x','adapter'=>null],
-        'photoswipe'=>['name'=>'PhotoSwipe','category'=>'admin_vendor_photo','target'=>'','adapter'=>null],
-        'glightbox'=>['name'=>'GLightbox','category'=>'admin_vendor_photo','target'=>'','adapter'=>null],
-        'highlight.js'=>['name'=>'Highlight.js','category'=>'admin_vendor_highlight','target'=>'','adapter'=>null],
-        'sortablejs'=>['name'=>'SortableJS','category'=>'admin_vendor_sortable','target'=>'','adapter'=>null],
-    ];
+    $out=[];
+    foreach(cms_vendor_registry()['vendors'] as $id=>$row)if($row['kind']==='candidate')
+        $out[$id]=['name'=>$row['name'],'category'=>$row['category'],'target'=>$row['target'],'adapter'=>null];
+    return $out;
 }
 function cms_vendor_local_metadata(string $path): array {
     $out=['present'=>false,'version'=>''];
@@ -26,28 +23,66 @@ function cms_vendor_local_metadata(string $path): array {
     }
     return $out;
 }
-function cms_vendor_apps(array $editors,?string $root=null): array {
-    $root??=dirname(__DIR__,2).'/vendor';
-    $rows=[];
-    // Exact real-package acceptance is distinct from an API-family adapter
-    // and from the owner's authorization of a local file fingerprint.
-    // No real vendor binary has a completed qualification receipt yet.
-    foreach($editors['rows'] as $row) {
-        if (!in_array($row['id']??null,['jodit','suneditor'],true)) continue;
-        $local=cms_vendor_local_metadata($root.'/'.$row['id']);
-        $rows[$row['id']]=array_replace($row,[
-            'category'=>'editors','adapter'=>'editor','target'=>(string)$row['major'].'.x',
-            'qualified_version'=>'','version'=>$row['version']!==''?$row['version']:$local['version'],
-            'state'=>!$row['ready']?'editor_missing':(!empty($row['approved'])?'editor_ready':'editor_review')
-        ]);
+
+function cms_vendor_inventory(array $editors,?string $root=null,?string $build=null): array {
+    $root??=dirname(__DIR__,2).'/vendor';$site=dirname($root);
+    $build??=defined('BUILD_ID')?(string)BUILD_ID:'';
+    $registry=cms_vendor_registry();$rows=[];$issues=[];$browser=[];
+    $editorRows=[];
+    foreach($editors['rows']??[] as $row)
+        if(is_array($row)&&is_string($row['id']??null))$editorRows[$row['id']]=$row;
+    foreach($registry['browser_sets'] as $setId=>$set) {
+        $report=cms_vendor_browser_report($site,$setId,$build);
+        foreach($set['vendors'] as $id)$browser[$id]=[$report,$set['directory']];
     }
-    foreach(cms_vendor_candidates() as $id=>$spec) {
+    foreach($registry['vendors'] as $id=>$spec) {
         $local=cms_vendor_local_metadata($root.'/'.$id);
-        $rows[$id]=$spec+['id'=>$id,'directory'=>'vendor/'.$id,'version'=>$local['version'],
-            'qualified_version'=>'','state'=>$local['present']?'admin_vendor_no_adapter':'admin_vendor_candidate'];
+        $row=['id'=>$id,'name'=>$spec['name'],'category'=>$spec['category'],'target'=>$spec['target'],
+            'adapter'=>null,'directory'=>'vendor/'.$id,'version'=>'','qualified_version'=>'',
+            'consumers'=>$spec['consumers'],'state'=>'admin_vendor_candidate','expected_version'=>'',
+            'receipt_build'=>'','diagnostic'=>'','ready'=>false,'enabled'=>false,'approved'=>false];
+        switch($spec['kind']) {
+            case 'editor':
+                $asset=$editorRows[$id]??[];
+                $row=array_replace($row,$asset,['adapter'=>'editor','version'=>($asset['version']??'')!==''?$asset['version']:$local['version']]);
+                $row['state']=empty($row['ready'])?'editor_missing':
+                    (empty($row['enabled'])?'up_vendor_inactive':(!empty($row['approved'])?'editor_ready':'editor_review'));
+                break;
+            case 'candidate':
+                $row['version']=$local['version'];
+                $row['state']=$local['present']?'admin_vendor_no_adapter':'admin_vendor_candidate';
+                break;
+            case 'browser':
+                [$report,$directory]=$browser[$id];$row['adapter']='browser';
+                $row['directory']=$directory.'/'.$id;
+                $row['version']=$report['versions'][$id]??'';
+                $row['expected_version']=$spec['browser']['version'];
+                $row['receipt_build']=$report['build'];$row['diagnostic']=$report['status'];
+                $row['state']=$row['version']!==''?
+                    ($report['status']==='ready'?($report['admitted']?'up_vendor_admitted':'up_vendor_staged'):'up_vendor_stale'):
+                    (!empty($report['present'][$id])?'up_vendor_unverified':
+                        ($local['present']?'up_vendor_source':'admin_vendor_candidate'));
+                break;
+            case 'php-tree':
+                $report=cms_vendor_php_tree_report($site,$spec['tree']);
+                $row['adapter']='php-tree';$row['directory']=$spec['tree']['directory'];
+                $row['version']=$report['version'];$row['expected_version']=$report['expected_version'];
+                $row['target']=$report['expected_version'];$row['diagnostic']=$report['status'];
+                $row['state']=$row['version']!==''?'up_vendor_verified':
+                    (($report['present']||$local['present'])?'up_vendor_unverified':'admin_vendor_candidate');
+                break;
+        }
+        $rows[$id]=$row;
     }
-    // Do not turn arbitrary local folders into CMS integration candidates.
-    // Unknown files remain on disk for operator audit; they are not activated.
+    // A folder alone is never registration, and never an execution grant.
+    if(is_dir($root)&&realpath($root)===$root)foreach(new DirectoryIterator($root) as $entry)
+        if(!$entry->isDot()&&($entry->isDir()||$entry->isLink())&&
+            !isset($registry['vendors'][$entry->getFilename()])&&cms_package_id($entry->getFilename()))
+            $issues[]=$entry->getFilename();
+    sort($issues,SORT_STRING);
     uasort($rows,static fn($a,$b)=>strcasecmp($a['name'],$b['name'])?:strcmp($a['id'],$b['id']));
-    return array_values($rows);
+    return ['rows'=>array_values($rows),'unregistered'=>$issues];
+}
+function cms_vendor_apps(array $editors,?string $root=null): array {
+    return cms_vendor_inventory($editors,$root)['rows'];
 }
