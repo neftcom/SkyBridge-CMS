@@ -30,6 +30,7 @@ jobs:
           fi
           python3 -B tests/source-file-size.py --previous "$previous"
           python3 -B tests/common-edition-contract.py
+          python3 -B tests/locale-dictionaries.py
           python3 -B tests/veda-earth-basemap.py
           node tests/visualizer-vendor-links.mjs
           node tests/veda-observer-location.mjs

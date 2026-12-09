@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
+import {attachEarthControls} from './renderer-location.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
@@ -38,10 +39,14 @@ function loadRuntime(base){
 export async function mountObserverGlobe(host,model,creditContainer){
     const r=loadRuntime('/vendor/spatial-renderers/assets/');
     const adapter=await visualizerCesium(await r.cesium,host,model,{locationPreview:true,creditContainer});
-    let resize;
-    try{resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);}
-    catch(e){adapter.dispose();throw e;}
-    return {...adapter,dispose(){resize.disconnect();adapter.dispose();}};
+    const abort=new AbortController();
+    let resize,sync=()=>{},disposed=false;
+    try{
+        resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);
+        sync=attachEarthControls(host.closest('[data-observer-location-view]'),adapter,abort.signal);
+    }catch(e){abort.abort();resize?.disconnect();adapter.dispose();throw e;}
+    return {...adapter,setPreviewLocation(point){const ok=adapter.setPreviewLocation(point);sync();return ok;},
+        dispose(){if(disposed)return;disposed=true;abort.abort();resize.disconnect();adapter.dispose();}};
 }
 function attachPicking(host,adapter,panel,select,signal){
     const pointers=new Map();let dragged=false;
@@ -272,6 +277,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
         });
         for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
+        attachEarthControls(root,adapters.cesium,signal);
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');
             b.addEventListener('click',()=>a.resetCamera(),{signal});

@@ -8,6 +8,7 @@ $rendererStatus=veda_renderer_status(DR);
     data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('observation_globe')?>"
     data-location-empty="<?=$t('observation_location_required')?>" data-renderer-failure="<?=$t('renderer_unavailable')?>">
 <h3><?=$t('earth')?></h3>
+<?php if($rendererStatus==='ready'): $earthText=$t;require dirname(__DIR__,2).'/admin/modules/veda/earth-controls.php';unset($earthText);endif; ?>
 <div class="veda-observer-coordinate-pane">
 <svg data-observer-coordinate-grid viewBox="0 0 720 360" role="img" aria-label="<?=$t('observation_grid')?>">
     <rect x="24" y="24" width="672" height="312" rx="4" fill="none" stroke="currentColor" stroke-opacity=".65"/>

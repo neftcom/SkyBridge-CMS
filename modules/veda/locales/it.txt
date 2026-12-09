@@ -65,3 +65,9 @@ Case o la loro visualizzazione spaziale non disponibili. Gli altri livelli riman
 Case — ASC e MC
 Case a segni interi
 Anello zodiacale
+Controlli della camera terrestre
+Terra intera
+Regione (500 km)
+Area locale (20 km)
+Le quote indicate sono quelle della camera sopra l’ellissoide WGS84, non dell’osservatore. Il dettaglio dipende dalla mappa.
+La mappa panoramica non è stata caricata; viene mostrato l’ellissoide.

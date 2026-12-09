@@ -271,7 +271,7 @@ def checked_site(args):
                               'templates/admin/modules/veda/renderer-cesium.js',
                               'templates/admin/modules/veda/renderer-three.js',
                               'templates/admin/modules/veda/renderer-echarts.js',
-                              'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/earth-land.svg', 'templates/admin/modules/veda/observer-location.js'))
+                              'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/earth-controls.php', 'templates/admin/modules/veda/earth-land.svg', 'templates/admin/modules/veda/observer-location.js'))
         for name in contracts:
             plain_file(site/name, True)
             if file_hash(site/name) != file_hash(ROOT/name):

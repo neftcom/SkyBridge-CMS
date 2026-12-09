@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.17",
+  "version": "0.1.0-dev.18",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -75,6 +75,7 @@
     "templates/admin/modules/veda/renderer-three.js",
     "templates/admin/modules/veda/renderer-echarts.js",
     "templates/admin/modules/veda/renderer-location.js",
+    "templates/admin/modules/veda/earth-controls.php",
     "templates/admin/modules/veda/earth-land.svg",
     "templates/admin/modules/veda/owner.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-de.js",

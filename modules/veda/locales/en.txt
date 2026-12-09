@@ -65,3 +65,9 @@ Houses or their spatial display are unavailable. Other layers remain available.
 Houses — ASC and MC
 Whole-sign houses
 Zodiac ring
+Earth camera controls
+Whole Earth
+Region (500 km)
+Local area (20 km)
+The indicated heights are camera altitudes above the WGS84 ellipsoid, not the observer's altitude. Detail depends on the map.
+The overview map did not load; the ellipsoid is displayed.

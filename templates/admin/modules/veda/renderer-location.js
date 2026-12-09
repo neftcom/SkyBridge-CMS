@@ -1,8 +1,48 @@
 // SPDX-License-Identifier: MIT
+// Camera presets are presentation only. Heights are relative to the WGS84
+// ellipsoid, never an observer altitude, terrain measurement or data request.
+const validObserver=p=>p&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&
+    Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180;
+
+export function earthViewHeight(frustum,radius,mode){
+    if(!Number.isFinite(radius)||radius<=0)return null;
+    if(mode==='region')return 500000;
+    if(mode==='local')return 20000;
+    if(mode!=='overview')return null;
+    const vertical=frustum?.fovy,aspect=frustum?.aspectRatio;
+    const angle=Number.isFinite(vertical)&&vertical>0&&vertical<Math.PI&&Number.isFinite(aspect)&&aspect>0?
+        Math.min(vertical,2*Math.atan(Math.tan(vertical/2)*aspect)):0.6;
+    return Math.min(90000000,Math.max(18000000,radius/Math.sin(Math.max(.04,angle*.42))-radius));
+}
+export function createEarthNavigation(C,widget){
+    let observer=null;
+    return {
+        setObserver(point){
+            if(point===null){observer=null;return true;}
+            if(!validObserver(point))return false;
+            observer={latitude:point.latitude,longitude:point.longitude};return true;
+        },
+        hasObserver:()=>observer!==null,
+        navigate(mode,animate=true){
+            if(!observer&&mode!=='overview')return false;
+            const height=earthViewHeight(widget.camera.frustum,widget.scene.globe.ellipsoid.maximumRadius,mode);
+            if(height===null)return false;
+            // A neutral camera may face (0,0) without inventing an observer there.
+            const {longitude,latitude}=observer??{longitude:0,latitude:0};
+            const destination=C.Cartesian3.fromDegrees(longitude,latitude,height);
+            const view={destination,orientation:{heading:0,pitch:-Math.PI/2,roll:0},endTransform:C.Matrix4.IDENTITY};
+            widget.camera.cancelFlight();
+            const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+            if(animate&&!reduced)widget.camera.flyTo({...view,duration:.85});
+            else widget.camera.setView(view);
+            widget.scene.requestRender();return true;
+        }
+    };
+}
 // Geographic preview: an ellipsoid projection, not a measured altitude.
 // Depth-free display avoids a clipped surface marker, but the tangent-plane
 // visibility test still hides it on the far side of the WGS84 ellipsoid.
-export function createLocationPreview(C,widget,marks){
+export function createLocationPreview(C,widget,marks,navigation=createEarthNavigation(C,widget)){
     const scene=widget.scene;
     const marker=marks.add({position:new C.Cartesian3(),show:false,pixelSize:15,
         color:C.Color.fromCssColorString('#eab308'),outlineColor:C.Color.WHITE,outlineWidth:3,
@@ -15,21 +55,28 @@ export function createLocationPreview(C,widget,marks){
     };
     scene.preUpdate.addEventListener(visibility);
     return point=>{
-        if(point===null){surface=normal=null;marker.show=false;scene.requestRender();return true;}
-        const {latitude,longitude}=point;
-        if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)return false;
-        surface=C.Cartesian3.fromDegrees(longitude,latitude,0);
+        if(!navigation.setObserver(point))return false;
+        if(point===null){surface=normal=null;marker.show=false;widget.camera.cancelFlight();scene.requestRender();return true;}
+        surface=C.Cartesian3.fromDegrees(point.longitude,point.latitude,0);
         normal=scene.globe.ellipsoid.geodeticSurfaceNormal(surface,new C.Cartesian3());
         marker.position=surface;
-        const frustum=widget.camera.frustum;
-        const vertical=frustum?.fovy,aspect=frustum?.aspectRatio;
-        // Leave a margin around the whole globe even on a wide tablet.
-        const angle=Number.isFinite(vertical)&&vertical>0&&Number.isFinite(aspect)&&aspect>0?
-            Math.min(vertical,2*Math.atan(Math.tan(vertical/2)*aspect)):0.6;
-        const radius=scene.globe.ellipsoid.maximumRadius;
-        const height=Math.min(90000000,Math.max(18000000,radius/Math.sin(Math.max(.04,angle*.42))-radius));
-        widget.camera.setView({destination:C.Cartesian3.fromDegrees(longitude,latitude,height),
-            orientation:{heading:0,pitch:-Math.PI/2,roll:0},endTransform:C.Matrix4.IDENTITY});
-        visibility();scene.requestRender();return true;
+        navigation.navigate('overview',false);visibility();return true;
     };
+}
+// Reuse one closed set of controls in the initial and calculated scenes.
+export function attachEarthControls(root,adapter,signal){
+    const tools=root?.querySelector('[data-earth-controls]');
+    if(!tools)return ()=>{};
+    const buttons=[...tools.querySelectorAll('button[data-earth-view]')];
+    const sync=()=>{
+        for(const button of buttons)button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
+    };
+    for(const button of buttons)button.addEventListener('click',()=>{
+        if(!button.disabled)adapter.earthView(button.dataset.earthView);
+    },{signal});
+    const missing=tools.querySelector('[data-earth-basemap-missing]');
+    if(missing)missing.hidden=adapter.basemapReady;
+    sync();tools.hidden=false;
+    signal.addEventListener('abort',()=>{tools.hidden=true;},{once:true});
+    return sync;
 }

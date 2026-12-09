@@ -29,27 +29,52 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview}=await import(dataUrl(locationSource));
-const point={show:true};let camera=null,renders=0,update=null;
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls}=await import(dataUrl(locationSource));
+const point={show:true};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     static fromDegrees(lon,lat,height){return {lon,lat,height,x:6378137+height,y:0,z:0};}
 }
 const C={Cartesian3,Color:{WHITE:'white',fromCssColorString:s=>s},Matrix4:{IDENTITY:'identity'}};
 const widget={scene:{requestRender(){++renders;},preUpdate:{addEventListener(fn){update=fn;}},
     globe:{ellipsoid:{maximumRadius:6378137,geodeticSurfaceNormal(){return {x:1,y:0,z:0};}}}},
-    camera:{positionWC:null,frustum:{fovy:.6,aspectRatio:2},setView(v){camera=v;this.positionWC=v.destination;}}};
-const preview=createLocationPreview(C,widget,{add(v){Object.assign(point,v);return point;}});
+    camera:{positionWC:null,frustum:{fovy:.6,aspectRatio:2},setView(v){camera=v;this.positionWC=v.destination;},
+        cancelFlight(){++cancels;},flyTo(v){++flights;this.setView(v);}}};
+const nav=createEarthNavigation(C,widget);
+const preview=createLocationPreview(C,widget,{add(v){Object.assign(point,v);return point;}},nav);
 assert.equal(point.show,false,'No fabricated observer position');
 assert.equal(point.disableDepthTestDistance,Infinity);
+assert.equal(nav.hasObserver(),false);assert.equal(nav.navigate('region'),false);
+assert.equal(nav.navigate('local'),false);assert.equal(nav.navigate('overview',false),true);
+assert.equal(point.show,false);assert.equal(nav.hasObserver(),false);
+assert.equal(earthViewHeight(widget.camera.frustum,6378137,'other'),null);
+assert.equal(earthViewHeight(widget.camera.frustum,6378137,'region'),500000);
+assert.equal(earthViewHeight(widget.camera.frustum,6378137,'local'),20000);
+assert.ok(earthViewHeight({fovy:.6,aspectRatio:.5},6378137,'overview')>earthViewHeight(widget.camera.frustum,6378137,'overview'));
 assert.equal(preview({latitude:52,longitude:6}),true);
+assert.equal(nav.hasObserver(),true);
 assert.equal(point.position.height,0);assert.equal(point.position.lon,6);assert.equal(point.position.lat,52);
 assert.ok(camera.destination.height>=18000000);
 assert.equal(point.show,true);
+const originalPoint=point.position;
+assert.equal(nav.navigate('region',false),true);assert.equal(camera.destination.height,500000);
+assert.equal(nav.navigate('local'),true);assert.equal(flights,1);assert.equal(camera.destination.height,20000);
+assert.equal(point.position,originalPoint,'Camera navigation cannot mutate the observer marker');
+assert.equal(nav.navigate('unknown'),false);assert.equal(preview({latitude:91,longitude:0}),false);
+assert.equal(nav.hasObserver(),true);
 widget.camera.positionWC={x:-20000000,y:0,z:0};update();
 assert.equal(point.show,false,'Far-side marker is occluded even with depth-free drawing');
 widget.camera.positionWC={x:20000000,y:0,z:0};update();assert.equal(point.show,true);
-assert.equal(preview({latitude:91,longitude:0}),false);
-assert.equal(preview(null),true);assert.equal(point.show,false);assert.equal(renders,2);
+const abort=new AbortController();
+const buttons=['overview','region','local'].map(earthView=>({dataset:{earthView},disabled:true,addEventListener(_,fn){this.click=fn;}}));
+const missing={hidden:true},tools={hidden:true,querySelectorAll:()=>buttons,querySelector:()=>missing};
+const sync=attachEarthControls({querySelector:()=>tools},{earthView:nav.navigate,hasEarthObserver:nav.hasObserver,basemapReady:false},abort.signal);
+assert.equal(tools.hidden,false);assert.equal(missing.hidden,false);assert.ok(buttons.every(x=>!x.disabled));
+buttons[1].click();assert.equal(camera.destination.height,500000);
+assert.equal(preview(null),true);assert.equal(point.show,false);assert.equal(nav.hasObserver(),false);sync();
+assert.deepEqual(buttons.map(b=>b.disabled),[false,true,true]);
+const oldCamera=camera;buttons[2].click();assert.equal(camera,oldCamera);
+abort.abort();assert.equal(tools.hidden,true);
+assert.ok(renders>=5&&cancels>=5);
 console.log('VISUALIZER_LOCATION_PREVIEW=PASS');
 const digests=['a','b','c'].map(x=>x.repeat(64)),observation='d'.repeat(64);
 const binding={format:1,scene_sha256:digests,observation_sha256:observation,groups:[

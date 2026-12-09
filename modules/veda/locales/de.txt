@@ -65,3 +65,9 @@ Häuser oder ihre räumliche Darstellung sind nicht verfügbar. Andere Ebenen bl
 Häuser — ASC und MC
 Ganzzeichenhäuser
 Tierkreisring
+Kamerasteuerung der Erde
+Gesamte Erde
+Region (500 km)
+Umgebung (20 km)
+Die Angaben bezeichnen die Kamerahöhe über dem WGS84-Ellipsoid, nicht die Höhe des Beobachters. Die Details hängen von der Karte ab.
+Die Übersichtskarte konnte nicht geladen werden; das Ellipsoid wird angezeigt.

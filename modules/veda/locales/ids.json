@@ -66,5 +66,11 @@
   "houses_unavailable": 64,
   "house_layer": 65,
   "whole_sign_houses": 66,
-  "zodiac_ring": 67
+  "zodiac_ring": 67,
+  "earth_view_controls": 68,
+  "earth_view_overview": 69,
+  "earth_view_region": 70,
+  "earth_view_local": 71,
+  "earth_view_help": 72,
+  "earth_basemap_missing": 73
 }

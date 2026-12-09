@@ -27,6 +27,7 @@ CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
+          'earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing '
           'astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring')
 
 
@@ -51,6 +52,7 @@ def browser_check(origin, model):
             page.route('**/*', route)
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('response', lambda r: responses.append((r.status, r.url)) if r.status >= 400 else None)
+            page.emulate_media(reduced_motion='reduce')
             page.goto(origin + '/', wait_until='load')
             page.locator('[data-renderer-state]').wait_for(state='attached', timeout=90000)
             assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
@@ -58,6 +60,20 @@ def browser_check(origin, model):
             assert page.locator('.pane canvas').count() >= 3
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
+            assert page.locator('[data-earth-controls]').is_visible()
+            assert not page.locator('[data-earth-basemap-missing]').is_visible()
+            assert page.evaluate('() => fixture.adapters.cesium.hasEarthObserver()')
+            scene_identity=page.evaluate('() => fixture.adapters.cesium.scene_sha256')
+            for preset, height in [('region',500000),('local',20000)]:
+                page.locator('[data-earth-view="'+preset+'"]').click()
+                actual=page.evaluate("""() => Cesium.Cartographic.fromCartesian(
+                    new Cesium.Cartesian3(...fixture.adapters.cesium.cameraState().position)).height""")
+                assert abs(actual-height)<100, (preset,actual)
+                assert page.evaluate('() => fixture.adapters.cesium.scene_sha256')==scene_identity
+            page.locator('[data-earth-view="overview"]').click()
+            assert page.evaluate("""() => Cesium.Cartographic.fromCartesian(
+                new Cesium.Cartesian3(...fixture.adapters.cesium.cameraState().position)).height""")>=17999900
+            page.locator('[data-camera-reset="cesium"]').click()
             page.wait_for_function("() => document.querySelector('[data-earth-credit]').textContent.includes('Natural Earth')")
             assert 'CesiumJS' in page.locator('[data-earth-credit]').inner_text()
             assert page.locator('[data-earth-credit] img').count() == 0

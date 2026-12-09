@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks} from './renderer-shared.js';
-import {createLocationPreview} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer}={}){
@@ -28,7 +28,12 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         if(creditContainer)creditContainer.hidden=false;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
-        const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks):null;
+        const earthNavigation=createEarthNavigation(C,v);
+        if(!locationPreview&&positions.has('observer')){
+            const observer=C.Cartographic.fromCartesian(positions.get('observer'));
+            if(observer)earthNavigation.setObserver({latitude:C.Math.toDegrees(observer.latitude),longitude:C.Math.toDegrees(observer.longitude)});
+        }
+        const setPreviewLocation=locationPreview?createLocationPreview(C,v,marks,earthNavigation):null;
         const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
@@ -109,16 +114,20 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             });
             s.requestRender();
         };
+        const earthView=(mode,animate=true)=>{
+            if(releaseReset!==null){releaseReset();releaseReset=null;controller.enableInputs=previousInputs;}
+            return earthNavigation.navigate(mode,animate);
+        };
         // In the pinned 1.148.1 runtime reactToInput calls maintainInertia
         // whenever the coefficient is < 1 (even at 0). Use its exact bypass
         // sentinel: no synthetic drag survives a camera reset.
         controller.inertiaSpin=1;controller.inertiaTranslate=1;controller.inertiaZoom=1;
         const span=C.Cartesian3.distance(pos,cart(camera.target));
-        controller.minimumZoomDistance=locationPreview?50:Math.max(1,span/10000);
+        controller.minimumZoomDistance=locationPreview?50:Math.min(50,Math.max(1,span/10000));
         controller.maximumZoomDistance=Math.max(span*20,1e7);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,basemapReady:provider!==null,setAspectLinks(links){
+        return {...selection,basemapReady:provider!==null,earthView,hasEarthObserver:earthNavigation.hasObserver,setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
                 aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:2,
