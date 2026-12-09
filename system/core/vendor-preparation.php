@@ -7,7 +7,7 @@ require_once __DIR__.'/vendor-registry.php';
 
 function cms_vendor_preparation_offer(array $review): ?array {
     $id=$review['id']??null;
-    if(!cms_package_id($id)||!isset(cms_vendor_registry()['vendors'][$id])||
+    if(!cms_package_id($id)||!cms_vendor_generic_package_supported($id)||
         !cms_package_version($review['version']??null)||strlen($review['version'])>128||
         !cms_package_text($review['upstream_version']??null)||strlen($review['upstream_version'])>128||
         !cms_package_digest($review['sha256']??null)||!is_int($review['bytes']??null)||

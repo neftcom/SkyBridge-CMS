@@ -51,7 +51,11 @@ for vendor in registry["vendors"].values():
             assert name in catalog["blocks"]
         else:
             assert kind == "core"
-assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | {".htaccess"}
+approved_sets = set(registry["browser_sets"])
+assert {p.name for p in (ROOT / "vendor").iterdir()} <= approved_vendors | approved_sets | {".htaccess"}
+for set_id, spec in registry["browser_sets"].items():
+    assert spec["directory"] == f"vendor/{set_id}/assets"
+    assert (ROOT / "vendor" / set_id / ".htaccess").is_file()
 assert {"cesiumjs", "threejs", "echarts"} <= {p.name for p in (ROOT / "vendor").iterdir()}
 assert all(p.is_file() and (p.name == "manifest.json" or p.suffix == ".zip")
            for p in (ROOT / "downloads/vendor").iterdir())

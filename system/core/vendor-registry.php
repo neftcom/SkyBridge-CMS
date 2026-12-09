@@ -89,6 +89,11 @@ function cms_vendor_registry(): array {
     static $registry=null;
     return $registry??=cms_vendor_registry_parse(cms_vendor_read_json(__DIR__.'/vendor-registry.json',131072));
 }
+// Only independent, reviewed generic packages may enter the offline ZIP path.
+function cms_vendor_generic_package_supported(string $id): bool {
+    $spec=cms_vendor_registry()['vendors'][$id]??null;
+    return $spec!==null&&($spec['kind']==='php-tree'||($spec['kind']==='candidate'&&$spec['consumers']===[]));
+}
 function cms_vendor_browser_set(string $id): array {
     $r=cms_vendor_registry();
     $set=$r['browser_sets'][$id]??throw new InvalidArgumentException('Unknown browser vendor set.');

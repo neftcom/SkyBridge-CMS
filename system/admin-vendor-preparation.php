@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/core/vendor-preparation.php';
+require_once __DIR__.'/core/vendor-catalog-intake.php';
 require_once __DIR__.'/private-storage.php';
 
 function sps_admin_vendor_upload(): string {
@@ -26,7 +26,7 @@ function sps_admin_vendor_preparation(string $method): array {
                 if($offer!==null&&cms_vendor_preparation_pinned($offer)) {
                     $_SESSION['vendor_prepare_offer']=$offer;$vm['offer']=$offer;
                 }
-            } elseif(in_array($action,['prepare','discard'],true)) {
+            } elseif(in_array($action,['prepare','prepare_catalog','discard'],true)) {
                 if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword))
                     throw new DomainException('mt_denied');
                 if($action==='prepare') {
@@ -34,6 +34,11 @@ function sps_admin_vendor_preparation(string $method): array {
                     if(!is_array($offer)||!is_string($_POST['sha256']??null)||$_POST['sha256']!==($offer['sha256']??null))
                         throw new DomainException('mt_stale');
                     $receipt=cms_vendor_prepare_archive(sps_private_area('vendor-packages'),sps_admin_vendor_upload(),$offer);
+                    unset($_SESSION['vendor_prepare_offer']);
+                    $_SESSION['vendor_prepare_notice']=['id'=>$receipt['id'],'key'=>'up_vendor_prepared'];
+                } elseif($action==='prepare_catalog') {
+                    $row=cms_vendor_catalog_selection($_POST['id']??null,$_POST['version']??null,$_POST['sha256']??null);
+                    $receipt=cms_vendor_prepare_catalog_archive(sps_private_area('vendor-packages'),$row);
                     unset($_SESSION['vendor_prepare_offer']);
                     $_SESSION['vendor_prepare_notice']=['id'=>$receipt['id'],'key'=>'up_vendor_prepared'];
                 } else {
@@ -45,7 +50,7 @@ function sps_admin_vendor_preparation(string $method): array {
                 header('Location: /vid/update.php?kind=vendor#vendor-preparation',true,303);exit;
             } else throw new DomainException('mt_stale');
         } catch(Throwable $e) {
-            $vm['error']=in_array($e->getMessage(),['mt_denied','mt_stale','mt_upload_error','mt_wrong_sha'],true)?
+            $vm['error']=in_array($e->getMessage(),['mt_denied','mt_stale','mt_upload_error','mt_wrong_sha','up_offline'],true)?
                 $e->getMessage():($e->getMessage()==='up_existing'?'up_vendor_prepared_exists':'up_vendor_review_error');
             error_log('Vendor package request rejected: '.get_class($e));
             http_response_code(409);

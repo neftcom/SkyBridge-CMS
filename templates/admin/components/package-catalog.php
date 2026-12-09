@@ -27,6 +27,19 @@ $catalogAction=$packageCatalog['kind']==='modules'?'modules.php':'update.php';
 <td><?=cms_h($offer['installed']?:'—')?></td><td><?=cms_h($offer['bytes'])?> B</td>
 <td><?php if($offer['compatible']): ?><a href="<?=cms_h($offer['url'])?>" rel="noreferrer"><?=cms_h(cms_t('admin_download'))?></a>
 <?php else: ?><span><?=cms_h(cms_t('unavailable'))?></span><?php endif; ?>
+<?php if($packageCatalog['kind']==='vendor'&&$offer['compatible']): ?>
+<?php if(($offer['prepare_state']??null)==='ready'): ?>
+<form method="post" action="/vid/update.php?kind=vendor#vendor-preparation">
+    <?=sps_admin_csrf_input()?>
+    <input type="hidden" name="vendor_action" value="prepare_catalog">
+    <input type="hidden" name="id" value="<?=cms_h($offer['id'])?>">
+    <input type="hidden" name="version" value="<?=cms_h($offer['version'])?>">
+    <input type="hidden" name="sha256" value="<?=cms_h($offer['sha256'])?>">
+    <label><?=cms_h(cms_t('password'))?> <input type="password" name="password" autocomplete="current-password" required></label>
+    <button type="submit"><?=cms_h(cms_t('up_vendor_prepare_action'))?></button>
+</form>
+<?php else: ?><small class="admin-secondary"><?=cms_h(cms_t(($offer['prepare_state']??null)==='unpinned'?'up_vendor_prepare_pin':'up_vendor_prepare_unregistered'))?></small><?php endif; ?>
+<?php endif; ?>
 <details><summary>SHA-256</summary><code style="overflow-wrap:anywhere"><?=cms_h($offer['sha256'])?></code></details></td>
 </tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 <?php endif; ?>

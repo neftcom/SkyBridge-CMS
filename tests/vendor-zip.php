@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
-require dirname(__DIR__).'/system/core/vendor-preparation.php';
+require dirname(__DIR__).'/system/core/vendor-catalog-intake.php';
 require dirname(__DIR__).'/system/core/vendor-deployed.php';
 require dirname(__DIR__).'/system/core/vendor-apps.php';
 if (!class_exists('ZipArchive')) throw new RuntimeException('Native ZipArchive required.');
@@ -88,6 +88,21 @@ try {
     cms_vendor_prepare_discard($area,'phpmailer',$offer['sha256']);
     ck(cms_vendor_preparation_list($area)['rows']===[]);
     ck(cms_vendor_prepare_archive($area,$next,$nextOffer)['version']==='1.0.1');
+    cms_vendor_prepare_discard($area,'phpmailer',$nextOffer['sha256']);
+    $row=cms_vendor_zip_review($next)+['file'=>'phpmailer-1.0.1.zip'];
+    $fetch=static function(string $name,int $limit,callable $write)use($next):void {
+        $raw=file_get_contents($next);
+        ck($name==='vendor/phpmailer-1.0.1.zip'&&$limit===strlen($raw));
+        foreach(str_split($raw,31) as $chunk)$write($chunk);
+    };
+    reject(fn()=>cms_vendor_prepare_catalog_archive($area,array_replace($row,['license'=>'Other']),$fetch));
+    ck(cms_vendor_preparation_list($area)['rows']===[]);
+    reject(fn()=>cms_vendor_prepare_catalog_archive($area,$row,static fn($name,$limit,$write)=>$write('wrong archive')));
+    ck(cms_vendor_preparation_list($area)['rows']===[]&&glob($area.'/.download-*')===[]);
+    $catalogReceipt=cms_vendor_prepare_catalog_archive($area,$row,$fetch);
+    ck($catalogReceipt===$nextOffer+['status'=>'PREPARED_NOT_INSTALLED']);
+    ck(cms_vendor_prepare_catalog_archive($area,$row,$fetch)===$catalogReceipt);
+    ck(glob($area.'/.download-*')===[]);
 } finally {putenv($originalPins===false?'SKYBRIDGE_VENDOR_PINS':'SKYBRIDGE_VENDOR_PINS='.$originalPins);}
 // The same operator stage verifies real ZIP bytes, current registry,
 // compatibility, a strictly newer managed version and the complete tree.

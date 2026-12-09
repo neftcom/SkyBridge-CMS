@@ -37,13 +37,19 @@ function sps_admin_update_inventory(string $kind): array {
                 }
                 $rows[$id]=['label'=>$row['name'],'version'=>$row['version'],'state'=>cms_t($row['state']),
                     'consumers'=>$consumers,'expected_version'=>$row['expected_version'],'upstream_version'=>$row['upstream_version'],
-                    'receipt_build'=>$row['receipt_build'],'diagnostic'=>$row['diagnostic']];
+                    'receipt_build'=>$row['receipt_build'],'diagnostic'=>$row['diagnostic'],'directory'=>$row['directory']];
                 if($row['version']!=='') $installed[$id]=$row['version'];
             }
             foreach($vendors['unregistered'] as $id)$issues[]=cms_t('up_vendor_unregistered').' · '.$id;
             break;
         default: throw new InvalidArgumentException('Unknown update inventory.');
     }
-    return ['kind'=>$kind,'rows'=>$rows,'issues'=>$issues,'catalog'=>cms_package_catalog_model($kind,$installed,CMS_MODULE_API,
-        ($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['catalog']??null)==='1')];
+    $catalog=cms_package_catalog_model($kind,$installed,$kind==='vendor'?CMS_VENDOR_API:CMS_MODULE_API,
+        ($_SERVER['REQUEST_METHOD']??'')==='GET'&&($_GET['catalog']??null)==='1');
+    if($kind==='vendor') {
+        require_once __DIR__.'/core/vendor-catalog-intake.php';
+        foreach($catalog['rows'] as &$offer)$offer['prepare_state']=cms_vendor_catalog_state($offer);
+        unset($offer);
+    }
+    return ['kind'=>$kind,'rows'=>$rows,'issues'=>$issues,'catalog'=>$catalog];
 }
