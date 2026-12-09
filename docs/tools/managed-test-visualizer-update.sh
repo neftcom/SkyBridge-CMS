@@ -145,6 +145,10 @@ $r=cms_vendor_browser_report($argv[1],"spatial-renderers",$argv[2]);
 echo json_encode($r,JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR).PHP_EOL;
 exit($r["status"]==="ready" && $r["admitted"] && $r["build"]===$argv[2] ? 0 : 1);
 ' "$SITE" "$BUILD"
+phase=astronomy-provider
+python3 -I -B docs/tools/managed-test-astro-provider.py \
+    --site "$SITE" --php "$PHP" --service "$UNIT" \
+    --source "$WORK/sky-test-tree/vendor/astronomy-php/library" --writers-paused
 phase=admission
 cp -a -- "$CONF" "$WORK/php-fpm.before"
 conf_tmp=$(mktemp "${CONF}.candidate.XXXXXXXX")
@@ -159,19 +163,13 @@ systemctl is-active --quiet "$UNIT"
 stopped=0
 conf_changed=0
 echo "VISUALIZER_ADMISSION=PASS build=$BUILD"
-# The isolated provider used by the tests is not the deployed provider.
-# Report the actual site's installed bytes and runtime availability separately.
-if runuser -u "$WEBUSER" -- "$PHP" -r '
-require $argv[1]."/system/core/vendor-inventory.php";
-$spec=cms_vendor_registry()["vendors"]["astronomy-php"]["tree"];
-$r=cms_vendor_php_tree_report($argv[1],$spec);
-echo "ASTRONOMY_PROVIDER=".$r["status"]." version=".$r["version"].PHP_EOL;
-exit($r["status"]==="ready" && extension_loaded("mbstring") ? 0 : 1);
-' "$SITE"; then
-    echo "ASTRONOMY_RUNTIME_FILES=PASS"
-else
-    echo "ASTRONOMY_RUNTIME_FILES=NOT_READY; install the independently reviewed pinned provider before testing the sky" >&2
-fi
+# Do not report complete success if the real deployed provider is absent.
+runuser -u "$WEBUSER" -- "$PHP" -r '
+require $argv[1]."/system/core/api.php";
+$r=cms_core_api_call("block.astronomy.equatorial_sample",["utc"=>time(),"bodies"=>["sun","moon","mercury","venus","mars","jupiter","saturn","uranus","neptune","pluto"]],null,1);
+if(count($r["positions"])!==10)throw new RuntimeException("Incomplete ephemeris");
+echo "ASTRONOMY_RUNTIME=PASS bodies=10 provider=".$r["engine"]["provider"].PHP_EOL;
+' "$SITE"
 cat "$SITE/VERSION"
 echo "TEST_UPDATE=PASS build=$BUILD source=$REV"
 echo "Live HTTPS and actual browser checks remain required."
