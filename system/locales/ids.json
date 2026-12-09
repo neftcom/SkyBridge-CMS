@@ -1814,5 +1814,10 @@
   "up_candidate_host_unapproved": 1789,
   "up_candidate_host_available": 1790,
   "up_candidate_host_prepared": 1791,
-  "up_candidate_host_download": 1792
+  "up_candidate_host_download": 1792,
+  "up_kind_file_patch": 1793,
+  "up_kind_database_update": 1794,
+  "up_kind_legacy": 1795,
+  "up_patch_incompatible": 1796,
+  "up_typed_requires_agent": 1797
 }

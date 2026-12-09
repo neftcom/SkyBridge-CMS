@@ -1790,3 +1790,8 @@ Servizio connesso. L’operatore non ha ancora approvato una versione precisa.
 Pacchetto approvato. Scaricalo sul server e verifica la somma di controllo.
 Pacchetto verificato sul server, non ancora installato.
 Scarica sul server
+Patch dei file — senza modifiche al database
+Aggiornamento del database
+Tipo di pacchetto non specificato; modalità di aggiornamento generale
+La patch non corrisponde alla build installata o allo schema del database.
+L’installazione di un pacchetto tipizzato richiede il servizio di aggiornamento registrato.

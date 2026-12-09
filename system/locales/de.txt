@@ -1790,3 +1790,8 @@ Dienst verbunden. Der Betreiber hat noch keine konkrete Version freigegeben.
 Paket freigegeben. Laden Sie es auf den Server und prüfen Sie die Prüfsumme.
 Paket auf dem Server geprüft, noch nicht installiert.
 Auf den Server laden
+Dateipatch — ohne Datenbankänderungen
+Datenbankaktualisierung
+Pakettyp nicht angegeben; allgemeiner Aktualisierungsmodus
+Der Patch passt nicht zum installierten Build oder Datenbankschema.
+Für die Installation eines typisierten Pakets ist der registrierte Aktualisierungsdienst erforderlich.

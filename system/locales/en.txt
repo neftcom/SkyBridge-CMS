@@ -1790,3 +1790,8 @@ Service connected. No exact build has been approved by the operator.
 Package approved. Download it to the server and verify its checksum.
 Package verified on the server, not yet installed.
 Download to server
+File patch — no database changes
+Database update
+Package type unspecified; general update mode
+The patch does not match the installed build or database schema.
+Installing a typed package requires the registered update service.

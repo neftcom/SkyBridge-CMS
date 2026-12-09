@@ -1790,3 +1790,8 @@ Service connecté. Aucune version précise n’a encore été approuvée par l�
 Paquet approuvé. Téléchargez-le sur le serveur et vérifiez sa somme de contrôle.
 Paquet vérifié sur le serveur, pas encore installé.
 Télécharger sur le serveur
+Correctif de fichiers — sans modification de la base de données
+Mise à jour de la base de données
+Type de paquet non précisé ; mode de mise à jour général
+Le correctif ne correspond pas à la version installée ou au schéma de la base de données.
+L’installation d’un paquet typé nécessite le service de mise à jour enregistré.
