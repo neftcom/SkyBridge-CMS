@@ -135,8 +135,9 @@ export function visualizerVendorTimeline(model,panels,onChange=()=>{}){
         const i=reverse[panel]?.get(event.selected);return i===undefined?false:setFrame(i);
     },dispose(){closed=true;}};
 }
-export function visualizerCesium(C,host,model){
+export function visualizerCesium(C,host,model,{locationPreview=false}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
+    if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
     if(C?.VERSION!=='1.148.1'||typeof C.CesiumWidget!=='function') throw new Error('Unexpected Cesium runtime');
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
@@ -148,6 +149,11 @@ export function visualizerCesium(C,host,model){
         s.globe.baseColor=C.Color.fromCssColorString('#344d62');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...points].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
+        // Projection on the ellipsoid, never an inferred altitude or
+        // a selectable physical observation.
+        const previewMarker=locationPreview?marks.add({position:new C.Cartesian3(),show:false,pixelSize:12,
+            color:C.Color.fromCssColorString('#eab308'),outlineColor:C.Color.WHITE,outlineWidth:2,
+            disableDepthTestDistance:0}):null;
         const markById=new Map(),pathById=new Map(),faceColors=new Map(),labelById=new Map();
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
@@ -229,9 +235,20 @@ export function visualizerCesium(C,host,model){
         const span=C.Cartesian3.distance(pos,cart(camera.target));
         controller.minimumZoomDistance=Math.max(1,span/10000);
         controller.maximumZoomDistance=Math.max(span*20,1e7);
-        resetCamera();
+        if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
+        const setPreviewLocation=point=>{
+            if(!previewMarker)return false;
+            if(point===null){previewMarker.show=false;s.requestRender();return true;}
+            const {latitude,longitude}=point;
+            if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)return false;
+            previewMarker.position=C.Cartesian3.fromDegrees(longitude,latitude,0);
+            previewMarker.show=true;
+            v.camera.setView({destination:C.Cartesian3.fromDegrees(longitude,latitude,14000000),
+                orientation:{heading:0,pitch:-Math.PI/2,roll:0},endTransform:C.Matrix4.IDENTITY});
+            s.requestRender();return true;
+        };
         const xyz=p=>[p.x,p.y,p.z];
-        return {...selection,cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
+        return {...selection,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=positions.get(id);if(!p||!ids.has(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
             pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&ids.has(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},

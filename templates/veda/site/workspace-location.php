@@ -32,6 +32,7 @@ $rendererStatus=veda_renderer_status(DR);
     $neutral=cms_visualizer_spatial_spatial(['format'=>1,'columns'=>$columns,'rows'=>[]],'WGS84-ECEF-m',
         ['position'=>['18000000','0','9000000'],'target'=>['0','0','0'],'up'=>['0','0','1']]);
 ?>
+    <link rel="stylesheet" href="/modules/veda/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
     <div data-observer-location-globe class="veda-observer-globe" hidden></div>
     <template data-observer-location-model><?=$h(json_encode($neutral,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
 <?php endif; ?>

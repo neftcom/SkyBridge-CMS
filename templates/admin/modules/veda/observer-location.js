@@ -10,7 +10,7 @@ export function observerDeviceLocation(coords) {
         height:typeof h==='number'&&Number.isFinite(h)&&h>=-10000&&h<=100000?h.toFixed(2):null,
         accuracy:typeof coords.accuracy==='number'&&Number.isFinite(coords.accuracy)&&coords.accuracy>=0?Math.round(coords.accuracy):null};
 }
-export function attachObserverLocation(form,geo,secure=true) {
+export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
     const lat=form.elements.namedItem('sky_latitude'),lon=form.elements.namedItem('sky_longitude'),
         height=form.elements.namedItem('sky_height_m'),button=form.querySelector('[data-location-request]'),
         status=form.querySelector('[data-location-status]');
@@ -29,6 +29,7 @@ export function attachObserverLocation(form,geo,secure=true) {
                 lat.value=p.latitude;lon.value=p.longitude;
                 // Do not retain another location's altitude or invent a zero.
                 height.value=p.height??'';
+                onLocation();
                 say(p.height===null&&height.required?'locationNoHeight':'locationReady');
                 if(p.accuracy!==null)status.textContent+=' · ± '+p.accuracy+' m';
             },error=>{
@@ -37,11 +38,64 @@ export function attachObserverLocation(form,geo,secure=true) {
         } catch(e){if(finish())say('locationUnavailable');}
     };
     for(const input of [lat,lon,height])input.addEventListener('input',()=>{
-        ++generation;button.disabled=false;status.textContent='';
+        ++generation;button.disabled=false;status.textContent='';onLocation();
     });
     button.addEventListener('click',request);
     if(form.dataset.autoLocation==='1'&&!lat.value&&!lon.value) request();
 }
+// Both the coordinate grid and the admitted globe show the same input.
+// A blank value never becomes a fictitious (0,0) observer.
+export function observerLocationPoint(lat,lon){
+    const decimal=/^-?(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,8})?$/;
+    if(typeof lat!=='string'||typeof lon!=='string'||!decimal.test(lat)||!decimal.test(lon))return null;
+    const latitude=Number(lat),longitude=Number(lon);
+    if(Math.abs(latitude)>90||Math.abs(longitude)>180)return null;
+    return {latitude,longitude,x:24+(longitude+180)*672/360,y:24+(90-latitude)*312/180};
+}
+function attachObserverView(form){
+    const stage=form.closest('.veda-observer-layout')?.querySelector('[data-observer-stage]');
+    const view=stage?.querySelector('[data-observer-location-view]');
+    const progress=stage?.querySelector('[data-observer-progress]');
+    const message=text=>{if(progress){progress.hidden=false;progress.textContent=text||'';}};
+    form.addEventListener('invalid',e=>{const details=e.target.closest?.('details');if(details)details.open=true;},true);
+    form.addEventListener('submit',()=>message(form.dataset.calculating));
+    if(!view){
+        const physical=new Set(['sky_latitude','sky_longitude','sky_height_m','sky_start','sky_hours','sky_minutes',
+            'sky_mode','sky_height_mode','sky_ground_offset','sky_terrain_radius','sky_bodies[]','sky_section']);
+        const stale=()=>{if(stage)message(form.dataset.stale);};
+        form.addEventListener('input',e=>{if(physical.has(e.target.name))stale();});
+        return stale;
+    }
+    const lat=form.elements.namedItem('sky_latitude'),lon=form.elements.namedItem('sky_longitude'),
+        marker=view.querySelector('[data-observer-coordinate-marker]'),value=view.querySelector('[data-observer-coordinate-value]'),
+        caption=view.querySelector('[data-observer-location-caption]'),host=view.querySelector('[data-observer-location-globe]'),
+        model=view.querySelector('template[data-observer-location-model]'),status=view.querySelector('[data-observer-globe-status]');
+    let globe=null,closed=false,lastPoint=undefined;
+    const refresh=()=>{
+        const point=observerLocationPoint(lat.value,lon.value);
+        if(point){marker.setAttribute('cx',String(point.x));marker.setAttribute('cy',String(point.y));
+            marker.setAttribute('visibility','visible');value.textContent=lat.value+'°, '+lon.value+'°';}
+        else {marker.setAttribute('visibility','hidden');value.textContent=view.dataset.locationEmpty;}
+        const key=point?point.latitude+','+point.longitude:null;
+        if(globe&&key!==lastPoint){globe.setPreviewLocation(point);lastPoint=key;}
+    };
+    refresh();
+    if(host&&model){
+        host.hidden=false;
+        import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent))).then(adapter=>{
+            if(closed){adapter.dispose();return;}
+            globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';caption.textContent=view.dataset.globeCaption;
+        }).catch(()=>{
+            globe?.dispose();globe=null;host.hidden=true;caption.textContent=view.dataset.gridCaption;
+            if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
+        });
+        window.addEventListener('pagehide',event=>{
+            if(event.persisted)return;
+            closed=true;globe?.dispose();globe=null;
+        });
+    }
+    return refresh;
+}
 if(typeof document!=='undefined')
     for(const form of document.querySelectorAll('form[data-veda-location]'))
-        attachObserverLocation(form,navigator.geolocation,window.isSecureContext);
+        attachObserverLocation(form,navigator.geolocation,window.isSecureContext,attachObserverView(form));

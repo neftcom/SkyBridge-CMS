@@ -22,12 +22,25 @@ function loadRuntime(base){
         window.CESIUM_BASE_URL=cesiumBase;
         // Individual promises allow startup diagnostics even if one vendor
         // fails. All original vendor identities are checked by the adapters.
-        runtime={base,cesium:script(cesiumBase+'Cesium.csp.js').then(()=>window.Cesium),
-            three:Promise.all([import(base+'threejs/build/three.module.js'),import(base+'threejs/examples/jsm/controls/OrbitControls.js')]),
-            chart:script(base+'echarts/dist/echarts.min.js').then(()=>window.echarts)};
-        for(const key of ['cesium','three','chart'])runtime[key].catch(()=>{});
+        const promises={};
+        const once=(key,load)=>{
+            if(!promises[key]){promises[key]=load();promises[key].catch(()=>{});}
+            return promises[key];
+        };
+        runtime={base,get cesium(){return once('cesium',()=>script(cesiumBase+'Cesium.csp.js').then(()=>window.Cesium));},
+            get three(){return once('three',()=>Promise.all([import(base+'threejs/build/three.module.js'),import(base+'threejs/examples/jsm/controls/OrbitControls.js')]));},
+            get chart(){return once('chart',()=>script(base+'echarts/dist/echarts.min.js').then(()=>window.echarts));}};
     }
     return runtime;
+}
+// Initial geographic globe reuses the admitted renderer and neutral model.
+export async function mountObserverGlobe(host,model){
+    const r=loadRuntime('/modules/veda/assets/');
+    const adapter=visualizerCesium(await r.cesium,host,model,{locationPreview:true});
+    let resize;
+    try{resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);}
+    catch(e){adapter.dispose();throw e;}
+    return {...adapter,dispose(){resize.disconnect();adapter.dispose();}};
 }
 function attachPicking(host,adapter,panel,select,signal){
     const pointers=new Map();let dragged=false;

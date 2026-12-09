@@ -69,3 +69,5 @@
 .veda-observer-stage .cms-observation-workspace .local-observation .pane{height:clamp(300px,60vh,720px)}
 @media(max-width:850px){.veda-observer-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "controls"}.veda-observer-layout .veda-workspace-form{grid-template-columns:repeat(2,minmax(0,1fr))}.veda-observer-layout .veda-workspace-form>.veda-observer-location,.veda-observer-layout .veda-observer-confirm,.veda-observer-layout .veda-observer-submit,.veda-observer-layout .veda-observer-parameters,.veda-observer-layout .veda-workspace-form>fieldset{grid-column:1/-1}.veda-observer-coordinate-pane{min-height:clamp(220px,42vh,420px)}}
 @media(max-width:480px){.veda-observer-layout .veda-workspace-form{grid-template-columns:minmax(0,1fr)}}
+
+.veda-observer-layout .cms-region-ground-navigator svg{max-width:100%;height:auto}

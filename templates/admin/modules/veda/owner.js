@@ -5,12 +5,13 @@ const root=document.querySelector('[data-visualizer-workspace]'),template=docume
     fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
 let state=null,leaving=false;
 function fail(){
-    if(root)root.hidden=true;
+    if(root){root.dataset.rendererState='error';root.hidden=Boolean(fallback);}
     if(fallback)fallback.open=true;
     if(status){status.hidden=false;status.textContent=status.dataset.failure;}
 }
-window.addEventListener('pagehide',()=>{
-    leaving=true;state?.dispose();fail();
+window.addEventListener('pagehide',event=>{
+    if(event.persisted)return;
+    leaving=true;state?.dispose();
 });
 async function updateViewport(request){
     const {form,view,region,button,orbit,context,signal,stillCurrent}=request;
