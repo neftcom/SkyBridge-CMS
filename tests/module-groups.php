@@ -2,12 +2,17 @@
 if (PHP_SAPI!=='cli') exit;
 require_once dirname(__DIR__).'/system/admin-module-list.php';
 require_once dirname(__DIR__).'/system/admin-module-connections.php';
+require_once dirname(__DIR__).'/system/admin-update-routes.php';
 $n=0;function group_check($ok,$label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 $registry=require dirname(__DIR__).'/system/module-registry.php';
 $groups=sps_admin_module_groups();
 group_check(array_keys($groups)===cms_module_group_ids(),'functional groups');
 $context=sps_admin_module_list_context();
-group_check(array_keys($context['tabs'])===[...array_keys($groups),'diagnostics']&&$context['active']==='indexing','direct list default');
+group_check(array_keys($context['tabs'])===array_keys($groups)&&$context['active']===cms_module_default_group(),'direct list default from group catalogue');
+group_check(sps_admin_update_routes()['modules'][1]==='modules.php?group=diagnostics','package diagnostics owned by update centre');
+group_check(sps_admin_update_context_kind('modules','index',['group'=>'diagnostics'])==='modules','diagnostics uses update context');
+group_check(sps_admin_update_context_kind('modules','index',['group'=>'indexing'])===null,'functional module list is not an update route');
+group_check(!isset($context['tabs']['diagnostics']),'package diagnostics not duplicated as functional group');
 group_check(sps_admin_module_list_context('indexing')['active']==='indexing','services active');
 group_check(sps_admin_module_list_context(['bad'])['active']==='indexing','invalid group');
 group_check(sps_admin_module_group_for('sitemap',$registry)==='indexing','switch returns to functional category');

@@ -77,11 +77,11 @@ function cms_vendor_browser_report(string $site,string $id,string $build): array
 }
 // Verify a pinned PHP/data tree without including or autoloading any library.
 // The existing provider pin remains the source of the expected upstream bytes.
-function cms_vendor_php_tree_report(string $site,array $spec): array {
+function cms_vendor_php_tree_report(string $site,array $spec,?string $pinSite=null): array {
     $base=$site.'/'.$spec['directory'];$present=file_exists($base)||is_link($base);
     $out=['present'=>$present,'version'=>'','expected_version'=>'','status'=>'receipt-missing'];
     try {
-        $pin=cms_vendor_read_json($site.'/'.$spec['pin'],262144);
+        $pin=cms_vendor_read_json(($pinSite??$site).'/'.$spec['pin'],262144);
         if(($pin['format']??null)!==1||!cms_package_version($pin['version']??null)||
             !is_array($pin['files']??null)||!array_is_list($pin['files'])||!$pin['files']||count($pin['files'])>4096)
             throw new InvalidArgumentException('receipt-invalid');

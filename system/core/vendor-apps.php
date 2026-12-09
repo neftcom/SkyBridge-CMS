@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // One inventory for all registered vendors, independent of their consumers.
 require_once __DIR__.'/vendor-inventory.php';
+require_once __DIR__.'/vendor-deployed.php';
 function cms_vendor_candidates(): array {
     $out=[];
     foreach(cms_vendor_registry()['vendors'] as $id=>$row)if($row['kind']==='candidate')
@@ -51,6 +52,12 @@ function cms_vendor_inventory(array $editors,?string $root=null,?string $build=n
             case 'candidate':
                 $row['version']=$local['version'];
                 $row['state']=$local['present']?'admin_vendor_no_adapter':'admin_vendor_candidate';
+                $package=cms_vendor_deployed_summary($root.'/'.$id,$id);
+                if($package!==null) {
+                    $row['version']=$package['version'];$row['expected_version']=$package['upstream_version'];
+                    $row['diagnostic']=$package['status'];
+                    if($row['version']==='')$row['state']='up_vendor_unverified';
+                }
                 break;
             case 'browser':
                 [$report,$directory]=$browser[$id];$row['adapter']='browser';
