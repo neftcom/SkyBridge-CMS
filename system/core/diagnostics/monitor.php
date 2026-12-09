@@ -124,7 +124,8 @@ function cms_diag_smoke_previous(int $now): ?array {
     }
     return null;
 }
-function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceChecks=false): ?array {
+function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceChecks=false,bool $mediaAudit=false): ?array {
+    if ($mediaAudit&&!$manual) throw new InvalidArgumentException('Explicit media audit required.');
     if (!$manual&&!cms_diag_settings()['enabled']) return null;
     $lock=cms_diag_lock();
     try {
@@ -149,6 +150,7 @@ function cms_diag_run(bool $manual=false,bool $fullDatabase=false,bool $sourceCh
         if(!is_int($lastFull)||$lastFull<1) $lastFull=null;
         if(!$manual&&PHP_SAPI==='cli'&&cms_diag_db_full_due($cfg,$lastFull,$now)) $fullDatabase=true;
         $facts=cms_diag_collect($cfg['source'],$cfg['backup'],$fullDatabase,$sourceChecks);
+        if ($mediaAudit) $facts['media_audit']=cms_diag_media_audit(DR);
         $facts['db_full_attempt']=cms_diag_fact($fullDatabase||$lastFull!==null?'ok':'unavailable',$fullDatabase?$now:$lastFull);
         $facts['db_smoke_trend']=cms_diag_fact('unavailable');
         if($fullDatabase&&($sample=cms_diag_smoke_public($facts['db_smoke']['value']??null))!==null&&

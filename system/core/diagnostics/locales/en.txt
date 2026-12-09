@@ -101,3 +101,6 @@ Command-line context (CLI)
 Block placements
 Bounded exact title-index audit
 Checked: %d; current: %d; missing: %d; stale: %d; mismatched: %d; exact fallback: %d. Audited page only.
+File and reference audit
+Files: %d; bytes: %d; referenced: %d; review candidates: %d; duplicate groups: %d; missing files: %d; scan errors: %d.
+Manual check only. Results do not authorize removal; incomplete scans have limited conclusions. See the file manager for details and fresh verification.

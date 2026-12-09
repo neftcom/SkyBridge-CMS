@@ -47,6 +47,8 @@ function cms_diag_admin_value_text(string $key,$v,?string $locale=null): string 
         return sprintf($tr('syntax_counts'),$n['checked'],$n['total'],$n['failed'],$n['unavailable']);
     if($key==='db_title_index'&&($n=cms_diag_title_index_counts($v))!==null)
         return sprintf($tr('db_title_index_counts'),$n['checked'],$n['current'],$n['missing'],$n['stale'],$n['mismatch'],$n['fallback']);
+    if($key==='media_audit'&&($n=cms_diag_media_audit_counts($v))!==null)
+        return sprintf($tr('media_audit_counts'),...array_values($n));
     if($key==='advisory_feed') return $tr('advisories_below');
     return is_scalar($v)?(string)$v:'—';
 }

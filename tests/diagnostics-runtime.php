@@ -17,6 +17,7 @@ $fixture=$tmp.'/synthetic-errors.log';file_put_contents($fixture,"[test] PHP War
 $initial=cms_diag_run(true);ck(is_array($initial)&&$initial['scope']==='cli','manual collection');
 ck($initial['facts']['php_error_sample']['value']===['fatal'=>1,'warning'=>1,'notice'=>0,'deprecated'=>0],'synthetic log counts');
 ck($initial['facts']['db_quick_check']['status']==='warning'&&!cms_db_exists(),'missing database not initialized');
+ck(cms_diag_media_audit(DR)===cms_diag_fact('unavailable')&&!cms_db_exists(),'file audit unavailable without creating database');
 $full=cms_diag_collect(false,false,true);ck($full['db_full_check']['status']==='warning'&&$full['db_foreign_keys']['status']==='unavailable'&&!cms_db_exists(),'full check does not create database');
 ck($initial['facts']['advisory_feed']['status']==='unavailable','disabled advisory query');
 ck($initial['ai_status']==='disabled'&&$initial['ai_summary']===null,'no AI or network request');

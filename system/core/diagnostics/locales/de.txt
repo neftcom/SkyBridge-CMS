@@ -101,3 +101,6 @@ Befehlszeilenkontext (CLI)
 Blockplatzierungen
 Begrenzte exakte Prüfung des Titelindex
 Geprüft: %d; aktuell: %d; fehlend: %d; veraltet: %d; abweichend: %d; direkte Suche: %d. Nur die geprüfte Seite.
+Datei- und Verweisprüfung
+Dateien: %d; Bytes: %d; mit Verweisen: %d; Prüfkandidaten: %d; Duplikatgruppen: %d; fehlende Dateien: %d; Prüffehler: %d.
+Nur manuelle Prüfung. Das Ergebnis erlaubt keine Löschung; unvollständige Prüfungen sind eingeschränkt. Details und erneute Prüfung im Dateimanager.

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/database-policy.php';
+require_once __DIR__.'/media-audit.php';
 // Operational diagnostics: a closed vocabulary of measured facts. No raw
 // request, log, exception, credential, hostname or filesystem path is sent.
 function cms_diag_settings_format(array $raw): array {

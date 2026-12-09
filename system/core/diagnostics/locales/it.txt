@@ -101,3 +101,6 @@ Contesto da riga di comando (CLI)
 Posizionamenti dei blocchi
 Verifica esatta e limitata dell’indice dei titoli
 Verificati: %d; aggiornati: %d; mancanti: %d; obsoleti: %d; discordanti: %d; ricerca diretta: %d. Solo la pagina verificata.
+Verifica dei file e dei riferimenti
+File: %d; byte: %d; con riferimenti: %d; candidati da verificare: %d; gruppi di duplicati: %d; file mancanti: %d; errori: %d.
+Solo verifica manuale. Il risultato non autorizza la rimozione; le verifiche incomplete hanno esito limitato. Dettagli e nuova verifica nel gestore dei file.
