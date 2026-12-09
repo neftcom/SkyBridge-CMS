@@ -30,6 +30,9 @@ jobs:
           fi
           python3 -B tests/source-file-size.py --previous "$previous"
           python3 -B tests/common-edition-contract.py
+          python3 -B tests/veda-earth-basemap.py
+          node tests/visualizer-vendor-links.mjs
+          node tests/veda-observer-location.mjs
           bash -n docs/tools/server-qualification.sh
           bash -n docs/tools/provision-sodium-extension.sh
       - name: Provision isolated pinned runtime

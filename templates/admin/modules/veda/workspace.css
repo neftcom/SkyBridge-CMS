@@ -68,7 +68,7 @@
 .veda-earth-credit .cesium-credit-textContainer,.veda-earth-credit .cesium-credit-logoContainer,.veda-earth-credit .cesium-credit-expand-link{color:inherit;text-shadow:none}
 .veda-earth-credit .cesium-credit-wrapper{color:inherit}
 .veda-earth-credit a,.veda-earth-credit a:visited{color:inherit}
-.veda-observer-globe .cesium-widget,.veda-observer-globe canvas,.cms-observation-workspace .pane canvas{background:transparent}
+.veda-observer-globe .cesium-widget,.veda-observer-globe canvas,.cms-observation-workspace .pane .cesium-widget,.cms-observation-workspace .pane canvas{background:transparent}
 .veda-observer-coordinate-view figcaption{display:grid;gap:.35rem;margin-top:.6rem}
 .veda-observer-coordinate-view output{font-variant-numeric:tabular-nums;font-weight:600}
 .veda-observer-error{border-inline-start:3px solid #b7791f;padding:.6rem}
