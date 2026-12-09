@@ -2,6 +2,7 @@
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
 import {attachResultTabs} from './result-tabs.js';
+import {attachAnalysisViews} from './analysis-views.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
@@ -141,6 +142,7 @@ function attachTimeline(root,models,panels,select,signal){
                 const td=document.createElement('td');td.textContent=value;tr.append(td);
             }tbody.append(tr);
         }
+        root.dispatchEvent(new Event('veda:timeline'));
     });
     slider.addEventListener('input',()=>{stop();timeline.setFrame(Number(slider.value));},{signal});
     for(const b of [previous,next])b.addEventListener('click',()=>{stop();timeline.setFrame(timeline.index()+Number(b.dataset.skyStep));},{signal});
@@ -191,13 +193,15 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         const baseline=automatic?adapter.cameraOrbit():null;
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
-        const canCameraRegion=()=>!root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers().terrain;
+        const canCameraRegion=()=>root.dataset.activeView!=='horizontal'&&root.dataset.activeView!=='meridian'&&root.dataset.activeView!=='vertical'&&root.dataset.activeView!=='terrain'&&
+            !root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers().terrain;
         const syncCamera=()=>{
             const enabled=canCameraRegion();button.disabled=!enabled;
             if(auto)auto.closest('label').hidden=!enabled||!automatic;
             if(!enabled){changed=false;stop();status.hidden=true;}
         };
-        root.addEventListener('veda:spatial-presentation',syncCamera,{signal});syncCamera();
+        root.addEventListener('veda:spatial-presentation',syncCamera,{signal});
+        root.addEventListener('veda:analysis-view',syncCamera,{signal});syncCamera();
         const eligible=()=>!!(onViewport&&automatic&&button.dataset.viewportPhysical&&snapshot()===initial);
         const submit=async(isAuto,ground=null)=>{
             stop();if(busy||signal.aborted||document.hidden||(!ground&&!canCameraRegion())||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
@@ -262,6 +266,8 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     // A previous viewport refresh may have left one panel hidden. Both
     // renderers must be initialized with nonzero host dimensions.
     const layout=root.querySelector('[data-spatial-layout]');
+    const sphere=root.querySelector('[data-view-panel="sphere"]');
+    if(sphere)sphere.hidden=false;
     if(layout)layout.dataset.spatialLayout='both';
     for(const section of root.querySelectorAll('[data-spatial-panel],[data-result-panel]'))section.hidden=false;
     const adapters=state.adapters={},engines=state.engines={};
@@ -289,6 +295,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         controller=state.controller=visualizerVendorController(models.binding,panels,v=>{
             state.selection=v;++state.changes;
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
+            root.dispatchEvent(new Event('veda:selection'));
         });
         for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
         state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation??initialSpatialPresentation(root));
@@ -311,6 +318,8 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         });
         for(const host of hosts)observer.observe(host);
         state.resultTabs=attachResultTabs(root,signal,()=>adapters.chart.resize());
+        state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
+            id=>select(1,panels[1].scene_sha256,id),signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

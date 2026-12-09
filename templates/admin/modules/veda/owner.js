@@ -8,7 +8,12 @@ function fail(){
     if(root){
         root.dataset.rendererState='error';root.hidden=Boolean(fallback);
         const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=document.querySelector('[data-veda-terrain-fallback]');
-        if(root.hidden&&terrain&&holder){holder.append(...terrain.childNodes);holder.hidden=false;}
+        const section=root.querySelector('[data-view-panel="terrain"]');
+        if(root.hidden&&holder&&(terrain||section)){
+            if(section)holder.append(...section.childNodes);
+            if(terrain)holder.append(...terrain.childNodes);
+            holder.hidden=false;
+        }
     }
     if(fallback)fallback.open=true;
     if(status){status.hidden=false;status.textContent=status.dataset.failure;}

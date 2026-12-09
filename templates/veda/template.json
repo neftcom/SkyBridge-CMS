@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.5",
+  "version": "0.1.0-dev.6",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",

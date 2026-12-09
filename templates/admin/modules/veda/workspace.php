@@ -10,15 +10,21 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 };
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
+$sectionMarkup=is_string($visualizerSectionMarkup??null)?$visualizerSectionMarkup:'';
+$views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical']
+    +($sectionMarkup!==''?['terrain'=>'section_title']:[]);
 $tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
-    +['chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+['info'=>'visualization_info'];
+    +['plane'=>'plane_components','chart'=>'result_chart','samples'=>'result_samples']+($terrainMarkup!==''?['terrain'=>'scene_terrain']:[])+['info'=>'visualization_info'];
+$resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere','houses'=>'sphere',
+    'plane'=>'horizontal meridian vertical','chart'=>'sphere horizontal meridian vertical',
+    'samples'=>'sphere horizontal meridian vertical','terrain'=>$sectionMarkup!==''?'terrain':'sphere','info'=>implode(' ',array_keys($views))];
 ?>
 <div class="cms-observation-workspace" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
     data-initial-view="<?=($visualizerInitialView??null)==='earth'?'earth':'both'?>"
     data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">
     <header><h1><?=$vw('title')?></h1></header>
-    <div class="workspace" data-spatial-layout="both">
+    <div class="workspace">
         <section class="wide veda-shared-time">
             <div class="time">
                 <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
@@ -28,7 +34,12 @@ $tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_po
                 <output data-sky-clock aria-live="polite"></output>
             </div>
         </section>
+        <nav class="wide veda-view-tablist" data-view-tabs role="tablist" aria-label="<?=$vw('scene_view')?>" hidden>
+            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=$key==='sphere'||$key==='terrain'?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
+        </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
+        <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
+        <div class="veda-sphere-layout" data-spatial-layout="both">
         <section class="wide local-observation" data-spatial-panel="local">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
@@ -39,9 +50,16 @@ $tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_po
             <div class="pane" id="globe" data-renderer="cesium"></div>
             <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
+        </div></section>
+        <section class="wide veda-main-view" data-view-panel="plane" id="veda-view-panel-plane" role="tabpanel" aria-labelledby="veda-view-horizontal" hidden>
+            <h2 data-plane-title></h2>
+            <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="img"></svg>
+            <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
+        </section>
+        <?php if($sectionMarkup!==''): ?><section class="wide veda-main-view" data-view-panel="terrain" id="veda-view-panel-terrain" role="tabpanel" aria-labelledby="veda-view-terrain" hidden><?=$sectionMarkup?></section><?php endif; ?>
         <section class="wide veda-result-tabs" data-veda-result-tabs>
             <div class="veda-result-tablist" data-result-tablist role="tablist" aria-label="<?=$vw('result_tabs')?>" hidden>
-                <?php foreach($tabs as $tab=>$label): ?><button type="button" role="tab" id="veda-tab-<?=$tab?>" aria-controls="veda-result-<?=$tab?>" data-result-tab="<?=$tab?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
+                <?php foreach($tabs as $tab=>$label): ?><button type="button" role="tab" id="veda-tab-<?=$tab?>" aria-controls="veda-result-<?=$tab?>" data-result-tab="<?=$tab?>" data-result-views="<?=$resultViews[$tab]?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
             </div>
             <?php if($hasAstrology): ?>
             <div data-result-panel="layers" id="veda-result-layers" role="tabpanel" aria-labelledby="veda-tab-layers">
@@ -57,6 +75,12 @@ $tabs=($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_po
             <div data-result-panel="aspects" id="veda-result-aspects" role="tabpanel" aria-labelledby="veda-tab-aspects"><ul data-astrology-aspects></ul></div>
             <div data-result-panel="houses" id="veda-result-houses" role="tabpanel" aria-labelledby="veda-tab-houses"><ul data-house-positions></ul></div>
             <?php endif; ?>
+            <div data-result-panel="plane" id="veda-result-plane" role="tabpanel" aria-labelledby="veda-tab-plane">
+                <p><?=$vw('plane_notice')?></p>
+                <div class="table-wrap"><table><thead><tr>
+                    <th scope="col"><?=$vw('body')?></th><th scope="col" data-plane-x></th><th scope="col" data-plane-y></th><th scope="col" data-plane-normal></th>
+                </tr></thead><tbody data-plane-data></tbody></table></div>
+            </div>
             <div data-result-panel="chart" id="veda-result-chart" role="tabpanel" aria-labelledby="veda-tab-chart">
                 <div data-sky-legend></div>
                 <h2><?=$vw('altitude_chart')?></h2><div class="pane" id="chart" data-renderer="chart"></div>

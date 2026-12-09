@@ -26,6 +26,7 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
     const notify=()=>root.dispatchEvent(new Event('veda:spatial-presentation'));
     const sync=()=>{
         layout.dataset.spatialLayout=state.mode;
+        root.dataset.sphereMode=state.mode;
         for(const [name,section] of Object.entries(sections))section.hidden=state.mode!=='both'&&state.mode!==name;
         for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.spatialView===state.mode));
         for(const check of checks)check.checked=state.layers[check.dataset.spatialLayer];

@@ -26,8 +26,10 @@ if($solar!==null) {
 <p data-section-stale hidden role="status"><?=$t('section_solar_stale')?></p>
 <button type="submit" form="veda-observer-form"><?=$t('section_solar_recalculate')?></button>
 <?php if($chart!==null):
+    ob_start();
     $scene=$chart['scene'];$visualizerModel=cms_visualizer_browser_model($scene,array_column($scene['layers'],'id'));
-    unset($visualizerSave);require DR.'/templates/admin/components/visualizer-panel.php';endif; ?>
+    unset($visualizerSave);require DR.'/templates/admin/components/visualizer-panel.php';
+    $visualizerSectionMarkup=ob_get_clean();endif; ?>
 <?php if($solar!==null): ?>
 <div class="table-wrap">
 <table><caption><?=$t('section_solar_heading')?></caption><thead><tr>
