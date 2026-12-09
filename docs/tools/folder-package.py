@@ -75,7 +75,46 @@ def folder_launcher_source(root):
     return launcher.replace(marker, operations[len(header):], 1)
 
 
-def build(destination):
+def candidate_baseline(root, records, base, target, version, build):
+    """Use only the exact, earlier same-schema development candidate in source."""
+    offer_path = 'downloads/candidate.json'
+    if offer_path not in records:
+        raise ValueError('Missing reviewed candidate metadata')
+    offer = json.loads((root / offer_path).read_bytes())
+    identity = pkg['IDENTITY']
+    prior_build = identity['validate_build'](str(offer['build']))
+    prior_version = offer['version']
+    name = f'SkyBridge-CMS-{prior_version}.{prior_build}-folder.zip'
+    path = 'downloads/' + name
+    if (offer['status'] != 'candidate' or offer['file'] != name or path not in records or
+            identity['version_key'](prior_version) > identity['version_key'](version) or
+            identity['build_key'](prior_build) >= identity['build_key'](build)):
+        raise ValueError('Expected an earlier reviewed development candidate')
+    raw = (root / path).read_bytes()
+    if len(raw) != offer['bytes'] or hashlib.sha256(raw).hexdigest() != offer['sha256']:
+        raise ValueError('Previous candidate archive differs from its reviewed offer')
+    with zipfile.ZipFile(io.BytesIO(raw)) as outer:
+        if set(pkg['archive_members'](outer)) != {'.htaccess','folder.php','index.php','release.json','release.zip','template.php'}:
+            raise ValueError('Unexpected previous candidate members')
+        meta = json.loads(outer.read('release.json'))
+        payload = outer.read('release.zip')
+    if ((meta['base'], meta['target'], meta['version']) != (base, target, prior_version) or
+            hashlib.sha256(payload).hexdigest() != meta['zip']):
+        raise ValueError('Previous candidate schema or payload mismatch')
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        members = pkg['archive_members'](archive)
+        if (set(members) != set(meta['files']) or
+                sum(i.file_size for i in members.values()) > pkg['SOURCE_LIMIT'] or
+                identity['release_identity'](archive.read('VERSION')) != (prior_version, prior_build)):
+            raise ValueError('Previous candidate inventory or identity mismatch')
+        for path, digest in meta['files'].items():
+            with archive.open(path) as stream:
+                if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                    raise ValueError('Previous candidate member differs: ' + path)
+    return meta['files']
+
+
+def build(destination, include_candidate_baseline=False):
     pkg['verify_tree'](ROOT)
     records = pkg['manifest_records']((ROOT / pkg['MANIFEST']).read_bytes())
     files = pkg['install_records'](records)
@@ -87,7 +126,10 @@ def build(destination):
         prior.setdefault(path, set()).add(digest)
     base = int(re.search(rb'const CMS_DB_BASE=(\d+);', runtime['system/core/db-migrations.php'])[1])
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);', runtime['system/core/db.php'])[1])
-    version, _build = pkg['IDENTITY']['release_identity'](runtime['VERSION'])
+    version, build_id = pkg['IDENTITY']['release_identity'](runtime['VERSION'])
+    if include_candidate_baseline:
+        for path, digest in candidate_baseline(ROOT, records, base, target, version, build_id).items():
+            prior.setdefault(path, set()).add(digest)
     meta = json.dumps({'base': base, 'target': target, 'version': version,
                        'zip': hashlib.sha256(payload).hexdigest(),
                        'files': {n: hashlib.sha256(v).hexdigest() for n, v in (runtime | update_inventory(ROOT,records)).items()},
@@ -109,5 +151,7 @@ def build(destination):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--include-candidate-baseline', action='store_true',
+                        help='Include the exact reviewed earlier same-schema development candidate as a baseline')
     args = parser.parse_args()
-    build(args.destination)
+    build(args.destination, args.include_candidate_baseline)

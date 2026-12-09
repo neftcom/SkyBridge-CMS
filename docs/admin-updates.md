@@ -30,3 +30,7 @@ installation is possible before Veda is deployed, and an existing consumer is
 still checked against the reviewed contract. Exact-build execution admission remains separate; the update
 centre reports the resulting receipt and consumer. This does not yet expose
 a privileged apply action in the web interface.
+
+### Development test package
+
+For an unsigned test update from the exact earlier same-schema candidate in `downloads/candidate.json`, build with `python3 -B docs/tools/folder-package.py /path/to/NEW-folder.zip --include-candidate-baseline`. This option verifies the previous ZIP, payload, build, schema and every member before adding its known hashes to the fallback inventory. It does not import old arbitrary prior hashes or override the site's maintained baseline. The folder wizard still rejects unexpected edited files. The signed release channel is unchanged. The generated ZIP excludes deployed browser assets and the external astronomy provider; after the code update restage the registered browser set for the exact build and admit it through the reviewed operator workflow before testing 3D.
