@@ -131,3 +131,10 @@ It also checks baseline/candidate/post-migration native CLI plans for
 unexpected independent component changes. It never executes SQL,
 opens the live database, invokes a service command or grants authority.
 Native copy rehearsal and protected application are still mandatory.
+
+The isolated native rehearsal candidate now reconstructs separate baseline and
+trial code trees with an independently verified component inventory and the
+same sealed SQLite snapshot. It uses the existing native runtime and database
+CLI, verifies migration receipts/checkpoint and independently checks existing
+rows. No live application is authorized. The production isolation adapter,
+writer fences, durable recovery and actual host admission remain separate.

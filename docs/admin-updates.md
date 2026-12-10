@@ -517,3 +517,51 @@ transaction and checkpoint) remains authoritative; this comparison does
 not execute or replace it. The next gate is a complete independently
 verified composition and an actual coherent database snapshot rehearsal
 with native runtime checks; live application remains disabled.
+
+
+### UPDATE-WEB-03 — isolated native rehearsal candidate
+
+`update-agent-package-rehearsal.py` combines exact signed core inputs
+with an independently trusted component inventory. Verify the complete
+module, vendor, block and template projection; build separate private
+baseline and trial code trees using the existing descriptor-based
+transfer helpers. Neither code tree contains privileged updater files
+or live data directories. Both receive the same sealed, externally
+captured SQLite snapshot. No live database is opened by the candidate.
+The trusted host must supply a coherent backup, independently reviewed
+composition receipts and a filesystem/process/network isolation adapter.
+The library itself does not provide production sandboxing or writer
+fencing, and is not connected to the active web/agent protocol.
+
+The runner invokes only the existing native release runtime check and
+database-update.php plan/check/apply/verify operations in the disposable
+trees. Compare the exact native plan and unchanged module/block
+composition; apply only the admitted forward core steps, verify the
+native checkpoint, and require a current post-migration plan and full
+integrity, foreign-key, module and functional-sample checks. Files-only
+rehearsal never invokes apply or verify and requires exact snapshot
+bytes before and after.
+
+`update-agent-package-data.py` independently compares all existing
+ordinary SQLite tables and columns, including credentials, settings,
+module rows, duplicates, storage types and existing sequences. Only
+the exact additional migration and update receipts may differ; new
+tables/columns are allowed. The first candidate deliberately fails
+closed on rewrites/deletions or virtual/shadow tables until a separately
+reviewed transformation invariant is defined. The result contains
+counts and booleans, not private records. The native checkpoint is
+sanitized for normal recovery; the independently sealed raw snapshot
+is the exact update recovery input. Both disposable DB copies and
+their checkpoints are removed before a success receipt is written;
+failure removes the incomplete operation. Hard interruption cleanup
+and production isolation remain obligations of the host.
+
+The new receipt ISOLATED_NATIVE_REHEARSAL_PASSED is explicitly not
+apply authorization and not a production host qualification. The fast
+fixture uses real signed archives and SQLite, with a simulated native
+runner. The separate pinned-runtime fixture uses the actual CMS PHP
+CLI on disposable code and database copies, including a prospective
+69-to-70 index migration, preservation of existing account/session
+and module business records, destructive SQL rejection and actual
+native DDL failure. No synthetic migration is shipped in the live
+schema. Both fixtures are registered in their appropriate gates.
