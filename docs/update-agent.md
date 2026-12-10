@@ -378,3 +378,26 @@ component inventory and restored service state. Test units and state are
 removed in the disposable CI VM. A run must complete successfully before
 the Linux host path is qualified. Component-specific host adapters,
 production operator enrollment and PostgreSQL are separate gates.
+
+## Code-only native component host adapters
+
+Protocol 2 now has a candidate read-only Linux runner for registered generic
+vendors and thematic blocks/templates. It mounts an exact disposable copy of
+the enrolled code as /site and, for vendor reviews only, the verified ZIP and
+candidate tree as /update. Neither a database snapshot nor a writable data
+directory is mounted. The fixed allowlist covers only the existing
+component-package-review and vendor-package review/check-tree/check-installed
+commands; stage, activation and arbitrary CLI paths are not permitted.
+
+The common isolated systemd runtime, dedicated non-root identity, sealed
+workspace, network denial and termination/recovery receipts remain unchanged.
+Each invocation uses a fresh runtime root. Both exposed code trees and the ZIP
+are checked again after confirmed termination. The host factory can construct
+these candidate adapters, but the service and transaction admission gates
+still return false for component application. The new static Linux mount
+probe and separately run real signed vendor install/update and block/template
+PHP review scenarios must pass before any admission change. These reviews
+do not qualify live switching, vendor DB effects or module attach. A module
+runner needs a separately qualified writable disposable code/data boundary
+and import of the exact sealed DB result only. PostgreSQL remains a separate
+gate.
