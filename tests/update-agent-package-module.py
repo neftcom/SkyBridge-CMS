@@ -253,6 +253,7 @@ def native():
         independent={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,role)}
         for path,raw in independent.items(): put(site,path,raw)
         put(site,'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
+        (site/'data/config').mkdir(mode=0o700)
         core=F['receipt']('0.2a.3-dev',20261209023,core_files,69)
         seed=r"""
 define('DR',$argv[1]);require DR.'/system/install-site.php';
