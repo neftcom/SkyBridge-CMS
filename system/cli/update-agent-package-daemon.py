@@ -115,9 +115,13 @@ class LinuxHost(A['Backend']):
         raw,signature=D['fetch_catalogue']()
         _,entries=D['store_catalogue'](self.installation,raw,signature,der,openssl)
         j=self.installation.load();components,_,_=self.installation.validate(j)
-        need(installed==j['core'],'Installed core receipt changed')
-        _,_,offer,_,stage,_=K['reopen_stage'](self.state,stage_id,self.site,der,openssl,self.limits)
-        selected=P['select_offer'](entries,offer['family'],'core',installed,installed,'sqlite',components)
+        _,_,offer,_,stage,_=K['reopen_stage'](
+            self.state,stage_id,self.site,der,openssl,self.limits,
+            families=('core-full','core-cumulative',*P['COMPONENTS']))
+        family,ident=offer['family'],offer['id']
+        source=j['core'] if family.startswith('core-') else components.get((family,ident))
+        need(installed==source,'Installed package receipt changed')
+        selected=P['select_offer'](entries,family,ident,source,j['core'],j['backend'],components)
         return selected is not None and M['sha'](selected[1])==pin==stage['offer_sha256']
 
     def recover_host_workspaces(self):
@@ -145,6 +149,16 @@ class LinuxHost(A['Backend']):
 
     def publish_core(self,receipt,journal):
         self.installation.publish_core(receipt,journal)
+
+    def publish_module(self,receipt,journal):
+        self.installation.publish_component('module',receipt,journal)
+
+    def publish_vendor(self,receipt,journal):
+        self.installation.publish_component('vendor',receipt,journal)
+
+    def publish_composition(self,family,receipt,journal):
+        need(family in ('block','template'),'Invalid composition family')
+        self.installation.publish_component(family,receipt,journal)
 
     def snapshot(self,site,dest):
         super().snapshot(site,dest);dest.chmod(0o600)
