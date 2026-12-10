@@ -31,6 +31,7 @@ def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
     old=dict(F['OLD_FILES']);new=dict(F['NEW_FILES'])
     for files in (old,new):
         files['system/core/db.php']=f'<?php const CMS_DB_SCHEMA={schema};'.encode()
+        files['templates/admin/index.php']=b'fixture admin'
     source=F['receipt']('0.2a.3-dev',20261209023,old,schema)
     target=F['receipt']('0.2a.3-dev',20261210001,new,schema)
     roots=sorted({n.split('/')[0] for n in set(old)|set(new)})
@@ -115,6 +116,16 @@ def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
     else: raise AssertionError('Unadmitted PostgreSQL transaction accepted')
     assert names()==initial and (site/'VERSION').read_bytes()==old['VERSION']
     host.admission=True
+    # A tampered protected projection is rejected before the host may
+    # close the database or exchange any files.
+    bad=dict(j,after=dict(j['after']))
+    bad['after']['VERSION']=dict(bad['after']['VERSION'],sha256='0'*64)
+    E['atomic'](tx.pending,bad)
+    try: tx.apply_postgresql_prepared()
+    except ValueError: pass
+    else: raise AssertionError('Changed prepared code projection accepted')
+    assert names()==initial and (site/'VERSION').read_bytes()==old['VERSION']
+    E['atomic'](tx.pending,j)
     try: tx.apply_postgresql_prepared()
     except Interrupted: pass
     else: raise AssertionError('Expected interrupted native transaction')

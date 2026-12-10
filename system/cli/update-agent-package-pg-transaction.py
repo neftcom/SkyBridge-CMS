@@ -44,11 +44,26 @@ def context(tx,j):
          type(j['entries']) is list and [row[0] for row in j['entries']]==j['roots'] and
          type(j['services']) is list and j['services'] and
          all(type(u) is str and u for u in j['services']),'Invalid prepared core exchange')
-    for name in ('before','after','components','privileged'):
+    for name,check in (('components',R['component_path']),('privileged',W['privileged_path'])):
         inv=j[name];need(type(inv) is dict and
-             M['inventory']([inv[k] for k in sorted(inv)])==inv,'Invalid prepared inventory')
-    for name in ('before','after'):
-        need({p.split('/')[0] for p in j[name]}<=set(j['roots']),'Foreign exchange inventory')
+             M['inventory']([inv[k] for k in sorted(inv)],check)==inv,'Invalid independent inventory')
+    need(not set(j['components'])&set(j['privileged']),'Overlapping independent inventories')
+    independent={**j['components'],**j['privileged']}
+    retained={p:r for p,r in independent.items() if p.split('/')[0] in j['roots']}
+    def path_check(path):
+        if path not in independent:
+            M['owned']({'family':'core-full','id':'core'},path)
+        else:
+            need(path in retained,'Foreign retained root')
+    for name,receipt in (('before',j['source']),('after',j['target'])):
+        inv=j[name]
+        need(type(inv) is dict and M['inventory']([inv[k] for k in sorted(inv)],path_check)==inv and
+             {p.split('/')[0] for p in inv}<=set(j['roots']) and
+             all(inv.get(p)==r for p,r in retained.items()),'Foreign or missing retained inventory')
+        core={p:r for p,r in inv.items() if p not in retained}
+        need(M['inventory_digest'](core)==receipt['inventory_sha256'],'Prepared core receipt differs')
+    need(set(j['roots'])=={p.split('/')[0] for name in ('before','after') for p in j[name]},
+         'Incomplete exchange roots')
     options=host.postgresql_generation_context(j)
     P['shape'](options,('cluster','verify_native','migration_contract','execute','query'),
                'Invalid independent native host context')
@@ -127,9 +142,10 @@ def finish_locked(tx,j):
     held=fence(tx,j,required=False)
     # If a crash occurred after public writers were resumed, do not fence
     # again or compare their legitimately changed rows to the old snapshot.
-    G['open_canonical'](job,j,options['execute'],K['opened'],**gate)
     if held:
         probe(tx,j,job,options,gate,forward)
+    else:
+        G['open_canonical'](job,j,options['execute'],K['opened'],**gate)
     receipt={'id':j['id'],'state':'accepted' if forward else 'rolled_back',
         'source':j['source'],'target':j['target'],'backup_sha256':j['backup_sha'],
         'stage_id':j['stage_id'],'site_id':j['site_id'],'database_backend':'postgresql',
