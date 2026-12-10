@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "013550d9aa56b52c9ad0029b532dda426e862536",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 full native PostgreSQL undo ZIP with signed full-state source, immutable private publication, independently bound recovery byte receipt, transactional reconstruction into a new offline fixture using common native restore stage, exact sequence and row-state comparison, late FK rollback qualification. Editor transaction fixture argument corrected. PostgreSQL live backend selection, migration and production admission remain closed.",
-  "inventory_sha256": "0435cf23869fe259207e978c1255ebc950c94a6461308031210f55aff0e5a390",
+  "base_code_commit": "9062b05c4302473850f3c0a7c35216303639e275",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 shared backend-bound durable checkpoint envelope, native SQLite snapshot and comparison helpers, legacy SQLite recovery, exact before-switch and recovery verification, native PostgreSQL signed archive pair handoff qualification. PostgreSQL host generation switch, migrations and production admission remain closed.",
+  "inventory_sha256": "a91473de356b65a51d8e9204ba3a5d602484f7ab3859d7e76bd7db0975f69fb3",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4879,
-      "git_blob_sha1": "6c689b6cb014c1ad70ad69b767d3aa33b8f2b83e"
+      "bytes": 4941,
+      "git_blob_sha1": "7f88f99061bfa875c615a1354a7aa96232c21cf3"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 45441,
-      "git_blob_sha1": "10c1a824b28a7d724b632e4432a88f0cc1b47276"
+      "bytes": 47220,
+      "git_blob_sha1": "e0e9854f4c3ae1e5361670cd8881d2c52ce87fa2"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2738,8 +2738,8 @@
     },
     {
       "path": "system/cli/update-agent-package-application.py",
-      "bytes": 7840,
-      "git_blob_sha1": "53761a8b09f9d3ec47433ecbf061865a58b58230"
+      "bytes": 7984,
+      "git_blob_sha1": "a7a28f61a9cf336eb8e2ff335dc82b360b4e97d6"
     },
     {
       "path": "system/cli/update-agent-package-composition-rehearsal.py",
@@ -2763,13 +2763,13 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 15998,
-      "git_blob_sha1": "2dc8367c8196205f9e4c907b2f8182e81cb9d0dc"
+      "bytes": 16074,
+      "git_blob_sha1": "a134f8a7c83bac2d127675d88a731206cdb9dc48"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
-      "bytes": 7066,
-      "git_blob_sha1": "38223aa1e8c02bfab5ee50e8b114422077e34868"
+      "bytes": 14094,
+      "git_blob_sha1": "40f9364025d13ae004d1fd75dd608cd520ffe1eb"
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
@@ -2838,8 +2838,8 @@
     },
     {
       "path": "system/cli/update-agent-package-service.py",
-      "bytes": 20825,
-      "git_blob_sha1": "f8fcab163829f086f9a35e8a8bf93e825dbd6c4f"
+      "bytes": 20882,
+      "git_blob_sha1": "a390d2c02131c9fcff5276113304c736668d220a"
     },
     {
       "path": "system/cli/update-agent-package-stage.py",
@@ -2853,8 +2853,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 29523,
-      "git_blob_sha1": "de6ed4a0ce8659e071f0815cbe539d876ee976f9"
+      "bytes": 28920,
+      "git_blob_sha1": "084917413846a6ba18306ed58df20c6010e5d764"
     },
     {
       "path": "system/cli/update-agent-package-vendor-rehearsal.py",
@@ -9123,8 +9123,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5527,
-      "git_blob_sha1": "9d9622de7d0811b2498ed54ded7c1bd3fa420e25"
+      "bytes": 5582,
+      "git_blob_sha1": "6351c461430ff26f2cd929d012d8bec063007a25"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10803,13 +10803,13 @@
     },
     {
       "path": "tests/postgresql-update-archive.php",
-      "bytes": 10612,
-      "git_blob_sha1": "cf339e63d15dfea7e62b07cd087945d6c8474a5c"
+      "bytes": 11723,
+      "git_blob_sha1": "08e35e41f122c99ab55fc841b9d61a4a8d2c6a4f"
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 5251,
-      "git_blob_sha1": "c44a9c5d3bf7db166850f84e8e082add8000cd47"
+      "bytes": 5926,
+      "git_blob_sha1": "914f69c9eb3f6b6a261cf9bbb08ee8923ec87892"
     },
     {
       "path": "tests/postgresql-update-state.php",
@@ -11267,6 +11267,11 @@
       "git_blob_sha1": "6afcf954a20b4b0f995a3799409ab3ce7be10f8d"
     },
     {
+      "path": "tests/update-agent-package-checkpoint.py",
+      "bytes": 6696,
+      "git_blob_sha1": "99f1aa33bbc291bdfe19be4fe8911a04aba0b292"
+    },
+    {
       "path": "tests/update-agent-package-composition-transaction.py",
       "bytes": 12567,
       "git_blob_sha1": "0ace4040c267fa9c0e4fb9c8576dc4b3f04046e4"
@@ -11378,8 +11383,8 @@
     },
     {
       "path": "tests/update-agent-package-transaction.py",
-      "bytes": 18020,
-      "git_blob_sha1": "183676b9941a416950bbd87fd3cfaaa6a6c42729"
+      "bytes": 19747,
+      "git_blob_sha1": "3678c3952a4f15255132252d96168db147a4bc16"
     },
     {
       "path": "tests/update-agent-package-vendor-transaction.py",
