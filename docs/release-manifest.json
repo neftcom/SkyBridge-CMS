@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d83748013ea4b9a52e9eb4168c9f3c69070b7196",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-06 signed registered theme and known thematic block files-only preparation, exact disposable composition preserving module fragments, native read-only catalogue and locale review. Catalogue transitions, live switches and complete host qualification pending. No thematic or live site changes.",
-  "inventory_sha256": "2db7e75192ed83d919e438cdb375d902a51b522f56e257deaefe72c1e53dd632",
+  "base_code_commit": "8e4de6f7d2bba8f3b8676043d8295d151c554cfb",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-06 signed registered theme and known block preparation passed 54 contract checks; dynamic isolated env loader bootstrap and synthetic PHP diagnostic fixture. Actual PHP sandbox, catalogue transitions, live switches and complete qualification pending. No thematic or live site changes.",
+  "inventory_sha256": "0c59d4da5393a3bd3e32eaffe5dd03f9254fb5cc80822a0eaf27de7510747422",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 25359,
-      "git_blob_sha1": "78db80d639fa5f5d9bf8f9d5eb1cd8d39b4dddd9"
+      "bytes": 25929,
+      "git_blob_sha1": "4a5056e62b403c9aedf1c3874efc3d3f0abee18d"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2753,8 +2753,8 @@
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 23438,
-      "git_blob_sha1": "e5d52c94201a86951886b5468802aaa9dfee7dfa"
+      "bytes": 23809,
+      "git_blob_sha1": "06082844d5ac32fdce073c8934c428bd3efcabe0"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -11173,8 +11173,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 21218,
-      "git_blob_sha1": "22b3ce6af7b56b2fcd35d13fd3a7a70c7159be7a"
+      "bytes": 22925,
+      "git_blob_sha1": "4e9063c383398e84e8cc079bfd44e292fda94cd4"
     },
     {
       "path": "tests/update-agent-package-module-data.py",
@@ -11193,8 +11193,8 @@
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
-      "bytes": 11019,
-      "git_blob_sha1": "6c4a6f957a05f11e3983e0a94d0353d8680009b8"
+      "bytes": 11726,
+      "git_blob_sha1": "c15f2bad5b3b6682433a33b00ec64222dc24b995"
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
