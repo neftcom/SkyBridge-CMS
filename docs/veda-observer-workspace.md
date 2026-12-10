@@ -11,13 +11,14 @@ never inferred from IP. No observation is stored by preview.
 
 ## Spatial and temporal model
 
-The Earth pane uses WGS84 ECEF coordinates and the local pane uses ENU
-coordinates. Both use the same observation point, UTC interval, stable
-object identities and physical samples. A reviewed installed horizon dataset
+The single native 3D scene uses WGS84 ECEF coordinates. The numerical
+ENU frame describes the same observation point, UTC interval, stable
+object identities and physical samples for local analysis; it has no
+separate production renderer or sky view. A reviewed installed horizon dataset
 may also provide a bounded regional DEM mesh, with a 1000-face limit and
 explicit coverage, stride, face count and data digest. Missing cells are not
 fabricated. A rejected surface does not invalidate independent horizon data.
-The display mesh is a bounded server-selected viewport with automatic native stride selection. Ground-lattice zoom and pan gestures submit the next authorized view. The explicit 3D-to-viewport command derives a conservative native lattice rectangle from rendered faces whose bounding boxes intersect the local camera frustum. It submits one guarded request for native detail, not a new physical calculation input.
+The display mesh is a bounded server-selected viewport with automatic native stride selection. Ground-lattice zoom and pan gestures submit the next authorized view. The explicit 3D-to-viewport command derives a conservative native lattice rectangle from rendered faces whose bounding spheres intersect the unified camera frustum. It submits one guarded request for native detail, not a new physical calculation input.
 For the site owner, catalogue selection checks display permission, expiry,
 the reviewed terrain-height dataset, and actual height samples at the
 centre and all requested radial stations. The selected source maximizes
@@ -37,7 +38,7 @@ the catalogue, contributing source digests and each native mosaic window. Daylig
 unknown intervals are not counted as darkness. The vertical section
 through the observer uses two opposing sampled radial profiles and the
 same WGS84 frame; missing rows split its 3D path. The current solar
-direction also drives display-only Three.js mesh shadows. These shadows
+direction also drives display-only mesh lighting and shadows in the same Cesium scene. These shadows
 are a rendering approximation, not the native cell-level scientific
 shadow computation or a certified continuous shadow boundary.
 
@@ -45,8 +46,8 @@ The common Astronomy and Position services generate the equator and
 ecliptic of date and twelve tropical longitude boundaries at the initial
 UTC epoch. These reference objects retain their reference time during
 playback. They do not assert sidereal ayanamsha, house cusps or aspect chords.
-Reference and surface selection is linked between spatial panes without
-inventing a chart sample or an AI grant.
+Reference and surface selection is linked between the visible scene and
+numerical frames without inventing a chart sample or an AI grant.
 
 ## Display and interaction
 
@@ -57,18 +58,20 @@ attribution, license, source digest and coverage. It is not a globe texture
 or camera-driven imagery pyramid. Missing, stale, revoked or corrupt map
 data does not disable independent sky calculations.
 
-The workspace provides the linked time cursor, local and Earth-fixed views,
-altitude chart and samples, reviewed terrain profiles, selection and camera
-reset. Its shared ground-lattice navigator supports zoom, pan and reset.
+The workspace provides one Earth-fixed sky scene, the linked time cursor,
+altitude chart and samples, reviewed terrain profiles, numerical ENU views,
+selection and camera reset. Its shared ground-lattice navigator supports zoom, pan and reset.
 Position selects a stride within a 1000-face display budget; all fine nodes
 under a coarse patch must be available. The scene uses a fixed schematic
 sky radius for the selected radial search interval. Navigation never
 changes the physical horizon, daylight or section. The server regenerates
 the regional specification and rejects invalid viewport indices; a changed
 plan digest resets a stale viewport. No browser-supplied terrain or source
-selector is accepted. The 3D-to-viewport button is available only with a reviewed surface and the ready local renderer. The manual 3D-to-viewport command refines the currently rendered mesh; it does not submit without a visible face. Automatic 3D mode is enabled by default when a reviewed surface and the local renderer are available. The owner can turn it off; the preference is carried independently of orbit validity in the next form response. It submits after the camera gesture has ended and motion settles, with a 12-second initial cooldown per response. It never submits changed calculation fields automatically, and stops on page hide or submission. The display-only ENU orbit is carried in the guarded POST and restored only for the same regional plan and resolved observer; invalid orbit bounds fall back to the default camera. No browser storage or new physical input is used. Automatic navigation pads the visible native rectangle, applies a 25% shrink threshold, expands the current rectangle on zoom-out, and can request the complete admitted lattice after losing the visible mesh during a significant pan or zoom-out. Adjacent cells and windows are selected by the existing Position operation; this is not external acquisition, asynchronous streaming or persistent caching. The manual ground navigator remains available. Cesium uses the pinned widget and local assets, Three.js uses its
-local scene, ECharts uses a registered language object. Native controls
-not used by the adapter are not activated. The deterministic two-dimensional
+selector is accepted. The 3D-to-viewport button is available only with a reviewed surface and the ready unified renderer. The manual 3D-to-viewport command refines the currently rendered mesh; it does not submit without a visible face. Automatic 3D mode is enabled by default when a reviewed surface and the unified renderer are available. The owner can turn it off; the preference is carried independently of orbit validity in the next form response. It submits after the camera gesture has ended and motion settles, with a 12-second initial cooldown per response. It never submits changed calculation fields automatically, and stops on page hide or submission. The display-only ENU orbit is carried in the guarded POST and restored only for the same regional plan and resolved observer; invalid orbit bounds fall back to the default camera. No browser storage or new physical input is used. Automatic navigation pads the visible native rectangle, applies a 25% shrink threshold, expands the current rectangle on zoom-out, and can request the complete admitted lattice after losing the visible mesh during a significant pan or zoom-out. Adjacent cells and windows are selected by the existing Position operation; this is not external acquisition, asynchronous streaming or persistent caching. The manual ground navigator remains available. Cesium uses the pinned widget and local assets for the only spatial
+field; ECharts uses a registered language object for analytical charts.
+Three.js remains an isolated diagnostic comparison fixture and is not
+loaded by the production observer. Native controls not used by the
+adapter are not activated. The deterministic two-dimensional
 fallback remains available when renderer admission fails.
 
 ## Vendor and language requirements
@@ -137,11 +140,11 @@ downloaded or unreviewed DEM becomes a trusted installed source.
 
 ### Asynchronous camera viewport
 
-The owner site posts viewport requests to the same primary workspace route with a dedicated request header. The template runs the existing POST/CSRF, rate, actor and catalogue admission before emitting bounded JSON; it refuses a changed plan or physical observation digest. The browser never parses HTML or executes response code, checks both surface receipts, and discards stale responses when the form or camera changes. It replaces the renderer set together (new scene/group/timeline identities), preserving the ENU orbit; physical section, solar results and the deterministic fallback remain unchanged. The ordinary form is retained for explicit calculation changes and non-JavaScript navigation. No new public endpoint or grant is registered. Browser and site qualification are required before release.
+The owner site posts viewport requests to the same primary workspace route with a dedicated request header. The template runs the existing POST/CSRF, rate, actor and catalogue admission before emitting bounded JSON; it refuses a changed plan or physical observation digest. The browser never parses HTML or executes response code, checks both surface receipts, and discards stale responses when the form or camera changes. It replaces the one spatial renderer and linked analysis/chart state together (new scene/group/timeline identities), preserving the Earth-fixed camera pose and valid ENU orbit; physical section, solar results and the deterministic fallback remain unchanged. The ordinary form is retained for explicit calculation changes and non-JavaScript navigation. No new public endpoint or grant is registered. Browser and site qualification are required before release.
 
 ### Shared prepared-window cache and linked viewport selection
 
-The regional observer uses the existing private sixteen-slot prepared mosaic cache (32 MiB maximum payload). The current catalogue, display permission, source expiry and exact installed bytes are checked before any cached window is eligible. Cache keys bind the catalogue, ordered source digests, native window, anchor, current build and numerical provider versions. Cache hits do not change the region receipt or physical calculations. Missing, invalid, busy or unavailable cache entries fall back to the native operation; no observer track or section is cached. Ground-navigator drag and wheel requests use the same guarded JSON viewport transport when the current model is eligible; otherwise the ordinary form remains available. On a committed response the ground navigator and both spatial scenes use the same admitted rectangle and source receipt. The previous time cursor and stable linked selection are restored; a terrain face is retained only when its exact native triangle still exists, otherwise selection clears. The numerical section remains a separate physical calculation. Rendering is still a full renderer-set refresh inside the existing page, not progressive GPU mesh morphing. No external DEM acquisition or new public source grant is enabled.
+The regional observer uses the existing private sixteen-slot prepared mosaic cache (32 MiB maximum payload). The current catalogue, display permission, source expiry and exact installed bytes are checked before any cached window is eligible. Cache keys bind the catalogue, ordered source digests, native window, anchor, current build and numerical provider versions. Cache hits do not change the region receipt or physical calculations. Missing, invalid, busy or unavailable cache entries fall back to the native operation; no observer track or section is cached. Ground-navigator drag and wheel requests use the same guarded JSON viewport transport when the current model is eligible; otherwise the ordinary form remains available. On a committed response the ground navigator, rendered surface and numerical ENU frame use the same admitted rectangle and source receipt. The previous time cursor and stable linked selection are restored; a terrain face is retained only when its exact native triangle still exists, otherwise selection clears. The numerical section remains a separate physical calculation. Rendering is still a full renderer-set refresh inside the existing page, not progressive GPU mesh morphing. No external DEM acquisition or new public source grant is enabled.
 
 ### Persistent observation workspace
 
@@ -151,16 +154,15 @@ A missing provider, invalid height, sample budget or other refused calculation l
 
 ### Shared spatial presentation
 
-The calculated workspace has one presentation state for both native spatial frames: WGS84 ECEF and the observer-local ENU frame. The site presents one full-width field with either the combined Earth/sky scene or the observer-local sky, without recalculating the observation or replacing either renderer. The common UTC cursor remains above the scene. The native diagnostic comparison fixture retains its two-panel option. Physical bodies, their sampled tracks/history, geometric horizon/cardinal references, equator, ecliptic, and reviewed terrain/sections have independently switchable visibility. Disabling track history retains only the body markers of the selected UTC sample. The observer remains visible; calculated samples, identity digests, graph/table, and selection groups are unchanged. Hidden objects are not pickable in either spatial adapter. The zodiac, houses and traditional aspect overlays retain their separate thematic controls and dated basis; a physical reference toggle does not disable a thematic calculation.
+The calculated site and administration workspace has one native Earth-fixed scene and one presentation state. The ENU frame is numerical analysis only. There is no separate local-sky mode, canvas, scene selector or second WebGL context. Earth, the celestial reference grid and the observer horizon/cardinal geometry are independent layers. The common UTC cursor remains above the scene. The native diagnostic comparison fixture retains its two-panel option outside the actual workspace. Physical bodies, their sampled tracks/history, geometric horizon/cardinal references, equator, ecliptic, and reviewed terrain/sections have independently switchable visibility. Disabling track history retains only the body markers of the selected UTC sample. The observer remains visible; calculated samples, identity digests, graph/table, and selection groups are unchanged. Hidden objects are not pickable in the native scene. The zodiac, houses and traditional aspect overlays retain their separate thematic controls and dated basis; a physical reference toggle does not disable a thematic calculation.
 
-The shared state is restored after an accepted regional viewport refresh, together with the existing time cursor and stable selection. A hidden local view or terrain layer disables the camera-driven terrain fit and automatic camera-window submissions; an explicitly requested ground navigator window may still be reviewed. No persistent user settings, network source, vendor admission, or numerical API is added. A real WebGL fixture and actual HTTPS test site must qualify the integrated display.
+The shared state is restored after an accepted regional viewport refresh, together with the existing time cursor and stable selection. A hidden terrain layer or non-spatial analysis tab disables camera-driven terrain fit. Automatic camera-window submissions require a valid near-region ENU orbit derived from the unified camera; an explicitly requested ground navigator window remains available. No persistent user settings, network source, vendor admission, or numerical API is added. A real WebGL fixture and actual HTTPS test site must qualify the integrated display.
 
 ### Full-width calculated site field and global direction shells
 
 The initial location picker and the diagnostic comparison use centred
-square canvases. Calculated site views use the full available rectangular
-field, with the alternate renderer initialized without a second visible
-sphere. The Cesium overview initially aims at the Earth centre, including
+square canvases. The calculated workspace uses the full available
+rectangular field with exactly one native spatial canvas. The Cesium overview initially aims at the Earth centre, including
 near the poles, and fits the outer schematic shell. Region and local
 camera heights remain unchanged. Native rotation and zoom are not forced
 back to the initial fit; the explicit reset restores the whole view.
@@ -176,8 +178,10 @@ dated angular basis on the separate outer display scale (2.35 Earth
 radii before ring tessellation). The Earth view uses these display-only
 coordinates for rendering and selection, without changing the model,
 physical distances, UTC samples, native surface or selection receipts.
-The local ENU renderer remains observer-centred and unchanged. These
-radii are schematic, not distances to planets. Fixed-star positions and
+The numerical ENU frame remains observer-centred and unchanged. The
+local horizon and directional geometry retain their original observer
+origin; the same native renderer projects them into the common scene.
+These radii are schematic, not distances to planets. Fixed-star positions and
 constellation figures require a separately verified catalogue, not
 fabricated points. Further geographic layers will use the shared
 Position frame and reviewed source metadata.
@@ -190,17 +194,17 @@ The Veda Earth renderer displays the verified Natural Earth populated-place poin
 
 The site defaults to a bounded two-hour observation beginning at the current UTC minute, using all supported solar-system bodies. Explicit confirmation and calculation remain required. The initial height source is the mathematical WGS84 ellipsoid (h = 0 m by definition), not a claim about measured ground or device elevation. Both authorized ordinary accounts and the owner can select this mode or a measured/manual absolute height. Only the owner can select the reviewed terrain height. The reference mode never reads the private DEM catalogue; the other modes retain native coverage checks. Terrain-height mode requires a reviewed model for the exact point and topocentric directions; a missing model is not silently replaced by zero. The server validates the same physical observation request and rejects any unexpected change of observer identity during terrain resolution.
 
-The reference result starts with the full-width combined Earth and sky view and current sample markers rather than all historical tracks. Local ENU and the timeline remain available, and switching the presentation does not recalculate anything. A non-pickable light schematic grid at the body shell radius makes the celestial sphere visible; the existing horizon/reference layer controls its visibility. The outer zodiac and house rings retain the previously defined display scales. Actual ephemerides still require the independently verified Astronomy PHP provider and the admitted exact-build browser assets; fixed stars and constellation figures are not fabricated. The no-DEM provider qualification constructs the real ten-body model and checks the dated reference and astrological layers.
+The reference result starts with the full-width combined Earth and sky view and current sample markers rather than all historical tracks. Local ENU analytical planes and the timeline remain available, and changing layer visibility does not recalculate anything. A non-pickable schematic grid at the body shell radius makes the celestial sphere visible; its independent checkbox does not change the local horizon. The outer zodiac and house rings retain the previously defined display scales. Actual ephemerides still require the independently verified Astronomy PHP provider and the admitted exact-build browser assets; fixed stars and constellation figures are not fabricated. The no-DEM provider qualification constructs the real ten-body model and checks the dated reference and astrological layers.
 
 ### Readable overview and result tabs
 
-The overview initially fits the complete outer display sphere, with a screen-space margin for labels. Native rotation, zoom-in and zoom-out remain available; the whole-sphere fit is restored only by the explicit overview/reset controls, not on camera updates. Region and local camera presets retain their previous physical heights and temporarily hide the schematic outer sky, zodiac, house and aspect geometry; returning to overview restores the current presentation masks and thematic frame without changing calculation results. The actual calculated observer is projected to the geographic ellipsoid for its distinct high-contrast person marker without a text label. Its tangent-plane visibility is checked on camera updates, so the marker never falsely appears through the far side of the Earth. The site retains exact observer coordinates in the observation form, independently of city visibility. Browser resolution follows device pixel density with a 4096-pixel side, an eight-megapixel drawing-buffer budget and a maximum 3× density. Body, city and ring labels use dark text and readable contrast. Active body labels use a bounded, deterministic screen-space layout that minimizes overlaps; the observer is identified only by its silhouette. Reference-sky aspect lines are initially off but can be enabled independently.
+The overview initially fits the complete outer display sphere, with a screen-space margin for labels. Native rotation, zoom-in and zoom-out remain available; the whole-sphere fit is restored only by the explicit overview/reset controls, not on camera updates. Region and near-observer camera presets retain their previous physical heights without disabling any sky, zodiac, house or aspect layers. Camera clipping and physical globe occlusion are distinct from layer visibility; the overview/reset changes only the camera. The actual calculated observer is projected to the geographic ellipsoid for its distinct high-contrast person marker without a text label. Its tangent-plane visibility is checked on camera updates, so the marker never falsely appears through the far side of the Earth. The site retains exact observer coordinates in the observation form, independently of city visibility. Browser resolution follows device pixel density with a 4096-pixel side, an eight-megapixel drawing-buffer budget and a maximum 3× density. Body, city and ring labels use dark text and readable contrast. Active body labels use a bounded, deterministic screen-space layout that minimizes overlaps; the observer is identified only by its silhouette. Current-epoch aspect lines are enabled by default and can be disabled independently; track history and illustrative solar rays are optional.
 
 The spatial workspace and time controls stay visible. A compact horizontal tab row displays only one result panel: thematic method settings, positions, aspects, houses, altitude chart, numerical samples, optional terrain/sections and technical information. The tab controller preserves the same DOM, calculation model, selection and time frame, supports keyboard navigation, and resizes the chart when shown. The site terrain summary remains available if native rendering fails. The common alternative 2D fallback is hidden after successful native startup and restored automatically on failure. No dataset, height, position, ephemeris or DB semantics change.
 
 ### Shared upper layer strip and observer person icon
 
-City, body, track, horizon, reference, terrain and astrology display controls share one native disclosure menu immediately above the spatial panels; the geographic preview retains its city-only control. Result tabs contain the already calculated values and method selectors (not separate layer visibility controls). Disabling astrology hides its geometry without clearing computed positions, aspects or house assignments. The observer remains a separate, fixed-screen-size vector person symbol with its feet anchored to the geographic point, using a local Canvas texture in the globe and local sky renderer; the initial SVG fallback uses the same silhouette. No emoji, remote image, font-dependent symbol, or physical position change. The marker is independent of every optional layer, with far-side ellipsoid occlusion on Earth and a persistent coordinate readout.
+City, body, track, horizon, reference, terrain and astrology display controls share one native disclosure menu immediately above the spatial field; the geographic preview retains its city-only control. Result tabs contain the already calculated values and method selectors (not separate layer visibility controls). Disabling astrology hides its geometry without clearing computed positions, aspects or house assignments. The observer remains a separate, fixed-screen-size vector person symbol with its feet anchored to the geographic point, using a local Canvas texture in the globe; the initial SVG fallback uses the same silhouette. No emoji, remote image, font-dependent symbol, or physical position change. The marker is independent of every optional layer, with far-side ellipsoid occlusion on Earth and coordinates retained in the observation form.
 ### Analytical views and contextual result panels
 
 One upper tab row selects the displayed scene: 3D sphere, horizontal EN plane, north/up meridian plane, east/up vertical plane, and the already reviewed terrain-section chart when available. The three orthographic views project the existing validated local ENU coordinates, normalized by the model's declared display radius about its exact observer point. They are direction projections, not physical cuts through celestial bodies, metric distances or new ephemerides. A plane table contains the two signed plotted unit-direction components and the signed perpendicular component for each sample of the active epoch, even when its marker is hidden. Selected markers and numerical rows reuse the common scene/object selection and time binding. Optional direction paths obey the existing physical layer mask. Sphere-only city, terrain and astrology controls are hidden for plane views without changing their values. The upper view never mutates the source, submits a form or reconstructs the native renderers.
@@ -225,7 +229,7 @@ The shared upper layer strip is filtered by the active representation. Sphere mo
 
 ### Metric terrain plan
 
-The upper terrain-plan view uses the admitted local ENU surface and its exact matching source receipt in both 3D scenes. It fits the observer and original projected triangles to one horizontal metric scale. A colour band represents mean relative U of a triangle's vertices, not elevation above sea level, an interpolated height field or illumination. Only existing faces are drawn; degenerate horizontal projections are counted but not filled. The observer remains visible independently of the shared terrain layer. Picking a face or selecting it in the lower panel uses the existing shared scene selection; the lower table shows the three original relative ENU vertex coordinates. A missing or mismatched surface clears the plot and face selection UI. No external imagery, new DEM access, coordinate transform, DB schema or authorization change.
+The upper terrain-plan view uses the admitted local ENU surface and its exact matching source receipt in the rendered Earth-fixed surface. It fits the observer and original projected triangles to one horizontal metric scale. A colour band represents mean relative U of a triangle's vertices, not elevation above sea level, an interpolated height field or illumination. Only existing faces are drawn; degenerate horizontal projections are counted but not filled. The observer remains visible independently of the shared terrain layer. Picking a face or selecting it in the lower panel uses the existing shared scene selection; the lower table shows the three original relative ENU vertex coordinates. A missing or mismatched surface clears the plot and face selection UI. No external imagery, new DEM access, coordinate transform, DB schema or authorization change.
 
 ### Contours and metric plan navigation
 
@@ -253,11 +257,11 @@ The owner terrain workspace offers a separate gradient view using exactly the ad
 
 ### Compact Veda workspace
 
-The Veda home has one prominent Astrology link to the authorized observer workspace. Legacy astronomy and visualizer query modes are compatibility aliases, not separate navigation items. The existing CMS chart placement at /astrology remains available independently; its link is shown only when the page is visible to the current account. The same owner/session checks and explicit calculation confirmation remain in effect. The site menu and observation form use native disclosures. The observation form starts expanded before calculation and collapses sideways to a narrow left rail after a successful result; on narrower screens it opens as a left overlay. Opening it does not discard values. The upper view tabs remain available for the four direction projections even without DEM coverage. Metric terrain and native gradient views require their existing admitted data. The site presents the combined Earth and sky with the astronomical and astrological layers by default, with the observer-local sky as a mutually exclusive alternative in that same field. Diagnostic comparison fixtures retain both canvases. No second user-visible sphere is opened. The Earth globe has an independent visibility checkbox, city visibility follows its actual availability and the globe mask, and the observer is independent of city selection. Both native renderers use the same sparse schematic grid, line width policy and hue-matched transparent text, with local Roboto/Noto Sans/DejaVu Sans fallbacks and no downloaded fonts. The global and local reference frames still differ physically. Build-qualified stylesheet and entrypoint URLs aid cache revalidation; deployment HTTP cache headers and a live browser check remain necessary.
+The Veda home has one prominent Astrology link to the authorized observer workspace. Legacy astronomy and visualizer query modes are compatibility aliases, not separate navigation items. The existing CMS chart placement at /astrology remains available independently; its link is shown only when the page is visible to the current account. The same owner/session checks and explicit calculation confirmation remain in effect. The site menu and observation form use native disclosures. The observation form starts expanded before calculation and collapses sideways to a narrow left rail after a successful result; on narrower screens it opens as a left overlay. Opening it does not discard values. The upper view tabs remain available for the four direction projections even without DEM coverage. Metric terrain and native gradient views require their existing admitted data. The site and admin observation show the same combined Earth and sky scene with astronomical and astrological layers by default. There is no local-sky alternative or second native canvas in production. The Earth globe and celestial reference grid have separate checkboxes; city visibility follows actual availability and the globe mask, while the observer remains independent of city selection. All physical and thematic objects share the same native pixel resolution, multisampling, width policy and hue-matched text with local Roboto/Noto Sans/DejaVu Sans fallbacks and no downloaded fonts. WGS84 ECEF and ENU remain distinct numerical reference frames, not views. Diagnostic comparisons retain the independently staged Three.js adapter for regression testing. Build-qualified stylesheet and entrypoint URLs aid cache revalidation; deployment HTTP cache headers and a live browser check remain necessary.
 
 ### Observer picking and asset recovery
 
-The enlarged Three.js observer silhouette is a depth-free overlay. Picking follows its actual canvas texture alpha rather than the rectangular sprite bounds; transparent padding cannot intercept the visible edge of a trajectory. An opaque observer pixel takes precedence over an overlapping world object, matching the display order. Other objects retain their existing depth-aware selection. The city catalogue performs one bounded cache-reload attempt when an HTTP-success response fails byte-length or SHA-256 verification; refused HTTP requests are not retried in that load, concurrent loads share a promise, and a failed load is not memoized forever. This changes neither catalogue source nor trust checks. The owner entrypoint catches module-graph import failures and exposes a closed `data-renderer-error=asset-import` code while retaining the existing authorized numerical fallback. Build-qualified entrypoints and this recovery do not guarantee that all transitive module URLs or a browser's already-loaded module graph are fresh; live deployment and cache checks remain necessary.
+In the diagnostic Three.js comparison, the enlarged observer silhouette is a depth-free overlay. Picking follows its actual canvas texture alpha rather than the rectangular sprite bounds; transparent padding cannot intercept the visible edge of a trajectory. An opaque observer pixel takes precedence over an overlapping world object, matching the display order. Other objects retain their existing depth-aware selection. The city catalogue performs one bounded cache-reload attempt when an HTTP-success response fails byte-length or SHA-256 verification; refused HTTP requests are not retried in that load, concurrent loads share a promise, and a failed load is not memoized forever. This changes neither catalogue source nor trust checks. The owner entrypoint catches module-graph import failures and exposes a closed `data-renderer-error=asset-import` code while retaining the existing authorized numerical fallback. Build-qualified entrypoints and this recovery do not guarantee that all transitive module URLs or a browser's already-loaded module graph are fresh; live deployment and cache checks remain necessary.
 
 The basemap now revalidates the same pinned local coastline resource and makes at most one cache-reload attempt after a successful HTTP response with invalid bytes. Both attempts share one eight-second fetch/verification deadline. HTTP refusal or network failure still yields the existing ellipsoid fallback without a retry or alternative source. A valid exact SHA-256, byte length and polygon contract are required before the canvas and Cesium imagery provider can be constructed. The failure stage remains available as a closed diagnostic code. This is separate from cache validation of the JavaScript module graph.
 
@@ -267,7 +271,7 @@ The optional owner-only solar analysis composes the existing Astronomy native-ce
 
 ### Native solar colours on the linked terrain surface
 
-A complete native mesh at stride one can receive a separate analytical palette. The Veda composition binds each known cell centre to exactly the two source triangles in the reviewed regional lattice. It checks the source digest, lattice dimensions and ordered vertex identities of both Earth-fixed and local ENU meshes. The browser independently refuses stale, incomplete, duplicate, coarse or mixed face bindings. The selected frame or period result uses the same palette as the native index map; Three switches to an unlit vertex-colour material while the analytical layer is enabled, and restores the original material and illustrative shadows when disabled. The metric ground plan replaces its height colours and height legend with the shared solar legend, retaining contours, zoom and linked face selection. Both panels continue to use their existing physical positions and camera. Map/table cell selection selects an existing face; face selection highlights the corresponding cell. Missing data are not painted or assigned a fabricated face. On viewport refresh the current presentation preference is restored only if the new receipt has an eligible native binding. The display is a colour representation of samples, not a continuous terrain radiation calculation.
+A complete native mesh at stride one can receive a separate analytical palette. The Veda composition binds each known cell centre to exactly the two source triangles in the reviewed regional lattice. It checks the source digest, lattice dimensions and ordered vertex identities of both Earth-fixed and local ENU meshes. The browser independently refuses stale, incomplete, duplicate, coarse or mixed face bindings. The selected frame or period result uses the same palette as the native index map; the unified Cesium terrain uses an unlit per-instance palette while the analytical layer is enabled, and restores illustrative lighting and shadows when disabled. The metric ground plan replaces its height colours and height legend with the shared solar legend, retaining contours, zoom and linked face selection. The spatial scene retains its original physical positions and camera; ENU analysis keeps its exact source identities. Map/table cell selection selects an existing face; face selection highlights the corresponding cell. Missing data are not painted or assigned a fabricated face. On viewport refresh the current presentation preference is restored only if the new receipt has an eligible native binding. The display is a colour representation of samples, not a continuous terrain radiation calculation.
 
 ### Dynamic solar states along a vertical terrain section
 
@@ -291,10 +295,46 @@ The owner-only workspace offers a disclosure for selecting original native metri
 
 ### Site observation presentation — development increment 20261210007
 
-The geographic overview, topocentric direction projection and independently selectable thematic overlays continue to share the exact admitted data and time cursor; the local ENU renderer remains available for metric terrain work. The initial uncalculated location picker still requires a valid observer and explicit calculation confirmation, and does not silently submit device coordinates. The combined scene is schematic, not a physical-distance Solar System. The new camera, left disclosure, single-field and drawing-buffer contracts require real WebGL and deployed tablet verification before candidate publication.
+The geographic overview, topocentric direction projection and independently selectable thematic overlays continue to share the exact admitted data and time cursor; the ENU numerical frame remains available for metric terrain work. The initial uncalculated location picker still requires a valid observer and explicit calculation confirmation, and does not silently submit device coordinates. The combined scene is schematic, not a physical-distance Solar System. The new camera, left disclosure, single-field and drawing-buffer contracts require real WebGL and deployed tablet verification before candidate publication.
 
 ### Overview input and qualification correction — 20261210008
 
 The overview camera now uses the actual radial distance above the WGS84 ellipsoid for wheel and two-finger pinch input rather than native scene-pick zoom, which can select schematic sky geometry. The overview keeps its orientation, physical model, active time and layer masks; the ellipsoid surface and existing maximum distance remain the only distance bounds. Regional camera modes retain their native geographic controls. Explicit reset restores the whole-sphere fit. Input handlers are removed with the renderer.
 
 The managed browser-set fixture emits verified vendor staging progress to stderr while leaving its JSON receipt on stdout. The full acceptance gate now checks the exact pinned transcript and all 22 completed fixture checks; unexpected warnings, errors and nonzero exits still fail. The requested unsigned development candidate is gated on the real browser wheel/pinch/reset test and the full development gate. The signed release channel and schema 69 remain unchanged.
+
+### Unified native observation — 20261210009
+
+The normal site and administration paths construct one Cesium WebGL field.
+The second panel and scene radio controls are absent from server markup,
+and the Three.js adapter and runtime are not requested in this path.
+Earth, sky grid, current body markers, optional track history, observer
+horizon and cardinals, equator, ecliptic, terrain, zodiac, houses and
+aspects remain separately selectable on the same UTC timeline. The
+observer's actual topocentric rays are transformed into the fixed Earth
+frame without calculating a second ephemeris. The Earth globe mask does
+not turn off the sky. Solar display uses the exact admitted Sun sample
+for global lighting/terminator and the local incoming ray; the same
+terrain receives illustrative GPU lighting/shadows, with the native
+analytical palette taking precedence. The underlying DEM source and
+native shadow receipts are unchanged.
+
+The ENU adapter holds the original logical scene digest, selection,
+timeline and aspect links without drawing or allocating a canvas.
+The original regional face IDs remain tied to the same mesh in both
+coordinate frames. A local camera orbit is obtained by projecting the
+unified Earth-fixed camera ray into the observer tangent frame; the
+existing reviewed orbit bounds govern only automatic native-lattice
+requests, not ordinary camera zoom. After a successful guarded viewport
+refresh, restore the Earth-fixed pose, UTC sample, selected object and
+visibility preferences. All coordinate transformations use the admitted
+observer latitude/longitude and origins, including poles and antimeridian.
+A real browser fixture exercises the actual unified markup, forbids a
+Three.js network request, checks one canvas, independent Earth/grid/horizon
+and body masks, near-observer camera, linked selection, analytical palette
+and solar display, and switches analytical tabs without a new scene.
+
+No new DB migration, thematic calculation, external map catalogue or
+authorization grant. The existing pinned world overview coastline is
+not a high-resolution regional basemap; geographic source detail and
+live tablet rendering require separate verification.
