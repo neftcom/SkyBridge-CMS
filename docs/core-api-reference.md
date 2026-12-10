@@ -169,7 +169,7 @@ All four technical blocks are present in the standalone source catalogue, API ge
 | Block | Library version | API generation | Direct block dependencies | Registered operations |
 |---|---|---:|---|---:|
 | `geometry` | 0.1.13 | 1 | None | 26 |
-| `position` | 0.1.30 | 1 | `geometry` | 57 |
+| `position` | 0.1.31 | 1 | `geometry` | 58 |
 | `astronomy` | 0.1.26 | 1 | `geometry`, `position` | 41 |
 | `astrology` | 0.1.13 | 1 | `geometry`, `position` | 37 |
 
@@ -267,6 +267,7 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `terrain_region_surface_metrics` | 1 | `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport` | — | `algorithm`, `coverage`, `aspect_reference`, `viewport`, `references`, `total_cells`, `available_cells`, `flat_cells`, `state`, `minimum_slope_degrees`, `maximum_slope_degrees`, `cells` | — | Compute native bilinear cell-centre height gradients, slope and downhill aspect using the WGS84 ellipsoidal local metric; preserve missing cells and exact regional source indices. |
 | `terrain_region_horizon` | 1 | `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `observer`, `azimuths_degrees`, `distances_m` | — | `algorithm`, `coverage`, `azimuth_reference`, `observer`, `observer_surface_state`, `observer_surface_height_m`, `observer_height_above_surface_m`, `maximum_distance_m`, `requested_samples`, `available_samples`, `state`, `rays`, `references`, `observer_window_indices` | — | Sample WGS84 radial horizon across validated aligned regional windows; preserve exact source window indices, gaps and sampled angle comparisons. |
 | `terrain_region_ray_checks` | 1 | `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `queries`, `distances_m` | — | `algorithm`, `coverage`, `maximum_distance_m`, `requested_samples`, `references`, `queries` | — | Compare a bounded batch of directional altitudes against sampled WGS84 regional rays; distinguish observed obstruction, sampled clearance, contact and unknown coverage. |
+| `relief_overview` | 1 | — | — | `format`, `id`, `columns`, `rows`, `bytes`, `sha256` | — | Describe the local global land elevation grid for geographic display. |
 
 ### astronomy — `block.astronomy.*`
 

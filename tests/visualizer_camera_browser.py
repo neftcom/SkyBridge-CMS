@@ -1,5 +1,59 @@
 """Use the common camera APIs in a browser with no Veda resources available."""
 
+import json
+from pathlib import Path
+import subprocess
+
+
+GRID = '/templates/admin/assets/position/gebco-2025-10m.bin'
+HELPER = '/templates/admin/assets/core/visualizer-globe-relief.js'
+
+
+def relief_files(root):
+    return {path: root / path[1:] for path in (GRID, HELPER)}
+
+
+def check_preview_relief(view):
+    globe=view.locator('[data-observer-location-globe]')
+    assert globe.get_attribute('data-relief-source')=='overview'
+    relief=view.locator('[data-earth-relief]')
+    assert relief.is_enabled() and relief.is_checked()
+    relief.uncheck()
+    relief.check()
+
+
+def check_relief(page):
+    root = Path(__file__).resolve().parents[1]
+    receipt = json.loads(subprocess.check_output(['php', '-r',
+        'require "system/core/api.php";echo json_encode(cms_core_api_call("block.position.relief_overview",[],null,1));'],
+        cwd=root))
+    page.evaluate("""async receipt=>{
+        const C=await runtime.cesium;
+        const {loadGlobeRelief,attachGlobeRelief}=await import('/templates/admin/assets/core/visualizer-globe-relief.js');
+        if(await loadGlobeRelief(C,{...receipt,sha256:'0'.repeat(64)}))throw Error('Incorrect grid accepted');
+        const relief=await loadGlobeRelief(C,receipt);
+        if(!relief?.imagery)throw Error('Verified offline terrain or shade unavailable');
+        const coords=[[86.9,27.98],[-140,-10],[-180,-12],[180,-12]].map(p=>C.Cartographic.fromDegrees(...p));
+        const values=await C.sampleTerrain(relief.terrain,5,coords);
+        if(!(values[0].height>4000&&values[1].height===0&&Math.abs(values[2].height-values[3].height)<1))
+            throw Error('Mountain, ocean or seam height incorrect: '+values.map(p=>p.height));
+        const w=new C.CesiumWidget('earth',{baseLayer:false,skyBox:false,skyAtmosphere:false});
+        const scene=w.scene,flat=scene.globe.terrainProvider;
+        window.reliefFixture={w,scene,flat,position:coords[0],show:attachGlobeRelief(C,scene,relief)};
+        w.camera.setView({destination:C.Cartesian3.fromDegrees(86.9,27.98,45000)});
+    }""", receipt)
+    page.wait_for_function('reliefFixture.scene.globe.getHeight(reliefFixture.position)>4000', timeout=45000)
+    page.evaluate("""()=>{
+        const {w,scene,flat,show}=reliefFixture;
+        show(false);
+        if(scene.globe.terrainProvider!==flat||scene.imageryLayers.get(0).show)throw Error('Relief stayed visible');
+        show(true);
+        if(scene.globe.terrainProvider===flat||!scene.imageryLayers.get(0).show)throw Error('Relief did not return');
+        w.destroy();
+    }""")
+    print('GLOBAL_RELIEF_WEBGL=PASS Himalayan elevation, ocean, antimeridian, globe geometry and layer switch')
+
+
 def check_independent_cameras(browser, origin):
     page = browser.new_page(viewport={'width': 640, 'height': 480})
     base = '/vendor/spatial-renderers/assets/'
@@ -11,7 +65,7 @@ def check_independent_cameras(browser, origin):
             r.fulfill(content_type='text/html', body='<!doctype html><link rel="icon" href="data:,">'
                       '<canvas id="local" width="300" height="200"></canvas>'
                       '<div id="earth" style="width:300px;height:200px"></div>')
-        elif url.startswith((origin + core, origin + base)):
+        elif url.startswith((origin + core, origin + base)) or url == origin + GRID:
             path = url[len(origin):]
             requests.append(path)
             if path.endswith('/Cesium.csp.js') and requests.count(path) == 1:
@@ -94,6 +148,7 @@ def check_independent_cameras(browser, origin):
             if(c.tiltEventTypes!==original||widget.camera.positionCartographic.height!==next)throw Error('Zoom disposal');
             widget.destroy();
         }""")
+        check_relief(page)
         assert sum(p.endswith('/Cesium.csp.js') for p in requests) == 2
         assert not any('/echarts/' in p for p in requests)
         assert not unexpected and not errors, (unexpected, errors)

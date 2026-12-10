@@ -13,3 +13,5 @@ The independently authored Veda modules, traditional calculation library and the
 ## Local geographic overview
 
 The optional Veda globe includes a generalized land and graticule layer derived from public-domain Natural Earth 1:110m land v5.1.2. See [dataset provenance and reproduction](docs/veda/data/README.md). No Cesium ion service or imagery is used. The runtime keeps library and dataset credits in plain text outside the 3D canvas.
+
+Global land elevation and cartographic shading are derived from the GEBCO Compilation Group (2025) GEBCO 2025 Grid, distributed by GMT at 10 arc-minute spacing. The distributed land-only grid is a modified product. GEBCO data are in the public domain and unsuitable for navigation. [Source and processing](docs/veda/data/README.md#global-land-relief).

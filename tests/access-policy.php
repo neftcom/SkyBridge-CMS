@@ -46,6 +46,14 @@ cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,nu
 access_check(cms_access_features($db,null,[$view,$calculate])===[$view=>true,$calculate=>false],'Feature revocation is immediate');
 cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',2,[]));
 access_check(cms_public_feature_policy($db)['permissions']===[],'Explicit empty public policy remains closed');
+$policy=cms_public_feature_policy($db);$features=[$view,$calculate,$astro];
+$locked=['module.astro-interpretation.evaluate','module.astro-interpretation.topic_general'];
+cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,
+    'Public features',$policy['revision'],$features));
+foreach([null,$id] as $actor)
+    access_check(cms_access_features($db,$actor,[...$features,...$locked])===
+        array_fill_keys($features,true)+array_fill_keys($locked,false),'Public observation without question or interpretation grants');
+
 }
 access_reject(fn()=>cms_access_assign(['account_id'=>$id,'revision'=>1,'roles'=>['member']]));
 access_reject(fn()=>cms_access_role_save(['role_id'=>'forged','title'=>'Forged','permissions'=>['files.upload']]));

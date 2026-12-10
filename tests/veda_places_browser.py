@@ -1,4 +1,6 @@
 """Real browser assertions for the reviewed offline city overlay and analytical views."""
+from visualizer_camera_browser import check_preview_relief
+
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude camera_overview camera_position camera_zoom time_date time_today '
@@ -21,6 +23,7 @@ def check_cities(page,view):
     assert page.locator('[name=sky_height_m]').input_value()==''
     assert view.locator('[data-observer-coordinate-value]').inner_text()=='55.754110°, 37.613577°'
     assert not view.locator('[data-observer-coordinate-marker]').is_visible()
+    check_preview_relief(view)
     toggle=view.locator('[data-earth-places]')
     assert toggle.is_checked() and toggle.is_enabled()
     toggle.uncheck()

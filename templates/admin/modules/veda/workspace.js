@@ -24,7 +24,7 @@ import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform
 // Initial geographic globe reuses the admitted renderer and neutral model.
 export async function mountObserverGlobe(host,model,creditContainer){
     const r=loadVisualizerRuntime('/vendor/spatial-renderers/assets/');
-    const adapter=await visualizerCesium(await r.cesium,host,model,{locationPreview:true,creditContainer});
+    const adapter=await visualizerCesium(await r.cesium,host,model.scene??model,{locationPreview:true,creditContainer,reliefOverview:model.relief_overview});
     const abort=new AbortController();
     let resize,sync=()=>{},disposed=false;
     try{
@@ -302,7 +302,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     try{
         const r=loadVisualizerRuntime(assetBase);
         await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',
-            creditContainer:root.querySelector('[data-earth-credit]')??undefined,
+            reliefOverview:models.relief_overview,creditContainer:root.querySelector('[data-earth-credit]')??undefined,
             ...(unified?{localModel:models.local,observerCoordinates:models.observation.observer}:{})}));
         if(unified){
             if(engines.cesium!=='ready')throw Error('Unified renderer startup: '+engines.cesium);

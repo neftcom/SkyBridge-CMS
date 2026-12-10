@@ -873,7 +873,7 @@
     },
     "position": {
       "api": 1,
-      "version": "0.1.30",
+      "version": "0.1.31",
       "operations": {
         "instant": {
           "version": 1,
@@ -3847,6 +3847,20 @@
                 }
               }
             }
+          }
+        },
+        "relief_overview": {
+          "version": 1,
+          "description": "Describe the local global land elevation grid for geographic display.",
+          "fields": {},
+          "required": [],
+          "result": {
+            "format": "integer",
+            "id": "string",
+            "columns": "integer",
+            "rows": "integer",
+            "bytes": "integer",
+            "sha256": "string"
           }
         }
       },

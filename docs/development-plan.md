@@ -146,6 +146,9 @@ and independent layer switches. The already published package is immutable.
   and astrological calculations to visitors by administrator-configured
   common access policy. Keep administration, private data/DEM catalogues,
   editing and account-specific evidence behind their existing boundaries.
+- Build 20261210047 adds Position's global GEBCO land relief to the guest
+  globe and calculated scene. A reviewed regional mesh takes precedence.
+  The overview has a 10 arc-minute grid and serves geographic display only.
 - Improve initial native drawing resolution, framing and celestial line
   and label legibility before the first gesture. Verify the actual tablet.
 - Remove the redundant global-sphere heading, reset button and separate

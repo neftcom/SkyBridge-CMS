@@ -9,7 +9,7 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 | Block | API | Version | Purpose |
 |---|---:|---|---|
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
-| Position | 1 | 0.1.30 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
+| Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.26 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
 | Astrology | 1 | 0.1.13 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
@@ -118,6 +118,7 @@ Direct dependencies: `geometry` API 1, minimum 0.1.9; `normalize_exact` v1, `sph
 | `terrain_region_surface_metrics` | 1 | Compute native bilinear cell-centre height gradients, slope and downhill aspect using the WGS84 ellipsoidal local metric; preserve missing cells and exact regional source indices. |
 | `terrain_region_horizon` | 1 | Sample WGS84 radial horizon across validated aligned regional windows; preserve exact source window indices, gaps and sampled angle comparisons. |
 | `terrain_region_ray_checks` | 1 | Compare a bounded batch of directional altitudes against sampled WGS84 regional rays; distinguish observed obstruction, sampled clearance, contact and unknown coverage. |
+| `relief_overview` | 1 | Describe the local global land elevation grid for geographic display. |
 ### astronomy
 
 Direct dependencies: `geometry` API 1, minimum 0.1.10; `normalize_exact` v1, `plane_sphere` v1, `affine_transform` v1, `spherical_to_cartesian` v1, `cartesian_to_spherical` v1, `vector_metrics` v1, `plane_plane` v1, `line_sphere` v1, `matrix_product` v1, `sphere_tangent_cones` v1, `sampled_extrema` v1, `disc_overlap` v1; `position` API 1, minimum 0.1.29; `coordinate_exact` v1, `ellipsoid` v1, `geodetic_to_ecef` v1, `ecef_to_geodetic` v1, `ecef_to_geocentric` v1, `split_antimeridian` v1, `local_vectors` v1, `geodesic_inverse` v2, `ellipsoid_line` v1, `tangent_cone_contours` v1, `tangent_cone_contours_refined` v1, `terrain_horizon` v1, `terrain_region_horizon` v1, `terrain_region_surface_metrics` v1, `terrain_region_ray_checks` v1.

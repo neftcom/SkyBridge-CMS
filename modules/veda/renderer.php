@@ -14,3 +14,9 @@ function veda_renderer_status(string $root): string {
     } catch(Throwable $e) {return 'receipt-invalid';}
 }
 function veda_renderer_ready(string $root): bool {return veda_renderer_status($root)==='ready';}
+
+function veda_relief_overview(?CmsCoreApiContext $context=null): ?array {
+    require_once dirname(__DIR__,2).'/system/core/api.php';
+    try {return cms_core_api_call('block.position.relief_overview',[],$context,1);}
+    catch(DomainException|InvalidArgumentException $e){return null;}
+}

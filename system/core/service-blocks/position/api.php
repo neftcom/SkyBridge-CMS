@@ -1,6 +1,9 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'relief_overview'=>static fn(array $in):array=>['format'=>1,'id'=>'gebco-2025-10m-land',
+        'columns'=>2160,'rows'=>1080,'bytes'=>1177604,
+        'sha256'=>'708aa14591680af1c0eb030610c5665beddb933744ede37e1a934e78a902c532'],
     'instant'=>static fn(array $in):array=>cms_position_instant($in),
     'coordinate'=>static function(array $in):array {
         $max=cms_position_coordinate_limit($in['kind']);

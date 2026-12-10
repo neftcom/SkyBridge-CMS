@@ -39,7 +39,7 @@ $rendererStatus=($actor['rights']['view']??$actor['owner'])?veda_renderer_status
 ?>
     <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
     <div data-observer-location-globe class="veda-observer-globe" hidden></div>
-    <template data-observer-location-model><?=$h(json_encode($neutral,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
+    <template data-observer-location-model><?=$h(json_encode(['scene'=>$neutral,'relief_overview'=>veda_relief_overview()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
 <?php endif; ?>
 </div>
 <figcaption>

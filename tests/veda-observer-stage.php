@@ -39,6 +39,8 @@ if($site!==null) {
 
     observer_check(preg_match('~<template data-observer-location-model>(.*?)</template>~s',$html,$match)===1,'Neutral location model present');
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
+    observer_check(($model['relief_overview']['id']??null)==='gebco-2025-10m-land','Overview data available in initial scene');
+    $model=$model['scene'];
     observer_check($model['frame']==='WGS84-ECEF-m'&&$model['points']===[]&&$model['paths']===[],'Neutral globe contains no fabricated observer objects');
 }
 echo "VEDA_OBSERVER_STAGE=PASS\n";

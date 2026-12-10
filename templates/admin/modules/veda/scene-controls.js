@@ -29,7 +29,10 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
         layout.dataset.spatialLayout=state.mode;root.dataset.sphereMode=state.mode;
         for(const [name,section] of Object.entries(sections))if(section)section.hidden=!unified&&state.mode!=='both'&&state.mode!==name;
         for(const toggle of toggles)toggle.checked=state.mode==='both'||state.mode===toggle.dataset.spatialPanelToggle;
-        for(const check of checks)check.checked=state.layers[check.dataset.spatialLayer];
+        for(const check of checks){
+            check.disabled=check.dataset.spatialLayer==='terrain'&&earth.terrainAvailable===false;
+            check.checked=!check.disabled&&state.layers[check.dataset.spatialLayer];
+        }
     };
     const set=value=>{
         if(signal.aborted)return false;

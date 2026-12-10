@@ -8,8 +8,9 @@ import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {loadEarthBasemap} from './earth-basemap.js';
 import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
 import {createCesiumSolarDisplay,solarDirection,localSolarGeometry} from './solar-display.js';
+import {loadGlobeRelief,attachGlobeRelief} from '../../assets/core/visualizer-globe-relief.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
-export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null,observerLabel='Observer',localModel=null,observerCoordinates=null}={}){
+export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,reliefOverview=null,observationMode=null,observerLabel='Observer',localModel=null,observerCoordinates=null}={}){
     const {points,ids,camera,surface,appearance,layerOf}=spatial(model,'WGS84-ECEF-m');
     const unified=localModel!==null,local=unified?spatial(localModel,'local-ENU-m'):null;
     if(unified&&(locationPreview||!points.has('observer')||!local.points.has('observer')||!observerCoordinates))throw Error('Invalid unified observation');
@@ -18,7 +19,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
     // Fixed local map only: no ion account, remote imagery, token or URL from a model.
-    const [{provider,status:basemapStatus},places]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces()]);
+    const [{provider,status:basemapStatus},places,overview]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces(),
+        surface?.faces.length?null:loadGlobeRelief(C,reliefOverview)]);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
     const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
         creditContainer,contextOptions:{webgl:{alpha:true,antialias:true}},skyBox:false,skyAtmosphere:false,
@@ -33,6 +35,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         if('msaaSamples' in s)s.msaaSamples=4;
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
+        const showOverview=attachGlobeRelief(C,s,overview);
+        host.dataset.reliefSource=surface?.faces.length?'regional':overview?'overview':'unavailable';
         if(creditContainer)creditContainer.hidden=false;
         const placeLayer=createEarthPlaceLayer(C,s,places,document.documentElement.lang||'en');
         // Only the global presentation projects directions outwards.
@@ -229,6 +233,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             faceColors.has(id)?terrain.show:false);
         const setSpatialLayers=value=>{
             const next=spatialLayerMask(value);if(!next)return false;
+            if(layerMask.terrain!==next.terrain)showOverview(next.terrain);
             layerMask=next;refreshVisibility(new Set(selection.timeObjects()));s.requestRender();return true;
         };
         const pos=cart(camera.position),direction=C.Cartesian3.normalize(C.Cartesian3.subtract(cart(camera.target),pos,new C.Cartesian3()),new C.Cartesian3());
@@ -330,7 +335,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             const start=v.camera.moveStart.addEventListener(()=>gesture(true)),end=v.camera.moveEnd.addEventListener(()=>gesture(false));
             return ()=>{render();start();end();};
         };
-        return {...selection,basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
+        return {...selection,terrainAvailable:host.dataset.reliefSource!=='unavailable',basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
             setEarthPlacesVisible,setEarthGlobeVisible,earthGlobeVisible:()=>s.globe.show,

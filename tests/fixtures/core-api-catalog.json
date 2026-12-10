@@ -175,6 +175,7 @@
   "block.position.terrain_region_surface_metrics",
   "block.position.terrain_region_horizon",
   "block.position.terrain_region_ray_checks",
+  "block.position.relief_overview",
   "block.astronomy.identity",
   "block.astronomy.ephemeris_sample",
   "block.astronomy.angular_sample",

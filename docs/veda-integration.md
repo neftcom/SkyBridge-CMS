@@ -12,7 +12,7 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.30, Astronomy 0.1.26 and Astrology 0.1.13, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.26 and Astrology 0.1.13, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
@@ -26,7 +26,7 @@ The module manager installs and enables the components through normal CMS contra
 | `contact-inbox` | 0.1.0-dev.7 | yes |
 | `telegram` | 0.2.0-dev.5 | yes |
 | `max` | 0.2.0-dev.3 | yes |
-| `veda` | 0.1.0-dev.38 | yes |
+| `veda` | 0.1.0-dev.39 | yes |
 
 A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library` and `/astrology` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 

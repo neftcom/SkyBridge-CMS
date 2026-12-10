@@ -92,6 +92,7 @@ function veda_observation_projection(array $input,array $titles,array $names,Cms
                 sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain,$section);
         } catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
     } elseif($allowSpatial)$rendererUnavailable=true;
+    if($model!==null)$model['relief_overview']=veda_relief_overview($ctx);
     if($model!==null&&$allowAstrology) {
         // A thematic failure never invalidates the authorized physical scene.
         try {$model['astrology']=veda_astrology_layer($model,$ctx);}

@@ -260,6 +260,7 @@ def checked_site(args):
                      'templates/admin/assets/core/visualizer.js', 'templates/admin/assets/core/visualizer-echarts.js',
                      'templates/admin/assets/core/visualizer-runtime.js',
                      'templates/admin/assets/core/visualizer-cesium-camera.js',
+                     'templates/admin/assets/core/visualizer-globe-relief.js',
                      'templates/admin/assets/core/visualizer-three-camera.js',
                      'templates/admin/assets/core/terrain-region-selection.js']
         # A browser set can be deployed before any consumer. When Veda is
@@ -278,6 +279,8 @@ def checked_site(args):
                               'templates/admin/modules/veda/renderer-three.js',
                               'templates/admin/modules/veda/renderer-echarts.js',
                               'templates/admin/modules/veda/renderer-location.js', 'templates/admin/modules/veda/earth-controls.php', 'templates/admin/modules/veda/earth-info.php', 'templates/admin/modules/veda/earth-basemap.js', 'templates/admin/modules/veda/scene-controls.php', 'templates/admin/modules/veda/scene-controls.js', 'templates/admin/modules/veda/earth-land.svg', 'templates/admin/modules/veda/observer-location.js', 'templates/admin/modules/veda/result-tabs.js', 'templates/admin/modules/veda/analysis-views.js', 'templates/admin/modules/veda/section-overlay.js', 'templates/admin/modules/veda/earth-places.js', 'templates/admin/modules/veda/earth-places.json', 'templates/admin/modules/veda/place-search.js', 'templates/admin/modules/veda/place-search.php', 'templates/admin/modules/veda/workspace.css'))
+        if (site/'system/core/service-blocks/position/api.php').is_file():
+            contracts.append('templates/admin/assets/position/gebco-2025-10m.bin')
         for name in contracts:
             plain_file(site/name, True)
             if file_hash(site/name) != file_hash(ROOT/name):

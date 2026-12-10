@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.38",
+  "version": "0.1.0-dev.39",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -24,7 +24,7 @@
     },
     "position": {
       "api": 1,
-      "min_version": "0.1.30"
+      "min_version": "0.1.31"
     },
     "astronomy": {
       "api": 1,
@@ -45,7 +45,8 @@
     "block.astronomy.terrain_region_solar_duration": 1,
     "block.astrology.scene_frame": 1,
     "block.astrology.scene_houses": 1,
-    "block.astronomy.celestial_observer_vectors": 1
+    "block.astronomy.celestial_observer_vectors": 1,
+    "block.position.relief_overview": 1
   },
   "title": "Veda",
   "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",

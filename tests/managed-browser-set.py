@@ -59,6 +59,7 @@ try:
                            'templates/admin/assets/core/visualizer-echarts.js',
                            'templates/admin/assets/core/visualizer-runtime.js',
                            'templates/admin/assets/core/visualizer-cesium-camera.js',
+                           'templates/admin/assets/core/visualizer-globe-relief.js',
                            'templates/admin/assets/core/visualizer-three-camera.js',
                            'templates/admin/assets/core/terrain-region-selection.js')
         def copy_contract(names):

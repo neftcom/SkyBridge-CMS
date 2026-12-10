@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from visualizer_camera_browser import check_independent_cameras
+from visualizer_camera_browser import check_independent_cameras, relief_files
 from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
 from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
 
@@ -116,6 +116,7 @@ def browser_check(origin, model):
             })""")
             assert page.locator('[data-sky-legend] .key').count() == 2
             assert page.locator('[data-sky-samples] tr').count() == 2
+            assert page.locator('[data-renderer="cesium"]').get_attribute('data-relief-source')=='regional'
             check_display(page)
             check_solar_surface(page)
             assert model['observation']['terrain_surface']['faces'] == 8
@@ -353,13 +354,14 @@ try{
     files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg','.json')})
     for name in ('visualizer.js','visualizer-echarts.js','visualizer-runtime.js','visualizer-cesium-camera.js','visualizer-three-camera.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
+    files.update(relief_files(ROOT))
     preview_markup=run('php','-r',
         'define("DR",$argv[1]);define("BUILD_ID",$argv[2]);'
         'require $argv[3]."/modules/veda/renderer.php";'
         'require $argv[3]."/system/core/visualizer/spatial-model.php";'
         'putenv("CMS_VISUALIZER_CANDIDATE=".BUILD_ID);'
         '$t=$h=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");'
-        '$actor=["owner"=>true];require $argv[3]."/templates/veda/site/workspace-location.php";',
+        '$actor=["owner"=>false,"rights"=>["view"=>true]];require $argv[3]."/templates/veda/site/workspace-location.php";',
         site,build,ROOT)
     preview_html=(b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Observer fixture</title>'
         b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
