@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import shutil
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -164,6 +165,17 @@ def native():
     independent={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,role)}
     with tempfile.TemporaryDirectory(prefix='cms-native-composition-') as name:
         f=Fixture(Path(name),core,independent)
+        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-composition-rehearsal.py'))
+        snap=f.root/('snapshot-'+'b'*32+'.sqlite3')
+        db=sqlite3.connect(snap)
+        try:
+            db.execute('PRAGMA user_version=69')
+            db.execute('CREATE TABLE fixture(value TEXT)')
+            db.execute("INSERT INTO fixture VALUES('preserve')")
+            db.commit()
+        finally: db.close()
+        snap.chmod(0o600)
+        snapshot={'path':snap.name,'bytes':snap.stat().st_size,'sha256':M['sha'](snap.read_bytes())}
         def run(family,ident,old,target,version):
             source=F['receipt'](version if family=='block' else json.loads(old[THEME+'template.json'])['version'],
                                 20261209023,old)
@@ -175,6 +187,20 @@ def native():
             ck(A['check_native_review'](e,report)['state']=='COMPOSITION_NATIVE_REVIEW_MATCHED')
             ck(files(f.site)==before)
             verify(work,e,target,{p:b for p,b in independent.items() if p not in old})
+            def runner(candidate,kind,name):
+                ck(candidate!=f.site and not (candidate/'data').exists())
+                ck((kind,name)==(family,ident))
+                return json.loads(subprocess.check_output(['php','-d','opcache.enable_cli=0',
+                    str(candidate/'system/cli/component-package-review.php'),kind,name],cwd=candidate,timeout=120))
+            trial,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',{(family,ident):source},
+                F['rows'](independent),snapshot,f.der,f.openssl,runner,
+                expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()))
+            ck(proof['state']=='ISOLATED_COMPOSITION_REHEARSAL_PASSED' and
+               proof['compatibility']['state']=='COMPOSITION_NATIVE_REVIEW_MATCHED')
+            ck(proof['snapshot_sha256']==proof['trial_database_sha256']==snapshot['sha256'])
+            ck(proof['module_fragments_preserved'] and not proof['setup_applied'] and not proof['activation_requested'])
+            ck(files(f.site)==before and M['sha'](snap.read_bytes())==snapshot['sha256'])
+            ck(not (trial/'candidate').exists())
         old={p:b for p,b in independent.items() if p.startswith(THEME) and not p.startswith(THEME+'modules/')}
         m=json.loads(old[THEME+'template.json']);m['version']='9.0.0'
         target=dict(old,**{THEME+'template.json':M['canonical'](m)})
@@ -185,6 +211,7 @@ def native():
     print(f'PASS: {n} actual native theme/block catalogue, file, locale and setup review assertions.')
 
 
-if sys.argv[1:]==[]: contracts()
-elif sys.argv[1:]==['--native']: native()
-else: raise SystemExit('Unexpected fixture option')
+if __name__=='__main__':
+    if sys.argv[1:]==[]: contracts()
+    elif sys.argv[1:]==['--native']: native()
+    else: raise SystemExit('Unexpected fixture option')

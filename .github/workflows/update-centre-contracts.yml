@@ -55,6 +55,7 @@ jobs:
           python3 -B tests/update-agent-package-vendor.py
           python3 -B tests/update-agent-package-vendor-transaction.py
           python3 -B tests/update-agent-package-composition.py
+          python3 -B tests/update-agent-package-composition-transaction.py
           php -l system/cli/component-package-review.php
           php -l system/cli/module-package-review.php
           php -l system/admin-release.php
