@@ -325,3 +325,31 @@ publication adapters have been qualified. The catalogue still shows
 their metadata. PostgreSQL, actual service/FPM transaction qualification
 and operator activation remain pending. A candidate source or passing
 fixture is not a production enrollment grant.
+
+The separate reviewed operator entry is
+`docs/tools/launch-package-agent.py`. Copy the complete trusted operator
+checkout (including its system/cli verifier libraries) outside the site;
+do not execute a downloaded candidate as the verifier. The operator
+configuration is a root:root 0600 JSON file with format
+`skybridge.cms.package-host/2` and the exact fields
+`legacy_config, bootstrap, slot, manifest, signature, bundle, handoff,
+runtime, runtime_rows, rehearsal_role, limits`. The bundle receipt
+contains build, sha256 and the exact system/cli privileged file hash map
+from the independently verified release bundle. Manifest/signature are
+the separately agent-key-authorized protocol 2 slot manifest and raw
+64-byte signature. The initial reviewed baseline JSON contains
+`backend, core, components, component_rows, privileged_rows`.
+Components are sorted objects with family, component and receipt; each
+receipt digest must agree with the corresponding owned file inventory.
+
+The operator commands are `unit-plan --config PROFILE`, `enroll --config
+PROFILE --baseline REVIEWED_JSON --sha256 REVIEWED_SHA256`, and, after
+an independently qualified service transition, `status` or `recover`
+with the same configuration. unit-plan only prints the exact service
+and writer guard files. Enrollment refuses a running legacy agent,
+pending journal or differing legacy baseline. It writes no service file
+and does not activate the slot. The service/guard invocation is accepted
+only from the verified slot; the real daemon checks the effective
+systemd unit and guards before admitting a request. Do not switch a
+protocol 2 deployment back to v1 without a separately verified baseline
+and recovery procedure.

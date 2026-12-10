@@ -87,7 +87,6 @@ class LinuxHost(A['Backend']):
     def inspect(self):
         super().inspect()
         self.installation.load()
-        I['verify_runtime'](self.cfg['runtime'],self.cfg['runtime_rows'],self.limits)
         I['isolated_role'](self.cfg['rehearsal_role'],self.p['roles'])
 
     def trust(self):
@@ -133,7 +132,12 @@ class LinuxHost(A['Backend']):
 
     def close_rehearsal(self,runner):
         need(runner is self.runner,'Unexpected native runner')
-        runner.close();self.runner=None
+        try: runner.close()
+        finally: self.runner=None
+
+    def release_runner(self,runner):
+        if self.runner is runner: self.close_rehearsal(runner)
+        else: need(self.runner is None,'Foreign isolated runner')
 
     def migrate_core(self,site,work,steps,source,target,plan_id,limits):
         return H['apply_core_migration'](self,Path(self.cfg['handoff']),self.state,site,work,
@@ -148,14 +152,25 @@ class LinuxHost(A['Backend']):
         need(dest.stat().st_size<=self.limits['expanded_bytes'],'Snapshot budget exceeded')
 
     def stop_units(self,active):
-        super().stop_units(active)
+        # Capture cgroup paths before stopping: systemd may clear the
+        # ControlGroup property once the unit has become inactive.
+        root=Path('/sys/fs/cgroup')
+        need((root/'cgroup.controllers').is_file(),'Unified cgroup hierarchy required')
+        groups={}
         for unit in self.units:
-            # Stop the whole enrolled cgroup, not just its main process.
             group=A['ctl']('show','-p','ControlGroup','--value',unit)
             if group:
-                need(group.startswith('/') and '..' not in Path(group).parts,'Invalid service cgroup')
-                events=Path('/sys/fs/cgroup')/group.lstrip('/')/'cgroup.events'
-                if events.exists(): need('populated 0' in events.read_text().splitlines(),'Writer cgroup still populated')
+                need(group.startswith('/') and group!='/' and '..' not in Path(group).parts and
+                     Path(group).name==unit,'Invalid service cgroup')
+                groups[unit]=root/group.lstrip('/')
+        super().stop_units(active)
+        for unit,folder in groups.items():
+            events=folder/'cgroup.events'
+            if events.exists():
+                need(folder.resolve(strict=True)==folder and
+                     'populated 0' in events.read_text().splitlines(),'Writer cgroup still populated')
+        for unit in self.units:
+            need(A['ctl']('show','-p','Job','--value',unit) in ('','0'),'Writer service job still pending')
 
 
 def listener(profile):
@@ -170,6 +185,7 @@ def listener(profile):
             try: check.connect(str(path))
             except ConnectionRefusedError: pass
             else: raise ValueError('Another updater owns the socket')
+        need(E['node'](path)==[st.st_dev,st.st_ino],'Protected socket replaced')
         path.unlink()
     sock=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
     try:
@@ -190,10 +206,12 @@ def serve_bound(sock,gateway,in_unit,*,stop=None,refresh=None):
             wake.wait(1);wake.clear()
             try:
                 result=gateway.work_once()
-                if result is None and refresh is not None and time.monotonic()>=next_refresh:
+                if result is None and refresh is not None and not gateway.active.exists() and time.monotonic()>=next_refresh:
                     next_refresh=time.monotonic()+60
                     try: refresh()
-                    except Exception: pass  # no unsigned fallback, keep verified cache
+                    except Exception as error:
+                        # Keep only verified cache, never fall back to unsigned metadata.
+                        print('Signed catalogue refresh deferred: '+type(error).__name__,file=sys.stderr,flush=True)
             except BaseException:
                 # A surviving command/journal requires explicit recovery.
                 # Fail the actual service rather than leave a dead worker.

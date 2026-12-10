@@ -47,6 +47,7 @@ def root_bytes(path,limit):
 def config(path):
     need(os.geteuid()==0,'Root-owned protocol 2 deployment required')
     path=C['absolute'](str(path))
+    C['trusted_root'](path,private=True)
     c=H['protected_json'](path,RECORD_LIMIT)
     P['shape'](c,('format','legacy_config','bootstrap','slot','manifest','signature','bundle',
                  'handoff','runtime','runtime_rows','rehearsal_role','limits'),'Invalid protocol 2 host configuration')
@@ -60,7 +61,7 @@ def config(path):
     for n in ('slot','runtime','handoff'): C['trusted_root'](paths[n],True)
     for x in (path,*paths.values()):
         H['separate'](site,x);H['separate'](state,x)
-    for a,b in (('slot','runtime'),('slot','handoff'),('runtime','handoff')):
+    for a,b in (('slot','runtime'),('slot','handoff'),('runtime','handoff'),('bootstrap','slot')):
         H['separate'](paths[a],paths[b])
     H['root_directory'](paths['handoff'],0o711)
     P['shape'](c['bundle'],('build','sha256','files'),'Missing independently reviewed slot bundle receipt')
@@ -177,7 +178,8 @@ class Installation:
              'Initial receipt digest differs')
         need(self.read(BASELINE) is None,'Protocol 2 installation already enrolled')
         legacy_idle(self.state,self.site)
-        P['shape'](legacy,legacy.keys(),'Invalid legacy baseline')
+        need(type(legacy) is dict and {'build','version','schema','files'}<=set(legacy) and
+             type(legacy['files']) is dict,'Missing independently enrolled legacy baseline')
         j=C['decode'](initial)
         P['shape'](j,('backend','core','components','component_rows','privileged_rows'),'Invalid initial receipt')
         j=dict(j,format=INSTALL,site_id=E['node'](self.site),state_id=E['node'](self.state),last_operation=None)
