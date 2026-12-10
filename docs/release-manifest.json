@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "2d717b607d4401471bde5434cf76abe527e475e9",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected component catalogue revalidation and terminal receipt publication for modules, vendors, blocks and templates; rollback and replay contracts; native FastCGI fixture status decoding and diagnostics. Component runner admission and PostgreSQL remain closed; full qualification pending.",
-  "inventory_sha256": "6febf94fbab29290e8c188747d193049251eba5fd38c277ce286b1a1c73d9965",
+  "base_code_commit": "55963fed8c59714e83f1d618b62001b18c800dbd",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 code-only candidate host runners for registered generic vendors, thematic blocks and templates; fixed native PHP CLI, isolated readonly mounts without database, fresh runtime per invocation, static and real signed native review qualification. Component live admission, module runner and PostgreSQL remain closed; full qualification pending.",
+  "inventory_sha256": "1d13fb9fbd40bca0cb6e49b7b69d8bad774b4c0eb5f02450a17ba3b4b541ea73",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 8274,
-      "git_blob_sha1": "a6dfb618736d1e87f698d11754753654318a782c"
+      "bytes": 8462,
+      "git_blob_sha1": "8f45a61687d94ab2f7cd63ee22f9146734ca93ac"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 32865,
-      "git_blob_sha1": "1d9fe76ba3be2ec3d8260958cc2f2e720ac15b08"
+      "bytes": 34276,
+      "git_blob_sha1": "a5ba6f62b1c2670a5d7a6227144a67933b8d3ab8"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 13305,
-      "git_blob_sha1": "d13ae135f73e0d932f10162652f04de38a65aee8"
+      "bytes": 13680,
+      "git_blob_sha1": "0051fd7e18b2c185a74465ec278a78ec752d57f3"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2788,8 +2788,8 @@
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 23809,
-      "git_blob_sha1": "06082844d5ac32fdce073c8934c428bd3efcabe0"
+      "bytes": 29835,
+      "git_blob_sha1": "19b42cfea66369704d13412eb101c0142f6bc5ea"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -11263,8 +11263,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 22946,
-      "git_blob_sha1": "3d0de120f737f472fcf9ae61e9fc269f9d4e267a"
+      "bytes": 27459,
+      "git_blob_sha1": "ea10285d7a776ad621fffe85b995e1bc1b59a1a9"
     },
     {
       "path": "tests/update-agent-package-linux-entry.py",
@@ -11273,8 +11273,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
-      "bytes": 23727,
-      "git_blob_sha1": "148e71c38cd0f07078c0f99b90ad8d99dd94428c"
+      "bytes": 29405,
+      "git_blob_sha1": "05cdb8d1472d10dd2a3ce4e87e9f653c454f7600"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
