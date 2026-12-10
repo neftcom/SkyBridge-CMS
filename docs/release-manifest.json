@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c7d996412bf5a98fda2473498e28f6e0fab8d187",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 durable host workspace recovery, compatible transient address-family filter with explicit network/socket/socketpair/io_uring denial and strengthened static probe. Active v1 supervisor unchanged; real host qualification and signed integration pending. No thematic sources or live database changed.",
-  "inventory_sha256": "27fb1fe24796812132db3d660d7e16eed12a970f68c479ec446bb20e98c4decb",
+  "base_code_commit": "1ba958f2ea6b15a7ac74314297eddc9e39d2001c",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 fresh disposable systemd runtime roots, independent immutable reference verification, exact read-only code validation and safe post-stop cleanup. Real host qualification pending. Active v1 supervisor and production site unchanged.",
+  "inventory_sha256": "af6c1e70adfbe0dc1d92a5e35fd67509548841b49c14141045606344cd1928b3",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 21037,
-      "git_blob_sha1": "63d8311074eaee085beea1dd6a277f4af7649c78"
+      "bytes": 21764,
+      "git_blob_sha1": "5db54f7f2ce21848b46d999d61d44fb8eef96a82"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2738,8 +2738,8 @@
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 20417,
-      "git_blob_sha1": "7d9626c7daec9363d9bbc4a536732541b9b84c76"
+      "bytes": 23380,
+      "git_blob_sha1": "9e4e05bd17ddc86a2972084faf98baa01e47fde2"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -11138,8 +11138,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 20440,
-      "git_blob_sha1": "13260ff85477b5cfd38f350c8e46718be28b9db8"
+      "bytes": 21218,
+      "git_blob_sha1": "22b3ce6af7b56b2fcd35d13fd3a7a70c7159be7a"
     },
     {
       "path": "tests/update-agent-package-native.py",
