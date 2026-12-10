@@ -91,7 +91,7 @@ function attachObserverView(form){
     form.addEventListener('submit',()=>message(form.dataset.calculating));
     if(!view){
         const physical=new Set(['sky_latitude','sky_longitude','sky_height_m','sky_start','sky_hours','sky_minutes',
-            'sky_mode','sky_height_mode','sky_ground_offset','sky_terrain_radius','sky_bodies[]','sky_section']);
+            'sky_mode','sky_height_mode','sky_ground_offset','sky_terrain_radius','sky_terrain_solar','sky_bodies[]','sky_section']);
         const stale=()=>{if(stage)message(form.dataset.stale);};
         form.addEventListener('input',e=>{if(physical.has(e.target.name))stale();});
         return stale;

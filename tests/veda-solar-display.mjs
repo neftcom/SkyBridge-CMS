@@ -43,3 +43,38 @@ scene.globe.show=false;display.refresh();assert.equal(display.state().active,fal
 scene.globe.show=true;display.refresh();assert.equal(display.state().active,true);
 display.set(null);assert.equal(display.state().epoch,null);assert.equal(collections[0].show,false);assert.equal(scene.globe.enableLighting,false);
 console.log('VEDA_SOLAR_DISPLAY=PASS');
+
+import {nativeSolarPacket,solarFrameAt,solarCellColor} from '../templates/admin/modules/veda/terrain-solar.js';
+{
+const h='a'.repeat(64),v={column_start:0,column_end:2,row_start:0,row_end:1},engine={provider:'fixture'};
+const metricCells=[{row:0,column:0,center:{latitude:'0',longitude:'0'},state:'ok'},{row:0,column:1,center:{latitude:'0',longitude:'0.001'},state:'nodata'}];
+const cell={shadow_state:'sampled-clear',sampled_direct_factor:'0.5',incidence_cosine:'0.5',unoccluded_projected_factor:'0.5',
+    solar_altitude_degrees:'45',solar_azimuth_degrees:'90',sampled_clearance_degrees:'10',available_radial_samples:2};
+const missing={shadow_state:'unknown',sampled_direct_factor:null,incidence_cosine:null,unoccluded_projected_factor:null,
+    solar_altitude_degrees:null,solar_azimuth_degrees:null,sampled_clearance_degrees:null,available_radial_samples:0};
+const epochs=[1000,1300,1599],frames=epochs.map(epoch=>({epoch,result_sha256:h,cells:[cell,missing]}));
+const packet={format:1,mode:'both',state:'ready',plan_sha256:h,dataset_sha256:h,source_sha256:h,observation_sha256:h,
+    track_sha256:h,engine,viewport:v,total_cells:2,epochs,start_utc:1000,end_utc_exclusive:1600,step_seconds:300,
+    distances_m:['25','50'],frames,duration:{result_sha256:h,bins:2,cells:[
+        {sampled_lit_bin_seconds:300,sampled_dark_bin_seconds:300,unknown_bin_seconds:0,sampled_lit_fraction:'0.5'},
+        {sampled_lit_bin_seconds:0,sampled_dark_bin_seconds:0,unknown_bin_seconds:600,sampled_lit_fraction:null}]}};
+const models={observation:{terrain_surface:{source_sha256:h,dataset_sha256:h},track_sha256:h,engine},binding:{observation_sha256:h},
+    earth:{surface:{source_sha256:h}},local:{surface:{source_sha256:h}},timeline:{frames:epochs.map(epoch=>({epoch}))},
+    native_terrain_metrics:{plan_sha256:h,source_sha256:h,dataset_sha256:h,viewport:v,total_cells:2,result_sha256:h,cells:metricCells},
+    native_terrain_solar:packet};
+assert.equal(nativeSolarPacket(models),packet);
+assert.equal(solarFrameAt(packet,1300),frames[1]);assert.equal(solarFrameAt(packet,1301),null);
+assert.notEqual(solarCellColor(null,'unknown'),solarCellColor('0','sampled-obstructed'));
+assert.notEqual(solarCellColor(null,'unknown'),solarCellColor(null,'sampled-contact'));
+for(const mutate of [m=>m.native_terrain_solar.observation_sha256='b'.repeat(64),m=>m.native_terrain_solar.frames[0].epoch=1001,
+    m=>m.native_terrain_solar.frames[0].cells[1].sampled_direct_factor='0',
+    m=>m.native_terrain_solar.duration.cells[1].sampled_lit_fraction='0',m=>m.native_terrain_solar.frames.pop(),
+    m=>m.native_terrain_solar.viewport={...v,column_end:3},m=>m.native_terrain_solar.frames[0]=null,
+    m=>m.native_terrain_solar.frames[0].cells[0]=null]){
+    const bad=structuredClone(models);mutate(bad);assert.equal(nativeSolarPacket(bad),null);
+}
+const unavailable=structuredClone(models);
+Object.assign(unavailable.native_terrain_solar,{state:'budget',frames:[],duration:null,distances_m:[]});
+assert.equal(nativeSolarPacket(unavailable).state,'budget');assert.equal(solarFrameAt(unavailable.native_terrain_solar,1000),null);
+console.log('VEDA_NATIVE_SOLAR_MAP=PASS exact epochs, cell/source receipts, known/unknown, duration coverage, budget');
+}

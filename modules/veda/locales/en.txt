@@ -129,3 +129,8 @@ Global sphere
 Planet (Earth)
 City layer unavailable: the local catalogue could not be verified.
 Solar illumination and rays (schematic)
+Native terrain solar analysis
+Shadows and duration
+Requires reviewed terrain. Use at most 16 native cells, 256 cell–time combinations, 8192 potential radial samples and 96 duration bins. Zoom in, shorten the period or increase the time step.
+Angle between solar direction and surface normal
+Time bins

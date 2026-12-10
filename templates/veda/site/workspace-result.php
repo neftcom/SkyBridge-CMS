@@ -5,6 +5,7 @@ if(!defined('DR')||$result===null){http_response_code(404);return;}
 ?>
 <?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
 <?php $visualizerSectionMarkup='';$visualizerSectionBearing=$visualizerSectionDigest=null;ob_start(); ?>
+<?php if(($result['solar_analysis_mode']??'off')!=='off'&&!isset($result['model']['native_terrain_solar'])): ?><p role="status"><?=$t('solar_analysis_limit')?></p><?php endif; ?>
 <?php if($result!==null): ?>
 <?php if($reviewed===null): ?><p role="status"><?=$t('terrain_missing')?></p>
 <?php else: $source=$reviewed['source'];$solar=$reviewed['solar'];$seconds=cms_visualizer_sky_daylight($solar); ?>

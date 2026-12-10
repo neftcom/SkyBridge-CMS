@@ -129,3 +129,8 @@ Globale Sphäre
 Planet (Erde)
 Städteebene nicht verfügbar: Der lokale Katalog konnte nicht geprüft werden.
 Sonnenbeleuchtung und Strahlen (schematisch)
+Solaranalyse des Geländes
+Schatten und Dauer
+Geprüftes Gelände erforderlich. Höchstens 16 native Zellen, 256 Zell-Zeit-Kombinationen, 8192 potenzielle radiale Stichproben und 96 Zeitintervalle für die Dauer. Vergrößern Sie den Maßstab, verkürzen Sie den Zeitraum oder erhöhen Sie den Zeitschritt.
+Winkel zwischen Sonnenrichtung und Oberflächennormale
+Zeitintervalle

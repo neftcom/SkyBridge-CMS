@@ -9,6 +9,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
+$visualizerSolarAvailable=is_array($workspace['native_terrain_solar']??null);
 // The Earth-centred sky is the primary view; local sky is optional.
 $visualizerInitialView='earth';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
@@ -57,6 +58,24 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
     'solar_display'=>cms_mt('veda','solar_display'),
+    'solar_analysis'=>cms_mt('veda','solar_analysis'),'solar_analysis_limit'=>cms_mt('veda','solar_analysis_limit'),
+    'solar_incidence_angle'=>cms_mt('veda','solar_incidence_angle'),'solar_clearance'=>cms_mt('veda','section_solar_clearance'),
+    'solar_shadow_map'=>cms_t('visualizer_terrain_solar_shadow_map'),
+    'solar_duration_map'=>cms_t('visualizer_terrain_solar_duration_map'),
+    'solar_shadow_help'=>cms_t('visualizer_terrain_solar_shadow_help'),
+    'solar_duration_help'=>cms_t('visualizer_terrain_solar_duration_help'),
+    'solar_bins'=>cms_mt('veda','solar_analysis_bins'),
+    'solar_clear'=>cms_t('visualizer_terrain_solar_clear'),'solar_obstructed'=>cms_t('visualizer_terrain_solar_obstructed'),
+    'solar_back_facing'=>cms_t('visualizer_terrain_solar_back_facing'),'solar_contact'=>cms_t('visualizer_terrain_solar_contact'),
+    'solar_lit_fraction'=>cms_t('visualizer_terrain_solar_lit_fraction'),
+    'solar_distances'=>cms_t('visualizer_terrain_solar_distances'),
+    'solar_altitude'=>cms_t('visualizer_terrain_solar_altitude'),
+    'solar_incidence_map'=>cms_t('visualizer_terrain_solar_incidence_map'),
+    'solar_factor'=>cms_t('visualizer_terrain_solar_factor'),
+    'solar_samples'=>cms_t('visualizer_sky_terrain_samples'),
+    'solar_lit'=>cms_t('visualizer_terrain_solar_lit_seconds'),
+    'solar_dark'=>cms_t('visualizer_terrain_solar_dark_seconds'),
+    'solar_unknown'=>cms_t('visualizer_terrain_solar_unknown_seconds'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>

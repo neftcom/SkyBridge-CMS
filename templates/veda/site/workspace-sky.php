@@ -3,7 +3,7 @@
 if(!defined('DR')||veda_workspace_mode($mode??null)===null) {http_response_code(404);return;}
 if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';return;}
 require_once DR.'/modules/veda/model.php';
-require_once DR.'/modules/veda/terrain-metrics.php';
+require_once DR.'/modules/veda/terrain-solar.php';
 require_once DR.'/system/admin-session.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
@@ -17,7 +17,7 @@ if(cms_core_service_block_state('astronomy',cms_db())!=='ready') {echo '<p>'.ved
 header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
 $fields=veda_observer_site_defaults(time());
 $visualizerTimeline=null;$result=null;$error='';$reviewed=null;$sectionRows=[];$sectionResult=null;
-$errorCode='';$confirmed=false;$stage='request';
+$errorCode='';$confirmed=false;$stage='request';$solarMode='off';
 $bodyLabels=[];foreach(cms_visualizer_sky_bodies() as $body) $bodyLabels[$body]=cms_t('visualizer_sky_'.$body);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
@@ -33,6 +33,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         if(($_POST['visualizer_action']??null)!=='veda-sky-preview'||!$confirmed)
             throw new InvalidArgumentException('Explicit sky preview required.');
         $post=$_POST;$request=veda_observer_site_request($post,$actor['owner']);
+        if($actor['owner']){
+            $solarMode=$post['sky_terrain_solar']??'off';
+            if(!in_array($solarMode,['off','frames','duration','both'],true))throw new InvalidArgumentException('Solar analysis mode.');
+        }
         $heightMode=$request['height_mode'];$input=$request['input'];
         $radius=$post['sky_terrain_radius']??'5000';$offset=$post['sky_ground_offset']??'1.6';
         $angle=$post['sky_section']??'90';
@@ -60,10 +64,14 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $stage='calculation';
         $result=veda_observation_projection($input,$titles,$bodyLabels,$ctx,$visualizerTimeline,
             $reviewed['profile']??null,$reviewed['terrain']??null,$sectionRows?:null);
-        $result['height_mode']=$heightMode;
+        $result['height_mode']=$heightMode;$result['solar_analysis_mode']=$solarMode;
         if($actor['owner']&&$reviewed!==null&&$result['model']!==null) {
             $metrics=veda_observer_native_metrics(cms_db(),$reviewed,$result['model'],$radius,time());
-            if($metrics!==null)$result['model']['native_terrain_metrics']=$metrics;
+            if($metrics!==null){
+                $result['model']['native_terrain_metrics']=$metrics;
+                $solarPacket=veda_observer_solar(cms_db(),$reviewed,$result['model'],$radius,time(),$solarMode);
+                if($solarPacket!==null)$result['model']['native_terrain_solar']=$solarPacket;
+            }
         }
         $stage='section';
         if($sectionRows) {
@@ -140,6 +148,10 @@ if(!empty($viewportOnly))return;
 <label><?=$tr('visualizer_sky_terrain_radius')?> <select name="sky_terrain_radius">
 <?php foreach(['1000','5000','10000','20000'] as $v): ?><option value="<?=$v?>" <?=$fields['sky_terrain_radius']===$v?'selected':''?>><?=$v?> m</option><?php endforeach; ?>
 </select></label>
+<label><?=$t('solar_analysis')?> <select name="sky_terrain_solar">
+<?php foreach(['off'=>cms_t('no'),'frames'=>cms_t('visualizer_terrain_solar_shadow_map'),'duration'=>cms_t('visualizer_terrain_solar_duration_map'),'both'=>cms_mt('veda','solar_analysis_both')] as $value=>$label): ?>
+<option value="<?=$h($value)?>" <?=$solarMode===$value?'selected':''?>><?=$h($label)?></option><?php endforeach; ?>
+</select></label><small><?=$t('solar_analysis_limit')?></small>
 <label><?=$t('section_title')?> <select name="sky_section">
 <?php foreach(range(0,175,5) as $v): ?><option value="<?=$v?>" <?=(string)$v===$fields['sky_section']?'selected':''?>><?=$v?>° / <?=$v+180?>°</option><?php endforeach; ?>
 </select></label>

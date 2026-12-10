@@ -2478,7 +2478,12 @@
       "scene_global",
       "scene_planet",
       "scene_places_unavailable",
-      "solar_display"
+      "solar_display",
+      "solar_analysis",
+      "solar_analysis_both",
+      "solar_analysis_limit",
+      "solar_incidence_angle",
+      "solar_analysis_bins"
     ],
     "shared": {
       "pause": -1750,

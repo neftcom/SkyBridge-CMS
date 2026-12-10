@@ -53,3 +53,58 @@ $bad['terrain']['mesh']['viewport_cells']=289;$model=$a['model'];$model['observa
 veda_metric_check(veda_native_metric_context($bad,$model)['state']==='zoom-required','Native budget, no coarse substitute');
 cms_core_block_api_assert_caller('block.position.terrain_region_surface_metrics',dirname(__DIR__).'/modules/veda/terrain-metrics.php',1);
 echo "VEDA_NATIVE_TERRAIN_METRICS=PASS native source, partial, flat, nodata, antimeridian, receipt, budget\n";
+
+require_once dirname(__DIR__).'/modules/veda/terrain-solar.php';
+$review=$a['reviewed'];$model=$a['model'];$engine=['provider'=>'fixture','version'=>'1','commit'=>'fixture','data_sha256'=>str_repeat('c',64),'frame'=>'fixture'];
+$review['input']=['mode'=>'topocentric-geometric','start_utc'=>1000,'end_utc'=>1600,'step_seconds'=>300,'observer'=>$origin];
+$model['observation']['track_sha256']=str_repeat('d',64);$model['observation']['engine']=$engine;
+$model['binding']['observation_sha256']=str_repeat('e',64);
+$model['timeline']['frames']=[['epoch'=>1000],['epoch'=>1300],['epoch'=>1599]];
+$model['native_terrain_metrics']=$a['packet'];
+$solar=veda_solar_context($review,$model,'both');$distances=['25','50','100','200'];
+veda_metric_check($solar['state']==='pending'&&veda_solar_budget($solar,$distances),'Native solar context and combined budget');
+$bad=$model;$bad['timeline']['frames']=[['epoch'=>1000],['epoch'=>1599]];
+veda_metric_check(veda_solar_context($review,$bad,'both')===null,'Refuse missing exact epoch');
+$bad=$solar;$bad['total_cells']=17;veda_metric_check(!veda_solar_budget($bad,$distances),'No coarse shadow substitution');
+$bad=$solar;$bad['epochs']=range(1000,1300);veda_metric_check(!veda_solar_budget($bad,$distances),'Bound combined time-cell cost');
+$references=array_map(static fn(array $w):array=>['index'=>$w['index'],'reference'=>$w['reference']],$a['mesh']['windows']);
+$reply=['engine'=>$engine,'viewport'=>$solar['viewport'],'references'=>$references,'total_cells'=>8,'available_cells'=>8,
+    'maximum_distance_m'=>'200','observer_offset_m'=>'0.01','algorithm'=>'topocentric-native-cell-sampled-solar-shadows-v1',
+    'coverage'=>'native-cell-centres-sampled-geodesic-rays-only','utc'=>1300,'cells'=>[]];
+$states=['sampled-clear','sampled-obstructed','back-facing','sampled-contact','unknown'];
+foreach($a['packet']['cells'] as $i=>$c){
+    $state=$states[$i%count($states)];
+    $factor=match($state){'sampled-clear'=>'0.5','sampled-obstructed','back-facing'=>'0',default=>null};
+    $reply['cells'][]=$c+['shadow_state'=>$state,'sampled_direct_factor'=>$factor,'incidence_cosine'=>$state==='back-facing'?'-0.5':'0.5',
+        'unoccluded_projected_factor'=>$state==='back-facing'?'0':'0.5','solar_altitude_degrees'=>'45','solar_azimuth_degrees'=>'90',
+        'sampled_clearance_degrees'=>null,'available_radial_samples'=>0];
+}
+$frame=veda_solar_frame($solar,$a['packet'],$reply,$references,$distances,1300);
+veda_metric_check($frame['epoch']===1300&&$frame['cells'][4]['sampled_direct_factor']===null&&
+    $frame['cells'][3]['sampled_direct_factor']===null&&$frame['cells'][1]['sampled_direct_factor']==='0','Contact and unknown differ from shadow');
+foreach(['utc','engine','cell','unknown','clear'] as $mutation){
+    $bad=$reply;
+    if($mutation==='utc')$bad['utc']++;
+    elseif($mutation==='engine')$bad['engine']['commit']='wrong';
+    elseif($mutation==='cell')$bad['cells'][0]['column']++;
+    elseif($mutation==='unknown')$bad['cells'][4]['sampled_direct_factor']='0';
+    else $bad['cells'][0]['sampled_direct_factor']='0';
+    veda_metric_reject(fn()=>veda_solar_frame($solar,$a['packet'],$bad,$references,$distances,1300));
+}
+$duration=array_replace($reply,['algorithm'=>'topocentric-native-cell-midpoint-solar-shadow-bins-v1',
+    'coverage'=>'sampled-time-bins-and-radial-rays-only','start_utc'=>1000,'end_utc_exclusive'=>1600,
+    'step_seconds'=>300,'duration_seconds'=>600,'total_cell_bins'=>16,'time_bins'=>[
+        ['start_utc'=>1000,'end_utc_exclusive'=>1300,'sample_utc'=>1150],
+        ['start_utc'=>1300,'end_utc_exclusive'=>1600,'sample_utc'=>1450]],'cells'=>[]]);
+foreach($a['packet']['cells'] as $i=>$c)$duration['cells'][]=$c+[
+    'sampled_lit_bin_seconds'=>300,'sampled_dark_bin_seconds'=>$i?300:0,'unknown_bin_seconds'=>$i?0:300,
+    'sampled_lit_fraction'=>$i?'0.5':null,'known_bin_projected_seconds'=>'150'];
+$period=veda_solar_duration($solar,$a['packet'],$duration,$references,$distances);
+veda_metric_check($period['bins']===2&&$period['cells'][0]['sampled_lit_fraction']===null&&$period['cells'][1]['sampled_lit_fraction']==='0.5','Unknown duration retained');
+$bad=$duration;$bad['time_bins'][0]['sample_utc']++;
+veda_metric_reject(fn()=>veda_solar_duration($solar,$a['packet'],$bad,$references,$distances));
+$bad=$duration;$bad['cells'][0]['sampled_lit_fraction']='0.5';
+veda_metric_reject(fn()=>veda_solar_duration($solar,$a['packet'],$bad,$references,$distances));
+foreach(['terrain_region_solar_shadows','terrain_region_solar_duration'] as $op)
+    cms_core_block_api_assert_caller('block.astronomy.'.$op,dirname(__DIR__).'/modules/veda/terrain-solar.php',1);
+echo "VEDA_NATIVE_SOLAR=PASS source identity, exact epochs, cell budgets, unknown, midpoint bins\n";

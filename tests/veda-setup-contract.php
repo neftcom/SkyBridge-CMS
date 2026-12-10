@@ -75,7 +75,7 @@ $renderSamples=static function(string $mode,string $lang,bool $native=false)use(
     $result=['rendererUnavailable'=>false,'model'=>['observation'=>['mode'=>$mode],
         'samples'=>[['body'=>'sun','altitude_degrees'=>'-57.096','azimuth_degrees'=>'8.187','distance_km'=>'147349962'],
             ['body'=>'moon','altitude_degrees'=>'-62.118','azimuth_degrees'=>'349.905','distance_km'=>'411365']]]];
-    if($native){$result['model']['observation']['terrain_surface']=['faces'=>1];$result['model']['native_terrain_metrics']=['format'=>1];}
+    if($native){$result['model']['observation']['terrain_surface']=['faces'=>1];$result['model']['native_terrain_metrics']=['format'=>1];$result['model']['native_terrain_solar']=['format'=>1];}
     ob_start();require $source.'/templates/admin/modules/veda/spatial-result.php';return ob_get_clean();
 };
 $previousGet=$_GET;
@@ -101,6 +101,8 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
             str_contains($ground,cms_h(cms_mt('veda','native_metrics','',$lang))),'Native result tab with localized heading');
         veda_check(str_contains($ground,'data-native-gradient-map')&&str_contains($ground,'data-gradient-chooser')&&
             str_contains($ground,cms_h(cms_mt('veda','gradient_map_title','',$lang))),'Native gradient diagram with localized heading');
+        veda_check(str_contains($ground,'data-native-solar-map')&&str_contains($ground,'data-result-panel="solar-cells"')&&
+            str_contains($ground,cms_h(cms_mt('veda','solar_analysis','',$lang))),'Native solar map and table localized');
     }
 }
 $_GET=$previousGet;

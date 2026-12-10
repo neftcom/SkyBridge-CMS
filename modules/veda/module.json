@@ -44,7 +44,9 @@
     "block.geometry.normalize_exact": 1,
     "block.geometry.circular_partition": 1,
     "block.astrology.varga_sign": 1,
-    "block.astrology.longitude_aspect_pairs": 1
+    "block.astrology.longitude_aspect_pairs": 1,
+    "block.astronomy.terrain_region_solar_shadows": 1,
+    "block.astronomy.terrain_region_solar_duration": 1
   },
   "title": "Veda",
   "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",
@@ -61,7 +63,8 @@
     "zodiac-ring.php",
     "house-layer.php",
     "terrain-metrics.php",
-    "README.md"
+    "README.md",
+    "terrain-solar.php"
   ],
   "template_files": [
     "templates/admin/modules/veda/panel.php",
@@ -110,6 +113,10 @@
     "templates/admin/modules/veda/terrain-metrics.js",
     "templates/admin/modules/veda/terrain-metrics.php",
     "templates/admin/modules/veda/terrain-gradient-map.js",
-    "templates/admin/modules/veda/terrain-gradient-map.php"
+    "templates/admin/modules/veda/terrain-gradient-map.php",
+    "templates/admin/modules/veda/solar-display.js",
+    "templates/admin/modules/veda/terrain-solar.js",
+    "templates/admin/modules/veda/terrain-solar.php",
+    "templates/admin/modules/veda/terrain-solar-results.php"
   ]
 }

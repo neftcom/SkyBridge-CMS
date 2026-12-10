@@ -129,3 +129,8 @@ Sphère globale
 Planète (Terre)
 Couche des villes indisponible : le catalogue local n’a pas pu être vérifié.
 Éclairage solaire et rayons (schématiques)
+Analyse solaire du terrain natif
+Ombres et durée
+Un terrain vérifié est requis. Au plus 16 cellules natives, 256 combinaisons cellule-temps, 8192 échantillons radiaux potentiels et 96 intervalles de durée. Zoomez, réduisez la période ou augmentez le pas temporel.
+Angle entre la direction du Soleil et la normale à la surface
+Intervalles temporels

@@ -1,0 +1,135 @@
+<?php
+// SPDX-License-Identifier: MIT
+// Veda presentation composition. Astronomy and Position own all numerical
+// results; re-admit the reviewed regional source before using their APIs.
+require_once __DIR__.'/terrain-metrics.php';
+
+function veda_solar_context(array $reviewed,array $model,string $mode): ?array {
+    if(!in_array($mode,['frames','duration','both'],true))return null;
+    $metric=veda_native_metric_context($reviewed,$model);
+    if($metric===null)return null;
+    $epochs=array_column($model['timeline']['frames']??[],'epoch');
+    $in=$reviewed['input'];
+    if(($in['mode']??null)!=='topocentric-geometric'||!$epochs||
+        $epochs[0]!==$in['start_utc']||end($epochs)!==$in['end_utc']-1||$in['step_seconds']<1||
+        !is_string($model['binding']['observation_sha256']??null)||
+        !preg_match('/^[a-f0-9]{64}$/D',$model['binding']['observation_sha256']))return null;
+    $last=null;
+    foreach($epochs as $epoch){
+        if(!is_int($epoch)||($last!==null&&($epoch<=$last||$epoch!==min($in['end_utc']-1,$last+$in['step_seconds'])))||$epoch<$in['start_utc']||$epoch>=$in['end_utc']||
+            (($epoch-$in['start_utc'])%$in['step_seconds']!==0&&$epoch!==$in['end_utc']-1))return null;
+        $last=$epoch;
+    }
+    $native=$model['native_terrain_metrics']??null;
+    $ready=is_array($native)&&$native['source_sha256']===$metric['source_sha256']&&
+        $native['dataset_sha256']===$metric['dataset_sha256']&&$native['viewport']===$metric['viewport']&&
+        $native['plan_sha256']===$metric['plan_sha256']&&$native['result_sha256']!==null&&
+        count($native['cells'])===$metric['total_cells'];
+    return ['format'=>1,'mode'=>$mode,'plan_sha256'=>$metric['plan_sha256'],'dataset_sha256'=>$metric['dataset_sha256'],
+        'source_sha256'=>$metric['source_sha256'],'observation_sha256'=>$model['binding']['observation_sha256'],
+        'track_sha256'=>$model['observation']['track_sha256'],'engine'=>$model['observation']['engine'],
+        'viewport'=>$metric['viewport'],'total_cells'=>$metric['total_cells'],'epochs'=>$epochs,
+        'start_utc'=>$in['start_utc'],'end_utc_exclusive'=>$in['end_utc'],'step_seconds'=>$in['step_seconds'],
+        'state'=>$metric['total_cells']>16?'budget':($ready?'pending':'unavailable'),
+        'distances_m'=>[],'frames'=>[],'duration'=>null];
+}
+function veda_solar_budget(array $base,array $distances): bool {
+    $count=$base['total_cells'];$bins=(int)ceil(($base['end_utc_exclusive']-$base['start_utc'])/$base['step_seconds']);
+    $frames=$base['mode']==='duration'?0:count($base['epochs']);
+    $period=$base['mode']==='frames'?0:$bins;
+    return $count>=1&&$count<=16&&$distances&&count($distances)<=128&&$period<=96&&
+        ($frames+$period)*$count<=256&&($frames+$period)*$count*count($distances)<=8192;
+}
+function veda_solar_decimal(mixed $v,float $min,float $max): bool {
+    return is_string($v)&&is_numeric($v)&&is_finite((float)$v)&&(float)$v>=$min&&(float)$v<=$max;
+}
+function veda_solar_source(array $base,array $native,array $reply,array $references,array $distances): void {
+    if($reply['engine']!==$base['engine']||$reply['viewport']!==$base['viewport']||
+        $reply['references']!==$references||$reply['total_cells']!==$base['total_cells']||
+        $reply['available_cells']!==$native['available_cells']||
+        !veda_solar_decimal($reply['maximum_distance_m'],1,500000)||
+        (float)$reply['maximum_distance_m']!==(float)end($distances)||
+        $reply['observer_offset_m']!=='0.01'||count($reply['cells'])!==$base['total_cells'])
+        throw new LogicException('Solar source mismatch.');
+    foreach($reply['cells'] as $i=>$c)foreach(['row','column','center','state','center_height_m','slope_degrees','aspect_degrees'] as $k)
+        if($c[$k]!==$native['cells'][$i][$k])throw new LogicException('Solar native cell mismatch.');
+}
+function veda_solar_frame(array $base,array $native,array $reply,array $references,array $distances,int $epoch): array {
+    veda_solar_source($base,$native,$reply,$references,$distances);
+    if($reply['algorithm']!=='topocentric-native-cell-sampled-solar-shadows-v1'||
+        $reply['coverage']!=='native-cell-centres-sampled-geodesic-rays-only'||$reply['utc']!==$epoch)
+        throw new LogicException('Solar frame identity mismatch.');
+    $cells=[];
+    foreach($reply['cells'] as $c){
+        $state=$c['shadow_state'];$factor=$c['sampled_direct_factor'];$cos=$c['incidence_cosine'];
+        if(!in_array($state,['sampled-clear','sampled-obstructed','back-facing','sampled-contact','unknown'],true)||
+            ($c['state']==='ok'?!veda_solar_decimal($cos,-1,1):$cos!==null||$state!=='unknown')||
+            (match($state){'sampled-clear'=>!veda_solar_decimal($factor,0,1)||(float)$factor<=0,
+                'sampled-obstructed','back-facing'=>!veda_solar_decimal($factor,0,0),default=>$factor!==null}))
+            throw new LogicException('Invalid solar cell state.');
+        $cells[]=array_intersect_key($c,array_fill_keys(['shadow_state','sampled_direct_factor','incidence_cosine',
+            'unoccluded_projected_factor','solar_altitude_degrees','solar_azimuth_degrees','sampled_clearance_degrees',
+            'available_radial_samples'],true));
+    }
+    return ['epoch'=>$epoch,'result_sha256'=>cms_calculation_digest($reply),'cells'=>$cells];
+}
+function veda_solar_duration(array $base,array $native,array $reply,array $references,array $distances): array {
+    veda_solar_source($base,$native,$reply,$references,$distances);
+    $seconds=$base['end_utc_exclusive']-$base['start_utc'];
+    if($reply['algorithm']!=='topocentric-native-cell-midpoint-solar-shadow-bins-v1'||
+        $reply['coverage']!=='sampled-time-bins-and-radial-rays-only'||$reply['start_utc']!==$base['start_utc']||
+        $reply['end_utc_exclusive']!==$base['end_utc_exclusive']||$reply['step_seconds']!==$base['step_seconds']||
+        $reply['duration_seconds']!==$seconds)throw new LogicException('Solar period identity mismatch.');
+    $bins=$reply['time_bins'];$left=$base['start_utc'];
+    foreach($bins as $b){
+        $right=min($base['end_utc_exclusive'],$left+$base['step_seconds']);
+        if($right<=$left||$b!==['start_utc'=>$left,'end_utc_exclusive'=>$right,'sample_utc'=>$left+intdiv($right-$left,2)])
+            throw new LogicException('Solar period grid mismatch.');
+        $left=$right;
+    }
+    if($left!==$base['end_utc_exclusive']||count($bins)*$base['total_cells']!==$reply['total_cell_bins'])
+        throw new LogicException('Solar period coverage mismatch.');
+    $cells=[];
+    foreach($reply['cells'] as $c){
+        $lit=$c['sampled_lit_bin_seconds'];$dark=$c['sampled_dark_bin_seconds'];$unknown=$c['unknown_bin_seconds'];
+        $fraction=$c['sampled_lit_fraction'];
+        if(min($lit,$dark,$unknown)<0||$lit+$dark+$unknown!==$seconds||
+            ($unknown===0?!veda_solar_decimal($fraction,0,1):$fraction!==null))
+            throw new LogicException('Solar duration coverage mismatch.');
+        $cells[]=array_intersect_key($c,array_fill_keys(['sampled_lit_bin_seconds','sampled_dark_bin_seconds',
+            'unknown_bin_seconds','sampled_lit_fraction','known_bin_projected_seconds'],true));
+    }
+    return ['result_sha256'=>cms_calculation_digest($reply),'bins'=>count($bins),'cells'=>$cells];
+}
+function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius,int $now,string $mode): ?array {
+    $base=veda_solar_context($reviewed,$model,$mode);
+    if($base===null||$base['state']!=='pending')return $base;
+    $base['state']='unavailable';$distances=cms_visualizer_sky_terrain_grid($radius)['distances_m'];
+    if(!veda_solar_budget($base,$distances))return array_replace($base,['state'=>'budget']);
+    try{
+        return cms_transaction($db,static function(PDO $db)use($base,$reviewed,$model,$radius,$now,$distances):array {
+            $point=array_intersect_key($reviewed['input']['observer'],array_fill_keys(['latitude','longitude'],true));
+            $plan=cms_geodata_observer_terrain_plan_inside($db,$point,$radius,$now);$source=$plan['source'];
+            if($source===null||$plan['plan_sha256']!==$base['plan_sha256']||
+                ($source['region_sha256']??$source['dataset_sha256'])!==$base['dataset_sha256'])return $base;
+            $spec=$plan['regional']??cms_visualizer_sky_tile_region($plan['tile']);
+            if(array_intersect_key($spec,array_fill_keys(['region','anchor_longitude','window_rows','window_columns'],true))!==
+                $reviewed['terrain_navigation']['spec'])return $base;
+            $references=array_map(static fn(array $w):array=>['index'=>$w['index'],'reference'=>$w['reference']],
+                $reviewed['terrain']['mesh']['windows']);
+            $ctx=CmsCoreApiContext::session($db);$native=$model['native_terrain_metrics'];
+            $request=$spec+['viewport'=>$base['viewport'],'distances_m'=>$distances];$frames=[];$duration=null;
+            if($base['mode']!=='duration')foreach($base['epochs'] as $epoch){
+                $reply=cms_core_api_call('block.astronomy.terrain_region_solar_shadows',$request+['utc'=>$epoch],$ctx,1);
+                $frames[]=veda_solar_frame($base,$native,$reply,$references,$distances,$epoch);
+            }
+            if($base['mode']!=='frames'){
+                $reply=cms_core_api_call('block.astronomy.terrain_region_solar_duration',$request+[
+                    'start_utc'=>$base['start_utc'],'end_utc'=>$base['end_utc_exclusive'],'step_seconds'=>$base['step_seconds']],$ctx,1);
+                $duration=veda_solar_duration($base,$native,$reply,$references,$distances);
+            }
+            if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
+            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames,'duration'=>$duration]);
+        });
+    }catch(Throwable $e){error_log('Veda native solar analysis unavailable: '.get_class($e));return $base;}
+}

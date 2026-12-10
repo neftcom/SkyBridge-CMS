@@ -129,3 +129,8 @@ Sfera globale
 Pianeta (Terra)
 Livello delle città non disponibile: impossibile verificare il catalogo locale.
 Illuminazione solare e raggi (schematici)
+Analisi solare del terreno nativo
+Ombre e durata
+È richiesto un terreno verificato. Al massimo 16 celle native, 256 combinazioni cella-tempo, 8192 campioni radiali potenziali e 96 intervalli di durata. Aumentare lo zoom, ridurre il periodo o aumentare il passo temporale.
+Angolo tra la direzione del Sole e la normale alla superficie
+Intervalli temporali

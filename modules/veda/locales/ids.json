@@ -133,5 +133,10 @@
   "scene_global": 128,
   "scene_planet": 129,
   "scene_places_unavailable": 130,
-  "solar_display": 131
+  "solar_display": 131,
+  "solar_analysis": 132,
+  "solar_analysis_both": 133,
+  "solar_analysis_limit": 134,
+  "solar_incidence_angle": 135,
+  "solar_analysis_bins": 136
 }

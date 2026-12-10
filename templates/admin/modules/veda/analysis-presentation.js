@@ -16,7 +16,7 @@ export function analysisLayerVisible(view,key,sectionReady=false,sphereMode='bot
 }
 export function syncAnalysisLayerToolbar(toolbar,view,sectionReady,sphereMode){
     if(!toolbar)return;
-    toolbar.hidden=view==='terrain'&&!sectionReady;
+    toolbar.hidden=view==='solar'||view==='terrain'&&!sectionReady;
     for(const label of toolbar.querySelectorAll('label')){
         const input=label.querySelector('input');
         const key=input?.dataset.spatialLayer??controls.find(([attr])=>input?.hasAttribute(attr))?.[1];
