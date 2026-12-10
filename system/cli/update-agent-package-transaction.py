@@ -465,8 +465,14 @@ class Transaction:
             _,same=self.same_database(job,j['backup_sha'])
             if not same:
                 self.backend.restore(self.site,backup,j['backup_sha'])
-                _,same=self.same_database(job,j['backup_sha'])
-                need(same,'Restored database snapshot differs')
+                restored,same=self.same_database(job,j['backup_sha'])
+                if not same:
+                    # SQLite backup may regenerate file header counters.
+                    # Require exact logical schema, typed rows and integrity
+                    # against the sealed original, never a weaker quick check.
+                    schema=(j['core'] if j['format'] in COMPONENTS else j['source'])['schema']
+                    MODULE['G']['equivalent_snapshot'](backup,restored,schema,
+                                                       S['DEFAULT_BUDGET']['download_seconds'])
         self.check_live(j,False);self.save(j,'restored');self.finish(j)
 
     def recover(self,*,command=None):
