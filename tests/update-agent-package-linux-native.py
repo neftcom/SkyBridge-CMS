@@ -94,7 +94,15 @@ def fcgi(path,site,script,q):
             if kind==6: out.extend(raw)
             elif kind==7: err.extend(raw)
             elif kind==3:
-                ck(raw==b'\0'*8,'FastCGI request failed');break
+                ck(len(raw)==8,'Invalid FastCGI END_REQUEST length')
+                # Only appStatus and protocolStatus are defined; the
+                # three reserved bytes are ignored, as in the live probe.
+                app,protocol=struct.unpack('!IB3x',raw)
+                ck((app,protocol)==(0,0),
+                   f'FastCGI request failed: app={app} protocol={protocol} '
+                   f'stderr={err.decode(errors="replace")[:1000]!r} '
+                   f'output={out.decode(errors="replace")[:1000]!r}')
+                break
             else: raise ValueError('Unexpected FastCGI frame')
             ck(len(out)+len(err)<=262144,'Oversized FastCGI output')
         ck(not err,'FPM fixture stderr: '+err.decode(errors='replace')[:1000])
