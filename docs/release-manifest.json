@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ea1f45d88da9672ac5cbac15bceaf391376a56a9",
-  "local_candidate": "Unpackaged Veda build 20261210012: carries the 20261210011 camera, calendar and public feature policy, plus deterministic interpretation profile/topic permissions. The 20261210011 browser, camera, calendar and interpretation ACL gates passed; native qualification stopped on outdated localized module version tables. All six language guides synchronized, separate administrative trial provenance and next migration boundary documented. Full exact-source gate and publication pending; schema 69 and signed channel unchanged.",
-  "inventory_sha256": "6da490e6b161ad6766db56c2ef454e8449d2b0b42299276a0cae302f0cd65b91",
+  "base_code_commit": "f2612feddd9599fba6abcfc54716ae6ef25621b0",
+  "local_candidate": "Isolated ACCESS-SERVICES-03 work increment: reusable exact service scopes, immutable administrative trial terms and read-only live eligibility preview using common paid-resource identity and ACL, active site-group memberships and account-bound usage snapshots. Native regression tests added; durable trial writer, schema migration, metering and payment integration not enabled. VERSION retained from base 20261210012; this is not a distributable candidate.",
+  "inventory_sha256": "98c0c8ce03a81123887ae873fcc9ced211b5d92110e9e87c29b41ce3d848b688",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -263,8 +263,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 22161,
-      "git_blob_sha1": "2db58986f00897b40632a87c6a825b7b47c43022"
+      "bytes": 22497,
+      "git_blob_sha1": "d2b91a7f3a57271a71baa2c2061d4cc465150495"
     },
     {
       "path": "docs/en/README.md",
@@ -373,8 +373,8 @@
     },
     {
       "path": "docs/paid-access.md",
-      "bytes": 4786,
-      "git_blob_sha1": "2be2745ed1a90bad31aab0c29e8b31388921c04f"
+      "bytes": 5544,
+      "git_blob_sha1": "f3b81b19eac2b562d891e3f40f04cafe56c3acb3"
     },
     {
       "path": "docs/presentation-reference.md",
@@ -4690,6 +4690,11 @@
       "path": "system/core/service-catalog.php",
       "bytes": 12619,
       "git_blob_sha1": "ad33ac29b52ee80ebe1f3c1a50a315d010ce18cc"
+    },
+    {
+      "path": "system/core/service-trial.php",
+      "bytes": 5792,
+      "git_blob_sha1": "48e3d8e15defbbe461f381d4e3da344291186f9c"
     },
     {
       "path": "system/core/services.php",
@@ -10403,8 +10408,8 @@
     },
     {
       "path": "tests/paid-entitlements.php",
-      "bytes": 5269,
-      "git_blob_sha1": "444181c447a8807afbc66c173a73ae94a8ae64eb"
+      "bytes": 9973,
+      "git_blob_sha1": "9c5ab104a46243e980a7074d820e24f3d8204502"
     },
     {
       "path": "tests/password-policy.php",
