@@ -346,10 +346,15 @@ def generation_plan(job,j,cluster,source_oid,candidate_oid,opened):
          source['schema_sha256']==candidate['schema_sha256'] and digest(source['schema_sha256']) and
          source['state']==candidate['state'],
          'Native generation evidence differs from source-bound files-only plan')
+    identity,observation=native_state(job,'generation.json',opened)
+    need(observation=={'format':'skybridge.cms.native-generation-binding/1','operation_id':j['id'],
+         'offer_sha256':j['offer_sha256'],'source_oid':source_oid,'candidate_oid':candidate_oid,
+         'before_state_sha256':prior['sha256'],'candidate_state_sha256':target['sha256']},
+         'Native generation identity binding differs')
     return {'format':PG_GENERATION,'backend':'postgresql','operation_id':j['id'],
             'offer_sha256':j['offer_sha256'],'backup_sha256':j['backup_sha'],
             'cluster_id':cluster,'site_id':source['site_id'],'owner':PG_OWNER,
-            'source_oid':source_oid,'candidate_oid':candidate_oid,'candidate_state':target}
+            'source_oid':source_oid,'candidate_oid':candidate_oid,'candidate_state':target,'native_binding':identity}
 
 
 def generation_sql(plan,forward):
@@ -372,7 +377,7 @@ def generation_sql(plan,forward):
               f'ALTER DATABASE {PG_ACTIVE} RENAME TO {PG_CANDIDATE}',
               f'ALTER DATABASE {PG_PREVIOUS} RENAME TO {PG_ACTIVE}')
     return f"""BEGIN;
-SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s';
+SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s'; SET LOCAL search_path TO pg_catalog,pg_temp;
 SELECT pg_catalog.pg_advisory_xact_lock(483211,912003);
 DO $cms_generation$
 DECLARE active_oid bigint; candidate_oid bigint; previous_oid bigint;
@@ -417,6 +422,13 @@ def switch_generation(job,j,forward,execute,opened):
     """
     need(j['phase']==('switching' if forward else 'reverting') and callable(execute),
          'Durable generation decision required')
+    job=Path(job)
+    need(job.name=='package-job-'+j['id'],'Unexpected generation job directory')
+    role={'uid':os.geteuid(),'gid':job.parent.stat().st_gid}
+    with opened(job.parent,'package-pending.json',role,True) as (f,s):
+        need(0<s.st_size<=16*2**20,'Invalid generation journal size')
+        persisted=json.loads(f.read(16*2**20+1))
+        need(persisted==j,'Generation decision was not durably recorded')
     plan=j['database_generation']
     actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened)
     need(actual==plan,'Protected generation plan differs')

@@ -11,7 +11,7 @@ $owner=getenv('CMS_TEST_PG_USER');$runtime=getenv('CMS_TEST_PG_RUNTIME');
 $dir=getenv('CMS_TEST_PG_GENERATION_DIR');
 if(count($argv)!==1||!is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
     !is_string($port)||!ctype_digit($port)||$owner!=='cms_fixture_owner'||$runtime!=='cms_fixture_runtime'||
-    $dir!==dirname($socket).'/generation'||realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
+    $dir!==dirname($socket).'/package-job-'.str_repeat('b',32)||realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
     throw new DomainException('Private matrix generation fixture required.');
 $connect=static fn(string $database)=>cms_database_adapter('postgresql')->connect([
     'host'=>$socket,'port'=>(int)$port,'database'=>$database,'user'=>$owner]);
@@ -62,6 +62,15 @@ try {
         $db,$plan,$baseline,$roles,$context,$operation,$offer,$budget,$rowBudget,1));
     $targetState->persist($dir.'/candidate.json');
     CmsPostgresqlUpdateState::load($dir.'/candidate.json',$public,$plan,$targetBaseline,$roles,$targetContext,$operation,$offer);
+    $oid=static fn(PDO $db)=>(int)$db->query('SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname=current_database()')->fetchColumn();
+    $binding=['format'=>'skybridge.cms.native-generation-binding/1','operation_id'=>$operation,'offer_sha256'=>$offer,
+        'source_oid'=>$oid($source),'candidate_oid'=>$oid($candidate),
+        'before_state_sha256'=>hash('sha256',$sourceState->bytes),'candidate_state_sha256'=>hash('sha256',$targetState->bytes)];
+    $bindingDomain="SkyBridge PostgreSQL native generation binding v1\n";
+    $bindingWire=CmsSignedEvidence::seal($binding,$bindingDomain,$public,$sign,CmsPostgresqlUpdateState::MAX_BYTES);
+    if(CmsSignedEvidence::verify($bindingWire,$public,$bindingDomain,CmsPostgresqlUpdateState::MAX_BYTES)!==$binding)
+        throw new LogicException('Native generation binding signature differs.');
+    cms_file_publish_private_json($dir.'/generation.json',$bindingWire);
     cms_file_publish_private_json($dir.'/native-receipt.json',CmsSignedEvidence::json($receipt));
     echo 'POSTGRESQL_GENERATION_PREPARED=PASS'.PHP_EOL;
 } finally {

@@ -84,7 +84,7 @@ def run_matrix(php,bindir):
                     sql(f'CREATE DATABASE {candidate} OWNER {OWNER} TEMPLATE template0 ENCODING \'UTF8\'')
                     sql(f'REVOKE ALL ON DATABASE {candidate} FROM PUBLIC; GRANT CONNECT ON DATABASE {candidate} TO {OWNER},{RUNTIME}')
                     sql('REVOKE ALL ON SCHEMA public FROM PUBLIC',candidate)
-                    generation=top/'generation';generation.mkdir(mode=0o700)
+                    generation=top/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
                     case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
                 if path=='postgresql-update-archive.php':
                     handoff=top/'checkpoint';handoff.mkdir(mode=0o700)

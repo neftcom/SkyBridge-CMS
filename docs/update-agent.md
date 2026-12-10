@@ -623,13 +623,13 @@ source for the initial files-only generation contract. No forward schema
 migration is implied.
 
 The common protected database helper binds the retained undo checkpoint
-and signed candidate evidence to the operation, offer digest, cluster
+and signed candidate evidence (including the native OID binding) to the operation, offer digest, cluster
 system identifier and two exact database OIDs. A fixed maintenance SQL
 transaction checks the private fixture controller, both databases'
 ownership, closed connection admission, zero sessions and prepared
 transactions, then exchanges the canonical and retained names using
 native database renames. The original remains retained. Repeating the
-same direction is idempotent by database OID; an injected failure between
+same direction is idempotent by database OID; the helper rereads the durable common pending decision before switching. An injected failure between
 renames must roll back both names. The primitive neither opens database
 admission nor removes either generation. The fixture tests both accepted
 and reversed switches and checks the actual canonical database OID and

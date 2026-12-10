@@ -6,6 +6,8 @@ The matrix owns the maintenance role and the disposable cluster.
 """
 from copy import deepcopy
 import json
+import os
+import time
 from pathlib import Path
 import runpy
 import subprocess
@@ -49,15 +51,35 @@ def exercise(job,execute,query,connection_probe,schema):
     initial=names();ck(set(initial)=={ACTIVE,CANDIDATE})
     source,target=initial[ACTIVE],initial[CANDIDATE]
     j['database_generation']=D['generation_plan'](job,j,cluster,source,target,OPEN)
+    def persist(record):
+        # The fixture writes the same common pending filename, atomically
+        # and durably. The adapter opens that exact record before switching.
+        path=job.parent/'package-pending.json';tmp=path.with_suffix('.tmp')
+        fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'wb') as f:
+            f.write(json.dumps(record,sort_keys=True,separators=(',',':')).encode());f.flush();os.fsync(f.fileno())
+        os.replace(tmp,path)
+        fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+        try: os.fsync(fd)
+        finally: os.close(fd)
+    reject(lambda:D['switch_generation'](job,j,True,execute,OPEN))
     def switch(forward=True,record=j,runner=execute):
+        persist(record)
         return D['switch_generation'](job,record,forward,runner,OPEN)
     # Connection limit alone is insufficient; enforce ALLOW_CONNECTIONS false.
     reject(switch);ck(names()==initial)
     for name in (ACTIVE,CANDIDATE):
         execute(f'ALTER DATABASE {name} ALLOW_CONNECTIONS false')
     ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
+    for _ in range(100):
+        if query("SELECT count(*) FROM pg_catalog.pg_stat_activity WHERE datid IN ("+str(source)+","+str(target)+")")=='0':
+            break
+        time.sleep(0.05)
+    else: raise RuntimeError('Fixture generation sessions did not drain')
     bad=deepcopy(j);bad['phase']='prepared';reject(lambda:switch(record=bad))
     bad=deepcopy(j);bad['database_generation']['source_oid']=target
+    reject(lambda:switch(record=bad))
+    bad=deepcopy(j);bad['database_generation']['source_oid'],bad['database_generation']['candidate_oid']=target,source
     reject(lambda:switch(record=bad))
     bad=deepcopy(j);bad['database_generation']['cluster_id']='1' if cluster!='1' else '2'
     reject(lambda:switch(record=bad));ck(names()==initial)
