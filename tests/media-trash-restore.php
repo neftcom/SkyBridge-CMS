@@ -27,7 +27,7 @@ $parent=cms_transaction($db,static fn(PDO $db)=>cms_media_record_by_path($db,'li
 $entry=static fn(string $id)=>cms_transaction($db,static fn(PDO $db)=>cms_media_trash_entry($db,$id));
 $token=static fn(string $id)=>cms_media_trash_token($entry($id));
 $trash=static function(string $id)use($db): void {cms_transaction($db,static function(PDO $db)use($id): void {
-    $row=end(cms_media_record_lineage($db,$id));cms_media_record_trash_inside($db,$id,(int)$row['revision'],false);
+    $trail=cms_media_record_lineage($db,$id);$row=end($trail);cms_media_record_trash_inside($db,$id,(int)$row['revision'],false);
 });};
 $list=static fn()=>cms_transaction($db,'cms_media_trash_entries_inside')['entries'];
 $restore=static fn(array $tokens,int $actor=1)=>cms_transaction($db,static fn(PDO $db)=>cms_media_trash_restore_inside($db,$actor,$tokens));
