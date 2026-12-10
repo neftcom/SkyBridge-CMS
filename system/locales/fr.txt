@@ -1884,3 +1884,7 @@ Cette vue présente les offres compatibles selon les métadonnées du catalogue 
 Aucun catalogue vérifié disponible. Impossible de déterminer les mises à jour disponibles.
 Génération du catalogue signé
 Historique des opérations de mise à jour
+Préparez d’abord le paquet signé, puis confirmez séparément son application. Une opération interrompue nécessite une récupération par l’opérateur du serveur.
+Demande traitée. Le résultat figure dans l’historique des opérations.
+Demande interrompue ; elle ne sera pas rejouée automatiquement.
+Le résultat de la demande n’a pas pu être confirmé. Actualisez l’état avant toute autre action.

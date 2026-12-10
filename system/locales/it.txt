@@ -1884,3 +1884,7 @@ Questa vista mostra le offerte compatibili secondo i metadati del catalogo verif
 Nessun catalogo verificato disponibile. Impossibile determinare gli aggiornamenti disponibili.
 Generazione del catalogo firmato
 Cronologia delle operazioni di aggiornamento
+Preparare prima il pacchetto firmato, quindi confermare separatamente l’applicazione. Le operazioni interrotte richiedono il ripristino da parte dell’operatore del server.
+Richiesta elaborata. Il risultato è nello storico delle operazioni.
+Richiesta interrotta; non verrà ripetuta automaticamente.
+Impossibile confermare l’esito della richiesta. Aggiornare lo stato prima di un’altra azione.

@@ -1909,5 +1909,9 @@
   "up_centre_help": 1883,
   "up_centre_no_catalogue": 1884,
   "up_centre_generation": 1885,
-  "up_centre_history": 1886
+  "up_centre_history": 1886,
+  "up_centre_actions_help": 1887,
+  "up_centre_command_completed": 1888,
+  "up_centre_command_interrupted": 1889,
+  "up_centre_command_unknown": 1890
 }

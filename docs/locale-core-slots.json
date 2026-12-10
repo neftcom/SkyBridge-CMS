@@ -1885,7 +1885,11 @@
     "up_centre_help",
     "up_centre_no_catalogue",
     "up_centre_generation",
-    "up_centre_history"
+    "up_centre_history",
+    "up_centre_actions_help",
+    "up_centre_command_completed",
+    "up_centre_command_interrupted",
+    "up_centre_command_unknown"
   ],
   "aliases": {
     "content_files": "files",

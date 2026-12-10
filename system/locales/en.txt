@@ -1884,3 +1884,7 @@ This view lists metadata-compatible offers from the verified catalogue and prote
 No verified catalogue is available. Available updates cannot be determined.
 Signed catalogue generation
 Update operation history
+Prepare the signed package first, then confirm application separately. Interrupted operations require server operator recovery.
+Request processed. See the operation history for the result.
+Request interrupted and will not be replayed automatically.
+The request outcome could not be confirmed. Refresh the status before taking another action.
