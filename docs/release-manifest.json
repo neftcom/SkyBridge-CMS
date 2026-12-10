@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "48159e2ca9ce49cedaff3ea389c39afa53ea6336",
-  "local_candidate": "Integrated main development build 20261210045, logical schema 70. Bind reviewed native PostgreSQL forward 69-to-70 migration and signed before/after state, recovery archive, logical/physical pins, cluster and OIDs to common durable generation switch. Add actual migrated-generation forward/reverse qualification and fast independent Ed25519 contract. Enrolled PostgreSQL application, production admission and publication remain closed; Veda/thematic modules and live site unchanged.",
-  "inventory_sha256": "47827b127dddd764b6eb7a6e5f81c07c400efc64f8519929e691e9f063defdd1",
+  "base_code_commit": "123c57472ba7bb7a0bde7b8e7588c2efdf79152e",
+  "local_candidate": "Integrated main development build 20261210046, logical schema 70. Signed migrated PostgreSQL runtime provenance bound to canonical database and switched generation, exact native migration receipt, restricted-role read/write rollback and refusal after restoration. Clean receipt verification retained. Native matrix qualification pending; enrolled PostgreSQL deployment, release signing and live site remain unchanged. No thematic implementation changes.",
+  "inventory_sha256": "19f8e940ac3ff95de9d523a60294f76ec679a9ec6ff617d5cfaac619da249394",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -23,8 +23,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 5599,
-      "git_blob_sha1": "e50610694b66c213f42aeae13ceed7d1056aacdf"
+      "bytes": 5841,
+      "git_blob_sha1": "d5db8d34cf1196422a97cfbbab39798096bb9459"
     },
     {
       "path": ".gitignore",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "733f94af6a89e262d7c746b7f4d71db296308cab"
+      "git_blob_sha1": "08cc2c2811cce7c77876ac5d80c3e00c5f0df4a0"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 80614,
-      "git_blob_sha1": "7ce785f80a798be378df98445d1a671e784fce9a"
+      "bytes": 82049,
+      "git_blob_sha1": "aa4bc7a83e9a3a3127b8751a33f9e0e387faf2c9"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -5748,8 +5748,8 @@
     },
     {
       "path": "system/database/baseline-receipts.php",
-      "bytes": 11892,
-      "git_blob_sha1": "9261718425d73a11abb12c52413a94d2e1cc8e7a"
+      "bytes": 12173,
+      "git_blob_sha1": "5aeebeae80a0c50b7925c130a546248419fde5cc"
     },
     {
       "path": "system/database/portable-archive.php",
@@ -5908,8 +5908,13 @@
     },
     {
       "path": "system/database/postgresql/runtime-candidate.php",
-      "bytes": 5707,
-      "git_blob_sha1": "832f3124e17c1fad96a99fbbb9749caa4c237785"
+      "bytes": 5921,
+      "git_blob_sha1": "0d20f75bee5ab4ed3ce6a80adab254f07a4b6332"
+    },
+    {
+      "path": "system/database/postgresql/runtime-migration.php",
+      "bytes": 6706,
+      "git_blob_sha1": "b5b54c8ac7718b3e71c707f5b8745e75b146f9e0"
     },
     {
       "path": "system/database/postgresql/scheduler.sql",
@@ -11198,18 +11203,23 @@
     },
     {
       "path": "tests/postgresql-forward70.php",
-      "bytes": 12776,
-      "git_blob_sha1": "e41f52eae42d2cd73e83279e2ee15f19971ecf8d"
+      "bytes": 13780,
+      "git_blob_sha1": "29ee250a3a8da53c744727d88f7f25daa06edc2a"
     },
     {
       "path": "tests/postgresql-generation-switch.py",
-      "bytes": 8610,
-      "git_blob_sha1": "ff0d276a1c76b1fc57061c0fdbea4e14fcbb8dca"
+      "bytes": 8788,
+      "git_blob_sha1": "38ed221a5f0281e4a679b175061d2464db4aeaf3"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
       "bytes": 14916,
       "git_blob_sha1": "d8ffaac86722b0d33ae13b9ab9427546b441b5d3"
+    },
+    {
+      "path": "tests/postgresql-migrated-runtime.php",
+      "bytes": 5848,
+      "git_blob_sha1": "905d62f0e90a32aabc5808f822cbba6cefa6dd6a"
     },
     {
       "path": "tests/postgresql-paid-entitlements.php",
@@ -11233,8 +11243,8 @@
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 11992,
-      "git_blob_sha1": "6a233e23c9bf65e609345d35066f77e023346d6d"
+      "bytes": 13144,
+      "git_blob_sha1": "cf666cb47a1b351f040629a629f46aae7fb3df50"
     },
     {
       "path": "tests/postgresql-update-state.php",
