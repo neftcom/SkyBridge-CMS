@@ -125,9 +125,9 @@ extraction; any necessary persistence change must be reviewed separately.
 
 ### Planned stage: public observation and tablet presentation (VEDA-UX-PUBLIC)
 
-Status: requested following deployed build 20261210009. Keep the one
-native spatial scene and independent layer switches. This is a separate
-development increment; the already published package is immutable.
+Status: source increment 20261210010 prepared for qualification,
+following deployed build 20261210009. Keep the one native spatial scene
+and independent layer switches. The already published package is immutable.
 
 - Remove experimental-observation confirmation from the normal authorized
   workflow; calculate the permitted sky automatically after the visitor
@@ -153,8 +153,11 @@ development increment; the already published package is immutable.
   the new authoritative calculation, not invented ephemerides. Keep
   detailed calculation periods configurable and the selected UTC explicit;
   choose an admitted sampling step for the complete day and body set
-  (30 minutes for the existing ten-body sample budget). Do not increase
-  computational budgets merely to make the slider span one day.
+  (30 minutes for the existing ten-body sample budget). Additional
+  settings choose Greenwich/UTC, device-local time or the explicitly
+  selected observer IANA zone with historical/DST offsets; UTC remains
+  authoritative and the display switch does not recalculate anything.
+  Do not increase computational budgets merely to make the slider span one day.
 - Test guests and accounts, missing location consent, denied operations,
   one scene, initial framing, wheel/pinch/slider/preset synchronization,
   narrow and tablet layouts, date changes, midnight and the existing
@@ -168,6 +171,11 @@ kernel described in [Purchased service rights](paid-access.md). Do not
 create a Veda-specific user, role, subscription or balance subsystem.
 
 ACCESS-SERVICES-01 — shared feature permissions
+
+First source increment 20261210010: manifest public eligibility, shared
+unassignable policy row in the existing role store, core Access editor
+and three independent Veda reference capabilities. Qualification and
+operator activation pending. No new schema or automatic module grant.
 
 The module manifest declares stable, localized permission names, never
 grants itself permissions. Register separately controllable capabilities

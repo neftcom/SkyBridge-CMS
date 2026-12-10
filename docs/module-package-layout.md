@@ -20,3 +20,20 @@ A module using thematic core services must declare a matching `core_blocks` map 
 A module that produces indexable material pages declares the existing `search` and `public_addresses` capabilities and consumes the common `public_addresses` service. The optional `selectors` list on a search type specifies the ordered, exact positive-integer resource identity (placement-local parameter names without the block ID). Names are validated by the core; common selector names are reserved. The existing block search provider yields public records with kind, title, modified time and typed params, never an arbitrary URL or a separate sitemap. For a public-address type with custom selectors, the block contract also supplies `public_identity` from its resolved public detail model. The same core URL projection constructs both catalogue links and page canonical metadata. The core applies page/placement/public-source visibility, local output policy, host and locale and selects the first eligible placement for each declared resource identity. Provider failures abort the public catalogue projection rather than generate a false deletion diff. A module publication or withdrawal signals `cms_core_public_catalog_changed` in the same writer transaction (declare `events`); the existing periodic Sitemap/IndexNow worker reads the common projection and change generation, not module tables. No consumer is called directly. Feed document endpoints are declared separately as alternate formats; do not duplicate them as ordinary content pages. Real canonical/browser and multi-placement qualification remain open.
 
 A theme has one `template.json` with the existing setup format 2, exact compatible thematic-block versions, minimum module versions, activation flags, profiles, module pages and typed component settings. All shipped home/section/page translations cover the six core locales; no duplicate/conflicting routes. The optional module declaration `setup_localized_fields` lists existing `function_settings` fields explicitly allowed to vary by locale: `text` or `keyed_labels`. Localized values cannot override technical configuration, change the field set, or change keyed-label identities/order. The common parser validates keyed label lists. Manual owner setup remains explicit and does not require authored translations for every language. Template-owned captions resolve from the selected template dictionary, while module and core labels use their owning dictionaries. Initial setup chooses the requested locale; applying a reviewed setup never silently changes existing site data or enables undeclared components.
+
+### Public feature eligibility and account permissions
+
+A module may declare `public_permissions` as a subset of its existing
+`permissions` names. This is eligibility metadata, not a grant. The
+core access administrator chooses public features using the same role
+store and revision checks, with an unassignable reserved policy identity.
+No anonymous account or synthetic membership is created. A public
+feature consumer calls `cms_access_features` with the live account
+identity or null for a guest and a closed list of declared permissions.
+Public grants are additive for eligible accounts, since a public
+resource is also visible without login. Missing policy grants nothing.
+The resolver does not widen existing account-only API operations,
+private data or owner administration; each such operation keeps its
+existing access and effect contract. Module activation and resource
+rights are independent requirements. Never interpret a presentation
+toggle or public eligibility metadata as authorization.

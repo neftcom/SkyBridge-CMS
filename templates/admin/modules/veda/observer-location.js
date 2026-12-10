@@ -130,6 +130,11 @@ function attachObserverView(form){
 if(typeof document!=='undefined')
     for(const form of document.querySelectorAll('form[data-veda-location]')){
         attachObserverHeightMode(form);
+        const clockMode=form.querySelector('[data-veda-clock-mode]'),clockZone=form.querySelector('[data-veda-clock-zone]');
+        if(clockMode&&clockZone){
+            const syncClockZone=()=>{const label=clockZone.closest('label');if(label)label.hidden=clockMode.value!=='observer';};
+            clockMode.addEventListener('change',syncClockZone);syncClockZone();
+        }
         const refresh=attachObserverView(form);
         let auto=form.dataset.autoObservation==='1';
         const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,reason=>{

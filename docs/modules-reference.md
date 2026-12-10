@@ -20,7 +20,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
 | [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.15 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
-| [`veda`](../modules/veda/module.json) | 0.1.0-dev.32 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
+| [`veda`](../modules/veda/module.json) | 0.1.0-dev.33 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
 
 ## Module requirements and exposed functions
 
@@ -235,8 +235,8 @@ Settings: `size` → `reader`, `pagination`; `collection` → `reader`; `collect
 
 Observer-centred spatial presentation and thematic composition; no independent numerical engine.
 
-- Purpose: `standalone`; services: `database`, `modules`, `security`, `locale`, `geometry`, `position`, `astronomy`, `visualizer`; required packages: —.
-- Permission names: —; declared write actions: `preview`.
+- Purpose: `standalone`; services: `database`, `modules`, `security`, `locale`, `geometry`, `position`, `astronomy`, `astrology`, `visualizer`, `access`; required packages: —.
+- Permission names: `view_3d`, `calculate_sky`, `calculate_astrology`; eligible for public feature policy, not granted by installation. Declared write actions: `preview`.
 - Capabilities: —.
 - Thematic requirements: `geometry` API 1, minimum 0.1.13; `position` API 1, minimum 0.1.30; `astronomy` API 1, minimum 0.1.25.
 - Consumed operations: `block.astronomy.observer_track` v1.

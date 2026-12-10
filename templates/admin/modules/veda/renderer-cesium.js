@@ -48,7 +48,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const displayPoints=globalSky?earthSkyProjection(points,earthRadius,observationMode):points;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...displayPoints].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
-        const fitRadius=globalSky?shells.zodiac*(unified?.95:1):earthRadius,fitFraction=unified?.96:.91;
+        const fitRadius=globalSky?shells.zodiac*(unified ? .95 : 1):earthRadius,fitFraction=unified ? .96 : .91;
         const earthNavigation=createEarthNavigation(C,v,fitRadius,fitFraction);
         if(!locationPreview&&positions.has('observer')){
             const observer=C.Cartographic.fromCartesian(positions.get('observer'));

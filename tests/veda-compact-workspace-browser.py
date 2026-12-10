@@ -70,6 +70,36 @@ with sync_playwright() as pw:
             assert field.is_visible() and field.input_value()=='55.59'
             print(f'VEDA_COMPACT_WORKSPACE=PASS width={width} stage={before:.0f}->{after:.0f}')
             page.close()
+        # Exercise the actual clock controller in a browser independently of
+        # GPU/vendor availability. Calendar submissions must stay UTC.
+        page=browser.new_page(viewport={'width':1000,'height':800})
+        page.set_content("""<div data-veda-observer>
+          <form data-veda-location>
+            <input name="sky_start" value="2026-03-29T00:00"><input name="sky_hours" value="24">
+            <input name="sky_minutes" value="10"><input type="checkbox" name="sky_bodies[]" checked>
+            <select data-veda-clock-mode><option value="utc">UTC</option><option value="observer">Observer</option></select>
+            <select data-veda-clock-zone><option>Europe/Berlin</option></select>
+          </form><div id="clock-view"><input type="date" data-sky-date><button data-sky-today>Today</button><output></output></div></div>""")
+        result=page.evaluate("""async source=>{
+            const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+            try {
+                const m=await import(url),root=document.querySelector('#clock-view'),form=document.querySelector('form');
+                for(let i=0;i<9;i++){const b=document.createElement('input');b.type='checkbox';b.name='sky_bodies[]';b.checked=true;form.append(b);}
+                const epoch=Date.parse('2026-03-29T12:00:00Z')/1000,frames=[{epoch:epoch-43200},{epoch}];
+                const clock=root.querySelector('output'),abort=new AbortController();let stops=0,posts=0;
+                form.addEventListener('submit',e=>{e.preventDefault();posts++;});
+                const api=m.attachObservationTime(root,{timeline:{frames}},clock,'en-GB',abort.signal,()=>stops++);
+                api.update(epoch);const utc=clock.textContent,identity=clock.title;
+                const mode=form.querySelector('[data-veda-clock-mode]');mode.value='observer';mode.dispatchEvent(new Event('change'));
+                const local=clock.textContent,unchanged=clock.title===identity&&form.elements.sky_start.value==='2026-03-29T00:00';
+                const date=root.querySelector('[data-sky-date]');date.value='2026-03-30';date.dispatchEvent(new Event('change'));
+                abort.abort();return {utc,local,unchanged,stops,posts,start:form.elements.sky_start.value,minutes:form.elements.sky_minutes.value};
+            } finally {URL.revokeObjectURL(url);}
+        }""",(UI/'time-display.js').read_text())
+        assert result['utc']=='2026-03-29T12:00:00.000Z' and '14:00:00' in result['local'] and 'Europe/Berlin' in result['local'],result
+        assert result['unchanged'] and result['posts']==result['stops']==1 and result['start']=='2026-03-30T00:00' and result['minutes']=='30',result
+        print('VEDA_CLOCK_CALENDAR_BROWSER=PASS')
+        page.close()
         # The real owner entrypoint must leave an authorized fallback usable
         # when the dependency graph is missing or stale. Blob-relative
         # imports are intentionally unavailable in this isolated test.

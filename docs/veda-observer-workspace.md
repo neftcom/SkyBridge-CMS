@@ -1,10 +1,11 @@
 # Veda observation workspace
 
 The Veda observation workspace opens on the public-facing site route, not
-the administration controller. The owner or explicitly authorized account
-uses the shared typed observer track, geometry and renderer. The owner
-may additionally use the approved geographical catalogue and private DEM
-preview; ordinary accounts do not inherit that grant. HTTPS, CSRF,
+the administration controller. The common feature policy separately
+authorizes the 3D view, astronomical calculations and astrological
+calculation layers for guests and eligible accounts. The owner may
+additionally use the approved geographical catalogue and private DEM
+preview; public feature grants do not inherit that authority. HTTPS, CSRF,
 module activation and compatible technical services remain required.
 The device location is requested through the browser permission API and
 never inferred from IP. No observation is stored by preview.
@@ -148,7 +149,7 @@ The regional observer uses the existing private sixteen-slot prepared mosaic cac
 
 ### Persistent observation workspace
 
-The location view is rendered before any ephemeris or terrain calculation. The compact parameter form and the result occupy separate parts of the same workspace. Device coordinates remain in the browser until an explicit, confirmed calculation is submitted. The initial display projects the chosen coordinates onto the WGS84 ellipsoid through the existing admitted Cesium adapter; it does not invent an altitude, horizon, terrain or celestial object. If a browser renderer is not admitted for this exact build, the initial coordinate grid remains visible and identifies itself as a grid, not a terrain map.
+The location view is rendered before any ephemeris or terrain calculation. The compact parameter form and the result occupy separate parts of the same workspace. Device coordinates remain in the browser until a permitted calculation is submitted; the first valid geolocation result obtained with browser consent, or an explicit catalogue selection, submits the initial observation automatically. Denial leaves the manual location selector available. There is no experimental confirmation checkbox. The initial display projects the chosen coordinates onto the WGS84 ellipsoid through the existing admitted Cesium adapter; it does not invent an altitude, horizon, terrain or celestial object. If a browser renderer is not admitted for this exact build, the initial coordinate grid remains visible and identifies itself as a grid, not a terrain map.
 
 A missing provider, invalid height, sample budget or other refused calculation leaves the bounded form values and geographic view in place, with a localized status. Only closed diagnostic codes are logged; observation coordinates and arbitrary exception text are not logged. Changes to physical inputs mark an existing result stale until recalculated. The existing calculated spatial model, synchronized timeline, terrain controls and accessible fallback occupy the same result area. Exact-build renderer admission and asset digest verification remain mandatory.
 
@@ -192,7 +193,7 @@ The Veda Earth renderer displays the verified Natural Earth populated-place poin
 
 ### Reference celestial sphere without terrain
 
-The site defaults to a bounded two-hour observation beginning at the current UTC minute, using all supported solar-system bodies. Explicit confirmation and calculation remain required. The initial height source is the mathematical WGS84 ellipsoid (h = 0 m by definition), not a claim about measured ground or device elevation. Both authorized ordinary accounts and the owner can select this mode or a measured/manual absolute height. Only the owner can select the reviewed terrain height. The reference mode never reads the private DEM catalogue; the other modes retain native coverage checks. Terrain-height mode requires a reviewed model for the exact point and topocentric directions; a missing model is not silently replaced by zero. The server validates the same physical observation request and rejects any unexpected change of observer identity during terrain resolution.
+The site defaults to the current UTC calendar day, using all supported solar-system bodies at 30-minute sample spacing. The timeline selects the nearest admitted frame to the current instant when it lies within that day. Calculation uses the live common feature policy and the existing CSRF/rate guards; a chosen date obtains a new server calculation. The initial height source is the mathematical WGS84 ellipsoid (h = 0 m by definition), not a claim about measured ground or device elevation. Visitors with the calculation permission and the owner can select this mode or a measured/manual absolute height. Only the owner can select the reviewed terrain height. The reference mode never reads the private DEM catalogue; the other modes retain native coverage checks. Terrain-height mode requires a reviewed model for the exact point and topocentric directions; a missing model is not silently replaced by zero. The server validates the same physical observation request and rejects any unexpected change of observer identity during terrain resolution.
 
 The reference result starts with the full-width combined Earth and sky view and current sample markers rather than all historical tracks. Local ENU analytical planes and the timeline remain available, and changing layer visibility does not recalculate anything. A non-pickable schematic grid at the body shell radius makes the celestial sphere visible; its independent checkbox does not change the local horizon. The outer zodiac and house rings retain the previously defined display scales. Actual ephemerides still require the independently verified Astronomy PHP provider and the admitted exact-build browser assets; fixed stars and constellation figures are not fabricated. The no-DEM provider qualification constructs the real ten-body model and checks the dated reference and astrological layers.
 
@@ -257,7 +258,7 @@ The owner terrain workspace offers a separate gradient view using exactly the ad
 
 ### Compact Veda workspace
 
-The Veda home has one prominent Astrology link to the authorized observer workspace. Legacy astronomy and visualizer query modes are compatibility aliases, not separate navigation items. The existing CMS chart placement at /astrology remains available independently; its link is shown only when the page is visible to the current account. The same owner/session checks and explicit calculation confirmation remain in effect. The site menu and observation form use native disclosures. The observation form starts expanded before calculation and collapses sideways to a narrow left rail after a successful result; on narrower screens it opens as a left overlay. Opening it does not discard values. The upper view tabs remain available for the four direction projections even without DEM coverage. Metric terrain and native gradient views require their existing admitted data. The site and admin observation show the same combined Earth and sky scene with astronomical and astrological layers by default. There is no local-sky alternative or second native canvas in production. The Earth globe and celestial reference grid have separate checkboxes; city visibility follows actual availability and the globe mask, while the observer remains independent of city selection. All physical and thematic objects share the same native pixel resolution, multisampling, width policy and hue-matched text with local Roboto/Noto Sans/DejaVu Sans fallbacks and no downloaded fonts. WGS84 ECEF and ENU remain distinct numerical reference frames, not views. Diagnostic comparisons retain the independently staged Three.js adapter for regression testing. Build-qualified stylesheet and entrypoint URLs aid cache revalidation; deployment HTTP cache headers and a live browser check remain necessary.
+The Veda home has one prominent Astrology link to the authorized observer workspace. Legacy astronomy and visualizer query modes are compatibility aliases, not separate navigation items. The existing CMS chart placement at /astrology remains available independently; its link is shown only when the page is visible to the current account. The common feature policy is independent of the personal chart placement and interpretation grants; the owner/session checks remain in effect for administrative and private-source operations. The site menu and observation form use native disclosures. The observation form starts expanded before calculation and collapses sideways to a narrow left rail after a successful result; on narrower screens it opens as a left overlay. Opening it does not discard values. The upper view tabs remain available for the four direction projections even without DEM coverage. Metric terrain and native gradient views require their existing admitted data. The site and admin observation show the same combined Earth and sky scene with astronomical and astrological layers by default. There is no local-sky alternative or second native canvas in production. The Earth globe and celestial reference grid have separate checkboxes; city visibility follows actual availability and the globe mask, while the observer remains independent of city selection. All physical and thematic objects share the same native pixel resolution, multisampling, width policy and hue-matched text with local Roboto/Noto Sans/DejaVu Sans fallbacks and no downloaded fonts. WGS84 ECEF and ENU remain distinct numerical reference frames, not views. Diagnostic comparisons retain the independently staged Three.js adapter for regression testing. Build-qualified stylesheet and entrypoint URLs aid cache revalidation; deployment HTTP cache headers and a live browser check remain necessary.
 
 ### Observer picking and asset recovery
 
@@ -295,7 +296,7 @@ The owner-only workspace offers a disclosure for selecting original native metri
 
 ### Site observation presentation — development increment 20261210007
 
-The geographic overview, topocentric direction projection and independently selectable thematic overlays continue to share the exact admitted data and time cursor; the ENU numerical frame remains available for metric terrain work. The initial uncalculated location picker still requires a valid observer and explicit calculation confirmation, and does not silently submit device coordinates. The combined scene is schematic, not a physical-distance Solar System. The new camera, left disclosure, single-field and drawing-buffer contracts require real WebGL and deployed tablet verification before candidate publication.
+The geographic overview, topocentric direction projection and independently selectable thematic overlays continue to share the exact admitted data and time cursor; the ENU numerical frame remains available for metric terrain work. The initial uncalculated location picker requires a valid observer; current normal-site behavior is to request browser permission and submit the permitted calculation on the first valid device or explicit catalogue location result. The combined scene is schematic, not a physical-distance Solar System. The new camera, left disclosure, single-field and drawing-buffer contracts require real WebGL and deployed tablet verification before candidate publication.
 
 ### Overview input and qualification correction — 20261210008
 
@@ -338,3 +339,41 @@ No new DB migration, thematic calculation, external map catalogue or
 authorization grant. The existing pinned world overview coastline is
 not a high-resolution regional basemap; geographic source detail and
 live tablet rendering require separate verification.
+
+### Public observation, calendar and camera controls — 20261210010 candidate
+
+The public site uses the declared Veda permissions `view_3d`,
+`calculate_sky` and `calculate_astrology`. In the core Access section,
+Public feature access selects the functions available to every visitor.
+The installer does not grant these permissions; the operator can select
+all three to implement the desired open observation site. Existing
+account roles and individual policies can also grant specific features.
+Owner-only DEM review, evidence saving and administration are unchanged.
+Non-owner calculations use anonymous pure-read API context, the common
+public form CSRF cookie, same-origin checks, per-actor and aggregate
+request limits; no public chart archive or interpretation rights follow.
+
+The selected calendar date is UTC. The default day uses 49 admitted
+sample frames (including the final bounded end sample) for ten bodies
+within the existing 512-body-sample limit. Date navigation adjusts the
+step to a supported value if necessary. The current instant selects the
+nearest existing sample, never an interpolated ephemeris. Additional
+settings offer UTC (Greenwich), device time, or a separately selected
+observer IANA time zone. Clock formatting honors the date-specific
+offset, including daylight saving time. The display setting does not
+change UTC receipts, sample identities, terrain requests, camera,
+section anchors or data. No coordinate-to-time-zone catalogue is
+admitted yet; observer time zone is chosen explicitly. The technical
+calculation inputs and evidence remain UTC.
+
+The unified scene removes the global-sphere heading, top reset button
+and second camera disclosure. Its bottom-right overlay has overview
+and position-at-observer presets and a logarithmic zoom slider linked
+to the existing camera. It neither creates a local-sky canvas nor
+hides any layer. The initial fit uses the actual outer-ring display
+radius and a slightly larger viewport fraction; a bounded 1.25x
+preferred supersampling and denser schematic reference grid improve
+initial detail without raising the existing drawing-buffer or native
+sample budgets. The left disclosure wraps within its rail. Real
+tablet visual acceptance and the new guest policy activation are still
+required. Private DEM and interpretation services remain separate.

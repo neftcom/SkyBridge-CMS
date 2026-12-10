@@ -14,7 +14,8 @@
     "position",
     "astronomy",
     "astrology",
-    "visualizer"
+    "visualizer",
+    "access"
   ],
   "core_blocks": {
     "geometry": {

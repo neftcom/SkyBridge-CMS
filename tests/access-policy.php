@@ -29,6 +29,7 @@ cms_module_prepare('ai-chat');
 access_check($before===$db->query('SELECT * FROM core_role_permissions ORDER BY role_id,permission')->fetchAll(),'module installation cannot grant permissions');
 // A manifest is eligibility only. The core-owned, unassignable public
 // policy reuses the named role store without creating a public account.
+if(isset(cms_module_discovery()['packages']['veda'])){
 $view='module.veda.view_3d';$calculate='module.veda.calculate_sky';$astro='module.veda.calculate_astrology';
 $requested=[$view,$calculate,$astro,'files.upload','module.veda.unknown'];
 access_check(isset(cms_public_feature_catalog()[$view],cms_public_feature_catalog()[$calculate],cms_public_feature_catalog()[$astro]),'Eligible Veda capabilities');
@@ -45,6 +46,7 @@ cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,nu
 access_check(cms_access_features($db,null,[$view,$calculate])===[$view=>true,$calculate=>false],'Feature revocation is immediate');
 cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',2,[]));
 access_check(cms_public_feature_policy($db)['permissions']===[],'Explicit empty public policy remains closed');
+}
 access_reject(fn()=>cms_access_assign(['account_id'=>$id,'revision'=>1,'roles'=>['member']]));
 access_reject(fn()=>cms_access_role_save(['role_id'=>'forged','title'=>'Forged','permissions'=>['files.upload']]));
 access_reject(fn()=>cms_access_group_save(['group_id'=>'forged','title'=>'Forged','roles'=>['member']]));

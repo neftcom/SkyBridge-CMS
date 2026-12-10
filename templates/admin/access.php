@@ -1,6 +1,6 @@
 <p><?=$h($tr('access_help'))?></p>
 <div data-admin-workspace="global-access" data-admin-label="<?=$h($tr('section_tabs'))?>">
-<?php if($vm['access']['public_features']['options']): $public=$vm['access']['public_features']; ?>
+<?php if(!empty($vm['access']['public_features']['options'])): $public=$vm['access']['public_features']; ?>
 <section data-admin-pane="public-features" data-label="<?=$h($tr('permission_public_features'))?>">
 <h3 class="workspace-fallback"><?=$h($tr('permission_public_features'))?></h3>
 <p><?=$h($tr('permission_public_features_help'))?></p>
