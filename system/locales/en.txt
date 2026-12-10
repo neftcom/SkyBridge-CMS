@@ -1795,3 +1795,5 @@ Database update
 Package type unspecified; general update mode
 The patch does not match the installed build or database schema.
 Installing a typed package requires the registered update service.
+Public feature access
+Select the declared read and calculation features available to all visitors. This does not grant account, private data, editing or administrative rights.

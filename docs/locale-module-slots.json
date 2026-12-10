@@ -2501,7 +2501,15 @@
       "terrain_evidence_help",
       "terrain_evidence_rows",
       "terrain_evidence_unavailable",
-      "terrain_evidence_add"
+      "terrain_evidence_add",
+      "permission.view_3d",
+      "permission.calculate_sky",
+      "permission.calculate_astrology",
+      "camera_overview",
+      "camera_position",
+      "camera_zoom",
+      "time_date",
+      "time_today"
     ],
     "shared": {
       "pause": -1750,

@@ -1819,5 +1819,7 @@
   "up_kind_database_update": 1794,
   "up_kind_legacy": 1795,
   "up_patch_incompatible": 1796,
-  "up_typed_requires_agent": 1797
+  "up_typed_requires_agent": 1797,
+  "permission_public_features": 1798,
+  "permission_public_features_help": 1799
 }

@@ -152,3 +152,11 @@ Select exact calculation rows and preview the data before saving to your signed-
 Selected row numbers (1–32 rows, comma-separated)
 The selection is unavailable, stale or exceeds the shared evidence budget. Recalculate or choose fewer valid rows.
 Add selected cell or station
+3D observation view
+Astronomical calculations
+Astrological calculations
+Overview
+Position at observer
+Zoom
+Date (UTC)
+Today

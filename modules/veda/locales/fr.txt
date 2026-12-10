@@ -152,3 +152,11 @@ Sélectionnez les lignes de calcul exactes et prévisualisez les données avant 
 Numéros de lignes sélectionnées (32 maximum, séparés par des virgules)
 Sélection indisponible, obsolète ou hors budget. Recalculez ou sélectionnez moins de lignes valides.
 Ajouter la cellule ou station sélectionnée
+Vue d’observation 3D
+Calculs astronomiques
+Calculs astrologiques
+Vue générale
+Position de l’observateur
+Zoom
+Date (UTC)
+Aujourd’hui

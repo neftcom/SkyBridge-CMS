@@ -152,3 +152,11 @@ Seleziona le righe esatte del calcolo e controlla i dati prima di salvarli nello
 Numeri delle righe selezionate (fino a 32, separati da virgole)
 La selezione non è disponibile, è obsoleta o supera il budget. Ricalcola o seleziona meno righe valide.
 Aggiungi cella o stazione selezionata
+Vista di osservazione 3D
+Calcoli astronomici
+Calcoli astrologici
+Vista generale
+Posizione dell’osservatore
+Zoom
+Data (UTC)
+Oggi

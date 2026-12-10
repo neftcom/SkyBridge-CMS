@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.32",
+  "version": "0.1.0-dev.33",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -133,5 +133,15 @@
     "templates/admin/modules/veda/terrain-detail.js",
     "templates/admin/modules/veda/terrain-evidence.php",
     "templates/admin/modules/veda/terrain-evidence.js"
+  ],
+  "permissions": [
+    "view_3d",
+    "calculate_sky",
+    "calculate_astrology"
+  ],
+  "public_permissions": [
+    "view_3d",
+    "calculate_sky",
+    "calculate_astrology"
   ]
 }

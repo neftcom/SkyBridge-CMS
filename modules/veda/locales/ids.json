@@ -156,5 +156,13 @@
   "terrain_evidence_help": 151,
   "terrain_evidence_rows": 152,
   "terrain_evidence_unavailable": 153,
-  "terrain_evidence_add": 154
+  "terrain_evidence_add": 154,
+  "permission.view_3d": 155,
+  "permission.calculate_sky": 156,
+  "permission.calculate_astrology": 157,
+  "camera_overview": 158,
+  "camera_position": 159,
+  "camera_zoom": 160,
+  "time_date": 161,
+  "time_today": 162
 }

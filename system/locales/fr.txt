@@ -1795,3 +1795,5 @@ Mise à jour de la base de données
 Type de paquet non précisé ; mode de mise à jour général
 Le correctif ne correspond pas à la version installée ou au schéma de la base de données.
 L’installation d’un paquet typé nécessite le service de mise à jour enregistré.
+Accès public aux fonctionnalités
+Sélectionnez les fonctions de consultation et de calcul déclarées accessibles à tous les visiteurs. Cela ne donne aucun droit sur les comptes, les données privées, la modification ou l’administration.

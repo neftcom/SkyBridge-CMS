@@ -1795,3 +1795,5 @@ Aggiornamento del database
 Tipo di pacchetto non specificato; modalità di aggiornamento generale
 La patch non corrisponde alla build installata o allo schema del database.
 L’installazione di un pacchetto tipizzato richiede il servizio di aggiornamento registrato.
+Accesso pubblico alle funzioni
+Selezionare le funzioni dichiarate di visualizzazione e calcolo disponibili a tutti i visitatori. Non vengono concessi diritti su account, dati privati, modifica o amministrazione.

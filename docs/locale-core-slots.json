@@ -1796,7 +1796,9 @@
     "up_kind_database_update",
     "up_kind_legacy",
     "up_patch_incompatible",
-    "up_typed_requires_agent"
+    "up_typed_requires_agent",
+    "permission_public_features",
+    "permission_public_features_help"
   ],
   "aliases": {
     "content_files": "files",

@@ -152,3 +152,11 @@ Wählen Sie exakte Berechnungszeilen und prüfen Sie die Daten vor dem Speichern
 Ausgewählte Zeilennummern (bis zu 32, durch Kommas getrennt)
 Die Auswahl ist nicht verfügbar, veraltet oder überschreitet das Datenbudget. Berechnen Sie erneut oder wählen Sie weniger gültige Zeilen.
 Ausgewählte Zelle oder Station hinzufügen
+3D-Beobachtungsansicht
+Astronomische Berechnungen
+Astrologische Berechnungen
+Übersicht
+Beobachterposition
+Zoom
+Datum (UTC)
+Heute
