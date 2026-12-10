@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Signed generic vendor preparation and actual native read-only review."""
+import io
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+V=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor.py'))
+K,S,M,P,C=[V[n] for n in ('K','S','M','P','C')]
+F=runpy.run_path(str(ROOT/'tests/update-agent-package-fixture.py'))
+IDENT='phpmailer'
+REGISTRY='system/core/vendor-registry.json'
+n=0
+
+
+def ck(ok):
+    global n
+    assert ok
+    n+=1
+
+
+def reject(fn):
+    global n
+    try: fn()
+    except (ValueError,OSError,RuntimeError,KeyError,TypeError):
+        n+=1
+    else: raise AssertionError('Invalid vendor package accepted')
+
+
+def put(root,name,raw):
+    p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+
+
+def files(root):
+    return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
+
+
+def package(version='1.0.0',ident=IDENT,alter=None):
+    raw={'library/LICENSE':b'fixture license','library/src.php':b'<?php throw new LogicException("library executed");',
+         'library/composer.json':b'{"require":{"php":">=8.4","ext-hash":"*"}}',
+         'adapter/LICENSE':b'fixture adapter license','adapter/entry.php':b'<?php throw new LogicException("adapter executed");',
+         'sbom.json':b'{"component":"fixture"}'}
+    m={'format':1,'id':ident,'version':version,'upstream_version':'1.0.0','upstream_url':'https://example.test/vendor.zip',
+       'upstream_sha256':'a'*64,'core_api':1,'license':'MIT','license_files':['library/LICENSE'],
+       'adapter_license':'MIT','adapter_license_files':['adapter/LICENSE'],'requires':[],
+       'php_extensions':['hash'],'capabilities':['mail.transport'],'adapter':'adapter/entry.php',
+       'resources':[],'sbom':'sbom.json','files':F['rows'](raw)}
+    if alter: alter(m)
+    return {'vendor/'+ident+'/'+p:r for p,r in {**raw,'vendor.json':M['canonical'](m)}.items()}
+
+
+class Fixture:
+    def __init__(self,top,core_files):
+        self.top=top;self.root=top/'private';self.root.mkdir(mode=0o700)
+        self.site=top/'site';self.site.mkdir()
+        for p,b in core_files.items(): put(self.site,p,b)
+        (self.site/'vendor').mkdir(exist_ok=True)
+        self.core=F['receipt']('0.2a.3-dev',20261209023,core_files,69)
+        self.role={'uid':os.geteuid(),'gid':self.site.stat().st_gid}
+        self.openssl=shutil.which('openssl')
+        if not self.openssl: raise SystemExit('BLOCKED: openssl is required')
+        self.key=top/'key';pub=top/'public'
+        subprocess.run([self.openssl,'genpkey','-algorithm','ED25519','-out',str(self.key)],check=True)
+        self.key.chmod(0o600)
+        subprocess.run([self.openssl,'pkey','-in',str(self.key),'-pubout','-out',str(pub)],check=True)
+        self.der=C['read_ed25519_public'](pub,self.openssl)
+
+    def stage(self,target,sources,version='1.0.0',ident=IDENT,effect='files-only',build=20261210001):
+        raw,archive=F['pack']('vendor',ident,target,sources,version,build,None,effect,
+                              'any' if effect=='files-only' else 'sqlite')
+        msg=self.top/'message';sig=self.top/'signature';msg.write_bytes(raw)
+        subprocess.run([self.openssl,'pkeyutl','-sign','-inkey',str(self.key),'-rawin','-in',str(msg),'-out',str(sig)],check=True)
+        return S['prepare'](raw,sig.read_bytes(),self.der,self.openssl,self.root,self.site,
+                            open_stream=lambda url:io.BytesIO(archive))[0]
+
+    def prepare(self,stage,source=None,backend='sqlite',core=None,limits=None):
+        return V['prepare_vendor'](self.root,stage.name,self.site,self.role,source,core or self.core,backend,
+                                    {},self.der,self.openssl,limits)
+
+    def bad(self,stage,source=None,**kw):
+        before=set(self.root.iterdir());live=files(self.site)
+        reject(lambda:self.prepare(stage,source,**kw))
+        ck(set(self.root.iterdir())==before and files(self.site)==live)
+
+
+def observations(e):
+    info=e['metadata']
+    report={'id':e['id'],'version':e['target']['version'],'core_api':e['target']['api'],**info,
+            'roots':e['roots'],'files':e['archive']['files'],'bytes':e['archive']['bytes'],
+            'sha256':e['archive']['sha256'],'status':'REVIEWED_NOT_QUALIFIED'}
+    def compatible(version,upstream):
+        return {'id':e['id'],'version':version,'upstream_version':upstream,
+                'kind':e['kind'],'status':'COMPATIBLE_NOT_ACTIVATED'}
+    return report,compatible(e['target']['version'],info['upstream_version']),(
+        None if e['source'] is None else compatible(e['source']['version'],e['previous_upstream']))
+
+
+def verify(work,e,target):
+    archive=work/'native-vendor.zip'
+    ck(stat.S_IMODE(archive.stat().st_mode)==0o600 and M['sha'](archive.read_bytes())==e['archive']['sha256'])
+    ck(files(work/'target')==target)
+    with zipfile.ZipFile(archive) as z:
+        ck(z.namelist()==sorted(target) and all(z.read(p)==b for p,b in target.items()))
+    ck(V['check_native_review'](e,*observations(e))['state']=='VENDOR_NATIVE_REVIEW_MATCHED')
+    ck(not e['apply_authorized'] and not e['activation_requested'] and e['effect']=='files-only')
+
+
+def contracts():
+    with tempfile.TemporaryDirectory(prefix='cms-signed-vendor-') as name:
+        core=dict(F['OLD_FILES'],**{REGISTRY:(ROOT/REGISTRY).read_bytes()})
+        f=Fixture(Path(name),core);old=package();new=package('1.1.0')
+        put(f.site,'vendor/unrelated/library/file',b'unchanged')
+        put(f.site,'data/private/core/site.sqlite3',b'not a database; must not read')
+        before=files(f.site)
+        stage=f.stage(old,[(None,{})])
+        for backend in ('sqlite','postgresql'):
+            w,e=f.prepare(stage,backend=backend);verify(w,e,old)
+            ck(e['backend']==backend and files(f.site)==before)
+        f.bad(stage,backend='unknown')
+        f.bad(stage,core=dict(f.core,inventory_sha256='0'*64))
+        f.bad(stage,limits=dict(S['DEFAULT_BUDGET'],expanded_bytes=1))
+        (f.site/'index.php').write_bytes(b'changed core');f.bad(stage)
+        (f.site/'index.php').write_bytes(core['index.php'])
+        root=f.site/'vendor'/IDENT;root.mkdir();f.bad(stage);root.rmdir()
+        alias=f.site/'vendor'/IDENT.upper();alias.mkdir();f.bad(stage);alias.rmdir()
+        bad=package(alter=lambda m:m['files'].pop());f.bad(f.stage(bad,[(None,{})]))
+        bad=package(alter=lambda m:m['files'][0].update(sha256='0'*64));f.bad(f.stage(bad,[(None,{})]))
+        f.bad(f.stage(package(ident='unknown'),[(None,{})],ident='unknown'))
+        f.bad(f.stage(package(ident='cesiumjs'),[(None,{})],ident='cesiumjs'))
+        f.bad(f.stage(package(),[(None,{})],effect='configuration'))
+        for p,b in old.items(): put(f.site,p,b)
+        source=F['receipt']('1.0.0',20261210001,old)
+        stage=f.stage(new,[(source,old)],'1.1.0',build=20261210002)
+        w,e=f.prepare(stage,source);verify(w,e,new)
+        ck(e['previous_upstream']=='1.0.0')
+        reports=observations(e)
+        for i,key,value in ((0,'sha256','0'*64),(0,'files',{}),(0,'license','Other'),
+                            (1,'status','ACTIVATED'),(1,'kind','browser'),(2,'version','0.9.0')):
+            altered=[dict(x) if x is not None else x for x in reports];altered[i][key]=value
+            reject(lambda altered=altered:V['check_native_review'](e,*altered))
+        (root/'library/src.php').write_bytes(b'changed');f.bad(stage,source)
+        (root/'library/src.php').write_bytes(old['vendor/'+IDENT+'/library/src.php'])
+        (root/'empty').mkdir();f.bad(stage,source);(root/'empty').rmdir()
+        f.bad(stage,dict(source,inventory_sha256='1'*64))
+        f.bad(f.stage(old,[(source,old)],build=20261210003),source)
+        ck((f.site/'vendor/unrelated/library/file').read_bytes()==b'unchanged')
+    print(f'PASS: {n} signed vendor preparation, registry, exact core/source, native archive and backend boundary assertions.')
+
+
+def native():
+    if os.geteuid()==0: raise SystemExit('Non-root native fixture required')
+    role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
+    core={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,role)}
+    core['VERSION']=b'0.2a.3-dev\n20261209023\n'
+    with tempfile.TemporaryDirectory(prefix='cms-native-vendor-') as name:
+        f=Fixture(Path(name),core)
+        old=package();stage=f.stage(old,[(None,{})])
+        def verify_native(stage,source,target):
+            work,e=f.prepare(stage,source);before=files(f.site)
+            def php(*args):
+                return json.loads(subprocess.check_output(['php','-d','opcache.enable_cli=0',
+                      str(f.site/'system/cli/vendor-package.php'),*map(str,args)],cwd=f.site,timeout=120))
+            review=php('review',work/'native-vendor.zip')
+            compatible=php('check-tree',work/'target',f.site,IDENT)
+            previous=php('check-installed',f.site,IDENT)
+            ck(V['check_native_review'](e,review,compatible,previous)['state']=='VENDOR_NATIVE_REVIEW_MATCHED')
+            ck(files(f.site)==before);verify(work,e,target)
+            return e['target']
+        source=verify_native(stage,None,old)
+        for p,b in old.items(): put(f.site,p,b)
+        new=package('1.1.0')
+        verify_native(f.stage(new,[(source,old)],'1.1.0',build=20261210002),source,new)
+    print(f'PASS: {n} actual native vendor archive, consumer compatibility, installed source and no-live-write assertions.')
+
+
+if sys.argv[1:]==[]: contracts()
+elif sys.argv[1:]==['--native']: native()
+else: raise SystemExit('Unexpected fixture option')

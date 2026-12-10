@@ -160,6 +160,8 @@ def contracts():
             reject(lambda:signed.prepare(stage,receipt,core_receipt,components,limits))
             ck(set(root.iterdir())==before and files(site)==live)
         bad(fresh,core_receipt=dict(core,build=20261209024))
+        (site/'index.php').write_bytes(b'changed core without version change');bad(fresh)
+        (site/'index.php').write_bytes(F['OLD_FILES']['index.php'])
         bad(fresh,limits=dict(S['DEFAULT_BUDGET'],expanded_bytes=1))
         # An absent source means all owned code and fragment roots are absent,
         # even an empty or orphaned namespace in another installed theme.

@@ -238,3 +238,12 @@ adapter and cannot be accepted by the SQLite file reader. PostgreSQL
 remains a fixture candidate in system/database/adapter.php, not an
 installable production backend. These restrictions are qualification
 boundaries, not a second updater or a decision to abandon PostgreSQL.
+
+Modules and generic registered vendor packages reuse the exact enrolled
+core verification and deterministic native ZIP builder. The vendor
+preparation bridge verifies signed external and internal inventories,
+registry kind and exact source; it matches the native archive review,
+consumer compatibility and installed-tree observations. Its initial
+files-only profile is backend-neutral, with no activation. Existing
+browser/editor admission stays separate; vendor DB/configuration plans
+need qualified native handlers before being admitted.

@@ -50,6 +50,7 @@ jobs:
           python3 -B tests/update-agent-package-host.py
           python3 -B tests/update-agent-package-module.py
           python3 -B tests/update-agent-package-module-data.py
+          python3 -B tests/update-agent-package-vendor.py
           php -l system/cli/module-package-review.php
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
