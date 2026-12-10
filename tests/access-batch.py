@@ -84,8 +84,22 @@ with tempfile.TemporaryDirectory(prefix='cms-acl-batch-') as tmp:
                 previous=count
                 for mode in ('all','types','dashboard','model'):
                     result,old,new=pair(mode)
-                    expected=3 if mode=='model' else 1
+                    expected=4 if mode=='model' else 1
                     ck(new==expected,(mode,old,new));print(f'{count} structures: {mode}: {old} -> {new} SELECTs')
+                if count==1:
+                    public=pair('model')[0]['public_features']
+                    ck(public['revision']==0 and not public['permissions'],'closed default')
+                    eligible=next(iter(public['options']),None)
+                    role='@public-features'
+                    db.execute("INSERT INTO core_named_roles(scope_kind,scope_key,role_id,title) VALUES('site','',?,'Public')",(role,))
+                    for perm in ['files.upload']+([eligible] if eligible else []):
+                        db.execute("INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','',?,?)",(role,perm))
+                    model,_,new=pair('model',transaction=True)
+                    ck(new==5 and model['public_features']['revision']==1,'bounded policy read')
+                    ck(model['public_features']['permissions']==([eligible] if eligible else []),'eligible only')
+                    ck(role not in model['role_options'] and all(r['role_id']!=role for r in model['roles']),'reserved role hidden')
+                    db.execute("DELETE FROM core_named_roles WHERE scope_kind='site' AND scope_key='' AND role_id=?",(role,))
+                    ck(not pair('model')[0]['public_features']['permissions'],'revocation')
                 for actor in (1,2,3,4,5,99):
                     masks,old,new=pair('all',actor)
                     ck(len(masks)==count and new==1,'one set-wide resolver')

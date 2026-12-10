@@ -98,7 +98,7 @@ function previous_types(PDO $db,int $actor): array {
     return $out;
 }
 function previous_model(PDO $db): array {
-    $roles=$db->query('SELECT * FROM core_roles ORDER BY role_id')->fetchAll();
+    $roles=$db->query("SELECT * FROM core_roles WHERE role_id<>'@public-features' ORDER BY role_id")->fetchAll();
     foreach($roles as &$r) $r['permissions']=cms_query($db,'SELECT permission FROM core_role_permissions WHERE role_id=? ORDER BY permission',[$r['role_id']])->fetchAll(PDO::FETCH_COLUMN);
     unset($r);
     $groups=$db->query('SELECT * FROM core_groups ORDER BY group_id')->fetchAll();
@@ -106,7 +106,17 @@ function previous_model(PDO $db): array {
     unset($g);
     $labels=[];
     foreach(cms_permission_catalog() as $key=>$unused) $labels[$key]=cms_access_permission_label($key);
-    return ['roles'=>$roles,'groups'=>$groups,'permissions'=>$labels,'role_options'=>array_column($roles,'title','role_id'),'group_options'=>array_column($groups,'title','group_id')];
+    // Independently project the reserved role, which is not assignable.
+    $eligible=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$package)
+        foreach($package['public_permissions']??[] as $name) $eligible['module.'.$id.'.'.$name]=true;
+    $revision=$db->query("SELECT revision FROM core_roles WHERE role_id='@public-features'")->fetchColumn();
+    $permissions=$revision===false?[]:array_values(array_filter(
+        $db->query("SELECT permission FROM core_role_permissions WHERE role_id='@public-features' ORDER BY permission")->fetchAll(PDO::FETCH_COLUMN),
+        static fn($permission)=>isset($eligible[$permission])));
+    return ['roles'=>$roles,'groups'=>$groups,'permissions'=>$labels,'role_options'=>array_column($roles,'title','role_id'),
+        'group_options'=>array_column($groups,'title','group_id'),'public_features'=>[
+            'revision'=>$revision===false?0:(int)$revision,'permissions'=>$permissions,'options'=>array_intersect_key($labels,$eligible)]];
 }
 
 while (($line=fgets(STDIN))!==false) {
