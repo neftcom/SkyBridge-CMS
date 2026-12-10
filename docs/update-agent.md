@@ -138,3 +138,10 @@ same sealed SQLite snapshot. It uses the existing native runtime and database
 CLI, verifies migration receipts/checkpoint and independently checks existing
 rows. No live application is authorized. The production isolation adapter,
 writer fences, durable recovery and actual host admission remain separate.
+
+The unified core transaction candidate uses the existing atomic exchange
+primitive and the shared agent lock. Its separate journal and guard must
+be explicitly integrated into the enrolled supervisor before use. The
+adapter must prove host isolation, service fencing, catalogue evidence
+and idempotent core baseline publication. No new active socket command
+or privileged slot is introduced by this candidate.

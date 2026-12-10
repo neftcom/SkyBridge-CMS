@@ -31,6 +31,15 @@ def protected_record(path):
     return C['decode'](path.read_bytes())
 
 
+def fence_matches(path,ident):
+    if not path.exists() and not path.is_symlink():
+        return False
+    s=path.lstat()
+    need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
+         stat.S_IMODE(s.st_mode)==0o644,'Unprotected maintenance fence')
+    return C['decode'](path.read_bytes())=={'job':ident}
+
+
 def package_guard(state,site,unit,fpm):
     """Additional gate for the existing service guard (integration pending).
 
@@ -46,12 +55,10 @@ def package_guard(state,site,unit,fpm):
              j['format']=='skybridge.cms.core-transaction/1' and
              type(j['id']) is str and E['ID'].fullmatch(j['id']) and
              E['node'](Path(site))==j['site_id'],'Foreign or simultaneous journal')
-        if j['phase'] in ('committed','restored'):
-            return True
         fence=Path(site)/'.cms-update-fence'
-        return (j['phase']=='starting' and unit==fpm and
-                not fence.is_symlink() and fence.is_file() and
-                C['decode'](fence.read_bytes())=={'job':j['id']})
+        if j['phase'] in ('committed','restored'):
+            return E['node'](fence) is None or fence_matches(fence,j['id'])
+        return j['phase']=='starting' and unit==fpm and fence_matches(fence,j['id'])
     except (OSError,ValueError,TypeError,KeyError):
         return False
 
@@ -116,7 +123,7 @@ class Transaction:
         if E['node'](self.fence) is None:
             E['atomic'](self.fence,{'job':j['id']},0o644)
         else:
-            need(C['decode'](self.fence.read_bytes())=={'job':j['id']},'Foreign maintenance fence')
+            need(fence_matches(self.fence,j['id']),'Foreign maintenance fence')
 
     def check_live(self,j,forward):
         receipt=j['target'] if forward else j['source']
@@ -248,7 +255,7 @@ class Transaction:
         self.backend.publish_core(j['target'] if forward else j['source'],j)
         self.backend.start_fpm()
         if E['node'](self.fence) is not None:
-            need(C['decode'](self.fence.read_bytes())=={'job':j['id']},'Foreign maintenance fence')
+            need(fence_matches(self.fence,j['id']),'Foreign maintenance fence')
             E['remove'](self.fence)
         self.backend.start_units(j['services'])
         if not (job/'receipt.json').exists():
@@ -260,6 +267,12 @@ class Transaction:
         snap=self.state/('snapshot-'+j['id']+'.sqlite3')
         if E['node'](snap) is not None:
             E['remove'](snap)
+        comparison=job/'comparison.sqlite3'
+        if E['node'](comparison) is not None:
+            s=comparison.lstat()
+            need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid(),
+                 'Invalid private comparison snapshot')
+            E['remove'](comparison)
         E['remove'](self.pending)
 
     def recover_locked(self):

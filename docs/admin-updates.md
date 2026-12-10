@@ -565,3 +565,39 @@ CLI on disposable code and database copies, including a prospective
 and module business records, destructive SQL rejection and actual
 native DDL failure. No synthetic migration is shipped in the live
 schema. Both fixtures are registered in their appropriate gates.
+
+### UPDATE-WEB-03 — protected transaction candidate
+
+The new switch projection `update-agent-package-switch.py` combines the
+signed core inventory with independently trusted component and privileged
+source receipts for every affected top-level tree. Verify the exact old
+and prepared target inventory, including retained module/theme/block and
+agent siblings; reject unknown files, links and unclassified empty
+directories. Independent roots outside the switch are not replaced.
+Materialize protected code on the same filesystem in a private adjacent
+stage. Reuse the enrolled executor's atomic rename/exchange primitive.
+
+`update-agent-package-transaction.py` uses the common agent lock, excludes
+legacy and privileged operations, requires explicit unified host admission
+and revalidates the signed catalogue before quiescing, after fencing and
+before switching. A durable private journal binds deployment, stage and
+job identities, exact inventories, package evidence, original services and
+sealed recovery snapshot. The undo decision is persisted before the first
+exchange. Rehearse on isolated copies of the fenced snapshot; check the
+snapshot again immediately before switching. Apply only admitted native
+core steps, verify the native checkpoint and full runtime health, and
+independently compare preserved database rows after the FPM trial. A
+files-only package must leave the database snapshot unchanged.
+
+Until the durable committed decision, errors or interruption replay the
+original inode pairs, restore a changed database from its verified sealed
+snapshot, and check the original site before restarting writers. After
+commit, recovery finishes publication and restart without undoing a
+completed operation. Keep the previous protected roots and one recovery
+snapshot; remove duplicate comparison/input snapshots. The candidate
+requires a host adapter to enroll the unified service guard, fence all
+writers, isolate release code, verify catalogue evidence and publish core
+receipts idempotently. The active agent and supervisor remain unchanged;
+no production application or new privileged authorization is enabled.
+The contract fixture exercises actual filesystem exchange and SQLite
+transactions with a simulated host (not a systemd/FPM qualification).

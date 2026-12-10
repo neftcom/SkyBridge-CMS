@@ -46,6 +46,7 @@ jobs:
           python3 -B tests/update-agent-package-core.py
           python3 -B tests/update-agent-package-native.py
           python3 -B tests/update-agent-package-rehearsal.py
+          python3 -B tests/update-agent-package-transaction.py
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
           php -l vid/update.php
