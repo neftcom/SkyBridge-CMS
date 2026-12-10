@@ -464,3 +464,34 @@ legacy baseline are checked. The existing read-only component fixture is
 kept as an independent test and moved to a separate test source to maintain
 the executable file-size policy. Production component admission still
 requires successful qualification and reviewed operator activation.
+
+## Specialized vendor database effects: editor candidate
+
+The first specialized consumer lifecycle is the registered core WYSIWYG
+editor adapter (Jodit and SunEditor). A signed editor distribution uses an
+exact vendor.json wrapper with fields format=1, id, version, core_api,
+profile=editor-distribution and files. The original package.json, registered
+JS/CSS paths and license must match the existing native asset contract.
+The signed outer plan is configuration-only, names the exact backend
+(sqlite or postgresql), contains no SQL inputs, and has native_plan
+{"format":"skybridge.cms.native-vendor-editor/1","handler":"revoke-approval",
+"activate":false}. The generic vendor review cannot accept this profile.
+There is no automatic adoption of an existing unmanaged editor directory.
+
+The core-owned PHP handler reuses the native editor fingerprint observation
+and common logical record writer. Its compare-and-set binds the exact
+settings revision and payload digest; only the selected editor's approval
+is removed. The user's enabled selection and all other approvals remain
+unchanged. A fresh or already unapproved editor is a no-op, not an activation.
+Unknown settings contracts or stale snapshots are refused. No package code
+or arbitrary SQL is executed. The same logical handler is exercised by the
+SQLite native test and added to the existing restricted-role PostgreSQL
+fixture. The protected preparation path now accepts this typed plan on
+both backend contracts, but configuration vendor application, native
+whole-site rehearsal and independent data gate still need qualification.
+Do not enable the production admission flag or site PostgreSQL support.
+
+The prior module sandbox qualification failed before executing native
+module operations because the imported module fixture ran its CLI argument
+dispatcher. The fixture now guards the dispatcher with __main__; rerun
+native module and full component transaction qualification.
