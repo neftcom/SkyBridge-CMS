@@ -134,3 +134,5 @@ Ombres et durée
 Un terrain vérifié est requis. Au plus 16 cellules natives, 256 combinaisons cellule-temps, 8192 échantillons radiaux potentiels et 96 intervalles de durée. Zoomez, réduisez la période ou augmentez le pas temporel.
 Angle entre la direction du Soleil et la normale à la surface
 Intervalles temporels
+Couleurs solaires calculées sur le terrain
+Les couleurs montrent les valeurs échantillonnées au centre des cellules natives sur les deux triangles d'origine. Elles ne prouvent ni une ombre continue ni l'irradiance. La géométrie simplifiée ou absente n'est pas colorée.

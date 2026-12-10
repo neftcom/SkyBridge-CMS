@@ -248,3 +248,13 @@
 .cms-observation-workspace:not([data-active-view="sphere"]) [data-map-menu],
 .cms-observation-workspace[data-sphere-mode="local"] [data-map-menu]{display:none}
 .veda-view-tablist{max-width:100%;scrollbar-width:thin}
+
+/* Native solar cell selection and shared analytical colour legend. */
+[data-native-solar-map],[data-solar-map-source],[data-native-solar-surface-status]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-native-solar-cell][data-solar-cell-linked]{cursor:pointer}
+[data-native-solar-cell][data-solar-cell-active] rect{stroke:#d97706;stroke-width:3}
+[data-native-solar-surface-status][hidden],[data-solar-surface-frame][hidden],[data-solar-surface-duration][hidden],[data-solar-map-scroll][hidden],[data-solar-frame-legend][hidden]{display:none!important}
+.veda-solar-surface-status{padding:.25rem .5rem;border:1px solid var(--line,#d5dce5);border-radius:.4rem}
+.veda-solar-surface-status p{margin:.25rem 0}
+
+[data-native-solar-cell] text{pointer-events:none}

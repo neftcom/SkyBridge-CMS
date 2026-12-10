@@ -134,3 +134,5 @@ Schatten und Dauer
 Geprüftes Gelände erforderlich. Höchstens 16 native Zellen, 256 Zell-Zeit-Kombinationen, 8192 potenzielle radiale Stichproben und 96 Zeitintervalle für die Dauer. Vergrößern Sie den Maßstab, verkürzen Sie den Zeitraum oder erhöhen Sie den Zeitschritt.
 Winkel zwischen Sonnenrichtung und Oberflächennormale
 Zeitintervalle
+Berechnete Solarfarben auf dem Gelände
+Die Farben zeigen Stichprobenwerte an den Mittelpunkten nativer Zellen auf den beiden ursprünglichen Geländedreiecken. Sie belegen weder kontinuierlichen Schatten noch Bestrahlungsstärke. Vereinfachte oder fehlende Geometrie wird nicht eingefärbt.

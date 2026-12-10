@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer,terrainColorMap} from './renderer-shared.js';
 import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -110,13 +110,13 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             terrain=s.primitives.add(new C.Primitive({geometryInstances:instances,asynchronous:false,
                 appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false,closed:false})}));
         }
-        let pendingFaces=new Map();
+        let pendingFaces=new Map(),analysisColors=null;
         const paint=(id,active)=>{
             if(id===null)return;
             if(markById.has(id))markById.get(id).color=active?C.Color.YELLOW:C.Color.fromCssColorString(id==='observer'&&observerSurface?'#ffffff':appearance.point(id).color);
             if(pathById.has(id)){const line=pathById.get(id),style=appearance.path(id);line.material.uniforms.color=active?C.Color.YELLOW:C.Color.fromCssColorString(style.color);line.width=spatialStrokeWidth(style.width,active);}
             if(faceColors.has(id)){
-                const color=active?C.Color.YELLOW:faceColors.get(id);
+                const color=active?C.Color.YELLOW:analysisColors?C.Color.fromCssColorString(analysisColors.get(id)):faceColors.get(id);
                 if(terrain.ready){const attr=terrain.getGeometryInstanceAttributes(id);attr.color=C.ColorGeometryInstanceAttribute.toValue(color,attr.color);}
                 else pendingFaces.set(id,color);
             }
@@ -261,7 +261,18 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,
             overviewMinimumDistance:()=>earthOverviewFitDistance(v.camera.frustum,shells.zodiac),
-            setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,setAspectLinks(links){
+            setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,
+            setTerrainColors(value){
+                const next=terrainColorMap(value,faceColors.keys());if(next===false)return false;
+                analysisColors=next;for(const id of faceColors.keys())paint(id,id===selection.selected());
+                s.requestRender();return true;
+            },terrainColor:id=>analysisColors?.get(id)??null,
+            terrainPaintColor(id){
+                if(!terrain?.ready||!faceColors.has(id))return null;
+                const rgba=terrain.getGeometryInstanceAttributes(id).color;
+                return '#'+Array.from(rgba.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('');
+            },
+            setAspectLinks(links){
                 if(!aspectPaths)return false;
                 const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
                 aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:aspectStrokeWidth,

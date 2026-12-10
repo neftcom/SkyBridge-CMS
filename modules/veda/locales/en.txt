@@ -134,3 +134,5 @@ Shadows and duration
 Requires reviewed terrain. Use at most 16 native cells, 256 cell–time combinations, 8192 potential radial samples and 96 duration bins. Zoom in, shorten the period or increase the time step.
 Angle between solar direction and surface normal
 Time bins
+Calculated solar colours on terrain
+Colours show the sampled values at native cell centres on the two original terrain triangles. They do not prove continuous shadow or irradiance. Coarse or missing geometry is not coloured.

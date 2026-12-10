@@ -60,6 +60,15 @@ function surfaceModel(surface,frame,ids){
     }
     return {vertices,faces};
 }
+// A complete presentation palette, or null to restore the admitted colours.
+// Reject partial/foreign maps atomically; this is never a physical result.
+export function terrainColorMap(value,ids){
+    if(value===null)return null;
+    const expected=new Set(ids);
+    if(!(value instanceof Map)||!expected.size||value.size!==expected.size)return false;
+    for(const [id,color] of value)if(!expected.has(id)||typeof color!=='string'||!/^#[0-9a-f]{6}$/.test(color))return false;
+    return new Map(value);
+}
 export function selectionState(digest,ids,paint,timePaint=()=>{}){
     let selected=null,disposed=false,active=new Set();
     return {

@@ -117,6 +117,8 @@
     "templates/admin/modules/veda/solar-display.js",
     "templates/admin/modules/veda/terrain-solar.js",
     "templates/admin/modules/veda/terrain-solar.php",
-    "templates/admin/modules/veda/terrain-solar-results.php"
+    "templates/admin/modules/veda/terrain-solar-results.php",
+    "templates/admin/modules/veda/terrain-solar-surface.js",
+    "templates/admin/modules/veda/terrain-solar-surface.php"
   ]
 }

@@ -17,6 +17,7 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
 from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, LABELS
+from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = '/vendor/spatial-renderers/assets/'
@@ -114,6 +115,7 @@ def browser_check(origin, model):
             assert page.locator('[data-sky-legend] .key').count() == 2
             assert page.locator('[data-sky-samples] tr').count() == 2
             check_display(page)
+            check_solar_surface(page)
             assert model['observation']['terrain_surface']['faces'] == 8
             def frame(index):
                 assert page.evaluate('() => fixture.timeline.index()') == index
@@ -310,6 +312,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     model = json.loads(raw)
     assert model['observation']['engine']['provider'] == 'fixture'
     camera_faces=run('php', ROOT / 'tests/visualizer-spatial-sky.php', '--browser-camera-map').decode()
+    raw=add_solar_fixture(model,camera_faces)
     camera_fields=('<input name="region_viewport" value="'+escape(json.dumps({'column_start':0,'column_end':1,'row_start':0,'row_end':1}),quote=True)+'"><input name="region_stride" value="0">'
         '<input name="region_spec" value="'+escape(json.dumps({'region':{'columns':3,'rows':3}}),quote=True)+'">'
         '<input name="region_camera_state"><input type="hidden" name="region_camera_mode_present" value="1"><label hidden><input type="checkbox" name="region_camera_auto" value="1" data-region-camera-auto checked>Auto</label>'
@@ -317,8 +320,8 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',
-                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];$visualizerGroundAvailable=true;require $argv[2];',
-                 LABELS, ROOT / 'templates/admin/modules/veda/workspace.php',model['observation']['section_sha256'])
+                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];$visualizerGroundAvailable=$visualizerNativeMetricsAvailable=$visualizerSolarAvailable=true;require $argv[2];',
+                 LABELS+SOLAR_LABELS, ROOT / 'templates/admin/modules/veda/workspace.php',model['observation']['section_sha256'])
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'

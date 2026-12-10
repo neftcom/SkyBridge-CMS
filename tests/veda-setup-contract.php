@@ -103,6 +103,8 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
             str_contains($ground,cms_h(cms_mt('veda','gradient_map_title','',$lang))),'Native gradient diagram with localized heading');
         veda_check(str_contains($ground,'data-native-solar-map')&&str_contains($ground,'data-result-panel="solar-cells"')&&
             str_contains($ground,cms_h(cms_mt('veda','solar_analysis','',$lang))),'Native solar map and table localized');
+        veda_check(str_contains($ground,'data-native-solar-surface-status')&&str_contains($ground,'data-solar-surface')&&
+            str_contains($ground,cms_h(cms_mt('veda','solar_surface_layer','',$lang))),'Native solar surface control localized');
     }
 }
 $_GET=$previousGet;

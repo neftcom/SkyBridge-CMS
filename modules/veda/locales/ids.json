@@ -138,5 +138,7 @@
   "solar_analysis_both": 133,
   "solar_analysis_limit": 134,
   "solar_incidence_angle": 135,
-  "solar_analysis_bins": 136
+  "solar_analysis_bins": 136,
+  "solar_surface_layer": 137,
+  "solar_surface_notice": 138
 }

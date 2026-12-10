@@ -21,6 +21,9 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <?php foreach(['bodies'=>'scene_bodies','tracks'=>'scene_tracks','horizon'=>'scene_horizon','equator'=>'reference_equator','ecliptic'=>'reference_ecliptic','terrain'=>'scene_terrain'] as $layer=>$label): ?>
         <label><input type="checkbox" data-spatial-layer="<?=$layer?>" checked> <?=$vw($label)?></label>
         <?php endforeach; ?>
+        <?php if(!empty($hasSolar)): ?>
+        <label title="<?=$vw('solar_surface_notice')?>"><input type="checkbox" data-solar-surface disabled> <?=$vw('solar_surface_layer')?></label>
+        <?php endif; ?>
         <?php if(!empty($hasGround)): ?>
         <label hidden><input type="checkbox" data-terrain-contours checked disabled> <?=$vw('ground_contours')?></label>
         <?php endif; ?>

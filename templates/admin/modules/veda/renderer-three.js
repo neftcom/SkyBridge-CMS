@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap} from './renderer-shared.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -79,7 +79,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     let activeLinks=[];
     const aspectLines=strokes.create([],'#c084fc',aspectStrokeWidth);
     aspectLines.mesh.visible=false;scene.add(aspectLines.mesh);
-    let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
+    let terrain=null,terrainMaterial=null,analysisMaterial=null,analysisColors=null,faceIds=[],faceIndex=new Map(),faceColors=[];
     let solarLight=null,ambientLight=null,lightCenter=null,lightExtent=0;
     const solarRay=radius>0?strokes.create([],'#efaa43',2.5):null;
     if(solarRay){solarRay.mesh.visible=false;scene.add(solarRay.mesh);}
@@ -118,7 +118,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         else if(markById.has(id))markById.get(id).material=active?marked:materialFor(appearance.point(id).color);
         if(pathById.has(id)){const style=appearance.path(id);pathById.get(id).style(active?'#ffff00':style.color,spatialStrokeWidth(style.width,active));}
         if(faceIndex.has(id)){
-            const i=faceIndex.get(id),c=active?new T.Color(0xffff00):faceColors[i],attr=terrain.geometry.getAttribute('color');
+            const i=faceIndex.get(id),c=active?new T.Color(0xffff00):analysisColors?new T.Color(analysisColors.get(id)):faceColors[i],attr=terrain.geometry.getAttribute('color');
             for(let j=0;j<3;j++)attr.setXYZ(3*i+j,c.r,c.g,c.b);
             attr.needsUpdate=true;
         }
@@ -233,7 +233,25 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             }
             solarState={active:!!unit,epoch:unit?sample.epoch:null,direction:unit,rays:segments.length?1:0,shadows:!!solarLight&&above};
             render();
-        },solarState:()=>({...solarState,direction:solarState.direction?.slice()??null}),
+        },solarState:()=>({...solarState,shadows:solarState.shadows&&!analysisColors,direction:solarState.direction?.slice()??null}),
+        setTerrainColors(value){
+            const next=terrainColorMap(value,faceIds);if(next===false)return false;
+            analysisColors=next;
+            if(terrain){
+                // Do not multiply analytical colours by a second GPU lighting model.
+                if(next&&!analysisMaterial)analysisMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+                terrain.material=next?analysisMaterial:terrainMaterial;
+                terrain.castShadow=terrain.receiveShadow=!next;
+                for(const id of faceIds)paint(id,id===selection.selected());
+                render();
+            }
+            return true;
+        },terrainColor:id=>analysisColors?.get(id)??null,
+        terrainPaintColor(id){
+            if(!faceIndex.has(id))return null;
+            const i=3*faceIndex.get(id),a=terrain.geometry.getAttribute('color');
+            return '#'+new T.Color(a.getX(i),a.getY(i),a.getZ(i)).getHexString();
+        },
         cameraOrbit(){return {position:inverse(cam.position),target:inverse(controls.target)};},
         restoreOrbit(raw){
             const orbit=regionalCameraOrbit(raw,inverse(target),distance);if(!orbit)return false;
@@ -268,5 +286,5 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
                 const d=line.hit(x,y,ray.ray);if(d<best){picked=id;best=d;}
             }
             return picked===null?null:{model_sha256:model.model_sha256,object_id:picked};},
-        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();solarRay?.dispose();shell?.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();solarRay?.dispose();shell?.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();analysisMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

@@ -19,7 +19,7 @@
         </div>
         <svg class="veda-analysis-plane" data-terrain-plan-svg viewBox="0 0 640 520" role="img" aria-label="<?=$vw('view_ground')?>"></svg>
         <p data-terrain-plan-missing role="status" hidden><?=$vw('surface_unavailable')?></p>
-        <p class="veda-plane-caption"><?=$vw('ground_notice')?></p>
+        <p class="veda-plane-caption" data-terrain-height-notice><?=$vw('ground_notice')?></p>
         <p class="veda-plane-caption" data-terrain-plan-summary></p>
     </div>
 </section>

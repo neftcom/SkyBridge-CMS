@@ -108,3 +108,31 @@ veda_metric_reject(fn()=>veda_solar_duration($solar,$a['packet'],$bad,$reference
 foreach(['terrain_region_solar_shadows','terrain_region_solar_duration'] as $op)
     cms_core_block_api_assert_caller('block.astronomy.'.$op,dirname(__DIR__).'/modules/veda/terrain-solar.php',1);
 echo "VEDA_NATIVE_SOLAR=PASS source identity, exact epochs, cell budgets, unknown, midpoint bins\n";
+
+$bind=static function(array $fixture,array $spec): array {
+    $base=$fixture['base'];$review=$fixture['reviewed'];$model=$fixture['model'];$mesh=$fixture['mesh'];
+    $review['terrain_navigation']['spec']=$spec;$model['native_terrain_metrics']=$fixture['packet'];
+    $faces=[];foreach($mesh['faces'] as $i=>$f)$faces[]=['id'=>'face-'.$i]+$f;
+    $surface=['source_sha256'=>$base['source_sha256'],'vertices'=>$mesh['vertices'],'faces'=>$faces];
+    $model['local']['surface']=$model['earth']['surface']=$surface;
+    return [$base,$review,$model];
+};
+foreach([$a,$partial,$nodata,$flat] as $fixture){
+    [$base,$review,$model]=$bind($fixture,$spec);
+    $binding=veda_solar_surface_binding($base,$review,$model);
+    veda_metric_check($binding!==null&&$binding['source_sha256']===$base['source_sha256']&&
+        count($binding['cell_indices'])===2*$fixture['packet']['available_cells'],'Native face binding matches known cell count');
+    $counts=array_count_values($binding['cell_indices']);
+    foreach($fixture['packet']['cells'] as $i=>$c)
+        veda_metric_check(($counts[$i]??0)===($c['state']==='ok'?2:0),'Exactly two faces for known cell, none for gap');
+}
+[$base,$review,$model]=$bind($a,$spec);
+$bad=$model;$bad['earth']['surface']['faces'][0]['b']=$bad['earth']['surface']['faces'][0]['a'];
+veda_metric_check(veda_solar_surface_binding($base,$review,$bad)===null,'Reject mixed renderer face identity');
+$bad=$model;$bad['native_terrain_metrics']['cells'][0]['column']++;
+veda_metric_check(veda_solar_surface_binding($base,$review,$bad)===null,'Reject changed cell identity');
+$bad=$review;$bad['terrain_navigation']['spec']['region']['columns']++;
+veda_metric_check(veda_solar_surface_binding($base,$bad,$model)===null,'Reject changed lattice shape');
+$bad=$review;$bad['terrain']['mesh']['stride']=2;
+veda_metric_check(veda_solar_surface_binding($base,$bad,$model)===null,'Never colour decimated triangles');
+echo "VEDA_NATIVE_SOLAR_SURFACE=PASS exact source, antimeridian, complete native triangle pairs, gaps and mixed identity\n";

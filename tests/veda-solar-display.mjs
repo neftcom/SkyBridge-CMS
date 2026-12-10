@@ -45,6 +45,7 @@ display.set(null);assert.equal(display.state().epoch,null);assert.equal(collecti
 console.log('VEDA_SOLAR_DISPLAY=PASS');
 
 import {nativeSolarPacket,solarFrameAt,solarCellColor} from '../templates/admin/modules/veda/terrain-solar.js';
+import {nativeSolarFaceBinding,nativeSolarSurfaceColors} from '../templates/admin/modules/veda/terrain-solar-surface.js';
 {
 const h='a'.repeat(64),v={column_start:0,column_end:2,row_start:0,row_end:1},engine={provider:'fixture'};
 const metricCells=[{row:0,column:0,center:{latitude:'0',longitude:'0'},state:'ok'},{row:0,column:1,center:{latitude:'0',longitude:'0.001'},state:'nodata'}];
@@ -77,4 +78,36 @@ const unavailable=structuredClone(models);
 Object.assign(unavailable.native_terrain_solar,{state:'budget',frames:[],duration:null,distances_m:[]});
 assert.equal(nativeSolarPacket(unavailable).state,'budget');assert.equal(solarFrameAt(unavailable.native_terrain_solar,1000),null);
 console.log('VEDA_NATIVE_SOLAR_MAP=PASS exact epochs, cell/source receipts, known/unknown, duration coverage, budget');
+// A 3x2 native lattice: cell 0 is represented by its two triangles,
+// cell 1 is nodata and has no face. ECEF and ENU preserve the same indices.
+const surfaceModel=structuredClone(models);
+const nativeFaces=[{id:'face-0',a:0,b:1,c:3},{id:'face-1',a:0,b:3,c:2}];
+const surface={source_sha256:h,vertices:Array.from({length:4},()=>['0','0','0']),faces:nativeFaces};
+surfaceModel.earth.surface=structuredClone(surface);surfaceModel.local.surface=structuredClone(surface);
+Object.assign(surfaceModel.observation.terrain_surface,{stride:1,faces:2});
+surfaceModel.native_terrain_solar.surface_binding={format:1,source_sha256:h,columns:3,rows:2,node_indices:[0,1,3,4],cell_indices:[0,0]};
+const sb=nativeSolarFaceBinding(surfaceModel);
+assert.ok(sb);assert.deepEqual([...sb.faces],[['face-0',0],['face-1',0]]);
+assert.deepEqual(sb.cells.get(0),['face-0','face-1']);assert.equal(sb.cells.has(1),false);
+assert.deepEqual([...nativeSolarSurfaceColors(sb,1000,'frames')],[['face-0','#d7b85c'],['face-1','#d7b85c']]);
+assert.equal(nativeSolarSurfaceColors(sb,1001,'frames'),null);
+assert.deepEqual([...nativeSolarSurfaceColors(sb,1001,'duration')],[['face-0','#d7b85c'],['face-1','#d7b85c']]);
+for(const mutation of [
+    m=>m.observation.terrain_surface.stride=2,
+    m=>m.native_terrain_solar.surface_binding.source_sha256='b'.repeat(64),
+    m=>m.native_terrain_solar.surface_binding.cell_indices[0]=1,
+    m=>m.native_terrain_solar.surface_binding.node_indices[3]=5,
+    m=>m.native_terrain_solar.surface_binding.node_indices[3]=3,
+    m=>m.earth.surface.faces[1].b=1,
+    m=>m.native_terrain_metrics.cells[0].state='nodata',
+    m=>{m.local.surface.faces.pop();m.earth.surface.faces.pop();m.native_terrain_solar.surface_binding.cell_indices.pop();m.observation.terrain_surface.faces=1;}
+]){
+    const bad=structuredClone(surfaceModel);mutation(bad);assert.equal(nativeSolarFaceBinding(bad),null);
+}
+const shadow=structuredClone(surfaceModel);
+Object.assign(shadow.native_terrain_solar.frames[0].cells[0],{shadow_state:'sampled-obstructed',sampled_direct_factor:'0'});
+const shadowBinding=nativeSolarFaceBinding(shadow);
+assert.equal(nativeSolarSurfaceColors(shadowBinding,1000,'frames').get('face-0'),'#465c91');
+console.log('VEDA_SOLAR_SURFACE=PASS exact native face pairs, ECEF/ENU identity, gap and coarse refusal');
+
 }

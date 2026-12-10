@@ -26,7 +26,7 @@ $tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_param
 $planeViews='horizontal meridian vertical custom';
 $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$planeViews,'houses'=>'sphere',
     'plane'=>$planeViews,'chart'=>'sphere '.$planeViews,
-    'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','native-metrics'=>'ground gradients','solar-cells'=>'solar','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
+    'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','native-metrics'=>'ground gradients','solar-cells'=>'solar sphere ground','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
 ?>
 <div class="cms-observation-workspace" data-workspace-build="<?=defined('BUILD_ID')?(int)BUILD_ID:0?>" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
@@ -47,6 +47,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground','gradients','solar'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
         </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
+        <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
         <div class="veda-sphere-layout" data-spatial-layout="both">
         <section class="wide" data-spatial-panel="earth">

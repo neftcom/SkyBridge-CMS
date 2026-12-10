@@ -20,7 +20,14 @@ function rewrite(source,imports){
 }
 const house=rewrite(read('house-renderer.js'),{'./zodiac-renderer.js':zodiac});
 const shared=rewrite(read('renderer-shared.js'),{'/templates/admin/assets/core/visualizer.js':core});
-const {defaultSpatialLayers,spatialLayerKeys,spatialLayerMask,spatialLayer,spatialObjectVisible}=await import(shared);
+const {defaultSpatialLayers,spatialLayerKeys,spatialLayerMask,spatialLayer,spatialObjectVisible,terrainColorMap}=await import(shared);
+const palette=new Map([['face-0','#d7b85c'],['face-1','#465c91']]);
+const paletteIds=['face-0','face-1'];
+assert.deepEqual(terrainColorMap(palette,paletteIds),palette);assert.notEqual(terrainColorMap(palette,paletteIds),palette);
+assert.equal(terrainColorMap(null,paletteIds),null);
+for(const bad of [{},new Map([['face-0','#d7b85c']]),new Map([['face-0','#d7b85c'],['other','#465c91']]),new Map([['face-0','red'],['face-1','#465c91']])])
+    assert.equal(terrainColorMap(bad,paletteIds),false);
+console.log('VEDA_TERRAIN_PALETTE=PASS complete, immutable, closed colours');
 const fullMask=defaultSpatialLayers(),noHistory={...fullMask,tracks:false},active=new Set(['sky-point-0-1']);
 assert.deepEqual(Object.keys(fullMask),spatialLayerKeys);
 assert.deepEqual(spatialLayerMask(fullMask),fullMask);

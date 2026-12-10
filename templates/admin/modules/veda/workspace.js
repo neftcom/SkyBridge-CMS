@@ -8,6 +8,7 @@ import {attachTerrainPlan} from './terrain-plan.js';
 import {attachNativeTerrainMetrics} from './terrain-metrics.js';
 import {attachNativeGradientMap} from './terrain-gradient-map.js';
 import {attachNativeSolarMap} from './terrain-solar.js';
+import {nativeSolarFaceBinding,attachNativeSolarSurface} from './terrain-solar-surface.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
@@ -347,7 +348,11 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             id=>select(1,panels[1].scene_sha256,id),signal);
         attachNativeTerrainMetrics(root,models);
         state.nativeGradientMap=attachNativeGradientMap(root,models,signal);
-        state.nativeSolarMap=attachNativeSolarMap(root,models,timeline,signal);
+        const solarBinding=nativeSolarFaceBinding(models);
+        const solarLink=solarBinding?{faces:solarBinding.faces,cells:solarBinding.cells,selected:()=>panels[1].selected(),
+            select:id=>select(1,panels[1].scene_sha256,id)}:null;
+        state.nativeSolarMap=attachNativeSolarMap(root,models,timeline,signal,solarLink);
+        state.nativeSolarSurface=attachNativeSolarSurface(root,solarBinding,timeline,panels,state.terrainPlan,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

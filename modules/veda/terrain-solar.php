@@ -101,6 +101,55 @@ function veda_solar_duration(array $base,array $native,array $reply,array $refer
     }
     return ['result_sha256'=>cms_calculation_digest($reply),'bins'=>count($bins),'cells'=>$cells];
 }
+// Bind the native cell-centre result to the two ORIGINAL triangles of that
+// exact cell. Coarse triangles, gaps and mixed sources have no substitute.
+function veda_solar_surface_binding(array $base,array $reviewed,array $model): ?array {
+    $mesh=$reviewed['terrain']['mesh']??null;$region=$reviewed['terrain_navigation']['spec']['region']??null;
+    $native=$model['native_terrain_metrics']??null;$v=$base['viewport'];
+    if(!is_array($mesh)||!is_array($region)||!is_array($native)||
+        ($mesh['algorithm']??null)!=='aligned-regional-enu-viewport-mesh-v1'||($mesh['stride']??null)!==1||
+        ($mesh['viewport']??null)!==$v||($native['viewport']??null)!==$v||
+        ($native['source_sha256']??null)!==$base['source_sha256']||
+        hash('sha256',cms_visualizer_dataset_bytes($mesh))!==$base['source_sha256'])return null;
+    $columns=$region['columns']??null;$rows=$region['rows']??null;
+    if(!is_int($columns)||!is_int($rows)||$columns<2||$rows<2||$columns>1024||$rows>1024||
+        $v['column_end']>=$columns||$v['row_end']>=$rows||
+        ($mesh['region_cells']??null)!==($columns-1)*($rows-1))return null;
+    $nodes=$mesh['node_indices'];$faces=$mesh['faces'];$cells=$native['cells'];
+    if(!array_is_list($nodes)||count($nodes)!==count($mesh['vertices'])||count(array_unique($nodes))!==count($nodes)||
+        count($cells)!==$base['total_cells']||!$faces||count($faces)!==2*$native['available_cells']||
+        count($faces)!==2*$mesh['represented_viewport_cells'])return null;
+    foreach($nodes as $node)if(!is_int($node)||$node<0||$node>=$columns*$rows)return null;
+    foreach(['earth','local'] as $panel){
+        $surface=$model[$panel]['surface']??null;
+        if(!is_array($surface)||$surface['source_sha256']!==$base['source_sha256']||
+            count($surface['vertices'])!==count($nodes)||count($surface['faces'])!==count($faces))return null;
+        foreach($faces as $i=>$f){
+            $out=$surface['faces'][$i];
+            if($out['id']!=='face-'.$i||[$out['a'],$out['b'],$out['c']]!==[$f['a'],$f['b'],$f['c']])return null;
+        }
+    }
+    $width=$v['column_end']-$v['column_start'];$pairs=[];$indices=[];
+    foreach($faces as $f){
+        $n=[];
+        foreach(['a','b','c'] as $key){
+            $index=$f[$key]??null;
+            if(!is_int($index)||!isset($nodes[$index]))return null;
+            $n[]=$nodes[$index];
+        }
+        sort($n,SORT_NUMERIC);$sw=$n[0];$row=intdiv($sw,$columns);$column=$sw%$columns;
+        if($row<$v['row_start']||$row>=$v['row_end']||$column<$v['column_start']||$column>=$v['column_end'])return null;
+        $part=match($n){[$sw,$sw+1,$sw+$columns+1]=>1,[$sw,$sw+$columns,$sw+$columns+1]=>2,default=>0};
+        $i=($row-$v['row_start'])*$width+$column-$v['column_start'];
+        if($part===0||(($pairs[$i]??0)&$part)!==0||($cells[$i]['state']??null)!=='ok'||
+            $cells[$i]['row']!==$row||$cells[$i]['column']!==$column)return null;
+        $pairs[$i]=($pairs[$i]??0)|$part;$indices[]=$i;
+    }
+    foreach($cells as $i=>$c)if(($pairs[$i]??0)!==($c['state']==='ok'?3:0))return null;
+    return ['format'=>1,'source_sha256'=>$base['source_sha256'],'columns'=>$columns,'rows'=>$rows,
+        'node_indices'=>$nodes,'cell_indices'=>$indices];
+}
+
 function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius,int $now,string $mode): ?array {
     $base=veda_solar_context($reviewed,$model,$mode);
     if($base===null||$base['state']!=='pending')return $base;
@@ -129,7 +178,8 @@ function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius
                 $duration=veda_solar_duration($base,$native,$reply,$references,$distances);
             }
             if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
-            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames,'duration'=>$duration]);
+            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames,'duration'=>$duration,
+                'surface_binding'=>veda_solar_surface_binding($base,$reviewed,$model)]);
         });
     }catch(Throwable $e){error_log('Veda native solar analysis unavailable: '.get_class($e));return $base;}
 }

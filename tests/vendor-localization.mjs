@@ -47,6 +47,9 @@ assert.equal(registered.size,5);
 const frame=read('templates/admin/assets/wysiwyg/alternate-frame.js');
 assert.ok(frame.includes('event.origin!==origin')&&frame.includes('languages.has(requestedLanguage)'));
 assert.ok(frame.includes('i18n:{[language]:locale}')&&frame.includes('lang:locale'));
-assert.ok(read(dir+'owner.js').includes("from './workspace.js'"));
+// The admitted workspace graph is deliberately imported inside the
+// existing guarded startup path so a missing module falls back safely.
+const owner=read(dir+'owner.js');
+assert.ok(/try\s*\{\s*const \[workspace,transport\]=await Promise\.all\(\[import\('\.\/workspace\.js'\),import\('\.\/viewport-transport\.js'\)\]\)/.test(owner));
 assert.ok(read(dir+'workspace.js').includes('vedaChartLocale(E,lang)'));
 console.log('VENDOR_LOCALE_CONTRACT=PASS');

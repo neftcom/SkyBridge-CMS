@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Orthographic plan of the existing reviewed ENU display mesh. No DEM
 // interpolation, absolute-height estimate, map request or coordinate engine.
-import {spatial,validDigest} from './renderer-shared.js';
+import {spatial,validDigest,terrainColorMap} from './renderer-shared.js';
 import {terrainContourLines} from './terrain-contours.js';
 
 export function terrainPlanGeometry(models){
@@ -93,21 +93,23 @@ function buildPlan(svg,geometry,frame,format,label,contours){
     for(const [stroke,width] of [['#fff',6],['#c2410c',3]])observer.append(svgNode(doc,'path',{d:'M0 -16V-8 M-6 -12L0 -16 6 -12 M0 -8L-5 0 M0 -8L5 0',
         fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
     observer.append(svgNode(doc,'circle',{cx:0,cy:-21,r:3.5,fill:'#c2410c',stroke:'#fff','stroke-width':1.5}));plot.append(observer);
-    add('text',{x:60,y:493},'U (m)');
+    const heightLegend=add('g',{'data-terrain-height-legend':''});
+    const heightNode=(tag,attrs,text)=>heightLegend.append(svgNode(doc,tag,attrs,text));
+    heightNode('text',{x:60,y:493},'U (m)');
     const bands=geometry.minU===geometry.maxU?[colors[2]]:colors;
-    for(const [i,color] of bands.entries())add('rect',{x:110+i*280/bands.length,y:479,width:280/bands.length,height:16,fill:color});
-    add('text',{x:110,y:512},format.format(geometry.minU));
-    add('text',{x:390,y:512,'text-anchor':'end'},format.format(geometry.maxU));
+    for(const [i,color] of bands.entries())heightNode('rect',{x:110+i*280/bands.length,y:479,width:280/bands.length,height:16,fill:color});
+    heightNode('text',{x:110,y:512},format.format(geometry.minU));
+    heightNode('text',{x:390,y:512,'text-anchor':'end'},format.format(geometry.maxU));
     if(contours.levels.length)add('text',{x:580,y:493,'text-anchor':'end'},'ΔU = '+format.format(contours.step)+' m');
     svg.replaceChildren(...nodes);
-    return {group,byId,lines};
+    return {group,byId,lines,heightLegend};
 }
 export function attachTerrainPlan(root,models,adapter,select,signal){
     const host=root.querySelector('[data-terrain-plan]');if(!host)return null;
     const svg=host.querySelector('svg'),missing=host.querySelector('[data-terrain-plan-missing]'),
         chooser=root.querySelector('[data-terrain-plan-face]'),table=root.querySelector('[data-terrain-plan-vertices]'),
         summary=host.querySelector('[data-terrain-plan-summary]'),toggle=root.querySelector('[data-terrain-contours]'),
-        nav=host.querySelector('[data-terrain-plan-navigation]');
+        nav=host.querySelector('[data-terrain-plan-navigation]'),heightNotice=host.querySelector('[data-terrain-height-notice]');
     const geometry=terrainPlanGeometry(models),base=geometry&&terrainPlanFrame(geometry.samples);
     if(!svg||!chooser||!table||!summary)return null;
     const doc=svg.ownerDocument,option=doc.createElement('option');option.value='';option.textContent='—';
@@ -125,10 +127,15 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
     for(const id of geometry.faces.keys()){
         const option=doc.createElement('option');option.value=id;option.textContent=id;chooser.append(option);
     }
-    let last=null;
+    let last=null,analysisColors=null;
     const draw=()=>{
         if(signal.aborted||root.dataset.activeView!=='ground')return;
-        const {group,byId,lines}=rendered,visible=adapter.spatialLayers().terrain===true;
+        const {group,byId,lines,heightLegend}=rendered,visible=adapter.spatialLayers().terrain===true;
+        heightLegend.setAttribute('display',analysisColors?'none':'inline');if(heightNotice)heightNotice.hidden=!!analysisColors;
+        for(const [id,node] of byId){
+            const f=geometry.faces.get(id);
+            node.setAttribute('fill',analysisColors?.get(id)??terrainPlanColor(f.meanU,geometry.minU,geometry.maxU));
+        }
         group.setAttribute('display',visible?'inline':'none');
         lines.setAttribute('display',toggle?.checked?'inline':'none');
         const id=geometry.faces.has(adapter.selected())?adapter.selected():null;
@@ -174,5 +181,10 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
     for(const b of buttons)b.addEventListener('click',()=>navigate(b.dataset.terrainPlanNav),{signal});
     toggle?.addEventListener('change',draw,{signal});syncNav();
     for(const event of ['veda:selection','veda:spatial-presentation','veda:analysis-view'])root.addEventListener(event,draw,{signal});
-    draw();return {update:draw,geometry,contours,view:()=>({...view})};
+    draw();return {update:draw,geometry,contours,view:()=>({...view}),
+        setTerrainColors(value){
+            const next=terrainColorMap(value,models.local.surface.faces.map(f=>f.id));
+            if(next===false)return false;
+            analysisColors=next;draw();return true;
+        }};
 }

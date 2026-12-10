@@ -74,7 +74,7 @@ function svgNode(doc,tag,attrs,text){
     for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
     if(text!==undefined)n.textContent=text;return n;
 }
-export function attachNativeSolarMap(root,models,timeline,signal){
+export function attachNativeSolarMap(root,models,timeline,signal,link=null){
     const host=root.querySelector('[data-native-solar-map]');if(!host||signal.aborted)return null;
     const svg=host.querySelector('svg'),status=host.querySelector('[data-solar-status]'),mode=host.querySelector('[data-solar-map-mode]'),
         table=root.querySelector('[data-solar-cell-rows]'),source=root.querySelector('[data-solar-map-source]'),
@@ -92,10 +92,12 @@ export function attachNativeSolarMap(root,models,timeline,signal){
     svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('width',w);svg.setAttribute('height',h);
     mode.options[0].disabled=!p.frames.length;mode.options[1].disabled=!p.duration;
     mode.value=p.mode==='duration'||(root.dataset.solarMapMode==='duration'&&p.duration)?'duration':'frames';
-    mode.disabled=p.mode!=='both';
+    mode.disabled=p.mode!=='both';root.dataset.solarMapMode=mode.value;
     const draw=()=>{
         if(signal.aborted)return;
         const period=mode.value==='duration',epoch=p.epochs[timeline.index()],f=period?p.duration:solarFrameAt(p,epoch);
+        const focused=table.contains(doc.activeElement)?doc.activeElement.dataset.solarCellSelect:null;
+        const selected=link?.faces.get(link.selected());
         svg.replaceChildren();table.replaceChildren();source.textContent='';frameHead.hidden=period;durationHead.hidden=!period;
         legend.hidden=!f;scroll.hidden=!f;frameLegend.hidden=period;durationLegend.hidden=!period;
         notice.textContent=period?host.dataset.durationNotice:host.dataset.frameNotice;
@@ -107,13 +109,19 @@ export function attachNativeSolarMap(root,models,timeline,signal){
         for(const [i,c] of f.cells.entries()){
             const m=metrics[i],key=m.row+'/'+m.column,x=margin+(m.column-v.column_start)*size,y=margin+(v.row_end-1-m.row)*size;
             const value=period?c.sampled_lit_fraction:c.sampled_direct_factor,state=period?(value===null?'unknown':'sampled-clear'):c.shadow_state;
-            const group=svgNode(doc,'g',{'data-native-solar-cell':key});
+            const linked=link?.cells.has(i),active=selected===i;
+            const group=svgNode(doc,'g',{'data-native-solar-cell':key,...(linked?{'data-solar-cell-linked':i}:{}),...(active?{'data-solar-cell-active':''}:{})});
             group.append(svgNode(doc,'title',{},key+' · '+(period?fmt(value):labels[state]+' · '+fmt(value))),
                 svgNode(doc,'rect',{x:x+1,y:y+1,width:size-2,height:size-2,rx:2,fill:solarCellColor(value,state),stroke:'#59636a','stroke-width':.8}));
             group.append(svgNode(doc,'text',{x:x+size/2,y:y+size/2+4,'text-anchor':'middle',fill:'#101820','font-size':11,stroke:'#fff','stroke-width':2,'paint-order':'stroke'},value===null?'×':fmt(value)));
             svg.append(group);
-            const row=doc.createElement('tr');
-            const values=[key,fmt(m.center.latitude),fmt(m.center.longitude),...(period?
+            const row=doc.createElement('tr');if(active)row.setAttribute('data-native-cell-active','');
+            const cellId=doc.createElement('td');
+            if(linked){const button=doc.createElement('button');button.type='button';button.textContent=key;
+                button.dataset.solarCellSelect=String(i);button.setAttribute('aria-pressed',String(active));cellId.append(button);}
+            else cellId.textContent=key;
+            row.append(cellId);
+            const values=[fmt(m.center.latitude),fmt(m.center.longitude),...(period?
                 [fmt(c.sampled_lit_bin_seconds),fmt(c.sampled_dark_bin_seconds),fmt(c.unknown_bin_seconds),fmt(c.sampled_lit_fraction)]:
                 [labels[state],fmt(c.solar_altitude_degrees),fmt(c.solar_azimuth_degrees),c.incidence_cosine===null?'—':fmt(Math.acos(Number(c.incidence_cosine))*180/Math.PI),
                     fmt(c.unoccluded_projected_factor),fmt(c.sampled_direct_factor),fmt(c.sampled_clearance_degrees),fmt(c.available_radial_samples)])];
@@ -121,8 +129,13 @@ export function attachNativeSolarMap(root,models,timeline,signal){
         }
         svg.append(svgNode(doc,'text',{x:margin,y:17},'N ↑'),svgNode(doc,'text',{x:w-margin,y:h-6,'text-anchor':'end'},'E →'));
         table.replaceChildren(...rows);
+        if(focused!==null&&focused!==undefined)for(const button of table.querySelectorAll('[data-solar-cell-select]'))
+            if(button.dataset.solarCellSelect===focused){button.focus({preventScroll:true});break;}
     };
-    root.addEventListener('veda:timeline',draw,{signal});
-    mode.addEventListener('change',()=>{root.dataset.solarMapMode=mode.value;draw();},{signal});
+    const choose=index=>{const ids=link?.cells.get(index);if(ids?.length&&!ids.includes(link.selected()))link.select(ids[0]);};
+    svg.addEventListener('click',e=>{const node=e.target.closest?.('[data-solar-cell-linked]');if(node)choose(Number(node.dataset.solarCellLinked));},{signal});
+    table.addEventListener('click',e=>{const node=e.target.closest?.('[data-solar-cell-select]');if(node)choose(Number(node.dataset.solarCellSelect));},{signal});
+    for(const event of ['veda:timeline','veda:selection'])root.addEventListener(event,draw,{signal});
+    mode.addEventListener('change',()=>{root.dataset.solarMapMode=mode.value;draw();root.dispatchEvent(new Event('veda:solar-map-mode'));},{signal});
     signal.addEventListener('abort',clear,{once:true});draw();return {update:draw};
 }

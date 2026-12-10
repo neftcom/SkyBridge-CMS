@@ -226,7 +226,8 @@ def check_analysis_views(page):
     assert page.locator('[data-fixture-terrain]').is_visible()
     check_section_overlay(page)
     view('ground')
-    assert tabs()==['ground','terrain','info']
+    extra=(['native-metrics','solar-cells'] if page.locator('[data-native-solar-map]').count() else [])
+    assert tabs()==['ground']+extra+['terrain','info']
     check_terrain_plan(page,8)
     assert page.evaluate('() => fixture.adapters.cesium.selected()===fixture.adapters.three.selected()')
     view('custom')
@@ -305,7 +306,7 @@ def check_section_overlay(page):
 def check_terrain_plan(page, count):
     assert page.locator('[data-terrain-plan-svg]').is_visible()
     assert page.locator('[data-terrain-plan-object]').count()==count
-    assert page.locator('[data-layer-toolbar] input:visible').count()==2
+    assert page.locator('[data-layer-toolbar] input:visible').count()==2+page.locator('[data-solar-surface]').count()
     assert page.locator('[data-terrain-plan-observer]').is_visible()
     picker=page.locator('[data-terrain-plan-face]')
     picker.select_option('face-0')

@@ -58,6 +58,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
     'solar_display'=>cms_mt('veda','solar_display'),
+    'solar_surface_layer'=>cms_mt('veda','solar_surface_layer'),'solar_surface_notice'=>cms_mt('veda','solar_surface_notice'),
     'solar_analysis'=>cms_mt('veda','solar_analysis'),'solar_analysis_limit'=>cms_mt('veda','solar_analysis_limit'),
     'solar_incidence_angle'=>cms_mt('veda','solar_incidence_angle'),'solar_clearance'=>cms_mt('veda','section_solar_clearance'),
     'solar_shadow_map'=>cms_t('visualizer_terrain_solar_shadow_map'),

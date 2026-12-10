@@ -2483,7 +2483,9 @@
       "solar_analysis_both",
       "solar_analysis_limit",
       "solar_incidence_angle",
-      "solar_analysis_bins"
+      "solar_analysis_bins",
+      "solar_surface_layer",
+      "solar_surface_notice"
     ],
     "shared": {
       "pause": -1750,
