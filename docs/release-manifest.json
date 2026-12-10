@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ca7cc231d2771ba3819f891ac9b6a6686b64e2d5",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 unified read-only admin overview and signed catalogue/history projection, paginated operation status, six-language localization and strict protected transport response validation. Existing legacy actions unchanged. New socket operation needs enrolled host integration; specialized vendor adapters, PostgreSQL and final qualification remain.",
-  "inventory_sha256": "9e5233a66b9513997f48d0065a20e29d9c340ab7ccfc0bf7236a166dfbfba7da",
+  "base_code_commit": "bf1deab5234aec996cc7cb4f615285ed62c1c31c",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected protocol 2 candidate command gateway, durable reservation/replay and operator recovery, owner-confirmed admin forms; trim external Unicode whitespace in login identities without changing passwords. Production service/slot enrollment and host adapters remain pending; PostgreSQL and specialized vendor qualification pending.",
+  "inventory_sha256": "f45f8f444899255192d95b22d730de496f82f1becb0f802df276ff31f7c02b13",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 3385,
-      "git_blob_sha1": "6fa321ac624c344d7b29fcbc953932f060c49b54"
+      "bytes": 3731,
+      "git_blob_sha1": "0f89dae781cb2507391ba096a67db8e0989a0850"
     },
     {
       "path": ".gitignore",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 49874,
-      "git_blob_sha1": "199b30fb8edc136cd975e4733721d904e964cc43"
+      "bytes": 50009,
+      "git_blob_sha1": "c6c24deac0aaf505d13f6b3baed440fd825fa9fb"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 25929,
-      "git_blob_sha1": "4a5056e62b403c9aedf1c3874efc3d3f0abee18d"
+      "bytes": 27769,
+      "git_blob_sha1": "b42a41476662388628a0f8a00183ef2fee9b70fa"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2438,8 +2438,8 @@
     },
     {
       "path": "system/admin-update-centre.php",
-      "bytes": 6531,
-      "git_blob_sha1": "afd2288ea21a4a40adf2512e3101f483a6057b99"
+      "bytes": 10816,
+      "git_blob_sha1": "1e7ebf55ae091aed4d863de68d21c933c44cccc2"
     },
     {
       "path": "system/admin-update-inventory.php",
@@ -2733,8 +2733,8 @@
     },
     {
       "path": "system/cli/update-agent-package-application.py",
-      "bytes": 7718,
-      "git_blob_sha1": "d856fdcf0ebc713a497dece87201c87e1ac9d4ec"
+      "bytes": 7840,
+      "git_blob_sha1": "53761a8b09f9d3ec47433ecbf061865a58b58230"
     },
     {
       "path": "system/cli/update-agent-package-composition-rehearsal.py",
@@ -2778,8 +2778,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14831,
-      "git_blob_sha1": "948731e53fd260070c09831ae294e87c54e379fc"
+      "bytes": 14880,
+      "git_blob_sha1": "46c11c5a99884312097bb8248099e363b84f06d4"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -2808,8 +2808,8 @@
     },
     {
       "path": "system/cli/update-agent-package-operation.py",
-      "bytes": 10342,
-      "git_blob_sha1": "a07727d5225da2f7c74114702f3bf88d4821f979"
+      "bytes": 10631,
+      "git_blob_sha1": "07add55392654ec1a02d02bd36b66fddb503ef9f"
     },
     {
       "path": "system/cli/update-agent-package-privileged.py",
@@ -2820,6 +2820,11 @@
       "path": "system/cli/update-agent-package-rehearsal.py",
       "bytes": 10957,
       "git_blob_sha1": "49851ee0438f3c3f0d83c628ebf5171dae28ec2e"
+    },
+    {
+      "path": "system/cli/update-agent-package-service.py",
+      "bytes": 19893,
+      "git_blob_sha1": "8fb08fa162bb3113062c3cad6e5f1cf73df90f78"
     },
     {
       "path": "system/cli/update-agent-package-stage.py",
@@ -2833,8 +2838,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 28175,
-      "git_blob_sha1": "49ec3214503697900d0abe1f8589d70d5af00a6a"
+      "bytes": 28694,
+      "git_blob_sha1": "92f5ded337aa194beb802924a96d75c8f08dbbf9"
     },
     {
       "path": "system/cli/update-agent-package-vendor-rehearsal.py",
@@ -2848,8 +2853,8 @@
     },
     {
       "path": "system/cli/update-agent-package-view.py",
-      "bytes": 6257,
-      "git_blob_sha1": "a393874c3dadb836ca4994584de2bd9d2366a502"
+      "bytes": 6551,
+      "git_blob_sha1": "d900ace2410d5252095d3299e36dff3ac8816e66"
     },
     {
       "path": "system/cli/update-agent-supervisor.py",
@@ -2963,8 +2968,8 @@
     },
     {
       "path": "system/core/accounts.php",
-      "bytes": 10586,
-      "git_blob_sha1": "dff07d14c81f0e08c85833acad8e7574affce68f"
+      "bytes": 10695,
+      "git_blob_sha1": "60c34e57283507c66a474b95311ca9c4b908b367"
     },
     {
       "path": "system/core/admin-dashboard.php",
@@ -3993,8 +3998,8 @@
     },
     {
       "path": "system/core/login-policy.php",
-      "bytes": 2595,
-      "git_blob_sha1": "eaab1eb3cdd03512f170ff4625730c8fdfa1b5de"
+      "bytes": 3204,
+      "git_blob_sha1": "a6dded1257d2300d6e185060083028581d79330c"
     },
     {
       "path": "system/core/material-value.php",
@@ -5758,38 +5763,38 @@
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 111931,
-      "git_blob_sha1": "01ecf8f759b84ee9f2459e5de30f95eaded46f7b"
+      "bytes": 112502,
+      "git_blob_sha1": "521d2de7cb950ae3c0720c2c13518af450922159"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 68348,
-      "git_blob_sha1": "f7da81186ae25e013380de80090067491c524e10"
+      "bytes": 68752,
+      "git_blob_sha1": "d16d492b8d58b756ed74bfcf7cd94479be54a2a6"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 58961,
-      "git_blob_sha1": "1dcdf5544f951dc9c7b073e073ce82e99b6046d3"
+      "bytes": 59303,
+      "git_blob_sha1": "88a2dd4969f110a6a617e0e49297b42acd959ce9"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 72336,
-      "git_blob_sha1": "ed35d3d1197005931232857f0fe5b6e2898d1393"
+      "bytes": 72751,
+      "git_blob_sha1": "088c1a3e5216ab5d62e9c7618b2fc812241a85a0"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 55955,
-      "git_blob_sha1": "7e1cdb03a72a139bdfab7e94b7d75708ec9b0434"
+      "bytes": 56106,
+      "git_blob_sha1": "d14b6005604ffef667331dc17820efbd7ea3e60a"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 68034,
-      "git_blob_sha1": "6665bb210fd04fb68edbf00d3c653bd223e1fcd8"
+      "bytes": 68436,
+      "git_blob_sha1": "035c9bbe15d1b0666ac13d52a44a7e9394709d3d"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 117250,
-      "git_blob_sha1": "96e2284755d513663e601df8e064abf39470e17b"
+      "bytes": 117877,
+      "git_blob_sha1": "1a5bedf9ca022eb376a9825c151f9ef39e65ce4d"
     },
     {
       "path": "system/login-limit.php",
@@ -6722,9 +6727,14 @@
       "git_blob_sha1": "3ff664313d4152083a1e8561009f02b10e8feb96"
     },
     {
+      "path": "templates/admin/components/update-centre-action.php",
+      "bytes": 988,
+      "git_blob_sha1": "7382a6bb1e87eb1e96e29ac36cf8c71983df45bc"
+    },
+    {
       "path": "templates/admin/components/update-centre.php",
-      "bytes": 3812,
-      "git_blob_sha1": "703354fca166cb93525efb075a2fc430022e8dbc"
+      "bytes": 4590,
+      "git_blob_sha1": "750a62b762dfd6cd19df2f0d469fd16b5b3908d3"
     },
     {
       "path": "templates/admin/components/update-inventory.php",
@@ -8463,8 +8473,8 @@
     },
     {
       "path": "tests/account-lifecycle.php",
-      "bytes": 15452,
-      "git_blob_sha1": "af994f057de0f056ccab9e26778ed4d070f9f699"
+      "bytes": 16137,
+      "git_blob_sha1": "853650867b43209555a5c0dd9c7cb75dc21752d8"
     },
     {
       "path": "tests/account-localization.php",
@@ -8563,8 +8573,8 @@
     },
     {
       "path": "tests/admin-recovery.php",
-      "bytes": 4951,
-      "git_blob_sha1": "bb1800359ba3a15a11704acc96fe27d9dedcad9c"
+      "bytes": 5204,
+      "git_blob_sha1": "6bca5f823f34d08a4101f8d46ee8234e5bd7010d"
     },
     {
       "path": "tests/admin-release-panel.php",
@@ -8598,8 +8608,8 @@
     },
     {
       "path": "tests/admin-update-centre.php",
-      "bytes": 5025,
-      "git_blob_sha1": "d1f3062797334178427d760e75246a90bd314c77"
+      "bytes": 7930,
+      "git_blob_sha1": "f1701e5bf726cf4afd9f95f9c09f49dae380c8d2"
     },
     {
       "path": "tests/admin-update-intake.php",
@@ -9078,8 +9088,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5274,
-      "git_blob_sha1": "da2ce600bbde371c12e2e7c0ba730162533d35b0"
+      "bytes": 5449,
+      "git_blob_sha1": "61755ae7532b8870f8cc62605ffc0f60dae492a6"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10263,8 +10273,8 @@
     },
     {
       "path": "tests/login-policy.php",
-      "bytes": 1936,
-      "git_blob_sha1": "18b761e41d40485cccc1f7580619eca1d89562cc"
+      "bytes": 2531,
+      "git_blob_sha1": "0f370a498670cdc25d16ee119c1d4a8dc9c1b6c8"
     },
     {
       "path": "tests/managed-block-selection.php",
@@ -11282,14 +11292,19 @@
       "git_blob_sha1": "a559f0532be3906923465db502d9dfa221a91b82"
     },
     {
+      "path": "tests/update-agent-package-service.py",
+      "bytes": 9449,
+      "git_blob_sha1": "7cd2fcc8b5a658e2a9e5151c79111adff35efa28"
+    },
+    {
       "path": "tests/update-agent-package-stage.py",
       "bytes": 10034,
       "git_blob_sha1": "5c6549ba877387be2ea3a4581617560bfb2e065a"
     },
     {
       "path": "tests/update-agent-package-transaction.py",
-      "bytes": 17946,
-      "git_blob_sha1": "c28bcc0451ca3591536dc543b82e6180367fef75"
+      "bytes": 18020,
+      "git_blob_sha1": "183676b9941a416950bbd87fd3cfaaa6a6c42729"
     },
     {
       "path": "tests/update-agent-package-vendor-transaction.py",
@@ -13268,8 +13283,8 @@
     },
     {
       "path": "vid/update.php",
-      "bytes": 8483,
-      "git_blob_sha1": "0e2c49a749ae7cbbf0b8c8fc1ecd7808d4fa60da"
+      "bytes": 9147,
+      "git_blob_sha1": "5779892709f5fe7add81beba02be9db84a397922"
     },
     {
       "path": "vid/upload.php",
