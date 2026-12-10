@@ -39,16 +39,16 @@ export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
                 lat.value=p.latitude;lon.value=p.longitude;
                 // Do not retain another location's altitude or invent a zero.
                 height.value=p.height??'';
-                onLocation();
                 say(p.height===null&&height.required?'locationNoHeight':'locationReady');
                 if(p.accuracy!==null)status.textContent+=' · ± '+p.accuracy+' m';
+                onLocation('device');
             },error=>{
                 if(finish())say(error?.code===1?'locationDenied':'locationUnavailable');
             },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
         } catch(e){if(finish())say('locationUnavailable');}
     };
     for(const input of [lat,lon,height])input.addEventListener('input',()=>{
-        ++generation;button.disabled=false;status.textContent='';onLocation();
+        ++generation;button.disabled=false;status.textContent='';onLocation('manual');
     });
     button.addEventListener('click',request);
     if(form.dataset.autoLocation==='1'&&!lat.value&&!lon.value) request();
@@ -57,7 +57,7 @@ export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
         ++generation;button.disabled=false;
         lat.value=point.latitude;lon.value=point.longitude;height.value='';
         status.textContent='';if(height.required)say('locationNoHeight');
-        onLocation();return true;
+        onLocation('catalogue');return true;
     };
 }
 // Both the coordinate grid and the admitted globe show the same input.
@@ -130,7 +130,13 @@ function attachObserverView(form){
 if(typeof document!=='undefined')
     for(const form of document.querySelectorAll('form[data-veda-location]')){
         attachObserverHeightMode(form);
-        const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,attachObserverView(form));
+        const refresh=attachObserverView(form);
+        let auto=form.dataset.autoObservation==='1';
+        const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,reason=>{
+            refresh?.();
+            if(!auto||!['device','catalogue'].includes(reason))return;
+            if(form.reportValidity()){auto=false;form.requestSubmit();}
+        });
         if(choose&&form.querySelector('[data-place-search]'))
             import('./place-search.js').then(m=>m.attachPlaceSearch(form,choose)).catch(()=>{});
     }

@@ -37,18 +37,22 @@ function veda_workspace_placement(PDO $db): ?array {
     $row['requested_action']='astro_create';
     return $row;
 }
-// The existing chart placement is the delegation boundary for the
-// account observer. Owner testing is independent of the public actor.
+// Reference observation is a distinct capability, not a personal
+// chart placement, experimental flag, private source or admin session.
 function veda_workspace_sky_actor(PDO $db,object $user): ?array {
-    if(!defined('HTTPS')||!HTTPS||empty($GLOBALS['cms_host']['primary'])) return null;
+    if(!defined('HTTPS')||!HTTPS||empty($GLOBALS['cms_host']['primary'])||!Module::enabled('veda')) return null;
     require_once DR.'/system/core/module-api.php';
-    if(cms_module_owner_session($db)) return ['owner'=>true,'id'=>'owner','block'=>null];
-    require_once DR.'/system/core/block-actor.php';
-    $row=veda_workspace_placement($db);
-    if($row===null||($row['config']['candidate_mode']??null)!=='test'||
-        !cms_block_actor_current($db,$row,$user)||!cms_access_allowed($db,(int)$user->id,'module.astro-calculations.candidate_calculate'))
-        return null;
-    return ['owner'=>false,'id'=>(string)$user->id,'block'=>[(int)$row['id'],(int)$row['revision']]];
+    require_once DR.'/system/core/account-session.php';
+    $permissions=['view'=>'module.veda.view_3d','calculate'=>'module.veda.calculate_sky','astrology'=>'module.veda.calculate_astrology'];
+    if(cms_module_owner_session($db)) return ['owner'=>true,'id'=>'owner','rights'=>array_fill_keys(array_keys($permissions),true)];
+    $account=cms_account_session_actor($db);
+    if(($user->authorized??false)&&($account===null||($user->id??null)!==$account))return null;
+    $allowed=cms_access_features($db,$account,array_values($permissions));$rights=[];
+    foreach($permissions as $key=>$permission)$rights[$key]=$allowed[$permission]??false;
+    if(!$rights['view']&&!$rights['calculate'])return null;
+    // Do not store a raw guest IP or construct a synthetic account.
+    $id=$account===null?'guest:'.hash('sha256',(string)IP):'account:'.$account;
+    return ['owner'=>false,'id'=>$id,'rights'=>$rights];
 }
 function veda_workspace_owner_links(): void {
     if(($GLOBALS['status']??'')!=='admin') return;

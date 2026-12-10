@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Geographic location only, without an implied altitude or sky calculation.
 if(!defined('DR')) {http_response_code(404);return;}
-$rendererStatus=veda_renderer_status(DR);
+$rendererStatus=($actor['rights']['view']??$actor['owner'])?veda_renderer_status(DR):'permission-denied';
 ?>
 <figure class="veda-observer-coordinate-view" data-observer-location-view
     data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('observation_globe')?>"
@@ -46,7 +46,7 @@ $rendererStatus=veda_renderer_status(DR);
     <output data-observer-coordinate-value aria-live="polite"><?=$t('observation_location_required')?></output>
     <?php $earthText=$t;$earthPreview=true;require dirname(__DIR__,2).'/admin/modules/veda/earth-info.php';unset($earthText,$earthPreview); ?>
 </figcaption>
-<?php if($rendererStatus!=='ready'): ?><p role="status" data-observer-renderer-status="<?=$h($rendererStatus)?>"><?=$t('renderer_unavailable')?>
-<?php if($actor['owner']): ?><small> · <?=$h($rendererStatus)?></small><?php endif; ?></p><?php else: ?>
+<?php if($rendererStatus!=='ready'&&$rendererStatus!=='permission-denied'): ?><p role="status" data-observer-renderer-status="<?=$h($rendererStatus)?>"><?=$t('renderer_unavailable')?>
+<?php if($actor['owner']): ?><small> · <?=$h($rendererStatus)?></small><?php endif; ?></p><?php elseif($rendererStatus==='ready'): ?>
 <p role="status" data-observer-globe-status hidden></p><?php endif; ?>
 </figure>

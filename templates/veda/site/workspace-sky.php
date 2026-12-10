@@ -7,6 +7,7 @@ require_once DR.'/modules/veda/section-solar-timeline.php';
 require_once DR.'/modules/veda/terrain-evidence.php';
 require_once __DIR__.'/workspace-evidence-actions.php';
 require_once DR.'/system/admin-session.php';
+require_once DR.'/system/core/form-values.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
 $h='cms_h';$tr=static fn(string $k):string=>cms_h(cms_t($k));
@@ -19,12 +20,17 @@ if(cms_core_service_block_state('astronomy',cms_db())!=='ready') {echo '<p>'.ved
 header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
 $fields=veda_observer_site_defaults(time());
 $visualizerTimeline=null;$result=null;$error='';$reviewed=null;$sectionRows=[];$sectionResult=null;
-$errorCode='';$confirmed=false;$stage='request';$solarMode='off';$sectionSolarDynamic=false;$vedaEvidence=null;$vedaEvidenceError=false;
+$errorCode='';$stage='request';$solarMode='off';$sectionSolarDynamic=false;$vedaEvidence=null;$vedaEvidenceError=false;
 $bodyLabels=[];foreach(cms_visualizer_sky_bodies() as $body) $bodyLabels[$body]=cms_t('visualizer_sky_'.$body);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
-        if($actor['owner']) sps_admin_post();else cms_user_require_post();
-        $confirmed=($_POST['confirm_candidate']??null)==='1';
+        if($actor['owner']) sps_admin_post();
+        elseif(!sps_same_origin()||!cms_form_csrf_valid('veda-observation-v1',$_POST['csrf']??null)){
+            http_response_code(403);throw new DomainException('Request denied.');
+        }
+        if(!$actor['rights']['calculate']){
+            http_response_code(403);throw new DomainException('Calculation denied.');
+        }
         // Preserve only bounded, display-safe input on a refused calculation.
         foreach($fields as $key=>$default) {
             $value=$_POST[$key]??null;
@@ -32,8 +38,8 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         }
         if(is_array($_POST['sky_bodies']??null)) $fields['sky_bodies']=array_values(array_intersect(
             cms_visualizer_sky_bodies(),array_filter($_POST['sky_bodies'],'is_string')));
-        if(($_POST['visualizer_action']??null)!=='veda-sky-preview'||!$confirmed)
-            throw new InvalidArgumentException('Explicit sky preview required.');
+        if(($_POST['visualizer_action']??null)!=='veda-sky-preview')
+            throw new InvalidArgumentException('Sky preview action required.');
         $post=$_POST;$request=veda_observer_site_request($post,$actor['owner']);
         if($actor['owner']){
             $solarMode=$post['sky_terrain_solar']??'off';
@@ -47,7 +53,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $angle=$post['sky_section']??'90';
         if(!is_string($radius)||!is_string($offset)||!is_string($angle)||!preg_match('/^(?:0|[1-9][0-9]{0,2})$/D',$angle)||
             (int)$angle>=180||(int)$angle%5!==0)throw new InvalidArgumentException('Observer fields.');
-        if(!cms_rate_reserve('veda-workspace-sky',$actor['id'],6,60)) {http_response_code(429);throw new DomainException('Rate limit.');}
+        if(!cms_rate_reserve('veda-workspace-sky',$actor['id'],6,60)||
+            (!$actor['owner']&&!cms_rate_reserve('veda-workspace-sky-public','all',60,60))) {
+            http_response_code(429);throw new DomainException('Rate limit.');
+        }
         if(veda_workspace_sky_actor(cms_db(),$GLOBALS['User'])!==$actor) throw new DomainException('Grant changed.');
         $rawTime=$actor['owner']?($post['sky_section_time']??''):'';
         if(!is_string($rawTime)||strlen($rawTime)>19)throw new InvalidArgumentException('visualizer_section_time');
@@ -65,10 +74,14 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         $titles=['sky_title'=>cms_t('visualizer_sky'),'description'=>cms_tt('veda','veda_workspace_sky_help'),
             'altitude_title'=>cms_t('visualizer_sky_altitude'),'elapsed_seconds'=>cms_t('visualizer_sky_elapsed'),
             'cardinal_labels'=>explode('|',cms_t('visualizer_sky_cardinals'))];
-        $ctx=$actor['owner']?CmsCoreApiContext::owner(cms_db()):CmsCoreApiContext::session(cms_db(),cms_current_origin());
+        // All non-owner observations use the pure read context, even
+        // for signed-in accounts. The live feature policy was checked above.
+        $ctx=$actor['owner']?CmsCoreApiContext::owner(cms_db()):CmsCoreApiContext::anonymous(cms_current_origin());
         $stage='calculation';
         $result=veda_observation_projection($input,$titles,$bodyLabels,$ctx,$visualizerTimeline,
-            $reviewed['profile']??null,$reviewed['terrain']??null,$sectionRows?:null);
+            $reviewed['profile']??null,$reviewed['terrain']??null,$sectionRows?:null,
+            $actor['rights']['view'],$actor['rights']['astrology']);
+        $result['astrology_allowed']=$actor['rights']['astrology'];
         $result['height_mode']=$heightMode;$result['solar_analysis_mode']=$solarMode;
         $result['section_solar_dynamic']=$sectionSolarDynamic;
         if($actor['owner']&&$reviewed!==null&&$result['model']!==null) {
@@ -125,6 +138,10 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     }
 }
 if(!empty($viewportOnly))return;
+$publicCsrf=$actor['owner']?'':cms_form_csrf_issue('veda-observation-v1');
+$fields['veda_display_clock']=in_array($fields['veda_display_clock'],['utc','device','observer'],true)?$fields['veda_display_clock']:'utc';
+$timezones=DateTimeZone::listIdentifiers();
+if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display_zone']='UTC';
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <div class="veda-observer-layout">
@@ -133,6 +150,7 @@ if(!empty($viewportOnly))return;
 <p class="veda-observer-help"><?=$t('observer_help')?></p>
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
     data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
+    data-auto-observation="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$actor['rights']['calculate']?'1':'0'?>"
     data-location-pending="<?=$t('location_pending')?>" data-location-ready="<?=$t('location_ready')?>"
     data-location-denied="<?=$t('location_denied')?>" data-location-unavailable="<?=$t('location_unavailable')?>"
     data-location-no-height="<?=$t('location_no_height')?>"
@@ -143,7 +161,7 @@ if(!empty($viewportOnly))return;
     <small><?=$t('location_privacy')?></small>
 </div>
 <?php require dirname(__DIR__,2).'/admin/modules/veda/place-search.php'; ?>
-<?php if($actor['owner']): echo sps_admin_csrf_input();else: ?><input type="hidden" name="csrf" value="<?=$h(cms_user_csrf())?>"><?php endif; ?>
+<?php if($actor['owner']): echo sps_admin_csrf_input();else: ?><input type="hidden" name="csrf" value="<?=$h($publicCsrf)?>"><?php endif; ?>
 <input type="hidden" name="visualizer_action" value="veda-sky-preview">
 <label><?=$tr('visualizer_sky_start')?> <input type="datetime-local" name="sky_start" value="<?=$h($fields['sky_start'])?>" step="60" required></label>
 <?php foreach(['latitude'=>['-90','90','52.0'],'longitude'=>['-180','180','5.0'],'height_m'=>['-10000','100000','0']] as $key=>[$min,$max,$placeholder]): ?>
@@ -155,10 +173,19 @@ if(!empty($viewportOnly))return;
 <option value="absolute" <?=$fields['sky_height_mode']==='absolute'?'selected':''?>><?=$t('height_absolute')?></option>
 </select></label>
 <small data-observer-ellipsoid-help <?=$fields['sky_height_mode']==='ellipsoid'?'':'hidden'?>><?=$t('height_ellipsoid_help')?></small>
-<label class="veda-observer-confirm"><input type="checkbox" name="confirm_candidate" value="1" <?=$confirmed?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
-<button class="veda-observer-submit" type="submit"><?=$t('observation_show_sky')?></button>
+<?php if($actor['rights']['calculate']): ?><button class="veda-observer-submit" type="submit"><?=$t('observation_calculate')?></button>
+<?php else: ?><p role="status"><?=$tr('access_denied')?></p><?php endif; ?>
 <details class="veda-observer-parameters" <?=$error!==''?'open':''?>>
-<summary><?=$tr('settings')?></summary><div class="veda-observer-fields">
+<summary><?=$t('observation_parameters')?></summary><div class="veda-observer-fields">
+<label><?=$t('time_display')?> <select name="veda_display_clock" data-veda-clock-mode>
+<?php foreach(['utc'=>'time_utc','device'=>'time_device','observer'=>'time_observer'] as $value=>$label): ?>
+<option value="<?=$h($value)?>" <?=$fields['veda_display_clock']===$value?'selected':''?>><?=$t($label)?></option>
+<?php endforeach; ?>
+</select></label>
+<label><?=$t('time_observer_zone')?> <select name="veda_display_zone" data-veda-clock-zone>
+<?php foreach($timezones as $zone): ?><option value="<?=$h($zone)?>" <?=$fields['veda_display_zone']===$zone?'selected':''?>><?=$h($zone)?></option><?php endforeach; ?>
+</select></label>
+<small><?=$t('time_display_help')?></small>
 <?php foreach(['hours'=>['2','6','12','24'],'minutes'=>['10','15','30','60']] as $key=>$choices): ?>
 <label><?=$tr('visualizer_sky_'.$key)?> <select name="sky_<?=$h($key)?>">
 <?php foreach($choices as $v): ?><option value="<?=$h($v)?>" <?=$fields['sky_'.$key]===$v?'selected':''?>><?=$h($v)?></option><?php endforeach; ?>

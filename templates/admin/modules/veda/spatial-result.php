@@ -95,8 +95,11 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'solar_lit'=>cms_t('visualizer_terrain_solar_lit_seconds'),
     'solar_dark'=>cms_t('visualizer_terrain_solar_dark_seconds'),
     'solar_unknown'=>cms_t('visualizer_terrain_solar_unknown_seconds'),
+    'camera_overview'=>cms_mt('veda','camera_overview'),'camera_position'=>cms_mt('veda','camera_position'),
+    'camera_zoom'=>cms_mt('veda','camera_zoom'),'time_date'=>cms_mt('veda','time_date'),'time_today'=>cms_mt('veda','time_today'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
+if(isset($visualizerAstrologyAllowed)&&!$visualizerAstrologyAllowed)unset($visualizerWorkspaceLabels['astrology_layer']);
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">

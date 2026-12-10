@@ -8,7 +8,8 @@ require_once __DIR__.'/astrology-layer.php';
 
 // Explicit mathematical reference surface, not a measured observer height.
 function veda_observer_site_defaults(int $utc): array {
-    return ['sky_start'=>gmdate('Y-m-d\TH:i',$utc),'sky_hours'=>'2','sky_minutes'=>'30',
+    return ['sky_start'=>gmdate('Y-m-d\T00:00',$utc),'sky_hours'=>'24','sky_minutes'=>'30',
+        'veda_display_clock'=>'utc','veda_display_zone'=>'UTC',
         'sky_latitude'=>'','sky_longitude'=>'','sky_height_m'=>'','sky_mode'=>'topocentric-geometric',
         'sky_bodies'=>cms_visualizer_sky_bodies(),'sky_height_mode'=>'ellipsoid',
         'sky_ground_offset'=>'1.6','sky_terrain_radius'=>'5000','sky_section'=>'90','sky_section_time'=>''];
@@ -71,11 +72,12 @@ function veda_observation(PDO $db,array $post,array $titles,array $names,?array 
 // Both the site workspace and owner administration use the SAME validated
 // astronomy track, display model and fallback. Caller authorizes the actor.
 function veda_observation_projection(array $input,array $titles,array $names,CmsCoreApiContext $ctx,
-    ?array &$fallback=null,?array $profile=null,?array $terrain=null,?array $section=null): array {
+    ?array &$fallback=null,?array $profile=null,?array $terrain=null,?array $section=null,
+    bool $allowSpatial=true,bool $allowAstrology=true): array {
     $options=cms_visualizer_sky_owner_options($input,$titles,$names);
     $track=cms_core_api_call('block.astronomy.observer_track',$input,$ctx,1);
     $model=null;$rendererUnavailable=false;
-    if(veda_renderer_ready(DR)) {
+    if($allowSpatial&&veda_renderer_ready(DR)) {
         try {
             // The sky sphere is schematic; the terrain remains in real ENU
             // metres. Avoid hiding a local mesh inside a million-metre globe.
@@ -89,8 +91,8 @@ function veda_observation_projection(array $input,array $titles,array $names,Cms
             $model=cms_visualizer_spatial_sky($track,$profile,$options['options'],$options['labels'],
                 sprintf('%.17H',$radius),$ctx,$fallback,true,$terrain,$section);
         } catch(Throwable $e){$rendererUnavailable=true;error_log('Veda: spatial presentation unavailable: '.get_class($e));}
-    } else $rendererUnavailable=true;
-    if($model!==null) {
+    } elseif($allowSpatial)$rendererUnavailable=true;
+    if($model!==null&&$allowAstrology) {
         // A thematic failure never invalidates the authorized physical scene.
         try {$model['astrology']=veda_astrology_layer($model,$ctx);}
         catch(Throwable $e){error_log('Veda: astrology overlay unavailable: '.get_class($e));}
