@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1ef93361f1db3a1c089d45dc97d81dd33146cd97",
-  "local_candidate": "Qualified unsigned folder candidate 20261210012; source 2e6830f4d414c33cd9283fc7a9c3aadb3aedf164; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
-  "inventory_sha256": "7cc9a1f2a4c2c038f812ff914f305d7e64d6807af1b5f99033e2030f9ec1481f",
+  "base_code_commit": "1730475e36b385f461978918ce90b868e933d24f",
+  "local_candidate": "Qualified unsigned folder candidate 20261210012; source 2e6830f4d414c33cd9283fc7a9c3aadb3aedf164; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03 as non-installable, unintegrated source and tests; active schema and published candidate unchanged.",
+  "inventory_sha256": "1f15b55fb727f20a3f68786b6b45a6e83a84c041fdec9b341db2a056da6540b0",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -290,6 +290,56 @@
       "path": "docs/en/templates.md",
       "bytes": 5524,
       "git_blob_sha1": "d583382891c9ddd49f4ddc3940a66ae8a84ce00f"
+    },
+    {
+      "path": "docs/experiments/access-services-03/README.md",
+      "bytes": 8240,
+      "git_blob_sha1": "0ec98a081e9168c5831935061a14940a336327a0"
+    },
+    {
+      "path": "docs/experiments/access-services-03/php/prepare-integration.py",
+      "bytes": 1331,
+      "git_blob_sha1": "d64437f21911f6bc45f4edc17606e0063b356e21"
+    },
+    {
+      "path": "docs/experiments/access-services-03/php/trial-entitlements.php",
+      "bytes": 3212,
+      "git_blob_sha1": "f511d4a63f14c99e74319817acb72791547ad359"
+    },
+    {
+      "path": "docs/experiments/access-services-03/schema/000070-postgresql.sql",
+      "bytes": 1702,
+      "git_blob_sha1": "87675a3cb400d2f7d0ef3e226711fc422f592ccf"
+    },
+    {
+      "path": "docs/experiments/access-services-03/schema/000070-sqlite.sql",
+      "bytes": 6856,
+      "git_blob_sha1": "0ea2e8bbaa0acf7be6744ae990fce09152fdc504"
+    },
+    {
+      "path": "docs/experiments/access-services-03/schema/build_sqlite.py",
+      "bytes": 3345,
+      "git_blob_sha1": "a60f011955d78039b9c561ebe0e2689f58db876f"
+    },
+    {
+      "path": "docs/experiments/access-services-03/schema/paid-entitlements-sqlite.sql",
+      "bytes": 5447,
+      "git_blob_sha1": "6369620ab42c10bbbff3d05f5ce2ab17895e088f"
+    },
+    {
+      "path": "docs/experiments/access-services-03/tests/schema69-fixture.sql",
+      "bytes": 4552,
+      "git_blob_sha1": "1a346c70879d45ebe5c7aeb931212488fc088a04"
+    },
+    {
+      "path": "docs/experiments/access-services-03/tests/test_sqlite.py",
+      "bytes": 8913,
+      "git_blob_sha1": "661b195c0a82d6bf9bc42e3ef1731fb5f25be804"
+    },
+    {
+      "path": "docs/experiments/access-services-03/tests/trial-entitlements-native.php",
+      "bytes": 3503,
+      "git_blob_sha1": "aeed4328e23e9730ec0e3860f7ea5f7be05ae177"
     },
     {
       "path": "docs/fr/README.md",
