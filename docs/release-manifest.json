@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "72e1e96c5195e8a6710ba1d1e2ac062eea989097",
-  "local_candidate": "Integrated main development build 20261210038, logical schema 70 (base 69). Full work-cms-update-center-20261209 merge preserving both histories, main visualization/service trial changes and existing published candidates. Reconciled locale slots and actual signed 69-to-70 migration tests, schema-70 component qualification; PostgreSQL generation and forward migration candidate only. No signed release or deployment. Combined qualification pending.",
-  "inventory_sha256": "29a96fdc608fb98613a9d33cc7ac09db09561a286dd7195c641afd1ddd5f8fba",
+  "base_code_commit": "d4759af60a6309fd515af42d34f282acc041f903",
+  "local_candidate": "Integrated main development build 20261210039, logical schema 70 (base 69). Correct PostgreSQL paid-use function delimiters, early physical SQL source gate, native purchase/trial cases and interrupted reverse generation switch. Native and integrated qualification pending; PostgreSQL 69-to-70 forward migration and live enrollment not admitted. No signed release or deployment; published packages unchanged.",
+  "inventory_sha256": "a5440b5c8990290e1d401a62c620981b93693710be3a294a24d041f5499554f2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 13075,
-      "git_blob_sha1": "78ee3049e36c758f47c50818e0d8344cf1e81fe7"
+      "bytes": 13127,
+      "git_blob_sha1": "ac33152a22a58ca25c0f2530188aad7c13cf22d7"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 5120,
-      "git_blob_sha1": "276b09acaf5f280ad9d675b2ca73c8c5b4f47478"
+      "bytes": 5382,
+      "git_blob_sha1": "eb457e1a5161d8744fdc50d6de24a6e735c9aae8"
     },
     {
       "path": ".gitignore",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "866bb02a27ac7c99cc6eca51ca8e72e3c34020c1"
+      "git_blob_sha1": "809d7272d12ed726faab4eb0dbb8dd3a139fc5ce"
     },
     {
       "path": "account.php",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 68696,
-      "git_blob_sha1": "5cd57dbc1fd4295fdb8758303dd281f3cfdf0666"
+      "bytes": 70096,
+      "git_blob_sha1": "1bb76092ebfcc4d28f93d64a6dfc58b83adca950"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -5823,8 +5823,8 @@
     },
     {
       "path": "system/database/postgresql/paid-entitlements.sql",
-      "bytes": 15323,
-      "git_blob_sha1": "d56fa6314253a0ef6484dd93193ab4ee62955505"
+      "bytes": 15325,
+      "git_blob_sha1": "124ba740e4597837c5893964868e2348dd0188e9"
     },
     {
       "path": "system/database/postgresql/plan.php",
@@ -11117,14 +11117,24 @@
       "git_blob_sha1": "7f6c2d633c22fd051c37d87eb1e48cb89e30cfaf"
     },
     {
+      "path": "tests/postgresql-ddl-source.py",
+      "bytes": 2470,
+      "git_blob_sha1": "965c64bd6fb5bf54a73cbb740741269fa43fb5a9"
+    },
+    {
       "path": "tests/postgresql-generation-switch.py",
-      "bytes": 5644,
-      "git_blob_sha1": "a838abaceffb249f8b4f5db09d31bc83724ba098"
+      "bytes": 6209,
+      "git_blob_sha1": "3e836965dedbea13525cf39141dd6b502bd3a647"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
       "bytes": 14916,
       "git_blob_sha1": "d8ffaac86722b0d33ae13b9ab9427546b441b5d3"
+    },
+    {
+      "path": "tests/postgresql-paid-entitlements.php",
+      "bytes": 4761,
+      "git_blob_sha1": "912abffa328d08bfd3baf20ad9b9e269407ebdee"
     },
     {
       "path": "tests/postgresql-runtime-admission.php",
@@ -11143,8 +11153,8 @@
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 8071,
-      "git_blob_sha1": "0bc73fe30a2e0974854a54f87e464de98cb84164"
+      "bytes": 8130,
+      "git_blob_sha1": "d3f4be6700a2f958e6f770188205b8ffab7a350c"
     },
     {
       "path": "tests/postgresql-update-state.php",
