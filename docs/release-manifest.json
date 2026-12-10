@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d4759af60a6309fd515af42d34f282acc041f903",
-  "local_candidate": "Integrated main development build 20261210039, logical schema 70 (base 69). Correct PostgreSQL paid-use function delimiters, early physical SQL source gate, native purchase/trial cases and interrupted reverse generation switch. Native and integrated qualification pending; PostgreSQL 69-to-70 forward migration and live enrollment not admitted. No signed release or deployment; published packages unchanged.",
-  "inventory_sha256": "a5440b5c8990290e1d401a62c620981b93693710be3a294a24d041f5499554f2",
+  "base_code_commit": "5d2307f4863b0206bee9b9ae31c96c57bdb7294a",
+  "local_candidate": "Integrated main development build 20261210040, logical schema 70 (base 69). Isolated PostgreSQL forward migration from pinned historical 69 through a signed full-state recovery into the separately restored candidate, exact current physical schema, typed paid history preservation and rollback tests. Changed historical module manifests, migrated runtime admission, cross-schema generation binding and production enrollment remain unqualified. Native and integrated qualification pending. No signed release or deployment; published packages unchanged.",
+  "inventory_sha256": "ee40447b30fb2fae836c63d4a3e56dffdf53dfecb73badba5b3364ef0f20e2c2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 5382,
-      "git_blob_sha1": "eb457e1a5161d8744fdc50d6de24a6e735c9aae8"
+      "bytes": 5599,
+      "git_blob_sha1": "e50610694b66c213f42aeae13ceed7d1056aacdf"
     },
     {
       "path": ".gitignore",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "809d7272d12ed726faab4eb0dbb8dd3a139fc5ce"
+      "git_blob_sha1": "ac88830b32af4f756f183b9df55a634cc9491fdd"
     },
     {
       "path": "account.php",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 70096,
-      "git_blob_sha1": "1bb76092ebfcc4d28f93d64a6dfc58b83adca950"
+      "bytes": 72333,
+      "git_blob_sha1": "306392da2fc6fe1cdb40d286533dbc739916ad69"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -5807,6 +5807,11 @@
       "git_blob_sha1": "3351584934927026721efd56974f5496dd3e12dc"
     },
     {
+      "path": "system/database/postgresql/forward70.php",
+      "bytes": 10073,
+      "git_blob_sha1": "eb045586f410cd0a397c5669f0a49dd246384ae3"
+    },
+    {
       "path": "system/database/postgresql/foundation.sql",
       "bytes": 9135,
       "git_blob_sha1": "ec818c967180c646b9cb0645101d2f6863e1a19f"
@@ -5815,6 +5820,26 @@
       "path": "system/database/postgresql/health.php",
       "bytes": 2503,
       "git_blob_sha1": "2f18d1b2cb8fb3b15d087b334daf989172a875b4"
+    },
+    {
+      "path": "system/database/postgresql/history/69/catalogue.json",
+      "bytes": 5036,
+      "git_blob_sha1": "14d84e12d68329174c04ce643573a9d31c044a59"
+    },
+    {
+      "path": "system/database/postgresql/history/69/logical-paid-entitlements.sql",
+      "bytes": 4552,
+      "git_blob_sha1": "1a346c70879d45ebe5c7aeb931212488fc088a04"
+    },
+    {
+      "path": "system/database/postgresql/history/69/paid-entitlements.sql",
+      "bytes": 6656,
+      "git_blob_sha1": "5d6a69409acfb71d298d97ef98730f41943d9a19"
+    },
+    {
+      "path": "system/database/postgresql/history69.php",
+      "bytes": 3903,
+      "git_blob_sha1": "6a48a783579830ae3c7f27ed4a9816ba36e7e956"
     },
     {
       "path": "system/database/postgresql/json.sql",
@@ -5828,8 +5853,8 @@
     },
     {
       "path": "system/database/postgresql/plan.php",
-      "bytes": 13129,
-      "git_blob_sha1": "248e99198116e8f8e86dd5390b2c39679b1fe9a6"
+      "bytes": 16938,
+      "git_blob_sha1": "26e9f8b9973f5a908c551d4e772538bcf0fd019d"
     },
     {
       "path": "system/database/postgresql/receipt.php",
@@ -11118,8 +11143,13 @@
     },
     {
       "path": "tests/postgresql-ddl-source.py",
-      "bytes": 2470,
-      "git_blob_sha1": "965c64bd6fb5bf54a73cbb740741269fa43fb5a9"
+      "bytes": 2554,
+      "git_blob_sha1": "497a7250c96b1664d7a625018c145c974740b890"
+    },
+    {
+      "path": "tests/postgresql-forward70.php",
+      "bytes": 10652,
+      "git_blob_sha1": "4b3dea644d906a277c1cfbbb5941ea918ce41fff"
     },
     {
       "path": "tests/postgresql-generation-switch.py",
@@ -11153,8 +11183,8 @@
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 8130,
-      "git_blob_sha1": "d3f4be6700a2f958e6f770188205b8ffab7a350c"
+      "bytes": 8536,
+      "git_blob_sha1": "6bc9dfee85b4303a1183d6a26f0ca503c3542ca4"
     },
     {
       "path": "tests/postgresql-update-state.php",
