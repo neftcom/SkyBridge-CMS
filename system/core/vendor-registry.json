@@ -113,6 +113,7 @@
       "kind": "browser",
       "target": "6.1.0",
       "consumers": [
+        "core:visualizer",
         "module:veda"
       ],
       "browser": {

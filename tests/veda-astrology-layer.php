@@ -9,19 +9,19 @@ $n=0;
 function ck(bool $v):void {global $n;if(!$v)throw new LogicException('Astrology layer check '.($n+1));++$n;}
 $root=dirname(__DIR__);$package=cms_module_package('veda');
 ck($package['requires']===[]);
-ck($package['core_blocks']['astrology']===['api'=>1,'min_version'=>'0.1.12']);
-foreach(['block.astronomy.angular_sample','block.geometry.normalize_exact','block.astrology.varga_sign','block.astrology.longitude_aspect_pairs'] as $op) {
+ck($package['core_blocks']['astrology']===['api'=>1,'min_version'=>'0.1.13']);
+foreach(['block.astronomy.angular_sample','block.astrology.scene_frame'] as $op) {
     ck($package['api_operations'][$op]===1);
     cms_core_block_api_assert_caller($op,$root.'/modules/veda/astrology-layer.php',1);
 }
-foreach(['block.astronomy.celestial_transform','block.position.local_vectors'] as $op) {
+foreach(['block.astronomy.celestial_observer_vectors','block.geometry.normalize_exact'] as $op) {
     ck($package['api_operations'][$op]===1);
     cms_core_block_api_assert_caller($op,$root.'/modules/veda/zodiac-ring.php',1);
 }
 ck($package['api_operations']['block.astronomy.ephemeris_sample']===1);
 cms_core_block_api_assert_caller('block.astronomy.ephemeris_sample',$root.'/modules/veda/astrology-layer.php',1);
-ck($package['api_operations']['block.geometry.circular_partition']===1);
-cms_core_block_api_assert_caller('block.geometry.circular_partition',$root.'/modules/veda/house-layer.php',1);
+ck($package['api_operations']['block.astrology.scene_houses']===1);
+cms_core_block_api_assert_caller('block.astrology.scene_houses',$root.'/modules/veda/house-layer.php',1);
 foreach(CMS_LOCALE_IDS as $lang)ck(cms_test_locale_module_contract('veda',$lang));
 $epoch=946728000;
 $samples=[['body'=>'sun','object_id'=>'sky-point-0-0','epoch'=>$epoch],['body'=>'moon','object_id'=>'sky-point-1-0','epoch'=>$epoch]];

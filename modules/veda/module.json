@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.36",
+  "version": "0.1.0-dev.37",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -28,26 +28,24 @@
     },
     "astronomy": {
       "api": 1,
-      "min_version": "0.1.25"
+      "min_version": "0.1.26"
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.12"
+      "min_version": "0.1.13"
     }
   },
   "api_operations": {
     "block.astronomy.observer_track": 1,
     "block.astronomy.angular_sample": 1,
     "block.astronomy.ephemeris_sample": 1,
-    "block.astronomy.celestial_transform": 1,
-    "block.position.local_vectors": 1,
     "block.position.terrain_region_surface_metrics": 1,
     "block.geometry.normalize_exact": 1,
-    "block.geometry.circular_partition": 1,
-    "block.astrology.varga_sign": 1,
-    "block.astrology.longitude_aspect_pairs": 1,
     "block.astronomy.terrain_region_solar_shadows": 1,
-    "block.astronomy.terrain_region_solar_duration": 1
+    "block.astronomy.terrain_region_solar_duration": 1,
+    "block.astrology.scene_frame": 1,
+    "block.astrology.scene_houses": 1,
+    "block.astronomy.celestial_observer_vectors": 1
   },
   "title": "Veda",
   "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",

@@ -124,6 +124,7 @@ if [[ -z $PUBLISHED ]]; then
     "$PHP" tests/visualizer-spatial-sky.php
     "$PHP" tests/veda-sky-reference.php
     "$PHP" "$CMS_TEST_SPATIAL_SKY_ROOT/tests/veda-sky-reference.php" --provider
+    python3 -B tests/visualizer-independent-consumer.py "$CMS_TEST_SPATIAL_SKY_ROOT"
     unset CMS_TEST_SPATIAL_SKY_ROOT
     "$PHP" tests/veda-observer-stage.php
     python3 -B tests/managed-browser-set.py

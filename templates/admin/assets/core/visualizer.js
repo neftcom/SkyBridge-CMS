@@ -222,3 +222,101 @@ if(typeof document!=='undefined') {
     document.querySelectorAll('[data-visualizer-timeline]').forEach(attachVisualizerTimeline);
     document.querySelectorAll('[data-visualizer-selection-group]').forEach(attachVisualizerSelectionGroup);
 }
+
+// Index explicit spatial-layer membership before hiding auxiliary points from picking.
+export function visualizerSpatialLayerIndex(layers,frame,objects){
+    if(layers?.format!==1||layers.frame!==frame||typeof layers.source_sha256!=='string'||
+        !/^[a-f0-9]{64}$/.test(layers.source_sha256)||!Array.isArray(layers.groups)||layers.groups.length>128)
+        throw new Error('Invalid spatial layer source');
+    const groups=new Set(),index=new Map();
+    for(const group of layers.groups){
+        if(typeof group?.id!=='string'||!/^[a-z][a-z0-9_-]{0,63}$/.test(group.id)||groups.has(group.id)||
+            !Array.isArray(group.objects)||group.objects.length>2176)throw new Error('Invalid spatial layer');
+        groups.add(group.id);
+        for(const id of group.objects){
+            if(!objects.has(id)||index.has(id))throw new Error('Invalid spatial layer member');
+            index.set(id,group.id);
+        }
+    }
+    return index;
+}
+
+const idPattern=/^[a-z][a-z0-9_-]{0,63}$/;
+const digestPattern=/^[a-f0-9]{64}$/;
+export const validId=v=>typeof v==='string'&&idPattern.test(v);
+export const validDigest=v=>typeof v==='string'&&digestPattern.test(v);
+
+export function selectionState(digest,ids,paint,timePaint=()=>{}){
+    let selected=null,disposed=false,active=new Set();
+    return {
+        scene_sha256:digest,objectIds:()=>new Set(ids),selected:()=>selected,
+        setSelection(e){
+            if(disposed||e?.scene_sha256!==digest||(e.selected!==null&&!ids.has(e.selected)))return false;
+            if(e.selected!==selected){paint(selected,e.selected);selected=e.selected;}
+            return true;
+        },
+        timeObjects:()=>[...active],
+        setTimeObjects(e){
+            if(disposed||e?.scene_sha256!==digest||!Array.isArray(e.objects)||e.objects.length>512||
+                e.objects.some(id=>!ids.has(id))||new Set(e.objects).size!==e.objects.length)return false;
+            const next=new Set(e.objects);timePaint(active,next);active=next;return true;
+        },
+        endSelection(){disposed=true;}
+    };
+}
+// Same selection-group index as the SVG panes. The captured observation
+// revision and exact renderer digest must both match; no feedback/replay.
+export function visualizerVendorController(binding,panels,onChange=()=>{}){
+    if(!validDigest(binding?.observation_sha256)||!Array.isArray(panels)||panels.length<1||panels.length>4)
+        throw new Error('Invalid observation binding');
+    const digests=panels.map(p=>p.scene_sha256),sets=panels.map(p=>p.objectIds());
+    const index=visualizerGroupIndex(binding,digests,sets);
+    if(!index)throw new Error('Invalid renderer binding');
+    let busy=false,closed=false;
+    return {
+        select(panel,event){
+            if(closed||busy||event?.observation_sha256!==binding.observation_sha256||!Number.isInteger(panel)||
+                !sets[panel]||event.scene_sha256!==digests[panel]||(event.selected!==null&&!sets[panel].has(event.selected)))return false;
+            const targets=visualizerGroupSelection(index,digests,panel,event.scene_sha256,event.selected);
+            if(!targets)return false;
+            busy=true;
+            try{
+                if(!panels[panel].setSelection(event))return false;
+                for(const {panel:i,...detail} of targets)
+                    if(!panels[i].setSelection(detail))return false;
+                onChange({observation_sha256:binding.observation_sha256,key:index[panel].get(event.selected)?.key??null});
+                return true;
+            }finally{busy=false;}
+        },
+        dispose(){closed=true;}
+    };
+}
+// One timeline over the existing exact-scene frame contract. Moving the
+// cursor highlights existing samples only, never calculates new positions.
+export function visualizerVendorTimeline(model,panels,onChange=()=>{}){
+    const digests=panels.map(p=>p.scene_sha256),sets=panels.map(p=>p.objectIds());
+    if(!Array.isArray(model?.frames)||model.frames.length<1||model.frames.length>512||!visualizerTimeFrame(model,0,digests))
+        throw new Error('Invalid vendor timeline');
+    const reverse=panels.map(()=>new Map());let previous=null;
+    for(const [i,frame] of model.frames.entries()){
+        if(!Number.isSafeInteger(frame.epoch)||(previous!==null&&frame.epoch<=previous)||!Array.isArray(frame.objects))throw new Error('Invalid timeline frame');
+        previous=frame.epoch;
+        for(const b of frame.objects){
+            if(!sets[b.panel]?.has(b.object_id)||reverse[b.panel].has(b.object_id))throw new Error('Invalid timeline member');
+            reverse[b.panel].set(b.object_id,i);
+        }
+    }
+    let index=-1,closed=false;
+    const setFrame=next=>{
+        if(closed)return false;
+        const frame=visualizerTimeFrame(model,next,digests);if(!frame)return false;
+        const groups=panels.map(()=>[]);
+        for(const b of frame.objects)groups[b.panel].push(b.object_id);
+        for(let i=0;i<panels.length;i++)if(!panels[i].setTimeObjects({scene_sha256:digests[i],objects:groups[i]}))return false;
+        index=next;onChange({index,epoch:frame.epoch});return true;
+    };
+    return {setFrame,index:()=>index,selectObject(panel,event){
+        if(closed||event?.scene_sha256!==digests[panel])return false;
+        const i=reverse[panel]?.get(event.selected);return i===undefined?false:setFrame(i);
+    },dispose(){closed=true;}};
+}

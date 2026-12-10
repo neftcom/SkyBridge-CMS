@@ -1,6 +1,8 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'scene_frame'=>static fn(array $in):array=>cms_astrology_scene_frame($in),
+    'scene_houses'=>static fn(array $in):array=>cms_astrology_scene_houses($in),
     'vimshottari'=>static fn(array $in):array=>cms_astrology_vimshottari($in['birth_epoch'],$in['moon_longitude']),
     'yogini'=>static fn(array $in):array=>cms_astrology_yogini($in['birth_epoch'],$in['moon_longitude'],$in['moon_nakshatra']),
     'divisions'=>static fn(array $in):array=>['divisions'=>cms_astrology_varga_ids()],

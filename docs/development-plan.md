@@ -65,8 +65,13 @@ shell or credential grants follow from a conversation.
 
 ### Planned stage: reusable spatial scene and vendor integration (VIS-UNIFY)
 
-Status: planned, after deployed tablet acceptance of the qualified unified
-scene in build 20261210009. Keep the existing working Veda scene as the
+The first source increment introduces versioned spatial and time-layer bindings,
+the shared selection/time controller and the ECharts adapter. The observation
+uses Astronomy for Earth/local directions and Astrology for signs, aspects and
+house membership. [Layer integration](visualizer.md#spatial-and-time-layer-contributions)
+defines the consumer contract. Extraction of the CesiumJS/Three.js camera and
+gesture adapters, geographic and illumination layer assembly, and deployed
+tablet qualification remain open. Keep the existing working Veda scene as the
 behavioral reference. Execute the following as a separate coherent
 development package, not as changes to the already published candidate.
 

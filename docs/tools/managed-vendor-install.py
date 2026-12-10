@@ -256,7 +256,8 @@ def checked_site(args):
         canonical_dir(site/relative.parent.parent)
         canonical_dir(site/relative.parent)
         contracts = ['.htaccess', str(relative.parent/'.htaccess'),
-                     'system/cli/vendor-browser-set.php', 'system/core/release-identity.php']
+                     'system/cli/vendor-browser-set.php', 'system/core/release-identity.php',
+                     'templates/admin/assets/core/visualizer.js', 'templates/admin/assets/core/visualizer-echarts.js']
         # A browser set can be deployed before any consumer. When Veda is
         # present, retain the exact consumer contract check; a partial module
         # or leftover template must not silently bypass it.

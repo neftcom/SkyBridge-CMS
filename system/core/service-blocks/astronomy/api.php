@@ -7,6 +7,7 @@ $encodePositions=static function(array $positions):array {
     return $out;
 };
 return [
+    'celestial_observer_vectors'=>static fn(array $in):array=>cms_astronomy_celestial_observer_vectors($in),
     'identity'=>static fn(array $in):array=>(new CmsAstronomyCandidate())->angularIdentity(),
     'ephemeris_sample'=>static function(array $in)use($encodePositions):array {
         cms_astronomy_utc($in['utc']);cms_astronomy_ayanamsa($in['ayanamsa']);cms_astronomy_houses($in['houses'],$in['nodes']);

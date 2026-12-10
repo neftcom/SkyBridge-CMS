@@ -55,7 +55,8 @@ try:
                            'system/core/vendor-inventory.php', 'system/core/vendor-deployed.php',
                            'system/core/vendor-package.php', 'system/core/package-archive.php',
                            'system/core/package-values.php', 'system/cli/vendor-browser-set.php',
-                           'system/core/release-identity.php')
+                           'system/core/release-identity.php', 'templates/admin/assets/core/visualizer.js',
+                           'templates/admin/assets/core/visualizer-echarts.js')
         def copy_contract(names):
             for name in names:
                 path = site/name
@@ -95,7 +96,7 @@ try:
         copy_contract(consumer_contract)
         shutil.rmtree(site/'modules')
         reject(lambda: m['checked_site'](args))
-        shutil.rmtree(site/'templates')
+        shutil.rmtree(site/'templates/admin/modules')
         check(m['checked_site'](args)==checked)
         live = site/relative
         check(m['browser_snapshot'](args,site) is None)

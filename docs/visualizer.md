@@ -291,6 +291,41 @@ from the visualizer. See [core-service-blocks.md](core-service-blocks.md)
 for exact numerical bounds and semantics.
 
 
+## Spatial and time layer contributions
+
+A consumer supplies admitted data to the existing spatial model builder. Its optional
+last argument binds object membership to the physical model. In format 1,
+`frame` must match the model frame, `source_sha256` identifies the authorized
+source revision, and `groups` contains ordered records with a layer `id` and an
+`objects` list of point, path or surface-face IDs. An object can belong to one
+group. Ungrouped objects stay visible. The model digest covers this declaration,
+including its source. Earth and local observer panels share observation and object
+identities while retaining their own coordinate frames and model digests.
+The common browser helper `visualizerSpatialLayerIndex` also accepts neutral,
+non-astronomical layer names.
+
+For an overlay varying with time, call `cms_visualizer_bind_frame_layer` with
+the prepared timeline, target panel index, authorized source digest, layer and
+a callable that enumerates referenced object IDs from a provider frame. The layer
+supplies `format: 1`, `scene_sha256` (target panel), `track_sha256` (source),
+`coordinate_frame`, and one ordered entry in `frames` per timeline epoch.
+The provider owns the typed frame contents. Unknown versions, stale source or
+panel digests, shifted or missing epochs, and references outside the target
+panel at that epoch are rejected. Omit an unavailable optional layer. Source
+digests identify revisions; the calling application authorizes access before
+requesting or rendering data.
+
+Veda requests `block.astronomy.celestial_observer_vectors` for the dated
+reference rings and zodiac axes, and `block.astrology.scene_frame` and
+`block.astrology.scene_houses` for classifications of supplied longitudes.
+The common ECharts adapter is in
+[visualizer-echarts.js](../templates/admin/assets/core/visualizer-echarts.js).
+It receives a previously admitted vendor instance and prepared chart model.
+The common [browser visualizer](../templates/admin/assets/core/visualizer.js)
+exports the same selection and time controllers to other consumers.
+The CesiumJS/Three.js adapters and Veda-specific controls still live with the
+observation workspace.
+
 ## Shared spatial model and observation map
 
 The neutral internal spatial model prepares bounded Earth-fixed and local ENU data and common source/time identities for linked presentations. Reference rings and physical longitude marks use the shared technical transformations. Terrain frame conversion preserves the same reviewed mesh, source digest and coverage; the sky model uses the shared timeline. The owner observation preview can display an authorized reviewed local map through the existing SVG panel with optional terrain surface data and the exact observer. Missing or unavailable reviewed map data is reported separately from the numerical observation. No new public endpoint, remote tile acquisition, external renderer, or thematic interpretation is included. The synthetic spatial test and native terrain/map cases qualify the server-side model; actual interactive 3D browser rendering and independent vendor review remain outstanding.

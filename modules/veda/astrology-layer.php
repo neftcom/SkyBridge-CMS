@@ -3,46 +3,23 @@
 // Thematic presentation only. Astronomy supplies geocentric longitude;
 // Geometry normalizes the selected zodiac and Astrology supplies D1/aspects.
 require_once dirname(__DIR__,2).'/system/core/api.php';
+require_once dirname(__DIR__,2).'/system/core/visualizer/frame-layer.php';
 require_once __DIR__.'/zodiac-ring.php';
 require_once __DIR__.'/house-layer.php';
 
 function veda_astrology_frame(int $epoch,array $samples,array $angular,?CmsCoreApiContext $ctx=null): array {
-    $positions=array_column($angular['positions'],null,'body');
-    $offset=(float)$angular['ayanamsa'];
-    if(count($positions)!==count($angular['positions'])||count($positions)!==count($samples)||!is_finite($offset))
+    $byBody = array_column($angular['positions'], null, 'body');
+    if (count($byBody) !== count($angular['positions']) || count($byBody) !== count($samples))
         throw new LogicException('Veda angular coverage.');
-    $normalize=[];$ids=[];
-    foreach($samples as $s) {
-        $body=$s['body'];$id=$s['object_id'];
-        if($s['epoch']!==$epoch||!isset($positions[$body])||isset($ids[$id]))throw new LogicException('Veda angular sample.');
-        $ids[$id]=$body;$lon=(float)$positions[$body]['longitude'];
-        foreach([$lon,$lon-$offset] as $v)$normalize[]=['degrees'=>sprintf('%.17H',$v)];
+    $positions = [];
+    foreach ($samples as $sample) {
+        $body = $sample['body'];
+        if ($sample['epoch'] !== $epoch || !isset($byBody[$body])) throw new LogicException('Veda angular sample.');
+        $positions[] = ['object_id' => $sample['object_id'], 'body' => $body, 'longitude' => $byBody[$body]['longitude']];
     }
-    $angles=cms_core_api_read_many('block.geometry.normalize_exact',$normalize,$ctx);
-    $signInputs=[];$longitudes=[];
-    foreach($angles as $angle) {
-        $v=round((float)$angle['unsigned'],10);
-        $lon=number_format($v>=360.0?0.0:$v,10,'.','');
-        $longitudes[]=$lon;$signInputs[]=['longitude'=>$lon,'division'=>1];
-    }
-    $signs=cms_core_api_read_many('block.astrology.varga_sign',$signInputs,$ctx);
-    $rows=[];$pairs=[];$members=[];
-    foreach(array_keys($ids) as $i=>$id) {
-        $t=2*$i;$l=$t+1;
-        $rows[]=['object_id'=>$id,'body'=>$ids[$id],
-            'tropical'=>['longitude'=>$longitudes[$t],'sign'=>$signs[$t]['sign']],
-            'lahiri'=>['longitude'=>$longitudes[$l],'sign'=>$signs[$l]['sign']]];
-        for($j=0;$j<$i;$j++) {
-            $members[]=[$rows[$j]['object_id'],$id];
-            $pairs[]=['left'=>$longitudes[2*$j],'right'=>$longitudes[$t],'relative_speed'=>null];
-        }
-    }
-    $links=[];
-    if($pairs)foreach(cms_core_api_call('block.astrology.longitude_aspect_pairs',['profile'=>'major','pairs'=>$pairs],$ctx,1)['rows'] as $r) {
-        [$a,$b]=$members[$r['index']];
-        $links[]=['a'=>$a,'b'=>$b,'aspect'=>$r['aspect'],'orb'=>$r['orb']];
-    }
-    return ['epoch'=>$epoch,'positions'=>$rows,'aspects'=>$links];
+    return cms_core_api_call('block.astrology.scene_frame', [
+        'epoch' => $epoch, 'ayanamsa' => $angular['ayanamsa'], 'positions' => $positions
+    ], $ctx, 1);
 }
 function veda_astrology_layer(array $model,?CmsCoreApiContext $ctx=null): array {
     $byEpoch=[];
@@ -82,6 +59,9 @@ function veda_astrology_layer(array $model,?CmsCoreApiContext $ctx=null): array 
         catch(Throwable $e){if(!$ringFailureLogged){error_log('Veda: zodiac ring unavailable: '.get_class($e));$ringFailureLogged=true;}}
         $frames[]=$frame;
     }
-    return ['format'=>1,'track_sha256'=>$model['observation']['track_sha256'],'profile'=>'major',
-        'coordinate_frame'=>'geocentric-ecliptic-longitude','frames'=>$frames];
+    $source = $model['observation']['track_sha256'];
+    $layer = ['format'=>1, 'track_sha256'=>$source, 'scene_sha256'=>$model['earth']['model_sha256'],
+        'profile'=>'major', 'coordinate_frame'=>'geocentric-ecliptic-longitude', 'frames'=>$frames];
+    return cms_visualizer_bind_frame_layer($model['timeline'], 0, $source, $layer,
+        static fn(array $frame): array => array_column($frame['positions'], 'object_id'));
 }

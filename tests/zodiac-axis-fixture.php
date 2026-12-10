@@ -9,7 +9,11 @@ function veda_fixture_zodiac_transform(array $in): array {
         $a=deg2rad((float)$d['longitude_degrees']+$phase);
         $rows[]=['id'=>$d['id'],'vector'=>[sprintf('%.17H',cos($a)),sprintf('%.17H',sin($a)),'0']];
     }
-    return ['utc'=>$in['utc'],'source_frame'=>$in['source_frame'],'target_frame'=>$in['target_frame'],'directions'=>$rows];
+    $local=cms_core_api_call('block.position.local_vectors',['latitude_origin'=>$in['latitude'],
+        'longitude_origin'=>$in['longitude'],'direction'=>'ecef_to_enu','vectors'=>array_column($rows,'vector')],null,1);
+    $directions=[];
+    foreach($rows as $i=>$row)$directions[]=['id'=>$row['id'],'earth'=>$row['vector'],'local'=>$local['vectors'][$i]];
+    return ['utc'=>$in['utc'],'source_frame'=>$in['source_frame'],'directions'=>$directions];
 }
 function veda_fixture_houses(string $offset='24',float $asc=350.0,float $mc=245.0): array {
     $cusps=[];

@@ -57,11 +57,15 @@ $reject=static function(callable $fn):void {
     throw new LogicException('Expected block rejection');
 };
 $contract=cms_core_service_blocks()['astrology'];
-astro_contract_check(count($contract['operations'])===35&&
-    $p['core_blocks']['astrology']===['api'=>1,'min_version'=>$contract['version']]&&
+astro_contract_check(count($contract['operations'])===37&&
+    $p['core_blocks']['astrology']===['api'=>1,'min_version'=>'0.1.12']&&
     in_array('astrology',$p['uses'],true),'Independent selectable Astrology block');
 astro_contract_check(!function_exists('cms_astrology_varga_sign'),'Catalogue discovery does not execute Astrology');
 foreach($contract['operations'] as $name=>$spec) {
+    if (in_array($name,['scene_frame','scene_houses'],true)) {
+        $reject(fn()=>cms_core_block_api_assert_caller('block.astrology.'.$name,$root.'/modules/astro-calculations/model.php',1));
+        continue;
+    }
     $def=cms_core_api_definitions()['block.astrology.'.$name];
     astro_contract_check(($p['api_operations']['block.astrology.'.$name]??null)===$spec['version']&&
         $def['block_owner']==='astrology'&&$def['version']===$spec['version']&&

@@ -3897,7 +3897,7 @@
     },
     "astronomy": {
       "api": 1,
-      "version": "0.1.25",
+      "version": "0.1.26",
       "operations": {
         "identity": {
           "version": 1,
@@ -7087,6 +7087,46 @@
               }
             }
           }
+        },
+        "celestial_observer_vectors": {
+          "version": 1,
+          "description": "Project identified celestial directions at one UTC epoch into Earth-rotating and observer ENU unit vectors with the original transform receipt.",
+          "fields": {
+            "source_frame": "string",
+            "utc": "integer",
+            "latitude": "string",
+            "longitude": "string",
+            "directions": {
+              "$list": {
+                "id": "string",
+                "longitude_degrees": "nullable_string",
+                "latitude_degrees": "string"
+              }
+            }
+          },
+          "required": [
+            "source_frame",
+            "utc",
+            "latitude",
+            "longitude",
+            "directions"
+          ],
+          "result": {
+            "utc": "integer",
+            "source_frame": "string",
+            "transform_sha256": "string",
+            "directions": {
+              "$list": {
+                "id": "string",
+                "earth": {
+                  "$list": "string"
+                },
+                "local": {
+                  "$list": "string"
+                }
+              }
+            }
+          }
         }
       },
       "dependencies": {
@@ -7150,12 +7190,13 @@
         "solar-local.php",
         "terrain.php",
         "observer-track.php",
-        "terrain-shadows.php"
+        "terrain-shadows.php",
+        "celestial-observer-vectors.php"
       ]
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.12",
+      "version": "0.1.13",
       "operations": {
         "divisions": {
           "version": 1,
@@ -8727,14 +8768,126 @@
               }
             }
           }
+        },
+        "scene_frame": {
+          "version": 1,
+          "description": "Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch.",
+          "fields": {
+            "epoch": "integer",
+            "ayanamsa": "string",
+            "positions": {
+              "$list": {
+                "object_id": "string",
+                "body": "string",
+                "longitude": "string"
+              }
+            }
+          },
+          "required": [
+            "epoch",
+            "ayanamsa",
+            "positions"
+          ],
+          "result": {
+            "epoch": "integer",
+            "positions": {
+              "$list": {
+                "object_id": "string",
+                "body": "string",
+                "tropical": {
+                  "longitude": "string",
+                  "sign": "integer"
+                },
+                "lahiri": {
+                  "longitude": "string",
+                  "sign": "integer"
+                }
+              }
+            },
+            "aspects": {
+              "$list": {
+                "a": "string",
+                "b": "string",
+                "aspect": "integer",
+                "orb": "string"
+              }
+            }
+          }
+        },
+        "scene_houses": {
+          "version": 1,
+          "description": "Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps.",
+          "fields": {
+            "epoch": "integer",
+            "system": "string",
+            "ayanamsa": "string",
+            "ascendant": "string",
+            "midheaven": "string",
+            "cusps": {
+              "$list": {
+                "house": "integer",
+                "longitude": "string"
+              }
+            },
+            "positions": {
+              "$list": {
+                "object_id": "string",
+                "tropical": "string",
+                "lahiri": "string"
+              }
+            }
+          },
+          "required": [
+            "epoch",
+            "system",
+            "ayanamsa",
+            "ascendant",
+            "midheaven",
+            "cusps",
+            "positions"
+          ],
+          "result": {
+            "format": "integer",
+            "epoch": "integer",
+            "system": "string",
+            "modes": {
+              "tropical": {
+                "ascendant": "string",
+                "midheaven": "string",
+                "cusps": {
+                  "$list": "string"
+                },
+                "members": {
+                  "$list": {
+                    "object_id": "string",
+                    "house": "integer"
+                  }
+                }
+              },
+              "lahiri": {
+                "ascendant": "string",
+                "midheaven": "string",
+                "cusps": {
+                  "$list": "string"
+                },
+                "members": {
+                  "$list": {
+                    "object_id": "string",
+                    "house": "integer"
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "dependencies": {
         "geometry": {
           "api": 1,
-          "min_version": "0.1.1",
+          "min_version": "0.1.2",
           "operations": {
-            "normalize_exact": 1
+            "normalize_exact": 1,
+            "circular_partition": 1
           }
         },
         "position": {
@@ -8760,7 +8913,8 @@
         "yoga-qualification.php",
         "calendar-strength.php",
         "yuddha.php",
-        "neecha-bhanga.php"
+        "neecha-bhanga.php",
+        "scene-layers.php"
       ]
     }
   },

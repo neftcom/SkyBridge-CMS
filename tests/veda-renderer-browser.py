@@ -349,7 +349,7 @@ try{
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
     manifest = json.loads((module / 'module.json').read_bytes())
     files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg','.json')})
-    for name in ('visualizer.js','terrain-region-selection.js'):
+    for name in ('visualizer.js','visualizer-echarts.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
     preview_markup=run('php','-r',
         'define("DR",$argv[1]);define("BUILD_ID",$argv[2]);'

@@ -13,7 +13,25 @@ function cms_visualizer_spatial_vector(array $v): array {
         return $n;
     },$v);
 }
-function cms_visualizer_spatial_spatial(array $data,string $frame,array $camera,array $paths=[],?array $surface=null,?array $appearance=null): array {
+// A layer names objects already present in the admitted model. An object without
+// a layer stays visible. Membership and source identity participate in the hash.
+function cms_visualizer_spatial_layers(array $layers, string $frame, array $objects): array {
+    cms_visualizer_keys($layers, ['format','frame','source_sha256','groups']);
+    if ($layers['format'] !== 1 || $layers['frame'] !== $frame || !is_string($layers['source_sha256']) ||
+        !preg_match('/^[a-f0-9]{64}$/D', $layers['source_sha256'])) throw new InvalidArgumentException('visualizer_layer_source');
+    $seen = $assigned = [];
+    foreach (cms_visualizer_list($layers['groups'], 128) as $group) {
+        cms_visualizer_keys($group, ['id','objects']);
+        cms_visualizer_id($group['id'], $seen);
+        foreach (cms_visualizer_list($group['objects'], 2176) as $id) {
+            cms_visualizer_id($id, $assigned);
+            if (!isset($objects[$id])) throw new InvalidArgumentException('visualizer_layer_object');
+        }
+    }
+    return $layers;
+}
+
+function cms_visualizer_spatial_spatial(array $data,string $frame,array $camera,array $paths=[],?array $surface=null,?array $appearance=null,?array $layers=null): array {
     if(!in_array($frame,['WGS84-ECEF-m','local-ENU-m'],true)) throw new InvalidArgumentException('visualizer_spatial_frame');
     $data=cms_visualizer_dataset($data);
     $ids=cms_visualizer_dataset_index($data,'id');$columns=[];
@@ -50,6 +68,10 @@ function cms_visualizer_spatial_spatial(array $data,string $frame,array $camera,
         foreach($surface['faces'] as $face)
             if(isset($seen[$face['id']])||isset($pathIds[$face['id']])) throw new InvalidArgumentException('visualizer_spatial_face_id');
         $model['surface']=$surface;
+    }
+    if ($layers !== null) {
+        $objects = $seen + $pathIds + array_fill_keys(array_column($model['surface']['faces'] ?? [], 'id'), true);
+        $model['layers'] = cms_visualizer_spatial_layers($layers, $frame, $objects);
     }
     return $model+['model_sha256'=>hash('sha256',cms_visualizer_dataset_bytes($model))];
 }

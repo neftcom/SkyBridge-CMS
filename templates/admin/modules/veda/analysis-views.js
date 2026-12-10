@@ -2,7 +2,7 @@
 // Orthographic display of the existing observer-centred ENU directions.
 // This is a projection of the validated scene, not an ephemeris, a second
 // coordinate engine, a physical distance or an intersection with terrain.
-import {spatial,spatialLayer,spatialObjectVisible} from './renderer-shared.js';
+import {spatial,spatialObjectVisible} from './renderer-shared.js';
 import {earthLabelLayout,spatialLabelInk} from './renderer-location.js';
 import {syncAnalysisLayerToolbar,replaceObjectChildren} from './analysis-presentation.js';
 
@@ -131,7 +131,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         const axes=analysisAxes[active],mask=presentation.snapshot().layers,ids=new Set(panels[1].timeObjects());
         const projected=new Map();
         for(const [id,p] of local.points){
-            if(spatialLayer(id)==='terrain')continue;
+            if(local.layerOf(id)==='terrain')continue;
             const v=projectAnalysisVector(p,origin,radius,active,azimuth);
             if(v)projected.set(id,v);
         }
@@ -140,12 +140,12 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
             const sample=samples.get(id),vector=projected.get(id);
             if(!sample||!vector)continue;
             rows.push({id,vector,label:names.get(sample.body)??sample.body,color:local.appearance.point(id).color,
-                visible:spatialObjectVisible(id,mask,ids)});
+                visible:spatialObjectVisible(id,mask,ids,local.layerOf)});
         }
         const paths=[];
         for(const path of models.local.paths){
-            const layer=spatialLayer(path.id);
-            if(!layer||layer==='terrain'||!spatialObjectVisible(path.id,mask,ids))continue;
+            const layer=local.layerOf(path.id);
+            if(!layer||layer==='terrain'||!spatialObjectVisible(path.id,mask,ids,local.layerOf))continue;
             const points=path.points.map(id=>projected.get(id));
             if(points.some(p=>!p))continue;
             paths.push({...local.appearance.path(path.id),points});

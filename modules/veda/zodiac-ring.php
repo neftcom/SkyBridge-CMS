@@ -17,16 +17,14 @@ function veda_zodiac_axes(int $epoch,array $observer,string $ayanamsa,?CmsCoreAp
         $directions[]=['id'=>'zodiac-axis-'.$i,'longitude_degrees'=>sprintf('%.17H',$v>=360.0?0.0:$v),
             'latitude_degrees'=>'0'];
     }
-    $request=['source_frame'=>'true-ecliptic-of-date','target_frame'=>'earth-rotating-equatorial',
-        'utc'=>$epoch,'directions'=>$directions];
-    $result=$transform===null?cms_core_api_call('block.astronomy.celestial_transform',$request,$ctx,1):$transform($request);
+    $request=['source_frame'=>'true-ecliptic-of-date','utc'=>$epoch,'directions'=>$directions,
+        'latitude'=>$observer['latitude'],'longitude'=>$observer['longitude']];
+    $result=$transform===null?cms_core_api_call('block.astronomy.celestial_observer_vectors',$request,$ctx,1):$transform($request);
     if(($result['utc']??null)!==$epoch||($result['source_frame']??null)!==$request['source_frame']||
-        ($result['target_frame']??null)!==$request['target_frame']||
         array_column($result['directions']??[],'id')!==array_column($directions,'id'))
         throw new LogicException('Veda zodiac transform identity.');
-    $earth=array_column($result['directions'],'vector');
-    $local=cms_core_api_call('block.position.local_vectors',['latitude_origin'=>$observer['latitude'],
-        'longitude_origin'=>$observer['longitude'],'direction'=>'ecef_to_enu','vectors'=>$earth],$ctx,1)['vectors'];
+    $earth=array_column($result['directions'],'earth');
+    $local=array_column($result['directions'],'local');
     $modes=static function(array $v):array {
         if(count($v)!==4)throw new LogicException('Veda zodiac basis count.');
         return ['tropical'=>array_slice($v,0,2),'lahiri'=>array_slice($v,2,2)];

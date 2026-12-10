@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewFitDistance,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -9,7 +9,7 @@ import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
 import {createCesiumSolarDisplay,solarDirection,localSolarGeometry} from './solar-display.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null,observerLabel='Observer',localModel=null,observerCoordinates=null}={}){
-    const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
+    const {points,ids,camera,surface,appearance,layerOf}=spatial(model,'WGS84-ECEF-m');
     const unified=localModel!==null,local=unified?spatial(localModel,'local-ENU-m'):null;
     if(unified&&(locationPreview||!points.has('observer')||!local.points.has('observer')||!observerCoordinates))throw Error('Invalid unified observation');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
@@ -200,13 +200,13 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const syncGrid=()=>{if(skyShell)skyShell.show=skyAllowed()&&(unified?skyGridVisible:layerMask.horizon);};
         const refreshVisibility=active=>{
             for(const [id,p] of markById){
-                const layer=spatialLayer(id);
-                p.show=spatialObjectVisible(id,layerMask,active)&&(skyAllowed()||layer===null||layer==='terrain');
+                const layer=layerOf(id);
+                p.show=spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
                 if(labelById.has(id))labelById.get(id).show=p.show&&(!appearance.point(id).timed||active.has(id));
             }
             for(const [id,p] of pathById){
-                const layer=spatialLayer(id);
-                p.show=spatialObjectVisible(id,layerMask,active)&&(skyAllowed()||layer===null||layer==='terrain');
+                const layer=layerOf(id);
+                p.show=spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
             }
             if(terrain)terrain.show=layerMask.terrain;
             syncGrid();

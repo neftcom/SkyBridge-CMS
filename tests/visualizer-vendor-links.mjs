@@ -46,7 +46,8 @@ assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
 const cesium=rewrite(read('renderer-cesium.js'),{'../../assets/core/terrain-region-selection.js':terrain,'./solar-display.js':dataUrl(read('solar-display.js')),'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-strokes.js':strokeModule});
 const three=rewrite(read('renderer-three.js'),{'./solar-display.js':dataUrl(read('solar-display.js')),'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-location.js':location,'./renderer-strokes.js':strokeModule});
-const echarts=rewrite(read('renderer-echarts.js'),{'./renderer-shared.js':shared});
+const commonECharts=rewrite(read('../../assets/core/visualizer-echarts.js'),{'./visualizer.js':core});
+const echarts=rewrite(read('renderer-echarts.js'),{'../../assets/core/visualizer-echarts.js':commonECharts});
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
 const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
 assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[1,0,0],[0,1,0]]]);

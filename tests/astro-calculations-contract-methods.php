@@ -111,7 +111,7 @@ foreach([0.0,0.1,-180.00000000001,2451545.0000000005,PHP_FLOAT_MAX,PHP_FLOAT_MIN
 $window='block.astronomy.angular_window';$defs=cms_core_api_definitions();
 astro_contract_check(isset($defs[$window])&&!isset($defs[$window]['calculation']),'Typed angular window stays internal');
 $astrologyPin=$contract['dependencies']['geometry'];
-astro_contract_check($astrologyPin===['api'=>1,'min_version'=>'0.1.1','operations'=>['normalize_exact'=>1]],'Declared exact geometry dependency');
+astro_contract_check($astrologyPin===['api'=>1,'min_version'=>'0.1.2','operations'=>['normalize_exact'=>1,'circular_partition'=>1]],'Declared exact geometry dependency');
 cms_core_block_api_assert_caller('block.geometry.normalize_exact',$root.'/system/core/service-blocks/astrology/bala-kernel.php',1);
 foreach(['bala_position','bala_saptavarga','sphuta_drishti','bala_nathonatha','bala_paksha','cheshta_kendra','bala_tribhaga','shadbala_partial','ashtakavarga_raw','ashtakavarga_reduce_row','ashtakavarga_reductions','yoga_conditions','graha_drishti'] as $tool)
     astro_contract_check(isset($contract['operations'][$tool])&&isset(cms_core_api_definitions()['block.astrology.'.$tool]),'Traditional tools belong to the shared block');

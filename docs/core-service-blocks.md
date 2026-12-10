@@ -10,8 +10,8 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 |---|---:|---|---|
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.30 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
-| Astronomy | 1 | 0.1.25 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
-| Astrology | 1 | 0.1.12 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
+| Astronomy | 1 | 0.1.26 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
+| Astrology | 1 | 0.1.13 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
 The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
 
@@ -164,10 +164,11 @@ Direct dependencies: `geometry` API 1, minimum 0.1.10; `normalize_exact` v1, `pl
 | `terrain_region_solar_incidence` | 1 | Compute topocentric solar-centre incidence on native WGS84 terrain cell slopes at one UTC epoch, without claiming terrain shadow or irradiance. |
 | `terrain_region_solar_shadows` | 1 | Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model. |
 | `terrain_region_solar_duration` | 1 | Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance. |
+| `celestial_observer_vectors` | 1 | Project identified celestial directions at one UTC epoch into Earth-rotating and observer ENU unit vectors with the original transform receipt. |
 
 ### astrology
 
-Direct dependencies: Geometry `normalize_exact` v1 and Position `coordinate_exact` v1.
+Direct dependencies: Geometry `normalize_exact` v1 and `circular_partition` v1, and Position `coordinate_exact` v1.
 These are bounded traditional methods on supplied values; the shared dispatcher validates types, versions and dependency availability. The block owns the fixed Kuta data asset, not chart archives or account access.
 
 | Operation | Version | Description |
@@ -207,6 +208,8 @@ These are bounded traditional methods on supplied values; the shared dispatcher 
 | `bala_yuddha` | 1 | Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths. |
 | `shadbala_kala` | 1 | Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total. |
 | `neecha_bhanga` | 1 | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
+| `scene_frame` | 1 | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
+| `scene_houses` | 1 | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
 
 ## Deployment-owned data assets
 

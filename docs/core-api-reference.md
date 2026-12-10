@@ -170,8 +170,8 @@ All four technical blocks are present in the standalone source catalogue, API ge
 |---|---|---:|---|---:|
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.30 | 1 | `geometry` | 57 |
-| `astronomy` | 0.1.25 | 1 | `geometry`, `position` | 40 |
-| `astrology` | 0.1.12 | 1 | `geometry`, `position` | 35 |
+| `astronomy` | 0.1.26 | 1 | `geometry`, `position` | 41 |
+| `astrology` | 0.1.13 | 1 | `geometry`, `position` | 37 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -312,6 +312,7 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `terrain_region_solar_incidence` | 1 | `utc`, `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport` | — | `algorithm`, `coverage`, `shadow_model`, `engine`, `utc`, `viewport`, `references`, `total_cells`, `available_cells`, `state`, `cells` | — | Compute topocentric solar-centre incidence on native WGS84 terrain cell slopes at one UTC epoch, without claiming terrain shadow or irradiance. |
 | `terrain_region_solar_shadows` | 1 | `utc`, `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport`, `distances_m` | — | `algorithm`, `coverage`, `shadow_model`, `engine`, `utc`, `viewport`, `references`, `total_cells`, `available_cells`, `state`, `cells`, `observer_offset_m`, `maximum_distance_m`, `requested_radial_samples`, `sampled_clear_cells`, `sampled_obstructed_cells`, `back_facing_cells`, `unknown_cells` | — | Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model. |
 | `terrain_region_solar_duration` | 1 | `start_utc`, `end_utc`, `step_seconds`, `region`, `anchor_longitude`, `window_rows`, `window_columns`, `tiles`, `viewport`, `distances_m` | — | `algorithm`, `coverage`, `shadow_model`, `engine`, `start_utc`, `end_utc_exclusive`, `step_seconds`, `duration_seconds`, `time_bins`, `viewport`, `references`, `total_cells`, `available_cells`, `total_cell_bins`, `known_cell_bins`, `state`, `observer_offset_m`, `maximum_distance_m`, `requested_radial_samples`, `cells` | — | Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance. |
+| `celestial_observer_vectors` | 1 | `source_frame`, `utc`, `latitude`, `longitude`, `directions` | — | `utc`, `source_frame`, `transform_sha256`, `directions` | — | Project identified celestial directions at one UTC epoch into Earth-rotating and observer ENU unit vectors with the original transform receipt. |
 
 ### astrology — `block.astrology.*`
 
@@ -352,6 +353,8 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `bala_yuddha` | 1 | `positions` | — | `convention`, `units`, `complete`, `pairs`, `rows` | — | Raman candidate planetary war transfer with exact longitude threshold, traditional fixed diameters and explicit prewar strengths. |
 | `shadbala_kala` | 1 | `ascendant`, `midheaven`, `jd_ut1`, `geographic_longitude`, `positions`, `rounded_boundary_disagreement`, `birth_epoch`, `solar_intervals`, `tropical_positions`, `motion_positions`, `calendar_lords` | — | `version`, `convention`, `units`, `complete`, `missing`, `missing_kala`, `drig_convention`, `kala_convention`, `rounded_boundary_disagreement`, `rows`, `tribhaga_state`, `tribhaga_evidence`, `ayana_convention`, `calendar_convention`, `cheshta_convention`, `yuddha_evidence` | — | Compute candidate Kala subtotal only with all nine terms available; reuse explicit evidence and Yuddha; no qualified Shadbala total. |
 | `neecha_bhanga` | 1 | `positions`, `asc_sign` | — | `convention`, `rows` | — | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
+| `scene_frame` | 1 | `epoch`, `ayanamsa`, `positions` | — | `epoch`, `positions`, `aspects` | — | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
+| `scene_houses` | 1 | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | — | `format`, `epoch`, `system`, `modes` | — | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
 
 ### Example: explicit contract and consumer declaration
 

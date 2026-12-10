@@ -15,7 +15,7 @@ TESTS = [
     "position-terrain-route.php", "position-terrain-routing.php",
     "position-terrain-site-map.php", "position-terrain-spatial.php",
     "position-terrain-surface.php", "position-terrain-window.php",
-    "ai-integration-inventory.php", "visualizer-spatial-sky.php",
+    "ai-integration-inventory.php", "visualizer-spatial-sky.php", "visualizer-frame-layers.php",
 ]
 failures = []
 for name in TESTS:

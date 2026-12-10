@@ -7,6 +7,7 @@ const numeric=(s,max)=>typeof s==='string'&&/^[0-9]+(?:\.[0-9]+)?$/.test(s)&&Num
 export function astrologyFrames(models){
     const layer=models.astrology,frames=models.timeline.frames;
     if(layer?.format!==1||layer.track_sha256!==models.observation.track_sha256||
+        (Object.hasOwn(layer,'scene_sha256')&&layer.scene_sha256!==models.earth?.model_sha256)||
         layer.profile!=='major'||layer.coordinate_frame!=='geocentric-ecliptic-longitude'||
         !Array.isArray(layer.frames)||layer.frames.length!==frames.length)throw Error('Invalid astrology layer');
     const byEpoch=new Map();

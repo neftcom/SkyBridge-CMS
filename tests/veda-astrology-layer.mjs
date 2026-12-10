@@ -9,7 +9,7 @@ const frames=astrologyFrames(model);
 assert.equal(frames.length,4);
 assert.deepEqual(frames.map(f=>f.aspects.map(a=>a.aspect)),[[120],[],[90],[180]]);
 assert.deepEqual(frames[0].positions[0].lahiri,{longitude:'336.0000000000',sign:12});
-for(const mutate of [m=>m.astrology.track_sha256='0'.repeat(64),m=>m.astrology.frames[0].epoch++,
+for(const mutate of [m=>m.astrology.track_sha256='0'.repeat(64),m=>m.astrology.scene_sha256='0'.repeat(64),m=>m.astrology.frames[0].epoch++,
     m=>m.astrology.frames[0].positions[0].object_id=m.astrology.frames[1].positions[0].object_id,
     m=>m.astrology.frames[0].positions[0].body='mars',m=>m.astrology.frames[0].positions[0].lahiri.sign=13,
     m=>m.astrology.frames[0].aspects[0].a=m.astrology.frames[1].positions[0].object_id,
@@ -17,7 +17,7 @@ for(const mutate of [m=>m.astrology.track_sha256='0'.repeat(64),m=>m.astrology.f
     m=>m.astrology.frames[0].positions[0].tropical.longitude='360']){
     const bad=structuredClone(model);mutate(bad);assert.throws(()=>astrologyFrames(bad));
 }
-console.log('VEDA_ASTROLOGY_FRAME_BINDING=PASS cases=11 (synthetic ephemeris)');
+console.log('VEDA_ASTROLOGY_FRAME_BINDING=PASS cases=12 (synthetic ephemeris)');
 const near=(a,b)=>a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<1e-7);
 const [earth,local]=zodiacFrameBasis(frames[0],'tropical');
 const ring=zodiacGeometry(earth,[10,20,30],100);

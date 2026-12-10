@@ -7,7 +7,7 @@ import {observerIconCanvas,observerIconHit,earthLabelLayout,earthResolutionScale
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {solarDirection,localSolarGeometry} from './solar-display.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
-    const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
+    const {points,ids,camera,surface,appearance,layerOf}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
     // ENU -> right-handed Y-up display coordinates; never mutate the source.
     const enu=a=>new T.Vector3(a[0],a[2],-a[1]);
@@ -127,10 +127,10 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const refreshVisibility=active=>{
         labelEpoch=active;
         for(const [id,m] of markById){
-            m.visible=spatialObjectVisible(id,layerMask,active);
+            m.visible=spatialObjectVisible(id,layerMask,active,layerOf);
             if(labelById.has(id))labelById.get(id).visible=m.visible&&(!appearance.point(id).timed||active.has(id));
         }
-        for(const [id,p] of pathById)p.mesh.visible=spatialObjectVisible(id,layerMask,active);
+        for(const [id,p] of pathById)p.mesh.visible=spatialObjectVisible(id,layerMask,active,layerOf);
         if(terrain)terrain.visible=layerMask.terrain;
         if(shell)shell.mesh.visible=layerMask.horizon;
     };

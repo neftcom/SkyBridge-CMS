@@ -183,7 +183,7 @@ sky_spatial_check(count($model['binding']['groups'])===$sampleCount+$extraObject
             $layer['whole_sign_houses']=veda_house_layer($layer,veda_fixture_houses('24',fmod(350+15*$i,360)),null,'whole-sign');
             $frames[]=$layer;
         }
-        $combined['astrology']=['format'=>1,'track_sha256'=>$combined['observation']['track_sha256'],
+        $combined['astrology']=['format'=>1,'scene_sha256'=>$combined['earth']['model_sha256'],'track_sha256'=>$combined['observation']['track_sha256'],
             'profile'=>'major','coordinate_frame'=>'geocentric-ecliptic-longitude','frames'=>$frames];
         echo json_encode($combined,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
     }

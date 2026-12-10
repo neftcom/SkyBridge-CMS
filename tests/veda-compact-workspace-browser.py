@@ -231,7 +231,7 @@ with sync_playwright() as pw:
                 frames:frames.map(f=>({epoch:f.epoch,aspects:[],positions:samples.filter(s=>s.epoch===f.epoch).map((s,i)=>({
                     body:s.body,object_id:s.object_id,tropical:{longitude:String(30+90*i),sign:2+3*i},
                     lahiri:{longitude:String(6+90*i),sign:1+3*i}}))}))};
-            let pose={regional:false,position:[6398137,0,0],direction:[-1,0,0],up:[0,0,1]};
+            let pose={regional:false,position:[12756274,0,0],direction:[-1,0,0],up:[0,0,1]};
             let index=0,selected=null,changed=()=>{},stops=0,bodies=true,x=.5,visible=true,abort=new AbortController();
             const point=()=>{const r=host.getBoundingClientRect();return [r.width*x,r.height*.5];};
             const adapter={cameraPose:()=>pose,project:()=>point(),observerVisible:()=>visible,
@@ -243,9 +243,10 @@ with sync_playwright() as pw:
             const mount=()=>mountLocalHud(root,model,adapter,timeline,id=>{
                 selected=id;root.dispatchEvent(new Event('veda:selection'));
             },abort.signal);
-            mount();
+            let pick=mount();
+            host.addEventListener('click',event=>pick(event.clientX,event.clientY));
             window.hudFixture={
-                local(){pose={...pose,regional:true};changed();},
+                local(){pose={...pose,position:[6398137,0,0]};changed();},
                 rotate(){pose={...pose,up:[0,1,0]};changed();},
                 pan(v){x=v;changed();},
                 geometry(){
@@ -265,7 +266,7 @@ with sync_playwright() as pw:
                 astrology(v){root.querySelector('[data-astrology-toggle]').checked=v;
                     root.dispatchEvent(new Event('veda:astrology-presentation'));},
                 selection:()=>[selected,stops],
-                noGrant(){abort.abort();root.removeAttribute('data-astrology-layer');abort=new AbortController();mount();},
+                noGrant(){abort.abort();root.removeAttribute('data-astrology-layer');abort=new AbortController();pick=mount();},
                 close(){abort.abort();}
             };
         }""")
@@ -293,7 +294,9 @@ with sync_playwright() as pw:
         hud.wait_for(state='hidden')
         page.evaluate('() => hudFixture.pan(.5)')
         hud.wait_for()
-        hud.locator('[data-hud-object="sun-0"][data-hud-ring="sky"] circle').click()
+        token=hud.locator('[data-hud-object="sun-0"][data-hud-ring="sky"] circle').bounding_box()
+        assert token
+        page.mouse.click(token['x']+token['width']/2,token['y']+token['height']/2)
         assert page.evaluate('() => hudFixture.selection()')==['sun-0',1]
         page.locator('[data-local-hud-selection]').wait_for()
         assert '+20°' in page.locator('[data-local-hud-selection]').inner_text()
