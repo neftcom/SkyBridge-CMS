@@ -31,7 +31,7 @@ CORE = [
         'database-crash-recovery', 'database-portable-data',
         'database-update', 'backup-archive', 'backup-publication-restore', 'backup-selection',
         'core-security', 'module-groups', 'diagnostics-localization', 'core-block-datasets',
-        'core-modules', 'search-policy-regression', 'signed-evidence', 'wysiwyg-packages', 'vendor-registry', 'vendor-catalog-intake', 'vendor-zip')],
+        'core-modules', 'search-policy-regression', 'signed-evidence', 'wysiwyg-packages', 'vendor-registry', 'vendor-catalog-intake', 'vendor-zip', 'vendor-editor-lifecycle')],
     ('python3', 'page-history-contract.py'),
     ('python3', 'database-update-schema.py'),
     ('python3', 'release-package.py'),
