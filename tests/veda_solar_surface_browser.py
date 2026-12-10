@@ -128,15 +128,20 @@ def check_solar_surface(page):
     assert page.locator('[data-solar-cell-select="0"]').get_attribute('aria-pressed') == 'true'
     assert page.locator('[data-solar-window-receipts] li').count()==1
     assert '3 / 5' in page.locator('[data-solar-map-source]').inner_text()
+    page.locator('[data-solar-cell-select="0"]').focus()
+    page.evaluate("() => {window.stableSolarNodes=[document.querySelector('[data-native-solar-cell]'),document.querySelector('[data-solar-cell-select]')];}")
     frame(2)
     assert page.locator('[data-native-solar-cell="0/0"] rect').get_attribute('fill') == '#a761a5'
+    assert page.evaluate("() => stableSolarNodes[0]===document.querySelector('[data-native-solar-cell]')&&stableSolarNodes[1]===document.activeElement")
     frame(3)
     assert page.locator('[data-native-solar-cell="0/0"] rect').get_attribute('fill') == '#aeb8bf'
     page.locator('select[data-solar-map-mode]').select_option('duration')
     select(None)
     paint('#9d9968')
+    page.evaluate("() => window.periodNode=document.querySelector('[data-native-solar-cell]')")
     frame(0)
     paint('#9d9968')
+    assert page.evaluate("() => periodNode===document.querySelector('[data-native-solar-cell]')")
     page.locator('select[data-solar-map-mode]').select_option('frames')
     page.locator('[data-view-tab="sphere"]').click()
     toggle.uncheck()

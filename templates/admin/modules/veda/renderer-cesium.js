@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer,terrainColorMap} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -264,8 +264,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,
             setTerrainColors(value){
                 const next=terrainColorMap(value,faceColors.keys());if(next===false)return false;
-                analysisColors=next;for(const id of faceColors.keys())paint(id,id===selection.selected());
-                s.requestRender();return true;
+                const changed=terrainPaletteChanges(analysisColors,next,faceColors.keys());analysisColors=next;
+                for(const id of changed)paint(id,id===selection.selected());
+                if(changed.length)s.requestRender();return true;
             },terrainColor:id=>analysisColors?.get(id)??null,
             terrainPaintColor(id){
                 if(!terrain?.ready||!faceColors.has(id))return null;

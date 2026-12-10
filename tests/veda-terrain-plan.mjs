@@ -79,3 +79,13 @@ assert(Math.abs(zoom.scale/f.scale-2.25)<1e-10);
 assert(Math.abs(zoom.project([100,0])[0]-zoom.project([0,0])[0]-(zoom.project([0,0])[1]-zoom.project([0,100])[1]))<1e-10);
 assert.deepEqual(model,saved);
 console.log('VEDA_CONTOURS_ZOOM=PASS disconnected paths, joined edges, plateau, equal scale, unchanged model');
+
+const {terrainPaletteChanges}=await import(shared);
+const ids=['face-0','face-1','face-2'],a=new Map(ids.map(id=>[id,'#668b63'])),b=new Map(a);
+b.set('face-1','#465c91');
+assert.deepEqual(terrainPaletteChanges(null,a,ids),ids);
+assert.deepEqual(terrainPaletteChanges(a,b,ids),['face-1']);
+assert.deepEqual(terrainPaletteChanges(a,new Map(a),ids),[]);
+assert.deepEqual(terrainPaletteChanges(b,null,ids),ids);
+await import('./veda-terrain-detail.mjs');
+console.log('VEDA_TERRAIN_DIFFERENTIAL_PALETTE=PASS only changed face colours');

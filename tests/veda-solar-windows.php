@@ -190,3 +190,46 @@ echo "VEDA_SOLAR_WINDOW_CACHE=PASS exact warm parity, viewport reuse, fresh mosa
 $expired=veda_observer_solar($db,$review,$model,'1000',2000,'both');
 sw_check($expired['state']==='unavailable'&&!$expired['frames']&&$expired['window_plan']===null,'Expired catalogue rejected before reuse');
 echo "VEDA_SOLAR_WINDOW_OWNER=PASS reviewed 24 cells, native colour binding and expiry\n";
+
+require_once $root.'/modules/veda/terrain-detail.php';
+$model['native_terrain_solar']=$packet;
+$detail=veda_terrain_detail($review,$model,'1000','both');
+sw_check($detail!==null&&$detail['total_cells']===24&&$detail['stride']===1&&$detail['faces']===48&&
+    $detail['represented_cells']===24&&$detail['omitted_cells']===0&&
+    $detail['solar']['distances_m']===$packet['distances_m']&&
+    $detail['solar']['epochs']===$packet['epochs'],'Admitted detail packet binds native receipt and exact budget');
+$zoomModel['native_terrain_solar']=$zoom;$zoomDetail=veda_terrain_detail($zoomReview,$zoomModel,'1000','both');
+sw_check($zoomDetail!==null&&$zoomDetail['viewport']===$view&&$zoomDetail['source_sha256']!==$detail['source_sha256']&&
+    $zoomDetail['plan_sha256']===$detail['plan_sha256']&&$zoomDetail['solar']===$detail['solar'],'Detail preserves the physical region and time across viewport refresh');
+$bad=$model;$bad['observation']['terrain_surface']['stride']=2;
+sw_check(veda_terrain_detail($review,$bad,'1000','both')===null,'Changed stride refused');
+$bad=$model;$bad['native_terrain_metrics']['source_sha256']=str_repeat('f',64);
+sw_check(veda_terrain_detail($review,$bad,'1000','both')===null,'Changed metric receipt refused');
+// A large, real Position mesh on a reviewed DEM requires overview geometry.
+// Reuse the same catalogue flow and provider, not a fictional coarse sample.
+$grid=['latitude_south'=>'-0.032','longitude_west'=>'-0.032','latitude_step'=>'0.002','longitude_step'=>'0.002',
+    'periodic_longitude'=>false,'values_m'=>array_fill(0,33,array_fill(0,33,'10'))];
+$siteTile=array_replace($siteTile,['grid'=>$grid,'revision'=>'overview-grid']);
+$env['data']['terrain']=$siteTile;$raw=json_encode($env,JSON_THROW_ON_ERROR);
+$largeDataset=hash('sha256',$raw);cms_block_dataset_install($db,$raw,$largeDataset);
+$previousCatalogue=hash('sha256',json_encode($catalogue,JSON_THROW_ON_ERROR));
+$catalogue['sources'][0]['dataset_sha256']=$largeDataset;
+$raw=json_encode($catalogue,JSON_THROW_ON_ERROR);cms_geodata_catalog_replace($db,$raw,hash('sha256',$raw),$previousCatalogue);
+$large=cms_visualizer_sky_catalogue_observation($db,$in,'1000','2',1001);
+sw_check($large!==null&&$large['terrain']['mesh']['viewport_cells']===1024&&$large['terrain']['mesh']['stride']>1,
+    'Large reviewed DEM selects true overview stride');
+$largeModel=cms_visualizer_spatial_sky($track,$large['profile'],$options['options'],$options['labels'],'1000000',
+    $session,$fallback,false,$large['terrain']);
+$largeModel['native_terrain_metrics']=veda_observer_native_metrics($db,$large,$largeModel,'1000',1001);
+$largeModel['native_terrain_solar']=veda_observer_solar($db,$large,$largeModel,'1000',1001,'both');
+$overview=veda_terrain_detail($large,$largeModel,'1000','both');
+sw_check($overview!==null&&$overview['total_cells']===1024&&$overview['stride']>1&&
+    $largeModel['native_terrain_metrics']['state']==='zoom-required'&&$largeModel['native_terrain_solar']['state']==='budget'&&
+    !$largeModel['native_terrain_solar']['frames'],'Overview has no invented native results');
+$smallView=sw_view(8,8,8,8);
+$refined=cms_visualizer_sky_catalogue_observation($db,$in,'1000','2',1001,null,[
+    'sky_region_plan'=>$large['terrain_plan_sha256'],'region_viewport'=>json_encode($smallView,JSON_THROW_ON_ERROR)]);
+sw_check($refined!==null&&$refined['terrain']['mesh']['stride']===1&&$refined['terrain']['mesh']['viewport_cells']===64&&
+    $refined['terrain_plan_sha256']===$large['terrain_plan_sha256']&&$refined['profile']===$large['profile'],
+    'Refined native rectangle preserves reviewed physical profile');
+echo "VEDA_TERRAIN_DETAIL_NATIVE=PASS exact source, real overview and refined native geometry\n";

@@ -98,62 +98,91 @@ export function attachNativeSolarMap(root,models,timeline,signal,link=null){
     mode.options[0].disabled=!p.frames.length;mode.options[1].disabled=!p.duration;
     mode.value=p.mode==='duration'||(root.dataset.solarMapMode==='duration'&&p.duration)?'duration':'frames';
     mode.disabled=p.mode!=='both';root.dataset.solarMapMode=mode.value;
+    // Geometry and keyboard-focusable rows are stable across time changes.
+    // Rebuild only for a different result kind (column schema), otherwise
+    // update attributes/text in place. Hidden views catch up when revealed.
+    let nodes=[],lastFrame=null,lastMode=null,lastSelected=null;
+    const setText=(node,value)=>{const text=String(value);if(node.textContent!==text)node.textContent=text;};
+    const setAttr=(node,key,value)=>{if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
+    const updateSelection=selected=>{
+        if(selected===lastSelected)return;
+        for(const i of [lastSelected,selected])if(Number.isInteger(i)&&nodes[i]){
+            const n=nodes[i],active=i===selected;
+            n.group.toggleAttribute('data-solar-cell-active',active);n.row.toggleAttribute('data-native-cell-active',active);
+            if(n.button)n.button.setAttribute('aria-pressed',String(active));
+        }
+        lastSelected=selected;
+    };
+    const build=(period,windows)=>{
+        nodes=[];lastSelected=null;
+        const groups=[],rows=[];
+        for(const [i,m] of metrics.entries()){
+            const key=m.row+'/'+m.column,x=margin+(m.column-v.column_start)*size,y=margin+(v.row_end-1-m.row)*size,linked=link?.cells.has(i);
+            const group=svgNode(doc,'g',{'data-native-solar-cell':key,...(linked?{'data-solar-cell-linked':i}:{})}),
+                tip=svgNode(doc,'title',{}),rect=svgNode(doc,'rect',{x:x+1,y:y+1,width:size-2,height:size-2,rx:2,stroke:'#59636a','stroke-width':.8}),
+                label=svgNode(doc,'text',{x:x+size/2,y:y+size/2+4,'text-anchor':'middle',fill:'#101820','font-size':11,stroke:'#fff','stroke-width':2,'paint-order':'stroke'});
+            group.append(tip,rect,label);groups.push(group);
+            const row=doc.createElement('tr'),cellId=doc.createElement('td');let button=null;
+            if(linked){button=doc.createElement('button');button.type='button';button.textContent=key;
+                button.dataset.solarCellSelect=String(i);button.setAttribute('aria-pressed','false');cellId.append(button);}
+            else cellId.textContent=key;
+            row.append(cellId);
+            for(const value of [fmt(m.center.latitude),fmt(m.center.longitude)]){
+                const td=doc.createElement('td');td.textContent=value;row.append(td);
+            }
+            const values=[];
+            for(let j=0;j<(period?4:8);j++){const td=doc.createElement('td');row.append(td);values.push(td);}
+            rows.push(row);nodes.push({key,group,tip,rect,label,row,button,values});
+        }
+        if(windows.length>1)for(const window of windows)groups.push(svgNode(doc,'rect',{'data-solar-window':'',
+            x:margin+(window.column_start-v.column_start)*size,y:margin+(v.row_end-window.row_end)*size,
+            width:(window.column_end-window.column_start)*size,height:(window.row_end-window.row_start)*size,
+            fill:'none',stroke:'#273747','stroke-dasharray':'5 3','stroke-width':1.5,'pointer-events':'none'}));
+        groups.push(svgNode(doc,'text',{x:margin,y:17},'N ↑'),svgNode(doc,'text',{x:w-margin,y:h-6,'text-anchor':'end'},'E →'));
+        svg.replaceChildren(...groups);table.replaceChildren(...rows);
+    };
     const draw=()=>{
         if(signal.aborted)return;
+        if(lastFrame!==null&&root.dataset.activeView&&root.dataset.activeView!=='solar'&&root.dataset.activeResultTab!=='solar-cells')return;
         const period=mode.value==='duration',epoch=p.epochs[timeline.index()],f=period?p.duration:solarFrameAt(p,epoch);
+        const selected=link?.faces.get(link.selected())??null;
+        if(!f){clear();mode.disabled=p.mode!=='both';nodes=[];lastFrame=lastMode=lastSelected=null;return;}
+        if(f===lastFrame&&mode.value===lastMode){updateSelection(selected);return;}
+        const windows=p.format===2?(period?p.window_plan.duration_windows:p.window_plan.frame_windows):[];
         const focused=table.contains(doc.activeElement)?doc.activeElement.dataset.solarCellSelect:null;
-        const selected=link?.faces.get(link.selected());
-        clearReceipts();svg.replaceChildren();table.replaceChildren();source.textContent='';frameHead.hidden=period;durationHead.hidden=!period;
-        legend.hidden=!f;scroll.hidden=!f;frameLegend.hidden=period;durationLegend.hidden=!period;
+        if(lastMode!==mode.value||!nodes.length)build(period,windows);
+        mode.disabled=p.mode!=='both';frameHead.hidden=period;durationHead.hidden=!period;
+        legend.hidden=false;scroll.hidden=false;frameLegend.hidden=period;durationLegend.hidden=!period;
         notice.textContent=period?host.dataset.durationNotice:host.dataset.frameNotice;
-        if(!f){status.textContent=host.dataset.unknown;return;}
         const date=t=>new Date(t*1000).toISOString();
         status.textContent=period?date(p.start_utc)+' – '+date(p.end_utc_exclusive)+' · '+host.dataset.bins+' '+f.bins:date(epoch);
         source.textContent='SHA-256 · '+f.result_sha256+' · DEM '+p.dataset_sha256+' · '+host.dataset.distances+': '+p.distances_m.join(', ')+' m'+solarCacheText(p.format===2?p.cache:null,host.dataset);
-        const windows=p.format===2?(period?p.window_plan.duration_windows:p.window_plan.frame_windows):[];
+        clearReceipts();
         if(windows.length){
             status.textContent+=' · '+host.dataset.windows+': '+windows.length;
             if(receiptList&&receipts){
                 receiptList.replaceChildren(...windows.map((w,i)=>{const li=doc.createElement('li');
-                    li.textContent=`R ${w.row_start}–${w.row_end-1} / C ${w.column_start}–${w.column_end-1} · SHA-256 ${f.window_sha256[i]}`;return li;}));
+                    li.textContent='R '+w.row_start+'–'+(w.row_end-1)+' / C '+w.column_start+'–'+(w.column_end-1)+' · SHA-256 '+f.window_sha256[i];return li;}));
                 receipts.hidden=false;
             }
         }
-        const rows=[];
         for(const [i,c] of f.cells.entries()){
-            const m=metrics[i],key=m.row+'/'+m.column,x=margin+(m.column-v.column_start)*size,y=margin+(v.row_end-1-m.row)*size;
-            const value=period?c.sampled_lit_fraction:c.sampled_direct_factor,state=period?(value===null?'unknown':'sampled-clear'):c.shadow_state;
-            const linked=link?.cells.has(i),active=selected===i;
-            const group=svgNode(doc,'g',{'data-native-solar-cell':key,...(linked?{'data-solar-cell-linked':i}:{}),...(active?{'data-solar-cell-active':''}:{})});
-            group.append(svgNode(doc,'title',{},key+' · '+(period?fmt(value):labels[state]+' · '+fmt(value))),
-                svgNode(doc,'rect',{x:x+1,y:y+1,width:size-2,height:size-2,rx:2,fill:solarCellColor(value,state),stroke:'#59636a','stroke-width':.8}));
-            group.append(svgNode(doc,'text',{x:x+size/2,y:y+size/2+4,'text-anchor':'middle',fill:'#101820','font-size':11,stroke:'#fff','stroke-width':2,'paint-order':'stroke'},value===null?'×':fmt(value)));
-            svg.append(group);
-            const row=doc.createElement('tr');if(active)row.setAttribute('data-native-cell-active','');
-            const cellId=doc.createElement('td');
-            if(linked){const button=doc.createElement('button');button.type='button';button.textContent=key;
-                button.dataset.solarCellSelect=String(i);button.setAttribute('aria-pressed',String(active));cellId.append(button);}
-            else cellId.textContent=key;
-            row.append(cellId);
-            const values=[fmt(m.center.latitude),fmt(m.center.longitude),...(period?
-                [fmt(c.sampled_lit_bin_seconds),fmt(c.sampled_dark_bin_seconds),fmt(c.unknown_bin_seconds),fmt(c.sampled_lit_fraction)]:
+            const n=nodes[i],value=period?c.sampled_lit_fraction:c.sampled_direct_factor,state=period?(value===null?'unknown':'sampled-clear'):c.shadow_state;
+            setText(n.tip,n.key+' · '+(period?fmt(value):labels[state]+' · '+fmt(value)));
+            setAttr(n.rect,'fill',solarCellColor(value,state));setText(n.label,value===null?'×':fmt(value));
+            const values=period?[fmt(c.sampled_lit_bin_seconds),fmt(c.sampled_dark_bin_seconds),fmt(c.unknown_bin_seconds),fmt(c.sampled_lit_fraction)]:
                 [labels[state],fmt(c.solar_altitude_degrees),fmt(c.solar_azimuth_degrees),c.incidence_cosine===null?'—':fmt(Math.acos(Number(c.incidence_cosine))*180/Math.PI),
-                    fmt(c.unoccluded_projected_factor),fmt(c.sampled_direct_factor),fmt(c.sampled_clearance_degrees),fmt(c.available_radial_samples)])];
-            for(const value of values){const td=doc.createElement('td');td.textContent=value;row.append(td);}rows.push(row);
+                    fmt(c.unoccluded_projected_factor),fmt(c.sampled_direct_factor),fmt(c.sampled_clearance_degrees),fmt(c.available_radial_samples)];
+            values.forEach((value,j)=>setText(n.values[j],value));
         }
-        if(windows.length>1)for(const window of windows)svg.append(svgNode(doc,'rect',{'data-solar-window':'',
-            x:margin+(window.column_start-v.column_start)*size,y:margin+(v.row_end-window.row_end)*size,
-            width:(window.column_end-window.column_start)*size,height:(window.row_end-window.row_start)*size,
-            fill:'none',stroke:'#273747','stroke-dasharray':'5 3','stroke-width':1.5,'pointer-events':'none'}));
-        svg.append(svgNode(doc,'text',{x:margin,y:17},'N ↑'),svgNode(doc,'text',{x:w-margin,y:h-6,'text-anchor':'end'},'E →'));
-        table.replaceChildren(...rows);
-        if(focused!==null&&focused!==undefined)for(const button of table.querySelectorAll('[data-solar-cell-select]'))
-            if(button.dataset.solarCellSelect===focused){button.focus({preventScroll:true});break;}
+        updateSelection(selected);
+        if(lastMode!==mode.value&&focused!==null&&focused!==undefined)nodes[Number(focused)]?.button?.focus({preventScroll:true});
+        lastFrame=f;lastMode=mode.value;
     };
     const choose=index=>{const ids=link?.cells.get(index);if(ids?.length&&!ids.includes(link.selected()))link.select(ids[0]);};
     svg.addEventListener('click',e=>{const node=e.target.closest?.('[data-solar-cell-linked]');if(node)choose(Number(node.dataset.solarCellLinked));},{signal});
     table.addEventListener('click',e=>{const node=e.target.closest?.('[data-solar-cell-select]');if(node)choose(Number(node.dataset.solarCellSelect));},{signal});
-    for(const event of ['veda:timeline','veda:selection'])root.addEventListener(event,draw,{signal});
+    for(const event of ['veda:timeline','veda:selection','veda:analysis-view','veda:result-tab'])root.addEventListener(event,draw,{signal});
     mode.addEventListener('change',()=>{root.dataset.solarMapMode=mode.value;draw();root.dispatchEvent(new Event('veda:solar-map-mode'));},{signal});
     signal.addEventListener('abort',clear,{once:true});draw();return {update:draw};
 }

@@ -2490,7 +2490,14 @@
       "section_solar_dynamic_limit",
       "section_solar_dynamic_notice",
       "solar_cache_reuse",
-      "solar_cache_computed"
+      "solar_cache_computed",
+      "terrain_detail_native",
+      "terrain_detail_overview",
+      "terrain_detail_refine",
+      "terrain_detail_help",
+      "terrain_detail_budget",
+      "terrain_map_fit",
+      "terrain_map_cells"
     ],
     "shared": {
       "pause": -1750,

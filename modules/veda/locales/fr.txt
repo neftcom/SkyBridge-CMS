@@ -141,3 +141,10 @@ Une coupe vérifiée est requise. Jusqu'à 2048 combinaisons point-temps et 6553
 Les points colorés montrent les états échantillonnés des rayons solaires à l'UTC choisi. Les crochets en pointillés marquent des états opposés voisins, pas une frontière d'ombre continue. La flèche entrante projette la direction de l'observateur sur la coupe.
 Réutilisé depuis le cache
 Recalculé
+Maillage natif
+Maillage d'ensemble
+Détailler la zone visible ou sélectionnée
+Naviguez dans la même région vérifiée depuis chaque vue du terrain. Le détail conserve les cellules DEM originales et les temps de calcul choisis. Le maillage d'ensemble n'est pas une carte d'ombres calculée.
+La zone actuelle dépasse le budget de calcul natif. Détaillez-la ; si aucune zone plus petite ne convient, réduisez la période ou augmentez le pas temporel.
+Afficher toute la carte
+Lire les cellules

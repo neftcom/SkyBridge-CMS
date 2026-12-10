@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap} from './renderer-shared.js';
+import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
@@ -236,14 +236,17 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         },solarState:()=>({...solarState,shadows:solarState.shadows&&!analysisColors,direction:solarState.direction?.slice()??null}),
         setTerrainColors(value){
             const next=terrainColorMap(value,faceIds);if(next===false)return false;
+            const changed=terrainPaletteChanges(analysisColors,next,faceIds),materialChanged=!!next!==!!analysisColors;
             analysisColors=next;
             if(terrain){
                 // Do not multiply analytical colours by a second GPU lighting model.
-                if(next&&!analysisMaterial)analysisMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
-                terrain.material=next?analysisMaterial:terrainMaterial;
-                terrain.castShadow=terrain.receiveShadow=!next;
-                for(const id of faceIds)paint(id,id===selection.selected());
-                render();
+                if(materialChanged){
+                    if(next&&!analysisMaterial)analysisMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+                    terrain.material=next?analysisMaterial:terrainMaterial;
+                    terrain.castShadow=terrain.receiveShadow=!next;
+                }
+                for(const id of changed)paint(id,id===selection.selected());
+                if(changed.length||materialChanged)render();
             }
             return true;
         },terrainColor:id=>analysisColors?.get(id)??null,

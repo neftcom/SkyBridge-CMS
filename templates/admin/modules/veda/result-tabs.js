@@ -28,6 +28,7 @@ export function attachResultTabs(root,signal,resizeChart=()=>{}){
             if(selected&&focus)t.focus();
         }
         if(key==='chart')resizeChart();
+        root.dispatchEvent(new Event('veda:result-tab'));
         return true;
     };
     const setContext=key=>{

@@ -6,6 +6,7 @@ import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
 import {attachNativeTerrainMetrics} from './terrain-metrics.js';
+import {attachTerrainDetail,terrainDetailPacket,terrainDetailCameraCandidate} from './terrain-detail.js';
 import {attachNativeGradientMap} from './terrain-gradient-map.js';
 import {attachNativeSolarMap} from './terrain-solar.js';
 import {nativeSolarFaceBinding,attachNativeSolarSurface} from './terrain-solar-surface.js';
@@ -214,7 +215,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         }
         const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
         const initial=snapshot();let readyAt=performance.now()+12000;
-        const baseline=automatic?adapter.cameraOrbit():null;
+        const baseline=automatic?adapter.cameraOrbit():null,detail=terrainDetailPacket(models);
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
         const canCameraRegion=()=> (!root.dataset.activeView||root.dataset.activeView==='sphere')&&
@@ -235,7 +236,8 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 view=visible;
                 if(isAuto){
                     let current;try{current=JSON.parse(field.value);}catch{return;}
-                    view=regionalCameraViewport(current,visible,region.columns,region.rows,baseline,adapter.cameraOrbit());
+                    const orbit=adapter.cameraOrbit();
+                    view=terrainDetailCameraCandidate(detail,regionalCameraViewport(current,visible,region.columns,region.rows,baseline,orbit),baseline,orbit);
                 }
             }
             status.hidden=view!==null;if(!view)return;
@@ -355,6 +357,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             select:id=>select(1,panels[1].scene_sha256,id)}:null;
         state.nativeSolarMap=attachNativeSolarMap(root,models,timeline,signal,solarLink);
         state.nativeSolarSurface=attachNativeSolarSurface(root,solarBinding,timeline,panels,state.terrainPlan,signal);
+        state.terrainDetail=attachTerrainDetail(root,models,panels[1],state.terrainPlan,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

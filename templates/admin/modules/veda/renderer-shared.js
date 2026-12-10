@@ -69,6 +69,12 @@ export function terrainColorMap(value,ids){
     for(const [id,color] of value)if(!expected.has(id)||typeof color!=='string'||!/^#[0-9a-f]{6}$/.test(color))return false;
     return new Map(value);
 }
+// Both inputs are already validated full palettes, or null for base
+// colours. Selection highlighting stays an independent presentation layer.
+export function terrainPaletteChanges(previous,next,ids){
+    if(previous===next)return [];
+    return [...ids].filter(id=>(previous?.get(id)??null)!==(next?.get(id)??null));
+}
 export function selectionState(digest,ids,paint,timePaint=()=>{}){
     let selected=null,disposed=false,active=new Set();
     return {

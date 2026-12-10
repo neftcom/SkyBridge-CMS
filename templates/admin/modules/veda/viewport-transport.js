@@ -1,22 +1,49 @@
 // SPDX-License-Identifier: MIT
 import {regionalViewportTransform,regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+// Position retains whole stride-aligned boundary patches. Their projected
+// triangles may extend outside a requested rectangle, but never by a full
+// stride, and each patch must intersect that rectangle.
+export function viewportFaceBounds(faces,region,view,stride){
+    if(![1,2,4,8,16,32,64,128,256].includes(stride)||!view||!Array.isArray(faces))return null;
+    const columns=region.columns,rows=region.rows;
+    const bounds=regionalVisibleViewport(faces,faces.map((_,i)=>'face-'+i),columns,rows);
+    if(!bounds)return null;
+    if(stride===1)return bounds.column_start>=view.column_start&&bounds.column_end<=view.column_end&&
+        bounds.row_start>=view.row_start&&bounds.row_end<=view.row_end?bounds:null;
+    const pairs=new Map();
+    for(const f of faces){
+        const xs=f.map(n=>n%columns),ys=f.map(n=>Math.floor(n/columns)),x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
+        if(X<=x||Y<=y||X-x>stride||Y-y>stride||x>=view.column_end||X<=view.column_start||
+            y>=view.row_end||Y<=view.row_start)return null;
+        const a=y*columns+x,b=y*columns+X,c=Y*columns+x,d=Y*columns+X,sorted=[...f].sort((a,b)=>a-b);
+        const part=sorted[0]===a&&sorted[2]===d?(sorted[1]===b?1:sorted[1]===c?2:0):0,key=a+'/'+d;
+        if(!part||((pairs.get(key)??0)&part))return null;
+        pairs.set(key,(pairs.get(key)??0)|part);
+    }
+    return [...pairs.values()].every(v=>v===3)?bounds:null;
+}
 export function viewportResponse(raw,plan,physical,region,wanted){
     if(raw?.format!==1||!digest(plan)||!digest(physical)||raw.plan!==plan||raw.physical!==physical||!digest(raw.source))return null;
     const view=regionalViewportTransform(raw.viewport,region.columns-1,region.rows-1);
     if(!view||JSON.stringify(view)!==JSON.stringify(wanted))return null;
     const surface=raw.model?.observation?.terrain_surface;
     if(surface?.source_sha256!==raw.source||!Array.isArray(raw.faces)||surface.faces!==raw.faces.length||raw.faces.length>1000)return null;
-    const bounds=regionalVisibleViewport(raw.faces,raw.faces.map((_,i)=>'face-'+i),region.columns,region.rows);
-    if(!bounds||bounds.column_start<view.column_start||bounds.column_end>view.column_end||
-        bounds.row_start<view.row_start||bounds.row_end>view.row_end)return null;
+    const stride=surface.stride??raw.detail?.[0];
+    if(!viewportFaceBounds(raw.faces,region,view,stride))return null;
     for(const panel of [raw.model?.local,raw.model?.earth]){
         const s=panel?.surface;
         if(s?.source_sha256!==raw.source||!Array.isArray(s.faces)||s.faces.length!==raw.faces.length||
             s.faces.some((f,i)=>f?.id!=='face-'+i))return null;
     }
     if(!digest(raw.model?.binding?.observation_sha256)||!Array.isArray(raw.detail)||raw.detail.length!==5||
-        raw.detail.some(v=>!Number.isInteger(v)||v<0))return null;
+        raw.detail.some(v=>!Number.isInteger(v)||v<0)||raw.detail[0]!==stride)return null;
+    const detail=raw.model.terrain_detail;
+    if(detail!==undefined&&(detail?.format!==1||detail.plan_sha256!==plan||detail.source_sha256!==raw.source||
+        detail.dataset_sha256!==surface.dataset_sha256||detail.observation_sha256!==raw.model.binding.observation_sha256||
+        detail.region?.columns!==region.columns||detail.region?.rows!==region.rows||
+        JSON.stringify(detail.viewport)!==JSON.stringify(view)||detail.stride!==raw.detail[0]||
+        detail.represented_cells!==raw.detail[3]||detail.total_cells!==raw.detail[4]||detail.faces!==raw.faces.length))return null;
     return raw;
 }
 export async function fetchViewport(form,wanted,physical,region,signal){

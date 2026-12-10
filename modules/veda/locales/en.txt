@@ -141,3 +141,10 @@ Requires a reviewed section. Up to 2048 point–time combinations and 65536 pote
 Coloured markers show sampled solar ray states at the selected UTC. Dashed brackets mark adjacent opposite states, not a continuous shadow boundary. The incoming arrow is the observer direction projected onto the section.
 Reused from cache
 Newly calculated
+Native mesh
+Overview mesh
+Refine visible or selected area
+Navigate the same reviewed region from any terrain view. The detailed request keeps original DEM cells and the selected calculation times. Overview geometry is not a calculated shadow map.
+The current area exceeds the native calculation budget. Refine the area; if no smaller area fits, reduce the period or increase the time step.
+Fit whole map
+Read individual cells

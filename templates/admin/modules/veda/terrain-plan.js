@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Orthographic plan of the existing reviewed ENU display mesh. No DEM
 // interpolation, absolute-height estimate, map request or coordinate engine.
-import {spatial,validDigest,terrainColorMap} from './renderer-shared.js';
+import {spatial,validDigest,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {terrainContourLines} from './terrain-contours.js';
 
 export function terrainPlanGeometry(models){
@@ -127,15 +127,17 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
     for(const id of geometry.faces.keys()){
         const option=doc.createElement('option');option.value=id;option.textContent=id;chooser.append(option);
     }
-    let last=null,analysisColors=null;
+    let last=null,analysisColors=null,painted=null,paintedRender=null;
     const draw=()=>{
         if(signal.aborted||root.dataset.activeView!=='ground')return;
         const {group,byId,lines,heightLegend}=rendered,visible=adapter.spatialLayers().terrain===true;
         heightLegend.setAttribute('display',analysisColors?'none':'inline');if(heightNotice)heightNotice.hidden=!!analysisColors;
-        for(const [id,node] of byId){
+        const changed=paintedRender!==rendered?[...byId.keys()]:terrainPaletteChanges(painted,analysisColors,byId.keys());
+        for(const id of changed){
             const f=geometry.faces.get(id);
-            node.setAttribute('fill',analysisColors?.get(id)??terrainPlanColor(f.meanU,geometry.minU,geometry.maxU));
+            byId.get(id).setAttribute('fill',analysisColors?.get(id)??terrainPlanColor(f.meanU,geometry.minU,geometry.maxU));
         }
+        painted=analysisColors;paintedRender=rendered;
         group.setAttribute('display',visible?'inline':'none');
         lines.setAttribute('display',toggle?.checked?'inline':'none');
         const id=geometry.faces.has(adapter.selected())?adapter.selected():null;
@@ -177,11 +179,16 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
         next.e=Math.max(-limitE,Math.min(limitE,next.e));next.n=Math.max(-limitN,Math.min(limitN,next.n));
         view=next;frame=terrainPlanFrame(geometry.samples,view);
         rendered=buildPlan(svg,geometry,frame,plotFormat,label,contours);last=null;draw();syncNav();
+        root.dispatchEvent(new Event('veda:terrain-plan-view'));
     };
     for(const b of buttons)b.addEventListener('click',()=>navigate(b.dataset.terrainPlanNav),{signal});
     toggle?.addEventListener('change',draw,{signal});syncNav();
     for(const event of ['veda:selection','veda:spatial-presentation','veda:analysis-view'])root.addEventListener(event,draw,{signal});
     draw();return {update:draw,geometry,contours,view:()=>({...view}),
+        visibleFaces:()=>[...geometry.faces].filter(([,f])=>{
+            const xs=f.points.map(p=>p[0]),ys=f.points.map(p=>p[1]);
+            return Math.max(...xs)>=frame.west&&Math.min(...xs)<=frame.east&&Math.max(...ys)>=frame.south&&Math.min(...ys)<=frame.north;
+        }).map(([id])=>id),
         setTerrainColors(value){
             const next=terrainColorMap(value,models.local.surface.faces.map(f=>f.id));
             if(next===false)return false;

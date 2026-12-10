@@ -145,5 +145,12 @@
   "section_solar_dynamic_limit": 140,
   "section_solar_dynamic_notice": 141,
   "solar_cache_reuse": 142,
-  "solar_cache_computed": 143
+  "solar_cache_computed": 143,
+  "terrain_detail_native": 144,
+  "terrain_detail_overview": 145,
+  "terrain_detail_refine": 146,
+  "terrain_detail_help": 147,
+  "terrain_detail_budget": 148,
+  "terrain_map_fit": 149,
+  "terrain_map_cells": 150
 }

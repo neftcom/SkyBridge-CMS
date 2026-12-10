@@ -3,6 +3,7 @@
 from base64 import b64encode
 from pathlib import Path
 import subprocess
+import sys
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
 
@@ -129,3 +130,5 @@ with sync_playwright() as pw:
             assert not errors,errors
             page.close();print(f'VEDA_SOLAR_WINDOWS_BROWSER=PASS width={width}')
     finally:browser.close()
+
+subprocess.check_call([sys.executable,'-B',str(ROOT/'tests/veda-terrain-detail-browser.py')],cwd=ROOT)

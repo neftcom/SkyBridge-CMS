@@ -10,6 +10,7 @@ $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
 $visualizerSolarAvailable=is_array($workspace['native_terrain_solar']??null);
+$visualizerDetailAvailable=is_array($workspace['terrain_detail']??null);
 $visualizerSectionSolarAvailable=is_array($workspace['section_solar_timeline']??null);
 // The Earth-centred sky is the primary view; local sky is optional.
 $visualizerInitialView='earth';
@@ -63,6 +64,12 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
+    'terrain_detail'=>cms_t('visualizer_terrain_region_detail'),'terrain_detail_native'=>cms_mt('veda','terrain_detail_native'),
+    'terrain_detail_overview'=>cms_mt('veda','terrain_detail_overview'),'terrain_detail_refine'=>cms_mt('veda','terrain_detail_refine'),
+    'terrain_detail_help'=>cms_mt('veda','terrain_detail_help'),'terrain_detail_budget'=>cms_mt('veda','terrain_detail_budget'),
+    'terrain_detail_stale'=>cms_mt('veda','observation_stale'),'terrain_detail_unavailable'=>cms_t('visualizer_terrain_map_unavailable'),
+    'terrain_detail_cells'=>cms_t('visualizer_terrain_region_cells'),'terrain_detail_busy'=>cms_mt('veda','observation_calculating'),
+    'terrain_map_fit'=>cms_mt('veda','terrain_map_fit'),'terrain_map_cells'=>cms_mt('veda','terrain_map_cells'),
     'solar_display'=>cms_mt('veda','solar_display'),
     'solar_surface_layer'=>cms_mt('veda','solar_surface_layer'),'solar_surface_notice'=>cms_mt('veda','solar_surface_notice'),
     'solar_analysis'=>cms_mt('veda','solar_analysis'),'solar_analysis_limit'=>cms_mt('veda','solar_analysis_limit'),

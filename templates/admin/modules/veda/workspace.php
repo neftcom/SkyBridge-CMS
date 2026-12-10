@@ -48,6 +48,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground','gradients','solar'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
         </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
+        <?php if(!empty($visualizerDetailAvailable)&&$hasGround)require __DIR__.'/terrain-detail.php'; ?>
         <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
         <div class="veda-sphere-layout" data-spatial-layout="both">

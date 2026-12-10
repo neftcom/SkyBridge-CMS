@@ -266,3 +266,17 @@
 [data-solar-window-receipts][hidden]{display:none!important}
 [data-solar-window-receipts]{min-width:0;max-width:100%;overflow-wrap:anywhere}
 [data-solar-window-receipts] ul{font-size:.85rem}
+
+/* Shared region navigator, one form and no duplicated source controls. */
+.veda-terrain-detail{min-width:0;max-width:100%;margin:.3rem 0;padding:.35rem .65rem;border:1px solid var(--line,#d5dce5);border-radius:.5rem}
+.veda-terrain-detail[hidden],.veda-terrain-detail [hidden]{display:none!important}
+.veda-terrain-detail summary{cursor:pointer;font-size:.92rem;font-weight:650}
+.veda-terrain-detail summary output{font-weight:400}
+.veda-terrain-detail p{margin:.35rem 0}
+.veda-terrain-detail [data-region-ground-navigator]{max-width:100%}
+.veda-terrain-detail [data-region-ground-navigator]>svg{max-width:100%}
+.veda-terrain-detail [data-terrain-density-control]{display:block;margin:.35rem 0}
+[data-native-map-density="fit"] .veda-gradient-scroll>svg{max-width:100%;height:auto;min-width:0}
+
+.veda-gradient-scroll svg[data-cell-labels="compact"] [data-native-solar-cell]>text{display:none}
+.veda-gradient-scroll svg[data-cell-labels="compact"] [data-gradient-arrow]{display:none}

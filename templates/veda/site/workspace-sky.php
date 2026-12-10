@@ -4,6 +4,7 @@ if(!defined('DR')||veda_workspace_mode($mode??null)===null) {http_response_code(
 if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';return;}
 require_once DR.'/modules/veda/model.php';
 require_once DR.'/modules/veda/section-solar-timeline.php';
+require_once DR.'/modules/veda/terrain-detail.php';
 require_once DR.'/system/admin-session.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
@@ -75,6 +76,8 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
                 $result['model']['native_terrain_metrics']=$metrics;
                 $solarPacket=veda_observer_solar(cms_db(),$reviewed,$result['model'],$radius,time(),$solarMode);
                 if($solarPacket!==null)$result['model']['native_terrain_solar']=$solarPacket;
+                $detail=veda_terrain_detail($reviewed,$result['model'],$radius,$solarMode);
+                if($detail!==null)$result['model']['terrain_detail']=$detail;
             }
         }
         if($sectionSolarDynamic&&$actor['owner']&&$reviewed!==null&&$result['model']!==null){

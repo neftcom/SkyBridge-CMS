@@ -141,3 +141,10 @@ Ombre della sezione al cursore temporale
 I punti colorati mostrano gli stati campionati dei raggi solari all'UTC selezionato. Le parentesi tratteggiate indicano stati opposti adiacenti, non un confine continuo dell'ombra. La freccia entrante proietta la direzione dell'osservatore sulla sezione.
 Riutilizzato dalla cache
 Calcolato nuovamente
+Maglia nativa
+Maglia panoramica
+Dettaglia area visibile o selezionata
+Naviga nella stessa regione verificata da ogni vista del terreno. Il dettaglio conserva le celle DEM originali e i tempi di calcolo scelti. La geometria panoramica non è una mappa delle ombre calcolata.
+L'area corrente supera il budget di calcolo nativo. Dettaglia l'area; se nessuna area più piccola è adatta, riduci il periodo o aumenta il passo temporale.
+Adatta tutta la mappa
+Leggi le singole celle

@@ -11,6 +11,7 @@ $n=$reviewed['terrain_navigation'];$mesh=$reviewed['terrain']['mesh']??null;
 <input type="hidden" name="region_spec" value="<?=$h(json_encode($n['spec'],JSON_THROW_ON_ERROR))?>">
 <input type="hidden" name="region_viewport" value="<?=$h(json_encode($n['viewport'],JSON_THROW_ON_ERROR))?>">
 <input type="hidden" name="region_stride" value="0">
+<div data-region-navigation-controls>
 <div class="cms-region-ground-navigator" data-region-ground-navigator hidden>
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="300" height="140" role="img"
     aria-label="<?=$tr('visualizer_terrain_region_viewport')?>">
@@ -26,6 +27,7 @@ $n=$reviewed['terrain_navigation'];$mesh=$reviewed['terrain']['mesh']??null;
     'down'=>['↓','visualizer_down'],'reset'=>['↺','visualizer_reset']] as $action=>[$symbol,$key]): ?>
 <button name="region_navigation" value="<?=$h($action)?>" aria-label="<?=$tr($key)?>" title="<?=$tr($key)?>"><?=$h($symbol)?></button>
 <?php endforeach; ?>
+</div>
 </div>
 <?php if($mesh!==null&&$mesh['faces']&&isset($result['model']['observation']['terrain_surface']['source_sha256'])):
     $faces=array_map(static fn($f)=>[$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']);
