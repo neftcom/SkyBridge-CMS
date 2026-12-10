@@ -1800,7 +1800,7 @@ Bestätigen Sie Ihr aktuelles Passwort. Alle administrativen Sitzungen, auch die
 Alle administrativen Sitzungen widerrufen.
 Dokumentimport
 Wählen Sie eine TXT- oder PDF-Datei der Website und einen Materialtyp. Bis zu 512 KiB Text werden nur als Entwurf importiert; das Original bleibt unverändert und wird nicht automatisch angehängt.
-Text fehlt oder wurde noch nicht extrahiert. PDF benötigt einen vorbereiteten Textindex; OCR ist noch nicht verfügbar.
+Text fehlt oder wurde noch nicht extrahiert. PDF benötigt einen vorbereiteten Textindex oder eine Seitenextraktion; OCR ist noch nicht verfügbar.
 Dokumentimport fehlgeschlagen. Prüfen Sie Datei, Größe, Berechtigungen und Materialtyp; öffnen Sie die Vorschau erneut.
 Für diese Datei und diesen Typ gibt es bereits einen Import. Das vorhandene Material wurde nicht geändert.
 Text aus dem Suchindex, ohne Seitenstruktur
@@ -1808,3 +1808,6 @@ Ich habe den extrahierten Text geprüft und möchte einen Entwurf erstellen.
 Modell- und Adapterfunktionen
 Ein vorhandener Adapter bestätigt keine erfolgreiche Verarbeitung durch den Anbieter. Eine geprüfte Verbindung und Aufgabenfreigabe sind erforderlich.
 Adapter verfügbar
+PDF-Seitentext; keine OCR oder erkannten Tabellen
+Seite %d
+Auf diesen Seiten wurde kein Text extrahiert: %s. Sie können Scans oder Bilder enthalten oder leer sein.

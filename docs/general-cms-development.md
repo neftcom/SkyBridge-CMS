@@ -106,6 +106,44 @@ the target native PDO runtime and DOM support. Structured extraction,
 larger document jobs, OCR, image extraction and provider capability routing
 remain separate common work.
 
+## Structured PDF page text and document result contract
+
+The common document structure v1 describes ordered pages and ordered typed
+blocks. The local PDF adapter uses the existing bounded CLI Poppler process
+with page separators and layout text rather than the flattened search
+projection. The private derivative uses the same revision-keyed cache,
+locking, source verification and pruning mechanisms as the search index,
+with a separate processor identity. It never writes original bytes.
+
+Local operator commands:
+`php system/cli/search-pdf.php --document <media-id.pdf>` prepares one
+explicitly selected managed file, including private material.
+`--build-documents` prepares public PDF files using the same anonymous
+visibility filter as the existing search build. `--status-documents`,
+`--prune-documents` and `--clear-documents` manage only this derivative.
+The ordinary search commands and search cache format are unchanged.
+There is no scheduled extraction, external transfer or automatic publishing.
+
+The owner import prefers a validated current page derivative and otherwise
+uses explicitly labelled flattened search text. The preview lists page
+numbers and identifies pages with no extracted text, which may be blank
+or contain scans/graphics. All-blank extraction is not imported. The
+draft uses ordered escaped text paragraphs, not fabricated tables or
+precise layout. The receipt binds the entire canonical structure,
+including empty pages, while the stable logical import identity is
+unchanged. Interactive limits are 512 pages, 8192 blocks, 512 KiB of text
+and 2 MiB of serialized structure; larger inputs need the job workflow.
+These are projection budgets, not restrictions on the stored document.
+
+The same versioned schema validates candidate Vision blocks: headings,
+paragraphs, rectangular tables, figure captions and explicit uncertainty.
+The model supplies blocks only; the trusted caller assigns the page number
+and source provenance. The schema does not attest correctness, extract
+image files, grant AI consent, or publish anything. Vision output is not
+accepted by the existing local PDF draft route. A consent-bound image/page
+task, actual provider requests, retained OCR results and larger scheduled
+document processing remain next steps.
+
 ## Common AI capabilities and Vision adapters
 
 Existing connections, provider settings, transport, task grants and usage

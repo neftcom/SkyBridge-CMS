@@ -12,6 +12,7 @@ CORE = [
     ('php', 'ai-capabilities.php'),
     ('php', 'document-import-format.php'),
     ('php', 'document-import.php'),
+    ('php', 'document-structure.php'),
     ('php', 'webmcp-public-search.php'),
     ('node', 'webmcp-public-search.mjs'),
     ('php', 'visualizer-chart-capacity.php'),

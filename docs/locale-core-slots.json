@@ -1809,7 +1809,10 @@
     "document_import_review",
     "ai_capabilities",
     "ai_capabilities_help",
-    "ai_adapter_available"
+    "ai_adapter_available",
+    "document_import_pdf_layout",
+    "document_import_page",
+    "document_import_empty_pages"
   ],
   "aliases": {
     "content_files": "files",

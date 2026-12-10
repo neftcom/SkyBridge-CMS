@@ -1800,7 +1800,7 @@ Confirmez votre mot de passe actuel. Toutes les sessions administratives, y comp
 Toutes les sessions administratives ont été révoquées.
 Import de document
 Choisissez un fichier TXT ou PDF du site et un type de contenu. Jusqu’à 512 Kio de texte sont importés uniquement en brouillon ; l’original reste inchangé et n’est pas joint automatiquement.
-Le texte est absent ou pas encore extrait. Le PDF nécessite un index textuel préparé ; la ROC n’est pas encore disponible.
+Le texte est absent ou pas encore extrait. Le PDF nécessite un index textuel préparé ou une extraction par page ; la ROC n’est pas encore disponible.
 Échec de l’import du document. Vérifiez le fichier, sa taille, les droits et le type de contenu ; affichez de nouveau l’aperçu.
 Un import existe déjà pour ce fichier et ce type. Le contenu existant n’a pas été modifié.
 Texte de l’index de recherche, sans structure des pages
@@ -1808,3 +1808,6 @@ J’ai vérifié le texte extrait et souhaite créer un brouillon.
 Capacités du modèle et de l’adaptateur
 La présence d’un adaptateur ne prouve pas le succès du traitement chez le fournisseur. Une connexion vérifiée et une autorisation de tâche sont requises.
 Adaptateur disponible
+Texte PDF par page ; ni ROC ni tableaux reconnus
+Page %d
+Aucun texte extrait aux pages : %s. Elles peuvent contenir des scans ou des images, ou être vides.

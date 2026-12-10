@@ -1800,7 +1800,7 @@ Confirm your current password. All administrative sessions, including this one, 
 All administrative sessions revoked.
 Document import
 Choose a TXT or PDF from site files and a material type. Importing up to 512 KiB of text creates a draft only; the original is unchanged and is not attached automatically.
-Text is missing or not extracted yet. PDF requires a prepared text index; OCR is not yet available.
+Text is missing or not extracted yet. PDF requires a prepared text index or page extraction; OCR is not yet available.
 Document import failed. Check the file, size, permissions and material type; preview again.
 An import already exists for this file and type. The existing material has not been changed.
 Search-index text, without page structure
@@ -1808,3 +1808,6 @@ I have reviewed the extracted text and want to create a draft.
 Model and adapter capabilities
 Adapter availability does not prove successful provider inference. A verified connection and task approval are required.
 Adapter available
+PDF page text; not OCR or recognized tables
+Page %d
+No text was extracted on pages: %s. They may contain scans, images, or be blank.

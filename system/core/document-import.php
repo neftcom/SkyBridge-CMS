@@ -3,7 +3,7 @@
 require_once __DIR__.'/content-import.php';
 require_once __DIR__.'/media-records.php';
 require_once __DIR__.'/access.php';
-require_once dirname(__DIR__).'/storage/pdf-search.php';
+require_once dirname(__DIR__).'/storage/pdf-document.php';
 
 // A bounded interactive projection, not a limit on stored originals. No
 // truncation or remote model calls. Larger/structured inputs need a job API.
@@ -33,8 +33,8 @@ function cms_document_import_address($url): string {
 // file/type pair has one import receipt; revisions never overwrite a draft.
 function cms_document_import_projection(array $row,array $type,string $locale,string $raw,string $method): array {
     $address=cms_media_record_address($row);cms_document_import_address(cms_media_url($address));
-    $expected=match($row['mime']??null) {'text/plain'=>'utf8-text','application/pdf'=>'pdf-index-text',default=>null};
-    if ($expected!==$method||cms_media_record_extensions()[pathinfo($address,PATHINFO_EXTENSION)]!==$row['mime'])
+    $expected=match($row['mime']??null) {'text/plain'=>['utf8-text'],'application/pdf'=>['pdf-index-text','pdf-layout-text'],default=>[]};
+    if (!in_array($method,$expected,true)||cms_media_record_extensions()[pathinfo($address,PATHINFO_EXTENSION)]!==$row['mime'])
         throw new InvalidArgumentException('Unsupported document extraction.');
     if (!in_array($type['enabled']??null,[1,'1',true],true)) throw new DomainException('Content type unavailable.');
     $key=cms_content_key($type['type_key']??null);$schema=cms_content_revision($type['revision']??null,1);
@@ -42,12 +42,20 @@ function cms_document_import_projection(array $row,array $type,string $locale,st
     $sha=cms_content_import_hash($row['sha256']??null);$locale=cms_language($locale);
     if ($method==='utf8-text'&&((int)($row['bytes']??-1)!==strlen($raw)||!hash_equals($sha,hash('sha256',$raw))))
         throw new DomainException('Document text receipt mismatch.');
-    $title=cms_plain_text($row['name'],4096);$paragraphs=cms_document_import_paragraphs($raw);
+    $title=cms_plain_text($row['name'],4096);$document=null;
+    if ($method==='pdf-layout-text') {
+        if (strlen($raw)>CMS_DOCUMENT_JSON_LIMIT) throw new InvalidArgumentException('Document structure budget exceeded.');
+        $document=cms_document_structure(json_decode($raw,true,32,JSON_THROW_ON_ERROR));
+        $paragraphs=cms_document_structure_pdf_paragraphs($document);
+        if (!$paragraphs) throw new CmsDocumentTextUnavailable('No extracted page text.');
+        cms_content_import_body($paragraphs);
+        $raw=json_encode($document,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    } else $paragraphs=cms_document_import_paragraphs($raw);
     $identity=hash('sha256',json_encode([CMS_DOCUMENT_IMPORT_SOURCE,$row['node_id'],$key],JSON_THROW_ON_ERROR));
     $evidence=hash('sha256',json_encode([$version,$sha,$method,hash('sha256',$raw)],JSON_THROW_ON_ERROR));
     $input=['type_key'=>$key,'type_revision'=>$schema,'title'=>$title,'locale'=>$locale,'paragraphs'=>$paragraphs];
     $digest=hash('sha256',json_encode([$address,$revision,$identity,$evidence,$input],JSON_THROW_ON_ERROR));
-    return compact('address','version','revision','method','identity','evidence','digest','input');
+    return compact('address','version','revision','method','identity','evidence','digest','input')+($document===null?[]:['document'=>$document]);
 }
 // Internal adapter: caller must authenticate and authorize the site owner.
 // The current owner is rechecked in the same transaction as the file and type.
@@ -67,13 +75,19 @@ function cms_document_import_preview_inside(PDO $db,int $actor,string $address,s
         } finally {fclose($file['stream']);}
         $method='utf8-text';
     } elseif ($row['mime']==='application/pdf') {
-        // Reuse the existing revision-keyed, CLI-generated text derivative.
-        // It is flattened search text, not a faithful page/layout or OCR result.
-        $source=sps_derived_cache_descriptor($row,$address,'pdf');
-        $raw=$source===null?null:sps_pdf_search_cached_text($site,$source);
-        if ($raw===null||$raw==='') throw new CmsDocumentTextUnavailable('PDF text index unavailable.');
-        if (strlen($raw)>CMS_DOCUMENT_IMPORT_TEXT_BYTES) throw new InvalidArgumentException('Document text exceeds the interactive import budget.');
-        cms_file_record_verify($db,$version);$method='pdf-index-text';
+        // Prefer a complete current page projection. A missing derivative
+        // may use the explicitly labelled, older flattened search text.
+        $source=sps_derived_cache_descriptor($row,$address,'pdf-document');
+        $document=$source===null?null:cms_pdf_document_cached($site,$source);
+        if ($document!==null) {
+            $raw=json_encode($document,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$method='pdf-layout-text';
+        } else {
+            $source=sps_derived_cache_descriptor($row,$address,'pdf');
+            $raw=$source===null?null:sps_pdf_search_cached_text($site,$source);$method='pdf-index-text';
+            if ($raw===null||$raw==='') throw new CmsDocumentTextUnavailable('PDF text index unavailable.');
+            if (strlen($raw)>CMS_DOCUMENT_IMPORT_TEXT_BYTES) throw new InvalidArgumentException('Document text exceeds the interactive import budget.');
+        }
+        cms_file_record_verify($db,$version);
     } else throw new InvalidArgumentException('Unsupported document type.');
     return cms_document_import_projection($row,$type,$locale,$raw,$method);
 }

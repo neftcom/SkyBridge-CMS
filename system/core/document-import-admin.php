@@ -58,8 +58,24 @@ try {
 <?php if($preview!==null&&$ticket!==null): ?><section class="content">
 <h3><?=$h($tr('admin_icon_preview'))?> · <?=$h($preview['input']['title'])?></h3>
 <p><?=$h(cms_content_type_title($types[$selected]))?> · <?=$h($preview['input']['locale'])?></p>
-<p><?=$h($preview['method']==='pdf-index-text'?'PDF · '.$tr('document_import_pdf_index'):'TXT')?> · #<?=$h($preview['version'])?></p>
-<label><?=$h($tr('content_draft'))?><textarea rows="16" readonly><?= $h(implode("\n\n",$preview['input']['paragraphs'])) ?></textarea></label>
+<?php
+$display=$preview['input']['paragraphs'];
+$methodLabel=match($preview['method']) {
+    'pdf-layout-text'=>'PDF · '.$tr('document_import_pdf_layout'),
+    'pdf-index-text'=>'PDF · '.$tr('document_import_pdf_index'),
+    default=>'TXT'
+};
+if (isset($preview['document'])) {
+    $stats=cms_document_structure_summary($preview['document']);$display=[];
+    foreach($preview['document']['pages'] as $page) {
+        $display[]=sprintf($tr('document_import_page'),$page['number'])."\n".implode("\n\n",array_column($page['blocks'],'text'));
+    }
+}
+?>
+<p><?=$h($methodLabel)?> · #<?=$h($preview['version'])?></p>
+<?php if(isset($stats)): ?><p><?=$h($tr('pages'))?>: <?=$h($stats['pages'])?></p>
+<?php if($stats['empty_pages']): ?><p role="status"><?=$h(sprintf($tr('document_import_empty_pages'),implode(', ',$stats['empty_pages'])))?></p><?php endif; ?><?php endif; ?>
+<label><?=$h($tr('content_draft'))?><textarea rows="16" readonly><?= $h(implode("\n\n",$display)) ?></textarea></label>
 <form method="post" action="<?=$h($url)?>" class="core-field-form"><?=sps_admin_csrf_input()?>
 <?=cms_field_hidden(['action'=>'create','token'=>$ticket['token']])?>
 <label><input type="checkbox" name="reviewed" value="1" required><?=$h($tr('document_import_review'))?></label>

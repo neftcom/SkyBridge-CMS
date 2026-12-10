@@ -1832,5 +1832,8 @@
   "document_import_review": 1807,
   "ai_capabilities": 1808,
   "ai_capabilities_help": 1809,
-  "ai_adapter_available": 1810
+  "ai_adapter_available": 1810,
+  "document_import_pdf_layout": 1811,
+  "document_import_page": 1812,
+  "document_import_empty_pages": 1813
 }

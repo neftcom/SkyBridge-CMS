@@ -1800,7 +1800,7 @@ Conferma la password attuale. Tutte le sessioni amministrative, inclusa questa, 
 Tutte le sessioni amministrative sono state revocate.
 Importazione documento
 Scegli un file TXT o PDF del sito e un tipo di materiale. Fino a 512 KiB di testo vengono importati solo come bozza; l’originale resta invariato e non viene allegato automaticamente.
-Testo assente o non ancora estratto. Il PDF richiede un indice testuale pronto; l’OCR non è ancora disponibile.
+Testo assente o non ancora estratto. Il PDF richiede un indice testuale pronto o un’estrazione per pagina; l’OCR non è ancora disponibile.
 Importazione del documento non riuscita. Controlla file, dimensione, autorizzazioni e tipo; ripeti l’anteprima.
 Esiste già un’importazione per questo file e tipo. Il materiale esistente non è stato modificato.
 Testo dall’indice di ricerca, senza struttura delle pagine
@@ -1808,3 +1808,6 @@ Ho verificato il testo estratto e desidero creare una bozza.
 Funzionalità del modello e dell’adattatore
 La presenza di un adattatore non conferma il successo dell’elaborazione del fornitore. Sono necessari una connessione verificata e il permesso per l’attività.
 Adattatore disponibile
+Testo PDF per pagina; non OCR né tabelle riconosciute
+Pagina %d
+Nessun testo estratto nelle pagine: %s. Possono contenere scansioni, immagini o essere vuote.
