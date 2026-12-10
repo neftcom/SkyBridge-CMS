@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b3fb219a7ddcf48daf9bab6e36009792bff04422",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-04 signed module source and owned templates validation, private native ZIP reconstruction, exact forward migration admission, read-only native review and disposable native attach fixtures. Production executor and module-specific preservation invariants remain pending. Active v1 supervisor and production site unchanged.",
-  "inventory_sha256": "7ca70d8d455f11197cd7066531c53c3276c0138ec484167c45bee8d266274e5a",
+  "base_code_commit": "37bfd93e008e9e865a78fed02b6c0d19b4b2a95b",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-04 signed module preparation and read-only native review; 117 module boundary assertions and host qualification passed on previous commit. Runtime collector accepts pinned SQLite SONAME aliases and checks actual isolated PHP/SQLite versions. Native attach and PHP sandbox qualification pending; no deployment or activation.",
+  "inventory_sha256": "36ac80e057359a678eac06b05bb28db3d25899681d397fce3be0e653d6dc1238",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 23118,
-      "git_blob_sha1": "927b02c8292ef968876e238719c830ad8fb6b454"
+      "bytes": 23616,
+      "git_blob_sha1": "c16ce5776fc0e65a887ccb13af14d52863d535c5"
     },
     {
       "path": "docs/veda-integration.md",
@@ -11163,8 +11163,8 @@
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
-      "bytes": 10558,
-      "git_blob_sha1": "daab987bef21be45adcbacef706a5f43ffe18744"
+      "bytes": 11019,
+      "git_blob_sha1": "19d250d7e700af7981c8f0a51353697afee06af7"
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
@@ -11173,8 +11173,8 @@
     },
     {
       "path": "tests/update-agent-package-runtime-fixture.py",
-      "bytes": 6940,
-      "git_blob_sha1": "ef4dfac53ab45b6ae32fb9678f42da9d78763728"
+      "bytes": 7582,
+      "git_blob_sha1": "a559f0532be3906923465db502d9dfa221a91b82"
     },
     {
       "path": "tests/update-agent-package-stage.py",
