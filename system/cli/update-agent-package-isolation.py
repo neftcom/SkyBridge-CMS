@@ -181,6 +181,11 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
         'Slice=system.slice','Delegate=no',
         'RuntimeMaxSec='+str(limits['download_seconds'])+'s','TimeoutStopSec=15s',
         'LimitFSIZE='+str(limits['expanded_bytes']),'PassEnvironment=',
+        # The admitted env executable itself may be dynamically linked.
+        # Its loader must find the image's libraries before env -i
+        # constructs the explicitly fixed PHP environment.
+        'Environment=LD_LIBRARY_PATH=/usr/lib/skybridge-runtime',
+        'UnsetEnvironment=LD_PRELOAD LD_AUDIT LD_DEBUG LD_PROFILE LD_ORIGIN_PATH LD_TRACE_LOADED_OBJECTS',
     ]
     # env -i is an admitted binary from the runtime image, not the host.
     return [SYSTEMD_RUN,'--quiet','--wait','--pipe','--collect','--service-type=exec',

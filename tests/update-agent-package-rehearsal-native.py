@@ -32,6 +32,20 @@ if SANDBOX:
     if builder['uid']==0 or builder['gid']==0: raise SystemExit('Non-root runtime builder required')
     account=pwd.getpwnam('nobody');sandbox_role={'uid':account.pw_uid,'gid':account.pw_gid}
 
+    # Only the disposable synthetic CI fixture may report native stderr.
+    # The protected production adapter continues to return sanitized errors.
+    original_run=subprocess.run
+    def fixture_diagnostics(argv,*args,**kwargs):
+        result=original_run(argv,*args,**kwargs)
+        if argv[0]==I['SYSTEMD_RUN'] and result.returncode:
+            stream=kwargs.get('stderr')
+            if hasattr(stream,'seek'):
+                stream.seek(0)
+                print('NATIVE_SANDBOX_FIXTURE_STDERR='+stream.read(8192).decode(errors='replace'),flush=True)
+            print('NATIVE_SANDBOX_FIXTURE_EXIT='+str(result.returncode),flush=True)
+        return result
+    subprocess.run=fixture_diagnostics
+
 
 def ck(ok):
     global n

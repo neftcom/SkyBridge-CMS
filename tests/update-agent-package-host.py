@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import runpy
 import shutil
 import stat
@@ -143,6 +144,8 @@ def contracts():
                      'User=65534','Group=65534','SystemCallErrorNumber=EPERM'):
             ck('--property='+prop in argv)
         ck('--property=SystemCallFilter=~@network-io @mount @reboot @swap @privileged socket socketpair io_uring_setup io_uring_enter io_uring_register' in argv)
+        ck('--property=Environment=LD_LIBRARY_PATH=/usr/lib/skybridge-runtime' in argv)
+        ck('--property=UnsetEnvironment=LD_PRELOAD LD_AUDIT LD_DEBUG LD_PROFILE LD_ORIGIN_PATH LD_TRACE_LOADED_OBJECTS' in argv)
         ck(argv[-3:]==['plan','--update-root','/update'])
         ck(sum(x.startswith('--property=BindReadOnlyPaths=') for x in argv)==1)
         reject(lambda:I['launch_args']('malicious.service',*paths,update,role,('plan',),limits))
@@ -205,6 +208,32 @@ int main(int argc,char **argv) {
     return 0;
 }
 """
+
+
+def dynamic_env_fixture(runtime):
+    """Use the host's trusted dynamic env in a disposable image.
+
+    The static probe remains our PHP stand-in. Libraries live only in the
+    same fixed path as the real PHP fixture, so the first exec tests the
+    loader boundary instead of hiding it with a static env stand-in.
+    """
+    binary=Path('/usr/bin/env');C['trusted_root'](binary)
+    shutil.copyfile(binary,runtime/'usr/bin/env');(runtime/'usr/bin/env').chmod(0o755)
+    result=subprocess.check_output(['/usr/bin/ldd',str(binary)],text=True,
+                                   env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C'},timeout=30)
+    for line in result.splitlines():
+        line=line.strip()
+        if re.fullmatch(r'linux-vdso\.so(?:\.\d+)?\s+\(0x[0-9a-fA-F]+\)',line): continue
+        link=re.fullmatch(r'([A-Za-z0-9_.+\-]+)\s+=>\s+(/[^\s]+)\s+\(0x[0-9a-fA-F]+\)',line)
+        if link:
+            name,source=link.groups();dest=runtime/'usr/lib/skybridge-runtime'/name;mode=0o644
+        else:
+            loader=re.fullmatch(r'(/(?:lib|lib64|usr/lib|usr/lib64)/[^\s]+)\s+\(0x[0-9a-fA-F]+\)',line)
+            ck(loader is not None and Path(loader[1]).name.startswith(('ld-linux','ld-musl')))
+            source=loader[1];dest=runtime/source.lstrip('/');mode=0o755
+        source=Path(source).resolve(strict=True);C['trusted_root'](source)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(source,dest);dest.chmod(mode)
 
 
 def host_fixture():
@@ -321,8 +350,8 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
             (runtime/p).mkdir(mode=0o755);(runtime/p).chmod(0o755)
         (runtime/'usr/bin').mkdir(parents=True,mode=0o755)
         (runtime/'etc').mkdir(mode=0o755)
-        for p in ('usr/bin/php','usr/bin/env'):
-            shutil.copyfile(binary,runtime/p);(runtime/p).chmod(0o755)
+        shutil.copyfile(binary,runtime/'usr/bin/php');(runtime/'usr/bin/php').chmod(0o755)
+        dynamic_env_fixture(runtime)
         (runtime/'etc/php.ini').write_bytes(b'; isolated fixture\n')
         (runtime/'etc/php.ini').chmod(0o644)
         runtime_rows=rows(runtime)

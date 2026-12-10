@@ -254,3 +254,12 @@ retained unchanged. The native CLI review reads registered contracts,
 locale bundles and setup declarations; no database or provider execution
 is part of review. Independent catalogue transitions and protected
 switch integration remain pending; preparation is not activation.
+
+The native sandbox fixture reached dynamic execution but returned 127.
+The candidate now provides the fixed admitted library path before the
+first exec of env, not only after env -i. Loader-control variables are
+removed and the PHP command environment remains explicitly reconstructed.
+The Linux probe uses a real dynamically linked env with its isolated
+library closure to exercise this bootstrap. Synthetic PHP fixture stderr
+is bounded and visible only in its CI diagnostics, not the live updater.
+The real pinned PHP migration sandbox still requires a passing run.
