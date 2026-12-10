@@ -65,14 +65,15 @@ function cms_scheduler_list(PDO $db,int $actor): array {
 }
 // One optimistic transition for cancellation, pause and resume. A pause
 // revokes a leased worker; the original scheduled time and retry are retained.
-function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int $now,string $action): array {
+// The internal document owner service opts in; the public account API never does.
+function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int $now,string $action,bool $documentOwnerControl=false): array {
     cms_scheduler_transaction($db);cms_scheduler_key($job);
     $event=match($action) {'cancel'=>'scheduler.cancelled','pause'=>'scheduler.paused','resume'=>'scheduler.resumed',default=>throw new InvalidArgumentException('Unknown scheduler control.')};
     cms_query($db,'UPDATE core_scheduled_operations SET revision=revision WHERE job_id=? AND actor_id=?',[$job,$actor]);
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=? AND actor_id=?',[$job,$actor])->fetch();
     if (!$row) throw new DomainException('Scheduled operation unavailable.');
     if ($row['operation']==='document.pdf.prepare') {
-        if (PHP_SAPI!=='cli') throw new DomainException('Document preparation is an internal CLI operation.');
+        if (!$documentOwnerControl) throw new DomainException('Document preparation requires its internal owner service.');
         require_once __DIR__.'/document-prepare-job.php';
         cms_document_prepare_owner($db,$actor);
     }

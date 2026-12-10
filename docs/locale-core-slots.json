@@ -1852,7 +1852,15 @@
     "document_prepare_cancelled",
     "document_prepare_busy",
     "document_prepare_changed",
-    "document_prepare_issue"
+    "document_prepare_issue",
+    "document_prepare_control",
+    "document_prepare_action_pause",
+    "document_prepare_action_resume",
+    "document_prepare_action_cancel",
+    "document_prepare_action_retry",
+    "document_prepare_apply",
+    "document_prepare_updated",
+    "document_prepare_action_error"
   ],
   "aliases": {
     "content_files": "files",

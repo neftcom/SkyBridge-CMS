@@ -447,10 +447,10 @@ separately qualify non-repeatable external attempts, consent and cost controls.
 The next steps remain the Publications job interface and the remaining agreed
 common CMS tracks.
 
-## Publications PDF preparation monitor
+## Publications PDF preparation monitor and owner controls
 
 The owner-only Publications catalogue now exposes `document_prepare`, a
-read-only GET/HEAD view linked from page recognition. It reuses the
+GET/HEAD view with authenticated POST controls, linked from page recognition. It reuses the
 existing scheduler document-job list and shows the logical source and
 version, selected ranges, job identifier/revision, state, completed page
 count, next page and issue. Pagination uses the existing 25-item window,
@@ -460,22 +460,34 @@ and all new interface strings are available in the six core languages.
 
 The controller requires the live administrative session, canonical HTTPS
 origin and the domain's current owner check. It sends a private no-store
-response. It contains no forms, queue mutations, subprocess launch or
-provider call. Submission and control remain available through the
-previously implemented operator CLI. The isolated renderer fixture
-passes 35 checks; native HTTP/browser and installed database qualification
-remain outstanding.
+response. A single action selector per job offers pause, resume, cancel or
+explicit retry according to the current state. Writes require POST and the
+existing admin same-origin/CSRF guard; the input adapter accepts only job
+identity, expected revision and a closed action, not actor, plan, page count,
+source or executable parameters. Successful POST redirects to the same list.
+The shared scheduler control has an explicit internal owner-service opt-in,
+which the ordinary account/AI API does not receive. Existing CLI operations
+remain available. Pause and cancellation revoke the current lease. Resume
+and retry recheck the original source revision and current owner authority.
+Retry reserves only the unfinished suffix of a failed job with a deterministic
+request key for the original job/revision; a repeated POST cannot duplicate
+that retry. The failed receipt is preserved. These controls do not render
+PDFs, delete originals, or call a provider.
 
-Next design decision: browser submission should reserve a bounded internal
-inspection job pinned to the current source identity and requested selection.
-A worker, not a web request, must determine the actual PDF page count,
-normalize the requested ranges, and reserve the existing raster preparation
-operation only after successful validation under the current lease and
-owner authority. Do not trust a browser-supplied page count or relax the
-existing CLI-only execution boundary. Review and test authenticated
-POST/CSRF controls, cancellation and idempotency before enabling browser
-submission or control. This stage does not implement that inspection
-operation or any multi-page AI requests.
+Qualification: 55 owner input/permission/revision/retry checks using real
+pdfinfo, the existing media store and SQLite bridge; 49 isolated renderer
+checks; 69 existing scheduler transition checks. These are not native PDO,
+PostgreSQL or installed HTTP/browser qualification.
+
+Initial browser submission remains a separate step. It should reserve a
+bounded internal inspection job pinned to the current source identity and
+requested selection. A worker, not a web request, must determine the actual
+PDF page count, normalize the requested ranges and reserve the existing
+raster preparation operation only after successful validation under the
+current lease and owner authority. Do not trust a browser-supplied page
+count or relax the CLI-only execution boundary. No initial browser
+submission, inspection operation or multi-page AI requests are enabled by
+this package.
 
 ## Remaining common requirements
 

@@ -1838,7 +1838,7 @@ Choose the material type and language. Review the text, tables and uncertain fra
 Import unavailable. Check the retained result, current source version, permissions and material type; preview again.
 I compared the result with the original, including uncertain fragments, and confirm creation of a draft.
 PDF preparation
-Monitor local PDF preparation through the common scheduler. Submission, pause, resume, cancellation and retry currently use the CLI. Prepared images may be removed by cache cleanup. No AI requests are made.
+Monitor local PDF preparation through the common scheduler. Pause, resume, cancellation and retry of unfinished pages are available. Initial submission currently uses the CLI. Prepared images may be removed by cache cleanup. No AI requests are made.
 The PDF preparation job list is unavailable.
 Progress
 Next page: %d
@@ -1851,3 +1851,11 @@ Cancelled
 Cache busy; waiting to retry.
 The source or permissions have changed; a new selection is required.
 Page preparation failed; check the processor.
+Actions
+Pause
+Resume
+Cancel job
+Retry unfinished pages
+Apply
+Job updated.
+Could not change the job. Check its state, permissions and source version; refresh the list.

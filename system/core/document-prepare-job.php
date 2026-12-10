@@ -78,6 +78,11 @@ function cms_document_prepare_row_progress(array $row,array $plan): array {
 }
 function cms_document_prepare_enqueue(PDO $db,int $actor,string $key,array $plan,int $now): array {
     if (PHP_SAPI!=='cli') throw new DomainException('CLI document preparation only.');
+    return cms_document_prepare_enqueue_authorized($db,$actor,$key,$plan,$now);
+}
+// Internal writer for CLI plans and validated retries only. Never accept a
+// browser-supplied plan or page count. Recheck owner and source in the write.
+function cms_document_prepare_enqueue_authorized(PDO $db,int $actor,string $key,array $plan,int $now): array {
     if ($now<1||$now>=PHP_INT_MAX) throw new InvalidArgumentException('Invalid scheduling time.');
     $plan=cms_document_prepare_plan_validate($plan);
     return cms_transaction($db,static function(PDO $db)use($actor,$key,$plan,$now): array {
@@ -109,6 +114,9 @@ function cms_document_prepare_list(PDO $db,int $actor,int $offset=0): array {
 // unfinished suffix. The original terminal job and its receipt remain intact.
 function cms_document_prepare_retry(PDO $db,int $actor,string $job,int $revision,string $key,int $now): array {
     if (PHP_SAPI!=='cli') throw new DomainException('CLI document preparation only.');
+    return cms_document_prepare_retry_authorized($db,$actor,$job,$revision,$key,$now);
+}
+function cms_document_prepare_retry_authorized(PDO $db,int $actor,string $job,int $revision,string $key,int $now): array {
     $plan=cms_transaction($db,static function(PDO $db)use($actor,$job,$revision): array {
         cms_document_prepare_owner($db,$actor);cms_scheduler_key($job);
         $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=? AND actor_id=? AND operation=?',[$job,$actor,CMS_DOCUMENT_PREPARE_OPERATION])->fetch();
@@ -118,14 +126,18 @@ function cms_document_prepare_retry(PDO $db,int $actor,string $job,int $revision
         cms_document_prepare_authorize_inside($db,$actor,$plan);
         $plan['ranges']=cms_pdf_page_ranges_remaining($plan['ranges'],$p['ready']);return $plan;
     });
-    return cms_document_prepare_enqueue($db,$actor,$key,$plan,$now);
+    return cms_document_prepare_enqueue_authorized($db,$actor,$key,$plan,$now);
 }
 function cms_document_prepare_control(PDO $db,int $actor,string $job,int $revision,int $now,string $action): array {
     if (PHP_SAPI!=='cli') throw new DomainException('CLI document preparation only.');
+    return cms_document_prepare_control_authorized($db,$actor,$job,$revision,$now,$action);
+}
+// Called by the CLI or the authenticated owner controller after POST/CSRF.
+function cms_document_prepare_control_authorized(PDO $db,int $actor,string $job,int $revision,int $now,string $action): array {
     return cms_transaction($db,static function(PDO $db)use($actor,$job,$revision,$now,$action): array {
         cms_document_prepare_owner($db,$actor);cms_scheduler_key($job);
         if (cms_query($db,'SELECT 1 FROM core_scheduled_operations WHERE job_id=? AND actor_id=? AND operation=?',[$job,$actor,CMS_DOCUMENT_PREPARE_OPERATION])->fetchColumn()===false)
             throw new DomainException('Document preparation job unavailable.');
-        return cms_scheduler_control($db,$actor,$job,$revision,$now,$action);
+        return cms_scheduler_control($db,$actor,$job,$revision,$now,$action,true);
     });
 }

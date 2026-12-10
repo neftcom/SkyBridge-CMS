@@ -1838,7 +1838,7 @@ Wählen Sie Materialtyp und Sprache. Prüfen Sie Text, Tabellen und unsichere St
 Import nicht möglich. Prüfen Sie das gespeicherte Ergebnis, die aktuelle Quelldateiversion, Berechtigungen und Materialtyp; öffnen Sie erneut die Vorschau.
 Ich habe das Ergebnis einschließlich unsicherer Stellen mit dem Original verglichen und bestätige die Erstellung eines Entwurfs.
 PDF-Vorbereitung
-Verfolgen Sie die lokale PDF-Vorbereitung über den gemeinsamen Planer. Einreichen, Pausieren, Fortsetzen, Abbrechen und Wiederholen erfolgen derzeit über die CLI. Vorbereitete Bilder können bei der Cache-Bereinigung entfernt werden. Es werden keine KI-Anfragen gesendet.
+Verfolgen Sie die lokale PDF-Vorbereitung über den gemeinsamen Planer. Pausieren, Fortsetzen, Abbrechen und Wiederholen unvollständiger Seiten sind verfügbar. Neue Aufgaben werden derzeit über die CLI erstellt. Vorbereitete Bilder können bei der Cache-Bereinigung entfernt werden. Es werden keine KI-Anfragen gesendet.
 Die Liste der PDF-Vorbereitungsaufgaben ist nicht verfügbar.
 Fortschritt
 Nächste Seite: %d
@@ -1851,3 +1851,11 @@ Abgebrochen
 Cache belegt; neuer Versuch steht aus.
 Quelle oder Berechtigungen wurden geändert; eine neue Auswahl ist erforderlich.
 Seitenvorbereitung fehlgeschlagen; prüfen Sie den Prozessor.
+Aktionen
+Pausieren
+Fortsetzen
+Aufgabe abbrechen
+Nicht abgeschlossene Seiten wiederholen
+Anwenden
+Aufgabe aktualisiert.
+Die Aufgabe konnte nicht geändert werden. Prüfen Sie Status, Berechtigungen und Quellversion; aktualisieren Sie die Liste.

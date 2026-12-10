@@ -1875,5 +1875,13 @@
   "document_prepare_cancelled": 1850,
   "document_prepare_busy": 1851,
   "document_prepare_changed": 1852,
-  "document_prepare_issue": 1853
+  "document_prepare_issue": 1853,
+  "document_prepare_control": 1854,
+  "document_prepare_action_pause": 1855,
+  "document_prepare_action_resume": 1856,
+  "document_prepare_action_cancel": 1857,
+  "document_prepare_action_retry": 1858,
+  "document_prepare_apply": 1859,
+  "document_prepare_updated": 1860,
+  "document_prepare_action_error": 1861
 }

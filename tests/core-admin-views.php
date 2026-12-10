@@ -12,7 +12,7 @@ foreach(['document_import','document_vision','document_prepare','file_settings',
     $s=cms_core_admin_service($view);
     core_view_check(is_array($s)&&str_starts_with($s['file'],'system/core/'),'fixed core controller '.$view);
     core_view_check(in_array('GET',$s['methods'],true)&&in_array('HEAD',$s['methods'],true)&&!in_array('DELETE',$s['methods'],true),'safe methods '.$view);
-    core_view_check(in_array('POST',$s['methods'],true)===(!in_array($view,['file_settings','document_prepare'],true)),'write policy '.$view);
+    core_view_check(in_array('POST',$s['methods'],true)===($view!=='file_settings'),'write policy '.$view);
 }
 $expectedServices=['document_import'=>'document-import-admin.php','document_vision'=>'site-editor/document-vision-admin.php','document_prepare'=>'document-prepare-admin.php','file_settings'=>'file_manager/storage-settings.php','file_upload'=>'file_manager/storage-settings.php',
     'text_files'=>'file_manager/text-files.php','backup_files'=>'file_manager/backup-settings.php','backups'=>'file_manager/database-settings.php',
