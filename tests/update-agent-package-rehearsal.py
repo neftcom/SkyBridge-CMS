@@ -137,6 +137,7 @@ with tempfile.TemporaryDirectory(prefix='cms-rehearsal-contract-') as name:
                     if mode=='rewrite': db.execute("UPDATE core_accounts SET login='changed'")
                     if mode=='remove': db.execute("DELETE FROM mod_fixture__data WHERE rowid=9")
                     if mode=='type': db.execute("UPDATE mod_fixture__data SET v=1 WHERE typeof(v)='real'")
+                    if mode=='unowned': db.execute('CREATE TABLE unexpected_data(id INTEGER)')
                     if mode=='sequence': db.execute('UPDATE sqlite_sequence SET seq=9')
                     if mode=='crash': raise RuntimeError('simulated migration interruption')
                     if mode=='receipt': db.execute("UPDATE core_schema_migrations SET sha256='wrong'")
@@ -165,7 +166,7 @@ with tempfile.TemporaryDirectory(prefix='cms-rehearsal-contract-') as name:
     ck(e['core_steps']==steps and e['host_qualification_required'])
     ck(('trial-site','apply') in calls and ('baseline-site','apply') not in calls)
     ck(json.loads((work/'rehearsal.json').read_bytes())==e);preserved()
-    for mode in ('runtime','plan','integrity','rewrite','remove','type','sequence','crash','receipt'):
+    for mode in ('runtime','plan','integrity','rewrite','remove','type','sequence','unowned','crash','receipt'):
         bad(migration,mode)
     bad(patch,rows=F['rows'](dict(components,**{'modules/extra/a':b'x'})))
     bad(patch,rows=F['rows']({k:v for k,v in components.items() if not k.startswith('vendor/')}))

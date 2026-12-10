@@ -6,7 +6,6 @@ component inventory and a runner with process/filesystem/network isolation.
 The runner must never execute release code as root or reach the live site.
 This library neither grants that isolation nor activates a release.
 """
-import hashlib
 import os
 from pathlib import Path
 import re
@@ -78,7 +77,7 @@ def check_report(report,schema):
     need(type(modules) is dict and all(type(modules.get(k)) is int and modules[k]==0
          for k in ('invalid','pending','unavailable')),'Native module health did not pass')
     smoke=report.get('smoke')
-    need(type(smoke) is dict and type(smoke.get('checks')) is dict and smoke['checks'] and
+    need(type(smoke) is dict and type(smoke.get('checks')) is dict and set(smoke['checks'])=={'pages','materials','navigation','placements','files','scheduler'} and
          all(type(x) is dict and x.get('state')=='ok' and x.get('failed')==0 and x.get('skipped')==0
              for x in smoke['checks'].values()),'Native functional sample did not pass')
 

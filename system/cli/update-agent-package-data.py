@@ -87,6 +87,13 @@ def compare_rows(before,after,deadline):
     return count
 
 
+def independent_objects(db):
+    return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                      "WHERE substr(name,1,7)<>'sqlite_' AND "
+                      "(substr(name,1,5)<>'core_' OR substr(tbl_name,1,5)<>'core_') "
+                      "ORDER BY type,name").fetchall()
+
+
 def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
     """Compare every existing ordinary table/column and exact new receipts.
 
@@ -101,6 +108,8 @@ def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
                  db.execute('PRAGMA integrity_check').fetchall()==[('ok',)] and
                  db.execute('PRAGMA foreign_key_check').fetchone() is None,
                  'Rehearsal database integrity or version differs')
+        need(independent_objects(a)==independent_objects(b),
+             'Independent database objects differ')
         old,new=tables(a),tables(b)
         need(set(old)<=set(new),'Existing database table removed')
         need(all(set(cols)<=set(new[name]) for name,cols in old.items()),
