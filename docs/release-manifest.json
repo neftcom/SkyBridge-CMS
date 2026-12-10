@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "82e25b80be34ac07247c93d21e0c5ff67b7aec4a",
-  "local_candidate": "Unpackaged candidate 20261210016: local sky and zodiac HUD follows the actual projected observer, fits map bounds and camera controls; responsive altitude labels and selected body readout, separated house labels, stale-frame selection rejection, extracted display geometry helper; localized in all six languages. Veda 0.1.0-dev.36. Geometry and browser regression coverage added; qualification pending. Candidate 015 native and browser qualification steps passed. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated.",
-  "inventory_sha256": "ecde58e45df902917c4bec427d23a5c90f7507c1fcac921f6bc306a1e59781eb",
+  "base_code_commit": "25e88e3bd2197f7239a121f17d1add9d4af5c3c3",
+  "local_candidate": "Unpackaged candidate 20261210016: local sky and zodiac HUD follows the actual projected observer, fits map bounds and camera controls; responsive altitude labels and selected body readout, separated house labels, stale-frame selection rejection, extracted display geometry helper; localized in all six languages. Veda 0.1.0-dev.36. Geometry and browser regression coverage added; qualification pending. Candidate 015 native and browser qualification steps passed. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated. Explicit full development gate and unsigned same-schema candidate publication requested for build 20261210016; archive is not published until all gates pass and the exact reviewed source remains the main head.",
+  "inventory_sha256": "4f9c72e05f99d9237a40152c0a61849b781f9a44869159f355b637e00abe6122",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 10445,
-      "git_blob_sha1": "83ca8c4090f022aaf8073702350c60dab9b4ec96"
+      "bytes": 10536,
+      "git_blob_sha1": "a9a68efe90c6f9e09ddcb0ef48715604ecf953ad"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
