@@ -136,7 +136,7 @@ cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked
           ['rehearsal-fixture','rehearsal@example.test','fixture-hash',1,1]);
 """
         php(seed);R['D']['no_sidecars'](site/DB)
-        core=F['F']['receipt']('0.2a.3-dev',20261209023,core_files,69)
+        core=F['F']['receipt']('0.2a.3-dev',20261209023,core_files,F['F']['schema_of'](core_files))
         signed=F['Signed'](top,root,site)
         if editors:
             editor_scenarios(site,root,handoff,runtime,rows,isolated,roles,core,independent,signed,php)

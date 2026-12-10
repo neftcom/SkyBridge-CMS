@@ -48,7 +48,7 @@ class Fixture:
         self.top=top;self.root=top/'private';self.root.mkdir(mode=0o700)
         self.site=top/'site';self.site.mkdir()
         self.role={'uid':os.geteuid(),'gid':self.site.stat().st_gid}
-        self.core=F['receipt']('0.2a.3-dev',20261209023,core,69)
+        self.core=F['receipt']('0.2a.3-dev',20261209023,core,F['schema_of'](core))
         for p,b in {**core,**independent}.items(): put(self.site,p,b)
         self.independent=independent
         self.openssl=shutil.which('openssl')
@@ -169,7 +169,7 @@ def native():
         snap=f.root/('snapshot-'+'b'*32+'.sqlite3')
         db=sqlite3.connect(snap)
         try:
-            db.execute('PRAGMA user_version=69')
+            db.execute('PRAGMA user_version='+str(f.core['schema']))
             db.execute('CREATE TABLE fixture(value TEXT)')
             db.execute("INSERT INTO fixture VALUES('preserve')")
             db.commit()

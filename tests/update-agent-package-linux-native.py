@@ -158,7 +158,13 @@ def main(prefix,prepared,*,transactions=False):
         actual=php('-r','echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn();')
         ck(actual==b'8.4.28 3.54.1','Unexpected host PHP/SQLite version')
         source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
-        core={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
+        current={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
+        if transactions:
+            core=dict(current)
+            components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
+        else:
+            core,components=F['historical_schema69'](top/'schema69-source',K,R)
+        schema=F['schema_of'](core)
         core['VERSION']=b'0.2a.3-dev\n20261209023\n'
         # Direct FPM transport probe is synthetic and only exists in this
         # disposable site's independently enrolled core inventory.
@@ -170,7 +176,6 @@ header('Content-Type: application/json');
 try {echo json_encode(sps_agent_request(dirname(__DIR__),json_decode(file_get_contents('php://input'),true,32,JSON_THROW_ON_ERROR)),JSON_THROW_ON_ERROR);}
 catch(Throwable $e){echo '{"ok":false}';}
 """
-        components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
         selected=[]
         if transactions:
             component_fixture['probe_fixture'](core)
@@ -204,7 +209,7 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         objects=C['decode'](php('-r',seed,site))
         initial_db=site/DB;R['D']['no_sidecars'](initial_db)
         ck(initial_db.stat().st_uid==web['uid'],'Database not owned by DB role')
-        old=F['receipt']('0.2a.3-dev',20261209023,core,69)
+        old=F['receipt']('0.2a.3-dev',20261209023,core,schema)
         initial={'backend':'sqlite','core':old,'components':selected,
                  'component_rows':F['rows'](components),'privileged_rows':F['rows'](privileged)}
         prior={k:old[k] for k in ('build','version','schema')}
@@ -256,16 +261,16 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         c,l,budget=D['config'](config_path);D['signed_slot'](c,l)
         plan=D['unit_plan'](config_path,c,l);unit=plan['unit']
         releases=top/'releases';releases.mkdir(mode=0o700)
-        patch=dict(core,VERSION=b'0.2a.3-dev\n20261210001\n')
-        after_patch=F['receipt']('0.2a.3-dev',20261210001,patch,69)
-        bad=dict(patch,VERSION=b'0.2a.3-dev\n20261210002\n',
-                 **{'system/update-agent-probe.php':b'<?php http_response_code(503);echo "{\"ready\":false}";'})
-        sql=b'CREATE INDEX core_rehearsal_fixture ON core_accounts(created_at);\n'
-        migration=dict(patch,VERSION=b'0.2a.3-dev\n20261210003\n')
-        migration['system/core/db.php']=migration['system/core/db.php'].replace(b'const CMS_DB_SCHEMA=69;',b'const CMS_DB_SCHEMA=70;')
-        migration['system/core/schema.sql']+=b'\n'+sql
-        steps={'70':M['sha'](sql)}
-        migration['system/core/schema-contract.json']=M['canonical']({'format':1,'base':69,'target':70,'steps':steps,'objects':{'69':objects}})
+        if not transactions:
+            patch=dict(core,VERSION=b'0.2a.3-dev\n20261210001\n')
+            after_patch=F['receipt']('0.2a.3-dev',20261210001,patch,schema)
+            bad=dict(patch,VERSION=b'0.2a.3-dev\n20261210002\n',
+                     **{'system/update-agent-probe.php':b'<?php http_response_code(503);echo "{\\"ready\\":false}";'})
+            sql,contract=F['actual_70_migration'](current)
+            ck(schema==69 and objects==contract['objects']['69'],'Historical core schema contract differs')
+            migration=dict(current,VERSION=b'0.2a.3-dev\n20261210003\n')
+            migration[endpoint]=core[endpoint]
+            steps=contract['steps']
         def release(name,generation,raw,archive):
             folder=releases/name;folder.mkdir(mode=0o700)
             put(folder,'offer.json',raw,0o600);put(folder,'package.zip',archive,0o600)
@@ -274,11 +279,12 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
             put(folder,'catalog.json',cat,0o600);put(folder,'catalog.sig',sign(cat),0o600)
             return M['sha'](raw)
         pins={}
-        pins['patch']=release('patch',1,*F['pack']('core-cumulative','core',patch,[(old,core)],'0.2a.3-dev',20261210001,69))
-        pins['rejected']=release('rejected',2,*F['pack']('core-cumulative','core',bad,[(after_patch,patch)],'0.2a.3-dev',20261210002,69))
-        pins['migration']=release('migration',3,*F['pack']('core-full','core',migration,[(after_patch,patch)],
-            '0.2a.3-dev',20261210003,70,'migration','sqlite',
-            native_plan={'format':N['FORMAT'],'steps':steps},migrations={'database/migrations/000070.sql':sql}))
+        if not transactions:
+            pins['patch']=release('patch',1,*F['pack']('core-cumulative','core',patch,[(old,core)],'0.2a.3-dev',20261210001,schema))
+            pins['rejected']=release('rejected',2,*F['pack']('core-cumulative','core',bad,[(after_patch,patch)],'0.2a.3-dev',20261210002,schema))
+            pins['migration']=release('migration',3,*F['pack']('core-full','core',migration,[(after_patch,patch)],
+                '0.2a.3-dev',20261210003,70,'migration','sqlite',
+                native_plan={'format':N['FORMAT'],'steps':steps},migrations={'database/migrations/000070.sql':sql}))
         def select(name):
             path=releases/'selected';tmp=releases/'next'
             put(releases,tmp.name,name.encode(),0o600);os.replace(tmp,path);E['fsync_dir'](releases)

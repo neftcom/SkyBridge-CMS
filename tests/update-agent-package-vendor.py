@@ -64,7 +64,7 @@ class Fixture:
         self.site=top/'site';self.site.mkdir()
         for p,b in core_files.items(): put(self.site,p,b)
         (self.site/'vendor').mkdir(exist_ok=True)
-        self.core=F['receipt']('0.2a.3-dev',20261209023,core_files,69)
+        self.core=F['receipt']('0.2a.3-dev',20261209023,core_files,F['schema_of'](core_files))
         self.role={'uid':os.geteuid(),'gid':self.site.stat().st_gid}
         self.openssl=shutil.which('openssl')
         if not self.openssl: raise SystemExit('BLOCKED: openssl is required')
@@ -290,7 +290,7 @@ def native():
         snap=f.root/('snapshot-'+'a'*32+'.sqlite3')
         db=sqlite3.connect(snap)
         try:
-            db.execute('PRAGMA user_version=69')
+            db.execute('PRAGMA user_version='+str(f.core['schema']))
             db.execute('CREATE TABLE fixture(value TEXT)')
             db.execute("INSERT INTO fixture VALUES('preserve')")
             db.commit()

@@ -97,9 +97,10 @@ with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-',dir='/run' if SA
         runtime_rows=B['import_image'](prepared,runtime,builder,limits)
     source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
     role={'uid':os.geteuid(),'gid':site.stat().st_gid}
-    source={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
+    current={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
+    source,components=F['historical_schema69'](top/'schema69-source',K,R)
     source['VERSION']=b'0.2a.3-dev\n20261209023\n'
-    components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
+    sql70,contract70=F['actual_70_migration'](current)
     for path,raw in {**source,**components}.items(): put(site,path,raw)
     put(site,'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
     if SANDBOX:
@@ -123,14 +124,15 @@ cms_query($db,'INSERT INTO mod_payments__services(service_id,origin,revision,tit
 echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
 """
     objects=json.loads(php(['-r',seed,str(site)],site))
+    ck(objects==contract70['objects']['69'])
     # Snapshot exact bytes after the fixture's only writer has exited.
     R['D']['no_sidecars'](site/DB)
     snapshot=root/('snapshot-'+'2'*32+'.sqlite3')
     shutil.copyfile(site/DB,snapshot);snapshot.chmod(0o600)
     snapshot_row=F['rows']({snapshot.name:snapshot.read_bytes()})[0]
     source_db=(site/DB).read_bytes()
-    # The source version is the actual current 69 baseline. No prospective
-    # migration is added to the shipped core; only the disposable target.
+    # Test the historical 69 source against the exact reviewed schema-70
+    # migration and current target code. Never alter the shipped schema.
     old=F['receipt']('0.2a.3-dev',20261209023,source,69)
     target=dict(source,VERSION=b'0.2a.3-dev\n20261210001\n')
     key=top/'release.key';pub=top/'release.pub'
@@ -168,19 +170,13 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
     ck((site/DB).read_bytes()==source_db and snapshot.read_bytes()==source_db)
     def prospective(sql):
         digest=M['sha'](sql)
-        t=dict(target)
-        db='system/core/db.php';schema='system/core/schema.sql';contract='system/core/schema-contract.json'
-        ck(t[db].count(b'const CMS_DB_SCHEMA=69;')==1)
-        t[db]=t[db].replace(b'const CMS_DB_SCHEMA=69;',b'const CMS_DB_SCHEMA=70;')
-        # The target installation reference describes the same additive DDL.
-        ddl=b'CREATE INDEX core_rehearsal_fixture ON core_accounts(created_at);\n'
-        t[schema]+=b'\n'+ddl
-        t[contract]=M['canonical']({'format':1,'base':69,'target':70,'steps':{'70':digest},
-                                     'objects':{'69':objects}})
+        t=dict(current,VERSION=b'0.2a.3-dev\n20261210001\n')
+        # Only the negative fixture re-pins intentionally damaged SQL.
+        t['system/core/schema-contract.json']=M['canonical'](dict(contract70,steps={'70':digest}))
         return F['pack']('core-full','core',t,[(old,source)],'0.2a.3-dev',20261210001,70,
                          'migration','sqlite',native_plan={'format':N['FORMAT'],'steps':{'70':digest}},
                          migrations={'database/migrations/000070.sql':sql})
-    ddl=b'CREATE INDEX core_rehearsal_fixture ON core_accounts(created_at);\n'
+    ddl=sql70
     work,receipt=rehearse(stage(prospective(ddl)))
     ck(receipt['native_checkpoint_verified'] and receipt['target']['schema']==70)
     ck(receipt['checks']['existing_tables']>10 and receipt['checks']['existing_rows']>=3)

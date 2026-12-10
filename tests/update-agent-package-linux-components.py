@@ -52,7 +52,7 @@ def readonly_components(prefix,prepared):
         def snapshot(f):
             path=f.root/('snapshot-'+'c'*32+'.sqlite3')
             with closing(sqlite3.connect(path)) as db:
-                db.execute('PRAGMA user_version=69')
+                db.execute('PRAGMA user_version='+str(f.core['schema']))
                 db.execute('CREATE TABLE fixture(value TEXT)')
                 db.execute("INSERT INTO fixture VALUES('preserve')")
                 db.commit()
