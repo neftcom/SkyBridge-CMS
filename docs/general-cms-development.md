@@ -707,6 +707,53 @@ deletions, forced rollback, stable bytes, payload deduplication and
 foreign keys. Tests are prepared, not yet qualified in this snapshot.
 No schema change or signed release is introduced.
 
+## Reviewed permanent trash cleanup (local CLI)
+
+Permanent removal is an explicit, independent owner operation. Review all
+trash or the selected revision/path-bound tokens from the paginated list:
+
+    php system/cli/media-trash.php list 1
+    php system/cli/media-trash.php preview all
+
+The review enumerates complete deleted subtrees and all retained versions,
+including separately deleted descendants. It binds the exact node identities,
+paths, revisions, version receipts and global payload reference counts to a
+digest. Logical version bytes, unique stored payload bytes, and payloads
+whose last reference would be removed are distinct measures. A shared
+payload referenced by any other file, version or workspace is preserved.
+The number of bytes returned to the operating system is deliberately unknown;
+SQLite free pages can remain in the database and no VACUUM is run.
+
+Existing conservative editorial/history/draft/module/source reference
+checks are repeated, including known legacy paths, durable import source
+URLs and active local PDF jobs. Missing evidence, scan errors, protected
+system folders and references block the whole selection. External bookmarks,
+dynamic links and private records deliberately excluded by the reference
+inventory are not proven absent. Do not equate an eligible review with proof
+that no external dependency exists.
+
+Only after reviewing a ready report, an operator can explicitly invoke:
+
+    php system/cli/media-trash.php purge REVIEW_STAMP all --confirm
+
+Use the identical selection (all or the exact listed tokens) on both calls.
+The CLI owns the existing schema, backup and module-state locks. It first
+checks the reviewed identity and creates a private verified SQLite recovery
+snapshot using the existing database backup service. The copy must contain
+the exact reviewed inventory and verified selected payload bytes. The live
+writer checks the database data_version and recomputes the review before
+using the common descendants-first purge operation in a single transaction.
+A failed transaction restores every selected node and payload; the recovery
+snapshot is retained. The successful CLI response identifies the checkpoint
+and its hash. This is not a full-site archive or a guarantee of available
+disk space. Existing claims are retained; no public links are rewritten,
+no private archive is deleted, and no files in another workspace are removed.
+No automatic cleanup, web purge control or AI mutation is introduced.
+The native fixture exercises the real checkpoint and rollback paths; full
+qualification is required before using this command on a live installation.
+PostgreSQL admission policy is unchanged; the checkpointed execution path
+is currently restricted to native SQLite.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

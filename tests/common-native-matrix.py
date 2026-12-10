@@ -21,6 +21,7 @@ CORE = [
     ('php', 'document-prepare-control.php'),
     ('php', 'document-inspect-job.php'),
     ('php', 'media-trash-restore.php'),
+    ('php', 'media-trash-purge.php'),
     ('php', 'webmcp-public-search.php'),
     ('node', 'webmcp-public-search.mjs'),
     ('php', 'visualizer-chart-capacity.php'),
