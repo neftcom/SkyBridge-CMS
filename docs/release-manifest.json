@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "55963fed8c59714e83f1d618b62001b18c800dbd",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 code-only candidate host runners for registered generic vendors, thematic blocks and templates; fixed native PHP CLI, isolated readonly mounts without database, fresh runtime per invocation, static and real signed native review qualification. Component live admission, module runner and PostgreSQL remain closed; full qualification pending.",
-  "inventory_sha256": "1d13fb9fbd40bca0cb6e49b7b69d8bad774b4c0eb5f02450a17ba3b4b541ea73",
+  "base_code_commit": "2ea127c0da31360656639876a0fac2a0a5ab495e",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native module host runner candidate, offline attach using one writable disposable site mount and read-only pinned archive, exact signed code reconstruction and sealed SQLite-only import, isolated SQL/records/stateless and files-only qualification. Component live admission, PostgreSQL and vendor database effects remain closed; full qualification pending.",
+  "inventory_sha256": "8e87c82d479ebaa53873b5a3814ab761a102fafdc2d4bda1211a097cb5f4aebe",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 8462,
-      "git_blob_sha1": "8f45a61687d94ab2f7cd63ee22f9146734ca93ac"
+      "bytes": 8574,
+      "git_blob_sha1": "3e00200a1929c3650876671630e6105080933970"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4161,
-      "git_blob_sha1": "4a93ebc2e65ca806839ccc02655fa93c6bd8614d"
+      "bytes": 4207,
+      "git_blob_sha1": "f2141efd10dc32043c0ec777f8092326abacd28c"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 34276,
-      "git_blob_sha1": "a5ba6f62b1c2670a5d7a6227144a67933b8d3ab8"
+      "bytes": 36365,
+      "git_blob_sha1": "b68354983601bc2ab713f32e896abb3a68bdd2c0"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 13680,
-      "git_blob_sha1": "0051fd7e18b2c185a74465ec278a78ec752d57f3"
+      "bytes": 13776,
+      "git_blob_sha1": "adbefe22e236bab617816f7153f0b4e4aeb99f36"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2783,13 +2783,13 @@
     },
     {
       "path": "system/cli/update-agent-package-handoff.py",
-      "bytes": 11916,
-      "git_blob_sha1": "ce49203d5c1bb5c39268ac156799275e3d20fbdf"
+      "bytes": 13635,
+      "git_blob_sha1": "8311f8052fea5c9fdac1c6d9021af09fa8ea67e7"
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 29835,
-      "git_blob_sha1": "19b42cfea66369704d13412eb101c0142f6bc5ea"
+      "bytes": 29746,
+      "git_blob_sha1": "4e98b042cd880ce51cba5af5ee970ee42bec51db"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -2803,8 +2803,8 @@
     },
     {
       "path": "system/cli/update-agent-package-module-rehearsal.py",
-      "bytes": 12737,
-      "git_blob_sha1": "6752f6fc37f5df7b95162fae3d9593274e8dfe08"
+      "bytes": 21130,
+      "git_blob_sha1": "644aee1b0ce642dced66be4ab6d213a0d1fabc59"
     },
     {
       "path": "system/cli/update-agent-package-module-switch.py",
@@ -11263,13 +11263,18 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 27459,
-      "git_blob_sha1": "ea10285d7a776ad621fffe85b995e1bc1b59a1a9"
+      "bytes": 29057,
+      "git_blob_sha1": "e7e9373a51187952122ea8a9ab694bd3c4793ff8"
     },
     {
       "path": "tests/update-agent-package-linux-entry.py",
       "bytes": 2852,
       "git_blob_sha1": "0919f4469d5fe1af72be650d22d04b495344b9bd"
+    },
+    {
+      "path": "tests/update-agent-package-linux-module.py",
+      "bytes": 10253,
+      "git_blob_sha1": "cc0d757472a69e4dde114b2da3f38a21044f7e2c"
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
