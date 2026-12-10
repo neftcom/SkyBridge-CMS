@@ -45,7 +45,7 @@ jobs:
           python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
           python3 -B tests/locale-dictionaries.py
           python3 -B tests/acceptance-runtime-tool.py
-          python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tests/update-agent-package-linux-native.py", "tests/update-agent-package-linux-entry.py")]'
+          python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tests/update-agent-package-linux-native.py", "tests/update-agent-package-linux-entry.py", "tests/update-agent-package-linux-module.py")]'
           python3 -B tests/update-agent-contract.py
           python3 -B tests/update-agent-executor.py
           python3 -B tests/update-agent-lifecycle.py
