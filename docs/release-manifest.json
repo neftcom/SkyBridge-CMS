@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6e86ecdf5d161d09a1633f16df9d43440442cdc8",
-  "local_candidate": "Unsigned clean-install-only test build 20261210041, schema 70, source 83ae481c908613f0fe83f98ce3250e4f66e9e72d; manual and Veda native fresh-install smoke tests passed. No migration payload, live deployment, production admission or signed channel change.",
-  "inventory_sha256": "e0476e010bf70931706d9327d5e7db34c37154e6046dcc94d3f0aebe9114ff0e",
+  "base_code_commit": "35d94da7d4e795c6f0a8d3265734e74947532dd7",
+  "local_candidate": "Integrated main development build 20261210042, logical schema 70. Observer HUD selected by actual camera proximity instead of preset, single unified camera pinch/wheel owner, pointer-transparent HUD with tap hit-testing and compact in-map attribution. Regression fixtures prepared; actual browser qualification pending. Published clean test build 20261210041 remains unchanged; no deployment or signed release change.",
+  "inventory_sha256": "89514cbbd416ab85f19a4fedec77914dd9f64e6572e3cfc70571d41c659cde80",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "82c0221951e5eb487097725917cc151fcae6ae5c"
+      "git_blob_sha1": "cd87bd3258c57ce835feb65e482c8f48ec164857"
     },
     {
       "path": "account.php",
@@ -7183,18 +7183,18 @@
     },
     {
       "path": "templates/admin/modules/veda/local-hud-geometry.js",
-      "bytes": 4856,
-      "git_blob_sha1": "ec6d18ecb9eaaf33e9696ebccedc582f9a4b833a"
+      "bytes": 5479,
+      "git_blob_sha1": "654d51dfb6f084a43eb18fc10f7b07a0d3d4e66d"
     },
     {
       "path": "templates/admin/modules/veda/local-hud.css",
-      "bytes": 2303,
-      "git_blob_sha1": "cd3d760bd44da3f28bd12f93e513b2250608e306"
+      "bytes": 2304,
+      "git_blob_sha1": "cca789c4423004a38ca2c0ae9aa73066dc8d982f"
     },
     {
       "path": "templates/admin/modules/veda/local-hud.js",
-      "bytes": 14058,
-      "git_blob_sha1": "a3a1fbb86b94726059e1559b58189a93f0b5471f"
+      "bytes": 14641,
+      "git_blob_sha1": "a0662f5273c71c89a034d63f0f1f732fd22efb63"
     },
     {
       "path": "templates/admin/modules/veda/observer-location.js",
@@ -7228,8 +7228,8 @@
     },
     {
       "path": "templates/admin/modules/veda/renderer-cesium.js",
-      "bytes": 28813,
-      "git_blob_sha1": "01a9a761f65cb9d5556403b224ce1d6d967a46ff"
+      "bytes": 29415,
+      "git_blob_sha1": "92906c7093b319169eb05ce36c51219e8c029608"
     },
     {
       "path": "templates/admin/modules/veda/renderer-echarts.js",
@@ -7438,18 +7438,18 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.css",
-      "bytes": 27520,
-      "git_blob_sha1": "18938e5b4618924f4235a7a70882a896516a0ba2"
+      "bytes": 28115,
+      "git_blob_sha1": "ebb254d6eddeb2509836a93f03d829fd633b73ef"
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 26339,
-      "git_blob_sha1": "2830608595d76a45ca984628f567c9c87f506a8f"
+      "bytes": 26618,
+      "git_blob_sha1": "c9b9768f733c9207a88d13d7a05f0984292f8e9a"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
-      "bytes": 18298,
-      "git_blob_sha1": "fb1fe685d7e265b5c01a603f613d7586f1605d4a"
+      "bytes": 18451,
+      "git_blob_sha1": "4edcdde791bfb21586ad8d2a1625cdb334720350"
     },
     {
       "path": "templates/admin/modules/veda/zodiac-renderer.js",
@@ -11883,8 +11883,8 @@
     },
     {
       "path": "tests/veda-local-hud.mjs",
-      "bytes": 7009,
-      "git_blob_sha1": "55db2657eb12c9472f7263b9d71d31f59bf6b584"
+      "bytes": 7539,
+      "git_blob_sha1": "0530e87b96b505f9147e11d4792f1ea81d902d2c"
     },
     {
       "path": "tests/veda-module-astrology.php",
@@ -12037,9 +12037,14 @@
       "git_blob_sha1": "78148c05b8585e953fe53732f698e05896a5b2f1"
     },
     {
+      "path": "tests/veda_hud_browser.py",
+      "bytes": 2431,
+      "git_blob_sha1": "127e6ed9655396a390896273cadb2d2371a64f86"
+    },
+    {
       "path": "tests/veda_places_browser.py",
-      "bytes": 29960,
-      "git_blob_sha1": "7d898a2409b95b1c202e285bcfe0c4238ba6a506"
+      "bytes": 29863,
+      "git_blob_sha1": "2e926d53eeecf5b70d78f326cf4f8313ac8324e1"
     },
     {
       "path": "tests/veda_solar_surface_browser.py",
