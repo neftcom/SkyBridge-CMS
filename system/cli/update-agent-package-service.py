@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import runpy
 import stat
+import sys
 import threading
 import time
 
@@ -54,6 +55,12 @@ def request(raw,*,operator=False):
     else:
         raise ValueError('Unknown unified operation')
     return q
+
+
+def log_failure(error):
+    # A release-controlled native error can contain private site data.
+    # Report only the error class to the protected journal.
+    print('Protected package command failed: '+type(error).__name__,file=sys.stderr,flush=True)
 
 
 def package_operation(q):
@@ -298,7 +305,8 @@ class Gateway:
                         if hasattr(self.host,'release_runner'):
                             self.host.release_runner(runner)
                 default='completed'
-            except Exception:
+            except Exception as error:
+                log_failure(error)
                 default='failed'
             with self.mutex,self.tx.lock(preparation=True,command=ident):
                 phase=self.outcome(j,default)

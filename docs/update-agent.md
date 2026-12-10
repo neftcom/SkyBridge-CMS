@@ -353,3 +353,28 @@ only from the verified slot; the real daemon checks the effective
 systemd unit and guards before admitting a request. Do not switch a
 protocol 2 deployment back to v1 without a separately verified baseline
 and recovery procedure.
+
+## Native unified service qualification
+
+The standalone CI runtime builder can additionally compile the same pinned
+PHP-FPM executable using --fpm. The fixture runtime collector includes its
+exact ELF dependency closure; the FPM and CLI processes use the imported
+root-owned runtime, not a mutable build directory. The dedicated native
+host fixture creates a synthetic site, independent signing keys and
+installation receipt, separately signed slot, and unique disposable
+systemd agent/FPM/writer units. The existing production host adapter and
+gateway run from the verified slot. Actual PHP-FPM peer credentials and
+cgroup membership are checked over the existing Unix socket. The
+test-only root operator entry provides local signed catalogue and package
+bytes instead of the GitHub network transport; it cannot be selected by
+a web request and is not included in the agent slot.
+
+The qualification covers a signed cumulative patch, a deliberately
+rejected real FastCGI health probe with file/DB rollback, and a signed
+forward core migration including independent snapshot and data
+preservation. The native sandbox still uses the dedicated non-root
+rehearsal identity. Verify terminal operation receipts, independent
+component inventory and restored service state. Test units and state are
+removed in the disposable CI VM. A run must complete successfully before
+the Linux host path is qualified. Component-specific host adapters,
+production operator enrollment and PostgreSQL are separate gates.
