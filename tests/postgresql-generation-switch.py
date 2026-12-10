@@ -103,6 +103,15 @@ def exercise(job,execute,query,connection_probe,schema):
     ck(connection_probe(ACTIVE,True,target))
     execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
     j['phase']='reverting'
+    # The reverse decision must also be atomic and restartable. Keep the
+    # committed target active if rollback itself is interrupted.
+    def interrupt_reverse(sql):
+        needle=f"EXECUTE 'ALTER DATABASE {ACTIVE} RENAME TO {CANDIDATE}';"
+        ck(sql.count(needle)==1)
+        execute(sql.replace(needle,needle+"\nRAISE EXCEPTION 'qualification reverse interruption';",1))
+    reject(lambda:switch(False,runner=interrupt_reverse))
+    ck(names()=={ACTIVE:target,PREVIOUS:source})
+    ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
     switch(False);ck(names()==initial)
     switch(False);ck(names()==initial)
     execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')

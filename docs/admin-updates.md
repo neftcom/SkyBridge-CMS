@@ -978,3 +978,28 @@ package-overview operation still needs an enrolled server adapter.
 The protected read model, PHP validation, navigation and localized
 panel are qualified separately. The user can continue existing legacy
 maintenance through the other tabs.
+
+### Integrated schema 70 — PostgreSQL source and paid-use qualification
+
+Correct the malformed PL/pgSQL dollar delimiters in the physical
+core_paid_use_guard_fn definition. The clean PostgreSQL baseline and all
+dependent archive/generation fixtures require the corrected source.
+The physical plan digest changes, so evidence from an earlier plan
+cannot admit this revision.
+
+The fast source gate checks the reviewed PostgreSQL core/module SQL
+fragments for malformed or unpaired multiline dollar delimiters before
+the pinned native runtime is built. It is not a SQL parser and does not
+replace actual database creation. Both qualification workflows run the
+gate. The isolated native matrix now tests purchased usage, wrong
+resource refusal, exact debit, duplicate use, exhaustion, trial
+materialization and policy revocation on the current PostgreSQL schema.
+The generation test additionally interrupts the reverse native rename
+between its two statements and checks that the committed generation
+remains intact and closed until recovery is retried.
+
+This development change does not implement a forward PostgreSQL 69-to-70
+migration or enroll a production host; the existing experimental
+migration SQL must be reconciled with the actual schema-70 baseline.
+The SQLite signed migration path and published packages are unchanged.
+Native results must be obtained from the exact new source revision.

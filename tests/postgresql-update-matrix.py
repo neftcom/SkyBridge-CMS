@@ -70,6 +70,7 @@ def run_matrix(php,bindir):
                           CMS_TEST_PG_USER=OWNER,CMS_TEST_PG_RUNTIME=RUNTIME)
             suites=[('database-adapter.php','--postgresql'),
                     ('database-schema-candidate.php','--postgresql'),
+                    ('postgresql-paid-entitlements.php',),
                     ('database-portable-data.php','--postgresql'),
                     ('postgresql-lifecycle-candidate.php',),
                     ('postgresql-update-archive.php',),

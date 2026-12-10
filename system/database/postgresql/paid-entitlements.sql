@@ -206,7 +206,7 @@ CREATE TRIGGER core_paid_balance_no_credit BEFORE UPDATE OF units_left ON core_p
 FOR EACH ROW EXECUTE FUNCTION core_paid_balance_no_credit_fn();
 
 CREATE FUNCTION core_paid_use_guard_fn() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, cms_site, pg_temp AS $
+LANGUAGE plpgsql SET search_path = pg_catalog, cms_site, pg_temp AS $$
 DECLARE
     e cms_site.core_paid_entitlements%ROWTYPE;
 BEGIN
@@ -241,7 +241,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER core_paid_use_guard BEFORE INSERT ON core_paid_uses
 FOR EACH ROW EXECUTE FUNCTION core_paid_use_guard_fn();
 
