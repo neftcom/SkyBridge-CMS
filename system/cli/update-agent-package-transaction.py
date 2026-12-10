@@ -18,6 +18,7 @@ W=runpy.run_path(str(Path(__file__).with_name('update-agent-package-switch.py'))
 R,E,K,S,M,P,C,need=[W[n] for n in ('R','E','K','S','M','P','C','need')]
 D=R['D'];N=R['N']
 PENDING='package-pending.json'
+PREPARATION_PENDING='package-preparation-active.json'
 PHASES={'quiescing','backup','prepared','switching','migrating','checking','starting',
         'committed','reverting','restored'}
 
@@ -78,7 +79,7 @@ class Transaction:
         self.tag=E['hashlib'].sha256(os.fsencode(self.site)).hexdigest()[:24]
 
     @contextmanager
-    def lock(self):
+    def lock(self,*,preparation=False):
         path=self.state/'agent.lock'
         fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
         try:
@@ -89,6 +90,8 @@ class Transaction:
             need(E['node'](path)==[s.st_dev,s.st_ino],'Agent lock replaced')
             for n in ('pending.json','prune.json','request.json','agent-proposal'):
                 need(E['node'](self.state/n) is None,'Legacy or privileged operation pending')
+            if not preparation:
+                need(E['node'](self.state/PREPARATION_PENDING) is None,'Preparation recovery required')
             yield
         finally:
             os.close(fd)

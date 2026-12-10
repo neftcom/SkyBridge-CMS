@@ -764,3 +764,30 @@ digest rejection, stale component source rejection, both backend contexts and
 the absence of live-site changes. Next: connect protected catalogue selection,
 native review/rehearsal and durable status/history through the common
 executor; expose only authorized transitions in the unified admin page.
+
+### UPDATE-WEB-07 — protected catalogue admission and preparation history
+
+The candidate host coordinator now connects verification of the signed
+catalogue and all offer signatures, the highest compatible package within
+the requested family, the explicitly selected offer digest, private
+download/staging and the common native preparation dispatcher. Persist the
+highest accepted catalogue generation and exact SHA-256 before downloading;
+reject older or conflicting generations and stale selections. No request
+can specify its download URL or installed source receipt.
+
+Use the same protected agent lock as core transactions. Refuse concurrent
+legacy, privileged, live transaction or unresolved preparation operations.
+Persist an active preparation record before downloading, record the
+verified stage before native preparation, and publish terminal history
+before removing the active record. A normal failure is recorded as failed;
+hard interruption is recorded as interrupted during explicit protected
+recovery. Never replay a preparation automatically or delete unknown
+workspaces. Terminal history publication is repeatable after interruption.
+The prepared evidence digest and the private native receipts are
+descriptive only; they grant no live application or activation authority.
+
+This is an unenrolled candidate host library. The v1 service remains
+unchanged; the candidate needs separate signed agent-slot enrollment and
+host qualification. Next connect actual native review/rehearsal, verified
+transaction dispatch and read-only sanitized UI status, retaining the
+separate recovery decision for live mutations.
