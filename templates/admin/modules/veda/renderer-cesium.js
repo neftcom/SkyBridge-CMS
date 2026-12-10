@@ -238,7 +238,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             closeup=mode!=='overview';
             controller.enableTilt=controller.enableLook=controller.enableTranslate=closeup;
             // Keep the native geographic zoom in regional modes only.
-            controller.enableZoom=closeup;
+            controller.enableZoom=closeup&&!unified;
             refreshVisibility(new Set(selection.timeObjects()));
         };
         let placesRequested=false;
@@ -291,7 +291,16 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const span=C.Cartesian3.distance(pos,cart(camera.target));
         controller.minimumZoomDistance=locationPreview?50:Math.min(50,Math.max(1,span/10000));
         controller.maximumZoomDistance=Math.max(span*20,globalSky?shells.zodiac*12:0,1e7);
-        if(globalSky)releaseZoom=attachEarthOverviewZoom(C,s,controller,()=>!closeup);
+        // Keep one zoom owner in the unified field at every scale. Native
+        // pinch tilt must not run concurrently with custom pinch zoom.
+        if(unified){
+            const pinch=C.CameraEventType.PINCH;
+            const withoutPinch=events=>(Array.isArray(events)?events:events==null?[]:[events])
+                .filter(e=>(typeof e==='object'?e?.eventType:e)!==pinch);
+            for(const key of ['rotateEventTypes','translateEventTypes','tiltEventTypes','lookEventTypes','zoomEventTypes'])
+                controller[key]=withoutPinch(controller[key]);
+        }
+        if(globalSky)releaseZoom=attachEarthOverviewZoom(C,s,controller,()=>unified||!closeup);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
         const cameraPose=()=>({position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC),regional:closeup});

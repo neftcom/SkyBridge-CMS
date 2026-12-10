@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Local navigation overlay. Only projects existing admitted samples and the
 // existing camera; never computes ephemerides, houses or new observations.
-import {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport} from './local-hud-geometry.js';
-export {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport} from './local-hud-geometry.js';
+import {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport,localHudHit} from './local-hud-geometry.js';
+export {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport,localHudHit} from './local-hud-geometry.js';
 import {astrologyFrames} from './astrology-layer.js';
 import {houseFrame} from './house-renderer.js';
 import {zodiacSigns} from './zodiac-renderer.js';
@@ -90,7 +90,8 @@ export function mountLocalHud(root,models,adapter,timeline,select,signal){
     if(!box||!toggle||!timeline||typeof adapter.cameraPose!=='function'||typeof adapter.onCameraChange!=='function')return;
     const svg=box.querySelector('svg'),vertical=root.querySelector('[data-local-hud-vertical]'),
         detail=root.querySelector('[data-local-hud-selection]'),field=box.parentElement,
-        host=field?.querySelector('[data-renderer="cesium"]'),controls=field?.querySelector('[data-earth-controls]');
+        host=field?.querySelector('[data-renderer="cesium"]'),controls=field?.querySelector('[data-earth-controls]'),
+        credit=field?.querySelector('[data-earth-info]');
     const cardinals=box.dataset.cardinals.split('|');
     const origin=models.earth.points.find(p=>p.id==='observer')?.position?.map(Number);
     const observer=models.observation?.observer,allowed=adapter.objectIds();
@@ -110,9 +111,9 @@ export function mountLocalHud(root,models,adapter,timeline,select,signal){
         const point=adapter.project('observer');
         if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return null;
         const bounds=field.getBoundingClientRect(),map=host.getBoundingClientRect();
-        const rect=controls&&!controls.hidden?controls.getBoundingClientRect():null;
-        const obstacles=rect&&rect.width>0&&rect.height>0?[{left:rect.left-bounds.left,top:rect.top-bounds.top,
-            right:rect.right-bounds.left,bottom:rect.bottom-bounds.top}]:[];
+        const obstacles=[controls,credit].filter(n=>n&&!n.hidden).map(n=>n.getBoundingClientRect())
+            .filter(r=>r.width>0&&r.height>0).map(r=>({left:r.left-bounds.left,top:r.top-bounds.top,
+                right:r.right-bounds.left,bottom:r.bottom-bounds.top}));
         return localHudViewport(bounds.width,bounds.height,
             [point[0]+map.left-bounds.left,point[1]+map.top-bounds.top],obstacles);
     }
@@ -170,7 +171,7 @@ export function mountLocalHud(root,models,adapter,timeline,select,signal){
                             nodes.push(line(xy(a,294),xy(a,305),'veda-hud-axis'),label(a,312,name,'veda-hud-axis-label'));
                         }
                     }
-                    nodes.push(label(180,156,'λ · '+(mode==='tropical'?box.dataset.tropical:box.dataset.lahiri),'veda-hud-caption'));
+                    nodes.unshift(element('title',{},'λ · '+(mode==='tropical'?box.dataset.tropical:box.dataset.lahiri)));
                 }
             }
             const group=element('g',{transform:'translate('+view.x+' '+view.y+') scale('+view.scale+') translate(-300 -300)'});
@@ -184,23 +185,33 @@ export function mountLocalHud(root,models,adapter,timeline,select,signal){
         }catch{hide();}
     }
     function schedule(){if(!pending&&!signal.aborted)pending=requestAnimationFrame(draw);}
+    function activateNode(node){
+        if(!node||!svg.contains(node)||box.hidden||!allowed.has(node.dataset.hudObject)||
+            !adapter.timeObjects().includes(node.dataset.hudObject))return false;
+        timeline.stop();select(node.dataset.hudObject);return true;
+    }
     function activate(event){
         const node=event.target.closest?.('[data-hud-object]');
-        if(!node||!svg.contains(node)||box.hidden||!allowed.has(node.dataset.hudObject)||
-            !adapter.timeObjects().includes(node.dataset.hudObject))return;
         if(event.type==='keydown'){
             if(event.key!=='Enter'&&event.key!==' ')return;
-            event.preventDefault();
+            if(activateNode(node))event.preventDefault();
+        }else activateNode(node);
+    }
+    function pick(x,y){
+        if(signal.aborted||box.hidden)return false;
+        for(const node of [...svg.querySelectorAll('[data-hud-object]')].reverse()){
+            const token=node.querySelector('.veda-hud-token');
+            if(token&&localHudHit(x,y,token.getBoundingClientRect())&&activateNode(node))return true;
         }
-        timeline.stop();select(node.dataset.hudObject);
+        return false;
     }
     svg.addEventListener('click',activate,{signal});svg.addEventListener('keydown',activate,{signal});
     for(const name of ['veda:timeline','veda:selection','veda:spatial-presentation','veda:astrology-presentation','veda:analysis-view'])
         root.addEventListener(name,schedule,{signal});
     toggle.addEventListener('change',schedule,{signal});
     root.querySelector('[data-earth-globe]')?.addEventListener('change',schedule,{signal});
-    const resize=new ResizeObserver(schedule);resize.observe(field);if(controls)resize.observe(controls);
+    const resize=new ResizeObserver(schedule);resize.observe(field);if(controls)resize.observe(controls);if(credit)resize.observe(credit);
     const detach=adapter.onCameraChange(schedule);
     signal.addEventListener('abort',()=>{detach();resize.disconnect();if(pending)cancelAnimationFrame(pending);hide();},{once:true});
-    draw();
+    draw();return pick;
 }

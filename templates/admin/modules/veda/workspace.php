@@ -89,12 +89,13 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                     </div>
                     <p role="status" data-earth-basemap-missing hidden><?=$vw('earth_basemap_missing')?></p>
                 </div>
+                <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
             </div><?php endif; ?>
             <?php if($hasLocalHud): ?>
             <output class="veda-hud-selection" data-local-hud-vertical hidden></output>
             <output class="veda-hud-selection" data-local-hud-selection hidden aria-live="polite"></output>
             <?php endif; ?>
-            <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
+            <?php if(!$unifiedScene): $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview);endif; ?>
         </section>
         <?php if(!$unifiedScene): ?>
         <section class="wide local-observation" data-spatial-panel="local">

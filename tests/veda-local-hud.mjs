@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {earthEnuTransform} from '../templates/admin/modules/veda/renderer-location.js';
 import {astrologyFrames} from '../templates/admin/modules/veda/astrology-layer.js';
-import {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport,localHudSamples,localHudLongitude,localHudAstrology}
+import {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport,localHudHit,localHudSamples,localHudLongitude,localHudAstrology}
     from '../templates/admin/modules/veda/local-hud.js';
 
 const near=(a,b)=>assert.ok(Math.abs((a-b+540)%360-180)<1e-7,[a,b]);
@@ -22,7 +22,16 @@ p=project(pose([0,-600,800],[0,.6,-.8],[0,.8,.6]));
 assert.ok(p);near(localHudBearing(p,0),0);near(localHudBearing(p,90),90);
 near(localHudBearing(p,45),Math.atan2(1,.8)*180/Math.PI);
 assert.ok(project(pose([200,-600,800],[0,.6,-.8],[0,.8,.6])));
-assert.equal(project({...overhead,regional:false}),null);
+assert.ok(project({...overhead,regional:false}),'Slider/pinch close-up is independent of preset');
+assert.ok(project(pose([0,0,500000],[0,0,-1],[0,1,0],false)));
+assert.equal(project(pose([0,0,20000000],[0,0,-1],[0,1,0])),null);
+assert.equal(project(pose([0,0,20000000],[0,0,-1],[0,1,0],false)),null);
+const token={left:10,top:20,width:40,height:40};
+assert.ok(localHudHit(30,40,token));
+assert.ok(localHudHit(50,40,token));
+assert.equal(localHudHit(10,20,token),false);
+assert.equal(localHudHit(51,40,token),false);
+assert.equal(localHudHit(30,40,{...token,width:0}),false);
 assert.equal(project(pose([0,0,20],[0,1,0],[0,0,1])),null);
 assert.equal(project(pose([0,0,-20],[0,0,-1],[0,1,0])),null);
 assert.equal(project({...overhead,up:overhead.direction}),null);

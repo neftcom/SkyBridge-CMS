@@ -13,14 +13,16 @@ const degree=(v,min,max)=>typeof v==='string'&&v.trim()===v&&v!==''&&Number.isFi
 // frame as the sky sample. A screen circle normalizes projected directions,
 // not physical distances. Do not invent a bearing for an edge-on view.
 export function localHudProjection(pose,observer,origin){
-    if(!pose?.regional||!vector(origin)||!vector(pose.position)||!vector(pose.direction)||!vector(pose.up)||
+    if(!pose||!vector(origin)||!vector(pose.position)||!vector(pose.direction)||!vector(pose.up)||
         !degree(observer?.latitude,-90,90)||!degree(observer?.longitude,-180,180))return null;
     const frame=earthEnuTransform(origin,[0,0,0],Number(observer.latitude),Number(observer.longitude));
     const d=unit(frame.localVector(pose.direction)),u=unit(frame.localVector(pose.up));
     if(!d||!u||Math.abs(dot(d,u))>1e-6||d[2]>-.35)return null;
     const r=unit(cross(d,u)),eye=frame.localPoint(pose.position),v=eye.map(x=>-x);
     const depth=dot(v,d);
-    if(!r||eye[2]<=0||depth<=0)return null;
+    // The local HUD depends on actual proximity, not the last preset.
+    // This scale threshold is presentation only, never observation height.
+    if(!r||eye[2]<=0||depth<=0||Math.hypot(...eye)>Math.hypot(...origin)*.15)return null;
     const x=dot(v,r)/depth,y=dot(v,u)/depth;
     // Do not display a map-bound compass if the observer is behind the
     // camera, the view is nearly edge-on, or the projection degenerates.
@@ -79,4 +81,13 @@ export function localHudViewport(width,height,point,obstacles=[]){
     if(radius<72)return null;
     const scale=radius/320;
     return {x,y,radius,scale,compact:scale<.65};
+}
+
+// Resolve a completed map tap against the visible token's CSS-pixel ellipse.
+// Never intercept a gesture or synthesize native camera input from SVG.
+export function localHudHit(x,y,rect){
+    if(![x,y,rect?.left,rect?.top,rect?.width,rect?.height].every(Number.isFinite)||
+        rect.width<=0||rect.height<=0)return false;
+    const rx=rect.width/2,ry=rect.height/2;
+    return Math.hypot((x-rect.left-rx)/rx,(y-rect.top-ry)/ry)<=1;
 }

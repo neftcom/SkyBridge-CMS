@@ -17,7 +17,7 @@
 .veda-local-hud .veda-hud-house-tick{stroke:#70d5c7}
 .veda-local-hud .veda-hud-axis{stroke-width:2}
 .veda-local-hud .veda-hud-marker{cursor:pointer;pointer-events:none}
-.veda-local-hud .veda-hud-token{fill:#243c34;stroke:#e6d3a4;stroke-width:1.3;pointer-events:all}
+.veda-local-hud .veda-hud-token{fill:#243c34;stroke:#e6d3a4;stroke-width:1.3;pointer-events:none}
 .veda-local-hud .veda-hud-below .veda-hud-token{fill:#28332f;stroke:#9fa9aa;stroke-dasharray:3 2}
 .veda-local-hud .veda-hud-below .veda-hud-glyph{fill:#b5c3c4}
 .veda-local-hud .veda-hud-selected .veda-hud-token,.veda-local-hud .veda-hud-marker:focus-visible .veda-hud-token{stroke:#ffca56;stroke-width:3}

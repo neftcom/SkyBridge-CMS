@@ -63,20 +63,22 @@ export async function mountObserverGlobe(host,model,creditContainer){
     return {...adapter,setPreviewLocation(point){const ok=adapter.setPreviewLocation(point);sync();return ok;},
         dispose(){if(disposed)return;disposed=true;abort.abort();resize.disconnect();adapter.dispose();}};
 }
-function attachPicking(host,adapter,panel,select,signal){
+function attachPicking(host,adapter,panel,select,signal,pickHud=()=>false){
     const pointers=new Map();let dragged=false;
     host.addEventListener('pointerdown',e=>{
         if(pointers.size===0)dragged=false;else dragged=true;
         pointers.set(e.pointerId,[e.clientX,e.clientY]);
     },{signal});
-    host.addEventListener('pointermove',e=>{
+    window.addEventListener('pointermove',e=>{
         const start=pointers.get(e.pointerId);
         if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)dragged=true;
-    },{signal});
-    host.addEventListener('pointerup',e=>pointers.delete(e.pointerId),{signal});
-    host.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);dragged=true;},{signal});
+    },{signal,capture:true});
+    window.addEventListener('pointerup',e=>pointers.delete(e.pointerId),{signal,capture:true});
+    window.addEventListener('pointercancel',e=>{if(pointers.delete(e.pointerId))dragged=true;},{signal,capture:true});
+    window.addEventListener('blur',()=>{pointers.clear();dragged=true;},{signal});
     host.addEventListener('click',e=>{
-        if(dragged||e.target.tagName!=='CANVAS'){dragged=false;return;}
+        if(dragged||pointers.size||e.target.tagName!=='CANVAS')return;
+        if(pickHud(e.clientX,e.clientY))return;
         const rect=host.getBoundingClientRect(),pick=adapter.pick(e.clientX-rect.left,e.clientY-rect.top);
         select(panel,adapter.scene_sha256,pick?.object_id??null);
     },{signal});
@@ -343,7 +345,9 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
             root.dispatchEvent(new Event('veda:selection'));
         });
-        for(let i=0;i<2;i++)if(hosts[i])attachPicking(hosts[i],panels[i],i,select,signal);
+        let hudPick=null;
+        for(let i=0;i<2;i++)if(hosts[i])attachPicking(hosts[i],panels[i],i,select,signal,
+            (x,y)=>i===0&&hudPick?.(x,y)===true);
         state.presentation=attachSpatialControls(root,panels[0],panels[1],signal,presentation??initialSpatialPresentation(root));
         attachEarthControls(root,adapters.cesium,signal);
         const point=root.querySelector('[data-earth-observer-coordinates]'),obs=models.observation?.observer;
@@ -366,7 +370,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.resultTabs=attachResultTabs(root,signal,()=>adapters.chart.resize());
         state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
             id=>select(1,panels[1].scene_sha256,id),signal);
-        if(unified)mountLocalHud(root,models,adapters.cesium,timeline,id=>select(0,panels[0].scene_sha256,id),signal);
+        if(unified)hudPick=mountLocalHud(root,models,adapters.cesium,timeline,id=>select(0,panels[0].scene_sha256,id),signal);
         state.sectionOverlay=attachSectionOverlay(root,models,panels[1],
             id=>select(1,panels[1].scene_sha256,id),signal,timeline);
         state.terrainPlan=attachTerrainPlan(root,models,panels[1],

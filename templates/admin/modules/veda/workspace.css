@@ -323,3 +323,9 @@
 .veda-calendar input{min-width:0;max-width:100%;width:auto;box-sizing:border-box}
 .veda-calendar button{width:auto}
 .cms-observation-workspace [data-sky-clock]{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+
+/* The native canvas owns map gestures; attribution occupies no extra row. */
+.veda-observer-globe canvas,.cms-observation-workspace .pane[data-renderer="cesium"] canvas{touch-action:none}
+.veda-camera-field>.veda-map-attribution{position:absolute;inset-inline-start:.35rem;inset-block-end:.35rem;z-index:2;margin:0;padding:.1rem .25rem;max-width:calc(100% - 13rem);background:#ffffffe0;color:#243c34;border-radius:.2rem;pointer-events:none}
+.veda-camera-field>.veda-map-attribution:has([data-earth-credit][hidden]){display:none}
+.veda-camera-field>.veda-map-attribution a{pointer-events:auto}
