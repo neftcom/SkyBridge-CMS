@@ -129,7 +129,8 @@ def sign_keys(top,state):
     return sign
 
 
-def main(prefix,prepared):
+def main(prefix,prepared,*,transactions=False):
+    component_fixture=runpy.run_path(str(ROOT/'tests/update-agent-package-linux-components.py')) if transactions else None
     ck(os.geteuid()==0,'Native qualification needs root in disposable CI')
     os.umask(0o022)
     builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
@@ -170,6 +171,11 @@ try {echo json_encode(sps_agent_request(dirname(__DIR__),json_decode(file_get_co
 catch(Throwable $e){echo '{"ok":false}';}
 """
         components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
+        selected=[]
+        if transactions:
+            component_fixture['probe_fixture'](core)
+            selected,_,_=component_fixture['selected_components'](core,components)
+            put(top,'component-qualification',b'component-qualification\n',0o600)
         privileged={p.relative_to(ROOT).as_posix():p.read_bytes() for p in (ROOT/'system/cli').iterdir()
                     if p.name in M['PRIVILEGED']}
         for p,raw in {**core,**components,**privileged}.items(): put(site,p,raw)
@@ -199,7 +205,7 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         initial_db=site/DB;R['D']['no_sidecars'](initial_db)
         ck(initial_db.stat().st_uid==web['uid'],'Database not owned by DB role')
         old=F['receipt']('0.2a.3-dev',20261209023,core,69)
-        initial={'backend':'sqlite','core':old,'components':[],
+        initial={'backend':'sqlite','core':old,'components':selected,
                  'component_rows':F['rows'](components),'privileged_rows':F['rows'](privileged)}
         prior={k:old[k] for k in ('build','version','schema')}
         prior['files']={p:M['sha'](b) for p,b in {**core,**components,**privileged}.items()}
@@ -276,7 +282,9 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         def select(name):
             path=releases/'selected';tmp=releases/'next'
             put(releases,tmp.name,name.encode(),0o600);os.replace(tmp,path);E['fsync_dir'](releases)
-        select('patch')
+        specs=component_fixture['prepare_transactions'](core,components,release) if transactions else []
+        if transactions: pins.update({spec['name']:spec['pin'] for spec in specs})
+        select(specs[0]['name'] if transactions else 'patch')
         unitdir=Path('/etc/systemd/system')
         paths={unitdir/unit:plan['service'],
             unitdir/fpm:'[Service]\nType=simple\nUser=www-data\nGroup=www-data\nKillMode=control-group\n'+
@@ -320,37 +328,42 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
                         raise AssertionError('Command failed: '+repr(v))
                     return None
                 return poll(checked,seconds)
-            def operation(name,family,ident,result):
+            def operation(name,family,component,ident,result):
+                preparation=f'{int(ident):032x}';application=f'{int(ident)+1:032x}'
                 pin=pins[name];select(name)
                 ctl('restart',unit);poll(lambda: sockpath.is_socket() and active(unit),30)
                 available(pin)
                 # Same actual PHP socket transport as the administrator.
                 v=fcgi(fpm_socket,site,endpoint,q)
                 ck(v['ok'] and v['overview']['catalogue']['rows'][0]['offer_sha256']==pin,'Real FPM peer/catalogue')
-                request={'operation':'package-prepare','request_id':ident*32,'family':family,'component':'core','offer_sha256':pin}
+                request={'operation':'package-prepare','request_id':preparation,'family':family,'component':component,'offer_sha256':pin}
                 response=fcgi(fpm_socket,site,endpoint,request)
                 ck(response['ok'] and response['command']['phase']=='queued','Real FPM preparation rejected')
-                wait_state(ident*32,'prepared')
-                request={'operation':'package-apply','request_id':str(int(ident)+1)*32,
-                         'package_operation':ident*32,'offer_sha256':pin}
+                wait_state(preparation,'prepared')
+                request={'operation':'package-apply','request_id':application,
+                         'package_operation':preparation,'offer_sha256':pin}
                 # Apply via the same protected root socket; FPM itself is
                 # stopped by the worker, so root polls the durable result.
                 ck(call_socket(sockpath,request)['command']['phase']=='queued','Application rejected')
-                wait_state(ident*32,result)
+                wait_state(preparation,result)
                 ck(active(fpm) and active(writer) and active(unit),'Enrolled services not restored')
                 ck(not (site/'.cms-update-fence').exists() and not (state/J['TX']['PENDING']).exists() and not list(handoff.iterdir()),
                    'Transaction or handoff still pending')
                 ck(call_socket(sockpath,request)['command']['phase']==('completed' if result=='accepted' else 'rolled_back'),
                    'Durable application replay differs')
+                return preparation
+            if transactions:
+                component_fixture['exercise_transactions'](specs,operation,site,state,D['Installation'](profile,limits),prior,initial,php)
+                return
             before=initial_db.read_bytes()
-            operation('patch','core-cumulative','1','accepted')
+            operation('patch','core-cumulative','core','1','accepted')
             ck((site/'VERSION').read_bytes()==patch['VERSION'] and initial_db.read_bytes()==before,'Files-only transition changed DB')
             print('NATIVE_SYSTEMD_FPM_PATCH=PASS',flush=True)
-            operation('rejected','core-cumulative','3','rolled_back')
+            operation('rejected','core-cumulative','core','3','rolled_back')
             ck((site/'VERSION').read_bytes()==patch['VERSION'] and initial_db.read_bytes()==before and
                (site/'system/update-agent-probe.php').read_bytes()==patch['system/update-agent-probe.php'],'FPM failure rollback differs')
             print('NATIVE_SYSTEMD_FPM_ROLLBACK=PASS',flush=True)
-            operation('migration','core-full','5','accepted')
+            operation('migration','core-full','core','5','accepted')
             with closing(sqlite3.connect(initial_db.as_uri()+'?mode=ro',uri=True)) as db:
                 ck(db.execute('PRAGMA user_version').fetchone()==(70,),'Real migration schema differs')
                 ck(db.execute("SELECT title FROM mod_payments__services").fetchone()==('Fixture service',) and
@@ -378,90 +391,11 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
 
 
 
-def readonly_components(prefix,prepared):
-    """Real signed component reviews in a code-only pinned PHP namespace."""
-    ck(os.geteuid()==0,'Native component qualification requires root')
-    os.umask(0o022)
-    builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
-    ck(builder['uid']!=0 and builder['gid']!=0,'Unprivileged runtime builder required')
-    source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
-    core={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
-    core['VERSION']=b'0.2a.3-dev\n20261209023\n'
-    independent={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
-    roles={'code':{'uid':0,'gid':0},'database':account('www-data'),
-           'data':account('www-data'),'web':account('www-data')}
-    isolated=account('nobody')
-    with tempfile.TemporaryDirectory(prefix='cms-native-components-',dir='/run') as name:
-        top=Path(name);top.chmod(0o755)
-        runtime=top/'runtime';rows=B['import_image'](prepared,runtime,builder,limits)
-        handoff=top/'handoff';handoff.mkdir(mode=0o711);handoff.chmod(0o711)
-        def snapshot(f):
-            path=f.root/('snapshot-'+'c'*32+'.sqlite3')
-            with closing(sqlite3.connect(path)) as db:
-                db.execute('PRAGMA user_version=69')
-                db.execute('CREATE TABLE fixture(value TEXT)')
-                db.execute("INSERT INTO fixture VALUES('preserve')")
-                db.commit()
-            path.chmod(0o600)
-            return {'path':path.name,'bytes':path.stat().st_size,'sha256':M['sha'](path.read_bytes())}
-        def runner(f,family):
-            return I['ReadOnlyRunner'](f.root,f.site,handoff,runtime,rows,isolated,roles,limits,family=family)
-        VF=runpy.run_path(str(ROOT/'tests/update-agent-package-vendor.py'))
-        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor-rehearsal.py'))
-        fixture=top/'vendor-fixture';fixture.mkdir()
-        f=VF['Fixture'](fixture,core)
-        unrelated={'vendor/unrelated/library/file':b'preserve'}
-        for p,b in unrelated.items(): VF['put'](f.site,p,b)
-        snap=snapshot(f);old={};source=None;ident=VF['IDENT']
-        for build,version in ((20261210001,'1.0.0'),(20261210002,'1.1.0')):
-            target=VF['package'](version)
-            stage=f.stage(target,[(source,old)],version,build=build)
-            before=VF['files'](f.site)
-            with runner(f,'vendor') as adapter:
-                work,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',
-                    {} if source is None else {('vendor',ident):source},F['rows']({**unrelated,**old}),
-                    snap,f.der,f.openssl,adapter,expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()),
-                    limits=limits)
-            ck(proof['compatibility']['state']=='VENDOR_NATIVE_REVIEW_MATCHED' and
-               not proof['activation_requested'],'Native vendor review differs')
-            ck(VF['files'](f.site)==before and M['sha']((f.root/snap['path']).read_bytes())==snap['sha256']
-               and not list(handoff.iterdir()),'Vendor review changed source or left workspace')
-            source=proof['target'];old=target
-            for p,b in old.items(): VF['put'](f.site,p,b)
-        print('NATIVE_SYSTEMD_VENDOR_REVIEW=PASS',flush=True)
-        CF=runpy.run_path(str(ROOT/'tests/update-agent-package-composition.py'))
-        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-composition-rehearsal.py'))
-        fixture=top/'composition-fixture';fixture.mkdir()
-        f=CF['Fixture'](fixture,core,independent);snap=snapshot(f)
-        theme,block=CF['THEME'],CF['BLOCK']
-        for family,ident,root in (('template','base-minimal',theme),('block','geometry',block)):
-            old={p:b for p,b in independent.items() if p.startswith(root) and
-                 not (family=='template' and p.startswith(root+'modules/'))}
-            if family=='template':
-                manifest=C['decode'](old[root+'template.json']);previous=manifest['version']
-                manifest['version']='9.0.0';version=manifest['version']
-                target=dict(old,**{root+'template.json':M['canonical'](manifest)})
-            else:
-                version=previous=C['decode'](core['system/core/service-blocks.json'])['blocks'][ident]['version']
-                target=old
-            source=F['receipt'](previous,20261209023,old)
-            stage=f.stage(family,ident,target,[(source,old)],version)
-            before=CF['files'](f.site)
-            with runner(f,family) as adapter:
-                work,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',
-                    {(family,ident):source},F['rows'](independent),snap,f.der,f.openssl,adapter,
-                    expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()),limits=limits)
-            ck(proof['compatibility']['state']=='COMPOSITION_NATIVE_REVIEW_MATCHED' and
-               proof['module_fragments_preserved'] and not proof['setup_applied'] and
-               not proof['activation_requested'],'Native composition review differs')
-            ck(CF['files'](f.site)==before and M['sha']((f.root/snap['path']).read_bytes())==snap['sha256']
-               and not list(handoff.iterdir()),'Composition review changed source or left workspace')
-            print('NATIVE_SYSTEMD_'+family.upper()+'_REVIEW=PASS',flush=True)
-        ck(I['verify_runtime'](runtime,rows,limits)==runtime,'Enrolled runtime changed')
-        print(f'NATIVE_READ_ONLY_COMPONENTS=PASS checks={n}',flush=True)
-
 if __name__=='__main__':
-    args=sys.argv[1:];readonly=args[:1]==['--readonly']
-    if readonly: args=args[1:]
+    args=sys.argv[1:];mode=args.pop(0) if args[:1] in (['--readonly'],['--transactions']) else ''
     if len(args)!=2: raise SystemExit('Specify pinned runtime prefix and prepared image')
-    (readonly_components if readonly else main)(*(Path(arg).resolve(strict=True) for arg in args))
+    inputs=[Path(arg).resolve(strict=True) for arg in args]
+    if mode=='--readonly':
+        runpy.run_path(str(ROOT/'tests/update-agent-package-linux-components.py'))['readonly_components'](*inputs)
+    else:
+        main(*inputs,transactions=mode=='--transactions')
