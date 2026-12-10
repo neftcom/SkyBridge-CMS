@@ -482,14 +482,8 @@ $cms_generation$;
 COMMIT;"""
 
 
-def switch_generation(job,j,forward,execute,opened,*,verify_native=None,migration_contract=None):
-    """Replay the existing journal direction, not a second installer.
-
-    Fixture-only maintenance executor is a trusted host callback. Do not
-    reopen connections or delete the retained generation in this primitive.
-    """
-    need(j['phase']==('switching' if forward else 'reverting') and callable(execute),
-         'Durable generation decision required')
+def verified_generation(job,j,opened,*,verify_native=None,migration_contract=None):
+    """Revalidate the durable journal and native binding for every host step."""
     job=Path(job)
     need(job.name=='package-job-'+j['id'],'Unexpected generation job directory')
     role={'uid':os.geteuid(),'gid':job.parent.stat().st_gid}
@@ -501,4 +495,16 @@ def switch_generation(job,j,forward,execute,opened,*,verify_native=None,migratio
     actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened,
                            verify_native=verify_native,migration_contract=migration_contract)
     need(actual==plan,'Protected generation plan differs')
+    return actual
+
+
+def switch_generation(job,j,forward,execute,opened,*,verify_native=None,migration_contract=None):
+    """Replay the existing journal direction, not a second installer.
+
+    Fixture-only maintenance executor is a trusted host callback. Do not
+    reopen connections or delete the retained generation in this primitive.
+    """
+    need(type(forward) is bool and j['phase']==('switching' if forward else 'reverting') and callable(execute),
+         'Durable generation decision required')
+    plan=verified_generation(job,j,opened,verify_native=verify_native,migration_contract=migration_contract)
     execute(generation_sql(plan,forward))

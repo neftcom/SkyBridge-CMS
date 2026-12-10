@@ -71,6 +71,8 @@ jobs:
           python3 -B tests/update-agent-package-native.py
           python3 -B tests/update-agent-package-rehearsal.py
           python3 -B tests/update-agent-package-checkpoint.py
+          php -l tests/postgresql-update-generation.php
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("system/cli/update-agent-package-pg-gate.py").read_text())'
           python3 -B tests/update-agent-package-transaction.py
           python3 -B tests/update-agent-package-operation.py
           python3 -B tests/update-agent-package-view.py

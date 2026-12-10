@@ -13,6 +13,7 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 D=runpy.run_path(str(ROOT/'system/cli/update-agent-package-data.py'))
 K=runpy.run_path(str(ROOT/'system/cli/update-agent-package-core.py'))
+G=runpy.run_path(str(ROOT/'system/cli/update-agent-package-pg-gate.py'))
 OPEN=K['opened']
 OP='b'*32
 PIN='c'*64
@@ -276,6 +277,26 @@ def signed_forward_contract():
         j['phase']='reverting';put(root,'package-pending.json',encode(j))
         D['switch_generation'](job,j,False,execute,OPEN,**options)
         ck(len(calls)==2)
+        # Admission uses the same durable journal and independently
+        # verified native evidence. Mock transport only in this fast test.
+        gates=[]
+        gate_options=dict(options,cluster='100')
+        emit=lambda sql:gates.append(sql)
+        j['phase']='switching';put(root,'package-pending.json',encode(j))
+        reject(lambda:G['open_canonical'](job,j,emit,OPEN,**gate_options))
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,
+            **dict(gate_options,cluster='101')))
+        ck(not gates)
+        ck(G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,**gate_options))
+        ck('ALLOW_CONNECTIONS false' in gates[-1] and 'pg_terminate_backend' not in gates[-1])
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'prepared',OPEN,**gate_options))
+        for phase in ('starting','committed','restored'):
+            j['phase']=phase;put(root,'package-pending.json',encode(j))
+            ck(G['open_canonical'](job,j,emit,OPEN,**gate_options))
+            ck('ALLOW_CONNECTIONS true' in gates[-1] and 'pg_prepared_xacts' in gates[-1])
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,**gate_options))
+        j['phase']='starting'  # not persisted
+        reject(lambda:G['open_canonical'](job,j,emit,OPEN,**gate_options))
     print(f'SIGNED_FORWARD_BINDING_CONTRACT=PASS checks={n}',flush=True)
 
 

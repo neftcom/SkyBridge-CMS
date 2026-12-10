@@ -5,6 +5,7 @@ No system cluster, network listener, remote DB, deployed site or production
 credentials are used. Each test receives a newly created disposable DB.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 
 ROOT=Path(__file__).resolve().parents[1]
 ADMIN='cms_fixture_admin'
@@ -98,26 +100,26 @@ def run_matrix(php,bindir):
                             '-U',ADMIN,'-d','postgres','-v','ON_ERROR_STOP=1','-Atq','-c',
                             'SELECT system_identifier::text FROM pg_catalog.pg_control_system()',
                             capture_output=True,text=True).stdout.strip()
-                        # The trusted parent owns the exact test signer.
-                        # Neither the candidate nor its receipt supplies it.
-                        seed=secrets.token_bytes(32)
-                        public=subprocess.check_output([str(php),'-r',
-                            '$s=stream_get_contents(STDIN);$k=sodium_crypto_sign_seed_keypair($s);'
-                            'echo sodium_crypto_sign_publickey($k);sodium_memzero($k);sodium_memzero($s);'],
-                            input=seed,env=env,timeout=30)
-                        assert len(public)==32
-                        C=runpy.run_path(str(ROOT/'system/cli/update-agent-contract.py'))
-                        der=C['ed25519_der'](bytes.fromhex('302a300506032b6570032100')+public)
-                        openssl=str(Path(shutil.which('openssl')).resolve(strict=True))
-                        def verify_native(message,signature):
-                            C['verify_ed25519'](message,signature,der,openssl)
-                            return True
                         steps=json.loads((ROOT/'system/core/schema-contract.json').read_bytes())['steps']
                         migration_contract={'logical_sha256':steps['70'],'physical_sha256':hashlib.sha256(
                             (ROOT/'system/database/postgresql/paid-entitlements.sql').read_bytes()).hexdigest()}
                     else:
                         generation=top/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
                         case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
+                    # The trusted parent owns the exact test signer.
+                    # Neither the candidate nor its receipt supplies it.
+                    seed=secrets.token_bytes(32)
+                    public=subprocess.check_output([str(php),'-r',
+                        '$s=stream_get_contents(STDIN);$k=sodium_crypto_sign_seed_keypair($s);'
+                        'echo sodium_crypto_sign_publickey($k);sodium_memzero($k);sodium_memzero($s);'],
+                        input=seed,env=env,timeout=30)
+                    assert len(public)==32
+                    C=runpy.run_path(str(ROOT/'system/cli/update-agent-contract.py'))
+                    der=C['ed25519_der'](bytes.fromhex('302a300506032b6570032100')+public)
+                    openssl=str(Path(shutil.which('openssl')).resolve(strict=True))
+                    def verify_native(message,signature):
+                        C['verify_ed25519'](message,signature,der,openssl)
+                        return True
                 if path=='postgresql-update-archive.php':
                     handoff=top/'checkpoint';handoff.mkdir(mode=0o700)
                     case_env['CMS_TEST_PG_CHECKPOINT_DIR']=str(handoff)
@@ -173,10 +175,37 @@ def run_matrix(php,bindir):
                         subprocess.run([str(php),'-d','error_reporting=-1',str(ROOT/'tests/postgresql-migrated-runtime.php'),
                                         'target' if target else 'restored'],cwd=ROOT,env=case_env,input=payload,
                                        check=True,timeout=120)
+                    @contextmanager
+                    def hold_session(database):
+                        # A real idle restricted connection, held by this
+                        # local fixture process, not a production client.
+                        process=subprocess.Popen(
+                            [str(bindir/'psql'),'-X','--no-password','-h',str(socket),'-p',str(port),'-U',RUNTIME,
+                             '-d',database,'-v','ON_ERROR_STOP=1','-Atq'],
+                            env=dict(pg_env,PGAPPNAME='cms-gate-held-session'),
+                            stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                        try:
+                            process.stdin.write(b'SELECT 1;\n');process.stdin.flush()
+                            deadline=time.monotonic()+10
+                            while True:
+                                pid=query("SELECT pid FROM pg_catalog.pg_stat_activity WHERE application_name='cms-gate-held-session'")
+                                if pid.isdigit(): break
+                                if process.poll() is not None or time.monotonic()>=deadline:
+                                    raise RuntimeError('Held restricted session unavailable')
+                                time.sleep(0.05)
+                            yield int(pid)
+                        finally:
+                            if process.poll() is None:
+                                try:
+                                    process.stdin.write(b'\\q\n');process.stdin.flush()
+                                    process.wait(timeout=10)
+                                except (BrokenPipeError,subprocess.TimeoutExpired):
+                                    process.kill();process.wait(timeout=10)
+                            process.stdin.close()
                     runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](
                         generation,sql,query,probe,69 if forward else schema,
                         verify_native=verify_native,migration_contract=migration_contract,
-                        runtime_probe=runtime_probe if forward else None)
+                        runtime_probe=runtime_probe if forward else None,hold_session=hold_session)
             if failed:
                 raise RuntimeError('Native PostgreSQL qualification failed: '+', '.join(failed))
             print(f'POSTGRESQL_UPDATE_MATRIX=PASS suites={len(suites)}',flush=True)

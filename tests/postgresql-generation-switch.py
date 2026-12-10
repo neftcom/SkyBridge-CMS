@@ -7,7 +7,6 @@ The matrix owns the maintenance role and the disposable cluster.
 from copy import deepcopy
 import json
 import os
-import time
 from pathlib import Path
 import runpy
 import subprocess
@@ -15,6 +14,7 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 D=runpy.run_path(str(ROOT/'system/cli/update-agent-package-data.py'))
 K=runpy.run_path(str(ROOT/'system/cli/update-agent-package-core.py'))
+G=runpy.run_path(str(ROOT/'system/cli/update-agent-package-pg-gate.py'))
 OPEN=K['opened'];OP='b'*32;PIN='c'*64
 ACTIVE=D['PG_ACTIVE'];CANDIDATE=D['PG_CANDIDATE'];PREVIOUS=D['PG_PREVIOUS']
 n=0
@@ -34,7 +34,7 @@ def reject(fn):
     else: raise AssertionError('Invalid native generation switch accepted')
 
 
-def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migration_contract=None,runtime_probe=None):
+def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migration_contract=None,runtime_probe=None,hold_session=None):
     options={'verify_native':verify_native,'migration_contract':migration_contract}
     forward=migration_contract is not None
     job=Path(job)
@@ -81,16 +81,20 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     def switch(forward=True,record=j,runner=execute):
         persist(record)
         return D['switch_generation'](job,record,forward,runner,OPEN,**options)
+    gate_options=dict(options,cluster=cluster)
+    def close(seconds=15):
+        persist(j)
+        return G['close_and_drain'](job,j,execute,query,OPEN,seconds=seconds,**gate_options)
+    def reopen():
+        persist(j)
+        return G['open_canonical'](job,j,execute,OPEN,**gate_options)
     # Connection limit alone is insufficient; enforce ALLOW_CONNECTIONS false.
     reject(switch);ck(names()==initial)
-    for name in (ACTIVE,CANDIDATE):
-        execute(f'ALTER DATABASE {name} ALLOW_CONNECTIONS false')
+    reject(reopen)
+    j['phase']='starting';reject(reopen)  # target not yet canonical
+    j['phase']='switching'
+    ck(close() and close())
     ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
-    for _ in range(100):
-        if query("SELECT count(*) FROM pg_catalog.pg_stat_activity WHERE datid IN ("+str(source)+","+str(target)+")")=='0':
-            break
-        time.sleep(0.05)
-    else: raise RuntimeError('Fixture generation sessions did not drain')
     bad=deepcopy(j);bad['phase']='prepared';reject(lambda:switch(record=bad))
     bad=deepcopy(j);bad['database_generation']['source_oid']=target
     reject(lambda:switch(record=bad))
@@ -133,13 +137,22 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     # Replay after commit but before the host's journal advances.
     switch();ck(names()=={ACTIVE:target,PREVIOUS:source})
     ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
-    # Verify the canonical name really selects the new native DB and the
-    # old generation is still closed. Only the test controller opens it.
-    execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
-    ck(connection_probe(ACTIVE,True,target))
+    # The protected starting decision permits only the new canonical
+    # generation to open. Retained old generation remains inaccessible.
+    j['phase']='starting';ck(reopen() and reopen())
+    ck(connection_probe(ACTIVE,True,target) and connection_probe(PREVIOUS,False))
     if runtime_probe is not None: runtime_probe(j['database_generation'],True)
-    execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
     j['phase']='reverting'
+    # Existing connection survives closure; new connections are refused.
+    # A timeout must not reopen admission or force-kill the existing role.
+    if hold_session is not None:
+        with hold_session(ACTIVE) as pid:
+            reject(lambda:close(seconds=1))
+            ck(query(f"SELECT count(*) FROM pg_catalog.pg_stat_activity WHERE pid={pid}")=='1')
+            ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
+            reject(lambda:switch(False))
+    ck(close() and close())
+    reject(reopen)
     # The reverse decision must also be atomic and restartable. Keep the
     # committed target active if rollback itself is interrupted.
     def interrupt_reverse(sql):
@@ -151,10 +164,11 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
     switch(False);ck(names()==initial)
     switch(False);ck(names()==initial)
-    execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
-    ck(connection_probe(ACTIVE,True,source))
+    j['phase']='restored';ck(reopen() and reopen())
+    ck(connection_probe(ACTIVE,True,source) and connection_probe(CANDIDATE,False))
     if runtime_probe is not None: runtime_probe(j['database_generation'],False)
-    execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
-    ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
+    # The matrix reset owns disposal. Do not reverse a terminal decision
+    # or close the accepted old DB by inventing another journal phase.
+    print('POSTGRESQL_PROTECTED_CONNECTION_GATE=PASS',flush=True)
     label='POSTGRESQL_FORWARD_GENERATION_SWITCH' if forward else 'POSTGRESQL_GENERATION_SWITCH'
     print(f'{label}=PASS checks={n}',flush=True)

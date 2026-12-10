@@ -1204,3 +1204,36 @@ after a reverse exchange. The controller supplies the pinned public
 key and binding independently of the files. This is still a disposable
 local fixture: it does not admit production PostgreSQL installation,
 authorize a network database or replace the separate signed slot.
+
+### Protocol 2 — protected PostgreSQL connection gate
+
+A separate native connection gate reuses the common checkpoint and
+durable generation journal verifier. Only the independently pinned
+local maintenance controller and reviewed generation pair may close or
+open admission. The controller must supply the pinned cluster and
+native evidence verifier; the journal does not choose them.
+
+Close both generations atomically before switching. Keep connection
+admission closed while existing sessions drain, with a bounded wait.
+A timeout or a prepared transaction refuses progress without
+terminating client sessions or reopening either generation. Recheck
+the exact database names, OIDs, owner, cluster and closed/drained state
+before the existing atomic rename. Reopen only the canonical generation
+selected by a durable starting, committed or restored phase. The old
+generation remains closed; replay of the same completed reopening is
+idempotent. Starting is reserved for a fenced native health probe,
+not public writer resumption. A terminal decision cannot be reversed
+by inventing a new phase.
+
+Both files-only and forward-migration fixtures use an independently
+pinned ephemeral signer supplied by the private matrix controller,
+the shared close/drain/open mechanism and a real held restricted
+connection. Test timeout, refusal of new connections, preservation of
+the existing connection, refusal of switching until it drains, and
+recovery of the original canonical generation. The fast signed
+contract additionally refuses a mismatched controller, prepared
+transactions, invalid phases and unpersisted opening decisions.
+No production cluster, PostgreSQL service enrollment or package
+publication is admitted. The future host adapter must supply the
+common OS/service fence and serialize every phase under the existing
+transaction lock.

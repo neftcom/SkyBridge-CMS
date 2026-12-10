@@ -23,7 +23,10 @@ if($sourceRef!==$candidateRef) throw new LogicException('Independent candidate s
 $site=str_repeat('a',32);$operation=str_repeat('b',32);$offer=str_repeat('c',64);
 $context=CmsPostgresqlSignedReceipt::context($site,'cms_adapter_fixture',$roles);
 $targetContext=CmsPostgresqlSignedReceipt::context($site,'cms_adapter_fixture_candidate',$roles);
-$keys=sodium_crypto_sign_keypair();$secret=sodium_crypto_sign_secretkey($keys);$public=sodium_crypto_sign_publickey($keys);
+$seed=stream_get_contents(STDIN,SODIUM_CRYPTO_SIGN_SEEDBYTES+1);
+if(strlen($seed)!==SODIUM_CRYPTO_SIGN_SEEDBYTES)throw new DomainException('Private qualification signer required.');
+$keys=sodium_crypto_sign_seed_keypair($seed);sodium_memzero($seed);
+$secret=sodium_crypto_sign_secretkey($keys);$public=sodium_crypto_sign_publickey($keys);
 sodium_memzero($keys);$sign=static fn(string $wire)=>sodium_crypto_sign_detached($wire,$secret);
 $seal=static function(array $ctx,array $ref) use($plan,$public,$sign): CmsPostgresqlSignedReceipt {
     return CmsPostgresqlSignedReceipt::verify(
