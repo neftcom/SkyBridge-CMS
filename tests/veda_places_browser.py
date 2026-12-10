@@ -56,7 +56,7 @@ def check_display(page):
     assert page.evaluate('() => fixture.adapters.cesium.earthGlobeVisible() && fixture.adapters.cesium.earthPlaceVisibleCount()>0')
     assert page.evaluate("""() => {
         const c=document.querySelector('[data-renderer="cesium"] canvas');
-        return c.width>c.clientWidth&&c.height>c.clientHeight&&c.width<=2048&&c.height<=2048;
+        return c.width>c.clientWidth&&c.height>c.clientHeight&&c.width<=4096&&c.height<=4096&&c.width*c.height<=8*1024*1024;
     }""")
     # Solar display uses the selected exact frame, independent of body visibility.
     solar=page.locator('[data-solar-display]')
@@ -85,9 +85,8 @@ def check_display(page):
     page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
     for _ in range(5):page.mouse.wheel(0,-900)
     page.wait_for_function("""() => {
-        const a=fixture.adapters.cesium,{position:p,direction:d}=a.cameraState();
-        return Math.hypot(...p)>=a.overviewMinimumDistance()-2 &&
-            -p.reduce((s,x,i)=>s+x*d[i],0)/Math.hypot(...p)>0.999999;
+        const a=fixture.adapters.cesium,{position:p}=a.cameraState();
+        return Math.hypot(...p)<a.overviewMinimumDistance()*.95&&a.celestialShellVisible();
     }""")
     assert page.evaluate('() => fixture.adapters.cesium.scene_sha256')==identity
     page.locator('[data-camera-reset="cesium"]').click()

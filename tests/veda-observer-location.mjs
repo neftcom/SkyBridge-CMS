@@ -65,3 +65,16 @@ assert.equal(alt.required,true);assert.equal(alt.disabled,false);assert.equal(al
 hm.value='terrain';hm.events.change();
 assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');
+
+const cameraSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
+const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
+assert.equal(earthResolutionScale(1500,900,2),1);
+assert.equal(earthResolutionScale(1000,700,2.5),1);
+for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
+    const ratio=earthResolutionScale(w,h,dpr)*dpr;
+    assert.ok(ratio<=3&&Math.max(w,h)*ratio<=4096+1e-8&&w*h*ratio*ratio<=8*1024*1024+1e-6);
+}
+const frustum={fovy:Math.PI/3,aspectRatio:1.6},earthRadius=6378137,outerRadius=earthRadius*2.35;
+assert.equal(earthViewHeight(frustum,earthRadius,'overview',outerRadius),earthOverviewFitDistance(frustum,outerRadius)-earthRadius);
+assert.equal(earthViewHeight(frustum,earthRadius,'local',outerRadius),20000);
+console.log('VEDA_INITIAL_FIT_NATIVE_RESOLUTION=PASS');

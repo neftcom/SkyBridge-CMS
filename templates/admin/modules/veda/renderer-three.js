@@ -3,7 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
-import {observerIconCanvas,observerIconHit,earthLabelLayout,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {observerIconCanvas,observerIconHit,earthLabelLayout,earthResolutionScale,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {solarDirection,localSolarGeometry} from './solar-display.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
@@ -64,7 +64,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             m=new T.Sprite(observerMaterial);m.center.set(.5,0);m.scale.set(.034,.044,1);m.renderOrder=100;
         }else {m=new T.Mesh(g,materialFor(style.color));m.scale.setScalar(style.size/12);}
         m.position.copy(p);m.userData.id=id;scene.add(m);markById.set(id,m);
-        const text=id==='observer'?observerLabel:style.label;
+        const text=id==='observer'?'':style.label;
         if(text){
             const label=labelMaterial(text,id==='observer'?'#9a3412':style.color),sprite=new T.Sprite(label.material);
             sprite.position.copy(p);sprite.userData.labelAspect=label.aspect;sprite.userData.labelId=id;
@@ -152,7 +152,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     };
     host.append(renderer.domElement);
     function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);strokes.resize(w,h);render();}
+        const dpr=globalThis.devicePixelRatio||1;renderer.setPixelRatio(dpr*earthResolutionScale(w,h,dpr));renderer.setSize(w,h);strokes.resize(w,h);render();}
     const render=()=>{
         cam.updateMatrixWorld();
         const w=host.clientWidth,h=host.clientHeight;

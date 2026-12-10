@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
@@ -17,13 +17,15 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
     const [{provider,status:basemapStatus},places]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces()]);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
     const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
-        creditContainer,contextOptions:{webgl:{alpha:true}},skyBox:false,skyAtmosphere:false,
+        creditContainer,contextOptions:{webgl:{alpha:true,antialias:true}},skyBox:false,skyAtmosphere:false,
         scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
         useBrowserRecommendedResolution:false,
         terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity});
     try {
         const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;
         s.backgroundColor=C.Color.TRANSPARENT;
+        // Prefer native multisampling where the pinned runtime supports it.
+        if('msaaSamples' in s)s.msaaSamples=4;
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
         host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
         if(creditContainer)creditContainer.hidden=false;
@@ -65,7 +67,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             const own=id==='observer'&&observerSurface!==null,position=own?observerSurface:p;
             markById.set(id,own?createObserverBillboard(C,s,position,true,id):marks.add({id,position,pixelSize:style.size,
                 color:C.Color.fromCssColorString(style.color),outlineColor:C.Color.WHITE,outlineWidth:1}));
-            const text=own?observerLabel:style.label;
+            const text=id==='observer'?'':style.label;
             if(text)labelById.set(id,labels.add({id,position,text,show:!style.timed,
                 font:(own||style.timed?'600 16px ':'600 13px ')+spatialFontFamily,...labelColors,
                 fillColor:C.Color.fromCssColorString(own?'#9a3412':spatialLabelInk(style.color)),
@@ -201,18 +203,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             s.globe.show=value;s.globe.depthTestAgainstTerrain=value;solarDisplay?.refresh();
             placeLayer?.setVisible(value&&placesRequested);syncObserver();s.requestRender();return true;
         };
-        const releaseOverview=s.preUpdate.addEventListener(()=>{
-            if(globalSky&&!closeup){
-                const p=v.camera.positionWC,d=v.camera.directionWC;
-                const fit=earthOverviewConstraint([p.x,p.y,p.z],[d.x,d.y,d.z],v.camera.frustum,shells.zodiac);
-                if(fit){
-                    const destination=cart(fit),longitude=Math.atan2(fit[1],fit[0])*180/Math.PI;
-                    const o=earthOverviewOrientation(destination,longitude);
-                    v.camera.setView({destination,orientation:{direction:cart(o.direction),up:cart(o.up)},endTransform:C.Matrix4.IDENTITY});
-                }
-            }
-            syncObserver();layoutLabels();
-        });
+        // Fit is an explicit reset/preset, never a per-frame camera clamp.
+        // Native wheel and pinch gestures may crop the schematic outer sphere.
+        const releaseOverview=s.preUpdate.addEventListener(()=>{syncObserver();layoutLabels();});
         const resize=()=>{
             const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio);
             if(v.resolutionScale!==scale)v.resolutionScale=scale;

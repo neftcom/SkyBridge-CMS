@@ -46,34 +46,24 @@ export function earthViewHeight(frustum,radius,mode,outerRadius=radius){
     if(mode==='region')return 500000;
     if(mode==='local')return 20000;
     if(mode!=='overview'||!Number.isFinite(outerRadius)||outerRadius<radius)return null;
-    const vertical=frustum?.fovy,aspect=frustum?.aspectRatio;
-    const angle=Number.isFinite(vertical)&&vertical>0&&vertical<Math.PI&&Number.isFinite(aspect)&&aspect>0?
-        Math.min(vertical,2*Math.atan(Math.tan(vertical/2)*aspect)):0.6;
-    return Math.min(90000000,Math.max(18000000,outerRadius/Math.sin(Math.max(.04,angle*.42))-radius));
+    const fit=earthOverviewFitDistance(frustum,outerRadius);
+    return fit===null?null:Math.min(90000000,Math.max(1000,fit-radius));
 }
-// Exact perspective fit of a centred bounding sphere, leaving room for
-// screen-space labels. The minimum applies only to the whole-sky overview.
-export function earthOverviewFitDistance(frustum,radius,fraction=.86){
+// Exact initial/reset fit of a centred bounding sphere. It is not a
+// minimum distance for subsequent native camera gestures.
+export function earthOverviewFitDistance(frustum,radius,fraction=.91){
     const v=frustum?.fovy,a=frustum?.aspectRatio;
     if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(fraction)||fraction<=0||fraction>=1)return null;
     const half=Number.isFinite(v)&&v>0&&v<Math.PI&&Number.isFinite(a)&&a>0?
         Math.atan(Math.tan(v/2)*Math.min(1,a)):.3;
     return radius/Math.sin(Math.atan(Math.tan(half)*fraction));
 }
-export function earthOverviewConstraint(position,direction,frustum,radius){
-    const min=earthOverviewFitDistance(frustum,radius);
-    if(min===null||!Array.isArray(position)||!Array.isArray(direction)||position.length!==3||direction.length!==3||
-        !position.every(Number.isFinite)||!direction.every(Number.isFinite))return null;
-    const distance=Math.hypot(...position);if(!(distance>0))return null;
-    const inward=-position.reduce((sum,x,i)=>sum+x*direction[i],0)/distance;
-    if(distance>=min-1&&inward>1-1e-8)return null;
-    return position.map(x=>x*Math.max(1,min/distance));
-}
-// Render at device pixel density where practical, with a bounded 2D
-// drawing buffer on tablets. Never enlarge a CSS canvas beyond its pane.
+// Match physical display pixels where practical. Bound both texture
+// dimensions and total drawing-buffer area on high-density tablets.
 export function earthResolutionScale(width,height,ratio=1){
-    const side=Math.max(1,width||1,height||1),dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
-    return Math.min(1,2/dpr,2048/(side*dpr));
+    const w=Number.isFinite(width)&&width>0?width:1,h=Number.isFinite(height)&&height>0?height:1;
+    const dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
+    return Math.min(1,3/dpr,4096/(Math.max(w,h)*dpr),Math.sqrt(8*1024*1024/(w*h))/dpr);
 }
 // Shared visual reference grid; the caller chooses its coordinate origin.
 // It represents a schematic sphere, not an additional calculation layer.
