@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d4bff9cee46bf1645ceaee4fc03285a5ed06afc1",
-  "local_candidate": "Integrated main development build 20261210043, logical schema 70. Repair confirmed PHP paid-selector syntax and shared media fixture baseline receipts; indexed account/group trial lookup with joined allowances and exact DDL reference reuse. Shared protected FPM admission staging, clean installer retirement, generalized explicit clean build selection, complete syntax and integrated site/browser/query qualification. Native and integrated results pending. Published clean test build 20261210041 and live site unchanged.",
-  "inventory_sha256": "d7b773a7b67a97d7bf566982bd65afc211eeca75fc9bbbb4973b1672c66d444f",
+  "base_code_commit": "95e8543b9386021facd3ffd341e2e4eb1b21ed67",
+  "local_candidate": "Integrated main development build 20261210044, logical schema 70. Protected component host admission bound to reviewed SQLite host, signed slot and isolated runtime. Read-only operator plan, default closed, actual native integration fixture without admission subclass. Full native qualification pending; no Veda/thematic changes, new signed release, production enrollment or live deployment.",
+  "inventory_sha256": "3610d9e0969529f9cac485fd6ea38c530d2da4ea04d91f5cc2efb753638c5bfa",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "76c121cb3cfcebe81213bcdd76e80a3eb6e49eca"
+      "git_blob_sha1": "b5686982832d473c6baa66f95b2487a5e4f7513a"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 75983,
-      "git_blob_sha1": "ef5f275bcff10c4a77b24812b35137d86e2b1912"
+      "bytes": 78277,
+      "git_blob_sha1": "4307bff2b2ba5aa1f037543691033c7c1e7afbd1"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -568,8 +568,8 @@
     },
     {
       "path": "docs/tools/launch-package-agent.py",
-      "bytes": 4280,
-      "git_blob_sha1": "87247e0674b97b33289d06d1df93bb3d0d28689e"
+      "bytes": 5529,
+      "git_blob_sha1": "0721161bb3e75bb6d67b7b5c06183bfc0fbc4ebd"
     },
     {
       "path": "docs/tools/managed-block-selection.php",
@@ -2958,8 +2958,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 16074,
-      "git_blob_sha1": "a134f8a7c83bac2d127675d88a731206cdb9dc48"
+      "bytes": 16610,
+      "git_blob_sha1": "6530553d0592cf9939bc325b2f6a7cd698f9a611"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2968,8 +2968,8 @@
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
-      "bytes": 15452,
-      "git_blob_sha1": "096ebb388d085413d50118e703d0fb24d59da635"
+      "bytes": 17541,
+      "git_blob_sha1": "6d0d7ebafce76193626520ec261271034d48f5d6"
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
@@ -11723,8 +11723,8 @@
     },
     {
       "path": "tests/update-agent-package-daemon.py",
-      "bytes": 19601,
-      "git_blob_sha1": "21844d5261a5cdc0e19d21f24d221ed498f919b4"
+      "bytes": 21037,
+      "git_blob_sha1": "531792ba8872637a94ead4d03d8d39f5efa38c46"
     },
     {
       "path": "tests/update-agent-package-fixture.py",
@@ -11743,8 +11743,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-entry.py",
-      "bytes": 4199,
-      "git_blob_sha1": "b1c9c9c24dc7cc1da2e602bd8d424c82ef932880"
+      "bytes": 3399,
+      "git_blob_sha1": "e71e7da0ed9374e2f58896f9752797c6337bb985"
     },
     {
       "path": "tests/update-agent-package-linux-module.py",
@@ -11753,8 +11753,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
-      "bytes": 26295,
-      "git_blob_sha1": "24b3410a89ef3bd4cf132bbe928fb0e91b71bd59"
+      "bytes": 26955,
+      "git_blob_sha1": "8626d4b560e3bb683637e15118462f636eac1ad5"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
