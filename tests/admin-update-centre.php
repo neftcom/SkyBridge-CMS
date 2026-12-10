@@ -4,6 +4,7 @@ require dirname(__DIR__).'/system/admin-update-centre.php';
 require dirname(__DIR__).'/system/admin-update-routes.php';
 function cms_h($value): string {return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}
 function cms_t(string $id): string {return $id;}
+function sps_admin_csrf_input(): string {return '<input name="csrf" value="fixture">';}
 $n=0;
 function ck($ok): void {global $n;if(!$ok) throw new LogicException('Centre check failed');++$n;}
 function reject(callable $fn): void {try {$fn();}catch(Throwable $e){ck(true);return;}throw new LogicException('Invalid centre accepted');}
@@ -64,5 +65,40 @@ try {
     $busy=$unavailable;$busy['state']='busy';
     ck(sps_update_centre_decode(['ok'=>true,'overview'=>$busy],1,1)===$busy);
     ck(str_contains(render_centre($busy),'up_centre_busy')&&!str_contains(render_centre($busy),'package_catalog_title'));
+    $pin=str_repeat('b',64);$requestId=str_repeat('c',32);
+    $v2=$view;$v2['format']='skybridge.cms.package-overview/2';$v2['command']=null;
+    $v2['catalogue']['rows']=[$core+['offer_sha256'=>$pin,'can_prepare'=>true],
+        $module+['offer_sha256'=>$pin,'can_prepare'=>false]];
+    $v2['history']['rows']=[array_replace($history,['state'=>'prepared'])+['offer_sha256'=>$pin,'can_apply'=>true]];
+    ck(sps_update_centre_decode(['ok'=>true,'overview'=>$v2],1,1)===$v2);
+    $html=render_centre($v2);
+    ck(substr_count($html,'<form ')===2&&str_contains($html,'value="package-prepare"')&&
+        str_contains($html,'value="package-apply"')&&substr_count($html,'name="csrf"')===2);
+    $bad=$v2;$bad['catalogue']['rows'][1]['can_prepare']=true;
+    reject(fn()=>sps_update_centre_decode(['ok'=>true,'overview'=>$bad],1,1));
+    $bad=$v2;$bad['state']='recovery_required';
+    reject(fn()=>sps_update_centre_decode(['ok'=>true,'overview'=>$bad],1,1));
+    $bad=$v2;$bad['history']['rows'][0]['state']='accepted';
+    reject(fn()=>sps_update_centre_decode(['ok'=>true,'overview'=>$bad],1,1));
+    $post=['operation'=>'package-prepare','request_id'=>$requestId,'offer_sha256'=>$pin,
+        'family'=>'core-cumulative','component'=>'core','password'=>'secret','csrf'=>'token','url'=>'ignored'];
+    $expected=['operation'=>'package-prepare','request_id'=>$requestId,'offer_sha256'=>$pin,
+        'family'=>'core-cumulative','component'=>'core'];
+    ck(sps_update_centre_request($post)===$expected);
+    $command=['id'=>$requestId,'operation'=>'package-prepare','package_operation'=>$requestId,'phase'=>'queued'];
+    ck(sps_update_centre_submit($dir,$post,static function($site,$request) use($dir,$expected,$command) {
+        ck($site===$dir&&$request===$expected);return ['ok'=>true,'command'=>$command];
+    })===$command);
+    reject(fn()=>sps_update_centre_submit($dir,$post,fn()=>['ok'=>true,'command'=>array_replace($command,['id'=>str_repeat('d',32)])]));
+    reject(fn()=>sps_update_centre_request(array_replace($post,['operation'=>'package-recover'])));
+    reject(fn()=>sps_update_centre_request(array_replace($post,['offer_sha256'=>'invalid'])));
+    reject(fn()=>sps_update_centre_request(array_replace($post,['component'=>'../core'])));
+    $apply=['operation'=>'package-apply','request_id'=>$requestId,'offer_sha256'=>$pin,'package_operation'=>str_repeat('a',32)];
+    ck(sps_update_centre_request($apply)===$apply);
+    reject(fn()=>sps_update_centre_request(array_replace($apply,['package_operation'=>$requestId])));
+    $busy2=$busy;$busy2['format']=$v2['format'];$busy2['command']=$command;
+    ck(sps_update_centre_decode(['ok'=>true,'overview'=>$busy2],1,1)===$busy2);
+    ck(!str_contains(render_centre($busy2),'<form')&&str_contains(render_centre($busy2),'data-centre-command="queued"'));
+
 } finally {if(is_file($dir.'/.cms-update-agent'))unlink($dir.'/.cms-update-agent');rmdir($dir);}
 echo "PASS: $n typed update centre, read-only transport, strict reply validation, pagination and panel assertions.\n";

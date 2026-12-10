@@ -348,15 +348,17 @@ def scenario(mode,migration=False,coordinated=False):
             after=files(site);reject(apply);ck(files(site)==after and app.status(operation)==outcome)
 
 
-for mode in ('ok','locked','legacy-pending','privileged-missing','unknown-root-member','foreign-fence','bad-guard',
-             'no-admission','catalogue-drift','probe-fail','patch-write','snapshot-crash','switch-crash','commit-crash'):
-    scenario(mode)
-for mode in ('ok','probe-fail','migration-write','migration-crash','commit-crash'):
-    scenario(mode,True)
-print(f'PASS: {n} protected transaction, actual root exchange, shared lock, rollback, snapshot and crash replay assertions (simulated host).')
-previous=n
-for mode in ('ok','selection-drift','preparation-tamper','catalogue-drift','probe-fail','snapshot-crash','commit-crash'):
-    scenario(mode,coordinated=True)
-for mode in ('ok','probe-fail','migration-crash','commit-crash'):
-    scenario(mode,True,True)
-print(f'PASS: {n-previous} coordinated signed core application, stale admission, linked result and recovery assertions (simulated host).')
+
+if __name__=='__main__':
+    for mode in ('ok','locked','legacy-pending','privileged-missing','unknown-root-member','foreign-fence','bad-guard',
+                 'no-admission','catalogue-drift','probe-fail','patch-write','snapshot-crash','switch-crash','commit-crash'):
+        scenario(mode)
+    for mode in ('ok','probe-fail','migration-write','migration-crash','commit-crash'):
+        scenario(mode,True)
+    print(f'PASS: {n} protected transaction, actual root exchange, shared lock, rollback, snapshot and crash replay assertions (simulated host).')
+    previous=n
+    for mode in ('ok','selection-drift','preparation-tamper','catalogue-drift','probe-fail','snapshot-crash','commit-crash'):
+        scenario(mode,coordinated=True)
+    for mode in ('ok','probe-fail','migration-crash','commit-crash'):
+        scenario(mode,True,True)
+    print(f'PASS: {n-previous} coordinated signed core application, stale admission, linked result and recovery assertions (simulated host).')
