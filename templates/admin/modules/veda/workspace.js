@@ -14,6 +14,7 @@ import {attachNativeGradientMap} from './terrain-gradient-map.js';
 import {attachNativeSolarMap} from './terrain-solar.js';
 import {nativeSolarFaceBinding,attachNativeSolarSurface} from './terrain-solar-surface.js';
 import {attachEarthControls} from './renderer-location.js';
+import {attachObservationTime} from './time-display.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
@@ -132,6 +133,7 @@ function attachTimeline(root,models,panels,select,signal){
         if(timer!==null){clearInterval(timer);timer=null;}
         play.textContent=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
     }
+    const timeDisplay=attachObservationTime(root,models,clock,locale,signal,stop);
     const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal);
     const solarToggle=root.querySelector('input[data-solar-display]');
     let currentSun=null;
@@ -148,10 +150,10 @@ function attachTimeline(root,models,panels,select,signal){
         },{signal});
     }
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
-        slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
+        slider.value=String(v.index);timeDisplay.update(v.epoch);
         // A dynamic packet is independent of the fixed fallback calculation.
         // Keep its anchor unchanged so a camera viewport request remains physical-identical.
-        if(sectionTime&&!gridChanged&&(models.section_solar_timeline?.state!=='ready'||!sectionTime.value))sectionTime.value=clock.textContent.slice(0,19);
+        if(sectionTime&&!gridChanged&&(models.section_solar_timeline?.state!=='ready'||!sectionTime.value))sectionTime.value=new Date(v.epoch*1000).toISOString().slice(0,19);
         if(stale)stale.hidden=!gridChanged&&section.dataset.sectionEpoch===String(v.epoch);
         if(viewStale)viewStale.hidden=!gridChanged&&section?.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
@@ -188,7 +190,7 @@ function attachTimeline(root,models,panels,select,signal){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();},{signal});
     const selected=section?.dataset.sectionEpoch;
     const initial=selected?models.timeline.frames.findIndex(f=>String(f.epoch)===selected):-1;
-    if(!timeline.setFrame(Math.max(0,initial)))throw new Error('Initial observation frame rejected');
+    if(!timeline.setFrame(initial>=0?initial:timeDisplay.initial()))throw new Error('Initial observation frame rejected');
     return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();}};
 }
 
@@ -217,7 +219,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
             saved.value='';
             const label=auto.closest('label');auto.setAttribute('form',form.id);toolbar.append(label);label.hidden=false;
         }
-        const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
+        const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!k.startsWith('veda_display_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
         const initial=snapshot();let readyAt=performance.now()+12000;
         let baseline=automatic?adapter.cameraOrbit():null;
         const detail=terrainDetailPacket(models),cameraKey=()=>JSON.stringify(adapter.cameraPose?.()??adapter.cameraOrbit());

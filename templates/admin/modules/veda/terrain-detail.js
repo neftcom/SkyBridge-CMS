@@ -127,7 +127,7 @@ export function attachTerrainDetail(root,models,adapter,plan,signal){
     const buttons=[...controls.querySelectorAll('button[name="region_navigation"]')];
     for(const button of buttons)button.setAttribute('form',form.id);
     mount.append(controls);
-    const physical=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto','sky_section_time'].includes(k)));
+    const physical=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!k.startsWith('veda_display_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto','sky_section_time'].includes(k)));
     const initial=physical();let stale=false,submitting=false,observer=null;
     const candidate=()=>{
         let visible=null,pivot=null;

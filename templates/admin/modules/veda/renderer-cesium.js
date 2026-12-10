@@ -48,7 +48,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const displayPoints=globalSky?earthSkyProjection(points,earthRadius,observationMode):points;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...displayPoints].map(([id,a])=>[id,cart(a)]));
         const marks=s.primitives.add(new C.PointPrimitiveCollection());
-        const earthNavigation=createEarthNavigation(C,v,globalSky?shells.zodiac:earthRadius);
+        const fitRadius=globalSky?shells.zodiac*(unified?.95:1):earthRadius,fitFraction=unified?.96:.91;
+        const earthNavigation=createEarthNavigation(C,v,fitRadius,fitFraction);
         if(!locationPreview&&positions.has('observer')){
             const observer=C.Cartographic.fromCartesian(positions.get('observer'));
             if(observer)earthNavigation.setObserver({latitude:C.Math.toDegrees(observer.latitude),longitude:C.Math.toDegrees(observer.longitude)});
@@ -96,7 +97,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         // This is tessellation only, not a second astronomy calculation.
         const skyShell=globalSky?s.primitives.add(new C.PolylineCollection()):null;
         let skyGridVisible=true;
-        if(skyShell)for(const line of referenceSphereLines([0,0,0],shells.body))
+        if(skyShell)for(const line of referenceSphereLines([0,0,0],shells.body,unified?144:72))
             skyShell.add({positions:line.map(cart),width:unified?Math.max(1.5,sphereGridStyle.width):sphereGridStyle.width,material:C.Material.fromType('Color',{
                 color:C.Color.fromCssColorString(sphereGridStyle.color)})});
         const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
@@ -251,7 +252,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         // Overview gestures may crop the schematic outer sphere.
         const releaseOverview=s.preUpdate.addEventListener(()=>{syncObserver();layoutLabels();});
         const resize=()=>{
-            const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio);
+            const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio,unified?1.25:1);
             if(v.resolutionScale!==scale)v.resolutionScale=scale;
             v.resize();s.requestRender();
         };
@@ -278,7 +279,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             if(releaseReset!==null){releaseReset();releaseReset=null;controller.enableInputs=previousInputs;}
         };
         const earthView=(mode,animate=true)=>{
-            cancelReset();
+            cancelReset();resize();
             const ok=earthNavigation.navigate(mode,globalSky?false:animate);
             if(ok)setSkyView(mode);
             return ok;
@@ -333,11 +334,12 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             setSolarSample,solarState:()=>solarDisplay?.state()??null,
             setCelestialGridVisible(value){if(typeof value!=='boolean'||!skyShell)return false;skyGridVisible=value;syncGrid();s.requestRender();return true;},
             ...(unified?{cameraPose,restoreCameraPose,cameraOrbit,restoreOrbit,visibleSurfaceFaces,onCameraChange,
+                zoomValue:earthNavigation.zoomValue,setZoom(value){cancelReset();return earthNavigation.setZoom(value);},
                 localSolarRayCount:()=>localRays.length/3,terrainShadowDisplay:()=>!!terrain&&s.shadowMap.enabled}:{}),
             celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!(previewMarker??markById.get('observer'))?.show,
             observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,
-            overviewMinimumDistance:()=>earthOverviewFitDistance(v.camera.frustum,shells.zodiac),
+            overviewMinimumDistance:()=>earthOverviewFitDistance(v.camera.frustum,fitRadius,fitFraction),
             setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,
             setTerrainColors(value){
                 const next=terrainColorMap(value,faceColors.keys());if(next===false)return false;

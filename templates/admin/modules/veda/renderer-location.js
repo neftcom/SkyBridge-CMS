@@ -41,12 +41,12 @@ export function earthOverviewOrientation(destination,longitude){
     return {direction:n.map(x=>-x),up:u.map(x=>x/size)};
 }
 
-export function earthViewHeight(frustum,radius,mode,outerRadius=radius){
+export function earthViewHeight(frustum,radius,mode,outerRadius=radius,fraction=.91){
     if(!Number.isFinite(radius)||radius<=0)return null;
     if(mode==='region')return 500000;
     if(mode==='local')return 20000;
     if(mode!=='overview'||!Number.isFinite(outerRadius)||outerRadius<radius)return null;
-    const fit=earthOverviewFitDistance(frustum,outerRadius);
+    const fit=earthOverviewFitDistance(frustum,outerRadius,fraction);
     return fit===null?null:Math.min(90000000,Math.max(1000,fit-radius));
 }
 // Exact initial/reset fit of a centred bounding sphere. It is not a
@@ -126,19 +126,21 @@ export function localCameraOrbit(position,direction,frame,targetHeight){
 }
 // Match physical display pixels where practical. Bound both texture
 // dimensions and total drawing-buffer area on high-density tablets.
-export function earthResolutionScale(width,height,ratio=1){
+export function earthResolutionScale(width,height,ratio=1,supersample=1){
     const w=Number.isFinite(width)&&width>0?width:1,h=Number.isFinite(height)&&height>0?height:1;
     const dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
-    return Math.min(1,3/dpr,4096/(Math.max(w,h)*dpr),Math.sqrt(8*1024*1024/(w*h))/dpr);
+    const preferred=Number.isFinite(supersample)?Math.max(1,Math.min(1.25,supersample)):1;
+    return Math.min(preferred,3/dpr,4096/(Math.max(w,h)*dpr),Math.sqrt(8*1024*1024/(w*h))/dpr);
 }
 // Shared visual reference grid; the caller chooses its coordinate origin.
 // It represents a schematic sphere, not an additional calculation layer.
 export const sphereGridStyle=Object.freeze({color:'#bdcfdc',width:1});
-export function referenceSphereLines(center,radius){
+export function referenceSphereLines(center,radius,segments=72){
     if(!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return [];
     const point=(a,b)=>[center[0]+radius*Math.cos(b)*Math.cos(a),
         center[1]+radius*Math.cos(b)*Math.sin(a),center[2]+radius*Math.sin(b)];
-    const circle=fn=>Array.from({length:73},(_,i)=>fn(i*Math.PI/36));
+    if(!Number.isInteger(segments)||segments<72||segments>144)return [];
+    const circle=fn=>Array.from({length:segments+1},(_,i)=>fn(i*2*Math.PI/segments));
     const lines=[-60,-30,0,30,60].map(lat=>circle(a=>point(a,lat*Math.PI/180)));
     for(let lon=0;lon<180;lon+=30){
         const a=lon*Math.PI/180;
@@ -187,8 +189,20 @@ export function earthLabelLayout(items,width,height,avoidOverlap=false){
 export function earthSurfaceVisible(eye,p,n){
     return !!(eye&&p&&n&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));
 }
-export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.ellipsoid.maximumRadius){
+// Logarithmic slider values are dimensionless and reversible. A manual
+// camera gesture never has to pass through the slider's quantization.
+export function earthSliderHeight(value,min,max){
+    if(![value,min,max].every(Number.isFinite)||value<0||value>1000||min<=0||max<=min)return null;
+    return max*Math.pow(min/max,value/1000);
+}
+export function earthSliderValue(height,min,max){
+    if(![height,min,max].every(Number.isFinite)||height<=0||min<=0||max<=min)return null;
+    return Math.max(0,Math.min(1000,Math.round(1000*Math.log(height/max)/Math.log(min/max))));
+}
+export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.ellipsoid.maximumRadius,fraction=.91){
     let observer=null;
+    const scene=widget.scene,camera=widget.camera;
+    const limits=()=>[Math.max(1,scene.screenSpaceCameraController.minimumZoomDistance),scene.screenSpaceCameraController.maximumZoomDistance];
     return {
         setObserver(point){
             if(point===null){observer=null;return true;}
@@ -196,9 +210,18 @@ export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.el
             observer={latitude:point.latitude,longitude:point.longitude};return true;
         },
         hasObserver:()=>observer!==null,
+        zoomValue:()=>earthSliderValue(camera.positionCartographic?.height,...limits()),
+        setZoom(value){
+            const height=earthSliderHeight(value,...limits()),geo=camera.positionCartographic;
+            if(height===null||!geo||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))return false;
+            const destination=C.Cartesian3.fromRadians(geo.longitude,geo.latitude,height);
+            const direction=C.Cartesian3.clone(camera.directionWC),up=C.Cartesian3.clone(camera.upWC);
+            camera.cancelFlight();camera.setView({destination,orientation:{direction,up},endTransform:C.Matrix4.IDENTITY});
+            scene.requestRender();return true;
+        },
         navigate(mode,animate=true){
             if(!observer&&mode!=='overview')return false;
-            const height=earthViewHeight(widget.camera.frustum,widget.scene.globe.ellipsoid.maximumRadius,mode,outerRadius);
+            const height=earthViewHeight(widget.camera.frustum,widget.scene.globe.ellipsoid.maximumRadius,mode,outerRadius,fraction);
             if(height===null)return false;
             // A neutral camera may face (0,0) without inventing an observer there.
             const {longitude,latitude}=observer??{longitude:0,latitude:0};
@@ -272,13 +295,22 @@ export function createLocationPreview(C,widget,marker,navigation=createEarthNavi
 export function attachEarthControls(root,adapter,signal){
     const tools=root?.querySelector('[data-earth-controls]');
     if(!tools)return ()=>{};
-    const buttons=[...tools.querySelectorAll('button[data-earth-view]')];
+    const buttons=[...tools.querySelectorAll('button[data-earth-view]')],zoom=tools.querySelector('[data-earth-zoom]');
     const sync=()=>{
-        for(const button of buttons)button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
+        for(const button of buttons){
+            button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
+            if(zoom)button.setAttribute('aria-pressed',String(adapter.overviewFit()?(button.dataset.earthView==='overview'):(button.dataset.earthView==='local')));
+        }
+        if(zoom){const value=adapter.zoomValue?.();zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
     };
     for(const button of buttons)button.addEventListener('click',()=>{
-        if(!button.disabled)adapter.earthView(button.dataset.earthView);
+        if(!button.disabled){adapter.earthView(button.dataset.earthView);sync();}
     },{signal});
+    if(zoom&&adapter.setZoom&&adapter.onCameraChange){
+        zoom.addEventListener('input',()=>{if(!zoom.disabled){adapter.setZoom(Number(zoom.value));sync();}},{signal});
+        const detach=adapter.onCameraChange(sync);
+        signal.addEventListener('abort',detach,{once:true});
+    }
     const placeToggle=root.querySelector('input[data-earth-places]'),
         skyGrid=root.querySelector('input[data-sky-grid]'),
         planet=root.querySelector('input[data-earth-globe]'),
