@@ -144,8 +144,9 @@ http(){
         --output "$RETIRE/$2" --write-out '%{http_code}' "$ORIGIN$1"
 }
 [[ $(http '/?lang=ru' home.html) == 200 ]] || die 'HTTPS home failed'
+grep -Fq 'data-veda-home-astrology' "$RETIRE/home.html" || die 'Missing main astrology action'
+grep -Fq 'veda_tool=astrology' "$RETIRE/home.html" || die 'Missing astrology workspace link'
 for mode in visualizer astronomy astrology; do
-    grep -Fq "veda_tool=$mode" "$RETIRE/home.html" || die "Missing Veda link: $mode"
     [[ $(http "/?veda_tool=$mode&lang=ru" "$mode.html") == 200 ]] || die "Workspace failed: $mode"
 done
 grep -Fq 'data-veda-observer' "$RETIRE/visualizer.html" || die 'Missing site observer workspace'

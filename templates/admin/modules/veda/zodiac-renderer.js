@@ -36,7 +36,7 @@ export function zodiacGeometry(basis,origin,radius){
     return sectors;
 }
 // Auxiliary geometry cannot enter the physical selection or timeline sets.
-export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry){
+export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry,labelStyle=color=>({font:'600 16px Roboto, sans-serif',fillColor:C.Color.fromCssColorString(color),showBackground:false,style:C.LabelStyle.FILL_AND_OUTLINE,outlineColor:C.Color.WHITE,outlineWidth:2})){ 
     const paths=scene.primitives.add(new C.PolylineCollection()),labels=scene.primitives.add(new C.LabelCollection());
     const cart=p=>new C.Cartesian3(...p);let rows=[],active=false,viewVisible=true;
     const sync=()=>{paths.show=labels.show=active&&viewVisible;scene.requestRender();};
@@ -47,9 +47,7 @@ export function createCesiumZodiac(C,scene,origin,radius,build=zodiacGeometry){
             arc:paths.add({positions:s.arc.map(cart),width:3,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
             tick:paths.add({positions:s.tick.map(cart),width:2,material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(s.color)})}),
             label:labels.add({position:cart(s.label.position),text:zodiacSigns.includes(s.label.text)?s.label.text+'\uFE0E':s.label.text,
-                font:'600 19px sans-serif',fillColor:C.Color.fromCssColorString('#29343c'),
-                style:C.LabelStyle.FILL,showBackground:true,backgroundColor:C.Color.WHITE.withAlpha(.90),
-                backgroundPadding:new C.Cartesian2(3,2)})}));
+                ...labelStyle(s.color)})}));
         else sectors.forEach((s,i)=>{rows[i].arc.positions=s.arc.map(cart);rows[i].tick.positions=s.tick.map(cart);rows[i].label.position=cart(s.label.position);});
         active=true;sync();return true;
     },count:()=>paths.show?rows.length:0};
@@ -62,8 +60,9 @@ export function createThreeZodiac(T,scene,origin,radius,enu,strokes,labelMateria
         const sectors=build(basis,origin,radius);
         if(!rows.length)rows=sectors.map(s=>{
             const arc=strokes.create(segments(s.arc),s.color,3),tick=strokes.create(segments(s.tick),s.color,2);
-            const label=labelMaterial(s.label.text),sprite=new T.Sprite(label.material);
-            sprite.position.copy(enu(s.label.position));sprite.scale.set(distance*.035*label.aspect,distance*.035,1);
+            const label=labelMaterial(s.label.text,s.color),sprite=new T.Sprite(label.material);
+            sprite.position.copy(enu(s.label.position));sprite.userData.labelAspect=label.aspect;
+            sprite.center.set(.5,-.4);sprite.renderOrder=89;sprite.scale.set(distance*.035*label.aspect,distance*.035,1);
             for(const o of [arc.mesh,tick.mesh,sprite]){o.raycast=()=>{};group.add(o);}
             return {arc,tick,sprite};
         });

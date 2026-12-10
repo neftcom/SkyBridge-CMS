@@ -3,7 +3,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
-          'scene_view scene_both scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
+          'scene_view scene_both scene_global scene_planet scene_places_unavailable scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face ground_contours ground_zoom ground_pan')
 def city_markup(run,root):
     return run('php','-r',
@@ -29,6 +29,10 @@ def check_cities(page,view):
 
 
 def check_display(page):
+    assert page.locator('[data-view-tabs]').is_visible()
+    assert page.locator('[data-spatial-view]').count()==0
+    assert not page.locator('[data-layer-toolbar]').is_visible()
+    page.locator('[data-display-menu] > summary').click()
     # The observer is independent of cities and of auxiliary sky layers.
     assert page.locator('[data-earth-observer-coordinates]').is_visible()
     assert page.evaluate('() => fixture.adapters.cesium.observerVisible() && fixture.adapters.cesium.observerIcon()')
@@ -38,9 +42,18 @@ def check_display(page):
     assert page.locator('[data-veda-result-tabs] input[type="checkbox"]').count()==0
     assert page.locator('[data-layer-toolbar]').is_visible()
     cities=page.locator('[data-earth-places]')
+    assert cities.is_enabled() and cities.is_checked()
+    assert page.evaluate('() => fixture.adapters.cesium.earthPlaceVisibleCount()>0')
     cities.uncheck()
-    assert page.evaluate('() => fixture.adapters.cesium.observerVisible()')
+    assert page.evaluate('() => fixture.adapters.cesium.observerVisible() && fixture.adapters.cesium.earthPlaceVisibleCount()===0')
     cities.check()
+    planet=page.locator('[data-earth-globe]')
+    planet.uncheck()
+    assert cities.is_disabled() and not cities.is_checked()
+    assert page.evaluate('() => !fixture.adapters.cesium.earthGlobeVisible() && fixture.adapters.cesium.observerVisible() && fixture.adapters.cesium.earthPlaceVisibleCount()===0')
+    planet.check()
+    assert cities.is_enabled() and cities.is_checked()
+    assert page.evaluate('() => fixture.adapters.cesium.earthGlobeVisible() && fixture.adapters.cesium.earthPlaceVisibleCount()>0')
     assert page.evaluate("""() => {
         const c=document.querySelector('[data-renderer="cesium"] canvas');
         return c.width>c.clientWidth&&c.height>c.clientHeight&&c.width<=2048&&c.height<=2048;
@@ -77,6 +90,29 @@ def check_display(page):
         if key=='chart':assert page.locator('[data-renderer="chart"] canvas').is_visible()
     check_analysis_views(page)
     print('VEDA_OBSERVER_FIT_TABS_BROWSER=PASS')
+
+
+def check_spatial_panel_controls(page):
+    before=page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]')
+    earth=page.locator('[data-spatial-panel-toggle="earth"]')
+    local=page.locator('[data-spatial-panel-toggle="local"]')
+    local.uncheck()
+    assert not page.locator('[data-spatial-panel="local"]').is_visible()
+    assert page.locator('[data-spatial-panel="earth"]').is_visible()
+    assert page.locator('[data-astrology-layer]').is_visible()
+    assert page.locator('[data-region-camera-fit]').is_disabled()
+    local.check();earth.uncheck()
+    assert page.locator('[data-spatial-panel="local"]').is_visible()
+    assert not page.locator('[data-spatial-panel="earth"]').is_visible()
+    assert not page.locator('[data-map-menu]').is_visible()
+    assert page.evaluate('() => fixture.adapters.three.observerVisible()')
+    # Last canvas cannot be unchecked; the UI restores its checked state.
+    local.click();assert local.is_checked()
+    earth.check()
+    assert page.locator('[data-spatial-panel="earth"]').is_visible()
+    assert page.locator('[data-spatial-panel="local"]').is_visible()
+    assert page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]')==before
+    print('VEDA_PANEL_LAYER_CONTROLS=PASS')
 
 
 def check_analysis_views(page):

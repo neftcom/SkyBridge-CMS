@@ -15,6 +15,10 @@ for(const view of ['horizontal','meridian','vertical','custom']){
 assert.deepEqual(expected('ground',true,'both'),['terrain']);
 assert.equal(analysisLayerVisible('ground','contours'),true);
 assert.equal(analysisLayerVisible('sphere','contours'),false);
+assert.equal(analysisLayerVisible('sphere','panels',true,'local'),true);
+assert.equal(analysisLayerVisible('sphere','planet',true,'earth'),true);
+assert.equal(analysisLayerVisible('sphere','planet',true,'local'),false);
+assert.equal(analysisLayerVisible('horizontal','panels',true,'both'),false);
 assert.equal(analysisLayerVisible('gradients','gradient-arrows'),true);
 assert.equal(analysisLayerVisible('gradients','terrain'),false);
 assert.equal(analysisLayerVisible('ground','gradient-arrows'),false);

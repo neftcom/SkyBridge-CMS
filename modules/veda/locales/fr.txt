@@ -125,3 +125,6 @@ Carte des pentes
 Grille d’indices des cellules natives du MNT, et non carte métrique. La couleur indique la pente, les flèches la direction descendante depuis le nord géodésique. Les cellules manquantes restent inconnues.
 Cellule du relief
 Directions descendantes
+Sphère globale
+Planète (Terre)
+Catalogue des villes indisponible.

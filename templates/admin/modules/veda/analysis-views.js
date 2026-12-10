@@ -3,7 +3,7 @@
 // This is a projection of the validated scene, not an ephemeris, a second
 // coordinate engine, a physical distance or an intersection with terrain.
 import {spatial,spatialLayer,spatialObjectVisible} from './renderer-shared.js';
-import {earthLabelLayout} from './renderer-location.js';
+import {earthLabelLayout,spatialLabelInk} from './renderer-location.js';
 import {syncAnalysisLayerToolbar,replaceObjectChildren} from './analysis-presentation.js';
 
 export const analysisAxes=Object.freeze({
@@ -83,7 +83,7 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspect
         g.append(svgNode(doc,'circle',{cx:x,cy:y,r:active?7:4,fill:r.color,stroke:active?'#f59e0b':'#fff','stroke-width':active?3:1.5}));
         if(Math.hypot(...offset)>22)g.append(svgNode(doc,'line',{x1:x,y1:y,x2:x+offset[0],y2:y+offset[1],stroke:r.color,'stroke-width':1}));
         g.append(svgNode(doc,'text',{x:x+offset[0],y:y+offset[1]-2,'text-anchor':'middle',
-            'paint-order':'stroke',stroke:'#fff','stroke-width':3,fill:'#243746'},r.label));
+            'paint-order':'stroke',stroke:'#fff','stroke-width':3,fill:spatialLabelInk(r.color)},r.label));
         nodes.push(g);
     }
     replaceObjectChildren(svg,nodes,'data-plane-object');

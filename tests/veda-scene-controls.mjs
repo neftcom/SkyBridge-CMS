@@ -15,26 +15,29 @@ class Element extends EventTarget {
 }
 const setup=()=>{
     const root=new Element(),controls=new Element(),layout=new Element(),earth=new Element(),local=new Element();
-    const buttons=['both','earth','local'].map(spatialView=>new Element({spatialView}));
+    const toggles=['earth','local'].map(spatialPanelToggle=>new Element({spatialPanelToggle}));
     const checks=spatialLayerKeys.map(spatialLayer=>new Element({spatialLayer}));
-    controls.querySelectorAll=selector=>selector.startsWith('button')?buttons:checks;
+    controls.querySelectorAll=selector=>selector.includes('data-spatial-panel-toggle')?toggles:checks;
     root.querySelector=selector=>({'[data-spatial-controls]':controls,'[data-spatial-layout]':layout,
         '[data-spatial-panel="earth"]':earth,'[data-spatial-panel="local"]':local})[selector];
     const make=()=>({mask:defaultSpatialLayers(),resizes:0,rejectOnce:false,
         setSpatialLayers(value){if(this.rejectOnce){this.rejectOnce=false;return false;}this.mask={...value};return true;},
         resize(){++this.resizes;}});
-    return {root,controls,layout,earth,local,buttons,checks,adapters:[make(),make()]};
+    return {root,controls,layout,earth,local,toggles,checks,adapters:[make(),make()]};
 };
 const fixture=setup(),abort=new AbortController();
-const {root,controls,layout,earth,local,buttons,checks,adapters}=fixture;
+const {root,controls,layout,earth,local,toggles,checks,adapters}=fixture;
+const toggle=(t,checked)=>{t.checked=checked;t.dispatchEvent(new Event('change'));};
 let events=0;
 root.addEventListener('veda:spatial-presentation',()=>++events);
 const ui=attachSpatialControls(root,...adapters,abort.signal);
 assert.deepEqual(ui.snapshot(),{mode:'both',layers:defaultSpatialLayers()});
 assert.equal(controls.hidden,false);assert.equal(earth.hidden,false);assert.equal(local.hidden,false);
-buttons[1].dispatchEvent(new Event('click'));
+toggle(toggles[1],false);
 assert.equal(layout.dataset.spatialLayout,'earth');assert.equal(local.hidden,true);assert.equal(earth.hidden,false);
-assert.equal(buttons[1].attrs['aria-pressed'],'true');assert.equal(adapters[0].resizes,1);
+assert.equal(toggles[0].checked,true);assert.equal(toggles[1].checked,false);assert.equal(adapters[0].resizes,1);
+// Refuse hiding the last remaining canvas; restore its checkbox.
+toggle(toggles[0],false);assert.equal(toggles[0].checked,true);assert.equal(ui.snapshot().mode,'earth');
 const terrain=checks.find(b=>b.dataset.spatialLayer==='terrain');
 terrain.checked=false;terrain.dispatchEvent(new Event('change'));
 assert.equal(adapters[0].mask.terrain,false);assert.deepEqual(adapters[0].mask,adapters[1].mask);
@@ -48,7 +51,7 @@ abort.abort();assert.equal(controls.hidden,true);assert.equal(ui.set({mode:'both
 const next=setup(),nextAbort=new AbortController();
 const restored=attachSpatialControls(next.root,...next.adapters,nextAbort.signal,before);
 assert.deepEqual(restored.snapshot(),before);assert.equal(next.local.hidden,true);assert.equal(next.adapters[1].mask.terrain,false);
-next.buttons[2].dispatchEvent(new Event('click'));
+toggle(next.toggles[1],true);toggle(next.toggles[0],false);
 assert.equal(next.earth.hidden,true);assert.equal(next.local.hidden,false);
 assert.equal(next.adapters[1].mask.terrain,false);
 nextAbort.abort();
@@ -58,6 +61,6 @@ initial.root.dataset.initialView='earth';
 const defaultView=attachSpatialControls(initial.root,...initial.adapters,initialAbort.signal,initialSpatialPresentation(initial.root));
 assert.equal(defaultView.snapshot().mode,'earth');assert.equal(defaultView.snapshot().layers.tracks,false);
 assert.equal(initial.local.hidden,true);assert.equal(initial.earth.hidden,false);
-initial.buttons[0].dispatchEvent(new Event('click'));assert.equal(initial.local.hidden,false);
+toggle(initial.toggles[1],true);assert.equal(initial.local.hidden,false);
 initialAbort.abort();
 console.log('VEDA_SHARED_SCENE_PRESENTATION=PASS');

@@ -24,7 +24,7 @@ function base_minimal_surface_layout_start(array $shell): void {
     $left=$shell['sidebar-left']??[];$right=$shell['sidebar-right']??[];
     if (!$left&&!$right) return;
     ?><div class="base-frame base-surface-layout<?=$left?' has-left':''?><?=$right?' has-right':''?>">
-<?php if($left): ?><aside class="base-surface-side base-surface-left" aria-label="<?=cms_h(cms_t('ui_zone_sidebar_left'))?>"><?php base_minimal_surface_groups($left); ?></aside><?php endif;
+<?php if($left): ?><details class="base-surface-side base-surface-left veda-site-sidebar" open><summary><?=cms_h(cms_tt('veda','menu'))?></summary><?php base_minimal_surface_groups($left); ?></details><?php endif;
 }
 function base_minimal_surface_layout_end(array $shell): void {
     $left=$shell['sidebar-left']??[];$right=$shell['sidebar-right']??[];

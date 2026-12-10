@@ -17,8 +17,8 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
     const sections={earth:root.querySelector('[data-spatial-panel="earth"]'),local:root.querySelector('[data-spatial-panel="local"]')};
     if(!controls||!layout||!sections.earth||!sections.local)throw Error('Missing spatial controls');
     const adapters={earth,local};
-    const buttons=[...controls.querySelectorAll('button[data-spatial-view]')],checks=[...controls.querySelectorAll('input[data-spatial-layer]')];
-    if(buttons.length!==modes.length||!modes.every(k=>buttons.filter(b=>b.dataset.spatialView===k).length===1)||
+    const toggles=[...controls.querySelectorAll('input[data-spatial-panel-toggle]')],checks=[...controls.querySelectorAll('input[data-spatial-layer]')];
+    if(toggles.length!==2||!['earth','local'].every(k=>toggles.filter(b=>b.dataset.spatialPanelToggle===k).length===1)||
         checks.length!==spatialLayerKeys.length||!spatialLayerKeys.every(k=>checks.filter(b=>b.dataset.spatialLayer===k).length===1))
         throw Error('Invalid spatial controls');
     let state={mode:'both',layers:defaultSpatialLayers()};
@@ -28,7 +28,7 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
         layout.dataset.spatialLayout=state.mode;
         root.dataset.sphereMode=state.mode;
         for(const [name,section] of Object.entries(sections))section.hidden=state.mode!=='both'&&state.mode!==name;
-        for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.spatialView===state.mode));
+        for(const toggle of toggles)toggle.checked=state.mode==='both'||state.mode===toggle.dataset.spatialPanelToggle;
         for(const check of checks)check.checked=state.layers[check.dataset.spatialLayer];
     };
     const set=value=>{
@@ -49,7 +49,11 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
         if(layerChanged||next.mode!==previous.mode)notify();
         return true;
     };
-    for(const button of buttons)button.addEventListener('click',()=>set({...snapshot(),mode:button.dataset.spatialView}),{signal});
+    for(const toggle of toggles)toggle.addEventListener('change',()=>{
+        const visible=toggles.filter(t=>t.checked).map(t=>t.dataset.spatialPanelToggle);
+        if(!visible.length){sync();return;}
+        set({...snapshot(),mode:visible.length===2?'both':visible[0]});
+    },{signal});
     for(const check of checks)check.addEventListener('change',()=>set({...snapshot(),layers:{...state.layers,[check.dataset.spatialLayer]:check.checked}}),{signal});
     signal.addEventListener('abort',()=>{controls.hidden=true;},{once:true});
     sync();if(initial!==null&&!set(initial))throw Error('Invalid restored presentation');

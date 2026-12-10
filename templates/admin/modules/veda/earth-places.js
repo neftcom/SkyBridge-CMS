@@ -29,7 +29,7 @@ export function loadEarthPlaces(){
     if(!pending)pending=(async()=>{
         const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),8000);
         try{
-            const r=await fetch(EARTH_PLACES_URL,{credentials:'same-origin',redirect:'error',signal:abort.signal});
+            const r=await fetch(EARTH_PLACES_URL,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:abort.signal});
             if(!r.ok||!r.body)throw Error('Place catalogue unavailable');
             const reader=r.body.getReader(),bytes=new Uint8Array(BYTES);let offset=0;
             try{
@@ -72,13 +72,13 @@ export function createEarthPlaceLayer(C,scene,places,lang){
     if(!Array.isArray(places))return null;
     const points=scene.primitives.add(new C.PointPrimitiveCollection());
     const labels=scene.primitives.add(new C.LabelCollection());
-    let enabled=true,count=0;
+    let enabled=false,count=0;
     const rows=places.map(p=>{
         const position=C.Cartesian3.fromDegrees(Number(p.longitude),Number(p.latitude),0);
         const normal=scene.globe.ellipsoid.geodeticSurfaceNormal(position,new C.Cartesian3());
         const marker=points.add({position,pixelSize:5,color:C.Color.fromCssColorString('#344b55'),
             outlineColor:C.Color.WHITE,outlineWidth:1,show:false,disableDepthTestDistance:Infinity});
-        const label=labels.add({position,text:earthPlaceName(p,lang),font:'600 12px sans-serif',fillColor:C.Color.fromCssColorString('#344b55'),
+        const label=labels.add({position,text:earthPlaceName(p,lang),font:'600 12px Roboto, "Noto Sans", "DejaVu Sans", sans-serif',fillColor:C.Color.fromCssColorString('#344b55'),
             outlineColor:C.Color.WHITE,outlineWidth:1,style:C.LabelStyle.FILL_AND_OUTLINE,
             pixelOffset:new C.Cartesian2(0,-8),verticalOrigin:C.VerticalOrigin.BOTTOM,show:false,disableDepthTestDistance:Infinity});
         return {position,normal,rank:p.rank,marker,label};

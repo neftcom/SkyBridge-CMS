@@ -4,14 +4,13 @@
 if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_labels');
 ?>
 <section class="wide veda-scene-controls" data-spatial-controls hidden>
-    <div class="veda-scene-buttons" role="group" aria-label="<?=$vw('scene_view')?>">
-        <?php foreach(['both'=>'scene_both','earth'=>'earth','local'=>'sky'] as $mode=>$label): ?>
-        <button type="button" data-spatial-view="<?=$mode?>" aria-pressed="<?=$mode==='both'?'true':'false'?>"><?=$vw($label)?></button>
-        <?php endforeach; ?>
-    </div>
-    <?php $earthText=$vw;$earthSharedLayers=true;require __DIR__.'/earth-controls.php';unset($earthText,$earthSharedLayers); ?>
+    <details class="veda-view-options" data-display-menu>
+    <summary><?=$vw('scene_layers')?></summary>
     <fieldset class="veda-scene-layers" data-layer-toolbar>
         <legend class="veda-visually-hidden"><?=$vw('scene_layers')?></legend>
+        <label><input type="checkbox" data-spatial-panel-toggle="earth" checked> <?=$vw('scene_global')?></label>
+        <label><input type="checkbox" data-spatial-panel-toggle="local" checked> <?=$vw('sky')?></label>
+        <label><input type="checkbox" data-earth-globe checked> <?=$vw('scene_planet')?></label>
         <label><input type="checkbox" data-earth-places disabled> <?=$vw('earth_places')?></label>
         <?php if(!empty($hasAstrology)): ?>
         <label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
@@ -35,4 +34,10 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <label><input type="checkbox" data-house-toggle checked> <?=$vw('house_layer')?></label>
         <?php endif; ?>
     </fieldset>
+    <p role="status" data-earth-places-missing hidden><?=$vw('scene_places_unavailable')?></p>
+    </details>
+    <details class="veda-view-options" data-map-menu>
+        <summary><?=$vw('earth_view_controls')?></summary>
+        <?php $earthText=$vw;$earthSharedLayers=true;require __DIR__.'/earth-controls.php';unset($earthText,$earthSharedLayers); ?>
+    </details>
 </section>

@@ -3,7 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
-import {observerIconCanvas} from './renderer-location.js';
+import {observerIconCanvas,earthLabelLayout,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
@@ -13,15 +13,10 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const renderer=new T.WebGLRenderer({antialias:true,alpha:true}),scene=new T.Scene();
     renderer.setClearColor(0x000000,0);
     const positions=new Map([...points].map(([id,a])=>[id,enu(a)]));
-    // A translucent visual sphere at the actual model's schematic radius.
+    // A shared reference grid at the actual model's schematic radius.
     // It is neither a physical celestial distance nor a selectable object.
-    let sphereMaterial=null,shell=null;
-    const radius=positions.get('grid-horizon-0')?.length();
-    if(Number.isFinite(radius)&&radius>0) {
-        sphereMaterial=new T.MeshBasicMaterial({color:0x7295b9,wireframe:true,transparent:true,opacity:.08,depthWrite:false});
-        shell=new T.Mesh(new T.SphereGeometry(radius,36,18),sphereMaterial);
-        shell.raycast=()=>{};scene.add(shell);
-    }
+    const sphereOrigin=points.get('observer'),sphereEdge=points.get('grid-horizon-0');
+    const radius=sphereOrigin&&sphereEdge?Math.hypot(...sphereEdge.map((v,i)=>v-sphereOrigin[i])):0;
     const eye=enu(camera.position),target=enu(camera.target),distance=eye.distanceTo(target);
     const surfacePositions=surface?.vertices.map(enu)??[];
     const far=Math.max(1,distance,...[...positions.values(),...surfacePositions].map(p=>p.distanceTo(eye)))*4;
@@ -31,38 +26,46 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     cam.position.copy(eye);cam.up.copy(enu(camera.up).normalize());cam.lookAt(target);
     const g=new T.SphereGeometry(Math.max(0.01,distance*0.012),12,8);
     const strokes=createThreeStrokes(T,cam),materials=new Map(),labelMaterials=new Map();
+    const grid=referenceSphereLines(sphereOrigin,radius);
+    const shell=grid.length?strokes.create(grid.flatMap(line=>polylineSegments(line.map(enu))),sphereGridStyle.color,sphereGridStyle.width):null;
+    if(shell)scene.add(shell.mesh);
     const materialFor=color=>{
         if(!materials.has(color))materials.set(color,new T.MeshBasicMaterial({color}));
         return materials.get(color);
     };
-    const labelMaterial=text=>{
-        if(!labelMaterials.has(text)){
-            const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-            ctx.font='600 48px sans-serif';canvas.width=Math.ceil(ctx.measureText(text).width)+32;canvas.height=68;
-            ctx.font='600 48px sans-serif';ctx.fillStyle='rgba(15,23,42,0.88)';ctx.fillRect(0,0,canvas.width,canvas.height);
-            ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.fillText(text,16,34);
+    const labelMaterial=(text,color='#243746')=>{
+        const ink=spatialLabelInk(color),key=text+'\0'+ink;
+        if(!labelMaterials.has(key)){
+            const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),font='600 48px '+spatialFontFamily;
+            ctx.font=font;const metrics=ctx.measureText(text);
+            const left=Math.max(0,metrics.actualBoundingBoxLeft??0),right=Math.max(metrics.width,metrics.actualBoundingBoxRight??0);
+            canvas.width=Math.ceil(left+right)+24;canvas.height=84;
+            ctx.font=font;ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineWidth=7;
+            ctx.strokeStyle='#fff';ctx.fillStyle=ink;
+            const x=12+left,y=42+((metrics.actualBoundingBoxAscent??38)-(metrics.actualBoundingBoxDescent??10))/2;
+            ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
             const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-            labelMaterials.set(text,{material:new T.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}),aspect:canvas.width/canvas.height});
+            labelMaterials.set(key,{material:new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false}),aspect:canvas.width/canvas.height});
         }
-        return labelMaterials.get(text);
+        return labelMaterials.get(key);
     };
     const markById=new Map(),pathById=new Map(),labelById=new Map();
     const marked=materialFor('#ffff00');
     let observerMaterial=null,observerTexture=null;
     for(const [id,p] of positions){
-        const style=appearance.point(id);if(!style.marker)continue;
+        const style=appearance.point(id);if(id!=='observer'&&!style.marker)continue;
         let m;
         if(id==='observer'){
             observerTexture=new T.CanvasTexture(observerIconCanvas());observerTexture.colorSpace=T.SRGBColorSpace;
             observerMaterial=new T.SpriteMaterial({map:observerTexture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false});
-            m=new T.Sprite(observerMaterial);m.center.set(.5,0);m.scale.set(.034,.044,1);m.renderOrder=10;
+            m=new T.Sprite(observerMaterial);m.center.set(.5,0);m.scale.set(.034,.044,1);m.renderOrder=100;
         }else {m=new T.Mesh(g,materialFor(style.color));m.scale.setScalar(style.size/12);}
         m.position.copy(p);m.userData.id=id;scene.add(m);markById.set(id,m);
         const text=id==='observer'?observerLabel:style.label;
         if(text){
-            const label=labelMaterial(text),sprite=new T.Sprite(label.material);
-            sprite.position.copy(p);sprite.position.y+=distance*.018;
-            sprite.scale.set(distance*.035*label.aspect,distance*.035,1);sprite.visible=!style.timed;
+            const label=labelMaterial(text,id==='observer'?'#9a3412':style.color),sprite=new T.Sprite(label.material);
+            sprite.position.copy(p);sprite.userData.labelAspect=label.aspect;sprite.userData.labelId=id;
+            sprite.center.set(.5,-.4);sprite.renderOrder=id==='observer'?101:90;sprite.visible=!style.timed;
             sprite.raycast=()=>{};scene.add(sprite);labelById.set(id,sprite);
         }
     }
@@ -114,36 +117,73 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             attr.needsUpdate=true;
         }
     };
-    let layerMask=defaultSpatialLayers();
+    let layerMask=defaultSpatialLayers(),labelEpoch=new Set();
     const refreshVisibility=active=>{
+        labelEpoch=active;
         for(const [id,m] of markById){
             m.visible=spatialObjectVisible(id,layerMask,active);
             if(labelById.has(id))labelById.get(id).visible=m.visible&&(!appearance.point(id).timed||active.has(id));
         }
         for(const [id,p] of pathById)p.mesh.visible=spatialObjectVisible(id,layerMask,active);
         if(terrain)terrain.visible=layerMask.terrain;
-        if(shell)shell.visible=layerMask.horizon;
+        if(shell)shell.mesh.visible=layerMask.horizon;
     };
     const timePaint=(old,next)=>{
         for(const id of new Set([...old,...next])){
             const m=markById.get(id),style=appearance.point(id);
             if(m&&style.timed)m.scale.setScalar((next.has(id)?Math.max(style.size+5,10):style.size)/12);
         }
-        refreshVisibility(next);renderer.render(scene,cam);
+        refreshVisibility(next);render();
     };
-    const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);renderer.render(scene,cam);},timePaint);
+    const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);render();},timePaint);
     const isSpatialObjectVisible=id=>ids.has(id)&&(
         markById.has(id)?markById.get(id).visible:
         pathById.has(id)?pathById.get(id).mesh.visible:
         faceIndex.has(id)?terrain.visible:false);
     const setSpatialLayers=value=>{
         const next=spatialLayerMask(value);if(!next)return false;
-        layerMask=next;refreshVisibility(new Set(selection.timeObjects()));renderer.render(scene,cam);return true;
+        layerMask=next;refreshVisibility(new Set(selection.timeObjects()));render();return true;
     };
     host.append(renderer.domElement);
     function resize(){const w=host.clientWidth,h=host.clientHeight;cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);strokes.resize(w,h);renderer.render(scene,cam);}
-    const render=()=>{cam.updateMatrixWorld();renderer.render(scene,cam);};
+        renderer.setPixelRatio(Math.min(2,globalThis.devicePixelRatio||1,2048/Math.max(1,w,h)));renderer.setSize(w,h);strokes.resize(w,h);render();}
+    const render=()=>{
+        cam.updateMatrixWorld();
+        const w=host.clientWidth,h=host.clientHeight;
+        if(w<=0||h<=0)return;
+        const unit=2*Math.tan(cam.fov*Math.PI/360)/h,marker=markById.get('observer');
+        if(marker)marker.scale.set(28*unit,36*unit,1);
+        const entries=[],sprites=new Map();
+        const active=labelEpoch;
+        // Restore intended point visibility before layout; hiding text never hides its marker.
+        for(const [id,sprite] of labelById){
+            const style=appearance.point(id);
+            sprite.visible=markById.get(id)?.visible===true&&(!style.timed||active.has(id));
+        }
+        scene.traverse(sprite=>{
+            const aspect=sprite.userData?.labelAspect;if(!aspect)return;
+            const id=sprite.userData.labelId??sprite.uuid,important=id==='observer'||active.has(id);
+            if(labelById.has(id)&&!sprite.visible)return;
+            for(let parent=sprite.parent;parent;parent=parent.parent)if(!parent.visible)return;
+            sprite.visible=true;
+            const pixels=Math.min(important?28:22,Math.max(1,(w-8)/aspect)),width=pixels*aspect;
+            sprite.scale.set(width*unit,pixels*unit,1);
+            const q=sprite.getWorldPosition(new T.Vector3()).project(cam);
+            if(q.z< -1||q.z>1||Math.abs(q.x)>1||Math.abs(q.y)>1){
+                sprite.visible=false;return;
+            }
+            entries.push({id,x:(q.x+1)*w/2,y:(1-q.y)*h/2,width,height:pixels,important});
+            sprites.set(id,sprite);
+        });
+        entries.sort((a,b)=>(b.id==='observer')-(a.id==='observer')||Number(b.important)-Number(a.important));
+        const layout=earthLabelLayout(entries,w,h,true);
+        for(const item of entries){
+            const sprite=sprites.get(item.id),offset=layout.get(item.id);
+            sprite.visible=!!offset;
+            if(offset)sprite.center.set(.5-offset[0]/item.width,offset[1]/item.height);
+        }
+        renderer.render(scene,cam);
+    };
     const controls=new OrbitControls(cam,renderer.domElement);
     controls.target.copy(target);controls.cursor.copy(target);
     controls.enableDamping=false;controls.enablePan=true;controls.autoRotate=false;
@@ -165,6 +205,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
             aspectLines.replace(segments);aspectLines.mesh.visible=segments.length>0;render();return true;
         },
         aspectLinkCount:()=>aspectLines.count(),pathStrokeWidth:id=>pathById.get(id)?.width()??null,
+         observerVisible:()=>markById.get('observer')?.visible===true,
         activeAspectLinks:()=>activeLinks.map(({a,b})=>({a,b})),
         setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
         houseMarkerCount:()=>houses?.count()??0,
@@ -207,5 +248,5 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
                 const d=line.hit(x,y,ray.ray);if(d<best){picked=id;best=d;}
             }
             return picked===null?null:{model_sha256:model.model_sha256,object_id:picked};},
-        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();sphereMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();shell?.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

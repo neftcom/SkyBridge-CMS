@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,spatialLayer} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard} from './renderer-location.js';
+import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewConstraint,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
@@ -53,25 +53,26 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
                 observerNormal=s.globe.ellipsoid.geodeticSurfaceNormal(observerSurface,new C.Cartesian3());
             }
         }
-        const labelColors={fillColor:C.Color.fromCssColorString('#172b36'),showBackground:true,
-            backgroundColor:C.Color.WHITE.withAlpha(.9),backgroundPadding:new C.Cartesian2(5,3),
-            horizontalOrigin:C.HorizontalOrigin.CENTER,style:C.LabelStyle.FILL};
+        const labelColors={showBackground:false,outlineColor:C.Color.WHITE,outlineWidth:2,
+            horizontalOrigin:C.HorizontalOrigin.CENTER,style:C.LabelStyle.FILL_AND_OUTLINE};
         const measured=new Map(),measure=document.createElement('canvas').getContext('2d');
-        if(measure)measure.font='600 16px sans-serif';
+        if(measure)measure.font='600 16px '+spatialFontFamily;
         const labels=s.primitives.add(new C.LabelCollection());
         for(const [id,p] of positions){
-            const style=appearance.point(id);if(!style.marker)continue;
+            const style=appearance.point(id);if(id!=='observer'&&!style.marker)continue;
             const own=id==='observer'&&observerSurface!==null,position=own?observerSurface:p;
             markById.set(id,own?createObserverBillboard(C,s,position,true,id):marks.add({id,position,pixelSize:style.size,
                 color:C.Color.fromCssColorString(style.color),outlineColor:C.Color.WHITE,outlineWidth:1}));
             const text=own?observerLabel:style.label;
             if(text)labelById.set(id,labels.add({id,position,text,show:!style.timed,
-                font:own||style.timed?'600 16px sans-serif':'12px sans-serif',...labelColors,
-                ...(!own&&!style.timed?{showBackground:false,style:C.LabelStyle.FILL_AND_OUTLINE,
-                    outlineColor:C.Color.WHITE,outlineWidth:1}:{}),
+                font:(own||style.timed?'600 16px ':'600 13px ')+spatialFontFamily,...labelColors,
+                fillColor:C.Color.fromCssColorString(own?'#9a3412':spatialLabelInk(style.color)),
                 pixelOffset:new C.Cartesian2(0,own?-17:-12),verticalOrigin:C.VerticalOrigin.BOTTOM,
                 ...(own?{disableDepthTestDistance:Infinity,fillColor:C.Color.fromCssColorString('#9a3412')}:{})}));
-            if(text&&(own||style.timed))measured.set(id,(measure?.measureText(text).width??text.length*9)+14);
+            if(text){const font=(own||style.timed?'600 16px ':'600 13px ')+spatialFontFamily;
+                if(measure)measure.font=font;
+                measured.set(id,(measure?.measureText(text).width??text.length*9)+8);
+            }
         }
         const paths=s.primitives.add(new C.PolylineCollection());
         for(const p of model.paths){
@@ -80,21 +81,18 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         }
         // A neutral display grid on the same Earth-centred body sphere.
         // This is tessellation only, not a second astronomy calculation.
-        const skyShell=globalSky?s.primitives.add(new C.Primitive({
-            geometryInstances:new C.GeometryInstance({
-                geometry:new C.EllipsoidOutlineGeometry({radii:new C.Cartesian3(shells.body,shells.body,shells.body),
-                    stackPartitions:7,slicePartitions:12,subdivisions:72}),
-                attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#7295b9').withAlpha(.22))}
-            }),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true,closed:false}),
-            asynchronous:false,allowPicking:false
-        })):null;
+        const skyShell=globalSky?s.primitives.add(new C.PolylineCollection()):null;
+        if(skyShell)for(const line of referenceSphereLines([0,0,0],shells.body))
+            skyShell.add({positions:line.map(cart),width:sphereGridStyle.width,material:C.Material.fromType('Color',{
+                color:C.Color.fromCssColorString(sphereGridStyle.color)})});
         const aspectPaths=locationPreview?null:s.primitives.add(new C.PolylineCollection());
         const observerOrigin=points.get('observer'),zodiacEdge=points.get('grid-horizon-0');
         const zodiacOrigin=globalSky?[0,0,0]:observerOrigin;
         const zodiacRadius=globalSky?shells.zodiac:(observerOrigin&&zodiacEdge?
             Math.hypot(...zodiacEdge.map((x,i)=>x-observerOrigin[i])):null);
-        const zodiac=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius):null;
-        const houses=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,houseGeometry):null;
+        const labelStyle=color=>({...labelColors,font:'600 16px '+spatialFontFamily,fillColor:C.Color.fromCssColorString(spatialLabelInk(color))});
+        const zodiac=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,undefined,labelStyle):null;
+        const houses=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,houseGeometry,labelStyle):null;
         let terrain=null;
         if(surface?.faces.length){
             const instances=surface.faces.map(f=>{
@@ -128,20 +126,27 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         });
         function syncObserver(){
             if(!observerSurface||!markById.has('observer'))return;
-            const show=earthSurfaceVisible(v.camera.positionWC,observerSurface,observerNormal);
+            const show=!s.globe.show||earthSurfaceVisible(v.camera.positionWC,observerSurface,observerNormal);
             markById.get('observer').show=show;
             if(labelById.has('observer'))labelById.get('observer').show=show;
         }
         function layoutLabels(){
-            const entries=[];
-            for(const id of ['observer',...selection.timeObjects()]){
-                const label=labelById.get(id);
-                if(!label?.show||!measured.has(id))continue;
+            const entries=[],active=new Set(selection.timeObjects());
+            for(const [id,label] of labelById){
+                const important=id==='observer'||active.has(id);
+                const wanted=markById.get(id)?.show&&(!appearance.point(id).timed||active.has(id));
+                if(!wanted||!measured.has(id)){if(label.show)label.show=false;continue;}
                 const p=C.SceneTransforms.worldToWindowCoordinates(s,label.position);
-                if(p)entries.push({id,x:p.x,y:p.y,width:measured.get(id),height:25});
+                if(p)entries.push({id,x:p.x,y:p.y,width:measured.get(id),height:important?23:19,important});
+                else if(label.show)label.show=false;
             }
-            for(const [id,[x,y]] of earthLabelLayout(entries,host.clientWidth,host.clientHeight)){
-                const label=labelById.get(id),old=label.pixelOffset;
+            entries.sort((a,b)=>(b.id==='observer')-(a.id==='observer')||Number(b.important)-Number(a.important));
+            const layout=earthLabelLayout(entries,host.clientWidth,host.clientHeight,true);
+            for(const {id} of entries){
+                const label=labelById.get(id),offset=layout.get(id);
+                if(label.show!==!!offset)label.show=!!offset;
+                if(!offset)continue;
+                const [x,y]=offset,old=label.pixelOffset;
                 if(old.x!==x||old.y!==y)label.pixelOffset=new C.Cartesian2(x,y);
             }
         }
@@ -186,6 +191,13 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             closeup=mode!=='overview';
             controller.enableTilt=controller.enableLook=controller.enableTranslate=closeup;
             refreshVisibility(new Set(selection.timeObjects()));
+        };
+        let placesRequested=false;
+        const setEarthPlacesVisible=value=>{placesRequested=value===true;return placeLayer?.setVisible(s.globe.show&&placesRequested)??false;};
+        const setEarthGlobeVisible=value=>{
+            if(typeof value!=='boolean')return false;
+            s.globe.show=value;s.globe.depthTestAgainstTerrain=value;
+            placeLayer?.setVisible(value&&placesRequested);syncObserver();s.requestRender();return true;
         };
         const releaseOverview=s.preUpdate.addEventListener(()=>{
             if(globalSky&&!closeup){
@@ -241,7 +253,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         return {...selection,basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
-            setEarthPlacesVisible:value=>placeLayer?.setVisible(value)??false,
+            setEarthPlacesVisible,setEarthGlobeVisible,earthGlobeVisible:()=>s.globe.show,
             celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!(previewMarker??markById.get('observer'))?.show,
             observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,

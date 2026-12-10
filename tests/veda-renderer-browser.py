@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from veda_places_browser import city_markup, check_cities, check_display, LABELS
+from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = '/vendor/spatial-renderers/assets/'
@@ -69,6 +69,8 @@ def browser_check(origin, model):
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.evaluate('() => fixture.adapters.cesium.earthPlaceCount()')==243
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
+            assert not page.locator('[data-earth-controls]').is_visible()
+            page.locator('[data-map-menu] > summary').click()
             assert page.locator('[data-earth-controls]').is_visible()
             assert not page.locator('[data-earth-basemap-missing]').is_visible()
             assert page.evaluate('() => fixture.adapters.cesium.hasEarthObserver()')
@@ -144,17 +146,7 @@ def browser_check(origin, model):
                     assert page.locator('[data-region-camera-fit]').is_disabled()
                 toggle.check()
                 assert page.evaluate('(id) => [fixture.adapters.cesium,fixture.adapters.three].every(a=>a.isSpatialObjectVisible(id))',object_id), (layer,object_id,'not restored')
-            page.locator('[data-spatial-view="earth"]').click()
-            assert not page.locator('[data-spatial-panel="local"]').is_visible()
-            assert page.locator('[data-spatial-panel="earth"]').is_visible()
-            assert page.locator('[data-astrology-layer]').is_visible()
-            assert page.locator('[data-region-camera-fit]').is_disabled()
-            page.locator('[data-spatial-view="local"]').click()
-            assert page.locator('[data-spatial-panel="local"]').is_visible()
-            assert not page.locator('[data-spatial-panel="earth"]').is_visible()
-            page.locator('[data-spatial-view="both"]').click()
-            assert page.locator('[data-spatial-panel="earth"]').is_visible()
-            assert page.locator('[data-spatial-panel="local"]').is_visible()
+            check_spatial_panel_controls(page)
             assert page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]')==before_identity
             frame(1)
             assert page.locator('[data-astrology-positions] li').count() == 2
@@ -418,3 +410,6 @@ print(run(sys.executable, '-B', ROOT/'tests/veda-three-strokes-browser.py').deco
 
 # Native-cell diagram: independent DOM/SVG check at desktop and mobile widths.
 print(run(sys.executable, '-B', ROOT/'tests/veda-native-gradient-browser.py').decode(), end='')
+
+# Native disclosures and responsive workspace expansion.
+print(run(sys.executable, '-B', ROOT/'tests/veda-compact-workspace-browser.py').decode(), end='')

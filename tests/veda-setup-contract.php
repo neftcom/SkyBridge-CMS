@@ -90,6 +90,9 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
     veda_check(preg_match('~<template data-visualizer-model>(.*?)</template>~s',$html,$match)===1,'Sample model exists');
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
     veda_check(array_column($model['samples'],'distance_km')===['147349962','411365'],'Unchanged distance in kilometres');
+    foreach(['sphere','horizontal','meridian','vertical','custom'] as $view)veda_check(str_contains($html,'data-view-tab="'.$view.'"'),'Analytical view without DEM: '.$view);
+    veda_check(str_contains($html,'data-display-menu')&&str_contains($html,'data-map-menu')&&str_contains($html,'data-earth-globe')&&
+        str_contains($html,'data-spatial-panel-toggle="earth"')&&!str_contains($html,'data-spatial-view='),'Compact scene menus');
     veda_check(!str_contains($html,'data-result-panel="native-metrics"'),'No native metrics for reference sky');
     veda_check(!str_contains($html,'data-native-gradient-map'),'No gradient diagram for reference sky');
     if($mode==='topocentric-geometric'){
@@ -102,4 +105,7 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
 }
 $_GET=$previousGet;
 echo "VEDA_SAMPLE_UNITS=PASS locales=6 frames=2\n";
+require_once $source.'/templates/veda/site/workspaces.php';
+foreach(['visualizer','astronomy','astrology'] as $mode)veda_check(veda_workspace_mode($mode)==='astrology','Legacy observer alias: '.$mode);
+veda_check(veda_workspace_mode('unknown')===null&&veda_workspace_mode([])===null,'Unknown workspace rejected');
 echo "VEDA_SETUP_CONTRACT=PASS\n";

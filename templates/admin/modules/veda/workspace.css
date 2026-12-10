@@ -101,9 +101,6 @@
 .veda-scene-layers input{width:auto;margin:0}
 .veda-scene-controls p{margin:.35rem 0 0;font-size:.8rem;color:var(--muted,inherit)}
 .cms-observation-workspace{container-type:inline-size}
-@container (min-width:1000px){
-    .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
-}
 
 .veda-visualization-info{margin:.25rem 0 0;padding:.2rem 0;border:0;font-size:.8rem;color:var(--muted,inherit)}
 .veda-visualization-info summary{cursor:pointer;width:fit-content}
@@ -157,10 +154,17 @@
 .veda-view-tablist{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--line,#d5dce5);padding:.25rem 0 .45rem}
 .veda-view-tablist button{flex:0 0 auto;white-space:nowrap;width:auto;padding:.45rem .7rem;border-radius:.35rem}
 .veda-view-tablist button[aria-selected="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}
-.veda-sphere-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.veda-sphere-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@container (min-width:660px){
+    .cms-observation-workspace [data-spatial-layout="both"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cms-observation-workspace [data-spatial-layout="both"]>[data-spatial-panel]{grid-column:auto}
+}
+.cms-observation-workspace [data-earth-places-missing][hidden]{display:none!important}
+.cms-observation-workspace .veda-analysis-plane text{font-family:Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 .veda-sphere-layout>section{min-width:0}
 .veda-analysis-plane{display:block;width:min(100%,76vh);height:auto;aspect-ratio:1/1;margin-inline:auto;overflow:hidden}
-.veda-analysis-plane text{font:12px system-ui,sans-serif;fill:currentColor}
+.veda-analysis-plane text{font:12px system-ui,sans-serif}
+.veda-analysis-plane text:not([fill]){fill:currentColor}
 .veda-analysis-plane [data-plane-object]{cursor:pointer}
 .veda-analysis-plane [data-plane-object]:focus{outline:none}
 .veda-analysis-plane [data-plane-object]:focus circle{stroke:#f59e0b;stroke-width:3}
@@ -224,3 +228,23 @@
 [data-gradient-scroll][hidden],[data-gradient-legend][hidden]{display:none!important}
 .veda-gradient-scroll [data-gradient-cell] :is(path,circle){pointer-events:none}
 [data-native-metrics-source],[data-gradient-detail]{overflow-wrap:anywhere}
+
+/* Native disclosure controls, no inline event handlers or hidden form copies. */
+.veda-observer-settings{grid-area:controls;min-width:0;margin:0;padding:0;border:1px solid var(--line,#d5dce5);border-radius:.5rem;background:var(--surface,transparent)}
+.veda-observer-settings>summary{padding:.6rem .8rem;cursor:pointer;font-size:.92rem;font-weight:650}
+.veda-observer-settings>.veda-observer-help{padding:0 .8rem;margin:.25rem 0;font-size:.8rem;color:var(--muted,inherit)}
+.veda-observer-layout .veda-observer-settings>.veda-workspace-form{border:0;border-radius:0;padding:.6rem .8rem}
+.veda-observer-layout:has(>[data-veda-observer-settings]:not([open])){grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "scene"}
+@media(max-width:850px){.veda-observer-layout:has(>[data-veda-observer-settings]){grid-template-areas:"controls" "scene"}}
+.veda-scene-controls{display:flex;flex-wrap:wrap;gap:.45rem .7rem;align-items:flex-start}
+.veda-view-options{min-width:0;max-width:100%;margin:0;padding:0;border:0}
+.veda-view-options>summary{display:list-item;padding:.4rem .7rem;border:1px solid var(--line,#d5dce5);border-radius:.4rem;font-size:.9rem;font-weight:650;cursor:pointer}
+.veda-view-options[open]{flex:1 1 17rem}
+.veda-view-options[open]>summary{margin-bottom:.35rem}
+.veda-scene-controls .veda-scene-layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.15rem .65rem;overflow:visible;padding:.35rem .5rem;border:1px solid var(--line,#d5dce5);border-radius:.4rem}
+.veda-scene-controls .veda-scene-layers label{white-space:normal;min-height:32px;font-size:.86rem}
+.veda-view-options .veda-earth-buttons{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem}
+.veda-view-options .veda-earth-buttons button{width:100%;text-align:start;font-size:.85rem;padding:.35rem .6rem}
+.cms-observation-workspace:not([data-active-view="sphere"]) [data-map-menu],
+.cms-observation-workspace[data-sphere-mode="local"] [data-map-menu]{display:none}
+.veda-view-tablist{max-width:100%;scrollbar-width:thin}

@@ -4,11 +4,12 @@
 // visualizer own authorization, data, calculations and browser rendering.
 if (!defined('DR')) {http_response_code(404);exit;}
 function veda_workspace_mode($raw): ?string {
-    return is_string($raw)&&in_array($raw,['visualizer','astronomy','astrology'],true)?$raw:null;
+    // Old bookmarks share the same authorized observation page.
+    return is_string($raw)&&in_array($raw,['visualizer','astronomy','astrology'],true)?'astrology':null;
 }
 function veda_workspace_url(string $mode): string {
-    if(veda_workspace_mode($mode)!==$mode) throw new InvalidArgumentException('Unknown Veda workspace.');
-    return cms_primary_origin().cms_ui_path('/?veda_tool='.$mode);
+    if(veda_workspace_mode($mode)===null) throw new InvalidArgumentException('Unknown Veda workspace.');
+    return cms_primary_origin().cms_ui_path('/?veda_tool=astrology');
 }
 function veda_workspace_text(string $key): string {
     return cms_h(cms_tt('veda','veda_workspace_'.$key));
@@ -16,12 +17,9 @@ function veda_workspace_text(string $key): string {
 function veda_workspace_nav(): void {
     // Primary site tools are normal site links. Never expose an admin
     // controller as a guest-facing calculation or dataset endpoint.
-    $active=veda_workspace_mode($_GET['veda_tool']??null);
-    echo '<nav class="veda-workspace-nav" aria-label="'.veda_workspace_text('title').'">';
-    foreach(['visualizer','astronomy','astrology'] as $mode) {
-        echo '<a href="'.cms_h(veda_workspace_url($mode)).'"'.($active===$mode?' aria-current="page"':'').'>'.veda_workspace_text($mode).'</a>';
-    }
-    echo '</nav>';
+    if(!Module::enabled('veda'))return;
+    echo '<a class="veda-home-astrology" data-veda-home-astrology href="'.cms_h(veda_workspace_url('astrology')).'">'.
+        '<strong>'.veda_workspace_text('astrology').'</strong><span>'.veda_workspace_text('sky_help').'</span><span aria-hidden="true">→</span></a>';
 }
 function veda_workspace_primary_home(object $page,object $config): bool {
     return !empty($GLOBALS['cms_host']['primary'])&&isset($page->id)&&$page->id===$config->indexPage&&
@@ -56,7 +54,7 @@ function veda_workspace_owner_links(): void {
     if(($GLOBALS['status']??'')!=='admin') return;
     require_once DR.'/system/core/module-api.php';
     if(!cms_module_owner_session(cms_db())) return;
-    echo '<p class="veda-workspace-links">';
+    echo '<details class="veda-workspace-links"><summary>'.cms_h(cms_t('settings')).'</summary><nav>';
     $links=[
         'visualizer'=>'/vid/module.php?module=veda',
         'terrain'=>'/vid/core.php?view=visualizer&demo=terrain-region',
@@ -67,23 +65,22 @@ function veda_workspace_owner_links(): void {
     if(Module::enabled('astro-calendar')) $links['panchang']='/vid/module.php?module=astro-calendar';
     if(!Module::enabled('veda'))unset($links['visualizer']);
     foreach($links as $key=>$url) echo '<a href="'.cms_h($url).'">'.veda_workspace_text($key).'</a> ';
-    echo '</p>';
+    echo '</nav></details>';
 }
 function veda_workspace_astrology(): void {
     $row=veda_workspace_placement(cms_db());
     $user=$GLOBALS['User']??null;
     $page=$row===null?null:Page::find('astrology',$GLOBALS['Config']);
     if($page!==null&&is_object($user)&&$page->visibleTo($user))
-        echo '<p><a class="veda-workspace-primary" href="'.cms_h(cms_ui_path('/astrology')).'">'.veda_workspace_text('open_charts').'</a></p>';
-    elseif($row===null) echo '<p role="status">'.veda_workspace_text('placement_missing').'</p>';
-    else echo '<p><a href="'.cms_h(cms_ui_path('/account.php')).'">'.cms_h(cms_t('login')).'</a></p>';
-    echo '<p>'.veda_workspace_text('candidate').'</p>';
+        echo '<details class="veda-workspace-links"><summary>'.cms_h(cms_t('links')).'</summary><nav><a href="'.cms_h(cms_ui_path('/astrology')).'">'.veda_workspace_text('open_charts').'</a></nav></details>';
 }
 function veda_workspace_render(string $mode): void {
-    echo '<section class="veda-workspace"'.(in_array($mode,['visualizer','astronomy'],true)?' data-veda-observer data-region-terrain':'').'><h2>'.veda_workspace_text($mode).'</h2>';
+    if(veda_workspace_mode($mode)===null)return;
+    $mode='astrology';
+    echo '<section class="veda-workspace" data-veda-observer data-region-terrain>';
     try {
-        if($mode==='astrology') {veda_workspace_astrology();veda_workspace_owner_links();}
-        else require __DIR__.'/workspace-sky.php';
+        require __DIR__.'/workspace-sky.php';
+        veda_workspace_astrology();
     } catch(Throwable $e) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';error_log('Veda workspace: '.get_class($e));}
     echo '</section>';
 }

@@ -129,5 +129,8 @@
   "gradient_map_title": 124,
   "gradient_map_notice": 125,
   "gradient_cell": 126,
-  "gradient_arrows": 127
+  "gradient_arrows": 127,
+  "scene_global": 128,
+  "scene_planet": 129,
+  "scene_places_unavailable": 130
 }

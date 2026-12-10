@@ -125,3 +125,6 @@ Slope map
 Native DEM cell index grid, not a metric map. Colour shows slope; arrows show downhill azimuth from geodetic north. Missing cells remain unknown.
 Terrain cell
 Downhill directions
+Global sphere
+Planet (Earth)
+City catalogue unavailable.

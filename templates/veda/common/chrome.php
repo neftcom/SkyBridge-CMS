@@ -22,7 +22,7 @@ function base_minimal_head(object $config,string $title,string $description='',?
 <?php if ($description!==''): ?><meta name="description" content="<?=$h($description)?>"><?php endif; ?>
 <?php if ($canonical!==null): ?><link rel="canonical" href="<?=$h($canonical)?>"><?php endif; ?>
 <?php if ($noindex): ?><meta name="robots" content="noindex,follow"><?php endif; ?>
-<meta name="color-scheme" content="<?=$h($appearance['ui_theme']==='system'?'light dark':$appearance['ui_theme'])?>"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=appearance-2"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/surface-tabs.js" defer></script></head><body class="base-minimal">
+<meta name="color-scheme" content="<?=$h($appearance['ui_theme']==='system'?'light dark':$appearance['ui_theme'])?>"><link rel="icon" href="<?=cms_h(base_minimal_branding()['icon_path']?:'/templates/'.basename(dirname(__DIR__)).'/components/icons/site.svg')?>"><link rel="stylesheet" href="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/style.css?v=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/author-picker.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/account-menu.js" defer></script><script src="/templates/<?=cms_h(basename(dirname(__DIR__)))?>/surface-tabs.js" defer></script></head><body class="base-minimal">
 <?php
 }
 function base_minimal_header(object $config,object $page,?string &$currentLabel=null,?array $navigation=null,array $surfaces=[]): void {
@@ -30,9 +30,9 @@ function base_minimal_header(object $config,object $page,?string &$currentLabel=
     ?><a class="base-skip" href="#main"><?=cms_h(cms_tt(basename(dirname(__DIR__)),'skip_to_content'))?></a>
 <header class="base-header"><div class="base-frame base-header-inner">
 <a class="base-brand" href="<?=cms_h((!empty($GLOBALS['cms_host'])&&empty($GLOBALS['cms_host']['primary'])&&empty($GLOBALS['cms_host']['home_uid'])?cms_primary_origin():'').cms_local_path('/'))?>"><?php if($logo=base_minimal_branding()['logo_path']): ?><img class="base-brand-logo" src="<?=cms_h($logo)?>" alt="" decoding="async"><?php endif; ?><?=cms_h(base_minimal_name($config))?></a>
-<?=cms_nav_block($page,$config,'gorizont',null,$currentLabel,$navigation['model'])?>
+<details class="veda-site-nav"><summary><?=cms_h(cms_tt('veda','menu'))?></summary><div class="veda-site-nav-items"><?=cms_nav_block($page,$config,'gorizont',null,$currentLabel,$navigation['model'])?></div></details>
 <div class="base-user-tools"><?=cms_header_search($page,$config,null,$navigation['context'])?><?php base_minimal_account_menu($config); ?><?=cms_language_switch()?></div>
-</div><div class="base-frame"><?php veda_workspace_nav(); ?></div><?php if(!empty($surfaces['header'])): ?><div class="base-frame base-surface-strip"><?php base_minimal_surface_groups($surfaces['header']); ?></div><?php endif; ?></header><?php
+</div><?php if(!empty($surfaces['header'])): ?><div class="base-frame base-surface-strip"><?php base_minimal_surface_groups($surfaces['header']); ?></div><?php endif; ?></header><?php
 }
 // The menu uses the identity already authenticated by the common bootstrap.
 function base_minimal_account_menu(object $config): void {

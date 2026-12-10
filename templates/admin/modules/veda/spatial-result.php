@@ -9,7 +9,8 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
-$visualizerInitialView=($result['height_mode']??null)==='ellipsoid'?'earth':'both';
+// The Earth-centred sky is the primary view; local sky is optional.
+$visualizerInitialView='earth';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
     'earth'=>cms_mt('veda','earth'),'sky'=>cms_mt('veda','local'),'play'=>cms_mt('veda','play'),'pause'=>cms_mt('veda','pause'),
     'sample'=>cms_mt('veda','sample'),'body'=>cms_mt('veda','body'),
@@ -50,16 +51,18 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'section_overlay'=>cms_mt('veda','section_overlay'),'section_overlay_notice'=>cms_mt('veda','section_overlay_notice'),
     'section_overlay_unavailable'=>cms_mt('veda','section_overlay_unavailable'),'section_profile'=>cms_mt('veda','section_profile'),
     'section_directions'=>cms_mt('veda','section_directions'),
+    'scene_global'=>cms_mt('veda','scene_global'),'scene_planet'=>cms_mt('veda','scene_planet'),
+    'scene_places_unavailable'=>cms_mt('veda','scene_places_unavailable'),
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>
-<link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">
+<link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
 <p data-visualizer-status role="status" data-failure="<?=$t('renderer_unavailable')?>"><?=$t('loading')?></p>
 <?php require __DIR__.'/workspace.php'; ?>
 <template data-visualizer-model><?=$h(json_encode($workspace,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?></template>
-<script type="module" src="/templates/admin/modules/veda/owner.js"></script>
+<script type="module" src="/templates/admin/modules/veda/owner.js?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"></script>
 <?php endif; ?>

@@ -75,9 +75,33 @@ export function earthResolutionScale(width,height,ratio=1){
     const side=Math.max(1,width||1,height||1),dpr=Number.isFinite(ratio)&&ratio>0?ratio:1;
     return Math.min(1,2/dpr,2048/(side*dpr));
 }
+// Shared visual reference grid; the caller chooses its coordinate origin.
+// It represents a schematic sphere, not an additional calculation layer.
+export const sphereGridStyle=Object.freeze({color:'#bdcfdc',width:1});
+export function referenceSphereLines(center,radius){
+    if(!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return [];
+    const point=(a,b)=>[center[0]+radius*Math.cos(b)*Math.cos(a),
+        center[1]+radius*Math.cos(b)*Math.sin(a),center[2]+radius*Math.sin(b)];
+    const circle=fn=>Array.from({length:73},(_,i)=>fn(i*Math.PI/36));
+    const lines=[-60,-30,0,30,60].map(lat=>circle(a=>point(a,lat*Math.PI/180)));
+    for(let lon=0;lon<180;lon+=30){
+        const a=lon*Math.PI/180;
+        lines.push(circle(b=>point(a,b)));
+    }
+    return lines;
+}
+// Common open-font stack and contrasting hue-preserving text ink. Font
+// selection uses installed system fonts only; no external font request.
+export const spatialFontFamily='Roboto, "Noto Sans", "DejaVu Sans", sans-serif';
+export function spatialLabelInk(color){
+    if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return '#243746';
+    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    const peak=Math.max(...rgb),factor=peak>156?156/peak:1;
+    return '#'+rgb.map(v=>Math.round(v*factor).toString(16).padStart(2,'0')).join('');
+}
 // Screen-space label placement is presentation only. All markers retain
 // their actual projected coordinates; only the text offsets can change.
-export function earthLabelLayout(items,width,height){
+export function earthLabelLayout(items,width,height,avoidOverlap=false){
     const used=[],out=new Map(),pad=3;
     if(!Array.isArray(items)||!(width>0&&height>0))return out;
     for(const p of items){
@@ -98,9 +122,9 @@ export function earthLabelLayout(items,width,height){
             for(const q of used)overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
                 Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
             const cost=overlap*10000+(x-p.x)**2+(y-p.y+gap)**2;
-            if(cost<score){score=cost;best={box,offset:[x-p.x,y-p.y]};}
+            if(cost<score){score=cost;best={box,overlap,offset:[x-p.x,y-p.y]};}
         }
-        if(best){used.push(best.box);out.set(p.id,best.offset);}
+        if(best&&(!avoidOverlap||p.id==='observer'||p.important===true||best.overlap===0)){used.push(best.box);out.set(p.id,best.offset);}
     }
     return out;
 }
@@ -154,7 +178,7 @@ export function observerIconCanvas(create=()=>document.createElement('canvas')){
 }
 export function createObserverBillboard(C,scene,position,show=false,id){
     const billboards=scene.primitives.add(new C.BillboardCollection());
-    return billboards.add({id,position,show,image:observerIconCanvas(),width:25,height:32,
+    return billboards.add({id,position,show,image:observerIconCanvas(),width:28,height:36,
         verticalOrigin:C.VerticalOrigin.BOTTOM,horizontalOrigin:C.HorizontalOrigin.CENTER,
         disableDepthTestDistance:Infinity,color:C.Color.WHITE});
 }
@@ -189,14 +213,30 @@ export function attachEarthControls(root,adapter,signal){
     for(const button of buttons)button.addEventListener('click',()=>{
         if(!button.disabled)adapter.earthView(button.dataset.earthView);
     },{signal});
-    const placeToggle=root.querySelector('input[data-earth-places]');
-    if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
-        placeToggle.disabled=!adapter.earthPlacesReady;
-        placeToggle.checked=adapter.earthPlacesReady&&placeToggle.dataset.placeVisible!=='off';
+    const placeToggle=root.querySelector('input[data-earth-places]'),
+        planet=root.querySelector('input[data-earth-globe]'),
+        missingPlaces=root.querySelector('[data-earth-places-missing]');
+    const hasPlanet=planet&&typeof adapter.setEarthGlobeVisible==='function';
+    const updatePlaces=()=>{
+        if(!placeToggle||typeof adapter.setEarthPlacesVisible!=='function')return;
+        const available=adapter.earthPlacesReady===true,enabled=available&&(!hasPlanet||planet.checked);
+        placeToggle.disabled=!enabled;
+        placeToggle.checked=enabled&&placeToggle.dataset.placeVisible!=='off';
         adapter.setEarthPlacesVisible(placeToggle.checked);
+        if(missingPlaces)missingPlaces.hidden=available;
+    };
+    if(hasPlanet){
+        planet.checked=planet.dataset.planetVisible!=='off';
+        adapter.setEarthGlobeVisible(planet.checked);
+        planet.addEventListener('change',()=>{
+            planet.dataset.planetVisible=planet.checked?'on':'off';
+            adapter.setEarthGlobeVisible(planet.checked);updatePlaces();
+        },{signal});
+    }
+    if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
+        updatePlaces();
         placeToggle.addEventListener('change',()=>{
-            placeToggle.dataset.placeVisible=placeToggle.checked?'on':'off';
-            adapter.setEarthPlacesVisible(placeToggle.checked);
+            placeToggle.dataset.placeVisible=placeToggle.checked?'on':'off';updatePlaces();
         },{signal});
     }
     const missing=tools.querySelector('[data-earth-basemap-missing]');

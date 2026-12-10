@@ -57,6 +57,7 @@ with sync_playwright() as pw:
             page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/*',lambda route:route.abort())
             page.set_content(HTML);page.evaluate('(url)=>import(url)',SCRIPT_URL)
             page.wait_for_function('() => !!window.fixture')
+            page.locator('[data-display-menu] > summary').click()
             page.locator('[data-view-tab="ground"]').click()
             assert page.locator('[data-result-panel="ground"]').is_visible()
             check_terrain_plan(page,2)

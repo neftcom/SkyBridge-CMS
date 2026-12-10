@@ -125,3 +125,6 @@ Mappa delle pendenze
 Griglia degli indici delle celle native DEM, non una carta metrica. Il colore indica la pendenza, le frecce la direzione di discesa dal nord geodetico. Le celle mancanti restano sconosciute.
 Cella del rilievo
 Direzioni di discesa
+Sfera globale
+Pianeta (Terra)
+Catalogo delle città non disponibile.

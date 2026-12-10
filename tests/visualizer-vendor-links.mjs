@@ -46,7 +46,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
 const point={show:false,disableDepthTestDistance:Infinity};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
@@ -205,3 +205,16 @@ const strokes=[],ctx={beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){strokes
 const icon=observerIconCanvas(()=>({getContext:()=>ctx}));
 assert.equal(icon.width,56);assert.equal(icon.height,72);assert.deepEqual(strokes,['stroke','stroke','fill','stroke']);
 console.log('VEDA_OBSERVER_PERSON_ICON=PASS');
+
+const sphereOrigin=[3,4,5],sphereLines=referenceSphereLines(sphereOrigin,10);
+assert.equal(sphereLines.length,11);
+for(const line of sphereLines){
+    assert.equal(line.length,73);
+    assert.ok(line.every(p=>Math.abs(Math.hypot(...p.map((v,i)=>v-sphereOrigin[i]))-10)<1e-10));
+    assert.ok(Math.hypot(...line[0].map((v,i)=>v-line.at(-1)[i]))<1e-10);
+}
+assert.deepEqual(referenceSphereLines(null,10),[]);
+assert.equal(spatialLabelInk('#ffffff'),'#9c9c9c');
+assert.equal(spatialLabelInk('#ff0000'),'#9c0000');
+assert.equal(spatialLabelInk('not a colour'),'#243746');
+console.log('VEDA_COMMON_GRID_AND_LABEL_INK=PASS');

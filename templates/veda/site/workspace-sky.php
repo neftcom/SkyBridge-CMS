@@ -1,6 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
-if(!defined('DR')||!in_array($mode??null,['visualizer','astronomy'],true)) {http_response_code(404);return;}
+if(!defined('DR')||veda_workspace_mode($mode??null)===null) {http_response_code(404);return;}
 if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';return;}
 require_once DR.'/modules/veda/model.php';
 require_once DR.'/modules/veda/terrain-metrics.php';
@@ -9,7 +9,7 @@ $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
 $h='cms_h';$tr=static fn(string $k):string=>cms_h(cms_t($k));
 $t=static fn(string $k):string=>cms_h(cms_mt('veda',$k,$k));$ct=$tr;
-echo '<p>'.$t('observer_help').'</p>';
+// The help and observation form remain accessible without occupying the canvas.
 if($actor===null) {
     echo '<p role="status">'.veda_workspace_text('sky_permission').'</p><p><a href="'.$h(cms_ui_path('/account.php')).'">'.$tr('login').'</a></p>';return;
 }
@@ -97,8 +97,11 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 }
 if(!empty($viewportOnly))return;
 ?>
-<link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">
+<link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <div class="veda-observer-layout">
+<details class="veda-observer-settings" data-veda-observer-settings <?=($result['model']??null)===null||$error!==''?'open':''?>>
+<summary><?=$t('observation_parameters')?></summary>
+<p class="veda-observer-help"><?=$t('observer_help')?></p>
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
     data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
     data-location-pending="<?=$t('location_pending')?>" data-location-ready="<?=$t('location_ready')?>"
@@ -126,7 +129,7 @@ if(!empty($viewportOnly))return;
 <label class="veda-observer-confirm"><input type="checkbox" name="confirm_candidate" value="1" <?=$confirmed?'checked':''?> required> <?=veda_workspace_text('candidate')?></label>
 <button class="veda-observer-submit" type="submit"><?=$t('observation_show_sky')?></button>
 <details class="veda-observer-parameters" <?=$error!==''?'open':''?>>
-<summary><?=$t('observation_parameters')?></summary><div class="veda-observer-fields">
+<summary><?=$tr('settings')?></summary><div class="veda-observer-fields">
 <?php foreach(['hours'=>['2','6','12','24'],'minutes'=>['10','15','30','60']] as $key=>$choices): ?>
 <label><?=$tr('visualizer_sky_'.$key)?> <select name="sky_<?=$h($key)?>">
 <?php foreach($choices as $v): ?><option value="<?=$h($v)?>" <?=$fields['sky_'.$key]===$v?'selected':''?>><?=$h($v)?></option><?php endforeach; ?>
@@ -151,8 +154,8 @@ if(!empty($viewportOnly))return;
 </fieldset>
 </div></details>
 <?php if($reviewed!==null&&$actor['owner'])require __DIR__.'/workspace-region.php'; ?>
-</form>
-<script type="module" src="/templates/admin/modules/veda/observer-location.js"></script>
+</form></details>
+<script type="module" src="/templates/admin/modules/veda/observer-location.js?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"></script>
 <section class="veda-observer-stage" data-observer-stage aria-label="<?=$t('observer_help')?>">
 <p data-observer-progress role="status" hidden></p>
 <?php if($error!==''): ?><p class="veda-observer-error" role="alert" data-observer-error="<?=$h($errorCode)?>"><?=$error?>

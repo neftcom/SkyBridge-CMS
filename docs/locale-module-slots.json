@@ -2474,7 +2474,10 @@
       "gradient_map_title",
       "gradient_map_notice",
       "gradient_cell",
-      "gradient_arrows"
+      "gradient_arrows",
+      "scene_global",
+      "scene_planet",
+      "scene_places_unavailable"
     ],
     "shared": {
       "pause": -1750,

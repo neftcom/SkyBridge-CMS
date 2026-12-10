@@ -125,3 +125,6 @@ Hangneigungskarte
 Indexraster der nativen DEM-Zellen, keine metrische Karte. Die Farbe zeigt die Hangneigung, Pfeile die Gefällerichtung ab geodätisch Nord. Fehlende Zellen bleiben unbekannt.
 Geländezelle
 Gefällerichtungen
+Globale Sphäre
+Planet (Erde)
+Städtekatalog nicht verfügbar.

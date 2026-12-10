@@ -29,7 +29,8 @@ let update;
 const scene={primitives:{add:v=>v},globe:{ellipsoid:{geodeticSurfaceNormal:p=>p}},camera:{positionWC:new V(5,0,0),positionCartographic:{height:3e7}},
     preUpdate:{addEventListener:fn=>{update=fn;}},requestRender(){}};
 const layer=createEarthPlaceLayer(C,scene,places,'ru');
-assert.equal(layer.count(),243);assert.ok(layer.visibleCount()>0&&layer.visibleCount()<=27);
+assert.equal(layer.count(),243);assert.equal(layer.visibleCount(),0);
+layer.setVisible(true);assert.ok(layer.visibleCount()>0&&layer.visibleCount()<=27);
 const overview=layer.visibleCount();scene.camera.positionCartographic.height=20000;update();assert.ok(layer.visibleCount()>overview);
 layer.setVisible(false);assert.equal(layer.visibleCount(),0);layer.setVisible(true);assert.ok(layer.visibleCount()>0);
 assert.equal(createEarthPlaceLayer(C,scene,null,'en'),null);

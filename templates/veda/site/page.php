@@ -1,13 +1,14 @@
 <?php
 if (!defined('DR') || !isset($vm)) {http_response_code(404);exit;}
-$workspaceMode=veda_workspace_primary_home($page,$Config)?veda_workspace_mode($_GET['veda_tool']??null):null;
+$vedaHome=veda_workspace_primary_home($page,$Config);
+$workspaceMode=$vedaHome?veda_workspace_mode($_GET['veda_tool']??null):null;
 // The same authorized site route supplies a JSON-only viewport response.
-if(in_array($workspaceMode,['visualizer','astronomy'],true)&&($_SERVER['HTTP_X_VEDA_VIEWPORT']??null)==='1') {
+if($workspaceMode!==null&&($_SERVER['HTTP_X_VEDA_VIEWPORT']??null)==='1') {
     veda_workspace_viewport_response($workspaceMode);return;
 }
 // Location capability is restricted to the same-origin observer page.
 // Other pages retain the restrictive deployment policy.
-if(in_array($workspaceMode,['visualizer','astronomy'],true)&&defined('HTTPS')&&HTTPS) {
+if($workspaceMode!==null&&defined('HTTPS')&&HTTPS) {
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
     header('Cache-Control: private, no-store');
 }
@@ -21,9 +22,10 @@ base_minimal_surface_layout_start($shell);
 $labels=[$vm['heading'],$vm['activeTitle']??null];
 $selectedHeading=$vm['heading']===$currentLabel||(!empty($vm['tabNav'])&&$vm['heading']===($vm['activeTitle']??null));
 ?>
-<main id="main" class="base-frame base-main" tabindex="-1">
+<main id="main" class="base-frame base-main<?=$workspaceMode!==null?' veda-full-workspace':''?>" tabindex="-1">
 <?=cms_nav_block($page,$Config,'gorizont','breadcrumbs',$currentLabel,$navigation['model'])?>
-<header class="<?=$selectedHeading?'base-sr-only':'base-title'?>"><h1><?=cms_h($vm['heading'])?></h1></header>
+<header class="<?=$workspaceMode!==null?'veda-workspace-heading':($selectedHeading?'base-sr-only':'base-title')?>"><h1><?=$workspaceMode!==null?veda_workspace_text('astrology'):cms_h($vm['heading'])?></h1></header>
+<?php if($vedaHome&&$workspaceMode===null)veda_workspace_nav(); ?>
 <?php if($workspaceMode!==null): ?>
 <?php veda_workspace_render($workspaceMode); ?>
 <?php elseif(isset($vm['typed'])): $typed=$vm['typed']; ?>
