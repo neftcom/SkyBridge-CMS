@@ -71,7 +71,7 @@ cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked
           ['rehearsal-fixture','rehearsal@example.test','fixture-hash',1,1]);
 $id=(int)$db->lastInsertId();
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),$id,'https://fixture.example.test',2000000000]);
-cms_query($db,'INSERT INTO mod_payments__services VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+cms_query($db,'INSERT INTO mod_payments__services(service_id,origin,revision,title,currency,amount_minor,access_mode,duration_seconds,units,state,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('b',32),'https://fixture.example.test',1,'Fixture service','EUR',100,'once',0,1,'draft',1]);
 echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
 """

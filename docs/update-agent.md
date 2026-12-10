@@ -145,3 +145,10 @@ be explicitly integrated into the enrolled supervisor before use. The
 adapter must prove host isolation, service fencing, catalogue evidence
 and idempotent core baseline publication. No new active socket command
 or privileged slot is introduced by this candidate.
+
+The enrolled host adapter must expose only the verified selected native
+migration files to the non-root database account, without granting it
+access to the agent state root, sealed recovery snapshots, other package
+inputs or the live deployment's privileged state. Revalidate exact bytes
+at this handoff. A private agent-owned update directory is not directly
+readable by the database account and must not be made broadly traversable.
