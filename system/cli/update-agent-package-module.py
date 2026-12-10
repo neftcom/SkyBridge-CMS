@@ -276,7 +276,9 @@ def prepare_module(root,stage_id,site,role,installed,core,backend,components,der
                  'offer_sha256':saved['offer_sha256'],'manifest_sha256':offer['artifact']['manifest_sha256'],
                  'core':core,'backend':backend,'effect':offer['database']['effect'],
                  'storage':target['storage'],'native_from':current,'native_target':target['schema'],
-                 'native_steps':selected,'roots':roots(ident,after),'old_roots':roots(ident,before) if before else [],
+                 'native_steps':selected,'native_base':target['base'],'native_chain':target['steps'],
+                 'base_sql_sha256':after[f'modules/{ident}/schema.sql']['sha256'] if target['storage']=='sql' else None,
+                 'roots':roots(ident,after),'old_roots':roots(ident,before) if before else [],
                  'block_pins':target['manifest'].get('core_blocks',{}),'archive':archive,
                  'activation_requested':False,'native_review_required':True,'apply_authorized':False}
         for name,data in zip(('offer.json','offer.sig','manifest.json'),evidence): S['write_private'](work/name,data)

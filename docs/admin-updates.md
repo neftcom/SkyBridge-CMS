@@ -670,3 +670,30 @@ installed schema, selected migration hashes and thematic dependency pins.
 A matching review is not an installation authorization. Actual isolated
 attach rehearsal, data invariants for the allowed registration changes,
 privileged host integration and activation policy remain later gates.
+
+### UPDATE-WEB-04 — independent data preservation contract
+
+The module preservation gate distinguishes ordinary data from narrowly
+allowed lifecycle mutations. The common logical transition binds module
+identity, storage, schema history, signed baseline/step digests, exact
+native commit receipt and the selected module's disabled state. It is not
+a separate installer or permission to apply. The SQLite implementation
+uses the same sealed read-only snapshots, integrity checks and typed row
+comparison as core rehearsal. Verify all existing rows/columns, unchanged
+unrelated physical schema, exact selected-module registration and receipt
+chain, one native commit event, and only the permitted activation record
+change. New tables are empty; unknown row transformations need independent
+review. No raw database values are included in the resulting evidence.
+The base digest for SQL is bound to the signed target inventory; records
+storage must obtain its generated base digest independently from the
+trusted core, never from the target ledger being checked.
+
+One update catalogue and logical effect model covers SQLite/PostgreSQL.
+The currently enrolled site adapter, core/module native forward migration
+and this physical snapshot reader remain SQLite-only. PostgreSQL has
+native schema/role and portable logical recovery candidates but is not
+yet installable or authorized for protected module attachment. Qualify its
+native backup/restore, writer fencing, forward migration and independent
+physical observation adapter before enabling it. No fallback from a
+PostgreSQL request to SQLite, and no implication of production readiness
+from a shared package contract.
