@@ -9,6 +9,7 @@ CORE = [
     ('python3', 'composition_fixture.py', '--native'),
     ('php', 'common-module-installation.php'),
     ('php', 'browser-security-policy.php'),
+    ('php', 'core-schema-reference-cache.php'),
     ('php', 'ai-capabilities.php'),
     ('php', 'document-import-format.php'),
     ('php', 'document-import.php'),
@@ -85,6 +86,7 @@ CORE = [
 ]
 SPATIAL = [
     ('php', 'paid-access.php'), ('php', 'paid-entitlements.php'),
+    ('python3', 'paid-query-plan.py'),
     ('python3', 'calculation-composition.py'), ('python3', 'common-spatial-qualification.py'),
     ('node', 'terrain-region-selection.mjs'),
 ]

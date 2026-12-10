@@ -49,6 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           php system/cli/runtime-check.php --release
+          python3 -B tests/php-source-lint.py
           pin=system/core/service-blocks/astronomy/provider-pin.json
           repository="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["repository"])' "$pin")"
           revision="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$pin")"

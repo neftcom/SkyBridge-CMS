@@ -1062,3 +1062,34 @@ workflow, signed channel, previous packages and current update
 candidate remain independent. This is not a production release or a
 PostgreSQL site installation permit. Extract only into a new empty
 document root; never overlay an existing site.
+
+### Integrated installation and performance qualification, build 20261210043
+
+The native logs of the published schema-70 clean test installation exposed
+a PHP quoting error in the purchased-right selector and a media/document
+fixture that bypassed the real baseline receipt writer. Fix the shared
+selector and create all such fixture databases through the actual schema-70
+installation path. Keep negative receipt and schema checks enabled.
+
+Use one native SQL selection of trial policies and their existing
+per-account allowance, with disjoint account/group branches matching the
+existing partial indexes. The original canonical terms and live resource
+ACL/membership preview remain required. Do not cache authorization or
+installed database receipts. Reuse only independently built SQLite
+reference objects when exact DDL bytes are unchanged. Compare actual
+generated queries on populated synthetic data; record VM steps and native
+query plans without claiming unmeasured production speed.
+
+The protected test host replacement now verifies staged renderer bytes,
+prepares only the dedicated CMS pool admission and checks effective FPM
+configuration under the stopped service. The old configuration and site
+are retained together for recovery. No web request can grant this host
+authority. The regular managed visualizer updater shares the same staging
+helper. A missing renderer set does not automatically grant admission.
+
+Run the whole PHP syntax gate on the pinned CLI before native tests and
+before publishing future clean test packages. Preserve the existing
+component, update, native PostgreSQL, browser and SQLite load gates;
+execute the full integrated acceptance suite for this requested build
+and retain its independent report. Do not apply code to the deployed
+test site or publish a new package until results are reviewed.
