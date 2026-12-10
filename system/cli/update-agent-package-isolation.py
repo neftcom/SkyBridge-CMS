@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Candidate systemd isolation adapter for the native rehearsal interface.
 
-Only a separately admitted, immutable minimal runtime root is mounted.
+Only a disposable copy of a separately admitted minimal runtime is mounted.
 No host filesystem, live site, agent state or recovery snapshot is mounted.
 Release code runs under a dedicated non-root rehearsal identity. This is
 not enrolled in the active supervisor; real host qualification is required.
@@ -66,6 +66,51 @@ def verify_runtime(root,rows,limits):
     for name in ('usr/bin/php','usr/bin/env'):
         need((root/name).stat().st_mode&0o111,'Runtime executable unavailable')
     return root
+
+
+def copy_runtime(source,rows,folder,limits):
+    """Create a fresh disposable root before systemd sets up its mounts.
+
+    RootDirectory preparation can create mount scaffolding in its backing
+    tree. Never pass the admitted runtime itself as RootDirectory, and
+    never reuse a root that has been exposed to a service.
+    """
+    verify_runtime(source,rows,limits)
+    root=folder/'runtime-root'
+    owner={'uid':0,'gid':0}
+    inv=M['inventory'](rows,runtime_member)
+    total=sum(r['bytes'] for r in inv.values())
+    need(shutil.disk_usage(folder).free>=total+limits['reserve_bytes'],
+         'Insufficient disposable runtime space')
+    root.mkdir(mode=0o700)
+    for name,row in inv.items():
+        with K['opened'](source,name,owner) as (_,st):
+            mode=0o755 if st.st_mode&0o111 else 0o644
+        K['transfer'](source,name,owner,row,dest=root/name,dest_root=root)
+        (root/name).chmod(mode)
+    for name in MOUNTPOINTS:
+        (root/name).mkdir(mode=0o700)
+    dirs={p for n in inv for p in (root/n).parents if p!=root and root in p.parents}
+    dirs.update(root/n for n in MOUNTPOINTS)
+    for p in sorted(dirs,key=lambda p:len(p.parts),reverse=True):
+        p.chmod(0o755);S['fsync_dir'](p)
+    root.chmod(0o755);S['fsync_dir'](root);S['fsync_dir'](folder)
+    verify_runtime(root,rows,limits)
+    return root,H['identity'](root)
+
+
+def discard_runtime(root,identity,rows,source,limits):
+    """Only after confirmed stop; verify admitted bytes and discard all
+    transient scaffolding, never import it into the enrolled runtime.
+    """
+    need(root.name=='runtime-root' and H['identity'](root)==identity and
+         root.resolve(strict=True)==root and stat.S_ISDIR(root.lstat().st_mode) and
+         root.lstat().st_uid==0 and not H['mountpoints_below'](root) and
+         shutil.rmtree.avoids_symlink_attacks,'Unsafe disposable runtime cleanup')
+    for row in rows:
+        K['transfer'](root,row['path'],{'uid':0,'gid':0},row)
+    verify_runtime(source,rows,limits)
+    shutil.rmtree(root);S['fsync_dir'](root.parent)
 
 
 def isolated_role(role,live_roles):
@@ -315,7 +360,7 @@ class IsolatedRunner:
              'Isolated handoff storage budget exceeded')
         folder=Path(tempfile.mkdtemp(prefix='rehearsal-',dir=self.root))
         record=H['mark_workspace'](self.root,self.state,self.site,folder,'rehearsal')
-        item={'folder':folder,'identity':record['workspace_id'],'record':record,'uncertain':False}
+        item={'folder':folder,'identity':record['workspace_id'],'record':record,'uncertain':False,'code_rows':rows}
         try:
             code,data=folder/'code',folder/'data'
             code.mkdir(mode=0o700);data.mkdir(mode=0o700)
@@ -344,7 +389,19 @@ class IsolatedRunner:
         D['no_sidecars'](data/DB);D['no_sidecars'](dest/'data'/DB)
         original=measure(dest/'data',DB,private,limit)
         need(measure(data,DB,self.role,limit)==original,'Isolated database changed between invocations')
-        verify_runtime(self.runtime,self.runtime_rows,self.limits)
+        # Verify the read-only code copy (the data directory is only an
+        # empty bind target), not just the original review tree.
+        def verify_code():
+            expected=item['code_rows'];owner={'uid':0,'gid':0}
+            dirs=set()
+            found=set(K['walk'](code,[],owner,False,lambda n: n=='data',dirs))
+            wanted={p.as_posix() for name in expected for p in Path(name).parents if str(p)!='.'}
+            need(found==set(expected) and dirs==wanted and
+                 not (code/'data').is_symlink() and (code/'data').is_dir() and
+                 not list((code/'data').iterdir()),'Isolated code copy changed')
+            for n,row in expected.items(): K['transfer'](code,n,owner,row)
+        verify_code()
+        runtime,runtime_identity=copy_runtime(self.runtime,self.runtime_rows,folder,self.limits)
         @contextmanager
         def migration():
             if update is None:
@@ -366,7 +423,7 @@ class IsolatedRunner:
             S['fsync_dir'](folder)
             item['uncertain']=True
             try:
-                value=invoke(unit,self.runtime,code,data,source,self.role,args,self.limits)
+                value=invoke(unit,runtime,code,data,source,self.role,args,self.limits)
             except StopUncertain:
                 raise
             except BaseException:
@@ -375,6 +432,8 @@ class IsolatedRunner:
                 raise
             else:
                 active.unlink();S['fsync_dir'](folder);item['uncertain']=False
+        verify_code()
+        discard_runtime(runtime,runtime_identity,self.runtime_rows,self.runtime,self.limits)
         D['no_sidecars'](data/DB)
         after=measure(data,DB,self.role,limit)
         if args[0]=='apply':

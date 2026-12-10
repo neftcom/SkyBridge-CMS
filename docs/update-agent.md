@@ -186,3 +186,14 @@ explicitly denying socket, socketpair, the network syscall group and all
 three io_uring entry points. The static host probe must demonstrate that
 IPv4, IPv6, Unix sockets, socketpair and io_uring setup are unavailable.
 The setting is not a fallback to unrestricted native execution.
+
+The enrolled runtime inventory is an immutable reference. For each native
+command, prepare a fresh root-owned runtime-root in the protected rehearsal
+workspace and verify its exact input inventory before handing it to systemd.
+RootDirectory may generate transient mount scaffolding; never reuse that
+backing tree or import its contents. After confirmed service termination,
+verify admitted runtime bytes, the original runtime inventory and the
+read-only site code copy, then discard the disposable root. If termination
+is uncertain, retain the entire workspace for journal-based recovery.
+The static host fixture checks that the enrolled reference is never used
+as RootDirectory and stays unchanged through all four commands.

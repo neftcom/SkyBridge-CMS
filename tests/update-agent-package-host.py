@@ -362,7 +362,15 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
                     if b'Failed to set unit properties' in p.stderr or b'Unknown assignment' in p.stderr or b'Failed to parse' in p.stderr:
                         print('PROPERTY_REJECTED='+prop+' '+p.stderr.decode(errors='replace')[:1024],flush=True)
             return result
-        subprocess.run=diagnostic_run
+        launched=[]
+        def record_run(argv,*args,**kwargs):
+            if argv[0]==I['SYSTEMD_RUN'] and any(x.startswith('--unit=cms-rehearsal-') for x in argv):
+                rootarg=next(x.split('=',2)[2] for x in argv if x.startswith('--property=RootDirectory='))
+                used=Path(rootarg)
+                ck(used!=runtime and used.name=='runtime-root' and used.parent.parent==root)
+                launched.append(used)
+            return diagnostic_run(argv,*args,**kwargs)
+        subprocess.run=record_run
         with I['IsolatedRunner'](state,site,root,runtime,runtime_rows,role,live_roles,limits) as runner:
             ck(runner(dest,('runtime',),None)=={'sandbox_probe':True})
             ck(runner(dest,('plan',),update)=={'sandbox_probe':True})
@@ -371,6 +379,11 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
             ck((dest/'data/private/core/site.sqlite3').read_bytes()==b'trial-after')
             ck(runner(dest,('check',),None)=={'sandbox_probe':True})
             ck(not (dest/'data/probe').exists())
+            ck(len(launched)==4 and all(not p.exists() for p in launched))
+            ck(I['verify_runtime'](runtime,runtime_rows,limits)==runtime)
+            ck(rows(runtime)==runtime_rows)
+        subprocess.run=original_run
+        print('DISPOSABLE_RUNTIME_ROOT=PASS',flush=True)
         ck(not list(root.iterdir()))
         ck((site/'live-secret').read_bytes()==b'live secret' and
            (state/'before.sqlite3').read_bytes()==b'private recovery sentinel')
