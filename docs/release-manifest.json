@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "95885a19210ec74f5a322e4be5bd4056349c2c72",
-  "local_candidate": "Unpackaged Veda site-presentation increment 20261210007; one calculated globe/sky field with exclusive local ENU alternative, free native zoom, adaptive resolution, observer silhouette, lateral form rail and automatic failure-only numerical fallback. Source JavaScript syntax, camera helper and single-field DOM-double assertions checked; full native/browser and live tablet qualification pending. Published candidate 20261210006 and signed 0.1 channel unchanged; no core or schema changes.",
-  "inventory_sha256": "2d40f7a99422f465c69da805ffeb073851cbe5878fbc5de46810c4049c688e4a",
+  "base_code_commit": "a8eaab0734603c3f2e78d7212897413f10d2620c",
+  "local_candidate": "Unpackaged correction 20261210008: explicit ellipsoid wheel/pinch zoom in global overview and strict expected managed browser staging transcript. Targeted pure camera/input assertions PASS; exact browser, native and full development gates required before unsigned test candidate publication. Installed and published 20261210006 unchanged; no schema or signed-channel changes.",
+  "inventory_sha256": "05ba6ebf17aba89b0af9319ba12975bdd0bbf82e0136a37fc563ea8029d0c565",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 9211,
-      "git_blob_sha1": "85d40abf69c272313d8bf529442acebc375d668b"
+      "bytes": 10262,
+      "git_blob_sha1": "769435a691123c69c7be07a5475ad6b604813c17"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "25cb11a0ce6b6a9bcd4c950f820e1513a71a1a65"
+      "git_blob_sha1": "e98e92167980d367011d42e1c7f6ea5e4080fdf7"
     },
     {
       "path": "account.php",
@@ -668,8 +668,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 51730,
-      "git_blob_sha1": "929878594cc65e9f65b75273fe1540c813a1fef0"
+      "bytes": 52783,
+      "git_blob_sha1": "481f85667e59a125326a3d913d1a390670c283cf"
     },
     {
       "path": "docs/veda/README.md",
@@ -6658,8 +6658,8 @@
     },
     {
       "path": "templates/admin/modules/veda/renderer-cesium.js",
-      "bytes": 21329,
-      "git_blob_sha1": "7256b14a70991c9fea345ff97161d214bf4e5bd8"
+      "bytes": 21596,
+      "git_blob_sha1": "53f5b545f40cfc1aa715a4cc2c00f6019c657a62"
     },
     {
       "path": "templates/admin/modules/veda/renderer-echarts.js",
@@ -6668,8 +6668,8 @@
     },
     {
       "path": "templates/admin/modules/veda/renderer-location.js",
-      "bytes": 14324,
-      "git_blob_sha1": "f6bb55546fa7e4e2788370a16a4df268704e480c"
+      "bytes": 16747,
+      "git_blob_sha1": "4c324f6eb2c6c4e2035957820f63e34359d01ae9"
     },
     {
       "path": "templates/admin/modules/veda/renderer-shared.js",
@@ -8238,8 +8238,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 28738,
-      "git_blob_sha1": "462cf3545d219bb2eaf99fb975324d82a84bc777"
+      "bytes": 28876,
+      "git_blob_sha1": "6545132538b5417b70840b69a6df24bd762d06ed"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -10042,6 +10042,11 @@
       "git_blob_sha1": "83ff5ab9fcfc48d3ecc073bf732c3ed6cf73cbbb"
     },
     {
+      "path": "tests/managed_browser_gate.py",
+      "bytes": 1144,
+      "git_blob_sha1": "15f7940f7840c7ea75cceaabb91adf4e4840787c"
+    },
+    {
       "path": "tests/material-draft-contract.php",
       "bytes": 2528,
       "git_blob_sha1": "6cd45abc488f30e1535c25ada030b8fbe0fc6955"
@@ -11048,8 +11053,8 @@
     },
     {
       "path": "tests/veda-observer-location.mjs",
-      "bytes": 6372,
-      "git_blob_sha1": "366beb03792e8293ba82938e3692d3ae3cf1b75e"
+      "bytes": 9217,
+      "git_blob_sha1": "1c2af14efee622f4745b32a4d0290d3525239782"
     },
     {
       "path": "tests/veda-observer-stage.php",
@@ -11173,8 +11178,8 @@
     },
     {
       "path": "tests/veda_places_browser.py",
-      "bytes": 21531,
-      "git_blob_sha1": "1ee3dfbf1f752b2e46fc404eff9c4000f180a823"
+      "bytes": 23070,
+      "git_blob_sha1": "439eb33e5917116c59a65dc4ce8363c86544dcb7"
     },
     {
       "path": "tests/veda_solar_surface_browser.py",
