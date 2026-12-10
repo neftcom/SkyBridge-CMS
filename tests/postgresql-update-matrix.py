@@ -8,6 +8,7 @@ import argparse
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import stat
 import subprocess
@@ -23,7 +24,7 @@ DB='cms_adapter_fixture'
 def run_matrix(php,bindir):
     if os.geteuid()==0 or not php.is_file():
         raise ValueError('Unprivileged isolated PostgreSQL qualification required')
-    env={k:v for k,v in os.environ.items() if not k.startswith('PG')}
+    env={k:v for k,v in os.environ.items() if not k.startswith('PG') and k!='CMS_TEST_PG_CHECKPOINT_DIR'}
     pg_env={k:v for k,v in env.items() if k not in ('LD_LIBRARY_PATH','PHPRC','PHP_INI_SCAN_DIR')}
     pg_env.update(LC_ALL='C',LANG='C')
     def pg(name,*args,**kw):
@@ -76,10 +77,18 @@ def run_matrix(php,bindir):
             for path,*args in suites:
                 reset()
                 print('POSTGRESQL_NATIVE_CASE='+path,flush=True)
+                case_env=dict(test_env)
+                if path=='postgresql-update-archive.php':
+                    handoff=top/'checkpoint';handoff.mkdir(mode=0o700)
+                    case_env['CMS_TEST_PG_CHECKPOINT_DIR']=str(handoff)
                 result=subprocess.run([str(php),'-d','error_reporting=-1',str(ROOT/'tests'/path),*args],
-                                      cwd=ROOT,env=test_env,timeout=360)
+                                      cwd=ROOT,env=case_env,timeout=360)
                 if result.returncode:
                     failed.append(path)
+                elif path=='postgresql-update-archive.php':
+                    schema=int(subprocess.check_output([str(php),'-r','require $argv[1]; echo CMS_DB_SCHEMA;',
+                        str(ROOT/'system/core/db.php')],cwd=ROOT,env=test_env,timeout=30))
+                    runpy.run_path(str(ROOT/'tests/update-agent-package-checkpoint.py'))['native_archive'](handoff,schema)
             if failed:
                 raise RuntimeError('Native PostgreSQL qualification failed: '+', '.join(failed))
             print(f'POSTGRESQL_UPDATE_MATRIX=PASS suites={len(suites)}',flush=True)

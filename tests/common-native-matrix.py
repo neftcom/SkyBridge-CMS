@@ -51,6 +51,7 @@ CORE = [
     ('python3', 'update-agent-package-native.py'),
     ('python3', 'update-agent-package-rehearsal.py'),
     ('python3', 'update-agent-package-rehearsal-native.py'),
+    ('python3', 'update-agent-package-checkpoint.py'),
     ('python3', 'update-agent-package-transaction.py'),
     ('python3', 'update-agent-package-view.py'),
     ('python3', 'update-agent-package-service.py'),

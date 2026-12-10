@@ -134,6 +134,24 @@ try {
         ['after-restore','after-restore@example.test','fixture',4102444800]));
     ck_archive($next===$id+2,'deleted identity is never reused');
     ck_archive(!cms_database_backends()['postgresql']['installable'],'live site backend remains unadmitted');
+    // Hand the exact already verified disposable checkpoint to the common
+    // Python journal qualification. The matrix alone creates this folder.
+    $handoff=getenv('CMS_TEST_PG_CHECKPOINT_DIR');
+    if($handoff!==false) {
+        if($handoff!==dirname($socket).'/checkpoint'||realpath($handoff)!==$handoff||
+            !is_dir($handoff)||(fileperms($handoff)&0777)!==0700)
+            throw new DomainException('Private checkpoint qualification handoff required.');
+        $mask=umask(0077);
+        try {
+            foreach(['before.zip'=>$archive,'before.json'=>$statePath] as $name=>$source) {
+                $target=$handoff.'/'.$name;
+                if(file_exists($target)||is_link($target)||!copy($source,$target)||!chmod($target,0600)||
+                    cms_file_measure_regular($target)!==cms_file_measure_regular($source))
+                    throw new RuntimeException('Native checkpoint qualification handoff differs.');
+            }
+            cms_file_publish_private_json($handoff.'/native-receipt.json',CmsSignedEvidence::json($receipt));
+        } finally {umask($mask);}
+    }
     echo 'POSTGRESQL_FULL_UPDATE_ARCHIVE=PASS checks='.$n.' tables='.count($original['tables']).' sequences='.count($original['sequences']).PHP_EOL;
 } finally {
     unset($sign);sodium_memzero($secret);

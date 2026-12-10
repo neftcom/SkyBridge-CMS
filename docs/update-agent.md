@@ -581,3 +581,32 @@ editor service fixture argument omission is also corrected. This remains
 a candidate recovery primitive: site enrollment, common protected
 transaction backend selection, PostgreSQL forward migrations and durable
 replacement/rollback of a running PostgreSQL installation are still gated.
+
+## Common database checkpoint journal
+
+The existing protected package transaction now writes a versioned database
+checkpoint envelope alongside its before-state pin. It binds the enrolled
+backend, operation ID, selected signed offer digest and original logical
+schema to an exact fixed member inventory. SQLite keeps before.sqlite3 and
+the legacy backup_sha meaning. The PostgreSQL contract requires the private
+before.json signed native state and before.zip together; its pin covers the
+whole canonical envelope. No backend or member path can be chosen by an
+HTTP request, package or recovery file. The signed native PostgreSQL
+baseline, roles and archive checks remain independent requirements.
+
+SQLite capture and comparison use the common descriptor-checked checkpoint
+helpers; recovery verifies the entire retained checkpoint before reversing
+code roots or completing a terminal journal. Old journals without the new
+fields are accepted only by the existing SQLite backend. The actual host
+reports its independently enrolled engine, and a mismatch refuses apply
+or recovery. Terminal receipts retain the typed checkpoint for audit.
+
+Tests cover exact inventory, missing/replaced/hardlinked members, wrong
+backend/operation/offer/schema, sealed SQLite sidecars, interrupted real
+filesystem exchange with damaged backup, and old-format recovery. The
+private native PostgreSQL archive fixture hands its independently verified
+ZIP and signed state to the same common Python checkpoint verifier; it
+does not bypass native verification or authorize a PostgreSQL host.
+The production host still admits only SQLite. Next work is the PostgreSQL
+host adapter for closed writer admission, native reconstruction and
+transactional database generation switching, followed by migrations.

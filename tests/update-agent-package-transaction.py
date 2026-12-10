@@ -129,11 +129,14 @@ class Host:
     def __init__(self,site,state,mode):
         self.site=site;self.state=state;self.mode=mode;self.baseline=old
         self.running=True;self.restores=0;self.applications=0;self.admissions=0
+        self.engine='postgresql' if mode=='wrong-backend' else 'sqlite'
 
     def inspect(self):
         ck(self.site.resolve()==self.site and self.state.resolve()==self.state)
 
     def admit_unified(self): return self.mode!='no-admission'
+
+    def database_backend(self): return self.engine
 
     def recover_host_workspaces(self):
         return True
@@ -295,7 +298,9 @@ def scenario(mode,migration=False,coordinated=False):
         if mode=='bad-guard':
             E['atomic'](tx.pending,{'format':'bad','phase':'committed'})
             ck(not host.guard('writer.service') and not host.guard('fpm.service'));return
-        if mode=='switch-crash':
+        if mode=='wrong-backend':
+            reject(apply);ck(files(site)==before and host.running and not tx.pending.exists());return
+        if mode in ('switch-crash','legacy-checkpoint'):
             switch=E['switch']
             def interrupted(a,b,entries,forward):
                 ck(forward);switch(a,b,entries[:1],True);raise Interrupted()
@@ -308,10 +313,28 @@ def scenario(mode,migration=False,coordinated=False):
             result=apply();ck(result['status']=='ACCEPTED')
         else:
             reject(apply)
-        if mode in ('switch-crash','snapshot-crash','migration-crash','commit-crash'):
+        if mode in ('switch-crash','legacy-checkpoint','snapshot-crash','migration-crash','commit-crash'):
             j=T['protected_record'](tx.pending)
             ck(j is not None)
             if mode!='commit-crash': ck(not host.guard('writer.service'))
+            if mode=='switch-crash':
+                job,_=tx.paths(j);checkpoint=j['database_checkpoint']
+                ck(checkpoint['backend']=='sqlite' and checkpoint['operation_id']==j['id'] and
+                   checkpoint['offer_sha256']==j['offer_sha256'] and
+                   checkpoint['members'][0]['sha256']==j['backup_sha'])
+                interrupted_files=files(site);backup=job/'before.sqlite3';original=backup.read_bytes()
+                backup.write_bytes(b'changed')
+                reject(tx.recover)
+                ck(tx.pending.exists() and tx.fence.exists() and files(site)==interrupted_files and not host.running)
+                backup.write_bytes(original)
+                host.engine='postgresql'
+                reject(tx.recover)
+                ck(tx.pending.exists() and tx.fence.exists() and files(site)==interrupted_files)
+                host.engine='sqlite'
+            if mode=='legacy-checkpoint':
+                # Recovery of an actual interrupted old-format transaction.
+                j.pop('database_backend');j.pop('database_checkpoint')
+                E['atomic'](tx.pending,j)
             if coordinated:
                 ck(app.status(operation)['state']=='recovery_required')
                 app.recover();app.recover()
@@ -336,6 +359,9 @@ def scenario(mode,migration=False,coordinated=False):
             ck(not (job/'comparison.sqlite3').exists())
             if receipt['backup_sha256'] is not None:
                 ck((job/'before.sqlite3').read_bytes()==db_bytes)
+                if mode!='legacy-checkpoint':
+                    cp=receipt['database_checkpoint'];ck(cp['backend']==receipt['database_backend']=='sqlite' and
+                       cp['members'][0]['sha256']==receipt['backup_sha256'])
         ck(not list(root.glob('snapshot-*.sqlite3')))
         if coordinated:
             outcome=app.status(operation)
@@ -351,7 +377,8 @@ def scenario(mode,migration=False,coordinated=False):
 
 if __name__=='__main__':
     for mode in ('ok','locked','legacy-pending','privileged-missing','unknown-root-member','foreign-fence','bad-guard',
-                 'no-admission','catalogue-drift','probe-fail','patch-write','snapshot-crash','switch-crash','commit-crash'):
+                 'no-admission','catalogue-drift','probe-fail','patch-write','snapshot-crash','switch-crash','commit-crash',
+                 'wrong-backend','legacy-checkpoint'):
         scenario(mode)
     for mode in ('ok','probe-fail','migration-write','migration-crash','commit-crash'):
         scenario(mode,True)
