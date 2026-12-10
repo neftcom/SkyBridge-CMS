@@ -178,3 +178,11 @@ a completed deletion receipt. The candidate transaction now requires
 host recovery confirmation before beginning, after rehearsal, before
 rollback, and before restarting services. A failed or unconfirmed cleanup
 cannot be treated as a successful update. No live v2 slot is enabled.
+
+Linux host diagnostics identified systemd 259.9 rejecting the special
+RestrictAddressFamilies=none assignment for transient services. The
+candidate uses AF_UNIX as a secondary address-family allowlist while
+explicitly denying socket, socketpair, the network syscall group and all
+three io_uring entry points. The static host probe must demonstrate that
+IPv4, IPv6, Unix sockets, socketpair and io_uring setup are unavailable.
+The setting is not a fallback to unrestricted native execution.

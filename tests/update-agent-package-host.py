@@ -138,10 +138,11 @@ def contracts():
         unit='cms-rehearsal-'+'a'*32+'.service';role={'uid':65534,'gid':65534}
         argv=I['launch_args'](unit,*paths,update,role,('plan',),limits)
         ck(argv[0]=='/usr/bin/systemd-run' and '--service-type=exec' in argv and '--pipe' in argv)
-        for prop in ('PrivateNetwork=yes','PrivateIPC=yes','NoNewPrivileges=yes','RestrictAddressFamilies=none',
+        for prop in ('PrivateNetwork=yes','PrivateIPC=yes','NoNewPrivileges=yes','RestrictAddressFamilies=AF_UNIX',
                      'CapabilityBoundingSet=','ExitType=cgroup','ReadWritePaths=+/site/data +/tmp',
                      'User=65534','Group=65534','SystemCallErrorNumber=EPERM'):
             ck('--property='+prop in argv)
+        ck('--property=SystemCallFilter=~@network-io @mount @reboot @swap @privileged socket socketpair io_uring_setup io_uring_enter io_uring_register' in argv)
         ck(argv[-3:]==['plan','--update-root','/update'])
         ck(sum(x.startswith('--property=BindReadOnlyPaths=') for x in argv)==1)
         reject(lambda:I['launch_args']('malicious.service',*paths,update,role,('plan',),limits))
@@ -155,6 +156,8 @@ def contracts():
 PROBE=r"""
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <sys/syscall.h>
+#include <linux/io_uring.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -172,7 +175,14 @@ int main(int argc,char **argv) {
     }
     if (!geteuid() || !getegid()) return 24;
     if (access("/etc/shadow",F_OK)==0 || access("/run/systemd/private",F_OK)==0) return 25;
-    if (socket(AF_INET,SOCK_STREAM,0)>=0 || socket(AF_UNIX,SOCK_STREAM,0)>=0) return 26;
+    if (socket(AF_INET,SOCK_STREAM,0)>=0 || socket(AF_INET6,SOCK_STREAM,0)>=0 ||
+        socket(AF_UNIX,SOCK_STREAM,0)>=0) return 26;
+    int pair[2];
+    if (socketpair(AF_UNIX,SOCK_STREAM,0,pair)>=0) return 34;
+#ifdef SYS_io_uring_setup
+    struct io_uring_params params={0};
+    if (syscall(SYS_io_uring_setup,1,&params)>=0) return 35;
+#endif
     int fd=open("/site/system/cli/database-update.php",O_RDONLY);
     if(fd<0) return 27; close(fd);
     if(open("/site/system/cli/database-update.php",O_WRONLY)>=0) return 28;

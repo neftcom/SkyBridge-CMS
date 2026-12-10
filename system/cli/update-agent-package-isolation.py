@@ -121,12 +121,16 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
         'ProtectSystem=strict','ReadWritePaths=+/site/data +/tmp',
         'TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,mode=1777,size='+str(limits['expanded_bytes']),
         'PrivateDevices=yes','PrivateNetwork=yes','PrivateIPC=yes','ProtectHome=yes',
-        'RestrictAddressFamilies=none','NotifyAccess=none',
+        # systemd 259.9 rejects the special `none` value through its
+        # transient-unit D-Bus interface. The socket syscall denial below
+        # remains authoritative; AF_UNIX is only a second restriction.
+        'RestrictAddressFamilies=AF_UNIX','NotifyAccess=none',
         'NoNewPrivileges=yes','CapabilityBoundingSet=','AmbientCapabilities=',
         'RestrictNamespaces=yes','RestrictSUIDSGID=yes','LockPersonality=yes',
         'ProtectKernelTunables=yes','ProtectKernelModules=yes','ProtectControlGroups=yes',
         'ProtectProc=invisible','ProcSubset=pid','SystemCallArchitectures=native',
-        'SystemCallFilter=~@network-io @mount @reboot @swap @privileged',
+        'SystemCallFilter=~@network-io @mount @reboot @swap @privileged '
+        'socket socketpair io_uring_setup io_uring_enter io_uring_register',
         'SystemCallErrorNumber=EPERM','NoExecPaths=+/site/data +/tmp',
         'UMask=0077','KillMode=control-group','ExitType=cgroup','SendSIGKILL=yes',
         'Slice=system.slice','Delegate=no',
