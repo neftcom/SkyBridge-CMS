@@ -401,3 +401,37 @@ do not qualify live switching, vendor DB effects or module attach. A module
 runner needs a separately qualified writable disposable code/data boundary
 and import of the exact sealed DB result only. PostgreSQL remains a separate
 gate.
+
+## Native module host runner candidate
+
+The module callback uses the same protected systemd invocation and workspace
+recovery as the core and code-only component runners. The native ZIP, signed
+source/target manifest and protected preparation receipt bind the exact
+module identity and digest. Only review, pending and offline apply are
+permitted; the existing native PHP attach code is reused. Its archive pin is
+derived by the protected owner and set in the otherwise fixed environment.
+The ZIP remains read-only. The disposable site, code and SQLite copy use a
+single writable mount under the dedicated rehearsal UID, so native module
+root renames do not cross mountpoints. No installed path, protected state
+directory or original snapshot is mounted. Runtime and network isolation
+are unchanged.
+
+Each callback starts from the protected trial's exact code inventory and
+only its layout and sealed SQLite image. On successful attach, the full
+resulting code tree must match the signed selected-module transition and
+unchanged independent files. The native pending journal is checked in the
+same sandbox before importing anything. The protected trial's selected
+code is rebuilt from the signed inputs; no executable bytes or checkpoint
+directories are imported from the writable sandbox. Only the exact sealed
+database result is transferred to the protected trial and then compared by
+the existing independent module data gate. Review and pending must not
+change code or database bytes. An uncertain stop retains the workspace
+lease for the shared host recovery procedure.
+
+The new root CI fixture exercises native SQL registration, forward schema
+migration, rejected destructive migration, files-only update and records
+and stateless registration. These are isolated rehearsals, not production
+transactions. LinuxHost can construct the module runner, but its explicit
+component admission gates remain closed until the native and service
+transaction qualification passes. The module runner only supports SQLite;
+PostgreSQL and vendor database effects remain separate development gates.
