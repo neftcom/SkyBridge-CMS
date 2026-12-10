@@ -784,6 +784,47 @@ claimed. The optional module and owner-controlled configuration remain
 future work; no generic write tool, private read, arbitrary API dispatch
 or new database schema is introduced.
 
+## Directive-level isolated browser security observations
+
+The existing isolated Chromium collector emits cms.browser.runtime/2.
+It records browser-originated main-document securitypolicyviolation
+events into a fixed vocabulary of directives, separated by enforce
+and report dispositions. Unknown directives are counted as other.
+Only a numeric snapshot is taken before the deliberate string-sink and
+inline-script probes. Later asynchronous events, subframes, worker
+events and other visitors are outside this sample. Synthetic DOM events
+are excluded; the observation is not an attestation. The collector
+uses the same isolated-network requirements and public page allowlist.
+
+The PHP importer retains the exact closed counter maps only if their
+sums match the existing aggregate CSP and Trusted Types counters. It
+rejects arbitrary keys, invalid counts, missing fields and inconsistent
+totals. Historical runtime/1 imports remain supported and retain their
+original aggregate evidence without fabricated zero detail. No raw
+event body, blocked URL, original policy, nonce, source sample, cookies
+or credentials are stored or passed to AI. The existing private
+diagnostic snapshot and AI grant are reused; there is no new external
+report receiver or automatic security-policy change.
+
+The Site Diagnostics browser report shows a responsive table of
+observed nonzero directives and separates enforcement from report-only
+counts. Zero observed events and unavailable legacy detail are distinct.
+The CSV export retains all typed counts and explicit coverage. The AI
+projection includes validated counts and the inline-script probe state,
+with instructions to distinguish observed violations, deliberate probes,
+collector-blocked requests and unavailable evidence. The table labels
+are shipped in all six languages. Nothing is sent to AI without the
+existing authorization.
+
+The common isolated browser qualification now runs the existing CSP
+fixtures and Site Diagnostics responsive panel scenarios independently
+of Veda browser tests. Native tests exercise v1 compatibility, exact
+v2 validation, malformed inputs, private-data exclusion and CSV
+projection. The previous media-trash purge test's nested fixture
+transaction has also been corrected without changing the deletion or
+checkpoint implementation. The full qualification is required; these
+new tests have not yet been executed in this snapshot.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and
