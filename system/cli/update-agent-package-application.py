@@ -33,7 +33,12 @@ class CoreApplication:
         return j
 
     def bound(self,record,j):
-        return (j['id']==record['id'] and j['site_id']==record['site_id'] and
+        family=record['family']
+        fmt=T['FORMAT_BY_FAMILY'].get(family,T['FORMATS'][0])
+        return (('format' not in j or j['format']==fmt) and
+                (family not in T['FORMAT_BY_FAMILY'] or
+                 (j.get('component')==record['component'] and j.get('effect')==record['database_effect'])) and
+                j['id']==record['id'] and j['site_id']==record['site_id'] and
                 j['source']==record['source'] and j['target']==record['target'] and
                 j['package_operation']==record['stage'] and j['offer_sha256']==record['offer_sha256'] and
                 j['manifest_sha256']==record['manifest_sha256'] and
@@ -43,27 +48,32 @@ class CoreApplication:
         """Protected status; never describe an unfinished transaction as applied."""
         with self.tx.lock():
             j=self.record(operation)
-            job,stage=self.tx.paths(j)
-            active=T['protected_record'](self.tx.pending)
-            phase='not_started'
-            if active is not None and active.get('id')==operation:
-                need(self.bound(j,active) and active['phase'] in T['PHASES'],
-                     'Application journal differs from prepared operation')
+            return self.status_locked(j,T['protected_record'](self.tx.pending))
+
+    def status_locked(self,j,active):
+        """Read a validated record while the caller owns the common lock."""
+        self.preparation.validate(j)
+        need(j['phase']=='prepared','Prepared history required')
+        job,stage=self.tx.paths(j)
+        phase='not_started'
+        if active is not None and active.get('id')==j['id']:
+            need(self.bound(j,active) and active['phase'] in T['PHASES'],
+                 'Application journal differs from prepared operation')
+            phase='recovery_required'
+        elif E['node'](job) is not None:
+            self.preparation.private(job)
+            receipt=T['protected_record'](job/'receipt.json')
+            if receipt is None:
                 phase='recovery_required'
-            elif E['node'](job) is not None:
-                self.preparation.private(job)
-                receipt=T['protected_record'](job/'receipt.json')
-                if receipt is None:
-                    phase='recovery_required'
-                else:
-                    need(self.bound(j,receipt) and receipt['state'] in ('accepted','rolled_back') and
-                         receipt['stage_id']==E['node'](stage),'Application receipt differs')
-                    phase=receipt['state']
-            elif E['node'](stage) is not None:
-                phase='recovery_required'
-            return {'id':operation,'family':j['family'],'component':j['component'],
-                    'source':j['source'],'target':j['target'],'database_effect':j['database_effect'],
-                    'state':phase,'apply_authorized':False}
+            else:
+                need(self.bound(j,receipt) and receipt['state'] in ('accepted','rolled_back') and
+                     receipt['stage_id']==E['node'](stage),'Application receipt differs')
+                phase=receipt['state']
+        elif E['node'](stage) is not None:
+            phase='recovery_required'
+        return {'id':j['id'],'family':j['family'],'component':j['component'],
+                'source':j['source'],'target':j['target'],'database_effect':j['database_effect'],
+                'state':phase,'apply_authorized':False}
 
     def apply(self,operation,raw,signature,der,openssl,core,backend,components,
               component_rows,privileged_rows,runner,limits=None):

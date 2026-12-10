@@ -3,6 +3,7 @@
 // installed extension nor a request may introduce a controller path here.
 function sps_admin_update_routes(): array {
     return [
+        'centre'=>['up_centre','update.php?kind=centre'],
         'core'=>['core','update.php'],
         'blocks'=>['thematic_blocks','update.php?kind=blocks'],
         'modules'=>['modules','modules.php?group=diagnostics'],

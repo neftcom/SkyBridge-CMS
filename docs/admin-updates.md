@@ -951,3 +951,30 @@ unknown siblings. Publication changes only the corresponding component
 receipt, never a core receipt or active setup. Core catalogue/API changes,
 specialized host admission, the production runner and PostgreSQL live
 application remain separate qualification gates.
+
+### UPDATE-WEB-07 — unified admin overview and protected read projection
+
+The new default navigation entry opens the update centre overview
+(update.php?kind=centre). The old core, module, vendor, block and template
+pages remain available; their established actions and authorization are
+unchanged. The overview is read-only and sends the versioned
+package-overview request over the existing protected socket, with two
+positive page numbers. PHP does not access agent journals directly. The
+candidate protected projection verifies the signed catalogue against
+the accepted generation, selects the maximum exact compatible offer
+per family/component and returns public versions/builds/schema,
+backend and declared database effect. History joins the durable
+preparation record and application receipt, validates operation
+binding and reports recovery required for unresolved journals.
+Both lists are independently paginated, with 25 rows per transport page
+and no history deletion or retention limit. No native paths, inventories,
+signatures, database contents or apply credentials enter the view.
+
+The overview never grants apply authority. Lock contention returns busy,
+and unavailable, invalid or legacy-only socket replies fail closed.
+No unsigned catalogue fallback or fabricated success is used. The
+legacy socket handler is deliberately unchanged; the new typed
+package-overview operation still needs an enrolled server adapter.
+The protected read model, PHP validation, navigation and localized
+panel are qualified separately. The user can continue existing legacy
+maintenance through the other tabs.

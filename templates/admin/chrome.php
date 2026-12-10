@@ -16,7 +16,7 @@ function sps_panel_h($value) {return cms_h($value);}
 function sps_panel_links(): array {
     $links=[
         'index'=>[cms_t('overview'),'index.php','home'],
-        'update'=>[cms_t('mt_update'),sps_admin_update_routes()['core'][1],'refresh'],
+        'update'=>[cms_t('mt_update'),sps_admin_update_routes()['centre'][1],'refresh'],
         'core'=>[cms_t('work_builder'),'core.php?view=site_builder','pages'],
         'display'=>[cms_t('admin_display'),'core.php?view=site_builder&structure=%40blocks','extension'],
         'theme_editor'=>[cms_t('work_editor'),'core.php?view=theme_editor','edit'],

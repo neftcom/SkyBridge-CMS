@@ -11,6 +11,18 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, PO
 
 $kind=sps_admin_update_kind($_GET['kind']??'core');
 if($kind===null) {http_response_code(404);exit;}
+if($kind==='centre') {
+    if(!in_array($method,['GET','HEAD'],true)) {header('Allow: GET, HEAD');http_response_code(405);exit;}
+    require DR.'/system/admin-update-centre.php';
+    try {
+        $cataloguePage=sps_update_centre_page($_GET['catalogue_page']??'1');
+        $historyPage=sps_update_centre_page($_GET['history_page']??'1');
+    } catch(InvalidArgumentException $e) {http_response_code(400);exit;}
+    $centre=sps_update_centre_overview(DR,$cataloguePage,$historyPage);
+    require DR.'/templates/admin/start.php';
+    require DR.'/templates/admin/components/update-centre.php';
+    require DR.'/templates/admin/end.php';exit;
+}
 if($kind!=='core') {
     if(!in_array($method,$kind==='vendor'?['GET','HEAD','POST']:['GET','HEAD'],true)) {
         header('Allow: GET, HEAD');http_response_code(405);exit;
