@@ -126,13 +126,14 @@ function cms_document_vision_archive_row(PDO $db,$id): array {
         throw new DomainException('Recognition archive unavailable or changed.');
     return $row;
 }
+function cms_document_vision_archive_open_inside(PDO $db,int $actor,$id): array {
+    cms_document_vision_archive_owner($db,$actor);$row=cms_document_vision_archive_row($db,$id);
+    $v=cms_document_vision_archive_decode($row['payload']);
+    if ($v['retained_at']!==(int)$row['updated_at']) throw new DomainException('Recognition archive time changed.');
+    return $v;
+}
 function cms_document_vision_archive_open(PDO $db,int $actor,$id): array {
-    return cms_transaction($db,static function(PDO $db)use($actor,$id): array {
-        cms_document_vision_archive_owner($db,$actor);$row=cms_document_vision_archive_row($db,$id);
-        $v=cms_document_vision_archive_decode($row['payload']);
-        if ($v['retained_at']!==(int)$row['updated_at']) throw new DomainException('Recognition archive time changed.');
-        return $v;
-    });
+    return cms_transaction($db,static fn(PDO $db)=>cms_document_vision_archive_open_inside($db,$actor,$id));
 }
 // Explicit, confirmed owner action only. Full backups can still contain the
 // historical record; no provider call or source-file deletion is involved.

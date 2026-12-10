@@ -1833,3 +1833,7 @@ Archivio riconoscimenti
 Il proprietario del sito può riaprire i risultati conservati indipendentemente dalle connessioni IA. Queste copie non verificate non sono pubblicate e non impediscono la cancellazione del file sorgente.
 Copia storica: la fonte o il modello potrebbero essere cambiati. Confronta il risultato con l’originale.
 Elimina questa voce dall’archivio attivo. Le copie di sicurezza potrebbero ancora contenerla.
+Importa la pagina riconosciuta
+Scegli il tipo di materiale e la lingua. Verifica testo, tabelle e frammenti incerti. Viene creata solo una bozza; un nuovo riconoscimento non sovrascrive il materiale esistente. La versione originale del file deve essere ancora attuale.
+Importazione non disponibile. Controlla il risultato conservato, la versione corrente della sorgente, le autorizzazioni e il tipo; ripeti l’anteprima.
+Ho confrontato il risultato con l’originale, inclusi i frammenti incerti, e confermo la creazione di una bozza.

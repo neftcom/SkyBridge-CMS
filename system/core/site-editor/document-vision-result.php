@@ -18,7 +18,7 @@ if (($status??'')!=='admin') {http_response_code(403);exit;}
 <?php else: ?><pre class="table-scroll"><?=$h($block['text'])?></pre><?php endif; ?>
 <?php endforeach; endforeach; ?>
 <label>JSON<textarea rows="12" readonly><?=$h(json_encode($result['document'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT))?></textarea></label>
-<?php if(!empty($savedId)): ?><form method="post" action="core.php?view=document_vision" class="core-field-form"><?=sps_admin_csrf_input()?>
+<?php if(!empty($savedId)): ?><p><a href="<?=$h('core.php?view=document_import&vision='.$savedId)?>"><?=$t('document_vision_import')?></a></p><form method="post" action="core.php?view=document_vision" class="core-field-form"><?=sps_admin_csrf_input()?>
 <input type="hidden" name="archive_id" value="<?=$h($savedId)?>">
 <label><input type="checkbox" name="confirm_delete" value="1" required> <?=$t('document_vision_delete_confirm')?></label>
 <button name="action" value="delete-result"><?=$t('delete')?></button></form><?php endif; ?>

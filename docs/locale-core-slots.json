@@ -1834,7 +1834,11 @@
     "document_vision_archive",
     "document_vision_archive_help",
     "document_vision_historical",
-    "document_vision_delete_confirm"
+    "document_vision_delete_confirm",
+    "document_vision_import",
+    "document_vision_import_help",
+    "document_vision_import_error",
+    "document_vision_import_review"
   ],
   "aliases": {
     "content_files": "files",

@@ -1833,3 +1833,7 @@ Archives de reconnaissance
 Le propriétaire du site peut rouvrir les résultats conservés indépendamment des connexions IA. Ces copies non vérifiées ne sont pas publiées et n’empêchent pas la suppression du fichier source.
 Copie historique : la source ou le modèle a pu changer. Comparez le résultat avec l’original.
 Supprimer cette entrée des archives actives. Les sauvegardes peuvent encore la contenir.
+Importer la page reconnue
+Choisissez le type de contenu et la langue. Vérifiez le texte, les tableaux et les passages incertains. Seul un brouillon est créé ; une nouvelle reconnaissance n’écrase pas un contenu existant. La version d’origine du fichier doit rester actuelle.
+Import indisponible. Vérifiez le résultat conservé, la version actuelle de la source, les droits et le type de contenu ; affichez de nouveau l’aperçu.
+J’ai comparé le résultat à l’original, y compris les passages incertains, et je confirme la création d’un brouillon.

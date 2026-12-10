@@ -1833,3 +1833,7 @@ Recognition archive
 The site owner can reopen retained results independently of AI connections. These are unreviewed copies; they are not published and do not prevent source-file deletion.
 Historical copy: the source or model may have changed. Compare the result with the original.
 Delete this record from the live archive. Backups may still contain it.
+Import recognized page
+Choose the material type and language. Review the text, tables and uncertain fragments. Only a draft is created; repeated recognition does not overwrite existing material. The original file version must remain current.
+Import unavailable. Check the retained result, current source version, permissions and material type; preview again.
+I compared the result with the original, including uncertain fragments, and confirm creation of a draft.

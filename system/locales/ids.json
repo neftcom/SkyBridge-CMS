@@ -1857,5 +1857,9 @@
   "document_vision_archive": 1832,
   "document_vision_archive_help": 1833,
   "document_vision_historical": 1834,
-  "document_vision_delete_confirm": 1835
+  "document_vision_delete_confirm": 1835,
+  "document_vision_import": 1836,
+  "document_vision_import_help": 1837,
+  "document_vision_import_error": 1838,
+  "document_vision_import_review": 1839
 }

@@ -1833,3 +1833,7 @@ Erkennungsarchiv
 Der Website-Eigentümer kann gespeicherte Ergebnisse unabhängig von KI-Verbindungen öffnen. Diese ungeprüften Kopien sind unveröffentlicht und schützen die Quelldatei nicht vor Löschung.
 Historische Kopie: Quelle oder Modell können sich geändert haben. Vergleichen Sie das Ergebnis mit dem Original.
 Diesen Eintrag aus dem aktiven Archiv löschen. Sicherungen können ihn weiterhin enthalten.
+Erkannte Seite importieren
+Wählen Sie Materialtyp und Sprache. Prüfen Sie Text, Tabellen und unsichere Stellen. Es wird nur ein Entwurf erstellt; eine erneute Erkennung überschreibt kein vorhandenes Material. Die ursprüngliche Dateiversion muss aktuell sein.
+Import nicht möglich. Prüfen Sie das gespeicherte Ergebnis, die aktuelle Quelldateiversion, Berechtigungen und Materialtyp; öffnen Sie erneut die Vorschau.
+Ich habe das Ergebnis einschließlich unsicherer Stellen mit dem Original verglichen und bestätige die Erstellung eines Entwurfs.

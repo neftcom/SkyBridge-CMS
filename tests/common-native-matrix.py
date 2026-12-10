@@ -14,6 +14,7 @@ CORE = [
     ('php', 'document-import.php'),
     ('php', 'document-structure.php'),
     ('php', 'document-vision.php'),
+    ('php', 'document-vision-import.php'),
     ('php', 'webmcp-public-search.php'),
     ('node', 'webmcp-public-search.mjs'),
     ('php', 'visualizer-chart-capacity.php'),

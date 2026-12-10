@@ -19,6 +19,37 @@ function cms_content_import_body($paragraphs): string {
     }
     return $body;
 }
+// Typed document blocks are rendered here, never accepted as model HTML.
+// The ordinary material writer still applies its full editorial validator.
+function cms_content_import_structured_body($document): string {
+    require_once __DIR__.'/document-structure.php';
+    $doc=cms_document_structure($document);$out=[];$bytes=0;$hasText=false;
+    $text=static function(string $value) use(&$hasText): string {
+        if ($value!=='') $hasText=true;
+        return nl2br(htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false);
+    };
+    foreach($doc['pages'] as $page) foreach($page['blocks'] as $block) {
+        $html='';
+        if ($block['type']==='table') {
+            $html='<table><tbody>';
+            foreach($block['rows'] as $row) {
+                $html.='<tr>';foreach($row as $cell) $html.='<td>'.$text($cell).'</td>';$html.='</tr>';
+            }
+            $html.='</tbody></table>';
+        } else {
+            $value=$text($block['text']);if ($value==='') continue;
+            $html=match($block['type']) {
+                'heading'=>'<h2>'.$value.'</h2>',
+                'figure-caption'=>'<p><em>'.$value.'</em></p>',
+                default=>'<p>'.$value.'</p>'
+            };
+        }
+        $bytes+=strlen($html)+($out?1:0);
+        if ($bytes>4000000) throw new InvalidArgumentException('Editorial body too large.');
+        $out[]=$html;
+    }
+    return $hasText?implode("\n",$out):'';
+}
 function cms_content_import_receipts(PDO $db,string $source,?array $identities=null): array {
     $source=cms_content_key($source);$out=[];
     $batches=$identities===null?[null]:array_chunk(array_values(array_unique(array_map('cms_content_import_hash',$identities))),400);
@@ -54,7 +85,7 @@ function cms_content_import_for_entry(PDO $db,string $id): ?array {
 // Claim first; commit receipt and record together. Never overwrite.
 function cms_content_import_draft(PDO $db,string $source,string $identity,string $evidence,array $input,?int $author=null): array {
     $source=cms_content_key($source);$identity=cms_content_import_hash($identity);$evidence=cms_content_import_hash($evidence);
-    if (array_diff(array_keys($input),['type_key','type_revision','title','summary','paragraphs','locale','values','sets','source_url','aliases']))
+    if (array_diff(array_keys($input),['type_key','type_revision','title','summary','paragraphs','document','locale','values','sets','source_url','aliases']))
         throw new InvalidArgumentException('Unknown import field.');
     $key=cms_content_key($input['type_key']??null);$schema=cms_content_revision($input['type_revision']??null,1);
     $url=cms_material_value('url',$input['source_url']??'');
@@ -65,7 +96,11 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
     if (!is_array($aliases)||!array_is_list($aliases)) throw new InvalidArgumentException('Invalid import aliases.');
     $aliases=array_values(array_unique(array_map('cms_content_import_hash',$aliases)));
     $title=cms_plain_text($input['title']??null,4096);$summary=cms_plain_text($input['summary']??'',16384,true);
-    $body=cms_content_import_body($input['paragraphs']??[]);$locale=cms_language($input['locale']??null);
+    if (array_key_exists('document',$input)&&array_key_exists('paragraphs',$input))
+        throw new InvalidArgumentException('Choose one import body representation.');
+    $body=array_key_exists('document',$input)?cms_content_import_structured_body($input['document']):cms_content_import_body($input['paragraphs']??[]);
+    if (array_key_exists('document',$input)&&$body==='') throw new DomainException('No recognized text to import.');
+    $locale=cms_language($input['locale']??null);
     // A trusted importer may join an existing writer transaction to bind
     // source authorization and the new canonical document to one snapshot.
     $write=static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author,$aliases): array {

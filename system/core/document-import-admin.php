@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 if (($status??'')!=='admin') {http_response_code(403);exit;}
+if (array_key_exists('vision',$_GET)) {require __DIR__.'/site-editor/document-vision-import-admin.php';return;}
 require_once __DIR__.'/document-import.php';
 $h='cms_h';$tr='cms_t';$preview=null;$ticket=null;$notice='';$result=null;
 $url='core.php?view=document_import';

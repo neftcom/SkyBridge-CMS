@@ -292,6 +292,49 @@ Next document work: reviewed structured import, multi-page job execution
 through the common scheduler, separate illustration extraction and
 additional OCR adapters. Continue the other common CMS tracks independently.
 
+## Reviewed import of retained document recognition
+
+From a retained recognition result in Publications, the owner can open the
+existing document import route in recognition mode. Choose an enabled
+material type and language, inspect the candidate and explicitly confirm
+review of the source and uncertain blocks. The common import writer accepts
+either legacy plain paragraphs or a validated document structure, never
+both. It generates fixed semantic headings, paragraphs, caption text and
+rectangular HTML tables from escaped text, preserving line breaks. It
+does not accept model-supplied HTML, links, images or publication state.
+The ordinary editor's HTML validator, draft writer, history, file-reference
+and import-receipt transaction remain authoritative. Uncertainty flags
+remain in the archived candidate and its review display; they are not
+inserted as invented document text or interpreted as verified accuracy.
+
+Before preview and again inside confirmation, the owner and canonical
+archive record are checked and the exact current logical source version,
+revision, digest, name, MIME and stored bytes are verified. A historical
+candidate remains readable, but a stale or deleted original cannot be
+imported. A current PDF does not require the old raster to remain cached.
+The short-lived one-shot session ticket binds actor, HTTPS origin, archive,
+target type revision, language and the generated document digest. It does
+not contain recognized content or provider credentials. No provider call
+is needed for import, and an empty recognition cannot create a draft.
+
+The import receipt has a separate source key, media-vision-page-v1, and
+one stable identity per logical file, page and material type. Its evidence
+SHA-256 is the exact private archive identifier. Different recognition
+results, even from different models, do not overwrite or create a second
+draft for that identity. Full-document TXT/PDF imports retain their own
+logical identity. Confirmed archive deletion does not delete a created
+draft. No schema migration, new top-level route, automatic publishing or
+additional AI grant is required.
+
+The new fixture qualifies the format, preview, source/review binding,
+permissions and transactional refusal with the SQLite bridge; the full
+native test separately requires PDO SQLite and PHP DOM and includes a
+successful write, duplicate import and preserved editor body. Do not mark
+the full draft write or actual browser workflow qualified until they pass
+on the target runtime. Structured multi-page jobs, extraction of separate
+illustrations and further OCR adapters remain open, alongside all other
+common CMS tracks.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and
