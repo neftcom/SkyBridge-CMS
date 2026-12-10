@@ -1180,3 +1180,27 @@ cluster identifier and the exact recovery ZIP digest and length.
 A coherent replacement of the journal's checkpoint inventory is
 insufficient without that independent signature. The verifier must
 explicitly confirm a valid signature; a false return is a refusal.
+
+### Protocol 2 — migrated generation runtime receipt
+
+A clean schema-70 baseline uses null-checkpoint core receipts; a migrated
+database has an actual checkpoint and a different migration timestamp.
+Do not rewrite either receipt to make an earlier verifier accept it.
+The new signed migrated runtime proof binds the independently derived
+target baseline for the canonical database name, exact physical plan,
+cluster, switched OID, operation/offer, signed generation envelope,
+logical/physical migration digests, checkpoint and completion time.
+The restricted runtime must match the new canonical database and
+verify the native baseline, unchanged module receipts, exact migration
+row and matching update checkpoint before executing an ordinary
+application callback. Existing clean receipt verification is unchanged.
+
+The native matrix checks admission after forward exchange using the
+actual restricted PostgreSQL login; it checks accounts, existing
+sessions, paid usage and module readiness under a read-only transaction.
+It tests wrong signer, OID and generation binding, the old clean
+admission path, scope cleanup, and refusal of the same migrated proof
+after a reverse exchange. The controller supplies the pinned public
+key and binding independently of the files. This is still a disposable
+local fixture: it does not admit production PostgreSQL installation,
+authorize a network database or replace the separate signed slot.

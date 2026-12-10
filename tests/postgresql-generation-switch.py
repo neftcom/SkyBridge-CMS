@@ -34,7 +34,7 @@ def reject(fn):
     else: raise AssertionError('Invalid native generation switch accepted')
 
 
-def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migration_contract=None):
+def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migration_contract=None,runtime_probe=None):
     options={'verify_native':verify_native,'migration_contract':migration_contract}
     forward=migration_contract is not None
     job=Path(job)
@@ -137,6 +137,7 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     # old generation is still closed. Only the test controller opens it.
     execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
     ck(connection_probe(ACTIVE,True,target))
+    if runtime_probe is not None: runtime_probe(j['database_generation'],True)
     execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
     j['phase']='reverting'
     # The reverse decision must also be atomic and restartable. Keep the
@@ -152,6 +153,7 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     switch(False);ck(names()==initial)
     execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
     ck(connection_probe(ACTIVE,True,source))
+    if runtime_probe is not None: runtime_probe(j['database_generation'],False)
     execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
     ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
     label='POSTGRESQL_FORWARD_GENERATION_SWITCH' if forward else 'POSTGRESQL_GENERATION_SWITCH'

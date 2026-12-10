@@ -5,6 +5,7 @@
 if(PHP_SAPI!=='cli'||count($argv)!==1) exit(2);
 require_once dirname(__DIR__).'/system/database/postgresql/forward70.php';
 require_once dirname(__DIR__).'/system/database/baseline-receipts.php';
+require_once dirname(__DIR__).'/system/database/postgresql/runtime-migration.php';
 $socket=getenv('CMS_TEST_PG_SOCKET');$port=getenv('CMS_TEST_PG_PORT');
 $owner=getenv('CMS_TEST_PG_USER');$runtime=getenv('CMS_TEST_PG_RUNTIME');
 $dir=getenv('CMS_TEST_PG_FORWARD_DIR');$cluster=getenv('CMS_TEST_PG_CLUSTER_ID');
@@ -151,6 +152,17 @@ try {
     $ck(CmsSignedEvidence::verify($wire,$public,$domain,CmsPostgresqlUpdateState::MAX_BYTES)===$binding,
         'forward native binding readback');
     cms_file_publish_private_json($dir.'/generation.json',$wire);
+    // Sign the independently derived target reference for its eventual
+    // canonical database name, not the temporary candidate name.
+    $activeBaseline=$seal($context,$targetRef,$target);
+    $activeBaseline->persist($dir.'/runtime-baseline.json');
+    $generation=['cluster_id'=>$cluster,'candidate_oid'=>$oid($candidate),'operation_id'=>$op,
+        'offer_sha256'=>$offer,'generation_sha256'=>hash('sha256',$wire)];
+    $runtimeContext=CmsPostgresqlMigratedReceipt::context($context,$target,$activeBaseline,$generation);
+    $runtimeWire=CmsSignedEvidence::seal($runtimeContext+['migration'=>$result,'completed_at'=>$at],
+        CmsPostgresqlMigratedReceipt::DOMAIN,$public,$sign,CmsPostgresqlMigratedReceipt::MAX_BYTES);
+    CmsPostgresqlMigratedReceipt::verify($runtimeWire,$public,$context,$target,$activeBaseline,$generation);
+    cms_file_publish_private_json($dir.'/runtime-migration.json',$runtimeWire);
     cms_file_publish_private_json($dir.'/native-receipt.json',CmsSignedEvidence::json($receipt));
     echo 'POSTGRESQL_FORWARD_69_70=PASS checks='.$n.PHP_EOL;
 } finally {

@@ -161,9 +161,22 @@ def run_matrix(php,bindir):
                         return result.returncode==0 and result.stdout.strip()==wanted
                     schema=int(subprocess.check_output([str(php),'-r','require $argv[1]; echo CMS_DB_SCHEMA;',
                         str(ROOT/'system/core/db.php')],cwd=ROOT,env=test_env,timeout=30))
+                    def runtime_probe(plan,target):
+                        # Pin the actual previously verified generation; the
+                        # new runtime does not obtain the key from the receipt.
+                        observed=query('SELECT system_identifier::text FROM pg_catalog.pg_control_system()')
+                        assert observed==plan['cluster_id']
+                        proof={'cluster_id':observed,'candidate_oid':plan['candidate_oid'],
+                               'operation_id':plan['operation_id'],'offer_sha256':plan['offer_sha256'],
+                               'generation_sha256':plan['native_binding']['sha256']}
+                        payload=json.dumps({'public':public.hex(),'generation':proof},separators=(',',':')).encode()
+                        subprocess.run([str(php),'-d','error_reporting=-1',str(ROOT/'tests/postgresql-migrated-runtime.php'),
+                                        'target' if target else 'restored'],cwd=ROOT,env=case_env,input=payload,
+                                       check=True,timeout=120)
                     runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](
                         generation,sql,query,probe,69 if forward else schema,
-                        verify_native=verify_native,migration_contract=migration_contract)
+                        verify_native=verify_native,migration_contract=migration_contract,
+                        runtime_probe=runtime_probe if forward else None)
             if failed:
                 raise RuntimeError('Native PostgreSQL qualification failed: '+', '.join(failed))
             print(f'POSTGRESQL_UPDATE_MATRIX=PASS suites={len(suites)}',flush=True)
