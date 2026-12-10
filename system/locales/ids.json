@@ -1848,5 +1848,14 @@
   "document_vision_pdf_help": 1823,
   "document_vision_page_number": 1824,
   "document_vision_raster_missing": 1825,
-  "document_vision_pdf_consent": 1826
+  "document_vision_pdf_consent": 1826,
+  "document_vision_retain": 1827,
+  "document_vision_saved": 1828,
+  "document_vision_save_error": 1829,
+  "document_vision_deleted": 1830,
+  "document_vision_archive_error": 1831,
+  "document_vision_archive": 1832,
+  "document_vision_archive_help": 1833,
+  "document_vision_historical": 1834,
+  "document_vision_delete_confirm": 1835
 }

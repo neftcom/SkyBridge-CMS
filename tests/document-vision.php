@@ -142,6 +142,8 @@ dv_check($clean['removed']===2&&is_file($foreign)&&is_link($linked),'explicit ra
 dv_check(cms_pdf_process_output([PHP_BINARY,'-r','echo str_repeat("x",1024);'],128,2.0)===null,'subprocess output bounded');
 dv_check(cms_pdf_process_output([PHP_BINARY,'-r','usleep(500000);'],128,0.05)===null,'subprocess timeout bounded');
 
+require __DIR__.'/document-vision-archive-fixture.php';
+
 dv_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0&&(int)$db->query('SELECT count(*) FROM core_content_import_receipts')->fetchColumn()===0,'recognition does not write or publish materials');
 dv_check($db->query('PRAGMA foreign_key_check')->fetch()===false,'foreign keys');
 echo "PASS: $n document Vision source, consent, revocation, schema and rendering checks (mock recognition).\n";

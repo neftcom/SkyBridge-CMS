@@ -255,6 +255,43 @@ Multi-page scheduling, durable reviewed recognition results, separate
 illustration extraction, additional OCR adapters and reviewed imports
 remain next work.
 
+## Private archive of recognized pages
+
+An owner may explicitly choose to retain a successful single-page Vision
+candidate when authorizing recognition. Retention is disabled by default.
+The site-owned private logical record store is reused rather than creating
+an independent file repository or granting the administrative owner an
+ordinary account workspace. The canonical JSON candidate contains the
+source version, page number, original and raster digests, provider/model,
+typed recognition blocks, uncertainty markers and retention timestamp.
+It does not contain API credentials, grant stamps or image bytes. Its
+SHA-256 is its record identity. An identical immutable record is reused;
+changed or conflicting records fail closed. No client-supplied result
+is accepted as a fresh inference result.
+
+The existing recognition workspace lists retained records in windows
+of 25 with source-name and model display hints. Opening checks ownership,
+record identity, size, hash and canonical schema. Historical copies may
+be reopened after a source revision, cache cleanup or removal of the AI
+connection; opening never calls the provider. They remain unreviewed
+editorial candidates, not signed provider attestations, publication
+authorization or a guarantee of correct OCR. Retention does not pin the
+source file or raster. No automatic import or publication occurs.
+
+Confirmed deletion uses the common write transaction and removes only
+the selected private record. The original source is unchanged. Backups
+can retain the historical result. The ordinary editorial inventory
+excludes private records; the complete database backup/portable store
+contains the common record table. No new database table, schema migration,
+public endpoint, provider or local data file is required. Native
+SQLite/PostgreSQL backup/restore and HTTP/browser qualification remain
+required. Failed or uncertain retention is reported separately from
+recognition and must not automatically retry a paid provider call.
+
+Next document work: reviewed structured import, multi-page job execution
+through the common scheduler, separate illustration extraction and
+additional OCR adapters. Continue the other common CMS tracks independently.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

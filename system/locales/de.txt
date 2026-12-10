@@ -1817,10 +1817,19 @@ HTTPS und die Freigabe von document-page-vision für eine geprüfte Vision-Verbi
 Erkennung fehlgeschlagen oder Ergebnis abgelehnt. Prüfen Sie Verbindung, Berechtigungen und Quellbild; bereiten Sie eine neue Anfrage vor.
 Ich habe die gewählte Bildversion geprüft und erlaube die Übermittlung der gesamten Datei einschließlich Metadaten an den angegebenen KI-Anbieter. Kosten können entstehen; bereits übermittelte Daten lassen sich nicht zurückrufen.
 Mit KI erkennen
-Erkennungsergebnis — manuell prüfen. Nicht gespeichert oder veröffentlicht.
+Erkennungsergebnis — manuell prüfen. Nicht veröffentlicht.
 Das Modell hat keine lesbaren Blöcke zurückgegeben. Dies beweist nicht, dass die Seite leer ist.
 Unsichere Erkennung — mit dem Original vergleichen.
 Wählen Sie bei einer PDF-Datei die Seitennummer. Das Bild muss zuvor lokal mit php system/cli/document-raster.php --page <media-id.pdf> <Nummer> erstellt werden. Wählen Sie bei PNG und JPEG Seite 1.
 Seitennummer
 Das Bild der ausgewählten PDF-Version und Seite fehlt oder ist ungültig. Bereiten Sie es auf dem Server vor und öffnen Sie erneut die Vorschau.
 Ich habe das ausgewählte PDF-Seitenbild geprüft und erlaube die Übermittlung ausschließlich dieses Bildes an den angegebenen KI-Anbieter. Kosten können entstehen; bereits übermittelte Daten lassen sich nicht zurückrufen.
+Erkennungsergebnis im privaten Archiv der Website speichern.
+Ergebnis im privaten Archiv gespeichert.
+Die Speicherung konnte nicht bestätigt werden. Prüfen Sie das Archiv; wiederholen Sie die kostenpflichtige Erkennung nicht nur zum Speichern.
+Archiveintrag entfernt.
+Das Archiv oder das ausgewählte Ergebnis konnte nicht geöffnet werden.
+Erkennungsarchiv
+Der Website-Eigentümer kann gespeicherte Ergebnisse unabhängig von KI-Verbindungen öffnen. Diese ungeprüften Kopien sind unveröffentlicht und schützen die Quelldatei nicht vor Löschung.
+Historische Kopie: Quelle oder Modell können sich geändert haben. Vergleichen Sie das Ergebnis mit dem Original.
+Diesen Eintrag aus dem aktiven Archiv löschen. Sicherungen können ihn weiterhin enthalten.

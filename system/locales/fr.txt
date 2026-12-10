@@ -1817,10 +1817,19 @@ HTTPS et l’autorisation de document-page-vision pour une connexion Vision vér
 La reconnaissance a échoué ou son résultat a été rejeté. Vérifiez la connexion, les droits et l’image source ; préparez une nouvelle demande.
 J’ai vérifié la version sélectionnée de l’image et j’autorise l’envoi du fichier entier, métadonnées comprises, au fournisseur d’IA indiqué. Des frais sont possibles ; les données déjà envoyées ne peuvent pas être rappelées.
 Reconnaître avec l’IA
-Résultat de reconnaissance — vérifiez manuellement. Non enregistré ni publié.
+Résultat de reconnaissance — vérifiez manuellement. Non publié.
 Le modèle n’a renvoyé aucun bloc lisible. Cela ne prouve pas que la page est vide.
 Reconnaissance incertaine — comparez avec l’original.
 Pour un PDF, choisissez le numéro de page. Son image doit d’abord être préparée localement avec php system/cli/document-raster.php --page <media-id.pdf> <numéro>. Pour PNG et JPEG, choisissez la page 1.
 Numéro de page
 L’image de la version et de la page PDF sélectionnées est absente ou invalide. Préparez-la sur le serveur et affichez de nouveau l’aperçu.
 J’ai vérifié l’image de la page PDF sélectionnée et j’autorise uniquement son envoi au fournisseur d’IA indiqué. Des frais sont possibles ; les données déjà envoyées ne peuvent pas être rappelées.
+Conserver le résultat de reconnaissance dans les archives privées du site.
+Résultat conservé dans les archives privées.
+La conservation n’a pas pu être confirmée. Vérifiez les archives ; ne répétez pas une reconnaissance payante uniquement pour enregistrer le résultat.
+Entrée d’archive supprimée.
+Impossible d’ouvrir les archives ou le résultat sélectionné.
+Archives de reconnaissance
+Le propriétaire du site peut rouvrir les résultats conservés indépendamment des connexions IA. Ces copies non vérifiées ne sont pas publiées et n’empêchent pas la suppression du fichier source.
+Copie historique : la source ou le modèle a pu changer. Comparez le résultat avec l’original.
+Supprimer cette entrée des archives actives. Les sauvegardes peuvent encore la contenir.

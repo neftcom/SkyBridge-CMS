@@ -1817,10 +1817,19 @@ Sono richiesti HTTPS e l’autorizzazione di document-page-vision per una connes
 Riconoscimento non riuscito o risultato rifiutato. Controlla connessione, autorizzazioni e immagine sorgente; prepara una nuova richiesta.
 Ho controllato la versione selezionata dell’immagine e autorizzo l’invio dell’intero file, inclusi i metadati, al fornitore IA indicato. Possono essere applicati costi; i dati già inviati non possono essere richiamati.
 Riconosci con l’IA
-Risultato del riconoscimento — verifica manualmente. Non salvato né pubblicato.
+Risultato del riconoscimento — verifica manualmente. Non pubblicato.
 Il modello non ha restituito blocchi leggibili. Ciò non dimostra che la pagina sia vuota.
 Riconoscimento incerto — confronta con l’originale.
 Per un PDF, scegli il numero di pagina. La sua immagine deve essere preparata prima localmente con php system/cli/document-raster.php --page <media-id.pdf> <numero>. Per PNG e JPEG scegli la pagina 1.
 Numero di pagina
 L’immagine della versione e della pagina PDF selezionate manca o non è valida. Preparala sul server e ripeti l’anteprima.
 Ho controllato l’immagine della pagina PDF selezionata e autorizzo l’invio soltanto di questa immagine al fornitore IA indicato. Possono essere applicati costi; i dati già inviati non possono essere richiamati.
+Conserva il risultato del riconoscimento nell’archivio privato del sito.
+Risultato conservato nell’archivio privato.
+Impossibile confermare il salvataggio. Controlla l’archivio; non ripetere il riconoscimento a pagamento solo per salvare il risultato.
+Voce dell’archivio eliminata.
+Impossibile aprire l’archivio o il risultato selezionato.
+Archivio riconoscimenti
+Il proprietario del sito può riaprire i risultati conservati indipendentemente dalle connessioni IA. Queste copie non verificate non sono pubblicate e non impediscono la cancellazione del file sorgente.
+Copia storica: la fonte o il modello potrebbero essere cambiati. Confronta il risultato con l’originale.
+Elimina questa voce dall’archivio attivo. Le copie di sicurezza potrebbero ancora contenerla.
