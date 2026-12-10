@@ -335,6 +335,67 @@ on the target runtime. Structured multi-page jobs, extraction of separate
 illustrations and further OCR adapters remain open, alongside all other
 common CMS tracks.
 
+## Multi-page document jobs — agreed design, implementation pending
+
+Use the existing durable scheduler, claim/lease machinery, cancellation,
+pause/resume and operation journal. Do not introduce a second scheduler or a
+module-specific external AI connection. Keep the existing private recognition
+archive, verified media projections, derivative registry, provider capability
+contracts and reviewed material-import writer as the authoritative services.
+
+Implementation order:
+
+1. Local preparation: an explicit owner selection of a managed PDF version
+   and page ranges. Normalize and validate page selection against the actual
+   document; do not silently skip out-of-range pages. Bind the plan to file
+   identity, version, revision and SHA-256. Use individual, bounded local
+   raster/text extraction steps with durable progress and per-page outcomes.
+   Existing derivative keys and atomic writes allow safe recomputation.
+   Preserve the source and page order. Revalidate the source and owner
+   authority on submission, execution and completion. No provider request
+   or automatic publication is implied by local preparation.
+2. Integrate with the common scheduler's reviewed operation catalogue and
+   claim lifecycle. Distinguish owner-only internal operations from ordinary
+   account background API actions: no widening of the public account API
+   or administrator session policy. Keep filesystem work outside database
+   transactions, commit only verified progress under the current lease,
+   and stop on stale source, cancellation or revoked access. Yield between
+   page steps so other scheduled work can run; use bounded steps rather
+   than an arbitrary total document-size or page-count limit. Expose status,
+   completed/failed/skipped page counts, and explicit retry of failed pages.
+3. Recognition is a separate, optional stage. Require a reviewed set of
+   exact page projections and explicit external-transfer authorization,
+   destination/model selection, and a cost/usage policy for the selected
+   work. Use the existing common Vision or future OCR adapter contracts.
+   Consent must bind the input identities and provider authorization epoch;
+   changed inputs or grants invalidate pending work. Do not infer consent
+   from a general module permission or from local preparation.
+4. Distinguish repeatable local computations from non-idempotent external
+   requests. Reuse the common external-attempt reservation/receipt
+   mechanism where applicable; qualify its applicability before execution.
+   Record the attempt before sending, never blindly re-send a paid request
+   after a timeout, lost lease, crash or ambiguous delivery. Unknown
+   outcomes require reconciliation or a new explicit operator decision.
+   No implicit switch to another provider. Cancellation prevents new
+   dispatches; already transmitted data cannot be recalled.
+5. Retain validated results in the private recognition archive with their
+   page/source provenance, ordered progress, uncertainty and model
+   metadata. Make completed pages reopenable without new inference.
+   Consolidate only explicitly selected, compatible page results; identify
+   omissions and unresolved pages and require human review. A draft for an
+   assembled document needs a reviewed stable identity policy distinct from
+   existing per-page and TXT/PDF imports. Do not overwrite existing drafts.
+6. Extend the Publications UI using the dynamic administrative catalogue,
+   shared localization and existing controls. Show preparation, readiness,
+   recognition, review and import as separate states. Test interruption,
+   concurrent claims, source replacement, cancellation, permission changes,
+   backup/restore and uncertain external delivery. Native SQLite and
+   PostgreSQL, actual provider and browser qualification remain gates.
+
+This section records the development decision only. No multi-page scheduler
+operation, external recognition worker, or automatic paid request is enabled
+by this documentation change. Do not mark the above as implemented.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and
