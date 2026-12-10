@@ -10,7 +10,7 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 
 ## Development candidate
 
-[Build 20261210012](SkyBridge-CMS-0.2a.3-dev.20261210012-folder.zip), [SHA-256](SkyBridge-CMS-20261210012-folder.sha256) and [candidate.json](candidate.json) are a qualified, unsigned folder-update candidate for schema 69, built from exact source commit 2e6830f4d414c33cd9283fc7a9c3aadb3aedf164. The previous [build 20261210009](SkyBridge-CMS-0.2a.3-dev.20261210009-folder.zip) and its [archived offer](candidate.20261210009.json) remain available as the reviewed baseline. The signed channel is unchanged. Independent operator approval, exact baseline checks and restaging browser assets are required; this is not an authorized automatic update.
+[Build 20261210016](SkyBridge-CMS-0.2a.3-dev.20261210016-folder.zip), [SHA-256](SkyBridge-CMS-20261210016-folder.sha256) and [candidate.json](candidate.json) are a qualified, unsigned folder-update candidate for schema 69, built from exact source commit 2ecadd675043db0374ce4759fa9fd21d2fc5b107. The previous [build 20261210012](SkyBridge-CMS-0.2a.3-dev.20261210012-folder.zip) and its [archived offer](candidate.20261210012.json) remain available as the reviewed baseline. The signed channel is unchanged. Independent operator approval, exact baseline checks and restaging browser assets are required; this is not an authorized automatic update.
 
 ## Central update catalogue
 

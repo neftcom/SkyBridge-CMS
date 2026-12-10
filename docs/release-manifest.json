@@ -3,8 +3,8 @@
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
   "base_code_commit": "25e88e3bd2197f7239a121f17d1add9d4af5c3c3",
-  "local_candidate": "Unpackaged candidate 20261210016: local sky and zodiac HUD follows the actual projected observer, fits map bounds and camera controls; responsive altitude labels and selected body readout, separated house labels, stale-frame selection rejection, extracted display geometry helper; localized in all six languages. Veda 0.1.0-dev.36. Geometry and browser regression coverage added; qualification pending. Candidate 015 native and browser qualification steps passed. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated. Explicit full development gate and unsigned same-schema candidate publication requested for build 20261210016; archive is not published until all gates pass and the exact reviewed source remains the main head.",
-  "inventory_sha256": "4f9c72e05f99d9237a40152c0a61849b781f9a44869159f355b637e00abe6122",
+  "local_candidate": "Qualified unsigned folder candidate 20261210016; source 2ecadd675043db0374ce4759fa9fd21d2fc5b107; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
+  "inventory_sha256": "0f19a973a177004fec5468440c26c33a3ccbd28a35e4b96d354340572e340b9b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -829,7 +829,7 @@
     {
       "path": "downloads/README.md",
       "bytes": 3010,
-      "git_blob_sha1": "096bb7c1c1d87e8a4267f398eae6033c32e62927"
+      "git_blob_sha1": "f312361edc6a808067f573281d500e1e305248db"
     },
     {
       "path": "downloads/SHA256SUMS",
@@ -862,6 +862,11 @@
       "git_blob_sha1": "a1a112c20cf6738657bdaed0fe00a8f3f9e2ba7d"
     },
     {
+      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210016-folder.zip",
+      "bytes": 3079925,
+      "git_blob_sha1": "1248fbad9c78ed101f348cc505bf32a9273505d2"
+    },
+    {
       "path": "downloads/SkyBridge-CMS-20261210006-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "7318a15a7c1f2077f2fe8b95e0b12d5793c22cbe"
@@ -880,6 +885,11 @@
       "path": "downloads/SkyBridge-CMS-20261210012-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "a95693d1cd89b049c93ad853e19d5735644e5195"
+    },
+    {
+      "path": "downloads/SkyBridge-CMS-20261210016-folder.sha256",
+      "bytes": 114,
+      "git_blob_sha1": "998ca633355307335c47ec48c6f7bd8f0801108b"
     },
     {
       "path": "downloads/agent-upgrade.2026120310.json",
@@ -922,9 +932,14 @@
       "git_blob_sha1": "45723b8d193aa576963932c6b3f589e41d8bf1b1"
     },
     {
+      "path": "downloads/candidate.20261210016.json",
+      "bytes": 619,
+      "git_blob_sha1": "64c6e659e68e450883f5b8089196c46cfdda713d"
+    },
+    {
       "path": "downloads/candidate.json",
-      "bytes": 555,
-      "git_blob_sha1": "45723b8d193aa576963932c6b3f589e41d8bf1b1"
+      "bytes": 619,
+      "git_blob_sha1": "64c6e659e68e450883f5b8089196c46cfdda713d"
     },
     {
       "path": "downloads/channel.json",
