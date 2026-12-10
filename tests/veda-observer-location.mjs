@@ -66,8 +66,7 @@ hm.value='terrain';hm.events.change();
 assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');
 
-const cameraSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
-const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit,earthSliderHeight,earthSliderValue,referenceSphereLines}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
+const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit,earthSliderHeight,earthSliderValue,referenceSphereLines}=await import('../templates/admin/modules/veda/renderer-location.js');
 assert.equal(earthResolutionScale(1500,900,2),1);
 assert.equal(earthResolutionScale(1000,700,2.5),1);
 for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){

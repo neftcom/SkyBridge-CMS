@@ -323,8 +323,31 @@ The common ECharts adapter is in
 It receives a previously admitted vendor instance and prepared chart model.
 The common [browser visualizer](../templates/admin/assets/core/visualizer.js)
 exports the same selection and time controllers to other consumers.
-The CesiumJS/Three.js adapters and Veda-specific controls still live with the
-observation workspace.
+### Browser runtimes and spatial cameras
+
+After the server has admitted the installed browser set for the current build,
+call `loadVisualizerRuntime('/vendor/spatial-renderers/assets/')` from
+[visualizer-runtime.js](../templates/admin/assets/core/visualizer-runtime.js).
+Reading `cesium`, `three` or `chart` loads that engine on demand. Consumers on
+the same page share the pending load and the resolved instance. A failed
+classic script load can be retried on the next access.
+
+| Camera | Inputs and behavior |
+| --- | --- |
+| [CesiumJS](../templates/admin/assets/core/visualizer-cesium-camera.js) | `createEarthNavigation(C, widget, outerRadius, fraction)` fits the globe or supplied sphere. Set a latitude/longitude with `setObserver` before using the regional or local preset. `zoomValue` and `setZoom` use a logarithmic 0–1000 slider. With the native unbounded zoom setting the far slider endpoint is the fitted overview. |
+| [Three.js](../templates/admin/assets/core/visualizer-three-camera.js) | `createThreeOrbitCamera(T, OrbitControls, canvas, modelCamera, scenePoints)` accepts numeric ENU position, target and up triples and an iterable of Three.js world points for clipping. It returns the perspective camera plus ENU pose, orbit snapshot/restore, reset, change and gesture subscriptions, and disposal. The consumer sizes the camera and renders its own scene. |
+
+For a globe with custom wheel and two-finger zoom, call
+`attachEarthOverviewZoom(C, scene, controller, enabled, true)` once per scene.
+The last argument gives the adapter exclusive ownership of these two gestures.
+Call the returned function on unmount to release the listeners and restore
+native bindings. For Three.js, call the returned camera adapter's `dispose()`
+when removing its canvas. Neither adapter requires the Veda module.
+
+Veda composes the Earth and sky objects, regional layers, observer marker,
+HUD and controls. The renderer entry points remain compatible with existing
+Veda workspaces. The independent camera browser fixture loads the common
+assets and staged vendors directly.
 
 ## Shared spatial model and observation map
 

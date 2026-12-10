@@ -8,7 +8,9 @@ const base=new URL('../templates/admin/modules/veda/',import.meta.url);
 const read=name=>readFileSync(new URL(name,base),'utf8');
 const core=dataUrl(read('../../assets/core/visualizer.js'));
 const terrain=dataUrl(read('../../assets/core/terrain-region-selection.js'));
-const locationSource=read('renderer-location.js'),location=dataUrl(locationSource);
+const location=new URL('renderer-location.js',base).href;
+const cesiumCamera=new URL('../../assets/core/visualizer-cesium-camera.js',base).href;
+const threeCamera=new URL('../../assets/core/visualizer-three-camera.js',base).href;
 const zodiac=dataUrl(read('zodiac-renderer.js')),strokeModule=dataUrl(read('renderer-strokes.js'));
 function rewrite(source,imports){
     for(const [name,url] of Object.entries(imports)){
@@ -44,8 +46,8 @@ assert.equal(spatialObjectVisible('sky-point-0-1',{...noHistory,bodies:false},ac
 assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),false);
 assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
-const cesium=rewrite(read('renderer-cesium.js'),{'../../assets/core/terrain-region-selection.js':terrain,'./solar-display.js':dataUrl(read('solar-display.js')),'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-strokes.js':strokeModule});
-const three=rewrite(read('renderer-three.js'),{'./solar-display.js':dataUrl(read('solar-display.js')),'./renderer-shared.js':shared,'../../assets/core/terrain-region-selection.js':terrain,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-location.js':location,'./renderer-strokes.js':strokeModule});
+const cesium=rewrite(read('renderer-cesium.js'),{'../../assets/core/visualizer-cesium-camera.js':cesiumCamera,'../../assets/core/terrain-region-selection.js':terrain,'./solar-display.js':dataUrl(read('solar-display.js')),'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-strokes.js':strokeModule});
+const three=rewrite(read('renderer-three.js'),{'./solar-display.js':dataUrl(read('solar-display.js')),'./renderer-shared.js':shared,'../../assets/core/visualizer-three-camera.js':threeCamera,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-location.js':location,'./renderer-strokes.js':strokeModule});
 const commonECharts=rewrite(read('../../assets/core/visualizer-echarts.js'),{'./visualizer.js':core});
 const echarts=rewrite(read('renderer-echarts.js'),{'../../assets/core/visualizer-echarts.js':commonECharts});
 const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
@@ -54,7 +56,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,observerIconHit,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,observerIconHit,referenceSphereLines,spatialLabelInk}=await import(location);
 const point={show:false,disableDepthTestDistance:Infinity};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}

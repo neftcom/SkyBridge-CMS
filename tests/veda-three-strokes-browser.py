@@ -98,8 +98,10 @@ def check_three_strokes():
     add('visualizer',core/'visualizer.js');add('terrain',core/'terrain-region-selection.js')
     add('shared',ui/'renderer-shared.js',{'/templates/admin/assets/core/visualizer.js':'visualizer'})
     add('zodiac',ui/'zodiac-renderer.js');add('houses',ui/'house-renderer.js',{'./zodiac-renderer.js':'zodiac'})
-    add('location',ui/'renderer-location.js');add('strokes',ui/'renderer-strokes.js');add('solar',ui/'solar-display.js')
-    add('adapter',ui/'renderer-three.js',{'./renderer-shared.js':'shared','../../assets/core/terrain-region-selection.js':'terrain',
+    add('cesium-camera',core/'visualizer-cesium-camera.js')
+    add('three-camera',core/'visualizer-three-camera.js',{'./terrain-region-selection.js':'terrain'})
+    add('location',ui/'renderer-location.js',{'../../assets/core/visualizer-cesium-camera.js':'cesium-camera'});add('strokes',ui/'renderer-strokes.js');add('solar',ui/'solar-display.js')
+    add('adapter',ui/'renderer-three.js',{'./renderer-shared.js':'shared','../../assets/core/visualizer-three-camera.js':'three-camera',
         './zodiac-renderer.js':'zodiac','./house-renderer.js':'houses','./renderer-location.js':'location','./renderer-strokes.js':'strokes','./solar-display.js':'solar'})
     rows.append(['fixture',JS,{VENDOR+'build/three.module.js':'three',UI+'renderer-strokes.js':'strokes',UI+'renderer-three.js':'adapter','/controls.js':'controls'}])
     with sync_playwright() as pw:

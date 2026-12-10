@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
 const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const core=url(read('../../assets/core/visualizer.js')),location=url(read('renderer-location.js'));
+const core=url(read('../../assets/core/visualizer.js')),location=new URL('renderer-location.js',dir).href;
 const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
 const presentation=url(read('analysis-presentation.js'));
 const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./renderer-location.js'",JSON.stringify(location))

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {loadVisualizerRuntime} from '../../assets/core/visualizer-runtime.js';
 import {visualizerCesium} from './renderer-cesium.js';
 import {visualizerECharts} from './renderer-echarts.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
@@ -20,39 +21,9 @@ import {attachSpatialControls,initialSpatialPresentation} from './scene-controls
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
-// The caller supplies an already authorized, immutable server model.
-// The loader accepts only the fixed local resource prefix; no URL from data.
-const allowedBases=new Set(['/vendor/spatial-renderers/assets/']);
-let runtime=null;
-function script(src){
-    return new Promise((resolve,reject)=>{
-        const node=document.createElement('script');node.src=src;
-        node.onload=resolve;node.onerror=()=>{node.remove();reject(new Error('Renderer script unavailable'));};
-        document.head.append(node);
-    });
-}
-function loadRuntime(base){
-    if(!allowedBases.has(base))throw new Error('Invalid local renderer route');
-    if(runtime&&runtime.base!==base)throw new Error('Renderer base changed');
-    if(!runtime){
-        const cesiumBase=base+'cesiumjs/Build/Cesium/';
-        window.CESIUM_BASE_URL=cesiumBase;
-        // Individual promises allow startup diagnostics even if one vendor
-        // fails. All original vendor identities are checked by the adapters.
-        const promises={};
-        const once=(key,load)=>{
-            if(!promises[key]){promises[key]=load();promises[key].catch(()=>{});}
-            return promises[key];
-        };
-        runtime={base,get cesium(){return once('cesium',()=>script(cesiumBase+'Cesium.csp.js').then(()=>window.Cesium));},
-            get three(){return once('three',()=>Promise.all([import(base+'threejs/build/three.module.js'),import(base+'threejs/examples/jsm/controls/OrbitControls.js')]));},
-            get chart(){return once('chart',()=>script(base+'echarts/dist/echarts.min.js').then(()=>window.echarts));}};
-    }
-    return runtime;
-}
 // Initial geographic globe reuses the admitted renderer and neutral model.
 export async function mountObserverGlobe(host,model,creditContainer){
-    const r=loadRuntime('/vendor/spatial-renderers/assets/');
+    const r=loadVisualizerRuntime('/vendor/spatial-renderers/assets/');
     const adapter=await visualizerCesium(await r.cesium,host,model,{locationPreview:true,creditContainer});
     const abort=new AbortController();
     let resize,sync=()=>{},disposed=false;
@@ -329,7 +300,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         catch(e){engines[name]=String(e?.stack||e);}
     };
     try{
-        const r=loadRuntime(assetBase);
+        const r=loadVisualizerRuntime(assetBase);
         await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',
             creditContainer:root.querySelector('[data-earth-credit]')??undefined,
             ...(unified?{localModel:models.local,observerCoordinates:models.observation.observer}:{})}));

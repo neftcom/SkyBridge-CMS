@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
-import {createLocationPreview,createEarthNavigation,earthDisplayShells,earthSkyProjection,earthOverviewFitDistance,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} from '../../assets/core/visualizer-cesium-camera.js';
 import {createCesiumZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
@@ -293,14 +294,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         controller.maximumZoomDistance=Math.max(span*20,globalSky?shells.zodiac*12:0,1e7);
         // Keep one zoom owner in the unified field at every scale. Native
         // pinch tilt must not run concurrently with custom pinch zoom.
-        if(unified){
-            const pinch=C.CameraEventType.PINCH;
-            const withoutPinch=events=>(Array.isArray(events)?events:events==null?[]:[events])
-                .filter(e=>(typeof e==='object'?e?.eventType:e)!==pinch);
-            for(const key of ['rotateEventTypes','translateEventTypes','tiltEventTypes','lookEventTypes','zoomEventTypes'])
-                controller[key]=withoutPinch(controller[key]);
-        }
-        if(globalSky)releaseZoom=attachEarthOverviewZoom(C,s,controller,()=>unified||!closeup);
+        if(globalSky)releaseZoom=attachEarthOverviewZoom(C,s,controller,()=>unified||!closeup,unified);
         if(locationPreview){applyCamera();s.requestRender();}else resetCamera();
         const xyz=p=>[p.x,p.y,p.z];
         const cameraPose=()=>({position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC),regional:closeup});

@@ -56,7 +56,11 @@ try:
                            'system/core/vendor-package.php', 'system/core/package-archive.php',
                            'system/core/package-values.php', 'system/cli/vendor-browser-set.php',
                            'system/core/release-identity.php', 'templates/admin/assets/core/visualizer.js',
-                           'templates/admin/assets/core/visualizer-echarts.js')
+                           'templates/admin/assets/core/visualizer-echarts.js',
+                           'templates/admin/assets/core/visualizer-runtime.js',
+                           'templates/admin/assets/core/visualizer-cesium-camera.js',
+                           'templates/admin/assets/core/visualizer-three-camera.js',
+                           'templates/admin/assets/core/terrain-region-selection.js')
         def copy_contract(names):
             for name in names:
                 path = site/name
@@ -65,6 +69,10 @@ try:
         copy_contract(common_contract)
         checked = m['checked_site'](args)
         check(not (site/'modules').exists() and len(checked)==2)
+        camera_path = 'templates/admin/assets/core/visualizer-cesium-camera.js'
+        (site/camera_path).write_text('stale adapter')
+        reject(lambda: m['checked_site'](args))
+        copy_contract([camera_path])
         consumer_contract = ('modules/veda/module.json', 'modules/veda/renderer.php', 'modules/veda/model.php',
                              'modules/veda/astrology-layer.php', 'modules/veda/zodiac-ring.php', 'modules/veda/house-layer.php',
                               'templates/admin/modules/veda/astrology-layer.js', 'templates/admin/modules/veda/zodiac-renderer.js', 'templates/admin/modules/veda/house-renderer.js',

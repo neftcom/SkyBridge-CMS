@@ -9,7 +9,7 @@ function rejected(callable $fn): bool {try{$fn();}catch(InvalidArgumentException
 $r=cms_vendor_registry();$set=cms_vendor_browser_set('spatial-renderers');$pins=cms_vendor_browser_pins('spatial-renderers');
 ck(count($r['vendors'])===12,'One registry of known vendors');
 ck($r['vendors']['jodit']['consumers']===['core:wysiwyg'],'Core consumer');
-ck($r['vendors']['cesiumjs']['consumers']===['module:veda'],'Module consumer');
+foreach (array_keys($set['vendors']) as $vendor) ck($r['vendors'][$vendor]['consumers']===['core:visualizer','module:veda'],'Shared visualizer consumer');
 ck($r['vendors']['astronomy-php']['consumers']===['block:astronomy'],'Block consumer');
 ck(array_keys($pins)===['cesiumjs','threejs','echarts'],'Stable browser receipt pins');
 $bad=$r;$bad['vendors']['cesiumjs']['consumers'][]='module:veda';

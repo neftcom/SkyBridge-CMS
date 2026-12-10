@@ -85,25 +85,34 @@ with sync_playwright() as pw:
         # Real control wiring without a GPU: exercise the same logarithmic
         # slider coordinate used by the adapter, including both endpoints.
         page=browser.new_page(viewport={'width':390,'height':900})
-        page.set_content(html)
-        value=page.evaluate("""async source=>{
-            const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-            try {
-                const m=await import(url),root=document.querySelector('[data-visualizer-workspace]');
-                let v=900,listener=()=>{},mode=null;
-                const adapter={hasEarthObserver:()=>true,overviewFit:()=>false,zoomValue:()=>v,
-                    setZoom:n=>{v=n;listener();},onCameraChange:fn=>{listener=fn;return ()=>{};},
-                    earthView:x=>{mode=x;},basemapReady:true};
-                const signal=new AbortController();m.attachEarthControls(root,adapter,signal.signal);
-                const plus=root.querySelector('[data-earth-zoom-step="1"]'),minus=root.querySelector('[data-earth-zoom-step="-1"]'),
-                    slider=root.querySelector('[data-earth-zoom]');
-                plus.click();const top=v===1000&&plus.disabled&&slider.value==='1000';
-                minus.click();const back=v===900&&!plus.disabled&&slider.value==='900';
-                v=0;listener();const bottom=minus.disabled&&!plus.disabled;
-                root.querySelector('[data-earth-view="local"]').click();
-                signal.abort();return {top,back,bottom,mode,hidden:root.querySelector('[data-earth-controls]').hidden};
-            } finally {URL.revokeObjectURL(url);}
-        }""",(UI/'renderer-location.js').read_text())
+        assets={p.relative_to(ROOT).as_posix():p for p in (UI/'renderer-location.js',
+               ROOT/'templates/admin/assets/core/visualizer-cesium-camera.js')}
+        def controls_route(route):
+            name=route.request.url.removeprefix('https://controls.test/')
+            if name in assets:
+                route.fulfill(path=assets[name],content_type='text/javascript')
+            elif name=='':
+                route.fulfill(body=html,content_type='text/html')
+            else:
+                route.abort()
+        page.route('**/*',controls_route)
+        page.goto('https://controls.test/')
+        value=page.evaluate("""async ()=>{
+            const m=await import('/templates/admin/modules/veda/renderer-location.js'),
+                root=document.querySelector('[data-visualizer-workspace]');
+            let v=900,listener=()=>{},mode=null;
+            const adapter={hasEarthObserver:()=>true,overviewFit:()=>false,zoomValue:()=>v,
+                setZoom:n=>{v=n;listener();},onCameraChange:fn=>{listener=fn;return ()=>{};},
+                earthView:x=>{mode=x;},basemapReady:true};
+            const signal=new AbortController();m.attachEarthControls(root,adapter,signal.signal);
+            const plus=root.querySelector('[data-earth-zoom-step="1"]'),minus=root.querySelector('[data-earth-zoom-step="-1"]'),
+                slider=root.querySelector('[data-earth-zoom]');
+            plus.click();const top=v===1000&&plus.disabled&&slider.value==='1000';
+            minus.click();const back=v===900&&!plus.disabled&&slider.value==='900';
+            v=0;listener();const bottom=minus.disabled&&!plus.disabled;
+            root.querySelector('[data-earth-view="local"]').click();
+            signal.abort();return {top,back,bottom,mode,hidden:root.querySelector('[data-earth-controls]').hidden};
+        }""")
         assert value=={'top':True,'back':True,'bottom':True,'mode':'local','hidden':True},value
         print('VEDA_CAMERA_ICON_WIRING=PASS')
         page.close()
@@ -205,6 +214,8 @@ with sync_playwright() as pw:
             url=route.request.url
             if url=='https://local-hud.test/':
                 route.fulfill(body=html,content_type='text/html')
+            elif url=='https://local-hud.test/assets/core/visualizer-cesium-camera.js':
+                route.fulfill(path=ROOT/'templates/admin/assets/core/visualizer-cesium-camera.js',content_type='text/javascript')
             elif url.startswith('https://local-hud.test/') and url.rsplit('/',1)[1] in modules:
                 route.fulfill(path=UI/url.rsplit('/',1)[1],content_type='text/javascript')
             else:

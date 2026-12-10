@@ -39,7 +39,7 @@ editor_check($vendors['video.js']['target']==='10.x'&&$vendors['video.js']['stat
 editor_check($vendors['jodit']['adapter']==='editor'&&$vendors['jodit']['state']==='editor_ready');
 editor_check($vendors['suneditor']['state']==='editor_missing');
 editor_check(!isset($vendors['library-fixture'])&&!isset($vendors['native']));
-editor_check($vendors['astronomy-php']['consumers']===['block:astronomy']&&$vendors['cesiumjs']['consumers']===['module:veda']);
+editor_check($vendors['astronomy-php']['consumers']===['block:astronomy']&&$vendors['cesiumjs']['consumers']===['core:visualizer','module:veda']);
 editor_check($vendors['jodit']['consumers']===['core:wysiwyg']);
 editor_check(cms_vendor_inventory($external,$root.'/vendor')['unregistered']===['library-fixture','native']);
 editor_check($vendors['glightbox']['adapter']===null&&$vendors['glightbox']['state']==='admin_vendor_candidate');

@@ -16,6 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
+from visualizer_camera_browser import check_independent_cameras
 from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
 from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
 
@@ -39,6 +40,7 @@ def browser_check(origin, model):
             args=['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle',
                   '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
+            check_independent_cameras(browser, origin)
             page = browser.new_page(viewport={'width': 1400, 'height': 1080},device_scale_factor=2)
             outside, errors, responses = [], [], []
             def route(r):
@@ -349,7 +351,7 @@ try{
     files = {ASSET + row['path']: assets / row['path'] for row in receipt['files']}
     manifest = json.loads((module / 'module.json').read_bytes())
     files.update({'/'+p:ROOT/p for p in manifest['template_files'] if Path(p).suffix in ('.js','.css','.svg','.json')})
-    for name in ('visualizer.js','visualizer-echarts.js','terrain-region-selection.js'):
+    for name in ('visualizer.js','visualizer-echarts.js','visualizer-runtime.js','visualizer-cesium-camera.js','visualizer-three-camera.js','terrain-region-selection.js'):
         files['/templates/admin/assets/core/'+name] = ROOT / 'templates/admin/assets/core' / name
     preview_markup=run('php','-r',
         'define("DR",$argv[1]);define("BUILD_ID",$argv[2]);'
