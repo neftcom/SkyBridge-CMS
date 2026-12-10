@@ -5,7 +5,7 @@
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
 | `astro-calculations` | `0.1.0-dev.37` | `sql` | 1 | `services` | Calcul et archive privée des cartes, méthodes traditionnelles et comparaison. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendrier lunaire typé, Panchang et mois lunaires. |
-| `astro-interpretation` | `0.1.0-dev.7` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
+| `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Demandes de formulaire et reçus de livraison, résolution explicite des cas incertains. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS et JSON Feed publics, réglages indépendants. |
@@ -16,7 +16,7 @@
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | Plan HTML/XML, envoi et suivi des moteurs, observations URL et IndexNow ; pas de rapports globaux. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Livraison Telegram et assistant via connexions et reçus communs. |
 | `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Œuvres, témoins manuscrits, sections imbriquées, éditions et lecture parallèle. |
-| `veda` | `0.1.0-dev.32` | `none` | 1 | `services` | Point d’observation, composition des rendus et profils de terrain. |
+| `veda` | `0.1.0-dev.33` | `none` | 1 | `services` | Point d’observation, composition des rendus et profils de terrain. |
 
 ## Installation et utilisation
 
