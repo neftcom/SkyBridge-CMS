@@ -65,19 +65,28 @@ def prepare(root,stage_id,site,role,core,backend,components,component_rows,
         need(type(work) is type(root) and work.parent==root and work!=root/stage_id and
              work.name==native.get('operation',native.get('core_operation')),
              'Invalid native preparation operation')
-        need(native['state']==state and native['apply_authorized'] is False and
-             native['package_operation']==stage_id and native['offer_sha256']==expected_offer_sha256 and
-             native['manifest_sha256']==offer['artifact']['manifest_sha256'] and
-             native['source']==installed and native['target']==offer['target'] and
-             native['backend']==backend and native['effect']==offer['database']['effect'] and
-             native.get('family',family)==family and native.get('id',ident)==ident,
-             'Native preparation differs from selected transition')
+        result=describe(work,native,offer,installed,backend,stage_id,expected_offer_sha256)
     except BaseException:
         if (isinstance(work,Path) and work.parent==root and work!=root/stage_id and
                 work.name.startswith(('core-review-','module-review-','vendor-review-','composition-review-'))):
             shutil.rmtree(work);S['fsync_dir'](root)
         raise
-    return work,{'format':FORMAT,'state':'PREPARED_NOT_AUTHORIZED',
+    return work,result
+
+
+def describe(work,native,offer,installed,backend,stage_id,expected_offer_sha256):
+    """Reconstruct the non-authorizing envelope from protected native evidence."""
+    family,ident=offer['family'],offer['id']
+    need(type(native) is dict and work.name==native.get('operation',native.get('core_operation')),
+         'Native preparation operation differs')
+    need(native['state']==HANDLERS[family][2] and native['apply_authorized'] is False and
+         native['package_operation']==stage_id and native['offer_sha256']==expected_offer_sha256 and
+         native['manifest_sha256']==offer['artifact']['manifest_sha256'] and
+         native['source']==installed and native['target']==offer['target'] and
+         native['backend']==backend and native['effect']==offer['database']['effect'] and
+         native.get('family',family)==family and native.get('id',ident)==ident,
+         'Native preparation differs from selected transition')
+    return {'format':FORMAT,'state':'PREPARED_NOT_AUTHORIZED',
                  'operation':work.name,'package_operation':stage_id,
                  'family':family,'id':ident,'source':installed,'target':offer['target'],
                  'backend':backend,'database_effect':offer['database']['effect'],

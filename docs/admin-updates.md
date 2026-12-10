@@ -791,3 +791,32 @@ unchanged; the candidate needs separate signed agent-slot enrollment and
 host qualification. Next connect actual native review/rehearsal, verified
 transaction dispatch and read-only sanitized UI status, retaining the
 separate recovery decision for live mutations.
+
+### UPDATE-WEB-07 — explicit prepared core application (candidate)
+
+The protected coordinator can now connect a completed preparation-history
+operation to the existing SQLite core transaction. Revalidate the signed
+current catalogue against both its durable high-water mark and the original
+preparation; require the maximum compatible offer to remain the exact
+selected offer. Repeat the check inside the common agent lock at each
+transaction admission point. Reconstruct the descriptive preparation
+envelope from protected native evidence and compare its canonical digest.
+No history or prior review authorizes execution on its own.
+
+Use the preparation UUID as the transaction UUID. The durable transaction
+journal and terminal receipt bind its offer, manifest, native preparation
+digest and stage. Reuse the native isolated rehearsal, coherent snapshot,
+writer fence, code exchange, migration, probes and recovery decision;
+do not load or execute the earlier prepared workspace. A terminal receipt is
+checked for exact equality on recovery. A completed attempt cannot be
+applied again using the same operation. An unfinished journal or orphaned
+application storage requires recovery or explicit operator review, never
+automatic application. Protected status distinguishes not started,
+recovery required, accepted and rolled back.
+
+Only the host-side candidate entry is added; no active service or web
+route is enabled. Non-core transaction adapters and PostgreSQL migration
+qualification remain pending. The simulated host fixture performs real
+filesystem exchange and SQLite migration/rollback through the new
+coordinator, including stale catalogue, changed evidence and hard
+interruption. Real enrolled-host integration still requires qualification.

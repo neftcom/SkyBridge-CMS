@@ -5,6 +5,7 @@ No service or production directory is accessed. Inject both recoverable
 exceptions and process-like interruption at durable transaction phases.
 """
 from contextlib import closing
+from copy import deepcopy
 import fcntl
 import io
 import json
@@ -18,6 +19,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 T=runpy.run_path(str(ROOT/'system/cli/update-agent-package-transaction.py'))
+A=runpy.run_path(str(ROOT/'system/cli/update-agent-package-application.py'))
 R,E,K,S,M,P,C,N=[T[n] for n in ('R','E','K','S','M','P','C','N')]
 F=runpy.run_path(str(ROOT/'tests/update-agent-package-fixture.py'))
 DB=R['DB']; CHECKPOINT='20261210-100000-'+'a'*16
@@ -209,7 +211,7 @@ class Host:
         self.running=True
 
 
-def scenario(mode,migration=False):
+def scenario(mode,migration=False,coordinated=False):
     with tempfile.TemporaryDirectory(prefix='cms-protected-transaction-') as name:
         top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site';site.mkdir()
         role={'uid':os.geteuid(),'gid':site.stat().st_gid}
@@ -229,14 +231,49 @@ def scenario(mode,migration=False):
         else:
             target=new_files
             raw,archive=F['pack']('core-cumulative','core',target,[(old,old_files)],'0.2a.3-dev',20261210001,69)
-        msg=top/'message';sig=top/'signature';msg.write_bytes(raw)
-        subprocess.run([openssl,'pkeyutl','-sign','-inkey',str(key),'-rawin','-in',str(msg),'-out',str(sig)],check=True)
-        p=S['prepare'](raw,sig.read_bytes(),der,openssl,root,site,
-                        open_stream=lambda url:io.BytesIO(archive))[0]
-        host=Host(site,root,mode);tx=T['Transaction']({'site':str(site),'state':str(root),'roles':{'code':role}},host)
-        def apply(rows=None):
+        def sign(message):
+            msg=top/'message';sig=top/'signature';msg.write_bytes(message)
+            subprocess.run([openssl,'pkeyutl','-sign','-inkey',str(key),'-rawin','-in',str(msg),'-out',str(sig)],check=True)
+            return sig.read_bytes()
+        def catalogue(generation,*messages):
+            record=M['canonical']({'format':P['CATALOG_FORMAT'],'generation':generation,
+                'offers':[{'record':message.hex(),'signature':sign(message).hex()} for message in messages]})
+            return record,sign(record)
+        host=Host(site,root,mode);profile={'site':str(site),'state':str(root),'roles':{'code':role}}
+        if coordinated:
+            app=A['CoreApplication'](profile,host);tx=app.tx;cat=catalogue(1,raw)
+            prepared,_=app.preparation.prepare(*cat,der,openssl,old,'sqlite',{},F['rows'](components),
+                'core-full' if migration else 'core-cumulative','core',M['sha'](raw),
+                open_stream=lambda url:io.BytesIO(archive))
+            operation=prepared['id']
+            ck(app.status(operation)['state']=='not_started' and files(site)==before)
+            p=root/prepared['stage']
+        else:
+            p=S['prepare'](raw,sign(raw),der,openssl,root,site,open_stream=lambda url:io.BytesIO(archive))[0]
+            tx=T['Transaction'](profile,host)
+        def apply(rows=None,source=old,current=None):
+            if coordinated:
+                return app.apply(operation,*(cat if current is None else current),der,openssl,source,'sqlite',{},
+                    F['rows'](components),F['rows'](privileged) if rows is None else rows,runner)
             return tx.apply(p.name,old,der,openssl,F['rows'](components),
                             F['rows'](privileged) if rows is None else rows,runner)
+        if coordinated and mode=='selection-drift':
+            newer=deepcopy(P['parse_offer'](raw));newer['target']['build']=20261210002
+            newer['artifact']['file']=P['artifact_path'](newer)
+            reject(lambda:apply(current=catalogue(2,raw,M['canonical'](newer))))
+            reject(apply) # The accepted generation cannot be rolled back.
+            ck(app.status(operation)['state']=='not_started' and not tx.pending.exists() and files(site)==before)
+            return
+        if coordinated and mode=='preparation-tamper':
+            path=root/prepared['work']/'native-inputs.json'
+            native=C['decode'](path.read_bytes());native['core_steps']={'70':'a'*64}
+            E['atomic'](path,native)
+            reject(apply)
+            ck(app.status(operation)['state']=='not_started' and not tx.pending.exists() and files(site)==before)
+            return
+        if coordinated:
+            reject(lambda:apply(source=dict(old,build=20261209024)))
+            ck(files(site)==before and app.status(operation)['state']=='not_started')
         if mode=='locked':
             fd=os.open(root/'agent.lock',os.O_CREAT|os.O_RDWR,0o600)
             try:
@@ -274,7 +311,11 @@ def scenario(mode,migration=False):
             j=T['protected_record'](tx.pending)
             ck(j is not None)
             if mode!='commit-crash': ck(not host.guard('writer.service'))
-            tx.recover();tx.recover() # Recovery must be idempotent.
+            if coordinated:
+                ck(app.status(operation)['state']=='recovery_required')
+                app.recover();app.recover()
+            else:
+                tx.recover();tx.recover() # Recovery must be idempotent.
         ck(not tx.pending.exists() and not tx.fence.exists() and host.running)
         accepted=mode in ('ok','commit-crash')
         if accepted:
@@ -295,6 +336,12 @@ def scenario(mode,migration=False):
             if receipt['backup_sha256'] is not None:
                 ck((job/'before.sqlite3').read_bytes()==db_bytes)
         ck(not list(root.glob('snapshot-*.sqlite3')))
+        if coordinated:
+            outcome=app.status(operation)
+            ck(outcome['state']==('accepted' if accepted else 'rolled_back'))
+            receipt=json.loads((root/('package-job-'+operation)/'receipt.json').read_bytes())
+            ck(receipt['preparation_evidence_sha256']==prepared['evidence_sha256'] and receipt['offer_sha256']==M['sha'](raw))
+            after=files(site);reject(apply);ck(files(site)==after and app.status(operation)==outcome)
 
 
 for mode in ('ok','locked','legacy-pending','privileged-missing','unknown-root-member','foreign-fence','bad-guard',
@@ -303,3 +350,9 @@ for mode in ('ok','locked','legacy-pending','privileged-missing','unknown-root-m
 for mode in ('ok','probe-fail','migration-write','migration-crash','commit-crash'):
     scenario(mode,True)
 print(f'PASS: {n} protected transaction, actual root exchange, shared lock, rollback, snapshot and crash replay assertions (simulated host).')
+previous=n
+for mode in ('ok','selection-drift','preparation-tamper','catalogue-drift','probe-fail','snapshot-crash','commit-crash'):
+    scenario(mode,coordinated=True)
+for mode in ('ok','probe-fail','migration-crash','commit-crash'):
+    scenario(mode,True,True)
+print(f'PASS: {n-previous} coordinated signed core application, stale admission, linked result and recovery assertions (simulated host).')

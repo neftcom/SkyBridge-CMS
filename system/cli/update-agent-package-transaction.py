@@ -151,7 +151,13 @@ class Transaction:
                             stat.S_IMODE(s.st_mode)==0o600,'Unprotected comparison snapshot')
         return path,E['digest'](path)==expected
 
-    def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None):
+    def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None,
+              *,preparation_id=None,evidence_sha256=None,admission=None):
+        # Optional trusted coordinator binding. No request callback or history
+        # can replace host admission, the signed stage or native rehearsal.
+        need((preparation_id is None and evidence_sha256 is None and admission is None) or
+             (type(preparation_id) is str and E['ID'].fullmatch(preparation_id) and
+              P['digest'](evidence_sha256) and callable(admission)),'Invalid preparation binding')
         with self.lock():
             need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
             self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
@@ -163,10 +169,15 @@ class Transaction:
             # Verify the retained signed offer before touching service state.
             _,_,offer,review,stage_receipt,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits)
             offer_sha=stage_receipt['offer_sha256']
-            need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
+            def admit():
+                need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
+                if admission is not None:
+                    need(admission(stage_id,installed,offer_sha) is True,'Prepared operation admission differs')
+            admit()
             roots,before,after,_,privileged=W['projection'](offer,review,installed,component_rows,privileged_rows)
             W['verify_roots'](site,self.role,roots,before)
-            ident=uuid.uuid4().hex;job,stage=self.paths({'id':ident})
+            ident=preparation_id or uuid.uuid4().hex;job,stage=self.paths({'id':ident})
+            need(E['node'](job) is None and E['node'](stage) is None,'Application already attempted or recovery required')
             job.mkdir(mode=0o700)
             try:
                 stage.mkdir(mode=0o700)
@@ -178,13 +189,15 @@ class Transaction:
                'components':independent,'privileged':privileged,'entries':[],'services':None,'backup_sha':None,
                'mutating':False,'package_operation':stage_id,'offer_sha256':offer_sha,
                'manifest_sha256':offer['artifact']['manifest_sha256'],'plan_id':None,'rehearsal':None}
+            if preparation_id is not None:
+                j['preparation_evidence_sha256']=evidence_sha256
             try:
                 j['services']=self.backend.active_units()
                 # Persist the undo intent before a fence or service change.
                 E['fsync_dir'](self.state);E['fsync_dir'](site.parent)
                 self.save(j,'quiescing');self.fence_site(j)
                 self.backend.stop_units(j['services']);self.backend.idle(site)
-                need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
+                admit()
                 self.check_live(j,False)
                 snap=self.state/('snapshot-'+ident+'.sqlite3')
                 self.backend.snapshot(site,snap);D['no_sidecars'](snap)
@@ -216,7 +229,7 @@ class Transaction:
                                                      component_rows,privileged_rows)
                 need(old==before and new==after,'Switch projection changed')
                 j['entries']=entries;self.save(j,'prepared')
-                need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs');self.check_live(j,False)
+                admit();self.check_live(j,False)
                 _,same=self.same_database(job,j['backup_sha'])
                 need(same,'Database changed after isolated rehearsal')
                 # A crash at any individual exchange can be reversed using
@@ -260,6 +273,16 @@ class Transaction:
         need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
         forward=j['phase']=='committed'
         need(forward or j['phase']=='restored','Not a terminal transaction')
+        receipt={'id':j['id'],'state':'accepted' if forward else 'rolled_back',
+                 'source':j['source'],'target':j['target'],'backup_sha256':j['backup_sha'],
+                 'stage_id':j['stage_id'],'site_id':j['site_id']}
+        if 'preparation_evidence_sha256' in j:
+            need(P['digest'](j['preparation_evidence_sha256']),'Invalid preparation evidence binding')
+            receipt.update(preparation_evidence_sha256=j['preparation_evidence_sha256'],
+                           package_operation=j['package_operation'],offer_sha256=j['offer_sha256'],
+                           manifest_sha256=j['manifest_sha256'])
+        previous=protected_record(job/'receipt.json')
+        need(previous is None or previous==receipt,'Conflicting terminal transaction receipt')
         # Publication adapter must be idempotent and preserve independent
         # component receipts. Never replace the legacy baseline implicitly.
         self.backend.publish_core(j['target'] if forward else j['source'],j)
@@ -268,10 +291,8 @@ class Transaction:
             need(fence_matches(self.fence,j['id']),'Foreign maintenance fence')
             E['remove'](self.fence)
         self.backend.start_units(j['services'])
-        if not (job/'receipt.json').exists():
-            E['atomic'](job/'receipt.json',{'id':j['id'],'state':'accepted' if forward else 'rolled_back',
-                     'source':j['source'],'target':j['target'],'backup_sha256':j['backup_sha'],
-                     'stage_id':j['stage_id'],'site_id':j['site_id']})
+        if previous is None:
+            E['atomic'](job/'receipt.json',receipt)
         # The rollback code roots and sealed recovery snapshot stay private
         # for independent retention. Only the duplicate input is removed.
         snap=self.state/('snapshot-'+j['id']+'.sqlite3')
