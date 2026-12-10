@@ -209,3 +209,12 @@ This tests actual native planning, application, checkpoint verification,
 existing data preservation, destructive migration rejection and failure
 cleanup inside systemd. The CI image collector is deliberately not a
 production enrollment tool; no installed slot or live site is changed.
+
+UPDATE-WEB-04 now prepares a native module ZIP from the exact signed
+module source/target inventory. The temporary selected migration files
+are inserted only into the native ZIP, not the persistent payload. The
+ordinary PHP read-only review entry uses the existing module ZIP validator;
+no second module installer is introduced. Test the actual native attach
+in a disposable, unprivileged site with a synthetic SQL module and an
+independently derived archive pin. The protected production executor and
+module-specific data-preservation invariants remain pending.
