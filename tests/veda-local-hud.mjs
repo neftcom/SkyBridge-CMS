@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {earthEnuTransform} from '../templates/admin/modules/veda/renderer-location.js';
 import {astrologyFrames} from '../templates/admin/modules/veda/astrology-layer.js';
-import {localHudProjection,localHudBearing,localHudLabelLayout,localHudSamples,localHudLongitude,localHudAstrology}
+import {localHudProjection,localHudBearing,localHudLabelLayout,localHudViewport,localHudSamples,localHudLongitude,localHudAstrology}
     from '../templates/admin/modules/veda/local-hud.js';
 
 const near=(a,b)=>assert.ok(Math.abs((a-b+540)%360-180)<1e-7,[a,b]);
@@ -47,6 +47,19 @@ for(const angles of [[359,0,1,1],[0,0,0,0,0,0,0,0,0,0],[0,36,72,108,144,180,216,
 assert.throws(()=>localHudLabelLayout([{angle:NaN}]));
 assert.throws(()=>localHudLabelLayout(Array.from({length:11},()=>({angle:0}))));
 
+// The diagram is centered at the actual observer, even off centre.
+assert.deepEqual(localHudViewport(1000,800,[500,400]),{x:500,y:400,radius:392,scale:392/320,compact:false});
+assert.deepEqual(localHudViewport(900,600,[270,240]),{x:270,y:240,radius:232,scale:232/320,compact:false});
+const obstructed=localHudViewport(700,600,[350,300],[{left:450,top:400,right:690,bottom:590}]);
+assert.ok(Math.abs(obstructed.radius-(Math.hypot(100,100)-8))<1e-8);
+assert.equal(obstructed.compact,true);
+assert.equal(localHudViewport(500,500,[250,250],[{left:200,top:200,right:300,bottom:300}]),null);
+assert.equal(localHudViewport(900,600,[10,300]),null);
+assert.equal(localHudViewport(900,600,[910,300]),null);
+assert.equal(localHudViewport(0,600,[0,300]),null);
+assert.equal(localHudViewport(900,600,[450,300],[{left:10,top:0,right:0,bottom:100}]),null);
+assert.equal(localHudViewport(400,800,[200,400]).compact,true);
+assert.equal(localHudViewport(144,144,[72,72]),null);
 const ids=new Set(['sun-0','moon-0','sun-1','moon-1']);
 const digest='a'.repeat(64);
 const models={observation:{track_sha256:digest},legend:[{id:'sun',label:'Sun'},{id:'moon',label:'Moon'}],

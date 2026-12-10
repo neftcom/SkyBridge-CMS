@@ -432,3 +432,25 @@ projection, label collisions, exact frames, separate longitude/house
 scale, contextual controls and a real unified renderer browser fixture.
 The new local UI requires browser and tablet acceptance; the previously
 qualified 014 source and published 012 archive remain separate.
+
+### Observer-centered ring placement — candidate 20261210016
+
+The local HUD now centers both rings on the existing observer marker's
+actual screen projection, not the center of the camera field. Its
+schematic radius fits within the field and the unobstructed space around
+the camera controls. Field or control resizing and camera movement
+recompute placement. If the observer is off screen, occluded, the map
+is hidden, or too little room remains for a useful diagram, the HUD
+is hidden; recentering restores it. No change to observer coordinates,
+camera navigation, source data or physical scene digests.
+
+Sky symbols show signed geometric altitude directly when the display
+scale permits readable labels. Compact views keep the body glyphs and
+show the selected body's azimuth, altitude and, when authorized and
+visible, zodiac longitude in a single contextual readout. Undefined
+azimuths remain separate, outside the drawing area. House numbers and
+ASC/MC labels occupy a dedicated outer band. Stale clicks on an object
+from a previous time frame are refused. Browser coverage includes
+projected center, camera rotation, panning, current-frame selection,
+the separate horoscope grant and cleanup. The pure geometry is split
+into a bounded presentation helper.

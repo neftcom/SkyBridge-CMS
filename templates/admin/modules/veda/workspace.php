@@ -75,7 +75,6 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                     data-cardinals="<?=$vw('cardinal_labels')?>" data-azimuth="<?=$vw('azimuth')?>" data-altitude="<?=$vw('altitude')?>"
                     data-tropical="<?=$vw('zodiac_tropical')?>" data-lahiri="<?=$vw('zodiac_lahiri')?>">
                     <svg viewBox="-20 -20 640 640" role="group" aria-label="<?=$vw('local_hud')?>"></svg>
-                    <output data-local-hud-vertical hidden></output>
                 </div>
                 <?php endif; ?>
                 <div class="veda-camera-overlay" data-earth-controls hidden role="group" aria-label="<?=$vw('earth_view_controls')?>">
@@ -91,6 +90,10 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                     <p role="status" data-earth-basemap-missing hidden><?=$vw('earth_basemap_missing')?></p>
                 </div>
             </div><?php endif; ?>
+            <?php if($hasLocalHud): ?>
+            <output class="veda-hud-selection" data-local-hud-vertical hidden></output>
+            <output class="veda-hud-selection" data-local-hud-selection hidden aria-live="polite"></output>
+            <?php endif; ?>
             <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
         <?php if(!$unifiedScene): ?>

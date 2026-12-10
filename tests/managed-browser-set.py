@@ -70,6 +70,7 @@ try:
                              'templates/admin/modules/veda/workspace.php', 'templates/admin/modules/veda/spatial-result.php',
                              'templates/admin/modules/veda/workspace.js',
                              'templates/admin/modules/veda/local-hud.js',
+                             'templates/admin/modules/veda/local-hud-geometry.js',
                              'templates/admin/modules/veda/local-hud.css',
                              'templates/admin/modules/veda/renderer-adapters.js',
                               'templates/admin/modules/veda/renderer-shared.js',

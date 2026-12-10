@@ -9,9 +9,13 @@ from veda_places_browser import LABELS
 ROOT=Path(__file__).resolve().parents[1]
 UI=ROOT/'templates/admin/modules/veda'
 markup=subprocess.check_output(['php','-r',
-    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");$visualizerInitialView="unified";$visualizerSiteCalendar=true;require $argv[2];',
+    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");'
+    '$visualizerWorkspaceLabels+=["local_hud"=>"Local rings","local_hud_help"=>"Ring coordinates","cardinal_labels"=>"N|E|S|W",'
+    '"azimuth"=>"Azimuth","altitude"=>"Altitude"];'
+    '$visualizerWorkspaceLabels["azimuth"]="Azimuth";$visualizerWorkspaceLabels["altitude"]="Altitude";'
+    '$visualizerInitialView="unified";$visualizerSiteCalendar=true;require $argv[2];',
     LABELS,str(UI/'workspace.php')]).decode()
-css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()
+css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()+(UI/'local-hud.css').read_text()
 html='''<!doctype html><html lang="en"><meta charset="utf-8"><style>'''+css+'''</style>
 <body class="base-minimal"><main class="base-frame base-main veda-full-workspace">
 <div class="veda-observer-layout"><details class="veda-observer-settings" data-veda-observer-settings open>
@@ -192,5 +196,124 @@ with sync_playwright() as pw:
         assert page.locator('[data-visualizer-fallback] p').is_visible()
         assert not errors,errors
         print('VEDA_OWNER_ASSET_FAILURE_FALLBACK=PASS')
+        page.close()
+        # Real SVG overlay and shared markup with a deterministic camera,
+        # without another GPU canvas or a network ephemeris provider.
+        page=browser.new_page(viewport={'width':1200,'height':900})
+        modules={'local-hud.js','local-hud-geometry.js','renderer-location.js','astrology-layer.js','house-renderer.js','zodiac-renderer.js'}
+        def local_route(route):
+            url=route.request.url
+            if url=='https://local-hud.test/':
+                route.fulfill(body=html,content_type='text/html')
+            elif url.startswith('https://local-hud.test/') and url.rsplit('/',1)[1] in modules:
+                route.fulfill(path=UI/url.rsplit('/',1)[1],content_type='text/javascript')
+            else:
+                route.abort()
+        page.route('**/*',local_route)
+        page.goto('https://local-hud.test/')
+        page.evaluate("""async()=>{
+            const {mountLocalHud}=await import('/local-hud.js');
+            const root=document.querySelector('[data-visualizer-workspace]');
+            const host=root.querySelector('[data-renderer="cesium"]');
+            document.querySelector('[data-veda-observer-settings]').open=false;
+            root.dataset.activeView='sphere';
+            root.querySelector('[data-earth-controls]').hidden=false;
+            const samples=[
+                {epoch:100,object_id:'sun-0',body:'sun',altitude_degrees:'20',azimuth_degrees:'90'},
+                {epoch:100,object_id:'moon-0',body:'moon',altitude_degrees:'-10',azimuth_degrees:'270'},
+                {epoch:200,object_id:'sun-1',body:'sun',altitude_degrees:'90',azimuth_degrees:null},
+                {epoch:200,object_id:'moon-1',body:'moon',altitude_degrees:'30',azimuth_degrees:'0'}];
+            const digest='a'.repeat(64),frames=[{epoch:100},{epoch:200}];
+            const model={earth:{points:[{id:'observer',position:['6378137','0','0']}]},
+                observation:{mode:'topocentric-geometric',observer:{latitude:'0',longitude:'0'},track_sha256:digest},
+                legend:[{id:'sun',label:'Sun'},{id:'moon',label:'Moon'}],samples,timeline:{frames}};
+            model.astrology={format:1,track_sha256:digest,profile:'major',coordinate_frame:'geocentric-ecliptic-longitude',
+                frames:frames.map(f=>({epoch:f.epoch,aspects:[],positions:samples.filter(s=>s.epoch===f.epoch).map((s,i)=>({
+                    body:s.body,object_id:s.object_id,tropical:{longitude:String(30+90*i),sign:2+3*i},
+                    lahiri:{longitude:String(6+90*i),sign:1+3*i}}))}))};
+            let pose={regional:false,position:[6398137,0,0],direction:[-1,0,0],up:[0,0,1]};
+            let index=0,selected=null,changed=()=>{},stops=0,bodies=true,x=.5,visible=true,abort=new AbortController();
+            const point=()=>{const r=host.getBoundingClientRect();return [r.width*x,r.height*.5];};
+            const adapter={cameraPose:()=>pose,project:()=>point(),observerVisible:()=>visible,
+                earthGlobeVisible:()=>root.querySelector('[data-earth-globe]').checked,
+                objectIds:()=>new Set(samples.map(s=>s.object_id)),
+                timeObjects:()=>samples.filter(s=>s.epoch===frames[index].epoch).map(s=>s.object_id),
+                spatialLayers:()=>({bodies}),selected:()=>selected,onCameraChange:f=>{changed=f;return ()=>{};}};
+            const timeline={index:()=>index,stop:()=>stops++};
+            const mount=()=>mountLocalHud(root,model,adapter,timeline,id=>{
+                selected=id;root.dispatchEvent(new Event('veda:selection'));
+            },abort.signal);
+            mount();
+            window.hudFixture={
+                local(){pose={...pose,regional:true};changed();},
+                rotate(){pose={...pose,up:[0,1,0]};changed();},
+                pan(v){x=v;changed();},
+                geometry(){
+                    const group=root.querySelector('[data-local-hud] svg > g');
+                    if(!group)return null;
+                    const m=group.transform.baseVal.consolidate().matrix;
+                    const actual=[300*m.a+m.e,300*m.d+m.f];
+                    return {actual,expected:point(),scale:m.a};
+                },
+                frame(i){index=i;root.dispatchEvent(new Event('veda:timeline'));},
+                stale(){
+                    const old=root.querySelector('[data-hud-object="sun-0"][data-hud-ring="sky"] circle');
+                    index=1;root.dispatchEvent(new Event('veda:timeline'));
+                    old.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+                },
+                bodies(v){bodies=v;root.dispatchEvent(new Event('veda:spatial-presentation'));},
+                astrology(v){root.querySelector('[data-astrology-toggle]').checked=v;
+                    root.dispatchEvent(new Event('veda:astrology-presentation'));},
+                selection:()=>[selected,stops],
+                noGrant(){abort.abort();root.removeAttribute('data-astrology-layer');abort=new AbortController();mount();},
+                close(){abort.abort();}
+            };
+        }""")
+        hud=page.locator('[data-local-hud]')
+        assert not hud.is_visible()
+        page.evaluate('() => hudFixture.local()')
+        hud.wait_for()
+        assert hud.locator('.veda-hud-cardinal').count()==4
+        assert hud.locator('[data-hud-ring="sky"]').count()==2
+        assert hud.locator('.veda-hud-below').count()==1
+        assert hud.locator('.veda-hud-sign').count()==12
+        geometry=page.evaluate('() => hudFixture.geometry()')
+        assert all(abs(a-b)<.1 for a,b in zip(geometry['actual'],geometry['expected'])),geometry
+        if geometry['scale']>=.65:
+            assert sorted(hud.locator('.veda-hud-altitude').all_text_contents())==['+20°','-10°']
+        north=hud.locator('.veda-hud-cardinal').first
+        assert abs(float(north.get_attribute('x'))-300)<.01
+        page.evaluate('() => hudFixture.rotate()')
+        page.wait_for_function("() => Number(document.querySelector('.veda-hud-cardinal').getAttribute('x'))<150")
+        page.evaluate('() => hudFixture.pan(.4)')
+        page.wait_for_function("""() => {
+            const v=hudFixture.geometry();return v&&Math.abs(v.actual[0]-v.expected[0])<.1;
+        }""")
+        page.evaluate('() => hudFixture.pan(.01)')
+        hud.wait_for(state='hidden')
+        page.evaluate('() => hudFixture.pan(.5)')
+        hud.wait_for()
+        hud.locator('[data-hud-object="sun-0"][data-hud-ring="sky"] circle').click()
+        assert page.evaluate('() => hudFixture.selection()')==['sun-0',1]
+        page.locator('[data-local-hud-selection]').wait_for()
+        assert '+20°' in page.locator('[data-local-hud-selection]').inner_text()
+        page.evaluate('() => hudFixture.stale()')
+        assert page.evaluate('() => hudFixture.selection()')==['sun-0',1]
+        hud.locator('[data-hud-object="moon-1"][data-hud-ring="sky"]').wait_for()
+        assert hud.locator('[data-hud-ring="sky"]').count()==1
+        assert page.locator('[data-local-hud-vertical]').is_visible()
+        page.evaluate('() => hudFixture.astrology(false)')
+        page.wait_for_function("() => !document.querySelector('.veda-hud-sign')")
+        assert hud.is_visible()
+        page.evaluate('() => hudFixture.astrology(true)')
+        page.wait_for_function("() => document.querySelectorAll('.veda-hud-sign').length===12")
+        page.evaluate('() => hudFixture.noGrant()')
+        assert hud.is_visible() and hud.locator('.veda-hud-sign').count()==0
+        page.evaluate('() => hudFixture.bodies(false)')
+        page.wait_for_function("() => !document.querySelector('[data-hud-ring=sky]')")
+        assert hud.locator('.veda-hud-cardinal').count()==4
+        page.evaluate('() => hudFixture.close()')
+        assert not hud.is_visible()
+        print('VEDA_LOCAL_HUD_BROWSER=PASS projected centre, altitude, rotation, pan, stale selection, grant and disposal')
         page.close()
     finally:browser.close()

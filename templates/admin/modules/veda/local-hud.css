@@ -3,7 +3,7 @@
 .veda-local-hud[hidden],.veda-local-hud [hidden]{display:none!important}
 .veda-local-hud svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .veda-local-hud .veda-hud-sky-band{fill:none;stroke:#182b27;stroke-width:44;opacity:.78}
-.veda-local-hud .veda-hud-zodiac-band{fill:none;stroke:#4a412e;stroke-width:48;opacity:.8}
+.veda-local-hud .veda-hud-zodiac-band{fill:none;stroke:#4a412e;stroke-width:70;opacity:.8}
 .veda-local-hud .veda-hud-edge{fill:none;stroke:#d9c99c;stroke-width:.7;opacity:.8}
 .veda-local-hud text{font-family:Roboto,"Noto Sans Symbols 2","DejaVu Sans",sans-serif;font-weight:600;paint-order:stroke;stroke:#172621;stroke-width:2;stroke-linejoin:round;fill:#fff4d8}
 .veda-local-hud .veda-hud-cardinal{font-size:23px}
@@ -22,4 +22,9 @@
 .veda-local-hud .veda-hud-below .veda-hud-glyph{fill:#b5c3c4}
 .veda-local-hud .veda-hud-selected .veda-hud-token,.veda-local-hud .veda-hud-marker:focus-visible .veda-hud-token{stroke:#ffca56;stroke-width:3}
 .veda-local-hud .veda-hud-marker:focus{outline:none}
-.veda-local-hud [data-local-hud-vertical]{position:absolute;inset-block-start:.5rem;inset-inline-start:.5rem;max-width:85%;padding:.3rem .5rem;background:#182b27d9;color:#fff4d8;border-radius:.3rem;font-size:.8rem;overflow-wrap:anywhere}
+
+.veda-local-hud .veda-hud-altitude{font-size:11px;stroke:none;fill:#fff4d8}
+.veda-local-hud .veda-hud-below .veda-hud-altitude{fill:#b5c3c4}
+.veda-hud-selection{display:block;margin:.2rem 0;font-size:.85rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.veda-hud-selection[hidden]{display:none!important}
+.veda-local-hud .veda-hud-glyph-altitude{font-size:18px}
