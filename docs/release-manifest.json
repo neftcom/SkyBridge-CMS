@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "49b29bb4861dcb4d10bc801dda24641a22b87eca",
-  "local_candidate": "Unpackaged candidate 20261210014: localized compact map navigation icons for calculated and preview scenes; bounded zoom buttons and continuous slider; shared SVG icons in 2D; removal of duplicate visualization disclosure with visible cartographic attribution and technical diagnostics in result information; Veda module 0.1.0-dev.34. Candidate 013 standalone and update contract qualification passed; 014 qualification pending. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated.",
-  "inventory_sha256": "fc4ad8c57ed83ba6c162716b06995fd04cafe3a8e5585257f397a4e0eadd912b",
+  "base_code_commit": "db4601d178a4033dbbd0a4600d82c5544e20ef85",
+  "local_candidate": "Unpackaged candidate 20261210014: localized compact map navigation icons and removal of duplicate visualization disclosure; corrected selector-accurate navigation regression. New operator-only published-folder mode verifies pinned archive against exact source, reuses managed offline vendor/astronomy transactions and validates effective FPM admission before restart. Offline comparison and admission parser regressions added; renewed qualification pending. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated.",
+  "inventory_sha256": "3da71ddc72a3dc3e459f6dcab5e623d455e2bfcb68b4f25925168cb93bd20839",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 10352,
-      "git_blob_sha1": "b4b52b4821714b395aff4a2c61534cbdc6529e99"
+      "bytes": 10405,
+      "git_blob_sha1": "5dad82ea95896738e3fc369de8fbe956caafdcd5"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -568,8 +568,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 8922,
-      "git_blob_sha1": "0a22de92d6cc4bb6b6bce831f52be4196329e7b9"
+      "bytes": 10796,
+      "git_blob_sha1": "0bf8a668aa2b0c3686313685896f4f15aeb1dccc"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -697,6 +697,16 @@
       "git_blob_sha1": "43a772a9bf793ed721bcf590652bfce4c638bcbc"
     },
     {
+      "path": "docs/tools/verify-fpm-admission.py",
+      "bytes": 1554,
+      "git_blob_sha1": "9fbe86e8ab76e0d4373bef523e7cf3863d7bcbe9"
+    },
+    {
+      "path": "docs/tools/verify-published-folder.py",
+      "bytes": 4730,
+      "git_blob_sha1": "ff011648d9f4863d264cb809893a3f864b1b6158"
+    },
+    {
       "path": "docs/tools/visualizer-vendor-integrity.py",
       "bytes": 4005,
       "git_blob_sha1": "41adaa52e0a9dbcb7448afd2a1e3a0cddc0226d3"
@@ -708,8 +718,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 13958,
-      "git_blob_sha1": "8012a21ed267944b9850cdcc3c8eb9ab0616c4f2"
+      "bytes": 16779,
+      "git_blob_sha1": "75e4543df1279463679d906c40e252df4eb42f82"
     },
     {
       "path": "docs/veda-integration.md",
@@ -10887,6 +10897,11 @@
       "git_blob_sha1": "eaed930edd6a18d6e4d5a3fc8d63de24232c4f75"
     },
     {
+      "path": "tests/test-visualizer-update.py",
+      "bytes": 4820,
+      "git_blob_sha1": "d6b317f566b0bb30dbf7fa049d53be382ac99b76"
+    },
+    {
       "path": "tests/text-library-ai-evidence.php",
       "bytes": 3709,
       "git_blob_sha1": "36692aa85f7626e90b55d429b83605d47097988d"
@@ -11333,8 +11348,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 19021,
-      "git_blob_sha1": "e28d892115b8b633cdba9c111d818f1aa930dff5"
+      "bytes": 19765,
+      "git_blob_sha1": "43ac32b2f6a12d626bca27df69ec346fa21a4e1f"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",
