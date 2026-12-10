@@ -286,3 +286,77 @@ remain unchanged. Do not publish new signed formats or activate them
 before the corresponding trusted verifier/agent upgrade and dedicated
 host qualification. Keep work on the common development branch; no
 thematic source changes are required by this design.
+
+### UPDATE-WEB-01 — candidate wire contract implementation
+
+The independent `system/cli/update-agent-package-contract.py` validator
+now defines `skybridge.cms.package-offer/1` and
+`skybridge.cms.package-catalog/1` for review and qualification. It reuses
+the existing strict JSON decoder, calendar build ordering and pinned
+Ed25519 verification primitive. It is not imported by the enrolled
+agent or supervisor; the legacy channel, signing and execution contracts
+remain active and unchanged. No new signed release is published.
+
+Each offer has exactly format, family, id, target, sources,
+compatible_core, requires, database and artifact. The six family IDs are
+core-full, core-cumulative, module, vendor, block and template. An
+installed or target receipt contains version, build, api, schema (null
+for components without their own logical schema), and inventory_sha256
+(the hash of its complete reviewed owned inventory). Core receipts
+require a schema; template receipts always have null. The exact source
+receipt list may include null only for a fresh component installation.
+A full package can list multiple admitted exact source receipts; a
+cumulative archive has one exact baseline, allowing direct transitions
+past intermediate patches. Additional cumulative offers can cover
+different baselines. Calendar build and version cannot decrease. Component
+version ordering uses numeric major/minor/patch and SemVer prerelease
+precedence; actual component manifest admission remains mandatory.
+
+Compatibility binds installed core API, build and schema inclusive
+ranges, and explicit component dependencies with API, minimum version
+and minimum build. The template's configuration recipe dependencies are
+not package-install requirements: its signed delivery offer has no
+requires entries and does not apply the recipe. A template package and a
+cumulative core package may only declare files-only. Database effects
+are files-only (backend any, no plan), configuration or migration (one
+explicit backend, SHA-256 of reviewed plan). Configuration cannot change
+the schema receipt; a fresh positive schema requires migration. These
+are admission declarations, not proof that code is safe or migrations
+work. The later executor must check the actual data effects, including
+absence of live DB writes for files-only operations.
+
+The artifact receipt binds canonical relative filename, archive length,
+SHA-256, inner transition manifest SHA-256 and exact immutable Git commit
+(40 hexadecimal characters). The candidate path is derived from family,
+ID, version/build and, for cumulative packages, the exact base build;
+DB-writing packages include their backend in the filename. The fixed
+release repository is reused. Publish archive bytes first and reference
+their immutable commit in the subsequently signed offer to avoid a
+self-referential commit identity. Old published filenames and catalogue
+paths stay supported by the existing verifier. No arbitrary URL, branch,
+shell command, install path, SQL text or signing key is accepted.
+
+The candidate catalogue embeds the exact signed offer bytes and signatures,
+and binds a positive generation. Verify the catalogue signature and every
+individual signature against the independently pinned release key. An
+optional trusted previous generation/digest rejects replay or equivocation
+(the next stage must persist that receipt in agent state). Reject ambiguous
+transitions, inconsistent target inventories between full/cumulative
+offers and conflicting immutable artifact receipts. Select the newest
+compatible offer per requested family/ID from verified entries and
+trusted installed state, without auto-installing dependencies or returning
+a write authorization. No compatible offer yields no selection. Message
+size budgets are parsing/transport protections, not limits on the installed
+site; future distribution can shard catalogues if needed.
+
+The contract intentionally binds rather than yet parses the inner manifest
+and migration plan. UPDATE-WEB-02 must define and verify exact archive
+membership, owned paths, add/replace/delete receipts, baseline hashes,
+migration step content and staging budgets before any extraction or apply.
+The independent template manifest/reconfiguration contract still needs
+the planned typed vendor extension. Tests/update-agent-package-contract.py
+covers all six families, exact compatibility, downgrade and replay,
+template isolation, dependency constraints, real Ed25519 signatures and
+malformed metadata. It is registered in the update and native test gates.
+Qualification is pending; no installation path or database change is
+enabled by this candidate contract.

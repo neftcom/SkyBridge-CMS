@@ -855,7 +855,10 @@ new tests have not yet been executed in this snapshot.
   site-configuration operation. Extend the existing manifest and component
   settings contract for vendor requirements/settings via the central
   registry, not a template-owned database or migration mechanism.
-  This is a proposed development plan, not an enabled installer.
+  UPDATE-WEB-01 candidate signed offer/catalogue validator and compatibility
+  selection are implemented for isolated qualification; the exact archive
+  manifest/staging, protected apply and manifest vendor extension are still
+  pending. This is not an enabled installer.
 - Qualification: focused contract tests and browser/runtime checks on a real
   installation; SQLite and PostgreSQL qualification separately, with the
   existing production admission policy intact.

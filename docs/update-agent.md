@@ -92,3 +92,13 @@ Component installation and configuration requested by the recipe use
 their own authorized lifecycle, compatibility, checkpoint and recovery
 contracts. Extend the existing recipe validator for vendor dependencies
 and typed settings through the central registry before admitting them.
+
+The UPDATE-WEB-01 candidate validator is now in
+`system/cli/update-agent-package-contract.py`. It validates the new
+package offer and catalogue formats for isolated testing, independently
+of the deployed privileged contract. See the candidate wire contract
+section of [admin-updates.md](admin-updates.md). No agent slot, socket
+command, release signer or installed trust has been extended yet. The
+next stage binds and verifies the archive manifest and plan on private
+staging; a separately authorized privileged upgrade and real host
+qualification remain prerequisites to production admission.
