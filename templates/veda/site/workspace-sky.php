@@ -4,7 +4,8 @@ if(!defined('DR')||veda_workspace_mode($mode??null)===null) {http_response_code(
 if(!Module::enabled('veda')) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';return;}
 require_once DR.'/modules/veda/model.php';
 require_once DR.'/modules/veda/section-solar-timeline.php';
-require_once DR.'/modules/veda/terrain-detail.php';
+require_once DR.'/modules/veda/terrain-evidence.php';
+require_once __DIR__.'/workspace-evidence-actions.php';
 require_once DR.'/system/admin-session.php';
 $actor=veda_workspace_sky_actor(cms_db(),$GLOBALS['User']);
 if(!empty($viewportOnly)&&($actor===null||!$actor['owner'])){http_response_code(403);return;}
@@ -18,7 +19,7 @@ if(cms_core_service_block_state('astronomy',cms_db())!=='ready') {echo '<p>'.ved
 header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
 $fields=veda_observer_site_defaults(time());
 $visualizerTimeline=null;$result=null;$error='';$reviewed=null;$sectionRows=[];$sectionResult=null;
-$errorCode='';$confirmed=false;$stage='request';$solarMode='off';$sectionSolarDynamic=false;
+$errorCode='';$confirmed=false;$stage='request';$solarMode='off';$sectionSolarDynamic=false;$vedaEvidence=null;$vedaEvidenceError=false;
 $bodyLabels=[];foreach(cms_visualizer_sky_bodies() as $body) $bodyLabels[$body]=cms_t('visualizer_sky_'.$body);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
     try {
@@ -84,6 +85,15 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
             $sectionPacket=veda_observer_section_solar(cms_db(),$reviewed,$result['model'],$radius,time(),(int)$angle);
             if($sectionPacket!==null)$result['model']['section_solar_timeline']=$sectionPacket;
         }
+        if($actor['owner']&&$reviewed!==null&&$result['model']!==null){
+            $choices=veda_evidence_choices($reviewed,$result['model']);
+            if($choices!==null)$result['model']['terrain_evidence']=$choices;
+            if(empty($viewportOnly)&&isset($post['veda_evidence_action'])){
+                try{$vedaEvidence=veda_workspace_evidence_action(cms_db(),$reviewed,$result['model'],$radius,$post);}
+                catch(Throwable $e){$vedaEvidenceError=true;error_log('Veda selected evidence unavailable: '.get_class($e));}
+            }
+        }
+        if(empty($viewportOnly)&&isset($post['veda_evidence_action'])&&$vedaEvidence===null)$vedaEvidenceError=true;
         $stage='section';
         if($sectionRows) {
             $labels=['title'=>cms_mt('veda','section_title'),'description'=>cms_t('visualizer_terrain_help'),

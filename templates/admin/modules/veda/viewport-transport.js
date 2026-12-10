@@ -49,6 +49,7 @@ export function viewportResponse(raw,plan,physical,region,wanted){
 export async function fetchViewport(form,wanted,physical,region,signal){
     const url=new URL(form.action,location.href);if(url.origin!==location.origin)throw Error('Viewport origin');
     const body=new FormData(form),plan=body.get('sky_region_plan');
+    for(const key of [...body.keys()])if(key.startsWith('veda_evidence_'))body.delete(key);
     body.set('region_viewport',JSON.stringify(wanted));body.set('region_stride','0');body.set('region_physical',physical);
     const response=await fetch(url,{method:'POST',body,signal,credentials:'same-origin',redirect:'error',cache:'no-store',
         headers:{'X-Veda-Viewport':'1','Accept':'application/json'}});

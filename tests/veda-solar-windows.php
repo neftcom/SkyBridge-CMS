@@ -205,6 +205,55 @@ $bad=$model;$bad['observation']['terrain_surface']['stride']=2;
 sw_check(veda_terrain_detail($review,$bad,'1000','both')===null,'Changed stride refused');
 $bad=$model;$bad['native_terrain_metrics']['source_sha256']=str_repeat('f',64);
 sw_check(veda_terrain_detail($review,$bad,'1000','both')===null,'Changed metric receipt refused');
+require_once $root.'/modules/veda/terrain-evidence.php';
+$choices=veda_evidence_choices($review,$model);
+sw_check($choices!==null&&count($choices['choices'])===5,'Metrics, three exact frames and duration admitted');
+$byKind=static fn($kind)=>array_values(array_filter($choices['choices'],static fn($c)=>$c['kind']===$kind));
+$metricChoice=$byKind('metrics')[0];$frameChoice=$byKind('solar-frame')[1];$durationChoice=$byKind('solar-duration')[0];
+foreach([$metricChoice,$frameChoice,$durationChoice] as $choice){
+    $epoch=$choice['epoch']===null?'':(string)$choice['epoch'];
+    $e=veda_evidence_packet($review,$model,$choice['kind'],$epoch,$choice['selection_sha256'],'4,1');
+    sw_check(array_column($e['selected_cells'],'cell_index')===[0,3]&&$e['result_sha256']===$choice['result_sha256'],
+        'Selected original cell order and digest');
+    $rawEvidence=cms_calculation_json($e);
+    sw_check(!str_contains($rawEvidence,'"latitude"')&&!str_contains($rawEvidence,'"longitude"')&&
+        !str_contains($rawEvidence,'"tiles"')&&!str_contains($rawEvidence,'"observer"'),'Minimized numerical evidence');
+    if($choice['kind']==='solar-frame')sw_check($e['utc']===$frameChoice['epoch']&&
+        $e['selected_cells'][0]['shadow_state']===$packet['frames'][1]['cells'][0]['shadow_state']&&
+        $e['selected_cells'][1]['sampled_direct_factor']===$packet['frames'][1]['cells'][3]['sampled_direct_factor'],'Exact selected solar values');
+    if($choice['kind']==='solar-duration')sw_check($e['bins']===$packet['duration']['bins']&&
+        $e['selected_cells'][1]['unknown_bin_seconds']===$packet['duration']['cells'][3]['unknown_bin_seconds'],'Exact period and unknown duration');
+}
+foreach(['','0','1,1','25','1-3'] as $rows)sw_reject(fn()=>veda_evidence_packet(
+    $review,$model,'metrics','',$metricChoice['selection_sha256'],$rows));
+sw_reject(fn()=>veda_evidence_packet($review,$model,'solar-frame',(string)($frameChoice['epoch']+1),$frameChoice['selection_sha256'],'1'));
+sw_reject(fn()=>veda_evidence_packet($zoomReview,$zoomModel,'solar-frame',(string)$frameChoice['epoch'],$frameChoice['selection_sha256'],'1'));
+$bad=$model;$bad['native_terrain_solar']['state']='budget';
+sw_reject(fn()=>veda_evidence_packet($review,$bad,'solar-frame',(string)$frameChoice['epoch'],$frameChoice['selection_sha256'],'1'));
+// Real shared private-file broker and existing AI authorization graph.
+define('HTTPS',true);$origin='https://veda-evidence.example.test';$GLOBALS['cms_host']=['origin'=>$origin,'primary'=>true];
+cms_access_initialize($db);
+foreach([1,2,3] as $i){
+    cms_query($db,'INSERT INTO core_accounts(id,login,email,password_hash,email_checked,created_at) VALUES(?,?,?,?,1,?)',
+        [$i,'actor'.$i,'actor'.$i.'@example.test','fixture-password',time()]);
+    cms_query($db,'INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,?,?,?)',
+        [hash('sha256',str_repeat((string)$i,64)),$i,$origin,time()+600]);
+    cms_query($db,"INSERT INTO core_group_memberships(kind,account_id,group_id) VALUES('site',?,'members')",[$i]);
+}
+cms_query($db,'INSERT INTO core_site_owner(singleton,account_id) VALUES(1,1)');
+cms_query($db,"INSERT INTO core_named_role_permissions(scope_kind,scope_key,role_id,permission) VALUES('site','','member','files.upload')");
+cms_query($db,"UPDATE core_group_records SET quota_bytes=4194304 WHERE kind='site' AND group_id='members'");
+$ev=veda_evidence_packet($review,$model,'solar-frame',(string)$frameChoice['epoch'],$frameChoice['selection_sha256'],'1,4');
+$save=static fn(int $actor)=>cms_transaction($db,static fn(PDO $db)=>cms_visualizer_region_evidence_save_inside($db,$actor,$ev));
+sw_reject(fn()=>$save(2));$_COOKIE['__Host-cms_user']=str_repeat('1',64);sw_reject(fn()=>$save(1));
+$_COOKIE['__Host-cms_user']=str_repeat('2',64);sw_reject(fn()=>$save(3));
+$saved=$save(2);$ref=$saved['receipt'];
+$read=static fn(array $ref)=>cms_core_api_call('evidence.read',$ref,CmsCoreApiContext::session($db,$origin),1);
+sw_check($read($ref)['result']['text']===cms_calculation_json($ev),'Existing AI broker reads exactly the explicitly saved selection');
+$_COOKIE['__Host-cms_user']=str_repeat('3',64);sw_reject(fn()=>$read($ref));
+$_COOKIE['__Host-cms_user']=str_repeat('2',64);$bad=$ref;$bad['result_sha256']=str_repeat('0',64);sw_reject(fn()=>$read($bad));
+unset($_COOKIE['__Host-cms_user']);
+echo "VEDA_TERRAIN_AI_EVIDENCE=PASS real provider, selected cells, exact epochs, minimized data, private broker and foreign account refusal\n";
 // A large, real Position mesh on a reviewed DEM requires overview geometry.
 // Reuse the same catalogue flow and provider, not a fictional coarse sample.
 $grid=['latitude_south'=>'-0.032','longitude_west'=>'-0.032','latitude_step'=>'0.002','longitude_step'=>'0.002',

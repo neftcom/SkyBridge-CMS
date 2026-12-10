@@ -2497,7 +2497,11 @@
       "terrain_detail_help",
       "terrain_detail_budget",
       "terrain_map_fit",
-      "terrain_map_cells"
+      "terrain_map_cells",
+      "terrain_evidence_help",
+      "terrain_evidence_rows",
+      "terrain_evidence_unavailable",
+      "terrain_evidence_add"
     ],
     "shared": {
       "pause": -1750,

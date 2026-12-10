@@ -6,6 +6,7 @@ import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
 import {attachNativeTerrainMetrics} from './terrain-metrics.js';
+import {attachTerrainEvidence} from './terrain-evidence.js';
 import {attachTerrainDetail,terrainDetailPacket,terrainDetailCameraCandidate} from './terrain-detail.js';
 import {attachNativeGradientMap} from './terrain-gradient-map.js';
 import {attachNativeSolarMap} from './terrain-solar.js';
@@ -213,7 +214,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
             saved.value='';
             const label=auto.closest('label');auto.setAttribute('form',form.id);toolbar.append(label);label.hidden=false;
         }
-        const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
+        const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
         const initial=snapshot();let readyAt=performance.now()+12000;
         const baseline=automatic?adapter.cameraOrbit():null,detail=terrainDetailPacket(models);
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
@@ -358,6 +359,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.nativeSolarMap=attachNativeSolarMap(root,models,timeline,signal,solarLink);
         state.nativeSolarSurface=attachNativeSolarSurface(root,solarBinding,timeline,panels,state.terrainPlan,signal);
         state.terrainDetail=attachTerrainDetail(root,models,panels[1],state.terrainPlan,signal);
+        state.terrainEvidence=attachTerrainEvidence(root,models,timeline,solarLink,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

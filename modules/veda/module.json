@@ -68,7 +68,8 @@
     "section-solar-timeline.php",
     "terrain-solar-windows.php",
     "solar-cache.php",
-    "terrain-detail.php"
+    "terrain-detail.php",
+    "terrain-evidence.php"
   ],
   "template_files": [
     "templates/admin/modules/veda/panel.php",
@@ -129,6 +130,8 @@
     "templates/admin/modules/veda/section-solar-timeline-results.php",
     "templates/admin/modules/veda/terrain-solar-windows.js",
     "templates/admin/modules/veda/terrain-detail.php",
-    "templates/admin/modules/veda/terrain-detail.js"
+    "templates/admin/modules/veda/terrain-detail.js",
+    "templates/admin/modules/veda/terrain-evidence.php",
+    "templates/admin/modules/veda/terrain-evidence.js"
   ]
 }

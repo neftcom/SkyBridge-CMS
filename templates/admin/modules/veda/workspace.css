@@ -280,3 +280,9 @@
 
 .veda-gradient-scroll svg[data-cell-labels="compact"] [data-native-solar-cell]>text{display:none}
 .veda-gradient-scroll svg[data-cell-labels="compact"] [data-gradient-arrow]{display:none}
+
+.veda-terrain-evidence,.veda-evidence-preview{min-width:0;max-width:100%;margin:.4rem 0;padding:.45rem .65rem;border:1px solid var(--line,#d5dce5);border-radius:.5rem;overflow-wrap:anywhere}
+.veda-terrain-evidence[hidden]{display:none!important}
+.veda-terrain-evidence label,.veda-evidence-preview label{display:block;margin:.35rem 0}
+.veda-terrain-evidence input,.veda-terrain-evidence select,.veda-evidence-preview textarea{max-width:100%;box-sizing:border-box}
+.veda-evidence-preview textarea{width:100%;font-family:monospace}

@@ -152,5 +152,9 @@
   "terrain_detail_help": 147,
   "terrain_detail_budget": 148,
   "terrain_map_fit": 149,
-  "terrain_map_cells": 150
+  "terrain_map_cells": 150,
+  "terrain_evidence_help": 151,
+  "terrain_evidence_rows": 152,
+  "terrain_evidence_unavailable": 153,
+  "terrain_evidence_add": 154
 }

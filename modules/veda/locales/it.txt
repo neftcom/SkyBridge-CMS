@@ -148,3 +148,7 @@ Naviga nella stessa regione verificata da ogni vista del terreno. Il dettaglio c
 L'area corrente supera il budget di calcolo nativo. Dettaglia l'area; se nessuna area più piccola è adatta, riduci il periodo o aumenta il passo temporale.
 Adatta tutta la mappa
 Leggi le singole celle
+Seleziona le righe esatte del calcolo e controlla i dati prima di salvarli nello spazio privato dell'account connesso. Coordinate grezze e DEM non vengono esportati. Usa la ricevuta nella chat IA privata con consenso esplicito; le ombre campionate non sono irraggiamento continuo.
+Numeri delle righe selezionate (fino a 32, separati da virgole)
+La selezione non è disponibile, è obsoleta o supera il budget. Ricalcola o seleziona meno righe valide.
+Aggiungi cella o stazione selezionata

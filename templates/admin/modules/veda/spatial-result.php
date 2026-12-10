@@ -11,6 +11,7 @@ $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces'
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
 $visualizerSolarAvailable=is_array($workspace['native_terrain_solar']??null);
 $visualizerDetailAvailable=is_array($workspace['terrain_detail']??null);
+$visualizerEvidenceAvailable=is_array($workspace['terrain_evidence']??null);
 $visualizerSectionSolarAvailable=is_array($workspace['section_solar_timeline']??null);
 // The Earth-centred sky is the primary view; local sky is optional.
 $visualizerInitialView='earth';
@@ -64,6 +65,9 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
+    'terrain_evidence'=>cms_t('ai_selected_evidence'),'terrain_evidence_help'=>cms_mt('veda','terrain_evidence_help'),
+    'terrain_evidence_rows'=>cms_mt('veda','terrain_evidence_rows'),'terrain_evidence_unavailable'=>cms_mt('veda','terrain_evidence_unavailable'),
+    'terrain_evidence_preview'=>cms_t('visualizer_preview'),'terrain_evidence_add'=>cms_mt('veda','terrain_evidence_add'),
     'terrain_detail'=>cms_t('visualizer_terrain_region_detail'),'terrain_detail_native'=>cms_mt('veda','terrain_detail_native'),
     'terrain_detail_overview'=>cms_mt('veda','terrain_detail_overview'),'terrain_detail_refine'=>cms_mt('veda','terrain_detail_refine'),
     'terrain_detail_help'=>cms_mt('veda','terrain_detail_help'),'terrain_detail_budget'=>cms_mt('veda','terrain_detail_budget'),

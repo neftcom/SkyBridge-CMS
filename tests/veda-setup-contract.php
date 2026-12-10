@@ -75,7 +75,7 @@ $renderSamples=static function(string $mode,string $lang,bool $native=false)use(
     $result=['rendererUnavailable'=>false,'model'=>['observation'=>['mode'=>$mode],
         'samples'=>[['body'=>'sun','altitude_degrees'=>'-57.096','azimuth_degrees'=>'8.187','distance_km'=>'147349962'],
             ['body'=>'moon','altitude_degrees'=>'-62.118','azimuth_degrees'=>'349.905','distance_km'=>'411365']]]];
-    if($native){$result['model']['observation']['terrain_surface']=['faces'=>1];$result['model']['native_terrain_metrics']=['format'=>1];$result['model']['native_terrain_solar']=['format'=>1];$result['model']['terrain_detail']=['format'=>1];
+    if($native){$result['model']['observation']['terrain_surface']=['faces'=>1];$result['model']['native_terrain_metrics']=['format'=>1];$result['model']['native_terrain_solar']=['format'=>1];$result['model']['terrain_detail']=['format'=>1];$result['model']['terrain_evidence']=['format'=>1];
         $visualizerSectionMarkup='<p>Section fixture</p>';$visualizerSectionBearing=90;$visualizerSectionDigest=str_repeat('a',64);
         $result['model']['section_solar_timeline']=['format'=>1];}
     ob_start();require $source.'/templates/admin/modules/veda/spatial-result.php';return ob_get_clean();
@@ -112,6 +112,8 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
             str_contains($ground,cms_h(cms_mt('veda','section_solar_dynamic','',$lang))),'Section solar timeline localized');
         veda_check(str_contains($ground,'data-terrain-detail-refine')&&str_contains($ground,'data-terrain-map-density-choice')&&
             str_contains($ground,cms_h(cms_mt('veda','terrain_detail_refine','',$lang))),'Shared detail navigator localized');
+        veda_check(str_contains($ground,'data-terrain-evidence')&&str_contains($ground,'data-evidence-submit')&&
+            str_contains($ground,cms_h(cms_mt('veda','terrain_evidence_help','',$lang))),'Explicit evidence selector localized');
     }
 }
 $_GET=$previousGet;

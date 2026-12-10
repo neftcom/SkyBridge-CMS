@@ -32,6 +32,7 @@ if(!defined('DR')||$result===null){http_response_code(404);return;}
 <?php if($sectionResult!==null)require __DIR__.'/workspace-section.php'; ?>
 <?php endif; ?>
 <?php $visualizerTerrainMarkup=ob_get_clean();require DR.'/templates/admin/modules/veda/spatial-result.php'; ?>
+<?php if($actor['owner']&&($vedaEvidence!==null||$vedaEvidenceError))require __DIR__.'/workspace-evidence-preview.php'; ?>
 <?php if($actor['owner']&&$result['rendererUnavailable']):
 $rendererStatus=veda_renderer_status(DR); ?>
 <p data-observer-renderer-status="<?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?>">

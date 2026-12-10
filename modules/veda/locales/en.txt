@@ -148,3 +148,7 @@ Navigate the same reviewed region from any terrain view. The detailed request ke
 The current area exceeds the native calculation budget. Refine the area; if no smaller area fits, reduce the period or increase the time step.
 Fit whole map
 Read individual cells
+Select exact calculation rows and preview the data before saving to your signed-in private workspace. No raw coordinates or DEM are exported. Use the resulting receipt in private AI chat with explicit consent; sampled shadows are not continuous irradiance.
+Selected row numbers (1–32 rows, comma-separated)
+The selection is unavailable, stale or exceeds the shared evidence budget. Recalculate or choose fewer valid rows.
+Add selected cell or station

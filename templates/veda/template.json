@@ -630,6 +630,18 @@
       [],
       [],
       []
+    ],
+    "site/workspace-evidence-actions.php": [
+      "veda_workspace_terrain",
+      [],
+      [],
+      []
+    ],
+    "site/workspace-evidence-preview.php": [
+      "veda_workspace_terrain",
+      [],
+      [],
+      []
     ]
   },
   "variants": {

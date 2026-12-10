@@ -49,6 +49,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
         </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
         <?php if(!empty($visualizerDetailAvailable)&&$hasGround)require __DIR__.'/terrain-detail.php'; ?>
+        <?php if(!empty($visualizerEvidenceAvailable))require __DIR__.'/terrain-evidence.php'; ?>
         <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
         <div class="veda-sphere-layout" data-spatial-layout="both">

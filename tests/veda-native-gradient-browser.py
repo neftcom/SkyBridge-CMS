@@ -132,3 +132,5 @@ with sync_playwright() as pw:
     finally:browser.close()
 
 subprocess.check_call([sys.executable,'-B',str(ROOT/'tests/veda-terrain-detail-browser.py')],cwd=ROOT)
+
+subprocess.check_call([sys.executable,'-B',str(ROOT/'tests/veda-terrain-evidence-browser.py')],cwd=ROOT)

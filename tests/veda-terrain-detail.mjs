@@ -71,3 +71,5 @@ coarseRaw.detail=[2,1,1,1,1];coarseRaw.model.observation.terrain_surface.stride=
 Object.assign(coarseRaw.model.terrain_detail,{region,viewport:coarseView,stride:2});
 assert.equal(viewportResponse(coarseRaw,h,h,region,coarseView),coarseRaw);
 console.log('VEDA_COARSE_VIEWPORT_BOUNDARY=PASS complete intersecting stride patches, strict fine viewport');
+
+await import('./veda-terrain-evidence.mjs');

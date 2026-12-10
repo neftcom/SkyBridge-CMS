@@ -148,3 +148,7 @@ Naviguez dans la même région vérifiée depuis chaque vue du terrain. Le déta
 La zone actuelle dépasse le budget de calcul natif. Détaillez-la ; si aucune zone plus petite ne convient, réduisez la période ou augmentez le pas temporel.
 Afficher toute la carte
 Lire les cellules
+Sélectionnez les lignes de calcul exactes et prévisualisez les données avant de les enregistrer dans l'espace privé du compte connecté. Ni coordonnées brutes ni DEM ne sont exportés. Utilisez le reçu dans le chat IA privé avec consentement explicite ; les ombres échantillonnées ne sont pas un éclairement continu.
+Numéros de lignes sélectionnées (32 maximum, séparés par des virgules)
+Sélection indisponible, obsolète ou hors budget. Recalculez ou sélectionnez moins de lignes valides.
+Ajouter la cellule ou station sélectionnée

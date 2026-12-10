@@ -108,6 +108,17 @@ if(is_dir($root.'/vendor/astronomy-php/library')){
             !str_contains(json_encode($saved['value'],JSON_THROW_ON_ERROR),'"longitude"'),'Private section cache stores no raw position rows');
     }
     echo "VEDA_SECTION_SOLAR_CACHE=PASS compact exact receipt reconstruction and warm reuse\n";
+    require_once $root.'/modules/veda/terrain-evidence.php';
+    $scene['section_solar_timeline']=$packet;$choices=veda_evidence_choices($review,$scene);
+    section_check($choices!==null&&count($choices['choices'])===count($epochs),'Section-only evidence choices');
+    $choice=$choices['choices'][2];
+    $e=veda_evidence_packet($review,$scene,'section',(string)$epoch,$choice['selection_sha256'],'10,9');
+    section_check($e['utc']===$epoch&&array_column($e['selected_stations'],'station_index')===[8,9]&&
+        $e['selected_stations'][0]['solar_state']===$packet['frames'][2]['rows'][8]['solar_state'],'Exact section station and time');
+    section_check(!str_contains(cms_calculation_json($e),'"latitude"')&&!str_contains(cms_calculation_json($e),'"longitude"')&&
+        !isset($e['boundaries']),'No raw coordinates or unselected boundary');
+    section_reject(fn()=>veda_evidence_packet($review,$scene,'section',(string)($epoch+1),$choice['selection_sha256'],'9'));
+    echo "VEDA_SECTION_AI_EVIDENCE=PASS exact sampled stations, time and privacy\n";
     $expired=veda_observer_section_solar($db,$review,$scene,'1000',2000,90);
     section_check($expired['state']==='unavailable'&&!$expired['frames'],'Re-admission refuses expired catalogue source');
     echo "VEDA_SECTION_SOLAR_PROVIDER=PASS reviewed catalogue, exact frames, sunrise, anchor, expiry\n";

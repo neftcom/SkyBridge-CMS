@@ -148,3 +148,7 @@ Navigieren Sie dieselbe geprüfte Region aus jeder Geländeansicht. Die Detailan
 Der aktuelle Bereich überschreitet das native Berechnungsbudget. Detaillieren Sie den Bereich; falls kein kleinerer Bereich passt, verkürzen Sie den Zeitraum oder erhöhen Sie den Zeitschritt.
 Gesamte Karte einpassen
 Einzelne Zellen lesen
+Wählen Sie exakte Berechnungszeilen und prüfen Sie die Daten vor dem Speichern im privaten Arbeitsbereich des angemeldeten Kontos. Rohkoordinaten und DEM werden nicht exportiert. Verwenden Sie den Beleg mit ausdrücklicher Zustimmung im privaten KI-Chat; Stichprobenschatten sind keine kontinuierliche Einstrahlung.
+Ausgewählte Zeilennummern (bis zu 32, durch Kommas getrennt)
+Die Auswahl ist nicht verfügbar, veraltet oder überschreitet das Datenbudget. Berechnen Sie erneut oder wählen Sie weniger gültige Zeilen.
+Ausgewählte Zelle oder Station hinzufügen
