@@ -123,6 +123,7 @@ def sign_keys(top,state):
 
 def main(prefix,prepared):
     ck(os.geteuid()==0,'Native qualification needs root in disposable CI')
+    os.umask(0o022)
     builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
     ck(builder['uid']!=0 and builder['gid']!=0,'Unprivileged runtime builder required')
     web=account('www-data');isolated=account('nobody')
@@ -216,7 +217,7 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         # A non-root master and worker share the enrolled DB UID/GID.
         fpm_config.write_text('[global]\nerror_log='+str(fpm_dir/'fpm.log')+
             '\ndaemonize=no\n[fixture]\nlisten='+str(fpm_socket)+'\nlisten.mode=0600\npm=static\npm.max_children=2\n'+
-            'clear_env=yes\ncatch_workers_output=yes\nsecurity.limit_extensions=.php\n')
+            'user=www-data\ngroup=www-data\nclear_env=yes\ncatch_workers_output=yes\nsecurity.limit_extensions=.php\n')
         fpm_config.chmod(0o644)
         profile={'format':C['PROFILE'],'site':str(site),'state':str(state),'php_cli':str(cli),
                  'openssl_cli':openssl,'public_key':str(top/'release.pub'),'service':{'manager':'systemd','unit':fpm},
@@ -342,7 +343,7 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
                (site/'system/update-agent-probe.php').read_bytes()==patch['system/update-agent-probe.php'],'FPM failure rollback differs')
             print('NATIVE_SYSTEMD_FPM_ROLLBACK=PASS',flush=True)
             operation('migration','core-full','5','accepted')
-            with closing(sqlite3.connect(initial_db)) as db:
+            with closing(sqlite3.connect(initial_db.as_uri()+'?mode=ro',uri=True)) as db:
                 ck(db.execute('PRAGMA user_version').fetchone()==(70,),'Real migration schema differs')
                 ck(db.execute("SELECT title FROM mod_payments__services").fetchone()==('Fixture service',) and
                    db.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(1,),'Migration changed existing business data')
