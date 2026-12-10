@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "25e88e3bd2197f7239a121f17d1add9d4af5c3c3",
-  "local_candidate": "Qualified unsigned folder candidate 20261210016; source 2ecadd675043db0374ce4759fa9fd21d2fc5b107; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
-  "inventory_sha256": "0f19a973a177004fec5468440c26c33a3ccbd28a35e4b96d354340572e340b9b",
+  "base_code_commit": "10720fc59987340e4dd4cc0a802d890ce68fbe85",
+  "local_candidate": "Development build 20261210037; core schema 70, forward baseline 69, unified service trials and paid usage. SQLite SQL fixture 52 checks passed; native and PostgreSQL qualification pending. Published 20261210016 candidate remains schema 69; signed channel unchanged.",
+  "inventory_sha256": "e09ab961cab35a0f371da8acdf45893e54d81d728bafb1d4c9f1c106158821a4",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "7c468c7620eff1531fb8a595ccb1815f67cecf6c"
+      "git_blob_sha1": "b4b5bb4dfd8eedabaa5d1d8c93b5312bcb811073"
     },
     {
       "path": "account.php",
@@ -149,7 +149,7 @@
     {
       "path": "docs/README.md",
       "bytes": 4481,
-      "git_blob_sha1": "62c6ad1992e7fa1ac94039e7554314f33c47e5fe"
+      "git_blob_sha1": "127560d32a126b56fe5a211eff7245ec492dd2da"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -173,8 +173,8 @@
     },
     {
       "path": "docs/architecture-core.md",
-      "bytes": 8431,
-      "git_blob_sha1": "7a5ba72e68a5a0a635c4c8391558d4fb8f54faa6"
+      "bytes": 8664,
+      "git_blob_sha1": "9af24d4d30e1e72d07864bff0a051ab8fb3acbc9"
     },
     {
       "path": "docs/architecture.md",
@@ -263,8 +263,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 22161,
-      "git_blob_sha1": "2db58986f00897b40632a87c6a825b7b47c43022"
+      "bytes": 22329,
+      "git_blob_sha1": "15b9efb798271518608786956ed0dbe26cadf62d"
     },
     {
       "path": "docs/en/README.md",
@@ -423,8 +423,8 @@
     },
     {
       "path": "docs/paid-access.md",
-      "bytes": 4786,
-      "git_blob_sha1": "2be2745ed1a90bad31aab0c29e8b31388921c04f"
+      "bytes": 5877,
+      "git_blob_sha1": "1f7b407fe417707195a4cc8aca1fe4c616923a97"
     },
     {
       "path": "docs/presentation-reference.md",
@@ -543,8 +543,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 9932,
-      "git_blob_sha1": "365f323bc29b54e9d630a25a9c0dfc688ce0cd10"
+      "bytes": 10045,
+      "git_blob_sha1": "a2628e43c65381125886903a3011bc62bc182313"
     },
     {
       "path": "docs/tools/import-veda-vendors.py",
@@ -1013,13 +1013,18 @@
     },
     {
       "path": "install/update/README.md",
-      "bytes": 807,
-      "git_blob_sha1": "158874511c1acffb1f82dfca22e3a78f3e0e5f38"
+      "bytes": 649,
+      "git_blob_sha1": "1b55b1c88ea0c68a5361f1c9c2dab4509bfbda5b"
+    },
+    {
+      "path": "install/update/core/000070.sql",
+      "bytes": 12562,
+      "git_blob_sha1": "2683b30ac531524643c02b3ec926f024bf26d46a"
     },
     {
       "path": "install/update/manifest.json",
-      "bytes": 24,
-      "git_blob_sha1": "191d3a3f194ab7a90bac9dd04142bcabc5660f22"
+      "bytes": 126,
+      "git_blob_sha1": "b40d0dafdfe1112de6496b8642222c82b2806edb"
     },
     {
       "path": "modules/ai-chat/actions.php",
@@ -3463,8 +3468,8 @@
     },
     {
       "path": "system/core/db-migrations.php",
-      "bytes": 9174,
-      "git_blob_sha1": "5097525b51ecd911b634deaae808868239c4eb14"
+      "bytes": 9546,
+      "git_blob_sha1": "a57b496448bca7102eb8e6377ed182719373ece6"
     },
     {
       "path": "system/core/db-rehearsal.php",
@@ -3489,7 +3494,7 @@
     {
       "path": "system/core/db.php",
       "bytes": 12619,
-      "git_blob_sha1": "4f6a00a09417b95baaef518c6b8cff8a79d0a5e6"
+      "git_blob_sha1": "cfd1aa56aa1efd130ae9f8d3086e748159463ba6"
     },
     {
       "path": "system/core/delivery-scheduler.php",
@@ -4203,13 +4208,13 @@
     },
     {
       "path": "system/core/paid-entitlements.php",
-      "bytes": 7900,
-      "git_blob_sha1": "280e178056f53f712015dd9cda25e926032b005e"
+      "bytes": 7961,
+      "git_blob_sha1": "736c033fce1179e75da0b38538a6d78b6ac318b5"
     },
     {
       "path": "system/core/paid-entitlements.sql",
-      "bytes": 4552,
-      "git_blob_sha1": "1a346c70879d45ebe5c7aeb931212488fc088a04"
+      "bytes": 11172,
+      "git_blob_sha1": "e2e6dec5c572b77f3f2ad539e1141a621e1f03d6"
     },
     {
       "path": "system/core/password-policy.php",
@@ -4338,8 +4343,8 @@
     },
     {
       "path": "system/core/schema-contract.json",
-      "bytes": 80,
-      "git_blob_sha1": "8782c921c23062477eaa8d6003894d7cc75a8937"
+      "bytes": 41951,
+      "git_blob_sha1": "8c4625461033ad1e0857ce43caffcc071dc7b52c"
     },
     {
       "path": "system/core/schema-locale.php",
@@ -4780,6 +4785,16 @@
       "path": "system/core/service-catalog.php",
       "bytes": 12619,
       "git_blob_sha1": "ad33ac29b52ee80ebe1f3c1a50a315d010ce18cc"
+    },
+    {
+      "path": "system/core/service-trial-store.php",
+      "bytes": 9915,
+      "git_blob_sha1": "13e526f6e463d00712d6787240ec40013479a32c"
+    },
+    {
+      "path": "system/core/service-trial.php",
+      "bytes": 5792,
+      "git_blob_sha1": "48e3d8e15defbbe461f381d4e3da344291186f9c"
     },
     {
       "path": "system/core/services.php",
@@ -5383,8 +5398,8 @@
     },
     {
       "path": "system/database/baseline-receipts.php",
-      "bytes": 11306,
-      "git_blob_sha1": "e2707081959b382393f7583c5ee8e37055f78574"
+      "bytes": 11892,
+      "git_blob_sha1": "9261718425d73a11abb12c52413a94d2e1cc8e7a"
     },
     {
       "path": "system/database/portable-archive.php",
@@ -5418,18 +5433,18 @@
     },
     {
       "path": "system/database/portable-lifecycle.php",
-      "bytes": 3077,
-      "git_blob_sha1": "c4495667878d4aea587082963b38d32276873c71"
+      "bytes": 3037,
+      "git_blob_sha1": "f1e8b396e0e4e8fe764f6e1f25ffcec17033e7f1"
     },
     {
       "path": "system/database/portable-plan.php",
-      "bytes": 14623,
-      "git_blob_sha1": "4e9ca0af3468d132f755142efe699f4ed24d3d51"
+      "bytes": 14645,
+      "git_blob_sha1": "ef8d2ef8b90bd71990d358a1b33026ec6418bd9c"
     },
     {
       "path": "system/database/portable-restore.php",
-      "bytes": 13535,
-      "git_blob_sha1": "b2647da1b749d5ee947f150c5436c0387ac97da1"
+      "bytes": 15432,
+      "git_blob_sha1": "e053815c312b86affbc5f6b4a5ad38b101a60d9b"
     },
     {
       "path": "system/database/portable-signed-checkpoint.php",
@@ -5453,8 +5468,8 @@
     },
     {
       "path": "system/database/postgresql/catalogue.json",
-      "bytes": 5036,
-      "git_blob_sha1": "14d84e12d68329174c04ce643573a9d31c044a59"
+      "bytes": 5067,
+      "git_blob_sha1": "2d59d8487e534015773f650fd9222f2afdac0744"
     },
     {
       "path": "system/database/postgresql/content-page-triggers.sql",
@@ -5488,13 +5503,13 @@
     },
     {
       "path": "system/database/postgresql/paid-entitlements.sql",
-      "bytes": 6656,
-      "git_blob_sha1": "5d6a69409acfb71d298d97ef98730f41943d9a19"
+      "bytes": 15323,
+      "git_blob_sha1": "d56fa6314253a0ef6484dd93193ab4ee62955505"
     },
     {
       "path": "system/database/postgresql/plan.php",
-      "bytes": 13184,
-      "git_blob_sha1": "62df6671bb166bd10414b1a8aae8e343683f325c"
+      "bytes": 13129,
+      "git_blob_sha1": "248e99198116e8f8e86dd5390b2c39679b1fe9a6"
     },
     {
       "path": "system/database/postgresql/receipt.php",
@@ -9638,13 +9653,13 @@
     },
     {
       "path": "tests/database-update-schema.py",
-      "bytes": 6701,
-      "git_blob_sha1": "6fbc8659bd5f5abf049781cd81d1f0d47cadacca"
+      "bytes": 7804,
+      "git_blob_sha1": "9abbdc5218f040fc69ae21dbf7ed7b893126142e"
     },
     {
       "path": "tests/database-update.php",
-      "bytes": 5678,
-      "git_blob_sha1": "bcb18564de74d6cb19ee8d8ad528e901788b4a07"
+      "bytes": 6278,
+      "git_blob_sha1": "02d901f5e5a5a02cfc19bc8fdec7117c0f35d9bc"
     },
     {
       "path": "tests/db-maintenance.php",
@@ -9803,8 +9818,8 @@
     },
     {
       "path": "tests/documentation-contract.py",
-      "bytes": 11614,
-      "git_blob_sha1": "dd196b9695a560b6d95a858c102b8b60aa822154"
+      "bytes": 11743,
+      "git_blob_sha1": "9cbf88e494565e967d5b2ec835d2081458d33d10"
     },
     {
       "path": "tests/editor-drafts.php",
@@ -9948,8 +9963,8 @@
     },
     {
       "path": "tests/folder-package.py",
-      "bytes": 8871,
-      "git_blob_sha1": "0658cf5e2ec44ebb77913e2ec4dace1871cae481"
+      "bytes": 8863,
+      "git_blob_sha1": "cec39b386e21965d8bf6aedd8dc797dbd9c09a66"
     },
     {
       "path": "tests/folder-source-composition.py",
@@ -10508,8 +10523,8 @@
     },
     {
       "path": "tests/paid-entitlements.php",
-      "bytes": 5269,
-      "git_blob_sha1": "444181c447a8807afbc66c173a73ae94a8ae64eb"
+      "bytes": 12159,
+      "git_blob_sha1": "e227568add8496c3079053bdcd8d012c87f4410a"
     },
     {
       "path": "tests/password-policy.php",
@@ -10678,8 +10693,8 @@
     },
     {
       "path": "tests/project-groups-core-integration.py",
-      "bytes": 7106,
-      "git_blob_sha1": "ccd07962d60be15178a9d7af833c19d518638de2"
+      "bytes": 7242,
+      "git_blob_sha1": "48630f6f2e2c0b81788de3b68451b06e82c0a684"
     },
     {
       "path": "tests/project-groups-model.py",
@@ -10928,8 +10943,8 @@
     },
     {
       "path": "tests/test-visualizer-update.py",
-      "bytes": 4820,
-      "git_blob_sha1": "d6b317f566b0bb30dbf7fa049d53be382ac99b76"
+      "bytes": 5341,
+      "git_blob_sha1": "0fb3158c13352addae46ee07f8697f5099655a09"
     },
     {
       "path": "tests/text-library-ai-evidence.php",
