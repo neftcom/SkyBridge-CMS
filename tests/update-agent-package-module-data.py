@@ -294,11 +294,15 @@ with tempfile.TemporaryDirectory(prefix='cms-module-rehearsal-') as name:
     ck(calls==['pending','review','review','pending'] and e['effect']=='files-only')
     ck(e['checks']['database_unchanged'] and e['checks']['activation_preserved'] and
        e['trial_database_sha256']==snap['sha256'] and not (work/'module-trial').exists())
-    for i,invalid in enumerate((dict(patch,**{prefix+'schema.sql':DDL.encode()+b'-- changed'}),
-                  dict(patch,**{prefix+'module.json':M['canonical'](
-                      dict(C['decode'](patch[prefix+'module.json']),uses=['database']))})),4):
-        ps,pin=patch_stage(invalid,20261210000+i)
-        execute,calls=runner('ok');prior=set(root.iterdir())
-        reject(lambda:rehearse(execute,stage=ps,digest=pin));ck(not calls and set(root.iterdir())==prior)
+    # SQL changes fail already at signed archive admission. Behavioral
+    # manifest changes are additionally rejected before native rehearsal.
+    prior=set(root.iterdir())
+    reject(lambda:patch_stage(dict(patch,**{prefix+'schema.sql':DDL.encode()+b'-- changed'}),20261210004))
+    ck(set(root.iterdir())==prior)
+    invalid=dict(patch,**{prefix+'module.json':M['canonical'](
+                 dict(C['decode'](patch[prefix+'module.json']),uses=['database']))})
+    ps,pin=patch_stage(invalid,20261210005)
+    execute,calls=runner('ok');prior=set(root.iterdir())
+    reject(lambda:rehearse(execute,stage=ps,digest=pin));ck(not calls and set(root.iterdir())==prior)
     ck({p.relative_to(site).as_posix():p.read_bytes() for p in site.rglob('*') if p.is_file()}==initial)
 print(f'PASS: {n-previous} signed isolated module rehearsal, exact composition, preservation and failure cleanup assertions (simulated native runner).')

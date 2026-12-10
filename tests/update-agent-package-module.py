@@ -380,7 +380,7 @@ echo json_encode(['schema'=>(int)$row['version'],'requested'=>Module::requested(
 define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/core/module-store.php';
 $db=cms_db();cms_transaction($db,static function(PDO $db) use($argv) {
     $address=cms_store_address(sps_data_path('config/module-state.dat'));
-    $state=json_decode(cms_store_read($address),true,32,JSON_THROW_ON_ERROR);
+    $state=json_decode(cms_store_read($address,$db),true,32,JSON_THROW_ON_ERROR);
     $state[$argv[2]]=true;cms_store_write_inside($db,$address,json_encode($state,JSON_THROW_ON_ERROR));
 });
 """
