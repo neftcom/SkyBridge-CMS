@@ -272,7 +272,57 @@ def host_fixture():
     print(f'PASS: {n} root-owned signed launch plan, legacy lock exclusion, real Unix UID peer and worker assertions (simulated transaction host).')
 
 
+
+def component_contracts():
+    # The receipt publisher is real; no component runner is admitted here.
+    specs=(('module','fixture','modules/fixture/module.json',1),
+           ('vendor','new-vendor','vendor/new-vendor/receipt.json',None),
+           ('block','fixture','system/core/service-blocks/fixture/service.php',None),
+           ('template','base-minimal','templates/base-minimal/template.json',None))
+    for family,ident,member,schema in specs:
+        with tempfile.TemporaryDirectory(prefix='cms-component-publication-') as name:
+            top=Path(name);state,site,profile,initial,legacy=install_fixture(top)
+            store=D['Installation'](profile,limits)
+            source_files={p:components[p] for p in (member,) if p in components}
+            if family=='module':
+                source_files['templates/admin/modules/fixture/panel.php']=components['templates/admin/modules/fixture/panel.php']
+            source=fixture['receipt']('1.0.0',20261209023,source_files,schema) if source_files else None
+            if family not in ('module','vendor'):
+                initial['components'].append({'family':family,'component':ident,'receipt':source})
+                initial['components'].sort(key=lambda row:(row['family'],row['component']))
+            raw=M['canonical'](initial)
+            baseline=store.enroll(raw,M['sha'](raw),legacy)
+            target_files=dict(source_files,**{member:b'new selected component'})
+            target=fixture['receipt']('1.1.0',20261210001,target_files,schema)
+            before={r['path']:r for r in initial['component_rows']}
+            after={r['path']:r for r in fixture['rows']({**components,**target_files})}
+            journal={'id':'3'*32,'format':'skybridge.cms.'+family+'-transaction/1',
+                     'phase':'restored','site_id':baseline['site_id'],'core':baseline['core'],
+                     'component':ident,'source':source,'target':target,'components':before,
+                     'components_after':after,'privileged':{r['path']:r for r in initial['privileged_rows']}}
+            restored=store.publish_component(family,source,journal)
+            ck(restored['components']==baseline['components'] and restored['component_rows']==baseline['component_rows'])
+            ck(store.publish_component(family,source,journal)==restored)
+            journal=dict(journal,phase='committed',id='4'*32)
+            reject(lambda:store.publish_component(family,target,journal)) # live bytes still old
+            ck(store.load()==restored)
+            unrelated='vendor/.htaccess'
+            invalid=dict(after,**{unrelated:dict(after[unrelated],sha256='0'*64)})
+            reject(lambda:store.publish_component(family,target,dict(journal,components_after=invalid)))
+            reject(lambda:store.publish_component(family,target,dict(journal,site_id=[0,0])))
+            put(site,member,target_files[member])
+            published=store.publish_component(family,target,journal)
+            ck(store.publish_component(family,target,journal)==published)
+            ck(store.validate(published)[0][(family,ident)]==target)
+            ck(published['core']==baseline['core'] and published['privileged_rows']==baseline['privileged_rows'])
+            ck(store.read('baseline.json')==legacy)
+            ck(published['component_rows']==list(after.values()))
+            reject(lambda:store.publish_component(family,source,dict(journal,phase='restored')))
+            ck(store.load()==published)
+    print(f'PASS: {n} cumulative protocol 2 component receipt publication assertions (all four families).')
+
+
 if __name__=='__main__':
-    if sys.argv[1:]==[]: contracts()
+    if sys.argv[1:]==[]: contracts();component_contracts()
     elif sys.argv[1:]==['--host']: host_fixture()
     else: raise SystemExit('Unexpected fixture option')
