@@ -206,6 +206,48 @@ class Installation:
         return target
 
 
+
+    def publish_component(self,family,receipt,journal):
+        """Publish only the selected component after a durable terminal decision."""
+        j=self.load()
+        need(family in P['COMPONENTS'] and
+             journal['format']=='skybridge.cms.'+family+'-transaction/1' and
+             journal['phase'] in ('committed','restored') and
+             journal['site_id']==j['site_id'] and j['core']==journal['core'] and
+             type(journal['id']) is str and E['ID'].fullmatch(journal['id']),
+             'Component publication identity differs')
+        ident=journal['component'];P['component_id'](family,ident)
+        key=(family,ident);source,target=journal['source'],journal['target']
+        if source is not None: P['receipt'](family,source)
+        P['receipt'](family,target)
+        forward=journal['phase']=='committed'
+        need(receipt==(target if forward else source),'Component decision receipt differs')
+        current,rows,privileged=self.validate(j)
+        need(privileged==journal['privileged'],'Privileged inventory differs')
+        before,after=journal['components'],journal['components_after']
+        for inv in (before,after):
+            need(type(inv) is dict and M['inventory'](
+                [inv[n] for n in sorted(inv)],R['component_path'])==inv,
+                'Invalid component journal inventory')
+        for name in set(before)|set(after):
+            if before.get(name)!=after.get(name):
+                M['owned']({'family':family,'id':ident},name)
+        def record(value,inventory):
+            items={k:v for k,v in current.items() if k!=key}
+            if value is not None: items[key]=value
+            return dict(j,components=[{'family':k[0],'component':k[1],'receipt':items[k]}
+                                      for k in sorted(items)],
+                        component_rows=[inventory[n] for n in sorted(inventory)])
+        old=record(source,before);new=record(target,after)
+        self.validate(old);self.validate(new)
+        desired=dict(new if forward else old,last_operation=journal['id'])
+        need((current.get(key)==source and rows==before) or j==desired,
+             'Installed component source differs from transaction')
+        self.verify(desired)
+        if desired!=j: E['atomic'](self.state/BASELINE,desired)
+        return desired
+
+
 def fetch_catalogue():
     """Fixed signed channel, no fallback to unsigned or legacy catalogue."""
     def fetch(name,limit):
