@@ -119,7 +119,8 @@ def check_analysis_views(page):
     view('custom')
     assert page.locator('[data-custom-plane-settings]').is_visible()
     assert page.locator('[data-plane-x],[data-plane-y],[data-plane-normal]').all_text_contents()==['A','U','R']
-    angle=page.locator('[data-plane-azimuth]')
+    angle=page.locator('input[data-plane-azimuth]')
+    assert angle.count()==1
     angle.evaluate("(el)=>{el.value='137';el.dispatchEvent(new Event('input',{bubbles:true}))}")
     assert page.locator('[data-plane-azimuth-value]').inner_text()=='137° / 317°'
     assert page.evaluate('() => fixture.analysisViews.azimuth()')==137

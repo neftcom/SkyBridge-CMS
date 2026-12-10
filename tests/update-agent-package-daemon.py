@@ -178,8 +178,8 @@ def host_fixture():
                     'maintenance_dir':'','agent_public_key':str(top/'agent.pub'),'keep_checkpoints':None}
         legacy_path=top/'legacy.json';E['atomic'](legacy_path,legacy_cfg)
         slot=top/'slot';slot.mkdir(mode=0o755)
-        for n in D['V']['FILES']:
-            shutil.copyfile(ROOT/'system/cli'/n,slot/n);(slot/n).chmod(0o644)
+        for member in D['V']['FILES']:
+            shutil.copyfile(ROOT/'system/cli'/member,slot/member);(slot/member).chmod(0o644)
         slot_files={n:M['sha']((slot/n).read_bytes()) for n in D['V']['FILES']}
         bundle={'build':20261210001,'sha256':'b'*64,'files':{'system/cli/'+n:h for n,h in slot_files.items()}}
         manifest={'format':D['V']['FORMAT'],'protocol':2,'generation':4,'build':bundle['build'],

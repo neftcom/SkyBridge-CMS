@@ -76,6 +76,8 @@ with tempfile.TemporaryDirectory() as tmp:
     pg=api['php_configure_args'](directory,True)
     check(pg==base+['--with-pdo-pgsql=shared'])
     check('--with-pdo-pgsql=shared' not in base)
+    check('--enable-fpm' not in base and api['php_configure_args'](directory,False,True)==base+['--enable-fpm'])
+    check(api['php_configure_args'](directory,True,True)==pg+['--enable-fpm'])
     check(all(v in base for v in ('--disable-mbregex','--enable-mbstring','--enable-intl','--with-sodium',
         '--without-openssl','--with-pdo-sqlite=shared','--with-sqlite3=shared','--disable-simplexml')))
 print(f'PASS: {n} runtime input, hash, archive, environment and account boundary checks (not a compiler run).')

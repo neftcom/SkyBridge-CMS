@@ -27,7 +27,7 @@ def measure(path):
         return path.stat().st_size,hashlib.file_digest(f,'sha256').hexdigest()
 
 
-def build(prefix,out):
+def build(prefix,out,*,fpm=False):
     need(os.geteuid()!=0,'Run runtime collection as the unprivileged builder')
     prefix=prefix.resolve(strict=True)
     need(not out.exists() and not out.is_symlink() and out.is_absolute() and
@@ -46,6 +46,11 @@ def build(prefix,out):
     executables={'usr/bin/php':php,'usr/bin/env':Path('/usr/bin/env'),
                  'usr/bin/pdftotext':Path('/usr/bin/pdftotext'),
                  EXT+'/pdo_sqlite.so':ext/'pdo_sqlite.so',EXT+'/sqlite3.so':ext/'sqlite3.so'}
+    if fpm:
+        program=prefix/'sbin/php-fpm'
+        version=subprocess.check_output([str(program),'-c',str(prefix/'etc/php.ini'),'-v'],env=env,text=True,timeout=30)
+        need('PHP 8.4.28 (fpm-fcgi)' in version,'Pinned PHP-FPM fixture required')
+        executables['usr/bin/php-fpm']=program
     out.mkdir(mode=0o700)
     image=out/'root';image.mkdir(mode=0o755)
     inventory={}
@@ -141,5 +146,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prefix',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--fpm',action='store_true')
     args=parser.parse_args()
-    build(args.prefix,args.output)
+    build(args.prefix,args.output,fpm=args.fpm)

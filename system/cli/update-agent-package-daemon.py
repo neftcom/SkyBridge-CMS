@@ -242,13 +242,23 @@ def main():
     D['signed_slot'](c,legacy)
     if args.operation=='guard':
         return 0 if strict_guard(p,args.unit,[p['service']['unit'],*legacy['writer_units']]) else 1
+    return serve_host(path,c,legacy,limits)
+
+
+def serve_host(path,c,legacy,limits,*,open_stream=None):
+    """Trusted slot entry; fixture may inject a signed local artifact stream.
+
+    Only main() is reachable from the deployed command line. No transport
+    or callable can be selected by a socket request or host configuration.
+    """
+    p=legacy['profile']
     I['verify_runtime'](c['runtime'],c['runtime_rows'],limits)
     host=LinuxHost(path,c,legacy,limits)
     host.inspect()
-    # Do not require the prior live inventory to match during recovery of a
-    # switching transaction: its durable journal decides which side wins.
+    # During recovery the durable journal, not a new scan, decides which
+    # side of a switching operation is authoritative.
     if E['node'](host.state/TX['PENDING']) is None: host.installation.verify(host.installation.load())
-    with G['Gateway'](p,host,host.context,refresh=host.refresh_catalogue) as gateway:
+    with G['Gateway'](p,host,host.context,refresh=host.refresh_catalogue,open_stream=open_stream) as gateway:
         with listener(p) as sock:
             serve_bound(sock,gateway,A['in_unit'],refresh=host.refresh_catalogue)
     return 1
