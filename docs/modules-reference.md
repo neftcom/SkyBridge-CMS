@@ -9,7 +9,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.37 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.7 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
+| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
@@ -90,8 +90,8 @@ Independent local-time calendar presentation of typed lunar boundary windows; no
 
 Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads.
 
-- Purpose: `standalone`; services: `database`, `modules`, `security`, `locale`, `backups`, `ai`; required packages: —.
-- Permission names: `evaluate`; declared write actions: `create`, `approve`, `withdraw`, `evaluate`, `explain`.
+- Purpose: `standalone`; services: `database`, `modules`, `security`, `locale`, `backups`, `ai`, `access`; required packages: —.
+- Permission names: `evaluate`, `profile_jyotish-natal`, `profile_prashna`, `profile_western-horary`, `topic_general`, `topic_work`, `topic_study`, `topic_relationships`, `topic_travel`, `topic_property`, `topic_personal-development`; declared write actions: `create`, `approve`, `withdraw`, `evaluate`, `explain`.
 - Capabilities: `ai`.
 
 | API operation | Version | Access | Permission | Required inputs | Other inputs | Result fields | Description |
@@ -99,6 +99,8 @@ Independent versioned rule evaluation and reviewed AI explanation; no astronomic
 | `module.astro-interpretation.evaluate` | 1 | account | evaluate | `set_key`, `version`, `facts` | — | `set_key`, `version`, `review_revision`, `profile`, `facts_sha256`, `rules_sha256`, `counts`, `rules`, `sources`, `question_topic`, `context_sha256`, `conflicts` | Evaluate supplied minimized typed chart facts using an approved immutable rule-set version. No storage or AI call. Source provenance belongs to the calling core graph. |
 | `module.astro-interpretation.catalog` | 1 | account | evaluate | `profile`, `page` | — | `items`, `total`, `number`, `pages`, `question_topics` | List approved versions for a selected calculation profile and allowed non-free-text question topics; no source payload, draft or withdrawn metadata. |
 | `module.astro-interpretation.evaluate_context` | 1 | account | evaluate | `set_key`, `version`, `facts`, `question_topic` | — | `set_key`, `version`, `review_revision`, `profile`, `facts_sha256`, `rules_sha256`, `counts`, `rules`, `sources`, `question_topic`, `context_sha256`, `conflicts` | Evaluate an approved rule set using minimized typed chart facts and an explicit enumerated question focus; no free-text or AI call. |
+
+Account interpretation additionally requires the exact profile and topic grants; no-focus requests require general access. The catalogue filters available question topics and hides unavailable profiles. No public or AI account interpretation is enabled by these grants.
 
 ### avatars
 

@@ -79,5 +79,15 @@
   "reserved_0010": 10,
   "reserved_0030": 30,
   "reserved_0031": 31,
-  "reserved_0034": 34
+  "reserved_0034": 34,
+  "permission.profile_jyotish-natal": 77,
+  "permission.profile_prashna": 78,
+  "permission.profile_western-horary": 79,
+  "permission.topic_general": 80,
+  "permission.topic_work": 81,
+  "permission.topic_study": 82,
+  "permission.topic_relationships": 83,
+  "permission.topic_travel": 84,
+  "permission.topic_property": 85,
+  "permission.topic_personal-development": 86
 }

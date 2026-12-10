@@ -127,17 +127,17 @@ jobs:
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/veda-renderer-browser.py
 
       - name: Full development gate for requested test candidate
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210010 qualification candidate')
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210011 qualification candidate')
         shell: bash
         run: |
           set -euo pipefail
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B docs/tools/run-native-gate.py --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/cms-full-gate"
       - name: Retain full gate evidence
-        if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210010 qualification candidate') }}
+        if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210011 qualification candidate') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: CMS-20261210010-full-gate
+          name: CMS-20261210011-full-gate
           path: ${{ runner.temp }}/cms-full-gate/
           if-no-files-found: ignore
           retention-days: 30
@@ -146,7 +146,7 @@ jobs:
     # Explicit test-candidate publication; the signed release channel is
     # never modified. Native, browser and full development gates must pass.
     needs: standalone
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210010 qualification candidate')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210011 qualification candidate')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -168,12 +168,12 @@ jobs:
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
           python3 -B docs/tools/publish-qualified-candidate.py --expected-source "$GITHUB_SHA" \
-            --build 20261210010 --changes 'Veda: shared configurable public feature access, single-field camera presets and zoom, complete UTC calendar day and independent local clock formatting. Schema 69, unsigned intermediate candidate.' \
+            --build 20261210011 --changes 'Veda: public feature policy, camera and calendar controls, explicit local clock and regression fixes; profile and question permissions for reviewed deterministic interpretations. Schema 69, unsigned intermediate candidate.' \
             --artifact "$RUNNER_TEMP/cms-intermediate-candidate"
       - name: Retain verified candidate artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: SkyBridge-CMS-20261210010-unsigned-candidate
+          name: SkyBridge-CMS-20261210011-unsigned-candidate
           path: ${{ runner.temp }}/cms-intermediate-candidate/
           if-no-files-found: error
           retention-days: 30
@@ -184,5 +184,5 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish qualified unsigned CMS candidate 20261210010"
+          git commit -m "Publish qualified unsigned CMS candidate 20261210011"
           git push origin HEAD:refs/heads/main

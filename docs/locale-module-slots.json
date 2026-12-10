@@ -2336,7 +2336,17 @@
       "topic_relationships",
       "topic_travel",
       "topic_property",
-      "topic_personal-development"
+      "topic_personal-development",
+      "permission.profile_jyotish-natal",
+      "permission.profile_prashna",
+      "permission.profile_western-horary",
+      "permission.topic_general",
+      "permission.topic_work",
+      "permission.topic_study",
+      "permission.topic_relationships",
+      "permission.topic_travel",
+      "permission.topic_property",
+      "permission.topic_personal-development"
     ],
     "shared": {
       "profile": -1738,

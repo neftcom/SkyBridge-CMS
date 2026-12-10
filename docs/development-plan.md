@@ -125,7 +125,7 @@ extraction; any necessary persistence change must be reviewed separately.
 
 ### Planned stage: public observation and tablet presentation (VEDA-UX-PUBLIC)
 
-Status: source increment 20261210010 prepared for qualification,
+Status: source increment 20261210011 prepared for qualification,
 following deployed build 20261210009. Keep the one native spatial scene
 and independent layer switches. The already published package is immutable.
 
@@ -172,7 +172,7 @@ create a Veda-specific user, role, subscription or balance subsystem.
 
 ACCESS-SERVICES-01 — shared feature permissions
 
-First source increment 20261210010: manifest public eligibility, shared
+First source increment (20261210010, corrected in 20261210011): manifest public eligibility, shared
 unassignable policy row in the existing role store, core Access editor
 and three independent Veda reference capabilities. Qualification and
 operator activation pending. No new schema or automatic module grant.
@@ -194,6 +194,12 @@ server operation as well as in the UI. A hidden button is not a security
 boundary. Revocation applies to future reads and calls, including AI.
 
 ACCESS-SERVICES-02 — method, question and interpretation capabilities
+
+First implementation in 20261210011: seven independent question-topic
+and three profile account permissions for deterministic rule evaluation,
+filtered catalogue, no-focus general gate and direct/composed API checks.
+No automatic grants. Account AI execution, reviewed cross-topic source
+classification, commercial scopes and tariff policies remain open.
 
 The existing interpretation module has three profiles
 (jyotish-natal, prashna, western-horary) and these exact topic identifiers:

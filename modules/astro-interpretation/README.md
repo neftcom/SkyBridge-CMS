@@ -15,3 +15,26 @@ Current rule grammar also supports context (field/equals over validated profile,
 The current evaluate_context operation adds an explicit enumerated question focus to the same approved-version read path. No free-text question or raw chart is sent to AI; unknown focus remains unknown. The evaluation receipt includes question_topic, context_sha256 and explicit conflict edges. AI synthesis must name every active conflict ID as well as all matched IDs. Development source drafts in docs/veda/rule-drafts are not automatic seeds or approved corpus; AI flags remain false until human review.
 
 The approved-version catalog supplies the canonical question_topics list. The Veda theme can explicitly choose a topic via the authorized read graph for its own exact chart revision; the topic remains separate from the chart. The existing private-page GET workflow may expose the category code in URL history and access logs, so users see that limitation before selecting a topic. It does not accept a personal question text. No automatic AI request.
+
+### Independent profile and question grants
+
+The account catalogue, evaluate and evaluate_context require the existing
+`evaluate` grant plus the requested `profile_<id>` grant and a
+`topic_<id>` grant. The seven topic identifiers and three profile
+identifiers are the same closed catalogues used by the evaluator. A
+missing explicit question topic requires `topic_general`; the original
+null focus and result digest semantics are retained. The catalogue
+returns only permitted topics for the requested profile, and returns
+no versions when that profile has no permitted topic. Direct API and
+composed read jobs use the same live account snapshot and cannot
+bypass these grants. Existing accounts must be assigned the desired
+additional rights by the core access administrator; no migration
+silently grants them.
+
+This increment governs the requested interpretation profile and focus,
+not an independent classification of every rule or its meaning. Existing
+reviewed rule sets still contain their own conditions and source metadata;
+editorial review of cross-topic rule content remains necessary before a
+commercial catalogue is enabled. Account AI interpretation, temporary
+trials, payment reservations, subscriptions and settlement remain separate
+planned stages. The owner-only reviewed AI tool is unchanged.

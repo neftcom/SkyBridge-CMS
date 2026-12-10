@@ -74,3 +74,13 @@ Relationships
 Travel
 Property
 Personal development
+Interpretation profile: Jyotish natal
+Interpretation profile: Prashna
+Interpretation profile: Western horary
+Interpret questions: general
+Interpret questions: work and career
+Interpret questions: study
+Interpret questions: relationships
+Interpret questions: travel
+Interpret questions: property
+Interpret questions: personal development
