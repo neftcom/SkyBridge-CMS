@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "3518d51f3c75d1a540fd34772d7a51ab1a03a134",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native component transaction qualification, guarded module database publication via non-root SQLite helper, strict logical rollback comparison, isolated fixture-only admission for full signed component transactions through systemd and PHP-FPM. Production component admission, PostgreSQL and vendor database effects remain closed; full qualification pending.",
-  "inventory_sha256": "d94d70082f8f856837e1952e0e5597cc43a8e98598e2babfd8e026fbbeace73c",
+  "base_code_commit": "a439c42a11c0a1cbbaad4796330ee79d48074b38",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 specialized signed editor vendor configuration preparation for SQLite and PostgreSQL, core-owned native approval revocation, strict revision-bound logical records and native/contract tests; module fixture import guard fix. Vendor configuration application, production component admission and PostgreSQL installation remain closed; qualification pending.",
+  "inventory_sha256": "87610e623e36944ca42e89e49445aa1db078c1130efacfb92414190e07bc5e7f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4257,
-      "git_blob_sha1": "9e75654467ebc03e355ae6e270f42c1da0974b71"
+      "bytes": 4365,
+      "git_blob_sha1": "f6a5461c2c8b71c83783889dad8b1bc6a5df7d2d"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 38219,
-      "git_blob_sha1": "d785bfa00af628085bc1dbb28733960b5de4a458"
+      "bytes": 40163,
+      "git_blob_sha1": "f1114e78d703af145d85932db6449ed477c2c3ad"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2863,8 +2863,8 @@
     },
     {
       "path": "system/cli/update-agent-package-vendor.py",
-      "bytes": 9228,
-      "git_blob_sha1": "e1488bbf5e78dca81c0e0a43a3ff77586d875153"
+      "bytes": 15450,
+      "git_blob_sha1": "e25d82a0354d50d2e5f134230fdd974cfaff20f5"
     },
     {
       "path": "system/cli/update-agent-package-view.py",
@@ -5160,6 +5160,11 @@
       "path": "system/core/vendor-deployed.php",
       "bytes": 6867,
       "git_blob_sha1": "23bdef9a1a1857c1c6ec487b9e3ce625b1fd4c49"
+    },
+    {
+      "path": "system/core/vendor-editor-lifecycle.php",
+      "bytes": 5655,
+      "git_blob_sha1": "8c582d7833742fede8ba9c62d7ca02dbec0adf82"
     },
     {
       "path": "system/core/vendor-inventory.php",
@@ -9103,8 +9108,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5500,
-      "git_blob_sha1": "494f4e8d5f1ba72eed86488aa8f63ebdd02c77b2"
+      "bytes": 5527,
+      "git_blob_sha1": "9d9622de7d0811b2498ed54ded7c1bd3fa420e25"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10773,8 +10778,8 @@
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
-      "bytes": 14115,
-      "git_blob_sha1": "1457dd8e37e15dfbc3594910bcfb449a4b2aa90b"
+      "bytes": 14412,
+      "git_blob_sha1": "997bd84197c385fc807429a9a65a3f3dbd45f86c"
     },
     {
       "path": "tests/postgresql-runtime-admission.php",
@@ -11303,8 +11308,8 @@
     },
     {
       "path": "tests/update-agent-package-module.py",
-      "bytes": 25101,
-      "git_blob_sha1": "e3a85a2cc5fd9fa6ea177705e142761987fe98bd"
+      "bytes": 25138,
+      "git_blob_sha1": "2a5ca367f1ddfd18577fa3ed1fd442f7cef22065"
     },
     {
       "path": "tests/update-agent-package-native.py",
@@ -11353,8 +11358,8 @@
     },
     {
       "path": "tests/update-agent-package-vendor.py",
-      "bytes": 12179,
-      "git_blob_sha1": "8de23771d90cfcb689325471221854eb449fe974"
+      "bytes": 16118,
+      "git_blob_sha1": "a871242ff09f8373c29c09c8b7b76f0136d059f2"
     },
     {
       "path": "tests/update-agent-package-view.py",
@@ -11490,6 +11495,11 @@
       "path": "tests/vendor-catalog-intake.php",
       "bytes": 4108,
       "git_blob_sha1": "22419993d853f3b6b594959352f873929c0e8d29"
+    },
+    {
+      "path": "tests/vendor-editor-lifecycle.php",
+      "bytes": 7629,
+      "git_blob_sha1": "23bfdc2700e0d7309d5348604150220cfd2cd48e"
     },
     {
       "path": "tests/vendor-localization.mjs",
