@@ -123,6 +123,165 @@ installation/activation of blocks and modules. Keep existing tested
 security and database contracts. No schema change is assumed for this
 extraction; any necessary persistence change must be reviewed separately.
 
+### Planned stage: public observation and tablet presentation (VEDA-UX-PUBLIC)
+
+Status: requested following deployed build 20261210009. Keep the one
+native spatial scene and independent layer switches. This is a separate
+development increment; the already published package is immutable.
+
+- Remove experimental-observation confirmation from the normal authorized
+  workflow; calculate the permitted sky automatically after the visitor
+  supplies valid coordinates or grants browser geolocation permission.
+  No invented location on denial; retain manual location selection and
+  explicit recalculation. Apply live access checks and the common
+  anonymous-form CSRF, same-origin and rate protections before calculation.
+- Open the reference 3D observation and ordinary permitted astronomical
+  and astrological calculations to visitors by administrator-configured
+  common access policy. Keep administration, private data/DEM catalogues,
+  editing and account-specific evidence behind their existing boundaries.
+- Improve initial native drawing resolution, framing and celestial line
+  and label legibility before the first gesture. Verify the actual tablet.
+- Remove the redundant global-sphere heading, reset button and separate
+  Earth camera menu from the normal unified view. Provide two camera
+  presets (overview and observer positioning) at the bottom right and a
+  synchronized logarithmic zoom slider below. Do not hide sky layers or
+  change the selected time when moving the camera.
+- Fix wrapping and containment of the additional-parameters disclosure.
+- Default to one selected UTC calendar day, with date selection and a
+  24-hour timeline, initially selecting the nearest admitted sample to
+  the current instant when showing today's date. A date change obtains
+  the new authoritative calculation, not invented ephemerides. Keep
+  detailed calculation periods configurable and the selected UTC explicit;
+  choose an admitted sampling step for the complete day and body set
+  (30 minutes for the existing ten-body sample budget). Do not increase
+  computational budgets merely to make the slider span one day.
+- Test guests and accounts, missing location consent, denied operations,
+  one scene, initial framing, wheel/pinch/slider/preset synchronization,
+  narrow and tablet layouts, date changes, midnight and the existing
+  numerical and terrain analysis contracts.
+
+### Planned stage: shared feature access and interpretation services (ACCESS-SERVICES)
+
+Status: requested. Implement using the common CMS permission catalog,
+roles, groups, individual policies and the existing paid entitlement
+kernel described in [Purchased service rights](paid-access.md). Do not
+create a Veda-specific user, role, subscription or balance subsystem.
+
+ACCESS-SERVICES-01 — shared feature permissions
+
+The module manifest declares stable, localized permission names, never
+grants itself permissions. Register separately controllable capabilities
+for the 3D view, astronomical calculations, astrological calculations,
+advanced analysis, rule-based interpretation, AI interpretation and
+administrative functions. Reuse existing named account grants and
+resource policies. Where anonymous visitors need a configurable feature
+grant, extend the common core policy for public read/calculation
+capabilities: do not fake a user account, put guests in account-only
+groups, or make all module capabilities public. Public grants are set
+centrally by the administrator, not by an individual module's installer.
+The initial desired site policy allows all visitors to see and calculate
+the normal public observation; interpretation, private data and
+administration remain independently governed. Check rights at each
+server operation as well as in the UI. A hidden button is not a security
+boundary. Revocation applies to future reads and calls, including AI.
+
+ACCESS-SERVICES-02 — method, question and interpretation capabilities
+
+The existing interpretation module has three profiles
+(jyotish-natal, prashna, western-horary) and these exact topic identifiers:
+general, work, study, relationships, travel, property, personal-development.
+Use these validated identifiers rather than unrestricted user-supplied
+permission names. Permit separate policy and tariff settings by profile,
+question topic and interpretation method (reviewed deterministic rules
+or AI synthesis). A question category may be publicly offered while its
+answer requires an account and specific authorization. Expose only
+permitted categories and approved rule-set versions through the catalog;
+enforce the same restrictions on evaluate, evaluate_context, direct API
+and any alternative workflow. The legacy generic evaluate permission
+must not bypass a newly protected topic. Treat an omitted topic as an
+explicitly governed general interpretation, not a bypass. Allow future
+declared topics and profiles through the same general mechanism.
+Retain approved source provenance, model consent, source rights,
+privacy and uncertainty safeguards; traditional interpretations are not
+established predictions.
+
+ACCESS-SERVICES-03 — trial and staged access
+
+Support centrally configured free access and limited test access for
+selected accounts or groups, separately by capability and question
+category. A trial may be bounded by an expiry and/or a number of
+questions and may include or exclude AI. Reuse the common permission
+and entitlement model for temporary grants and metered use; distinguish
+administrator-authorized trial grants from verified paid settlements.
+No fake settlement, silent payment activation or unrestricted provider
+access. Trial expiry must not disable independent public visualization
+or erase previous permitted results. Record grant provenance and audit
+administrator changes; no user-controlled test-mode bypass.
+
+ACCESS-SERVICES-04 — two independent commercial approaches
+
+Both approaches can coexist for the same site, and the administrator
+chooses which services/categories/methods are offered through each.
+
+| Commercial approach | Common entitlement contract | Service behavior |
+| --- | --- | --- |
+| Pay per question | One-time (once) right bound to an exact account, service/tariff revision and stable question/action resource | A verified payment authorizes one specified interpretation. The quote states whether reviewed-rule interpretation and/or AI synthesis is included. Bind the question identity and immutable input/profile/topic/method revision before settlement; retries and reopening an already completed answer must not silently charge again. A new question or a change that constitutes a new service requires a new explicit order under the published terms. |
+| Subscription | Timed right, optionally combined with metered balance and expiry, scoped to the purchased service or declared group of services | Access to the exact included categories, profiles and methods during the purchased period, with an explicit tariff-defined question allowance or unlimited use where offered. AI inclusion, quotas and provider budgets are separate policy settings. Renewals extend or add the agreed coverage through verified settlement; changing a plan never silently modifies rights already bought. |
+
+A subscription is a commercial plan, not an unrestricted CMS role.
+Represent the covered question categories with a stable server-owned
+service/resource scope; if the existing exact-resource entitlement
+contract needs group coverage, implement a reusable scoped service
+resolver in the core and qualify it before enabling subscriptions.
+Do not enumerate or grant unrelated operations implicitly. A valid
+subscription covering the request should be used before requesting a
+new payment; do not spend a pay-per-question unit unnecessarily.
+The common access policy and the exact entitlement must both permit
+the operation. Payment never bypasses a ban, account eligibility,
+source rights, private-data scope, provider budget or administrative
+permission. Free and trial access remain configurable alternatives,
+not extra mandatory purchases.
+
+ACCESS-SERVICES-05 — payments, execution and recovery
+
+Reuse the Payments module for offers, tariffs, orders, gateway adapters
+and verified settlement; the core owns durable rights, expiry, usage
+and revocation independently of the module. Provide one administrator
+catalog of services, question groups, trial policies, price and
+subscription terms, with localized descriptions. Price, period,
+allowance, AI inclusion and renewal policy remain operator choices;
+do not hardcode a commercial tariff or activate automatic recurring
+charges by default. Automatic renewal, if added, requires explicit
+customer authorization, clear terms, cancellation and verified gateway
+support. A cancellation stops future renewal without silently
+discarding already paid coverage, subject to the actual refund policy.
+
+Bind orders and fulfillment to account, exact resource/action, price
+revision, scope and idempotent settlement. Reserve the permitted unit
+and claim the execution durably before an external AI request; commit
+consumption only according to the agreed service-completion contract.
+A duplicate payment notification, browser retry or repeated request
+cannot create extra rights, extra charges or an extra provider call.
+Define recovery of failed/ambiguous AI runs, expiration during execution,
+refunds, reversals and safe release/compensation of reservations before
+enabling production charging. Recheck ACL and source rights at dispatch
+and before delivery; protect the previous result and receipt separately
+from authorization to ask a new question. Preserve backup/restore
+reconciliation of commercial rights and audit history. Support the
+same verified commercial workflow from a page or the common chat
+service without introducing a second checkout or accounting system.
+
+ACCESS-SERVICES-06 — qualification
+
+Exercise anonymous, registered, role/group and individual grants,
+explicit revocation, every question category and profile, omitted-topic
+and alternate-endpoint bypass attempts, free/trial expiry and exhaustion,
+one-question and subscription scope, renewal/cancellation, simultaneous
+rights, duplicate requests and settlements, failure recovery, refund,
+backup/restore, localization, and real provider integration. Keep
+unqualified paid execution disabled. The currently published
+20261210009 package does not implement these stages.
+
 ## Localization and source quality
 
 The system language controls CMS labels, module views, templates and
