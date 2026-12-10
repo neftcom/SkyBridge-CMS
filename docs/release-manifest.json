@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6dcad1aa0d9143f26371fb6eb3293302cdbb1d65",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 real Linux static sandbox qualified on previous commit, minimal pinned PHP runtime dependency collector and signed native migration systemd integration fixture added. Actual PHP sandbox run pending; active v1 supervisor and production site unchanged.",
-  "inventory_sha256": "30ea54a7f72347e1fa4831c3d876678205479ac024cab151b117cfe1a1e75177",
+  "base_code_commit": "b3fb219a7ddcf48daf9bab6e36009792bff04422",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-04 signed module source and owned templates validation, private native ZIP reconstruction, exact forward migration admission, read-only native review and disposable native attach fixtures. Production executor and module-specific preservation invariants remain pending. Active v1 supervisor and production site unchanged.",
+  "inventory_sha256": "7ca70d8d455f11197cd7066531c53c3276c0138ec484167c45bee8d266274e5a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 2416,
-      "git_blob_sha1": "653c4f64f00e8af37b606cd9e2645f9ab7f102cb"
+      "bytes": 2528,
+      "git_blob_sha1": "ad7ca0b40a7665ba8ac7591cb3cdf523a458b933"
     },
     {
       "path": ".gitignore",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 48096,
-      "git_blob_sha1": "3fd676e0634d8850f55ca08c50b7f9c79bd0edb7"
+      "bytes": 49704,
+      "git_blob_sha1": "f6bc00673f257bf029dc1350eba1eb382d46f9ff"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 22554,
-      "git_blob_sha1": "f709549fb662fad000f3df19cffac0d1e510f6d2"
+      "bytes": 23118,
+      "git_blob_sha1": "927b02c8292ef968876e238719c830ad8fb6b454"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2657,6 +2657,11 @@
       "git_blob_sha1": "bebad5e16d1b7473706f0e33ff495088a6a98b3c"
     },
     {
+      "path": "system/cli/module-package-review.php",
+      "bytes": 1145,
+      "git_blob_sha1": "9f43bec0344af828838d3e638cb90dc3c4fa5657"
+    },
+    {
       "path": "system/cli/module-package.php",
       "bytes": 1790,
       "git_blob_sha1": "a72a80d7d725de550c1c3aa2cbeea25eead3dd4a"
@@ -2723,8 +2728,8 @@
     },
     {
       "path": "system/cli/update-agent-package-core.py",
-      "bytes": 15850,
-      "git_blob_sha1": "a02dae082ff9c1f6c4b66b773d35da5d9af44ac4"
+      "bytes": 15879,
+      "git_blob_sha1": "f2d29a924657111c257f9613e97c2bd849efe231"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2743,8 +2748,13 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14285,
-      "git_blob_sha1": "d0568b342ede5bea68ba2d0704c07bd8aee5f607"
+      "bytes": 14333,
+      "git_blob_sha1": "02b7d06c456c5cbadff03b117f1ff225666d17fb"
+    },
+    {
+      "path": "system/cli/update-agent-package-module.py",
+      "bytes": 18248,
+      "git_blob_sha1": "74865a6420975cde209cb8972605a064edde3a09"
     },
     {
       "path": "system/cli/update-agent-package-native.py",
@@ -8993,8 +9003,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 4583,
-      "git_blob_sha1": "0ebabcc30bd70b2828d11920941605a69f68276c"
+      "bytes": 4697,
+      "git_blob_sha1": "29e7a360e308abae758c9d55813caecca881488b"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11140,6 +11150,11 @@
       "path": "tests/update-agent-package-host.py",
       "bytes": 21218,
       "git_blob_sha1": "22b3ce6af7b56b2fcd35d13fd3a7a70c7159be7a"
+    },
+    {
+      "path": "tests/update-agent-package-module.py",
+      "bytes": 17667,
+      "git_blob_sha1": "df138e203081187d704f852979a341c456752be0"
     },
     {
       "path": "tests/update-agent-package-native.py",
