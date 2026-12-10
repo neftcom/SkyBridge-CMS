@@ -29,6 +29,13 @@ ac(!cms_account_challenge_finish($db,'register',$email,$origin,$code,'owner','vi
 ac(cms_account_challenge_finish($db,'register',$email,$origin,$code,'visitor','visitor-password','visitor-password',$now),'register');
 ac(!cms_account_challenge_finish($db,'register',$email,$origin,$code,'other','visitor-password','visitor-password',$now),'replay rejected');
 $a=cms_account_get('visitor');ac($a->emailChecked===1&&cms_account_authenticate('visitor','visitor-password')!==null,'verified account');
+foreach([" visitor ","\tvisitor\r\n","\u{00A0}visitor\u{202F}"] as $login)
+    ac(cms_account_authenticate($login,'visitor-password')?->id===$a->id,'clipboard login identity');
+foreach(["vis itor","visitor\0","\u{200B}visitor","\xFFvisitor"] as $login)
+    ac(cms_account_authenticate($login,'visitor-password')===null,'invalid identity rejected');
+ac(cms_account_authenticate(' visitor ','visitor-password ')===null,'password whitespace unchanged');
+ac(cms_account_authenticate(' owner ','owner-test-password')===null,'owner remains excluded from visitor authentication');
+ac(cms_login_owner_identity("\u{00A0}OWNER@EXAMPLE.TEST ",(object)cms_site_config($db)),'pasted owner email');
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),$a->id,$origin,$now+1000]);
 ac(cms_account_challenge_issue($db,'reset','owner@example.test',$origin,$now)===null,'owner reset excluded');
 $reset=cms_account_challenge_issue($db,'reset',$email,$origin,$now);

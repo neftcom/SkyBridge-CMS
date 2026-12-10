@@ -289,3 +289,7 @@ retiring the active reservation. Old v1 requests and guards remain
 unchanged and must not run concurrently with this candidate. The
 exclusive service/slot enrollment and real host adapter are not yet
 implemented; this is a protected gateway library, not a deployed daemon.
+
+The common login policy trims only outer Unicode whitespace from submitted
+owner identity and public usernames. It does not relax stored login/email
+validation, alter passwords, change owner-route policy or bypass factors.

@@ -2,6 +2,7 @@
 require_once __DIR__.'/access.php';
 require_once __DIR__.'/account-challenges.php';
 require_once __DIR__.'/password-policy.php';
+require_once __DIR__.'/login-policy.php';
 function cms_account_login($login): string {
     if (!is_string($login) || strlen($login)>35 || !preg_match('/^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/D',$login))
         throw new InvalidArgumentException('Invalid login.');
@@ -107,7 +108,8 @@ function cms_account_save_inside(PDO $db,string $old,object $record): bool {
 }
 function cms_account_authenticate(string $login,string $password): ?object {
     if ($password==='' || strlen($password)>4096 || str_contains($password,"\0")) return null;
-    $record=cms_account_get($login);
+    $identity=cms_login_identity($login);
+    $record=$identity===null?null:cms_account_get($identity);
     // Spend comparable password-verification work for unknown/owner accounts.
     $eligible=$record&&!cms_access_owner(cms_db(),$record->id)&&str_starts_with($record->password,'sps-v2:');
     $dummy=cms_account_password_algo()==='argon2id'?'$argon2id$v=19$m=65536,t=4,p=1$WUZVM2YxUzZzekViOU80bQ$h+CfmrRYIyWFkcPIdCGEOrazbgA2jXaG1Qvz/INMnQo':'$2y$12$5rjklyGMaflo.W2g.BbWfufESuFMOjg58zRJ5KYfC3alWznmQPgHq';

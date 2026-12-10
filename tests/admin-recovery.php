@@ -4,6 +4,8 @@ require dirname(__DIR__).'/system/admin-recovery.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();} catch(RuntimeException $e) {ck(true,'rejected recovery issue');return;}throw new LogicException('Recovery issue accepted');}
 $old='fixture-old-password';$new='fixture-new-password';
+ck(sps_admin_password_verify(' fixture-password ',cms_account_password(' fixture-password ')),'exact whitespace password accepted');
+ck(!sps_admin_password_verify('fixture-password',cms_account_password(' fixture-password ')),'password never trimmed');
 $stored=(object)['adminPassword'=>cms_account_password($old),'salt'=>'','adminRecoveryHash'=>''];
 // Model the compare-and-save boundary; the real SQLite writer is checked below.
 $save=static function(object $next,string $revision) use (&$stored): bool {
