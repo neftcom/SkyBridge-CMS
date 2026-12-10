@@ -63,12 +63,12 @@ export function localSolarGeometry(direction,origin,radius){
     // Incoming arrow stops short of the observer marker; length is schematic.
     return arrow(add(origin,scale(unit,.92*radius)),add(origin,scale(unit,.12*radius)),unit,u,.10*radius);
 }
-export function createCesiumSolarDisplay(C,scene,points,mode,radius){
+export function createCesiumSolarDisplay(C,scene,points,mode,radius,{independent=false}={}){
     const originalLight=scene.light;
     let layer=null,direction=null,epoch=null,active=false;
     const refresh=()=>{
-        active=!!direction&&scene.globe.show;
-        scene.globe.enableLighting=active;
+        active=!!direction&&(independent||scene.globe.show);
+        scene.globe.enableLighting=active&&scene.globe.show;
         if(!active){
             scene.light=originalLight;
             if(layer)layer.show=false;

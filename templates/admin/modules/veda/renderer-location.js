@@ -102,6 +102,28 @@ export function attachEarthOverviewZoom(C,scene,controller,enabled){
         closed=true;canvas.removeEventListener('wheel',wheel);handler.destroy();
     };
 }
+// Exact local display frame at the already admitted observer. This is
+// a coordinate transform for camera/geometry, not another sky calculation.
+export function earthEnuTransform(earthOrigin,localOrigin,latitude,longitude){
+    const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+    if(!vector(earthOrigin)||!vector(localOrigin)||!Number.isFinite(latitude)||!Number.isFinite(longitude)||
+        Math.abs(latitude)>90||Math.abs(longitude)>180)throw Error('Invalid ENU display origin');
+    const p=latitude*Math.PI/180,l=longitude*Math.PI/180,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
+    const axes=[[-sl,cl,0],[-sp*cl,-sp*sl,cp],[cp*cl,cp*sl,sp]];
+    const worldVector=v=>[0,1,2].map(i=>axes.reduce((sum,a,j)=>sum+a[i]*v[j],0));
+    const localVector=v=>axes.map(a=>a.reduce((sum,x,i)=>sum+x*v[i],0));
+    return {worldVector,localVector,
+        worldPoint:v=>worldVector(v.map((x,i)=>x-localOrigin[i])).map((x,i)=>x+earthOrigin[i]),
+        localPoint:v=>localVector(v.map((x,i)=>x-earthOrigin[i])).map((x,i)=>x+localOrigin[i])};
+}
+export function localCameraOrbit(position,direction,frame,targetHeight){
+    if(!Number.isFinite(targetHeight))return null;
+    const eye=frame.localPoint(position),ray=frame.localVector(direction);
+    if(!eye.every(Number.isFinite)||!ray.every(Number.isFinite)||Math.abs(ray[2])<1e-10)return null;
+    const distance=(targetHeight-eye[2])/ray[2];
+    if(!Number.isFinite(distance)||distance<=0)return null;
+    return {position:eye,target:eye.map((x,i)=>x+distance*ray[i])};
+}
 // Match physical display pixels where practical. Bound both texture
 // dimensions and total drawing-buffer area on high-density tablets.
 export function earthResolutionScale(width,height,ratio=1){
@@ -258,6 +280,7 @@ export function attachEarthControls(root,adapter,signal){
         if(!button.disabled)adapter.earthView(button.dataset.earthView);
     },{signal});
     const placeToggle=root.querySelector('input[data-earth-places]'),
+        skyGrid=root.querySelector('input[data-sky-grid]'),
         planet=root.querySelector('input[data-earth-globe]'),
         missingPlaces=root.querySelector('[data-earth-places-missing]');
     const hasPlanet=planet&&typeof adapter.setEarthGlobeVisible==='function';
@@ -269,6 +292,13 @@ export function attachEarthControls(root,adapter,signal){
         adapter.setEarthPlacesVisible(placeToggle.checked);
         if(missingPlaces)missingPlaces.hidden=available;
     };
+    if(skyGrid&&typeof adapter.setCelestialGridVisible==='function'){
+        skyGrid.checked=skyGrid.dataset.skyVisible!=='off';
+        adapter.setCelestialGridVisible(skyGrid.checked);
+        skyGrid.addEventListener('change',()=>{
+            skyGrid.dataset.skyVisible=skyGrid.checked?'on':'off';adapter.setCelestialGridVisible(skyGrid.checked);
+        },{signal});
+    }
     if(hasPlanet){
         planet.checked=planet.dataset.planetVisible!=='off';
         adapter.setEarthGlobeVisible(planet.checked);

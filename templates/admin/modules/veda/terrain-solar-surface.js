@@ -47,7 +47,7 @@ export function attachNativeSolarSurface(root,binding,timeline,panels,plan,signa
     const time=status.querySelector('[data-solar-surface-time]'),mode=root.querySelector('[data-solar-map-mode]'),
         frameLegend=status.querySelector('[data-solar-surface-frame]'),durationLegend=status.querySelector('[data-solar-surface-duration]');
     if(!time||!frameLegend||!durationLegend||!mode||!timeline)return null;
-    const targets=[...panels.slice(0,2),...(plan?[plan]:[])];
+    const targets=[...panels.slice(0,2).filter(a=>!a.analysisOnly),...(plan?[plan]:[])];
     toggle.disabled=!binding||targets.some(a=>typeof a?.setTerrainColors!=='function');
     toggle.checked=!toggle.disabled&&root.dataset.solarSurfaceVisible==='on';
     status.hidden=true;let last=null,active=false;
