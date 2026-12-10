@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d5d7ec0ec7c5635beaefd6680b2223c663745506",
-  "local_candidate": "Qualified unsigned folder candidate 20261210006; source 74146b2519994ff4e37a7a5adb9e704c7fbf9db2; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
-  "inventory_sha256": "a8df5a8103fcfa1c833f3e434a7b26f0acf6b0161d097b6b4be4f38b75c3ac26",
+  "base_code_commit": "65a80f33bd01047269c776480b16894ce29c8958",
+  "local_candidate": "Qualified unsigned folder candidate 20261210006; exact source 74146b2519994ff4e37a7a5adb9e704c7fbf9db2; native/browser and update centre PASS. Three older intermediate archives and offers retired from downloads; their exact bytes remain in immutable Git history. Signed 0.1 archive, channel, candidate 20261210006 and all runtime files unchanged.",
+  "inventory_sha256": "378bcaa39875d22fcc0812b897d219b4d0617947915ed602b100f387b777483c",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 11117,
-      "git_blob_sha1": "eb02a2e0cb49092325bd28ba54b92548e291593e"
+      "bytes": 11492,
+      "git_blob_sha1": "5cf74e83dcc5fdc17e2f855cbb7e7aa523fb6f52"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -210,6 +210,11 @@
       "path": "docs/calculations.md",
       "bytes": 18140,
       "git_blob_sha1": "3f5502208789d371203a89b07c4ecedd2ec63cb7"
+    },
+    {
+      "path": "docs/candidate-history.md",
+      "bytes": 1980,
+      "git_blob_sha1": "699b5c427b7bdf9cd8da515338c52a9c0db55181"
     },
     {
       "path": "docs/component-settings.md",
@@ -763,8 +768,8 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 3010,
-      "git_blob_sha1": "4e0620398b0a76850cc2ef6d0f5bc317915966a5"
+      "bytes": 3354,
+      "git_blob_sha1": "5d4132ea06683ecda8f60005998c6b11a4021d5d"
     },
     {
       "path": "downloads/SHA256SUMS",
@@ -777,39 +782,9 @@
       "git_blob_sha1": "9fa36e7280405565934ab6b01f5d1da661d84daf"
     },
     {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261209005-folder.zip",
-      "bytes": 2771046,
-      "git_blob_sha1": "aed393c6f4272dad2708624e8d6d00f0422cc502"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261209019-folder.zip",
-      "bytes": 2867848,
-      "git_blob_sha1": "e3cffc98585e58ad840805783ba3aa60e300ca93"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261209043-folder.zip",
-      "bytes": 2983782,
-      "git_blob_sha1": "6ab7f7b71bebff2dfdbb6ab95578badf5cadfcc7"
-    },
-    {
       "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210006-folder.zip",
       "bytes": 3053954,
       "git_blob_sha1": "204f0961454697bda04f17e2f2f55b5a524ce727"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261209005-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "913a0291305fef84b6430d08f39f7aa14424ae3d"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261209019-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "10bb86939a16e8b169f8a3a1b663e40cb465fc71"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261209043-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "cbf0ce886234aa67c74f4d2d672f8d21cea09d29"
     },
     {
       "path": "downloads/SkyBridge-CMS-20261210006-folder.sha256",
@@ -835,21 +810,6 @@
       "path": "downloads/blocks/manifest.json",
       "bytes": 56,
       "git_blob_sha1": "ad9245d6538ff91dc658219e82a452004d4956c2"
-    },
-    {
-      "path": "downloads/candidate.20261209005.json",
-      "bytes": 508,
-      "git_blob_sha1": "d292dcea2cec64b08e9b3fb894c163015f89864b"
-    },
-    {
-      "path": "downloads/candidate.20261209019.json",
-      "bytes": 513,
-      "git_blob_sha1": "feba877078a63b7b8d60931aeaf6ef9212a18981"
-    },
-    {
-      "path": "downloads/candidate.20261209043.json",
-      "bytes": 649,
-      "git_blob_sha1": "5dfeaae8790200039358c966c0967686aded68c8"
     },
     {
       "path": "downloads/candidate.20261210006.json",
@@ -9838,8 +9798,8 @@
     },
     {
       "path": "tests/folder-candidate-baseline.py",
-      "bytes": 3744,
-      "git_blob_sha1": "5580e69870e658943dfa275ebd159212475a4aa6"
+      "bytes": 4707,
+      "git_blob_sha1": "94184e1b7fa0d1af9933abdc0e11946fa831b045"
     },
     {
       "path": "tests/folder-package.py",
