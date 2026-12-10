@@ -160,3 +160,9 @@ Posizione dell’osservatore
 Zoom
 Data (UTC)
 Oggi
+Visualizzazione dell’ora
+Ora di Greenwich (UTC)
+Ora locale del dispositivo
+Ora locale dell’osservatore
+Fuso orario dell’osservatore (IANA)
+La data e la griglia di calcolo rimangono in UTC. L’orologio tiene conto del fuso scelto e dell’ora legale. Selezionare esplicitamente il fuso dell’osservatore.

@@ -2509,7 +2509,13 @@
       "camera_position",
       "camera_zoom",
       "time_date",
-      "time_today"
+      "time_today",
+      "time_display",
+      "time_utc",
+      "time_device",
+      "time_observer",
+      "time_observer_zone",
+      "time_display_help"
     ],
     "shared": {
       "pause": -1750,

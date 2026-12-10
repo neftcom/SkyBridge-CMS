@@ -300,3 +300,23 @@
 .cms-observation-workspace[data-initial-view="unified"] .veda-sphere-layout{grid-template-columns:minmax(0,1fr)}
 .cms-observation-workspace[data-initial-view="unified"] .pane[data-renderer="cesium"]{width:100%;height:clamp(20rem,80dvh,64rem);aspect-ratio:auto;margin:0}
 .veda-observer-stage>[data-visualizer-fallback][hidden]{display:none!important}
+
+/* Compact one-field camera and calendar, without a second camera menu. */
+.veda-observer-settings:not([open])>summary{white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;max-width:100%;max-height:none;min-height:max-content}
+.veda-observer-settings>summary,.veda-observer-parameters>summary{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.veda-observer-settings:not([open]){align-self:start;overflow:visible}
+.veda-observer-layout .veda-workspace-form :is(select,input){min-width:0;max-width:100%;box-sizing:border-box}
+.veda-camera-field{position:relative;min-width:0;isolation:isolate}
+[data-initial-view="unified"] [data-spatial-panel="earth"]>.panel-head:empty{display:none}
+.veda-camera-overlay{position:absolute;inset-inline-end:.65rem;inset-block-end:.65rem;z-index:2;display:grid;gap:.35rem;width:min(17rem,calc(100% - 1.3rem));padding:.4rem;background:var(--surface,#fff);border:1px solid var(--line,#d5dce5);border-radius:.5rem;box-sizing:border-box;box-shadow:0 2px 8px #0001}
+.veda-camera-presets{display:grid;grid-template-columns:1fr 1fr;gap:.25rem}
+.cms-observation-workspace .veda-camera-presets button{min-width:0;width:100%;min-height:40px;padding:.3rem .35rem;font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
+.veda-camera-presets button[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:-3px}
+.veda-camera-zoom{display:flex;align-items:center;gap:.45rem;font-size:.8rem;min-width:0}
+.veda-camera-zoom input{flex:1;min-width:0;width:100%;margin:0;touch-action:pan-y}
+.veda-camera-overlay p{margin:0;font-size:.75rem;overflow-wrap:anywhere}
+.veda-calendar{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem}
+.veda-calendar label{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;min-width:0}
+.veda-calendar input{min-width:0;max-width:100%;width:auto;box-sizing:border-box}
+.veda-calendar button{width:auto}
+.cms-observation-workspace [data-sky-clock]{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

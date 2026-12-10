@@ -37,6 +37,12 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
     <header><h1><?=$vw('title')?></h1></header>
     <div class="workspace">
         <section class="wide veda-shared-time">
+            <?php if(!empty($visualizerSiteCalendar)): ?>
+            <div class="veda-calendar">
+                <label><?=$vw('time_date')?> <input type="date" data-sky-date min="1600-01-01" max="2400-12-31"></label>
+                <button type="button" data-sky-today><?=$vw('time_today')?></button>
+            </div>
+            <?php endif; ?>
             <div class="time">
                 <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
                 <label for="time-cursor">UTC</label><input id="time-cursor" type="range" min="0" max="0" value="0" step="1" data-sky-time>
@@ -55,9 +61,22 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
         <div class="veda-sphere-layout" data-spatial-layout="<?=$unifiedScene?'unified':'both'?>">
         <section class="wide" data-spatial-panel="earth">
-            <div class="panel-head"><h2><?=$vw($unifiedScene?'scene_global':'earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <?php if($unifiedScene): ?><div class="panel-head"></div><?php else: ?>
+            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <?php endif; ?>
             <output class="veda-observer-point" data-earth-observer-coordinates hidden></output>
+            <?php if($unifiedScene): ?><div class="veda-camera-field"><?php endif; ?>
             <div class="pane" id="globe" data-renderer="cesium"></div>
+            <?php if($unifiedScene): ?>
+                <div class="veda-camera-overlay" data-earth-controls hidden role="group" aria-label="<?=$vw('earth_view_controls')?>">
+                    <div class="veda-camera-presets">
+                        <button type="button" data-earth-view="overview" aria-pressed="true" disabled><?=$vw('camera_overview')?></button>
+                        <button type="button" data-earth-view="local" aria-pressed="false" disabled><?=$vw('camera_position')?></button>
+                    </div>
+                    <label class="veda-camera-zoom"><span><?=$vw('camera_zoom')?></span><input type="range" min="0" max="1000" step="1" value="0" data-earth-zoom disabled></label>
+                    <p role="status" data-earth-basemap-missing hidden><?=$vw('earth_basemap_missing')?></p>
+                </div>
+            </div><?php endif; ?>
             <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
         <?php if(!$unifiedScene): ?>

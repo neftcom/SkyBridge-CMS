@@ -176,7 +176,7 @@ if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display
 <?php if($actor['rights']['calculate']): ?><button class="veda-observer-submit" type="submit"><?=$t('observation_calculate')?></button>
 <?php else: ?><p role="status"><?=$tr('access_denied')?></p><?php endif; ?>
 <details class="veda-observer-parameters" <?=$error!==''?'open':''?>>
-<summary><?=$t('observation_parameters')?></summary><div class="veda-observer-fields">
+<summary><?=$tr('settings')?></summary><div class="veda-observer-fields">
 <label><?=$t('time_display')?> <select name="veda_display_clock" data-veda-clock-mode>
 <?php foreach(['utc'=>'time_utc','device'=>'time_device','observer'=>'time_observer'] as $value=>$label): ?>
 <option value="<?=$h($value)?>" <?=$fields['veda_display_clock']===$value?'selected':''?>><?=$t($label)?></option>

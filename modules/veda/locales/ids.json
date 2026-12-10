@@ -164,5 +164,11 @@
   "camera_position": 159,
   "camera_zoom": 160,
   "time_date": 161,
-  "time_today": 162
+  "time_today": 162,
+  "time_display": 163,
+  "time_utc": 164,
+  "time_device": 165,
+  "time_observer": 166,
+  "time_observer_zone": 167,
+  "time_display_help": 168
 }

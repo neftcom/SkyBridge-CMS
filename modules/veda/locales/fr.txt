@@ -160,3 +160,9 @@ Position de l’observateur
 Zoom
 Date (UTC)
 Aujourd’hui
+Affichage de l’heure
+Heure de Greenwich (UTC)
+Heure locale de l’appareil
+Heure locale de l’observateur
+Fuseau horaire de l’observateur (IANA)
+La date et la grille de calcul restent en UTC. L’horloge tient compte du fuseau choisi et des changements d’heure. Choisissez explicitement le fuseau de l’observateur.

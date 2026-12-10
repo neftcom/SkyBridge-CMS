@@ -132,7 +132,8 @@
     "templates/admin/modules/veda/terrain-detail.php",
     "templates/admin/modules/veda/terrain-detail.js",
     "templates/admin/modules/veda/terrain-evidence.php",
-    "templates/admin/modules/veda/terrain-evidence.js"
+    "templates/admin/modules/veda/terrain-evidence.js",
+    "templates/admin/modules/veda/time-display.js"
   ],
   "permissions": [
     "view_3d",

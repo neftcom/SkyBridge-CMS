@@ -160,3 +160,9 @@ Position at observer
 Zoom
 Date (UTC)
 Today
+Time display
+Greenwich time (UTC)
+Device local time
+Observer local time
+Observer time zone (IANA)
+The selected date and calculation grid remain UTC. The clock uses the chosen time zone, including its historical offset and daylight saving time. Choose the observer's zone explicitly.

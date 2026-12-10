@@ -50,8 +50,10 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
     </fieldset>
     <p role="status" data-earth-places-missing hidden><?=$vw('scene_places_unavailable')?></p>
     </details>
+    <?php if(($visualizerInitialView??null)!=='unified'): ?>
     <details class="veda-view-options" data-map-menu>
         <summary><?=$vw('earth_view_controls')?></summary>
         <?php $earthText=$vw;$earthSharedLayers=true;require __DIR__.'/earth-controls.php';unset($earthText,$earthSharedLayers); ?>
     </details>
+    <?php endif; ?>
 </section>

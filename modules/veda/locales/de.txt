@@ -160,3 +160,9 @@ Beobachterposition
 Zoom
 Datum (UTC)
 Heute
+Zeitanzeige
+Greenwich-Zeit (UTC)
+Ortszeit des Geräts
+Ortszeit des Beobachters
+Zeitzone des Beobachters (IANA)
+Datum und Berechnungsraster bleiben in UTC. Die Uhr berücksichtigt die gewählte Zeitzone und die Sommerzeit. Wählen Sie die Beobachterzeitzone ausdrücklich.
