@@ -17,6 +17,7 @@ on:
       - 'templates/admin/update.php'
       - 'docs/tools/prepare-update-*.py'
       - 'docs/tools/sign-update-channel.py'
+      - 'docs/tools/launch-package-agent.py'
       - 'tests/update-agent*.py'
       - 'tests/admin-release-panel.php'
       - 'tests/admin-update-intake.php'
@@ -57,6 +58,7 @@ jobs:
           python3 -B tests/update-agent-package-operation.py
           python3 -B tests/update-agent-package-view.py
           python3 -B tests/update-agent-package-service.py
+          python3 -B tests/update-agent-package-daemon.py
           python3 -B tests/update-agent-package-host.py
           python3 -B tests/update-agent-package-module.py
           python3 -B tests/update-agent-package-module-data.py
@@ -85,3 +87,4 @@ jobs:
         run: |
           set -euo pipefail
           sudo python3 -I -B tests/update-agent-package-host.py --host
+          sudo python3 -I -B tests/update-agent-package-daemon.py --host

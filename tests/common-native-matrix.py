@@ -54,6 +54,7 @@ CORE = [
     ('python3', 'update-agent-package-transaction.py'),
     ('python3', 'update-agent-package-view.py'),
     ('python3', 'update-agent-package-service.py'),
+    ('python3', 'update-agent-package-daemon.py'),
     ('php', 'login-policy.php'),
     ('php', 'admin-recovery.php', '--integration'),
     ('php', 'account-lifecycle.php'),
