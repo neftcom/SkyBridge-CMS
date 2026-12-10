@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "37bfd93e008e9e865a78fed02b6c0d19b4b2a95b",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-04 signed module preparation and read-only native review; 117 module boundary assertions and host qualification passed on previous commit. Runtime collector accepts pinned SQLite SONAME aliases and checks actual isolated PHP/SQLite versions. Native attach and PHP sandbox qualification pending; no deployment or activation.",
-  "inventory_sha256": "36ac80e057359a678eac06b05bb28db3d25899681d397fce3be0e653d6dc1238",
+  "base_code_commit": "47f55b78ad86dc333bf112d272aa2fcaabbac506",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-04 independent module data preservation, exact native lifecycle and backend-specific admission; native fixture config lock and protected runtime directory fixes. Native host and module qualification pending. No production deployment or activation.",
+  "inventory_sha256": "324f54b2f3ebe6497e109551c41953ff33db0fb8e9cef94044536cdd3c313534",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 2528,
-      "git_blob_sha1": "ad7ca0b40a7665ba8ac7591cb3cdf523a458b933"
+      "bytes": 2591,
+      "git_blob_sha1": "4c6654d29b90e4855241cac6e4376319190eaa59"
     },
     {
       "path": ".gitignore",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 49704,
-      "git_blob_sha1": "f6bc00673f257bf029dc1350eba1eb382d46f9ff"
+      "bytes": 51374,
+      "git_blob_sha1": "35b33869fc565d0b1e7d20644fed94e87c95e68d"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 23616,
-      "git_blob_sha1": "c16ce5776fc0e65a887ccb13af14d52863d535c5"
+      "bytes": 24390,
+      "git_blob_sha1": "9307fc1056c37ce9d68d633a2a98730cf19cff20"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2748,13 +2748,18 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14333,
-      "git_blob_sha1": "02b7d06c456c5cbadff03b117f1ff225666d17fb"
+      "bytes": 14371,
+      "git_blob_sha1": "6503aa08005e41dffbca8b3c579434a53b3d3b26"
+    },
+    {
+      "path": "system/cli/update-agent-package-module-data.py",
+      "bytes": 12833,
+      "git_blob_sha1": "28c3a973caa0612711b9e20a28b703467f5bf5c3"
     },
     {
       "path": "system/cli/update-agent-package-module.py",
-      "bytes": 18248,
-      "git_blob_sha1": "74865a6420975cde209cb8972605a064edde3a09"
+      "bytes": 18447,
+      "git_blob_sha1": "e46fd642a8e32eba43d89967e1630c23afc176a7"
     },
     {
       "path": "system/cli/update-agent-package-native.py",
@@ -9003,8 +9008,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 4697,
-      "git_blob_sha1": "29e7a360e308abae758c9d55813caecca881488b"
+      "bytes": 4753,
+      "git_blob_sha1": "798e72b6c4e9c282400d6a9fd050e20c112755a5"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11152,9 +11157,14 @@
       "git_blob_sha1": "22b3ce6af7b56b2fcd35d13fd3a7a70c7159be7a"
     },
     {
+      "path": "tests/update-agent-package-module-data.py",
+      "bytes": 10152,
+      "git_blob_sha1": "0edd89e017ab914ac619a989943897d94ee7a7c9"
+    },
+    {
       "path": "tests/update-agent-package-module.py",
-      "bytes": 17667,
-      "git_blob_sha1": "df138e203081187d704f852979a341c456752be0"
+      "bytes": 18490,
+      "git_blob_sha1": "59f64f48741016bfa61b5e65991973032d8fa220"
     },
     {
       "path": "tests/update-agent-package-native.py",
@@ -11164,7 +11174,7 @@
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
       "bytes": 11019,
-      "git_blob_sha1": "19d250d7e700af7981c8f0a51353697afee06af7"
+      "git_blob_sha1": "6c4a6f957a05f11e3983e0a94d0353d8680009b8"
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
