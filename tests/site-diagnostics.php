@@ -208,6 +208,9 @@ ck(json_decode($json['body'],true,512,JSON_THROW_ON_ERROR)===$report,'JSON exact
 foreach(['=1+1','  +CMD','-1','@SUM(1)',"\u{FEFF}=1","\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
 $browserReport=array_replace($report,['snapshot'=>cms_diag_export_model($browserId,$browserSnapshot),'browser_translation'=>$projection]);
 $browserCsv=mod_site_diagnostics_csv($browserReport);ck(str_contains($browserCsv,'browser_lab')&&str_contains($browserCsv,'field_url')&&str_contains($browserCsv,'browser_translation')&&str_contains($browserCsv,'browser_audit')&&!str_contains($browserCsv,'PRIVATE'),'browser CSV projection');
+$runtimeReport=array_replace($report,['snapshot'=>cms_diag_export_model($runtime2Id,$runtime2Snapshot)]);
+$runtimeCsv=mod_site_diagnostics_csv($runtimeReport);
+ck(str_contains($runtimeCsv,'browser_csp')&&str_contains($runtimeCsv,'script-src-attr,enforce,2')&&!str_contains($runtimeCsv,'PRIVATE'),'directive CSV rows');
 ck(cms_module_admin_download_result($json)===$json,'typed attachment');reject(fn()=>cms_module_admin_download_result(array_replace($json,['filename'=>"bad\r\n.json"])));reject(fn()=>cms_module_admin_download_result(array_replace($json,['content_type'=>'text/html'])));
 $package=json_decode(file_get_contents($source.'/modules/sitemap/module.json'),true,32,JSON_THROW_ON_ERROR);
 ck(cms_diag_exports_validate($package,$package['diagnostic_exports'])===['summary','observations'],'declared source operations');

@@ -1602,7 +1602,13 @@
       "feedback_help",
       "feedback_preview_title",
       "feedback_local_only",
-      "feedback_download"
+      "feedback_download",
+      "browser.csp_directives",
+      "browser.csp_directives_help",
+      "browser.csp_directive",
+      "browser.csp_enforce",
+      "browser.csp_report",
+      "browser.csp_no_events"
     ],
     "shared": {
       "value": -1491,

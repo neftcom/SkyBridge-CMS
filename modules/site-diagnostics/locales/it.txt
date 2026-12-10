@@ -108,3 +108,9 @@ Selezionare fino a 25 rilievi nella pagina corrente dei risultati. Sono inclusi 
 Anteprima dell’allegato anonimizzato per lo sviluppatore
 Verificare il contenuto JSON esatto qui sotto. URL, origine del sito, testi sorgente, registri, credenziali e riepiloghi IA sono esclusi. Nulla viene inviato allo sviluppatore o a un servizio IA.
 Scarica allegato verificato
+Violazioni CSP per direttiva
+Eventi del documento principale prima delle prove deliberate. Le politiche di sola segnalazione non bloccano l’esecuzione. Valori zero non dimostrano la sicurezza.
+Direttiva della politica
+Politica applicata
+Politica di sola segnalazione
+Nessuna violazione registrata in questo intervallo di osservazione.

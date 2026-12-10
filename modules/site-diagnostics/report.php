@@ -97,7 +97,7 @@ function mod_site_diagnostics_csv(array $report): string {
         $browser=$snapshot['facts']['site_browser']['value']??null;
         if($browser!==null) {
             $when=gmdate('c',$browser['observed_at']);$url=$browser['url'];
-            foreach(array_diff_key($browser,array_fill_keys(['lab','field_url','field_origin','security','audits'],true)) as $key=>$value) $write(['browser',$origin,$when,$url,$key,'',$value]);
+            foreach(array_diff_key($browser,array_fill_keys(['lab','field_url','field_origin','security','security_directives','audits'],true)) as $key=>$value) $write(['browser',$origin,$when,$url,$key,'',$value]);
             foreach($browser['lab'] as $key=>$value) $write(['browser_lab',$origin,$when,$url,$key,'',$value]);
             foreach(['field_url','field_origin'] as $kind) {
                 $field=$browser[$kind];if($field===null) {$write([$kind,$origin,$when,$url,'coverage','unavailable',null]);continue;}
@@ -105,6 +105,12 @@ function mod_site_diagnostics_csv(array $report): string {
                 foreach($field['metrics'] as $key=>$value) $write([$kind,$origin,$when,$kind==='field_origin'?$origin:$url,$key,'',$value]);
             }
             foreach($browser['security'] as $key=>$value) $write(['browser_security',$origin,$when,$url,$key,'',$value]);
+            if(($browser['source']??'')==='owner-imported-chromium') {
+                $detail=cms_diag_browser_directive_counts($browser['security_directives']??null,$browser['security']??null);
+                $write(['browser_csp',$origin,$when,$url,'coverage',$detail===null?'unavailable':'observed',null]);
+                if($detail!==null) foreach($detail as $mode=>$counts) foreach($counts as $directive=>$n)
+                    $write(['browser_csp',$origin,$when,$url,$directive,$mode,$n]);
+            }
             foreach($browser['audits']??[] as $key=>$audit) $write(['browser_audit',$origin,$when,$url,$key,$audit['state'],$audit['score']]);
             $translated=$report['browser_translation']??null;
             if($translated!==null) {

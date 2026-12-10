@@ -124,5 +124,11 @@
   "feedback_help": 107,
   "feedback_preview_title": 108,
   "feedback_local_only": 109,
-  "feedback_download": 110
+  "feedback_download": 110,
+  "browser.csp_directives": 111,
+  "browser.csp_directives_help": 112,
+  "browser.csp_directive": 113,
+  "browser.csp_enforce": 114,
+  "browser.csp_report": 115,
+  "browser.csp_no_events": 116
 }
