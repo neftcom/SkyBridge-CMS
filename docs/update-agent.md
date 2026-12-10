@@ -435,3 +435,32 @@ transactions. LinuxHost can construct the module runner, but its explicit
 component admission gates remain closed until the native and service
 transaction qualification passes. The module runner only supports SQLite;
 PostgreSQL and vendor database effects remain separate development gates.
+
+## Native component transaction qualification
+
+The Linux host now provides the missing module image publication adapter.
+It accepts only the sealed image named by the durable migrating module
+journal, with matching transaction/site/fence identity and digest, after
+all enrolled writers have stopped. The same non-root SQLite helper used
+for recovery streams the image and verifies its digest; there is no
+root-owned replacement of a live database file. The common post-switch
+gate compares the published database against the admitted module image.
+Recovery still prefers exact snapshot identity; if SQLite's backup API
+regenerates header counters, it requires full logical schema, typed-row,
+sequence and integrity equivalence against the sealed original.
+
+The root CI entry has a separate, test-only component qualification mode.
+It admits only the native component families in the disposable /run site
+with its independently signed slot and catalogue. Neither the production
+LinuxHost admission methods nor the host configuration schema are opened.
+The fixture reuses the actual socket gateway, signed preparation, writer
+guard, native rehearsals, journal, root exchange, PHP-FPM health probe,
+database helper, receipt publisher and recovery. It covers generic vendor
+installation/update, registered template and block updates, module install,
+forward migration rejected by the real FastCGI probe after switching,
+successful forward migration and files-only module update. Every terminal
+receipt, unrelated code and database data, module schema/index and original
+legacy baseline are checked. The existing read-only component fixture is
+kept as an independent test and moved to a separate test source to maintain
+the executable file-size policy. Production component admission still
+requires successful qualification and reviewed operator activation.
