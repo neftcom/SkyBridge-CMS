@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "bb0a97d86a4fb4c530e6257d6f7cc87e2865a8fd",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 separate privileged protocol v2, reserved transitive source inventory, read-only SQL handoff, candidate isolated systemd native runner and host boundary fixtures. Corrected outsider permission fixture. Active v1 supervisor unchanged; operator enrollment, pinned runtime image qualification, durable host recovery integration and signed publication pending. No thematic sources or live database changed.",
-  "inventory_sha256": "1d0eae2c46185321bd2af53d05a245f5e8e327b7801f88f13e182ddd1d0a0403",
+  "base_code_commit": "62733668638b1a6b2b80725380357a233a689fd4",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 separate privileged protocol v2, reserved transitive source inventory, read-only SQL handoff, candidate isolated systemd native runner. Static host probe diagnostic output restricted to synthetic fixture; host systemd qualification remains open. Active v1 supervisor unchanged; no deployment or thematic changes.",
+  "inventory_sha256": "20bcf823a1101c738894aeeb6ad41348fa0190e9e9c92751c88c7e056e91b86a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11138,8 +11138,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 15380,
-      "git_blob_sha1": "c8ac85744f8eebb4d9be469a30d667907fa4ae6c"
+      "bytes": 16263,
+      "git_blob_sha1": "0c145e3cff6808f90c64eb042e890c152cf4975a"
     },
     {
       "path": "tests/update-agent-package-native.py",
