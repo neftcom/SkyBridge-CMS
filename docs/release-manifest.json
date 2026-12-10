@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "293f82ecca6782d9c98377205d876fe0279be1a2",
-  "local_candidate": "Independent common CMS development snapshot: typed CSP directive and disposition counters in isolated Chromium, v1/v2 import, AI projection, localized diagnostic panel and CSV, separate common browser gate, purge fixture transaction correction. No live report collection, policy activation, thematic source changes or database migration; qualification pending.",
-  "inventory_sha256": "9ee66aba9ef1faf06d21268242796ae6e34a5d5696cb7321c30d2d7a0c751b1a",
+  "base_code_commit": "d052399a0f99a46c2f22809388ea5bbf0c58fe3a",
+  "local_candidate": "Common CMS development snapshot: documentation-only proposal for unified signed full-core, cumulative patch and independent component updates through the site; UPDATE-WEB-01–08. Existing implementation, signed publication, database and thematic sources unchanged.",
+  "inventory_sha256": "dd61db53e630be9cf93e4921ff3c3d81d033df3d77e523bdff5ed34d310ce435",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 11117,
-      "git_blob_sha1": "eb02a2e0cb49092325bd28ba54b92548e291593e"
+      "bytes": 21967,
+      "git_blob_sha1": "198a52ba48b165945e98df23232ea4e57b78b297"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 51923,
-      "git_blob_sha1": "22182ec2dfef99e9f39bb728657ba0e122ed5421"
+      "bytes": 52536,
+      "git_blob_sha1": "f2e373feea0589da8026de2e3fcde9bb63a498f1"
     },
     {
       "path": "docs/it/README.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 13958,
-      "git_blob_sha1": "8012a21ed267944b9850cdcc3c8eb9ab0616c4f2"
+      "bytes": 14679,
+      "git_blob_sha1": "2e92ca592d01427d9dfd71eff58e09556c2c34d4"
     },
     {
       "path": "docs/veda-integration.md",
