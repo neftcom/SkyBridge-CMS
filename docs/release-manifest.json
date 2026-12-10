@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "a1414c46b7464c7bff948e1e139374026d64199d",
-  "local_candidate": "Independent common CMS development snapshot: explicit local SQLite media trash purge review, full-version and shared-payload accounting, conservative dependency checks, verified recovery checkpoint and atomic removal; native fixture included. No live cleanup, web purge control, schema change, thematic package update or deployment; qualification pending.",
-  "inventory_sha256": "8753137c2cb44db47ced18175ed0396e04d0f111f668cef9458cc2a7fa374456",
+  "base_code_commit": "0ed4caae33411263b934f2bfe47862ae7c44b383",
+  "local_candidate": "Independent common CMS development snapshot: closed opt-in WebMCP catalogue with localized search and public address discovery, anonymous existing API routes, contract tests. No default enablement, private tool, thematic package update, database migration or deployment; qualification pending.",
+  "inventory_sha256": "298461128736a76034847013e64c1fbdb10cceb618dd27609c978fd4e6b8812a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 47776,
-      "git_blob_sha1": "092fac1f5aec6557e2c7a4c90c797ed700a15820"
+      "bytes": 49519,
+      "git_blob_sha1": "0a4c100bc8a039d31fcbc421deee8373f0690316"
     },
     {
       "path": "docs/it/README.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 49385,
-      "git_blob_sha1": "841791d2292ae5ecde8a04a89b9fc944076f2e52"
+      "bytes": 49547,
+      "git_blob_sha1": "d52241fcecfd61257b4549b6757e97cc64b4e275"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -5293,13 +5293,13 @@
     },
     {
       "path": "system/core/webmcp/public-search.js",
-      "bytes": 3961,
-      "git_blob_sha1": "d43d0ca8a5ae06c488c644193a139310f45ed986"
+      "bytes": 6433,
+      "git_blob_sha1": "19a61f5823b6f169da3100ec0cd73fd29263eb2f"
     },
     {
       "path": "system/core/webmcp/public-search.php",
-      "bytes": 513,
-      "git_blob_sha1": "da952e68a88d2b944b824058a26be856f630666a"
+      "bytes": 1389,
+      "git_blob_sha1": "384aa0281e89203c956ea75750a6f88af2c7da06"
     },
     {
       "path": "system/core/workspace-account.php",
@@ -5618,38 +5618,38 @@
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 109937,
-      "git_blob_sha1": "d1dc4fb0a449ee8f3fdcfaa998be7f1a717fc36c"
+      "bytes": 110785,
+      "git_blob_sha1": "ef5b63e346ea4a3eee64b8262c0c01075e3e93fb"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 66997,
-      "git_blob_sha1": "83e7673017c3b14173ff8e7272c3615ddf76d6ae"
+      "bytes": 67547,
+      "git_blob_sha1": "ad55cd404c0b1f155b12f507ecbf00fd74e1089b"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 57840,
-      "git_blob_sha1": "9618be9b4e47a1382d67c6c22b10957b32040292"
+      "bytes": 58323,
+      "git_blob_sha1": "b0af7756a10b55968e8c2723be5709903c7370f3"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 70970,
-      "git_blob_sha1": "595fc9ea8ad0c26d943eb142fba632e9e9e91593"
+      "bytes": 71539,
+      "git_blob_sha1": "88cf27a886dcd786e1d5a6189972099fdd35264e"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 55394,
-      "git_blob_sha1": "2ff31fa65ef1df10aa41ab8e55f0ce76d2a966c3"
+      "bytes": 55576,
+      "git_blob_sha1": "edc66abbc142a46d7fd9006bbcb17907baf9c871"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 66713,
-      "git_blob_sha1": "d3bd018034e412f472e0694963585968a4da4aaa"
+      "bytes": 67240,
+      "git_blob_sha1": "458039d761c4b71cab7d45d5de8ca9e1107f3e00"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 115174,
-      "git_blob_sha1": "6559c6dbcc34a2bc66a80cda645ff42fd5221546"
+      "bytes": 116079,
+      "git_blob_sha1": "fead802d7eb4c52c0952ac57f28f45a953f66a3f"
     },
     {
       "path": "system/login-limit.php",
@@ -7563,8 +7563,8 @@
     },
     {
       "path": "templates/base-minimal/site/search.php",
-      "bytes": 3152,
-      "git_blob_sha1": "958d906c2b337acec1d958dfc0782babbc359311"
+      "bytes": 3644,
+      "git_blob_sha1": "4a4d52569eb2ad89c872610fc72d7fc9d336e24b"
     },
     {
       "path": "templates/base-minimal/style.css",
@@ -11233,13 +11233,13 @@
     },
     {
       "path": "tests/webmcp-public-search.mjs",
-      "bytes": 3491,
-      "git_blob_sha1": "38c7bf8df47f2cb3a2bfe71cd76dd1bbc097ee0b"
+      "bytes": 6905,
+      "git_blob_sha1": "5d40ccdaf87fbc0f7cace4af9fa2379a5ecdb4f9"
     },
     {
       "path": "tests/webmcp-public-search.php",
-      "bytes": 1003,
-      "git_blob_sha1": "399ca7a7aa9870f50754a7b2157e0099478580d4"
+      "bytes": 1968,
+      "git_blob_sha1": "c14d97d46c989d179bae2eb4eaa6645e84c01f9a"
     },
     {
       "path": "tests/workspace-api.php",
