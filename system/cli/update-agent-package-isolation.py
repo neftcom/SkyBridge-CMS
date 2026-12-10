@@ -137,6 +137,7 @@ def native_command(args,has_update):
         if args[0]=='vendor-compatible': return [cli,'check-tree','/update/candidate','/site',args[1]]
         root='/site' if args[0]=='vendor-previous' else '/update/candidate'
         return [cli,'check-installed',root,args[1]]
+    if args[0] in H['MODULE_COMMANDS']: return H['module_command'](args,has_update)
     cli='/site/system/cli/database-update.php'
     if args==('runtime',):
         need(not has_update,'Unexpected runtime migration input')
@@ -162,11 +163,11 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
     need(re.fullmatch(r'cms-rehearsal-[a-f0-9]{32}\.service',unit),'Invalid transient unit')
     role=H['database_role'](role)
     command=native_command(args,update is not None)
-    readonly=args[0] in READ_ONLY
-    need((data is None)==readonly,'Unexpected sandbox data binding')
+    readonly=args[0] in READ_ONLY;whole=args[0] in H['MODULE_COMMANDS']
+    need((data is None)==(readonly or whole),'Unexpected sandbox data binding')
     runtime,code=map(path_token,(runtime,code))
     paths=[Path(runtime),Path(code)]
-    if not readonly:
+    if data is not None:
         data=path_token(data);paths.append(Path(data))
     if update is not None:
         update=path_token(update);paths.append(Path(update))
@@ -174,10 +175,9 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
         for b in paths[i+1:]: H['separate'](a,b)
     props=[
         'RootDirectory='+runtime,'WorkingDirectory=/site','MountAPIVFS=yes',
-        'BindReadOnlyPaths='+code+':/site:norbind'+(' '+update+':/update:norbind' if update else ''),
-        *([] if readonly else ['BindPaths='+data+':/site/data:norbind']),
+        *H['sandbox_mounts'](code,data,update,readonly,whole),
         'User='+str(role['uid']),'Group='+str(role['gid']),'SupplementaryGroups=',
-        'ProtectSystem=strict','ReadWritePaths=+/tmp' if readonly else 'ReadWritePaths=+/site/data +/tmp',
+        'ProtectSystem=strict',
         'TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,mode=1777,size='+str(limits['expanded_bytes']),
         'PrivateDevices=yes','PrivateNetwork=yes','PrivateIPC=yes','ProtectHome=yes',
         # systemd 259.9 rejects the special `none` value through its
@@ -190,7 +190,7 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
         'ProtectProc=invisible','ProcSubset=pid','SystemCallArchitectures=native',
         'SystemCallFilter=~@network-io @mount @reboot @swap @privileged '
         'socket socketpair io_uring_setup io_uring_enter io_uring_register',
-        'SystemCallErrorNumber=EPERM','NoExecPaths=+/tmp' if readonly else 'NoExecPaths=+/site/data +/tmp',
+        'SystemCallErrorNumber=EPERM',
         'UMask=0077','KillMode=control-group','ExitType=cgroup','SendSIGKILL=yes',
         'Slice=system.slice','Delegate=no',
         'RuntimeMaxSec='+str(limits['download_seconds'])+'s','TimeoutStopSec=15s',
@@ -207,7 +207,7 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
             '/usr/bin/env','-i','PATH=/usr/bin:/bin','LANG=C.UTF-8','HOME=/tmp',
             'TMPDIR=/tmp','SKYBRIDGE_MAINTENANCE_DIR=','SKYBRIDGE_UPDATE_AGENT_OFFLINE=1',
             'PHP_INI_SCAN_DIR=','LD_LIBRARY_PATH=/usr/lib/skybridge-runtime',
-            '/usr/bin/php','-c','/etc/php.ini',
+            *H['module_environment'](args),'/usr/bin/php','-c','/etc/php.ini',
             '-d','opcache.enable_cli=0','-d','display_errors=stderr',*command]
 
 
