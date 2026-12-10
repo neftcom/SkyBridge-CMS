@@ -63,7 +63,8 @@ def package_guard(state,site,unit,fpm):
         if j is None:
             return E['guard'](state,site,unit,fpm)
         need(protected_record(Path(state)/'pending.json') is None and
-             j['format'] in FORMATS and
+             j['format'] in FORMATS and j.get('database_backend','sqlite')=='sqlite' and
+             ('database_backend' in j)==('database_checkpoint' in j) and
              type(j['id']) is str and E['ID'].fullmatch(j['id']) and
              E['node'](Path(site))==j['site_id'],'Foreign or simultaneous journal')
         fence=Path(site)/'.cms-update-fence'
@@ -141,6 +142,11 @@ class Transaction:
         if j['mutating']:
             need(P['digest'](j['backup_sha']) and j['entries'] and j['before'] and j['after'],
                  'Incomplete undo journal')
+        # Revalidate the actual private undo members before any recovery
+        # switch or terminal replay. Production PostgreSQL is still closed.
+        engine=D['database_backend'](self.backend)
+        need(engine=='sqlite','PostgreSQL host recovery is not admitted')
+        D['verify_checkpoint'](job,j,engine,K['opened'])
         return job,stage
 
     def fence_site(self,j):
@@ -177,17 +183,7 @@ class Transaction:
         self.backend.current(self.site,receipt['schema'])
 
     def same_database(self,job,expected):
-        path=job/'comparison.sqlite3'
-        # This path is exclusively owned by this durable operation. Remove
-        # only a prior complete regular comparison file, never a link.
-        if E['node'](path) is not None:
-            s=path.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and
-                                  s.st_uid==os.geteuid(),'Invalid comparison snapshot')
-            E['remove'](path)
-        self.backend.snapshot(self.site,path);D['no_sidecars'](path)
-        s=path.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
-                            stat.S_IMODE(s.st_mode)==0o600,'Unprotected comparison snapshot')
-        return path,E['digest'](path)==expected
+        return D['same_sqlite'](self.backend,self.site,job,expected,E,K)
 
     def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None,
               *,preparation_id=None,evidence_sha256=None,admission=None,component_context=None,command=None):
@@ -199,6 +195,8 @@ class Transaction:
         with self.lock(command=command):
             need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
             self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
+            engine=D['database_backend'](self.backend)
+            need(engine=='sqlite','Native PostgreSQL application not qualified')
             need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
             limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
             site=K['protected_site'](self.site,self.role)
@@ -245,6 +243,7 @@ class Transaction:
                'parent_id':E['node'](site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),
                'source':installed,'target':offer['target'],'roots':roots,'before':before,'after':after,
                'components':independent,'privileged':privileged,'entries':[],'services':None,'backup_sha':None,
+               'database_backend':engine,'database_checkpoint':None,
                'mutating':False,'package_operation':stage_id,'offer_sha256':offer_sha,
                'manifest_sha256':offer['artifact']['manifest_sha256'],'plan_id':None,'rehearsal':None}
             if component:
@@ -262,16 +261,9 @@ class Transaction:
                 self.backend.stop_units(j['services']);self.backend.idle(site)
                 admit()
                 self.check_live(j,False)
-                snap=self.state/('snapshot-'+ident+'.sqlite3')
-                self.backend.snapshot(site,snap);D['no_sidecars'](snap)
-                s=snap.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid()
-                                    and stat.S_IMODE(s.st_mode)==0o600,'Unprotected recovery snapshot')
-                snapshot={'path':snap.name,'bytes':s.st_size,'sha256':E['digest'](snap)}
-                # Keep independent sealed recovery bytes, including sessions.
-                private={'uid':os.geteuid(),'gid':self.state.stat().st_gid}
-                K['transfer'](self.state,snap.name,private,snapshot,private=True,
-                              dest=job/'before.sqlite3',dest_root=job)
-                E['fsync_dir'](job);j['backup_sha']=snapshot['sha256'];self.save(j,'backup')
+                snapshot,checkpoint=D['capture_sqlite_checkpoint'](self.backend,self.state,site,job,j,limits,K,S)
+                j['database_checkpoint']=checkpoint;j['backup_sha']=D['checkpoint_pin'](checkpoint)
+                self.save(j,'backup')
                 try:
                     if module:
                         work,receipt=MODULE['Q']['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
@@ -405,6 +397,8 @@ class Transaction:
         receipt={'id':j['id'],'state':'accepted' if forward else 'rolled_back',
                  'source':j['source'],'target':j['target'],'backup_sha256':j['backup_sha'],
                  'stage_id':j['stage_id'],'site_id':j['site_id']}
+        if 'database_backend' in j:
+            receipt.update(database_backend=j['database_backend'],database_checkpoint=j['database_checkpoint'])
         if 'preparation_evidence_sha256' in j:
             need(P['digest'](j['preparation_evidence_sha256']),'Invalid preparation evidence binding')
             receipt.update(preparation_evidence_sha256=j['preparation_evidence_sha256'],
@@ -462,10 +456,7 @@ class Transaction:
         need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
         if j['mutating']:
             backup=job/'before.sqlite3'
-            D['no_sidecars'](backup)
-            s=backup.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
-                                  stat.S_IMODE(s.st_mode)==0o600 and E['digest'](backup)==j['backup_sha'],
-                                  'Recovery snapshot differs')
+            # validate() already checked the complete backend-bound checkpoint.
             E['switch'](self.site,stage,j['entries'],False)
             _,same=self.same_database(job,j['backup_sha'])
             if not same:

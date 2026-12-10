@@ -133,7 +133,7 @@ class Gateway:
         return row
 
     def admitted(self,row):
-        if row['backend']!='sqlite': return False
+        if row['backend']!='sqlite' or row['backend']!=T['D']['database_backend'](self.host): return False
         if row['family'].startswith('core-'):
             return row['database_effect'] in ('migration','files-only')
         return self.tx.admit_component(row['family'],row['database_effect'])

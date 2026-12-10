@@ -80,6 +80,8 @@ class LinuxHost(A['Backend']):
 
     def admit_unified(self): return self.admit_service()
 
+    def database_backend(self): return self.installation.load()['backend']
+
     def admit_module(self): return False
     def admit_vendor(self): return False
     def admit_vendor_configuration(self): return False

@@ -36,6 +36,7 @@ class CoreApplication:
         family=record['family']
         fmt=T['FORMAT_BY_FAMILY'].get(family,T['FORMATS'][0])
         return (('format' not in j or j['format']==fmt) and
+                j.get('database_backend','sqlite')==record['backend'] and
                 (family not in T['FORMAT_BY_FAMILY'] or
                  (j.get('component')==record['component'] and j.get('effect')==record['database_effect'])) and
                 j['id']==record['id'] and j['site_id']==record['site_id'] and
@@ -84,7 +85,8 @@ class CoreApplication:
         stage, fences writers, makes a coherent snapshot and rehearses it.
         No retry after an attempted operation; prepare again explicitly.
         """
-        need(backend=='sqlite' and type(components) is dict,'Native PostgreSQL application not qualified')
+        need(backend=='sqlite' and backend==T['D']['database_backend'](self.tx.backend) and
+             type(components) is dict,'Native PostgreSQL application not qualified')
         P['receipt']('core-full',core)
         # Read the immutable terminal preparation record. Repeat all checks
         # under the transaction lock before any writer is fenced or stopped.

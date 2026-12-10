@@ -6,6 +6,10 @@ transformation of existing values needs a separately reviewed invariant
 contract; a successful integrity_check alone is not data preservation.
 """
 from contextlib import contextmanager
+import hashlib
+import json
+import os
+import stat
 from itertools import zip_longest
 from pathlib import Path
 import re
@@ -151,3 +155,142 @@ def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
         need(time.monotonic()<deadline,'Database comparison deadline exceeded')
         return {'existing_tables':len(old),'existing_rows':count,'added_tables':len(set(new)-set(old)),
                 'existing_data_preserved':True,'integrity':True,'foreign_keys':True}
+
+
+# Backend-neutral protected undo envelope. The host chooses the database
+# engine independently of the signed package. SQLite retains its old
+# physical snapshot digest; PostgreSQL binds the ZIP and signed full-state
+# evidence together. The envelope is not a native archive verifier or
+# permission to open a database backend.
+UNDO_FORMAT='skybridge.cms.update-database-checkpoint/1'
+UNDO_MEMBERS={'sqlite':('before.sqlite3',),'postgresql':('before.json','before.zip')}
+HEX32=re.compile(r'[a-f0-9]{32}\Z')
+HEX64=re.compile(r'[a-f0-9]{64}\Z')
+
+
+def digest(value):
+    return type(value) is str and HEX64.fullmatch(value) is not None
+
+
+def database_backend(host):
+    # The original host ABI was exclusively SQLite. Keep that ABI for
+    # already-enrolled SQLite hosts and old fixture adapters. New native
+    # hosts must expose their independently enrolled engine explicitly.
+    engine=getattr(host,'database_backend',lambda:'sqlite')()
+    need(type(engine) is str and engine in UNDO_MEMBERS,'Unknown enrolled database backend')
+    return engine
+
+
+def checkpoint_context(engine,operation,offer_sha,schema):
+    need(type(engine) is str and engine in UNDO_MEMBERS and
+         type(operation) is str and HEX32.fullmatch(operation) and digest(offer_sha) and
+         type(schema) is int and schema>0,'Invalid database checkpoint context')
+    return {'format':UNDO_FORMAT,'backend':engine,'operation_id':operation,
+            'offer_sha256':offer_sha,'schema':schema}
+
+
+def checkpoint_member(root,name,opened,budget):
+    # Reuse the protected package descriptor opener, including private
+    # ancestry, owner/mode, hardlink and unchanged-inode checks.
+    need(type(budget) is int and budget>0,'Invalid checkpoint byte budget')
+    root=Path(root)
+    need(root.is_absolute() and root.resolve(strict=True)==root,'Canonical checkpoint directory required')
+    role={'uid':os.geteuid(),'gid':root.stat().st_gid}
+    with opened(root,name,role,True) as (f,s):
+        need(0<s.st_size<=budget,'Database checkpoint size differs')
+        return {'path':name,'bytes':s.st_size,'sha256':hashlib.file_digest(f,'sha256').hexdigest()}
+
+
+def checkpoint_record(job,engine,operation,offer_sha,schema,budget,opened):
+    context=checkpoint_context(engine,operation,offer_sha,schema)
+    need(type(budget) is int and budget>0,'Invalid database checkpoint byte budget')
+    job=Path(job);remaining=budget;members=[]
+    if engine=='sqlite': no_sidecars(job/'before.sqlite3')
+    for name in UNDO_MEMBERS[engine]:
+        row=checkpoint_member(job,name,opened,remaining)
+        remaining-=row['bytes'];members.append(row)
+    if engine=='sqlite': no_sidecars(job/'before.sqlite3')
+    return dict(context,members=members)
+
+
+def checkpoint_shape(record,context):
+    need(type(record) is dict and set(record)==set(context)|{'members'} and
+         {k:record[k] for k in context}==context and
+         type(record['schema']) is int,'Database checkpoint context differs')
+    members=record['members'];names=UNDO_MEMBERS[context['backend']]
+    need(type(members) is list and len(members)==len(names),'Incomplete database checkpoint inventory')
+    for row,name in zip(members,names):
+        need(type(row) is dict and set(row)=={'path','bytes','sha256'} and row['path']==name and
+             type(row['bytes']) is int and row['bytes']>0 and digest(row['sha256']),
+             'Invalid database checkpoint member')
+    return sum(row['bytes'] for row in members)
+
+
+def checkpoint_pin(record):
+    # Preserve the old SQLite backup_sha meaning. The multi-file backend
+    # has a distinct canonical digest of the complete operation-bound pair.
+    if record['backend']=='sqlite': return record['members'][0]['sha256']
+    return hashlib.sha256(json.dumps(record,sort_keys=True,separators=(',',':'),ensure_ascii=False,
+                                     allow_nan=False).encode('utf-8')).hexdigest()
+
+
+def journal_schema(j):
+    source=j['core'] if 'core' in j else j['source']
+    return source['schema']
+
+
+def verify_checkpoint(job,j,engine,opened):
+    # Old durable journals have neither of these fields. They can only
+    # recover through the old SQLite ABI, never as a PostgreSQL checkpoint.
+    typed='database_backend' in j
+    need(typed==('database_checkpoint' in j),'Incomplete database journal binding')
+    need(j.get('database_backend','sqlite')==engine,'Database backend changed during update')
+    pin=j['backup_sha']
+    if not typed:
+        need(engine=='sqlite','Legacy journal cannot select PostgreSQL')
+        if pin is None:
+            need(not j['mutating'],'Missing legacy recovery snapshot');return None
+        need(digest(pin),'Invalid legacy recovery snapshot digest')
+        path=Path(job)/'before.sqlite3';no_sidecars(path)
+        # Preserve the previous unlimited legacy snapshot size contract.
+        row=checkpoint_member(job,path.name,opened,path.lstat().st_size)
+        no_sidecars(path);need(row['sha256']==pin,'Legacy recovery snapshot differs')
+        return None
+    record=j['database_checkpoint']
+    if pin is None:
+        need(record is None and not j['mutating'],'Incomplete database recovery checkpoint')
+        return None
+    context=checkpoint_context(engine,j['id'],j['offer_sha256'],journal_schema(j))
+    budget=checkpoint_shape(record,context)
+    need(digest(pin) and checkpoint_pin(record)==pin,'Database checkpoint pin differs')
+    observed=checkpoint_record(job,engine,j['id'],j['offer_sha256'],context['schema'],budget,opened)
+    need(observed==record,'Database checkpoint bytes differ')
+    return record
+
+
+def capture_sqlite_checkpoint(host,state,site,job,j,limits,K,S):
+    need(database_backend(host)=='sqlite' and j['database_backend']=='sqlite',
+         'SQLite checkpoint backend differs')
+    snap=Path(state)/('snapshot-'+j['id']+'.sqlite3')
+    host.snapshot(site,snap);no_sidecars(snap)
+    snapshot=checkpoint_member(state,snap.name,K['opened'],limits['expanded_bytes'])
+    role={'uid':os.geteuid(),'gid':Path(state).stat().st_gid}
+    K['transfer'](state,snap.name,role,snapshot,private=True,dest=job/'before.sqlite3',dest_root=job)
+    S['fsync_dir'](job)
+    record=checkpoint_record(job,'sqlite',j['id'],j['offer_sha256'],journal_schema(j),
+                             limits['expanded_bytes'],K['opened'])
+    need(checkpoint_pin(record)==snapshot['sha256'],'Recovery copy differs from rehearsal snapshot')
+    return snapshot,record
+
+
+def same_sqlite(host,site,job,expected,E,K):
+    need(database_backend(host)=='sqlite','SQLite comparison backend differs')
+    path=job/'comparison.sqlite3'
+    if E['node'](path) is not None:
+        s=path.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and
+                              s.st_uid==os.geteuid(),'Invalid comparison snapshot')
+        E['remove'](path)
+    host.snapshot(site,path);no_sidecars(path)
+    row=checkpoint_member(job,path.name,K['opened'],path.lstat().st_size)
+    no_sidecars(path)
+    return path,row['sha256']==expected
