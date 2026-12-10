@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "f935a9c749867afa28a62e2be46ba190245eaa10",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native systemd/PHP-FPM qualification fixture for the unified core SQLite service, signed local test catalogue, patch, failed probe rollback and forward migration scenarios; optional pinned FPM build and explicit Veda slider selector. New native qualification pending; no deployment or component/PG admission change.",
-  "inventory_sha256": "f531975f3bc9aeaae19e6422e205ade127710ae96b8dbf743e6f5f171c961959",
+  "base_code_commit": "2d717b607d4401471bde5434cf76abe527e475e9",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected component catalogue revalidation and terminal receipt publication for modules, vendors, blocks and templates; rollback and replay contracts; native FastCGI fixture status decoding and diagnostics. Component runner admission and PostgreSQL remain closed; full qualification pending.",
+  "inventory_sha256": "6febf94fbab29290e8c188747d193049251eba5fd38c277ce286b1a1c73d9965",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 12655,
-      "git_blob_sha1": "75cf749eff8a8471a122e6ad7e43d5e9f82b33eb"
+      "bytes": 13305,
+      "git_blob_sha1": "d13ae135f73e0d932f10162652f04de38a65aee8"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2773,8 +2773,8 @@
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
-      "bytes": 13120,
-      "git_blob_sha1": "0fed4bad1f4f60827564daff378ebf7b86a1ecfd"
+      "bytes": 15452,
+      "git_blob_sha1": "096ebb388d085413d50118e703d0fb24d59da635"
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
@@ -11253,8 +11253,8 @@
     },
     {
       "path": "tests/update-agent-package-daemon.py",
-      "bytes": 15989,
-      "git_blob_sha1": "8e11d52de329cd12fcc06e1ba47f24ce82e889a2"
+      "bytes": 19601,
+      "git_blob_sha1": "21844d5261a5cdc0e19d21f24d221ed498f919b4"
     },
     {
       "path": "tests/update-agent-package-fixture.py",
@@ -11273,8 +11273,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
-      "bytes": 23242,
-      "git_blob_sha1": "a09f51386c6c9b4705b921e929d5b45529ab5fa2"
+      "bytes": 23727,
+      "git_blob_sha1": "148e71c38cd0f07078c0f99b90ad8d99dd94428c"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
