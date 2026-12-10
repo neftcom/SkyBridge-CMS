@@ -51,14 +51,14 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils libpq-dev postgresql
           work="$(mktemp -d "$RUNNER_TEMP/cms-native.XXXXXXXX")"
           chmod 700 "$work"
           mkdir "$work/archives"
           curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz -o "$work/archives/sqlite-autoconf-3540100.tar.gz"
           curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://www.php.net/distributions/php-8.4.28.tar.xz -o "$work/archives/php-8.4.28.tar.xz"
           export CPPFLAGS="-DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_DBSTAT_VTAB"
-          python3 -B docs/tools/acceptance-runtime.py build --archives "$work/archives" --work "$work/build" --fpm
+          python3 -B docs/tools/acceptance-runtime.py build --archives "$work/archives" --work "$work/build" --fpm --postgresql
           echo "$work/build/runtime/bin" >> "$GITHUB_PATH"
           echo "CMS_TEST_SQLITE_LIB_DIR=$work/build/runtime/lib" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$work/build/runtime/lib" >> "$GITHUB_ENV"
@@ -92,6 +92,14 @@ jobs:
           sudo python3 -I -B tests/update-agent-package-linux-module.py "$prefix" "$work/prepared" || failure=1
           sudo python3 -I -B tests/update-agent-package-linux-native.py --transactions "$prefix" "$work/prepared" || failure=1
           test "$failure" -eq 0
+      - name: Native PostgreSQL update and recovery candidate
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bindir="$(pg_config --bindir)"
+          test -x "$bindir/initdb"
+          python3 -B tests/postgresql-update-matrix.py --php "$(command -v php)" --bindir "$bindir"
       - name: Eleven standard modules
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash

@@ -517,3 +517,33 @@ isolated Jodit/SunEditor rehearsals, and signed install/update plus forced
 post-switch rollback in the disposable service fixture. PostgreSQL uses
 the previously implemented logical handler but not this SQLite image path.
 No production component admission or deployment is enabled by these changes.
+
+## PostgreSQL updater: full before-state and native qualification boundary
+
+The portable database archive remains the cross-backend transfer and
+reconstruction format. Its deliberate exclusion of local credentials,
+session/repair state and derived data makes it unsuitable as the sole
+undo image for an in-place package update.
+
+The new PostgreSQL update-state candidate binds the independently signed
+physical schema baseline, exact site/database/roles, preparation operation
+ID and selected signed offer digest to an authenticated full-state receipt.
+Inside the existing closed-admission, exclusive owner fixture it scans
+every owned table (including local session and write-scope rows) in
+bounded cursor pages and records exact native row digests and raw owned
+sequence states. The PHP client does not decode row JSON into floating
+point values. The receipt contains no row contents. It can independently
+detect mismatched recovery results and cannot itself restore a database.
+Both open admission and an additional connected backend remain forbidden.
+
+The standalone qualification now builds both PDO drivers in the pinned
+PHP runtime, starts a new private PostgreSQL 16+ cluster with a Unix socket
+only, and runs connection, physical schema, portable recovery and split-role
+lifecycle tests with newly created fixture databases. Full-state checks
+include changed session/credential rows, write scopes, sequence rollback,
+damaged signature, mismatched operation/offer and resource bounds.
+The existing SQLite systemd runtime image remains SQLite-only. No live
+PostgreSQL enrollment, server migration, native undo archive or automatic
+rollback admission is granted by this step. The next backend integration
+must provide independently sealed, full-fidelity native backup/restore
+and bind it to the common protected journal before opening admission.

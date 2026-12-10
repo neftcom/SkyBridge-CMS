@@ -162,6 +162,8 @@ try {
         echo 'FIXTURE_BACKEND_DRAIN_FAILURE '.lc_json(['runtime_pid'=>$clientPid,'remaining'=>$other]).PHP_EOL;
     }
     lc_check($drained,'runtime backend drained with admissions closed');
+    require_once __DIR__.'/postgresql-update-state.php';
+    lc_update_state_checks($admin,$plan,$verified,$roles,$context,$id);
     // Explicit restored identifiers do not advance PostgreSQL sequences.
     // Recovery must keep both the surviving maximum and the current counter.
     cms_transaction($admin,static function(PDO $db): void {
