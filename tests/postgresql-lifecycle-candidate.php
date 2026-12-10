@@ -84,6 +84,12 @@ try {
     $admin->exec('SET search_path TO cms_site,pg_catalog,pg_temp');
     cms_transaction($client,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context));
     lc_check(true,'runtime verifies trusted receipt and effective grants');
+    // Same typed vendor configuration handler as SQLite, on the real
+    // restricted runtime login. The fixture rolls back all logical changes.
+    define('CMS_VENDOR_EDITOR_TEST_LIBRARY',true);
+    require_once __DIR__.'/vendor-editor-lifecycle.php';
+    editor_lifecycle_db_checks($client);
+
     cms_transaction($admin,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context,false));
     lc_check(true,'migration owner verifies same signed schema');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context)),'owner cannot masquerade as runtime');
