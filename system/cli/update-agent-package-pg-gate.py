@@ -101,6 +101,18 @@ def drain_sql(plan):
         END"""
 
 
+def ready_sql(plan,forward):
+    need(type(forward) is bool,'Invalid canonical direction')
+    controller,old,new=identity(plan)
+    mapping=new if forward else old
+    return f"""SELECT CASE WHEN COALESCE(({controller}) AND ({mapping}),false)
+        AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{ACTIVE}' AND datallowconn AND datconnlimit=-1)
+        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database d WHERE datname IN {NAMES} AND datname<>'{ACTIVE}'
+            AND (datallowconn OR datconnlimit<>0 OR EXISTS(SELECT 1 FROM pg_catalog.pg_stat_activity a WHERE a.datid=d.oid)))
+        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {NAMES})
+        THEN 'ready' ELSE 'closed' END"""
+
+
 def verified(job,j,opened,cluster,verify_native,migration_contract):
     need(callable(verify_native),'Independently pinned native evidence verifier required')
     plan=D['verified_generation'](job,j,opened,verify_native=verify_native,migration_contract=migration_contract)

@@ -9,9 +9,12 @@ require_once dirname(__DIR__).'/system/database/postgresql/runtime-candidate.php
 $socket=getenv('CMS_TEST_PG_SOCKET');$port=getenv('CMS_TEST_PG_PORT');
 $owner=getenv('CMS_TEST_PG_USER');$runtime=getenv('CMS_TEST_PG_RUNTIME');
 $dir=getenv('CMS_TEST_PG_GENERATION_DIR');
-if(count($argv)!==1||!is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
+$mode=$argv[1]??'primitive';
+if(count($argv)>2||!in_array($mode,['primitive','host-commit','host-rollback'],true)||
+    !is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
     !is_string($port)||!ctype_digit($port)||$owner!=='cms_fixture_owner'||$runtime!=='cms_fixture_runtime'||
-    $dir!==dirname($socket).'/package-job-'.str_repeat('b',32)||realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
+    $dir!==dirname($socket).($mode==='primitive'?'':'/'.$mode.'/state').'/package-job-'.str_repeat('b',32)||
+    realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
     throw new DomainException('Private matrix generation fixture required.');
 $connect=static fn(string $database)=>cms_database_adapter('postgresql')->connect([
     'host'=>$socket,'port'=>(int)$port,'database'=>$database,'user'=>$owner]);

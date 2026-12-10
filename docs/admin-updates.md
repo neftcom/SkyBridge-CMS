@@ -1240,3 +1240,39 @@ transaction lock.
 The native matrix also injects real SQL exceptions immediately after the
 first closure and after canonical reopening, verifying transactional
 rollback of the connection flags before retrying.
+
+### Protocol 2 — prepared PostgreSQL core host transaction
+
+The common protected Transaction now has a separately admitted
+prepared PostgreSQL core continuation and dispatches its existing
+pending journal to the native recovery coordinator. The ordinary
+SQLite apply path and default systemd guard remain unchanged. No
+production LinuxHost adapter or public preparation route admits this
+candidate yet. The trusted native host must independently verify its
+prepared code offer and fresh database state, pin the controller and
+native verifier, stop all writers, and supply a fenced health/state
+probe. The coordinator consumes that already prepared generation,
+rather than replaying migration SQL or selecting a new offer.
+
+Under the common lock and site fence, close/drain the native pair,
+exchange the exact filesystem roots, switch database names and verify
+the target code. Only the canonical generation may open for the
+fenced probe; no writer service can pass the native guard before
+terminal publication and removal of the fence. The guard checks the
+actual cluster mapping and admission flags. Recovery uses the same
+inode pairs and signed generation evidence. A precommit interruption
+restores the original code/database; a committed decision is completed
+without repeating application. Keep the old generation, archive and
+terminal receipt; do not compare legitimate new public writes against
+the pre-update state after the fence has already been removed.
+
+Add two independent native PostgreSQL matrix cases using actual
+closed databases, signed state, filesystem exchange and the common
+pending journal. Inject interruption during the fenced probe and
+after terminal publication, then reconstruct the coordinator and
+recover. Check selected OID, files, unrelated data, closed retained
+generation, service guard, exact terminal receipt and recovery replay.
+Service callbacks and code package inventories in these new tests
+are synthetic; real systemd/FPM PostgreSQL enrollment and public
+signed-package preparation remain separate gates. No thematic
+implementation, production site or published package is changed.

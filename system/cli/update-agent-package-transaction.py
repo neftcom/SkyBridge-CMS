@@ -51,7 +51,7 @@ def fence_matches(path,ident):
     return C['decode'](path.read_bytes())=={'job':ident}
 
 
-def package_guard(state,site,unit,fpm):
+def package_guard(state,site,unit,fpm,*,postgresql=None):
     """Additional gate for the existing service guard (integration pending).
 
     The future dispatcher must route a unified journal exclusively here,
@@ -62,6 +62,10 @@ def package_guard(state,site,unit,fpm):
         j=protected_record(Path(state)/PENDING)
         if j is None:
             return E['guard'](state,site,unit,fpm)
+        if j.get('database_backend')=='postgresql':
+            # Only an independently enrolled host may supply the native
+            # guard. Legacy and current SQLite deployment stay fail closed.
+            return callable(postgresql) and postgresql(j,unit,fpm) is True
         need(protected_record(Path(state)/'pending.json') is None and
              j['format'] in FORMATS and j.get('database_backend','sqlite')=='sqlite' and
              ('database_backend' in j)==('database_checkpoint' in j) and
@@ -445,10 +449,18 @@ class Transaction:
             E['remove'](image)
         E['remove'](self.pending)
 
+    def apply_postgresql_prepared(self,*,command=None):
+        with self.lock(command=command):
+            pg=runpy.run_path(str(Path(__file__).with_name('update-agent-package-pg-transaction.py')))
+            return pg['apply_locked'](self,protected_record(self.pending))
+
     def recover_locked(self):
         j=protected_record(self.pending)
         if j is None:
             return
+        if j.get('database_backend')=='postgresql':
+            pg=runpy.run_path(str(Path(__file__).with_name('update-agent-package-pg-transaction.py')))
+            return pg['recover_locked'](self,j)
         job,stage=self.validate(j)
         if j['phase'] in ('committed','restored'):
             self.finish(j);return

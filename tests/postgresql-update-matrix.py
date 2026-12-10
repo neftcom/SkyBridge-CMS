@@ -80,7 +80,9 @@ def run_matrix(php,bindir):
                     ('postgresql-lifecycle-candidate.php',),
                     ('postgresql-update-archive.php',),
                     ('postgresql-forward70.php',),
-                    ('postgresql-update-generation.php',)]
+                    ('postgresql-update-generation.php',),
+                    ('postgresql-update-generation.php','host-rollback'),
+                    ('postgresql-update-generation.php','host-commit')]
             failed=[]
             for path,*args in suites:
                 reset()
@@ -88,6 +90,7 @@ def run_matrix(php,bindir):
                 case_env=dict(test_env);seed=None;verify_native=None;migration_contract=None
                 if path in ('postgresql-forward70.php','postgresql-update-generation.php'):
                     sql(f'DROP DATABASE IF EXISTS {DB}_candidate WITH (FORCE)')
+                    sql(f'DROP DATABASE IF EXISTS {DB}_previous WITH (FORCE)')
                     candidate=DB+'_candidate'
                     sql(f'CREATE DATABASE {candidate} OWNER {OWNER} TEMPLATE template0 ENCODING \'UTF8\'')
                     sql(f'REVOKE ALL ON DATABASE {candidate} FROM PUBLIC; GRANT CONNECT ON DATABASE {candidate} TO {OWNER},{RUNTIME}')
@@ -104,7 +107,10 @@ def run_matrix(php,bindir):
                         migration_contract={'logical_sha256':steps['70'],'physical_sha256':hashlib.sha256(
                             (ROOT/'system/database/postgresql/paid-entitlements.sql').read_bytes()).hexdigest()}
                     else:
-                        generation=top/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
+                        folder=top
+                        if args:
+                            folder=top/args[0]/'state';folder.mkdir(mode=0o700,parents=True)
+                        generation=folder/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
                         case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
                     # The trusted parent owns the exact test signer.
                     # Neither the candidate nor its receipt supplies it.
@@ -202,10 +208,14 @@ def run_matrix(php,bindir):
                                 except (BrokenPipeError,subprocess.TimeoutExpired):
                                     process.kill();process.wait(timeout=10)
                             process.stdin.close()
-                    runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](
-                        generation,sql,query,probe,69 if forward else schema,
-                        verify_native=verify_native,migration_contract=migration_contract,
-                        runtime_probe=runtime_probe if forward else None,hold_session=hold_session)
+                    if not forward and args:
+                        runpy.run_path(str(ROOT/'tests/postgresql-host-transaction.py'))['exercise'](
+                            generation,sql,query,probe,schema,verify_native,args[0])
+                    else:
+                        runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](
+                            generation,sql,query,probe,69 if forward else schema,
+                            verify_native=verify_native,migration_contract=migration_contract,
+                            runtime_probe=runtime_probe if forward else None,hold_session=hold_session)
             if failed:
                 raise RuntimeError('Native PostgreSQL qualification failed: '+', '.join(failed))
             print(f'POSTGRESQL_UPDATE_MATRIX=PASS suites={len(suites)}',flush=True)
