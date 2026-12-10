@@ -74,9 +74,11 @@ class Fixture:
         subprocess.run([self.openssl,'pkey','-in',str(self.key),'-pubout','-out',str(pub)],check=True)
         self.der=C['read_ed25519_public'](pub,self.openssl)
 
-    def stage(self,target,sources,version='1.0.0',ident=IDENT,effect='files-only',build=20261210001):
+    def stage(self,target,sources,version='1.0.0',ident=IDENT,effect='files-only',build=20261210001,
+              backend='sqlite',native_plan=None,migrations=None):
         raw,archive=F['pack']('vendor',ident,target,sources,version,build,None,effect,
-                              'any' if effect=='files-only' else 'sqlite')
+                              'any' if effect=='files-only' else backend,
+                              native_plan=native_plan,migrations=migrations)
         msg=self.top/'message';sig=self.top/'signature';msg.write_bytes(raw)
         subprocess.run([self.openssl,'pkeyutl','-sign','-inkey',str(self.key),'-rawin','-in',str(msg),'-out',str(sig)],check=True)
         return S['prepare'](raw,sig.read_bytes(),self.der,self.openssl,self.root,self.site,
@@ -160,6 +162,60 @@ def contracts():
     print(f'PASS: {n} signed vendor preparation, registry, exact core/source, native archive and backend boundary assertions.')
 
 
+
+def editor_package(ident,version,*,modify=None):
+    spec=C['decode']((ROOT/REGISTRY).read_bytes())['vendors'][ident]['editor']
+    raw={'package.json':M['canonical']({'name':ident,'license':'MIT','version':version}),
+         'LICENSE':b'fixture license',spec['js']:b'fixture javascript',spec['css']:b'fixture css'}
+    if modify: modify(raw)
+    wrapper={'format':1,'id':ident,'version':version,'core_api':1,'profile':'editor-distribution',
+             'files':F['rows'](raw)}
+    return {'vendor/'+ident+'/'+p:v for p,v in {**raw,'vendor.json':M['canonical'](wrapper)}.items()}
+
+
+def editor_contracts():
+    core=dict(F['OLD_FILES'],**{REGISTRY:(ROOT/REGISTRY).read_bytes()})
+    for ident,version,next_version in (('jodit','4.21.0','4.21.1'),('suneditor','3.4.3','3.4.4')):
+        for backend in ('sqlite','postgresql'):
+            with tempfile.TemporaryDirectory(prefix='cms-editor-vendor-') as name:
+                f=Fixture(Path(name),core)
+                put(f.site,'vendor/unrelated/library/file',b'preserve')
+                put(f.site,'data/private/core/site.sqlite3',b'no database access')
+                plan=V['EDITOR_PLAN'];target=editor_package(ident,version);original=files(f.site)
+                def stage(payload=target,source=None,old=None,version=version,**kw):
+                    params={'effect':'configuration','backend':backend,'native_plan':plan}
+                    params.update(kw)
+                    return f.stage(payload,[(source,old or {})],version,ident=ident,**params)
+                p=stage()
+                w,e=f.prepare(p,backend=backend)
+                ck(e['kind']=='editor' and e['effect']=='configuration' and e['native_plan']==plan)
+                ck(e['backend']==backend and not e['apply_authorized'] and not e['activation_requested'])
+                ck(files(w/'target')==target and files(f.site)==original)
+                ck(M['sha']((w/'editor-database-plan.json').read_bytes())==e['database_plan_sha256'])
+                _,common=F['dispatch'](f.root,p,f.site,f.role,f.core,backend,{},[],f.der,f.openssl)
+                ck(common['database_effect']=='configuration' and common['native']['kind']=='editor')
+                reject(lambda:V['check_native_review'](e,{},None,None))
+                f.bad(p,backend='postgresql' if backend=='sqlite' else 'sqlite')
+                for bad in (dict(plan,activate=True),dict(plan,activate=0),dict(plan,handler='execute-sql'),
+                            dict(plan,sql='DROP TABLE core_accounts')):
+                    f.bad(stage(native_plan=bad),backend=backend)
+                f.bad(stage(effect='files-only'),backend=backend)
+                f.bad(stage(effect='migration'),backend=backend)
+                bad=editor_package(ident,version,modify=lambda raw:raw.pop('LICENSE'))
+                f.bad(stage(bad),backend=backend)
+                bad=editor_package(ident,version,modify=lambda raw:raw.update({'adapter.php':b'<?php exit;'}))
+                f.bad(stage(bad),backend=backend)
+                bad=editor_package(ident,version,modify=lambda raw:raw.update({'package.json':b'{"name":"other"}'}))
+                f.bad(stage(bad),backend=backend)
+                for path,raw in target.items(): put(f.site,path,raw)
+                source=e['target'];updated=editor_package(ident,next_version);original=files(f.site)
+                p=stage(updated,source,target,next_version,build=20261210002)
+                w,e=f.prepare(p,source,backend)
+                ck(e['source']==source and e['target']['version']==next_version and files(w/'target')==updated)
+                ck(files(f.site)==original and e['effect']=='configuration')
+    print(f'PASS: {n} cumulative vendor contract assertions, including both editor profiles and backend-specific plans.')
+
+
 def native():
     if os.geteuid()==0: raise SystemExit('Non-root native fixture required')
     role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
@@ -220,6 +276,6 @@ def native():
 
 
 if __name__=='__main__':
-    if sys.argv[1:]==[]: contracts()
+    if sys.argv[1:]==[]: contracts();editor_contracts()
     elif sys.argv[1:]==['--native']: native()
     else: raise SystemExit('Unexpected fixture option')
