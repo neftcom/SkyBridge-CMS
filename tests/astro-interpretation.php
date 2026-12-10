@@ -4,6 +4,7 @@
 if(PHP_SAPI!=='cli') exit(2);
 require __DIR__.'/astro-calculations-account.php';
 require DR.'/modules/astro-interpretation/store.php';
+require_once DR.'/modules/astro-interpretation/permissions.php';
 require DR.'/modules/astro-interpretation/explain.php';
 require_once DR.'/modules/astro-calculations/interpretation-facts.php';
 function rules_check($ok,$msg): void {if(!$ok) throw new LogicException($msg);}
@@ -17,10 +18,12 @@ rules_check($package['requires']===[]&&$package['group']==='ai'&&$package['stora
 rules_check(!cms_module_requested_state(cms_module_extension_definition($package),[],'astro-interpretation'),'Disabled by default');
 rules_check($package['provides_operations']['evaluate']['fields']['facts']===$calcPackage['provides_operations']['interpretation_facts']['result']['facts'],'Typed core binding');
 rules_check(!isset($package['capabilities']['ai']['tasks']['explain-reviewed']['operations']),'No model tools');
+rules_check($package['permissions']===mod_astro_interpretation__permission_names(),'Every profile and topic declares a stable permission');
 $tx(static function(PDO $db): void {
     cms_module_prepare_inside($db,'astro-interpretation');
     cms_query($db,"UPDATE core_records SET payload=? WHERE space='core' AND record_key='module-state.dat'",[json_encode(['astro-calculations'=>true,'astro-interpretation'=>true],JSON_THROW_ON_ERROR)]);
-    foreach([1,2] as $i) cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$i,'module.astro-interpretation.evaluate']);
+    foreach([1,2] as $i)foreach(mod_astro_interpretation__permission_names() as $permission)
+        cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$i,'module.astro-interpretation.'.$permission]);
 });
 $_COOKIE['__Host-cms_user']=$tokens[1];
 $source=['id'=>'fixture-source','work'=>'Synthetic test reference, not a classical text','edition'=>'Fixture version 1','locator'=>'Test 1','reference_url'=>'https://example.test/fixture','rights_basis'=>'Original synthetic fixture','ai_allowed'=>true];
@@ -187,6 +190,26 @@ rules_check($failed($graph($two['id'])),'Foreign chart denies whole graph');
 rules_check($failed($graph($one['id'],999)),'Stale chart revision denies whole graph');
 rules_check($failed($focusGraph($two['id']))&&$failed($focusGraph($one['id'],999))&&
     $failed($focusGraph($one['id'],1,'free-text-question')),'Focused workflow rejects foreign, stale and invalid input');
+$changeGrant=static function(string $permission,bool $allowed)use($db):void {
+    $key='module.astro-interpretation.'.$permission;
+    if($allowed)cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(1,?)',[$key]);
+    else cms_query($db,'DELETE FROM core_account_individual_permissions WHERE account_id=1 AND permission=?',[$key]);
+};
+$changeGrant('topic_work',false);
+rules_check(!in_array('work',$catalog()['question_topics'],true)&&$failed($focusGraph($one['id'])),'Revoked question hidden and denied by read graph');
+$directDenied=false;
+try {cms_core_api_call('module.astro-interpretation.evaluate_context',['set_key'=>'fixture','version'=>1,'facts'=>$facts,'question_topic'=>'work'],$context,1);}
+catch(Throwable $e){$directDenied=true;}
+rules_check($directDenied,'Direct evaluation cannot bypass topic permission');
+$changeGrant('topic_work',true);
+$changeGrant('topic_general',false);
+rules_check($failed($graph($one['id']))&&!$failed($focusGraph($one['id'])),'Omitted topic requires general grant, other permitted topics remain available');
+$changeGrant('topic_general',true);
+$changeGrant('profile_jyotish-natal',false);
+rules_check($catalog()['total']===0&&$catalog()['question_topics']===[]&&$failed($graph($one['id']))&&$failed($focusGraph($one['id'])),'Profile denial hides catalogue and denies both operations');
+$changeGrant('profile_jyotish-natal',true);
+rules_check(!$failed($graph($one['id']))&&!$failed($focusGraph($one['id'])),'Regrant checked in next live read');
+echo "ASTRO_INTERPRETATION_TOPIC_ACL=PASS\n";
 $_COOKIE['__Host-cms_user']=$tokens[2];rules_check($failed($graph($one['id'])),'Other account cannot interpret foreign snapshot');
 $_COOKIE['__Host-cms_user']=$tokens[1];
 cms_query($db,'DELETE FROM core_account_individual_permissions WHERE account_id=1 AND permission=?',['module.astro-interpretation.evaluate']);

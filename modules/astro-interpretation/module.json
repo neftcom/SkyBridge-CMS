@@ -1,7 +1,7 @@
 {
   "id": "astro-interpretation",
   "api": 1,
-  "version": "0.1.0-dev.7",
+  "version": "0.1.0-dev.8",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -11,7 +11,8 @@
     "security",
     "locale",
     "backups",
-    "ai"
+    "ai",
+    "access"
   ],
   "title": "Astrological rule interpretation",
   "description": "Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads.",
@@ -19,7 +20,17 @@
   "purpose": "standalone",
   "admin": true,
   "permissions": [
-    "evaluate"
+    "evaluate",
+    "profile_jyotish-natal",
+    "profile_prashna",
+    "profile_western-horary",
+    "topic_general",
+    "topic_work",
+    "topic_study",
+    "topic_relationships",
+    "topic_travel",
+    "topic_property",
+    "topic_personal-development"
   ],
   "writes": [
     "create",
@@ -34,7 +45,8 @@
     "schema.sql",
     "explain.php",
     "README.md",
-    "schema-postgresql.sql"
+    "schema-postgresql.sql",
+    "permissions.php"
   ],
   "capabilities": {
     "ai": {

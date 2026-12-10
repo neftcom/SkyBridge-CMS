@@ -93,7 +93,7 @@ function veda_astro_chart_rules(array $block,array $query,CmsCoreApiContext $con
             // accept free-text questions in this read-only URL workflow.
             $mt=static fn(string $k):string=>cms_h(cms_mt('astro-interpretation',$k,$k));
             echo '<fieldset><legend>'.$mt('question_topic').'</legend><p>'.$mt('question_topic_url_notice').'</p><ul>';
-            foreach([null,...$topics] as $choice) {
+            foreach(in_array('general',$topics,true)?[null,...$topics]:$topics as $choice) {
                 $label=$mt($choice===null?'question_topic_none':'topic_'.$choice);
                 $params=[$pageKey=>$catalog['number'],$ruleKey=>$token];
                 if($choice!==null) $params[$topicKey]=$choice;
@@ -101,6 +101,9 @@ function veda_astro_chart_rules(array $block,array $query,CmsCoreApiContext $con
                     '<a rel="noreferrer" href="'.$h($url($params)).'">'.$label.'</a>').'</li>';
             }
             echo '</ul></fieldset>';
+            // A restricted general grant must not implicitly run the
+            // legacy no-focus operation while showing allowed choices.
+            if($topic===null&&!in_array('general',$topics,true)){echo '</section>';return;}
             $result=veda_astro_job_result(veda_astro_interpretation_job($row['id'],(int)$row['revision'],$m[1],$version,$topic),'interpret',$context);
             if($result['question_topic']!==$topic) throw new DomainException('Mismatched question context.');
             echo '<p>'.$mt('question_topic').': '.$mt($topic===null?'question_topic_none':'topic_'.$topic).'</p>';
