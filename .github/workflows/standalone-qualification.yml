@@ -88,6 +88,7 @@ jobs:
           failure=0
           sudo python3 -I -B tests/update-agent-package-linux-native.py "$prefix" "$work/prepared" || failure=1
           sudo python3 -I -B tests/update-agent-package-linux-native.py --readonly "$prefix" "$work/prepared" || failure=1
+          sudo python3 -I -B tests/update-agent-package-linux-module.py "$prefix" "$work/prepared" || failure=1
           test "$failure" -eq 0
       - name: Eleven standard modules
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
