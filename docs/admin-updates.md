@@ -1223,7 +1223,7 @@ selected by a durable starting, committed or restored phase. The old
 generation remains closed; replay of the same completed reopening is
 idempotent. Starting is reserved for a fenced native health probe,
 not public writer resumption. A terminal decision cannot be reversed
-by inventing a new phase.
+by inventing a new phase in the tested workflow. Phase transitions and the OS fence remain the responsibility of the trusted host coordinator.
 
 Both files-only and forward-migration fixtures use an independently
 pinned ephemeral signer supplied by the private matrix controller,
@@ -1237,3 +1237,6 @@ No production cluster, PostgreSQL service enrollment or package
 publication is admitted. The future host adapter must supply the
 common OS/service fence and serialize every phase under the existing
 transaction lock.
+The native matrix also injects real SQL exceptions immediately after the
+first closure and after canonical reopening, verifying transactional
+rollback of the connection flags before retrying.

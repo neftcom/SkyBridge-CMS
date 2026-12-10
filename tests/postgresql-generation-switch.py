@@ -82,17 +82,30 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
         persist(record)
         return D['switch_generation'](job,record,forward,runner,OPEN,**options)
     gate_options=dict(options,cluster=cluster)
-    def close(seconds=15):
+    def close(seconds=15,runner=execute):
         persist(j)
-        return G['close_and_drain'](job,j,execute,query,OPEN,seconds=seconds,**gate_options)
-    def reopen():
+        return G['close_and_drain'](job,j,runner,query,OPEN,seconds=seconds,**gate_options)
+    def reopen(runner=execute):
         persist(j)
-        return G['open_canonical'](job,j,execute,OPEN,**gate_options)
+        return G['open_canonical'](job,j,runner,OPEN,**gate_options)
+    def flags():
+        return json.loads(query("SELECT coalesce(json_object_agg(datname,json_build_array(datallowconn,datconnlimit)),"
+            "'{}'::json) FROM pg_catalog.pg_database WHERE datname IN ('"+ACTIVE+"','"+CANDIDATE+"','"+PREVIOUS+"')"))
+    def interrupted(command,label):
+        def runner(sql):
+            ck(sql.count(command)==1)
+            execute(sql.replace(command,command+"\nRAISE EXCEPTION '"+label+"';",1))
+        return runner
     # Connection limit alone is insufficient; enforce ALLOW_CONNECTIONS false.
     reject(switch);ck(names()==initial)
     reject(reopen)
     j['phase']='starting';reject(reopen)  # target not yet canonical
     j['phase']='switching'
+    original_flags=flags()
+    reject(lambda:close(runner=interrupted(
+        f"EXECUTE 'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';",
+        'qualification close interruption')))
+    ck(flags()==original_flags and names()==initial)
     ck(close() and close())
     ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
     bad=deepcopy(j);bad['phase']='prepared';reject(lambda:switch(record=bad))
@@ -139,7 +152,13 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
     # The protected starting decision permits only the new canonical
     # generation to open. Retained old generation remains inaccessible.
-    j['phase']='starting';ck(reopen() and reopen())
+    j['phase']='starting'
+    closed_flags=flags()
+    reject(lambda:reopen(runner=interrupted(
+        f"EXECUTE 'ALTER DATABASE {ACTIVE} CONNECTION LIMIT -1 ALLOW_CONNECTIONS true';",
+        'qualification open interruption')))
+    ck(flags()==closed_flags and connection_probe(ACTIVE,False))
+    ck(reopen() and reopen())
     ck(connection_probe(ACTIVE,True,target) and connection_probe(PREVIOUS,False))
     if runtime_probe is not None: runtime_probe(j['database_generation'],True)
     j['phase']='reverting'
