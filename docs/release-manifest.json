@@ -3,8 +3,8 @@
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
   "base_code_commit": "6e86ecdf5d161d09a1633f16df9d43440442cdc8",
-  "local_candidate": "Integrated main development build 20261210041, logical schema 70. Separate unsigned clean-install-only SQLite test package requested, excluding migration payload and old site data. Exact-source packaging with pinned Veda renderers/provider and targeted manual/Veda fresh-install smoke tests. Native tests and publication pending. PostgreSQL admission and future migration work remain separate; existing packages and signed channel unchanged.",
-  "inventory_sha256": "a02cfc1ce82569fbe2bbf50938d71ea135e01b71dd2a4be77e0f2bc4066bd1a8",
+  "local_candidate": "Unsigned clean-install-only test build 20261210041, schema 70, source 83ae481c908613f0fe83f98ce3250e4f66e9e72d; manual and Veda native fresh-install smoke tests passed. No migration payload, live deployment, production admission or signed channel change.",
+  "inventory_sha256": "e0476e010bf70931706d9327d5e7db34c37154e6046dcc94d3f0aebe9114ff0e",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -887,6 +887,11 @@
       "git_blob_sha1": "1248fbad9c78ed101f348cc505bf32a9273505d2"
     },
     {
+      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210041-clean.zip",
+      "bytes": 16750132,
+      "git_blob_sha1": "8f4ad5603435c8a0b51700e546cbb1326be8a1d3"
+    },
+    {
       "path": "downloads/SkyBridge-CMS-20261210006-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "7318a15a7c1f2077f2fe8b95e0b12d5793c22cbe"
@@ -910,6 +915,11 @@
       "path": "downloads/SkyBridge-CMS-20261210016-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "998ca633355307335c47ec48c6f7bd8f0801108b"
+    },
+    {
+      "path": "downloads/SkyBridge-CMS-20261210041-clean.sha256",
+      "bytes": 113,
+      "git_blob_sha1": "6891d1c0f306db656b76f46679b2aec9b8c86aa9"
     },
     {
       "path": "downloads/agent-upgrade.2026120310.json",
@@ -970,6 +980,11 @@
       "path": "downloads/channel.json.sig",
       "bytes": 64,
       "git_blob_sha1": "7088596d4131d770d2db0a11b80ed176d000ebaf"
+    },
+    {
+      "path": "downloads/clean-install.20261210041.json",
+      "bytes": 463,
+      "git_blob_sha1": "c59bb5af21436f6ce1f085dcd19bccfc8d23fc92"
     },
     {
       "path": "downloads/modules/manifest.json",
