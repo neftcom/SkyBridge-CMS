@@ -901,3 +901,28 @@ This is not an enrolled writable-sandbox or production snapshot
 publication adapter. Both must be independently qualified before
 activation; PostgreSQL remains blocked. No active service or web
 route is changed.
+
+### UPDATE-WEB-07 — registered generic vendor application candidate
+
+Reuse the common preparation identity, catalogue revalidation, component
+projection, protected writer fence, sealed recovery snapshot, atomic
+root exchange and terminal receipt. A vendor transition affects the
+vendor root only; retain all unrelated vendor bytes and core/modules/
+templates inventories. Verify the signed package on two complete
+disposable code-only trees using the existing native vendor CLI:
+archive review, installed baseline, candidate compatibility against
+the enrolled registry and candidate installed review. The isolated
+runner never receives the live site or its database. Validate the
+candidate inventory and all observations before exchange. The sealed
+database snapshot must remain byte-identical after the live probe;
+rollback restores the old files and, if necessary, the pre-update DB.
+Publish the vendor receipt independently of core and module receipts.
+
+The generic path admits only the existing registered autonomous
+candidate and pinned php-tree profiles, and only files-only effects.
+Compatibility is not permission to execute a new adapter, change the
+registry, select a provider, or introduce a new consumer. Editor and
+browser bundles still require their specialized native adapters; vendor
+database/configuration effects and PostgreSQL live application remain
+blocked. Separate host admission, real isolated review and production
+enrollment are still required. No web route or live service is changed.

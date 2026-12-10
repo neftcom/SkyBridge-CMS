@@ -80,8 +80,8 @@ class CoreApplication:
         # under the transaction lock before any writer is fenced or stopped.
         with self.tx.lock():
             j=self.record(operation)
-        module=j['family']=='module'
-        source=components.get(('module',j['component'])) if module else core
+        component=j['family'] in ('module','vendor')
+        source=components.get((j['family'],j['component'])) if component else core
         need(j['source']==source,'Enrolled component differs from prepared source')
 
         def admit(stage,source,offer_sha):
@@ -102,7 +102,7 @@ class CoreApplication:
                  offer['database']['effect']==j['database_effect'],'Prepared core offer is no longer selected')
             work=self.state/j['work']
             native=self.preparation.read(work,self.native_receipt)
-            if module: need(native['core']==core,'Prepared module core differs')
+            if component: need(native['core']==core,'Prepared component core differs')
             evidence=D['describe'](work,native,offer,source,backend,stage,offer_sha)
             need(M['sha'](M['canonical'](evidence))==j['evidence_sha256'],
                  'Prepared evidence digest differs')
@@ -110,7 +110,7 @@ class CoreApplication:
 
         return self.tx.apply(j['stage'],source,der,openssl,component_rows,privileged_rows,runner,limits,
                              preparation_id=operation,evidence_sha256=j['evidence_sha256'],admission=admit,
-                             module_context={'core':core,'components':components} if module else None)
+                             component_context={'family':j['family'],'core':core,'components':components} if component else None)
 
     def recover(self):
         # Recovery follows the existing durable commit/undo decision, not a
@@ -124,3 +124,11 @@ class ModuleApplication(CoreApplication):
     families=('module',)
     work_prefix='module-review-'
     native_receipt='module-review.json'
+
+
+
+class VendorApplication(CoreApplication):
+    """Registered generic vendor; files-only, no execution/activation grant."""
+    families=('vendor',)
+    work_prefix='vendor-review-'
+    native_receipt='vendor-review.json'

@@ -104,3 +104,16 @@ def materialize(site,stage,role,work,target_rows,roots,before,after,independent)
     R['verify_components'](site,role,independent)
     need(E['code_stamp'](site,roots,role)==initial,'Live code changed during switch preparation')
     return [[root,E['node'](site/root),E['node'](stage/root)] for root in roots],before,after
+
+
+def component_projection(site,role,old,new,baseline,candidate,core_rows,independent,privileged,allowed_roots):
+    """Project affected whole roots while retaining every independent sibling."""
+    roots=sorted({n.split('/')[0] for n in set(old)|set(new)})
+    need(roots and set(roots)<=set(allowed_roots),'Unexpected component switch root')
+    def affected(inv):
+        return {n:r for n,r in inv.items() if n.split('/')[0] in roots}
+    after_components={n:r for n,r in candidate.items() if n not in core_rows}
+    before,after=affected(baseline),affected(candidate)
+    need(not (set(before)|set(after))&set(privileged),'Component switch includes privileged source')
+    verify_roots(site,role,roots,before)
+    return roots,before,after,independent,privileged,after_components

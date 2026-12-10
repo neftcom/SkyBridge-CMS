@@ -377,7 +377,7 @@ echo json_encode(['schema'=>(int)$row['version'],'requested'=>Module::requested(
         # A true code patch must retain even an explicitly enabled module.
         current=e['target']
         enable=r"""
-define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/core/module-store.php';
+define('DR',$argv[1]);require_once DR.'/system/core/db.php';require_once DR.'/system/core/module-store.php';
 $db=cms_db();cms_transaction($db,static function(PDO $db) use($argv) {
     $address=cms_store_address(sps_data_path('config/module-state.dat'));
     $state=json_decode(cms_store_read($address,$db),true,32,JSON_THROW_ON_ERROR);

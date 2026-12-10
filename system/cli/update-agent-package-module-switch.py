@@ -19,11 +19,5 @@ def projection(site,role,offer,review,source,core,component_rows,privileged_rows
     for n,row in privileged.items(): K['transfer'](site,n,role,row)
     old,new,baseline,candidate=Q['projection'](offer,review,source,core_rows,independent)
     Q['A']['verify_source'](site,role,offer['id'],old)
-    roots=sorted({n.split('/')[0] for n in set(old)|set(new)})
-    need(roots and set(roots)<={'modules','templates'},'Unexpected module switch root')
-    def affected(inv):
-        return {n:r for n,r in inv.items() if n.split('/')[0] in roots}
-    after_components={n:r for n,r in candidate.items() if n not in core_rows}
-    before,after=affected(baseline),affected(candidate)
-    W['verify_roots'](site,role,roots,before)
-    return roots,before,after,independent,privileged,after_components
+    return W['component_projection'](site,role,old,new,baseline,candidate,core_rows,independent,
+                                     privileged,('modules','templates'))
