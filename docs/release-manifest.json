@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "f69f612e4e7ff3f939420f2c1149173ab1e9e680",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 explicit prepared SQLite core application, repeated signed catalogue admission, linked transaction and preparation UUID, durable application result and rollback/recovery tests. No active service or web route; non-core application and PostgreSQL migration qualification pending.",
-  "inventory_sha256": "d350f28a05a20a34936db009c3fa9e868712b3b697a58495347ea81b62b7051c",
+  "base_code_commit": "fb03bf667b466543210f8881efadce923a3fb204",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 isolated native module attach rehearsal with verified complete composition, sealed SQLite snapshot, independent data-preservation gate and failure cleanup. No active service or live module application; writable isolated host adapter, records storage, files-only module path and PostgreSQL migration qualification pending.",
+  "inventory_sha256": "087a5b404d55728ca41622849e51ead3073f55883cd94391f1205c58616eafa2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 58942,
-      "git_blob_sha1": "b54113a67da9acb0dcb567a528d98fb719ee8af1"
+      "bytes": 60493,
+      "git_blob_sha1": "cd8aef9822c3b3c0c50669015a649dc78c9cf2b6"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2768,13 +2768,18 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14596,
-      "git_blob_sha1": "701c22289a0979dbaeabc085f16e744326b6e2e1"
+      "bytes": 14639,
+      "git_blob_sha1": "70fbd12ead633ece99238efc965785e3f70acf84"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
       "bytes": 12833,
       "git_blob_sha1": "28c3a973caa0612711b9e20a28b703467f5bf5c3"
+    },
+    {
+      "path": "system/cli/update-agent-package-module-rehearsal.py",
+      "bytes": 9219,
+      "git_blob_sha1": "adf9e1824eef571e835c52b4d958027c76df7a23"
     },
     {
       "path": "system/cli/update-agent-package-module.py",
@@ -11193,13 +11198,13 @@
     },
     {
       "path": "tests/update-agent-package-module-data.py",
-      "bytes": 10152,
-      "git_blob_sha1": "0edd89e017ab914ac619a989943897d94ee7a7c9"
+      "bytes": 17083,
+      "git_blob_sha1": "a87464f424908937d42d00b4ae4e4d3e2f14e61e"
     },
     {
       "path": "tests/update-agent-package-module.py",
-      "bytes": 19552,
-      "git_blob_sha1": "666c3867591970ffd72ff9a7a6876a0d26eaecc4"
+      "bytes": 21845,
+      "git_blob_sha1": "b64a2e4cab3c0b843ea8203e5aa9736aa201f5d8"
     },
     {
       "path": "tests/update-agent-package-native.py",
