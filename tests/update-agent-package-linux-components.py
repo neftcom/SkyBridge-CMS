@@ -120,7 +120,9 @@ def probe_fixture(core):
     path='system/update-agent-probe.php'
     marker=b"    require_once __DIR__.'/core/db-update.php';"
     injected=b"""    $fixture=$site.'/modules/update-fixture/module.json';
-    if (is_file($fixture) && (json_decode(file_get_contents($fixture),true)['version']??'')==='1.1.0') {
+    $editor=$site.'/vendor/jodit/vendor.json';
+    if ((is_file($fixture) && (json_decode(file_get_contents($fixture),true)['version']??'')==='1.1.0') ||
+        (is_file($editor) && (json_decode(file_get_contents($editor),true)['version']??'')==='4.21.1')) {
         http_response_code(503);echo '{"ready":false}';exit;
     }
 """
@@ -181,6 +183,15 @@ def prepare_transactions(core,independent,release):
     patch=MF['module_files']('1.1.2',2)
     add('module-patch',*key,MF['make_offer'](patch,[(receipt,updated)],'1.1.2',2,
                effect='files-only',build=20261210008),patch)
+    key=('vendor','jodit');old=VF['editor_package']('4.21.0')
+    def editor_pair(target,source,previous,version,build):
+        return F['pack'](*key,target,[(source,previous)],version,build,None,'configuration','sqlite',
+                         native_plan=VF['V']['EDITOR_PLAN'])
+    receipt=add('editor-install',*key,editor_pair(old,None,{},'4.21.0',20261210009),old)
+    rejected=VF['editor_package']('4.21.1')
+    add('editor-rejected',*key,editor_pair(rejected,receipt,old,'4.21.1',20261210010),rejected,'rolled_back')
+    updated=VF['editor_package']('4.21.2')
+    add('editor-update',*key,editor_pair(updated,receipt,old,'4.21.2',20261210011),updated)
     return specs
 
 
@@ -218,6 +229,23 @@ def exercise_transactions(specs,operation,site,state,store,prior,initial,php):
             after.unlink()
         elif offer['database']['effect']=='files-only':
             ck(dbpath.read_bytes()==before.read_bytes(),'Files-only component changed database bytes')
+        if name.startswith('editor-'):
+            import json
+            with closing(sqlite3.connect(dbpath.as_uri()+'?mode=ro',uri=True)) as db:
+                row=db.execute("SELECT payload FROM core_records WHERE space='core' AND record_key='editors.json'").fetchone()
+            if name=='editor-install':
+                ck(row is None,'Fresh editor activated or wrote configuration')
+                php('-r',"""define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/core/vendor-editor-lifecycle.php';
+                    cms_transaction(cms_db(),static function(PDO $db) {
+                        cms_store_reserve_inside($db);
+                        cms_store_write_inside($db,cms_vendor_editor_address(),json_encode(['enabled'=>['suneditor','jodit'],
+                            'fingerprints'=>['suneditor'=>str_repeat('b',64),'jodit'=>str_repeat('a',64)]],JSON_THROW_ON_ERROR));
+                    });""",site)
+            else:
+                value=json.loads(row[0]);ck(value['enabled']==['suneditor','jodit'] and
+                    value['fingerprints'].get('suneditor')=='b'*64 and
+                    (('jodit' in value['fingerprints'])==(result=='rolled_back')),
+                    'Editor configuration or rollback differs')
         before.unlink()
         if name=='module-install':
             php('-r',"""define('DR',$argv[1]);require DR.'/system/core/db.php';

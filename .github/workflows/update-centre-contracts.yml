@@ -71,6 +71,7 @@ jobs:
           python3 -B tests/update-agent-package-composition-transaction.py
           php -l system/cli/component-package-review.php
           php -l system/core/vendor-editor-lifecycle.php
+          php -l system/cli/vendor-editor-rehearsal.php
           php -l tests/vendor-editor-lifecycle.php
           php -l system/cli/module-package-review.php
           php -l system/admin-release.php

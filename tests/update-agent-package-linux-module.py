@@ -41,7 +41,57 @@ def put(root,name,raw):
     p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
 
 
-def main(prefix,prepared):
+
+def editor_scenarios(site,root,handoff,runtime,rows,isolated,roles,core,independent,signed,php):
+    """Run the exact signed configuration handler in actual isolated PHP."""
+    V=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor-rehearsal.py'))
+    VF=runpy.run_path(str(ROOT/'tests/update-agent-package-vendor.py'))
+    role=roles['code'];old=VF['editor_package']('jodit','4.21.0')
+    for path,raw in old.items(): put(site,path,raw)
+    independent.update(old)
+    source=F['F']['receipt']('4.21.0',20261210001,old)
+    php("""define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/core/vendor-editor-lifecycle.php';
+$db=cms_db();
+cms_transaction($db,static function(PDO $db) {
+    cms_store_reserve_inside($db);
+    cms_store_write_inside($db,cms_vendor_editor_address(),json_encode(['enabled'=>['suneditor','jodit'],
+        'fingerprints'=>['jodit'=>str_repeat('a',64)]],JSON_THROW_ON_ERROR));
+});""")
+    R['D']['no_sidecars'](site/DB)
+    installed={('vendor','jodit'):source}
+    for ident,version,previous,prior_payload,changed in (
+            ('jodit','4.21.1',source,old,True),('suneditor','3.4.3',None,{},False)):
+        target=VF['editor_package'](ident,version)
+        pair=F['F']['pack']('vendor',ident,target,[(previous,prior_payload)],version,20261210002,
+                           None,'configuration','sqlite',native_plan=V['V']['EDITOR_PLAN'])
+        stage=signed.stage(pair)
+        snap=root/('snapshot-'+uuid.uuid4().hex+'.sqlite3')
+        shutil.copyfile(site/DB,snap);snap.chmod(0o600)
+        snapshot={'path':snap.name,'bytes':snap.stat().st_size,'sha256':M['sha'](snap.read_bytes())}
+        job=root/('package-job-'+uuid.uuid4().hex);job.mkdir(mode=0o700)
+        original=F['files'](site)
+        with V['VendorRunner'](root,site,handoff,runtime,rows,isolated,roles,limits,family='vendor') as adapter:
+            work,proof=V['rehearsal'](root,stage.name,site,role,core,'sqlite',installed,
+                F['F']['rows'](independent),snapshot,signed.der,signed.openssl,adapter,
+                expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()),limits=limits,transaction_job=job)
+        ck(proof['compatibility']['state']=='EDITOR_NATIVE_REVIEW_MATCHED' and
+           proof['checks']['approval_revoked'] is changed and proof['checks']['existing_data_preserved'] and
+           not proof['activation_requested'] and not proof['apply_authorized'],'Native editor receipt differs')
+        result=job/'vendor-after.sqlite3'
+        ck(M['sha'](result.read_bytes())==proof['trial_database_sha256'],'Editor export differs')
+        ck(F['files'](site)==original and M['sha'](snap.read_bytes())==snapshot['sha256'],
+           'Editor rehearsal changed installed source')
+        ck(not list(handoff.iterdir()) and I['verify_runtime'](runtime,rows,limits)==runtime,'Editor handoff or runtime differs')
+        with closing(sqlite3.connect(result.as_uri()+'?mode=ro',uri=True)) as db:
+            import json
+            data=json.loads(db.execute("SELECT payload FROM core_records WHERE space='core' AND record_key='editors.json'").fetchone()[0])
+            ck(data['enabled']==['suneditor','jodit'] and
+               (('jodit' in data['fingerprints']) is not changed),'Editor selection or approval differs')
+        print('NATIVE_SYSTEMD_EDITOR_'+ident.upper()+'=PASS',flush=True)
+    print(f'NATIVE_SYSTEMD_EDITOR_CONFIGURATION=PASS checks={n}',flush=True)
+
+
+def main(prefix,prepared,editors=False):
     ck(os.geteuid()==0,'Disposable root CI required')
     os.umask(0o022)
     builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
@@ -88,6 +138,9 @@ cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked
         php(seed);R['D']['no_sidecars'](site/DB)
         core=F['F']['receipt']('0.2a.3-dev',20261209023,core_files,69)
         signed=F['Signed'](top,root,site)
+        if editors:
+            editor_scenarios(site,root,handoff,runtime,rows,isolated,roles,core,independent,signed,php)
+            return
         installed={};payloads={};actions=[]
         def execute(stage,ident,source,*,failed=False):
             actions.clear()
@@ -174,5 +227,7 @@ cms_query($db,'INSERT INTO core_accounts(login,email,password_hash,email_checked
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=3: raise SystemExit('Specify pinned runtime prefix and prepared image')
-    main(*(Path(arg).resolve(strict=True) for arg in sys.argv[1:]))
+    args=sys.argv[1:];editors=args[:1]==['--editors']
+    if editors: args=args[1:]
+    if len(args)!=2: raise SystemExit('Specify pinned runtime prefix and prepared image')
+    main(*(Path(arg).resolve(strict=True) for arg in args),editors=editors)

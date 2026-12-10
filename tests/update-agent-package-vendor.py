@@ -216,6 +216,67 @@ def editor_contracts():
     print(f'PASS: {n} cumulative vendor contract assertions, including both editor profiles and backend-specific plans.')
 
 
+
+def editor_data_contracts():
+    Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor-rehearsal.py'))
+    with tempfile.TemporaryDirectory(prefix='cms-editor-data-') as name:
+        top=Path(name);before=top/'before.sqlite3';after=top/'after.sqlite3'
+        initial={'enabled':['suneditor','jodit'],'fingerprints':{'suneditor':'b'*64,'jodit':'a'*64}}
+        wanted={'enabled':initial['enabled'],'fingerprints':{'suneditor':'b'*64}}
+        def wire(value): return json.dumps(value,separators=(',',':'))
+        def mutate(path,sql,args=()):
+            db=sqlite3.connect(path)
+            try:
+                db.execute(sql,args);db.commit()
+            finally: db.close()
+        db=sqlite3.connect(before)
+        try:
+            db.executescript('PRAGMA user_version=69; CREATE TABLE core_records (space TEXT, record_key TEXT, format TEXT, payload TEXT, revision INTEGER, updated_at INTEGER, PRIMARY KEY(space,record_key)); CREATE TABLE independent (id INTEGER PRIMARY KEY, value TEXT);')
+            db.execute("INSERT INTO core_records VALUES('core','editors.json','json',?,7,10)",(wire(initial),))
+            db.execute("INSERT INTO core_records VALUES('core','unrelated','json','{}',1,10)")
+            db.execute("INSERT INTO independent VALUES(1,'preserved')");db.commit()
+        finally: db.close()
+        before.chmod(0o600)
+        def observation(value,revision,approval):
+            return {'id':'jodit','revision':revision,'settings_sha256':M['sha'](wire(value).encode()),
+                    'approval_present':approval}
+        report={'id':'jodit','handler':'revoke-approval','before':observation(initial,7,True),
+                'after':observation(wanted,8,False),'changed':True,'activation_requested':False,
+                'state':'CONFIGURATION_REHEARSED_NOT_ACTIVATED'}
+        def valid():
+            shutil.copyfile(before,after);after.chmod(0o600)
+            mutate(after,"UPDATE core_records SET payload=?,revision=8,updated_at=11 WHERE record_key='editors.json'",(wire(wanted),))
+        def compare(observed=report):
+            return Q['compare_editor_data'](before,after,'jodit',69,observed,30)
+        valid();ck(compare()['approval_revoked'])
+        for sql,args in (
+            ("UPDATE independent SET value='changed'",()),
+            ("UPDATE core_records SET payload='tampered' WHERE record_key='unrelated'",()),
+            ("CREATE TABLE extra(value TEXT)",()),
+            ("UPDATE core_records SET revision=9 WHERE record_key='editors.json'",()),
+            ("UPDATE core_records SET payload=? WHERE record_key='editors.json'",(wire(dict(wanted,enabled=['jodit'])),)),
+            ("UPDATE core_records SET payload=? WHERE record_key='editors.json'",(wire(dict(wanted,fingerprints=[])),)),
+            ("UPDATE core_records SET payload=? WHERE record_key='editors.json'",(wire(initial),))):
+            valid();mutate(after,sql,args);reject(compare)
+        valid();reject(lambda:compare(dict(report,activation_requested=True)))
+        reject(lambda:compare(dict(report,after=dict(report['after'],revision=9))))
+        mutate(before,"DELETE FROM core_records WHERE record_key='editors.json'")
+        shutil.copyfile(before,after);after.chmod(0o600)
+        empty={'id':'jodit','revision':0,'settings_sha256':None,'approval_present':False}
+        no_op=dict(report,before=empty,after=empty,changed=False)
+        ck(not compare(no_op)['approval_revoked'])
+        mutate(after,"INSERT INTO core_records VALUES('core','editors.json','json','{\"enabled\":[],\"fingerprints\":[]}',1,10)")
+        reject(lambda:compare(no_op))
+        ck(Q['I']['native_command'](('editor-config','jodit','4.21.0','4.21.1'),True)==
+           ['/site/system/cli/vendor-editor-rehearsal.php','jodit','4.21.0','4.21.1'])
+        for args,has in ((('editor-config','phpmailer','-','1.0.0'),True),
+                         (('editor-config','jodit','-','4.21.1'),False),
+                         (('editor-config','jodit','../','4.21.1'),True),
+                         (('editor-config','jodit','-','4.21.1','--activate'),True)):
+            reject(lambda:Q['I']['native_command'](args,has))
+    print(f'PASS: {n} cumulative vendor assertions including exact editor data gate and CLI admission.')
+
+
 def native():
     if os.geteuid()==0: raise SystemExit('Non-root native fixture required')
     role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
@@ -276,6 +337,6 @@ def native():
 
 
 if __name__=='__main__':
-    if sys.argv[1:]==[]: contracts();editor_contracts()
+    if sys.argv[1:]==[]: contracts();editor_contracts();editor_data_contracts()
     elif sys.argv[1:]==['--native']: native()
     else: raise SystemExit('Unexpected fixture option')

@@ -495,3 +495,25 @@ The prior module sandbox qualification failed before executing native
 module operations because the imported module fixture ran its CLI argument
 dispatcher. The fixture now guards the dispatcher with __main__; rerun
 native module and full component transaction qualification.
+
+## Isolated editor configuration transaction candidate
+
+The typed editor plan now has a fixed native CLI in the existing systemd
+namespace. The enrolled baseline code and signed candidate asset tree are
+read-only mounts; only a private SQLite copy is writable. The CLI loads
+core lifecycle code and the common database writer, not package code or SQL.
+The independent comparison checks the consumer fingerprints against the
+signed inventory, exact settings revision and payload observations, removal
+of only the selected approval, every unrelated typed row, physical schema,
+integrity and foreign keys. A fresh or already unapproved editor is a no-op.
+Only a validated sealed image can be exported into the protected transaction
+job. The same non-root SQLite publication helper and common rollback journal
+handle module and editor configuration images.
+
+Configuration vendors have a separate host admission method, still false
+for the production host; generic files-only admission cannot enable a
+configuration change. CI adds independent data-gate rejection cases, real
+isolated Jodit/SunEditor rehearsals, and signed install/update plus forced
+post-switch rollback in the disposable service fixture. PostgreSQL uses
+the previously implemented logical handler but not this SQLite image path.
+No production component admission or deployment is enabled by these changes.

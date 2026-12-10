@@ -40,17 +40,19 @@ def main():
         if D['root_bytes'](qualification,64)!=b'component-qualification\n':
             raise ValueError('Invalid component qualification marker')
         names=('vendor-install','vendor-update','template-update','block-update',
-               'module-install','module-rejected','module-update','module-patch')
+               'module-install','module-rejected','module-update','module-patch',
+               'editor-install','editor-rejected','editor-update')
         # This disposable root-only entry is not in the signed production
         # slot. Only fixture admission changes; the actual LinuxHost
         # runners, service gateway, journal and publisher are reused.
         base=J['LinuxHost']
-        if any(method(base) is not False for method in (base.admit_module,base.admit_vendor)) or \
+        if any(method(base) is not False for method in (base.admit_module,base.admit_vendor,base.admit_vendor_configuration)) or \
                 base.admit_composition(base,'block') is not False:
             raise ValueError('Production component admission must remain closed')
         class QualificationHost(base):
             def admit_module(self): return True
             def admit_vendor(self): return True
+            def admit_vendor_configuration(self): return True
             def admit_composition(self,family): return family in ('block','template')
         J['serve_host'].__globals__['LinuxHost']=QualificationHost
     def read_catalogue():
