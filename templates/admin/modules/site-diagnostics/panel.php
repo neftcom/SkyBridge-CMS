@@ -111,6 +111,15 @@ $pg=mod_site_diagnostics_rows($crawl,$filter,$kindFilter,max(1,filter_var($_GET[
 <?php if(isset($data['metrics'])): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$data['coverage']))?></p><?php $data=$data['metrics']; elseif($section==='lab'): ?><p><?=$h($t('state'))?>: <?=$h($t('browser.'.$browser['lab_coverage']))?></p><?php endif; ?>
 <div class="table-scroll"><table class="tables"><tbody><?php foreach($data as $k=>$value): ?><tr><th><?php if(isset($browserText['text']['metric.'.$k])): ?><?=$h($browserText['text']['metric.'.$k])?> <small><?=$h($k)?></small><?php else: ?><?=$h($k)?><?php endif; ?></th><td><?=$h(is_string($value)&&in_array($k,['inline_script'],true)?$t('browser.runtime.'.$value):$scalar($value))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 <?php endforeach; ?>
+<?php if(($browser['source']??'')==='owner-imported-chromium'):
+$directiveRows=cms_diag_browser_directive_rows($browser); ?>
+<h4><?=$h($t('browser.csp_directives'))?></h4><p><?=$h($t('browser.csp_directives_help'))?></p>
+<?php if($directiveRows===null): ?><p><?=$h($t('unavailable'))?></p>
+<?php elseif(!$directiveRows): ?><p><?=$h($t('browser.csp_no_events'))?></p>
+<?php else: ?><div class="table-scroll"><table class="tables" data-csp-directives><thead><tr>
+<th><?=$h($t('browser.csp_directive'))?></th><th><?=$h($t('browser.csp_enforce'))?></th><th><?=$h($t('browser.csp_report'))?></th></tr></thead><tbody>
+<?php foreach($directiveRows as $key=>$counts): ?><tr><th><code><?=$h($key)?></code></th><td><?=$h($counts['enforce'])?></td><td><?=$h($counts['report'])?></td></tr><?php endforeach; ?>
+</tbody></table></div><?php endif; endif; ?>
 <?php if(!empty($browser['audits'])): ?><h4><?=$h($t('browser_audits'))?></h4><div class="table-scroll"><table class="tables"><tbody><?php foreach($browser['audits'] as $key=>$audit): ?><tr><th><?=$h($browserText['text']['finding.'.$key]??$key)?> <small><?=$h($key)?></small></th><td><?=$h($browserText['text']['audit.'.$audit['state']]??$audit['state'])?></td><td><?=$h($scalar($audit['score']))?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?><p>Trusted Types: <?=$h($t('browser.runtime.'.($browser['trusted_types']??'unavailable')))?></p><p>WebMCP: <?=$h($t('browser.runtime.'.($browser['webmcp']??'unavailable')))?></p>
 <?php else: ?>
 <div class="table-scroll"><table class="tables"><thead><tr><th><?=$h($t('check'))?></th><th><?=$h($t('state'))?></th><th><?=$h($t('value'))?></th></tr></thead><tbody>

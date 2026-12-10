@@ -10,6 +10,7 @@ function cms_external_receipt_subject(string $adapter,string $scope,int|string $
         'contact-inbox.delivery'=>cms_core_event_detail_id($scope)&&cms_core_event_detail_id($item),
         'telegram.assistant','news-digest.selection','news-digest.draft','news-digest.scan','sitemap.search-engine'=>cms_core_event_detail_id($scope,64)&&cms_core_event_detail_id($item),
         'discussion.bridge','text-library.reading','text-library.research'=>cms_core_event_detail_id($scope,64)&&cms_core_event_detail_id($item),
+        'site-editor.document-vision'=>cms_core_event_detail_id($scope,64)&&is_int($item)&&$item>0&&$item<=2147483647,
         'content.delivery'=>preg_match('/^c-[a-f0-9]{32}$/D',$scope)===1&&cms_core_event_detail_id($item),
         default=>false
     };
@@ -17,7 +18,7 @@ function cms_external_receipt_subject(string $adapter,string $scope,int|string $
     return hash('sha256',$adapter.'/'.$scope.'/'.$item);
 }
 function cms_external_receipt_inside(PDO $db,string $adapter,string $scope,int|string $item,?int $actor,string $phase,int $now): void {
-    $accountScoped=in_array($adapter,['ai-chat.member','text-library.reading','text-library.research'],true);
+    $accountScoped=in_array($adapter,['ai-chat.member','text-library.reading','text-library.research','site-editor.document-vision'],true);
     if (($accountScoped&&($actor===null||$actor<1))||(!$accountScoped&&$actor!==null))
         throw new InvalidArgumentException('Invalid external operation actor.');
     $revision=match($phase) {'started'=>1,'completed','failed','expired','cancelled','abandoned'=>2,default=>throw new InvalidArgumentException('Invalid external operation phase.')};
@@ -30,6 +31,17 @@ function cms_external_attempt_phase(PDO $db,string $adapter,string $scope,int|st
     $subject=cms_external_receipt_subject($adapter,$scope,$item);
     $phase=cms_query($db,"SELECT kind FROM core_operation_events WHERE subject=? AND kind GLOB 'external.*' ORDER BY event_id DESC LIMIT 1",[$subject])->fetchColumn();
     return $phase===false?null:substr($phase,9);
+}
+// Reserve a previously unused external identity under the shared writer
+// barrier. The caller must commit its consent/domain authorization in this
+// same transaction. An existing phase (even expired) is never re-reserved.
+function cms_external_reserve_once_inside(PDO $db,string $adapter,string $scope,int|string $item,?int $actor,int $now): bool {
+    if (!$db->inTransaction()) throw new LogicException('External reservation transaction required.');
+    require_once dirname(__DIR__).'/database/adapter.php';
+    cms_database_reserve_writer($db);
+    if (cms_external_attempt_phase($db,$adapter,$scope,$item)!==null) return false;
+    cms_external_receipt_inside($db,$adapter,$scope,$item,$actor,'started',$now);
+    return true;
 }
 // Expire only a reservation that provably never reached dispatch. The
 // caller updates the associated domain row in the same writer transaction.

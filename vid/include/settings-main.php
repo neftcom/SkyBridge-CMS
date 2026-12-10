@@ -55,4 +55,12 @@ foreach (System::getTimeZones() as $zone) $zones[$zone]=$zone;
 </section><?php endif; ?></div>
 <div class="page-editor-toolbar"><button type="submit"<?=cms_admin_icon_control('save',cms_t('save'))?>><?=cms_admin_icon('save')?></button></div>
 </form></section>
+<?php if($accessView): ?>
+<section class="content"><h2><?=$h(cms_t('admin_sessions_revoke_all'))?></h2>
+<p><?=$h(cms_t('admin_sessions_revoke_help'))?></p>
+<form method="post" action="out.php" class="settings-fields">
+<?=sps_admin_csrf_input()?><input type="hidden" name="scope" value="all">
+<label><?=$h(cms_t('account_current_password'))?> <input type="password" name="current_password" autocomplete="current-password" required></label>
+<button type="submit"><?=$h(cms_t('admin_sessions_revoke_all'))?></button>
+</form></section><?php endif; ?>
 

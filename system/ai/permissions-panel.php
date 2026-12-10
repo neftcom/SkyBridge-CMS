@@ -40,7 +40,7 @@ $evidenceLabels=static fn($decl)=>implode(', ',array_keys(cms_ai_evidence_grant_
 <input type="hidden" name="primary_revision" value="<?=cms_h(cms_ai_primary_revision($requests,$connections,$primary,cms_ai_epoch($saved)))?>">
 <p><?=$t('ai_bulk_help')?></p>
 <ul><?php foreach($requests as $id=>$tasks) foreach($tasks as $task=>$decl): ?>
-<li><?=cms_h($moduleLabel($id).' — '.$taskLabel($id,$task,$decl).' · '.$dataLabel($decl))?><?php if (!empty($decl['operations'])): ?> · <?=cms_h(implode(', ',array_keys($decl['operations'])))?><?php endif; ?><?php if(isset($decl['operations']['evidence.read'])): ?> · <?=cms_h($evidenceLabels($decl))?><?php endif; ?><?=cms_ai_task_supported($primaryConn,$task)?'':' · '.$t('ai_unsupported')?></li>
+<li><?=cms_h($moduleLabel($id).' — '.$taskLabel($id,$task,$decl).' · '.$dataLabel($decl).' · '.cms_ai_capability_catalog()[cms_ai_task_capability($task,$decl)])?><?php if (!empty($decl['operations'])): ?> · <?=cms_h(implode(', ',array_keys($decl['operations'])))?><?php endif; ?><?php if(isset($decl['operations']['evidence.read'])): ?> · <?=cms_h($evidenceLabels($decl))?><?php endif; ?><?=cms_ai_task_supported($primaryConn,$task,$decl)?'':' · '.$t('ai_unsupported')?></li>
 <?php endforeach; ?></ul>
 <label><input type="checkbox" name="confirm_primary" value="1" required> <?=$t('ai_bulk_confirm')?></label>
 <button name="action" value="primary-save"<?=$secureInput?'':' disabled'?>><?=$t('ai_bulk_assign')?></button>
@@ -62,7 +62,7 @@ $evidenceLabels=static fn($decl)=>implode(', ',array_keys(cms_ai_evidence_grant_
 ?>
 <tr>
 <?php if($first): ?><th scope="rowgroup" rowspan="<?=count($tasks)?>"><?=cms_h($moduleLabel($id))?><small class="ai-task-note"><?=cms_h($id)?></small></th><?php $first=false; endif; ?>
-<td><strong><?=cms_h($taskLabel($id,$task,$decl))?></strong><small class="ai-task-note"><?=cms_h($dataLabel($decl))?></small><?php if (!empty($decl['operations'])): ?><small class="ai-task-note"><?=cms_h(implode(', ',array_map(static fn($name,$version)=>$name.' v'.$version,array_keys($decl['operations']),array_values($decl['operations']))))?></small><?php endif; ?><?php if(isset($decl['operations']['evidence.read'])): ?><small class="ai-task-note"><?=cms_h($evidenceLabels($decl))?></small><?php endif; ?></td>
+<td><strong><?=cms_h($taskLabel($id,$task,$decl))?></strong><small class="ai-task-note"><?=cms_h($dataLabel($decl))?><?php if($decl!==null): ?> · <?=cms_h(cms_ai_capability_catalog()[cms_ai_task_capability($task,$decl)])?><?php endif; ?></small><?php if (!empty($decl['operations'])): ?><small class="ai-task-note"><?=cms_h(implode(', ',array_map(static fn($name,$version)=>$name.' v'.$version,array_keys($decl['operations']),array_values($decl['operations']))))?></small><?php endif; ?><?php if(isset($decl['operations']['evidence.read'])): ?><small class="ai-task-note"><?=cms_h($evidenceLabels($decl))?></small><?php endif; ?></td>
 <td><?=$t($state)?></td>
 <td><form method="post" action="core.php?view=ai_permissions">
 <?=sps_admin_csrf_input()?>
@@ -72,7 +72,7 @@ $evidenceLabels=static fn($decl)=>implode(', ',array_keys(cms_ai_evidence_grant_
 <input type="hidden" name="choice_revision" value="<?=cms_h(cms_ai_choice_revision($decl,$connections))?>">
 <select name="ai_profile" aria-label="<?=cms_h(cms_t('ai_connection_choice').' — '.$taskLabel($id,$task,$decl))?>" <?=$secureInput?'':'disabled'?>>
 <option value="deny"><?=$t('ai_revoke')?></option>
-<?php if($decl!==null) foreach($connections as $key=>$c): if(empty($c['ready'])||!cms_ai_task_supported($c,$task)) continue; ?>
+<?php if($decl!==null) foreach($connections as $key=>$c): if(empty($c['ready'])||!cms_ai_task_supported($c,$task,$decl)) continue; ?>
 <option value="<?=cms_h($key)?>"<?=$binding!==null&&($grant['profile']??null)===$key?' selected':''?>><?=cms_h(($c['label']??$key).' · '.$c['model'])?></option>
 <?php endforeach; ?>
 </select>

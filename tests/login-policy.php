@@ -8,6 +8,14 @@ $public=(object)['publicAccounts'=>1,'adminLoginMode'=>'auto','adminLoginSlug'=>
 ck(cms_login_public_accounts($public)&&cms_login_owner_public($public));
 ck(cms_login_owner_entry_allowed('public',$public)&&!cms_login_owner_entry_allowed('private',$public)&&!cms_login_owner_entry_allowed('direct',$public));
 ck(cms_login_owner_identity('OWNER',$public)&&cms_login_owner_identity('Owner@Example.test',$public)&&!cms_login_owner_identity('other',$public));
+foreach([" owner@example.test ","\tOwner@Example.test\r\n","\u{00A0}owner@example.test\u{00A0}",
+         "\u{202F}owner@example.test\u{2009}"," OWNER "] as $value)
+    ck(cms_login_owner_identity($value,$public));
+foreach(["owner @example.test","owner@example .test","owner@example.test\0","\u{200B}owner@example.test",
+         "owner@example.test\u{200B}","\xFFowner@example.test",str_repeat(' ',4097).'owner',[],null,' '] as $value)
+    ck(!cms_login_owner_identity($value,$public));
+ck(cms_login_identity(" \u{00A0}visitor\t")==='visitor');
+ck(cms_login_identity("vis itor")==='vis itor');
 ck(cms_login_private_kind('/'.$slug,$public)===null);
 $hidden=clone $public;$hidden->adminLoginMode='hidden';
 ck(cms_login_public_accounts($hidden)&&!cms_login_owner_public($hidden));

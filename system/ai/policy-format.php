@@ -17,13 +17,16 @@ function cms_ai_declaration($raw): array {
         throw new InvalidArgumentException(cms_t('ai_request_invalid'));
     $tasks=[];
     foreach($raw['tasks'] as $key=>$task) {
-        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description','operations'])||
+        if (!cms_ai_task_key($key)||!is_array($task)||array_diff(array_keys($task),['data','description','operations','capability'])||
             !in_array($task['data']??null,cms_ai_data_classes(),true)||!is_string($task['description']??null)||
             trim($task['description'])===''||!preg_match('//u',$task['description'])||
             preg_match('/[\\x00-\\x1f\\x7f]/',$task['description']))
             throw new InvalidArgumentException(cms_t('ai_request_invalid'));
         $tasks[$key]=['data'=>$task['data'],'description'=>trim($task['description'])];
+        $cap=cms_ai_task_capability($key,$task);
+        if (array_key_exists('capability',$task)) $tasks[$key]['capability']=$cap;
         if (array_key_exists('operations',$task)) {
+            if ($cap!=='json-text') throw new InvalidArgumentException(cms_t('ai_request_invalid'));
             $ops=$task['operations'];
             // The input data class and accessible API results are separate.
             // Account-scoped reads also require a separate user-selected scope.
@@ -93,6 +96,8 @@ function cms_ai_evidence_grant_catalogue(?array $decl): array {
 }
 function cms_ai_declaration_hash(string $module,string $task,array $decl): string {
     $data=[$module,$task,$decl];
+    // Version explicit capability contracts independently of legacy text grants.
+    if (isset($decl['capability'])) $data[]=['capability_api'=>1];
     if(isset($decl['operations']['evidence.read'])) $data[]=cms_ai_evidence_grant_catalogue($decl);
     return hash('sha256',json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
@@ -127,8 +132,8 @@ function cms_ai_binding(string $module,string $task,?array $decl,?array $grant,a
     if (!$active||$decl===null||$grant===null||
         !hash_equals($grant['declaration'],cms_ai_declaration_hash($module,$task,$decl))) return null;
     $profile=$grant['profile'];$c=$connections[$profile]??null;
-    if (!is_array($c)||empty($c['ready'])||!cms_ai_task_supported($c,$task)||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
-    return ['connection'=>$c,'stamp'=>cms_ai_permission_revision($grant)];
+    if (!is_array($c)||empty($c['ready'])||!cms_ai_task_supported($c,$task,$decl)||!hash_equals($grant['destination'],sps_ai_fingerprint($c))) return null;
+    return ['connection'=>$c,'stamp'=>cms_ai_permission_revision($grant),'capability'=>cms_ai_task_capability($task,$decl)];
 }
 // The common execution boundary applies to inference and external tools.
 function cms_ai_authorized_call(callable $resolve,callable $call,?string $expected=null): array {
@@ -188,7 +193,7 @@ function cms_ai_master_enabled(array $saved): bool {
 function cms_ai_choice_revision(?array $decl,array $connections): string {
     $map=[];
     foreach($connections as $id=>$connection)
-        $map[$id]=[!empty($connection['ready']),sps_ai_fingerprint($connection)];
+        $map[$id]=[!empty($connection['ready']),sps_ai_fingerprint($connection),cms_ai_capability_status($connection)];
     ksort($map,SORT_STRING);
     $data=[$decl,$map];
     if(isset($decl['operations']['evidence.read'])) $data[]=cms_ai_evidence_grant_catalogue($decl);
@@ -211,7 +216,7 @@ function cms_ai_primary_grants(array $requests,array $connections,string $profil
     if (!$requests||!cms_ai_profile_id($profile)||!is_array($c)||empty($c['ready'])||empty($c['verified']))
         throw new DomainException(cms_t('ai_primary_verify'));
     $destination=sps_ai_fingerprint($c);$grants=[];
-    foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl) if (cms_ai_task_supported($c,$task))
+    foreach($requests as $module=>$tasks) foreach($tasks as $task=>$decl) if (cms_ai_task_supported($c,$task,$decl))
         $grants[$module][$task]=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash($module,$task,$decl),
             'destination'=>$destination,'generation'=>bin2hex(random_bytes(16))];
     if (!$grants) throw new DomainException(cms_t('ai_no_tasks'));

@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/core/locale.php';
 require_once dirname(__DIR__).'/network/transport.php';
+require_once __DIR__.'/capabilities.php';
 // Reviewed provider contracts. A custom owner-selected destination is restricted to public HTTPS and the OpenAI-compatible protocol. Executable adapter names never come from a form.
 // Model identifiers retain their original case.
 function cms_ai_model_compare(string $a,string $b): int {return strcasecmp($a,$b)?:strcmp($a,$b);}
@@ -13,8 +14,10 @@ function sps_ai_profile_providers(): array {
     if ($catalog!==null) return $catalog;
     $providers=[
         'claude'=>['label'=>'Claude','url'=>'https://api.anthropic.com/v1/messages','models_url'=>'https://api.anthropic.com/v1/models?limit=1000',
-            'models'=>['claude-sonnet-4-6','claude-opus-5-5'],'completion_payload'=>'cms_ai_claude_payload','protocol'=>'anthropic'],
-        'openai'=>['label'=>'ChatGPT / OpenAI','url'=>'https://api.openai.com/v1/chat/completions','models'=>['gpt-4.1','gpt-4.1-mini']],
+            'models'=>['claude-sonnet-4-6','claude-opus-5-5'],
+            'vision'=>['models'=>['claude-sonnet-4-6','claude-opus-5-5'],'protocol'=>'anthropic'],'completion_payload'=>'cms_ai_claude_payload','protocol'=>'anthropic'],
+        'openai'=>['label'=>'ChatGPT / OpenAI','url'=>'https://api.openai.com/v1/chat/completions','models'=>['gpt-4.1','gpt-4.1-mini'],
+            'vision'=>['models'=>['gpt-4.1','gpt-4.1-mini'],'protocol'=>'openai']],
         'kimi'=>['label'=>'Kimi','url'=>'https://api.moonshot.ai/v1/chat/completions','models'=>['kimi-k3','kimi-k2.6','kimi-k2.5'],
             'options'=>['reasoning'=>['models'=>['kimi-k3'],'values'=>['low','high','max'],'default'=>'max','label'=>'ai_reasoning']],
             'completion_payload'=>'cms_ai_kimi_payload'],
@@ -82,6 +85,10 @@ function cms_ai_profile_options(array $c,$options): array {
 function cms_ai_payload(array $c,array $messages): array {
     $a=cms_ai_adapter($c)??throw new DomainException(cms_t('ai_config_invalid'));
     $options=cms_ai_profile_options($c,$c['options']??[]);
+    if (!array_is_list($messages)) throw new InvalidArgumentException(cms_t('ai_config_invalid'));
+    foreach($messages as $m) if (!is_array($m)||array_diff(array_keys($m),['role','content'])||
+        !in_array($m['role']??null,['system','developer','user','assistant'],true)||!is_string($m['content']??null))
+        throw new InvalidArgumentException(cms_t('ai_config_invalid'));
     $payload=['model'=>$c['model'],'messages'=>$messages,'response_format'=>['type'=>'json_object']];
     return isset($a['completion_payload'])?($a['completion_payload'])($payload,$options):$payload;
 }
@@ -132,10 +139,8 @@ function cms_ai_response_content(array $c,array $result): ?string {
     }
     return implode('',$parts);
 }
-function cms_ai_task_supported(array $c,string $task): bool {
-    $a=cms_ai_adapter($c);
-    if ($a===null) return false;
-    return in_array($task,['web-search','web-fetch'],true)?isset($a['web'][$task])&&!empty($c['key']):true;
+function cms_ai_task_supported(array $c,string $task,array $decl=[]): bool {
+    return cms_ai_capability_supported($c,cms_ai_task_capability($task,$decl));
 }
 function cms_ai_models_endpoint(array $c): string {
     $a=cms_ai_adapter($c)??throw new DomainException(cms_t('ai_verify_endpoint'));

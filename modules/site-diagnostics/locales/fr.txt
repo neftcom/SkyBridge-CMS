@@ -108,3 +108,9 @@ Sélectionnez jusqu’à 25 constats sur la page actuelle des résultats. Seules
 Aperçu de la pièce jointe expurgée pour le développeur
 Vérifiez le contenu JSON exact ci-dessous. Les URL, l’origine du site, les textes sources, les journaux, les identifiants et les résumés IA sont exclus. Rien n’est envoyé au développeur ni à un service d’IA.
 Télécharger la pièce jointe vérifiée
+Violations CSP par directive
+Événements du document principal avant les tests délibérés. Les politiques de rapport seul ne bloquent pas l’exécution. Des compteurs à zéro ne prouvent pas la sécurité.
+Directive de politique
+Politique appliquée
+Politique de rapport seul
+Aucune violation n’a été enregistrée pendant cette fenêtre d’observation.

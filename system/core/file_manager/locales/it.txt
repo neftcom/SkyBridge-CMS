@@ -287,3 +287,7 @@ Rapporto tecnico (JSON)
 Dipendenze esterne verificate
 Allegati mancanti
 Record inseriti nella copia preparata
+Ripristina gli elementi selezionati dal cestino
+Confermo il ripristino degli elementi selezionati senza sovrascrivere i file esistenti.
+Elementi ripristinati dal cestino: %d.
+La selezione del cestino o il percorso originale è cambiato, oppure un nome è già in uso. Aggiorna l’elenco e verifica la selezione. Nessun elemento è stato ripristinato.

@@ -47,4 +47,18 @@ ck(cms_diag_next_id(99,$id)==='19700101000140-0000000000000001');
 ck(cms_diag_next_id(101,$id)==='19700101000141-0000000000000000');
 ck(cms_diag_next_id(100,'19700101000140-00000000000000ff')==='19700101000140-0000000000000100');
 rejected(fn()=>cms_diag_next_id(100,'19700101000140-ffffffffffffffff'));
+$media=['files'=>3,'bytes'=>30,'referenced'=>1,'candidates'=>['PRIVATE_PATH','PRIVATE_PATH_2'],
+    'duplicates'=>[['sha256'=>'PRIVATE_HASH','files'=>['PRIVATE_PATH','PRIVATE_PATH_2']]],'missing'=>[],'errors'=>[]];
+$fact=cms_diag_media_audit_fact($media);
+ck($fact['status']==='warning'&&$fact['value']['candidates']===2&&$fact['value']['duplicates']===1);
+ck(!str_contains(json_encode($fact),'PRIVATE'));
+$media['errors']=['PRIVATE_ERROR'];ck(cms_diag_media_audit_fact($media)['status']==='unavailable');
+$media['errors']=[];$media['missing']=['PRIVATE_PATH'=>['PRIVATE_RECORD']];ck(cms_diag_media_audit_fact($media)['status']==='error');
+$media['files']=4;ck(cms_diag_media_audit_fact($media)===cms_diag_fact('unavailable'));
+$media['files']=3;$fact=cms_diag_media_audit_fact($media);$fact['value']['raw']='PRIVATE_PATH';
+$input=['media_audit'=>$fact];$body=cms_diag_ai_messages($input,'web')[1]['content'];
+ck(!str_contains($body,'PRIVATE')&&json_decode($body,true)['facts']['media_audit']['value']['missing']===1);
+$input['media_audit']['value']['bytes']++;ck(cms_diag_issue_signature(['media_audit'=>$fact])!==cms_diag_issue_signature($input));
+$input['media_audit']['value']['errors']=1;ck(json_decode(cms_diag_ai_messages($input,'web')[1]['content'],true)['facts']['media_audit']['status']==='unavailable');
+ck(cms_diag_media_audit_counts(['files'=>0])===null);
 echo "PASS: $n diagnostic policy and sanitized payload checks.\n";

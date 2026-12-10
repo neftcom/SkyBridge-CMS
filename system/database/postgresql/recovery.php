@@ -55,3 +55,43 @@ function cms_pg_fixture_reseed_inside(PDO $db,CmsPostgresqlSchemaPlan $plan,arra
     $plan->verifyInside($db,$reference);
     return $restart;
 }
+
+
+// Shared native row reconstruction boundary for the portable and full-state
+// recovery paths. The caller must own a freshly built disposable target;
+// this never disables system triggers, FK checks or live enforcement.
+function cms_pg_fixture_restore_rows_inside(PDO $db,CmsPostgresqlSchemaPlan $plan,array $reference,callable $load): void {
+    cms_pg_fixture_exclusive_inside($db);$plan->verifyInside($db,$reference);
+    $db->exec('SET LOCAL search_path TO cms_site,pg_catalog,pg_temp');
+    $foreign=[];$triggerTables=[];
+    foreach($db->query("SELECT t.relname AS relation,c.conname,c.condeferrable,c.condeferred
+        FROM pg_catalog.pg_constraint c JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
+        JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
+        WHERE n.nspname='cms_site' AND c.contype='f'
+        ORDER BY t.relname COLLATE \"C\",c.conname COLLATE \"C\"") as $c) {
+        if(!isset($plan->tables[$c['relation']])||!is_bool($c['condeferrable'])||!is_bool($c['condeferred']))
+            throw new DomainException('Unexpected fixture foreign key.');
+        if(!$c['condeferrable']) $foreign[]=[$c['relation'],$c['conname']];
+    }
+    foreach($db->query("SELECT c.relname AS relation,t.tgname,t.tgenabled
+        FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+        JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='cms_site' AND NOT t.tgisinternal
+        ORDER BY c.relname COLLATE \"C\",t.tgname COLLATE \"C\"") as $t) {
+        if(!isset($plan->tables[$t['relation']])||$t['tgenabled']!=='O')
+            throw new DomainException('Unexpected fixture trigger state.');
+        $triggerTables[$t['relation']]=true;
+    }
+    foreach(array_keys($triggerTables) as $table)
+        $db->exec('ALTER TABLE cms_site.'.cms_pg_identifier($table).' DISABLE TRIGGER USER');
+    foreach($foreign as [$table,$name])
+        $db->exec('ALTER TABLE cms_site.'.cms_pg_identifier($table).' ALTER CONSTRAINT '.cms_pg_identifier($name).' DEFERRABLE INITIALLY DEFERRED');
+    $db->exec('SET CONSTRAINTS ALL DEFERRED');
+    $load();
+    $db->exec('SET CONSTRAINTS ALL IMMEDIATE');
+    foreach($foreign as [$table,$name])
+        $db->exec('ALTER TABLE cms_site.'.cms_pg_identifier($table).' ALTER CONSTRAINT '.cms_pg_identifier($name).' NOT DEFERRABLE INITIALLY IMMEDIATE');
+    foreach(array_keys($triggerTables) as $table)
+        $db->exec('ALTER TABLE cms_site.'.cms_pg_identifier($table).' ENABLE TRIGGER USER');
+    cms_pg_fixture_exclusive_inside($db);$plan->verifyInside($db,$reference);
+}

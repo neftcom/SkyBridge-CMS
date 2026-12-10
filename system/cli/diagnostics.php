@@ -33,7 +33,13 @@ try {
         $bad=false;foreach(['php_syntax','js_syntax'] as $key) if (($r['facts'][$key]['status']??null)!=='ok') $bad=true;
         exit($bad?1:0);
     }
-    if (count($argv)!==1) throw new InvalidArgumentException('Usage: php system/cli/diagnostics.php [source-checks | source-baseline TRUSTED_MANIFEST | browser-import CRAWL_SNAPSHOT TRUSTED_JSON [LANG]]');
+    if (count($argv)===2&&$argv[1]==='media-audit') {
+        $r=cms_diag_run(true,false,false,true);
+        $fact=$r['facts']['media_audit'];
+        echo json_encode($fact,JSON_THROW_ON_ERROR).PHP_EOL;
+        exit(in_array($fact['status'],['ok','warning'],true)?0:1);
+    }
+    if (count($argv)!==1) throw new InvalidArgumentException('Usage: php system/cli/diagnostics.php [media-audit | source-checks | source-baseline TRUSTED_MANIFEST | browser-import CRAWL_SNAPSHOT TRUSTED_JSON [LANG]]');
     $r=cms_diag_run();
     echo $r===null?"Not due or disabled.\n":"Diagnostic snapshot recorded.\n";
 } catch(Throwable $e) {

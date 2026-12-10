@@ -8,6 +8,7 @@ require_once DR.'/system/core/navigation-view.php';
 require_once DR.'/system/core/branding.php';
 require_once DR.'/system/core/login-policy.php';
 require_once DR.'/system/core/account-appearance.php';
+require_once DR.'/system/core/browser-security.php';
 require_once __DIR__.'/surfaces.php';
 function base_minimal_branding(): array {static $model=null;return $model??=cms_branding_public();}
 function base_minimal_h($v): string {return cms_h($v);}
@@ -15,6 +16,7 @@ function base_minimal_name(object $config): string {
     return cms_html_plain_text((string)($config->header ?? '')) ?: cms_t('site');
 }
 function base_minimal_head(object $config,string $title,string $description='',?string $canonical=null,bool $noindex=false): void {
+    cms_browser_security_observe('public');
     $h='cms_h';$name=base_minimal_name($config);$appearance=cms_account_appearance_current();
     ?><!doctype html><html lang="<?=cms_h(cms_locale())?>" data-ui-theme="<?=$h($appearance['ui_theme'])?>" data-ui-density="<?=$h($appearance['ui_density'])?>" data-ui-scale="<?=$h($appearance['ui_scale'])?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=$h($title!=='' && $title!==$name?$title.' · '.$name:$name)?></title>

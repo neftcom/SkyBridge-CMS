@@ -108,3 +108,9 @@ Select up to 25 findings on the current crawl results page. Only typed measureme
 Preview redacted developer attachment
 Review the exact JSON below. URLs, the site origin, source text, raw logs, credentials and AI summaries are omitted. Nothing is sent to a developer or an AI service.
 Download reviewed attachment
+CSP violations by directive
+Main-document events before deliberate probes. Report-only policies do not block execution. Zero counts do not prove security.
+Policy directive
+Enforced policy
+Report-only policy
+No violations were recorded in this observation window.

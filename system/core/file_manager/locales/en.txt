@@ -287,3 +287,7 @@ Technical report (JSON)
 Verified external dependencies
 Missing attachments
 Rows inserted into the staged copy
+Restore selected items from trash
+I confirm restoration of the selected items without overwriting existing files.
+Items restored from trash: %d.
+The trash selection or original path changed, or a name is already in use. Refresh the list and review your selection. Nothing was restored.

@@ -2,10 +2,12 @@
 require_once __DIR__.'/storage/paths.php';
 require_once __DIR__.'/storage/file-transport.php';
 require_once __DIR__.'/site-profile.php';
+require_once __DIR__.'/core/webmcp/public-search.php';
 
 // Exact static aliases, separate from the CMS and its sessions.
 function sps_public_asset_aliases(): array {
     $aliases=[
+        cms_webmcp_public_search_asset()=>'system/core/webmcp/public-search.js',
     ];
     foreach (['arrow.svg','blok.svg','bpage.svg','delete.svg','dir.svg','done.svg','exit.svg','file.svg',
         'img.svg','indexmodule.svg','link.svg','module.svg','page.svg','panel.css',

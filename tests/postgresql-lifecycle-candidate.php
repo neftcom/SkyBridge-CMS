@@ -84,6 +84,12 @@ try {
     $admin->exec('SET search_path TO cms_site,pg_catalog,pg_temp');
     cms_transaction($client,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context));
     lc_check(true,'runtime verifies trusted receipt and effective grants');
+    // Same typed vendor configuration handler as SQLite, on the real
+    // restricted runtime login. The fixture rolls back all logical changes.
+    define('CMS_VENDOR_EDITOR_TEST_LIBRARY',true);
+    require_once __DIR__.'/vendor-editor-lifecycle.php';
+    editor_lifecycle_db_checks($client);
+
     cms_transaction($admin,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context,false));
     lc_check(true,'migration owner verifies same signed schema');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>$verified->verifyInside($db,$plan,$roles,$context)),'owner cannot masquerade as runtime');
@@ -132,8 +138,12 @@ try {
         $db->exec('GRANT UPDATE ON cms_site.core_module_schema TO '.cms_pg_identifier($runtime));
         lc_reject(static fn()=>$verified->verifyInside($db,$plan,$roles,$context,false),'unexpected effective grant rejected');
     });
+    require_once __DIR__.'/postgresql-update-state.php';
+    $capture=static fn(PDO $db)=>CmsPostgresqlUpdateState::captureInside($db,$plan,$verified,$roles,$context,16*1024*1024,1024*1024);
+    lc_reject(static fn()=>cms_rollback_snapshot($admin,$capture),'open admission blocks full update-state evidence');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>cms_pg_fixture_reseed_inside($db,$plan,$reference)),'open connection admission blocks recovery');
     $admin->exec('ALTER DATABASE cms_adapter_fixture CONNECTION LIMIT 0');
+    lc_reject(static fn()=>cms_rollback_snapshot($admin,$capture),'connected runtime blocks full update-state evidence');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>cms_pg_fixture_reseed_inside($db,$plan,$reference)),'live second connection blocks identity recovery');
     // Explicitly terminate only this test login's own backend. The expected
     // transport failure is verified by observing server-side process exit;
@@ -156,6 +166,7 @@ try {
         echo 'FIXTURE_BACKEND_DRAIN_FAILURE '.lc_json(['runtime_pid'=>$clientPid,'remaining'=>$other]).PHP_EOL;
     }
     lc_check($drained,'runtime backend drained with admissions closed');
+    lc_update_state_checks($admin,$plan,$verified,$roles,$context,$id);
     // Explicit restored identifiers do not advance PostgreSQL sequences.
     // Recovery must keep both the surviving maximum and the current counter.
     cms_transaction($admin,static function(PDO $db): void {

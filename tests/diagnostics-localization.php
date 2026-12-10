@@ -31,6 +31,8 @@ foreach(CMS_LOCALE_IDS as $lang) {
     $text=cms_diag_admin_value_text('db_title_index',$audit,$lang);
     dl_check($text===sprintf(cms_mt('diagnostics','db_title_index_counts','',$lang),8,4,1,1,1,1)&&
         !str_contains($text,'PRIVATE_CURSOR'),'localized bounded index counters '.$lang);
+    $text=cms_diag_admin_value_text('media_audit',['files'=>4,'bytes'=>100,'referenced'=>3,'candidates'=>1,'duplicates'=>1,'missing'=>0,'errors'=>0,'raw'=>'PRIVATE_PATH'],$lang);
+    dl_check($text===sprintf(cms_mt('diagnostics','media_audit_counts','',$lang),4,100,3,1,1,0,0)&&!str_contains($text,'PRIVATE_PATH'),'localized aggregate media audit '.$lang);
     foreach(cms_diag_smoke_keys() as $key) dl_check(cms_diag_smoke_label($key,$lang)!==$key,'localized probe label '.$lang.'/'.$key);
     $_GET=['lang'=>$lang];
     dl_check(cms_diag_admin_url(['p'=>2])==='/vid/core.php?view=diagnostics&p=2&lang='.$lang,'private UI locale retained '.$lang);

@@ -88,10 +88,12 @@ function sps_admin_module_tabs(?string $id=null,string $act='index',bool $detail
 function sps_admin_workspace_tabs(string $area): array {
     $labels=['imports'=>'Импорт материалов',
         'channels'=>'Рассылка','inbox'=>'Входящие'];
-    $tabs=$area==='publications'?[
-        'content_records'=>[cms_t('content_records'),'core.php?view=content_records'],
-        'pages'=>[cms_t('pages'),'pages.php']
-    ]:[];
+    $tabs=[];
+    if ($area==='publications') {
+        require_once __DIR__.'/core/admin-views.php';
+        foreach(cms_core_admin_groups()['core_content_group'] as $view) $tabs[$view]=[cms_t($view),'core.php?view='.$view];
+        $tabs['pages']=[cms_t('pages'),'pages.php'];
+    }
     $candidates=array_filter(Module::registry(),static fn($entry)=>($entry['workspace'][0]??null)===$area);
     $available=sps_admin_page_choices(array_keys($candidates));
     foreach ($candidates as $module=>$entry) {

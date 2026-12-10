@@ -287,3 +287,7 @@ Rapport technique (JSON)
 Dépendances externes vérifiées
 Pièces jointes manquantes
 Enregistrements ajoutés à la copie préparée
+Restaurer les éléments sélectionnés de la corbeille
+Je confirme la restauration des éléments sélectionnés sans écraser les fichiers existants.
+Éléments restaurés de la corbeille : %d.
+La sélection de la corbeille ou le chemin d’origine a changé, ou un nom est déjà utilisé. Actualisez la liste et vérifiez la sélection. Aucun élément n’a été restauré.

@@ -101,3 +101,6 @@ Contexte en ligne de commande (CLI)
 Emplacements des blocs
 Contrôle exact et limité de l’index des titres
 Vérifiés : %d ; à jour : %d ; manquants : %d ; obsolètes : %d ; divergents : %d ; recherche directe : %d. Page contrôlée uniquement.
+Audit des fichiers et des références
+Fichiers : %d ; octets : %d ; référencés : %d ; candidats à examiner : %d ; groupes de doublons : %d ; fichiers manquants : %d ; erreurs : %d.
+Vérification manuelle uniquement. Le résultat ne permet pas la suppression ; un contrôle incomplet reste limité. Détails et nouvelle vérification dans le gestionnaire de fichiers.

@@ -10,6 +10,7 @@ try {
         if (!$secure) throw new DomainException(cms_t('https_required'));
         if (($_POST['action']??null)==='save') cms_diag_save_scope($_POST,'monitor');
         elseif (in_array($_POST['action']??null,['run','run-full'],true)) cms_diag_run(true,$_POST['action']==='run-full');
+        elseif (($_POST['action']??null)==='run-media') cms_diag_run(true,false,false,true);
         else throw new InvalidArgumentException('Unknown diagnostic action.');
         header('Location: '.cms_diag_admin_url(['saved'=>1]),true,303);exit;
     }
@@ -29,6 +30,7 @@ try {
 $labels=cms_diag_admin_labels();$states=cms_diag_admin_states();
 // Do not advertise a live index measurement before schema admission.
 if(isset($report['facts']['db_title_index'])) $labels['db_title_index']=$tr('db_title_index');
+if(isset($report['facts']['media_audit'])) $labels['media_audit']=$tr('media_audit');
 $valueText='cms_diag_admin_value_text';
 
 ?>
@@ -50,7 +52,8 @@ $valueText='cms_diag_admin_value_text';
 <p><?=$h($tr('monitor_ai_help'))?></p>
 <button name="action" value="save"<?=$secure?'':' disabled'?>> <?=$h(cms_t('save'))?></button>
 </form></details>
-<form method="post" action="<?=$h(cms_diag_admin_url())?>"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button> <button name="action" value="run-full"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('db_check_full'))?></button></form>
+<form method="post" action="<?=$h(cms_diag_admin_url())?>"><?=sps_admin_csrf_input()?><button name="action" value="run"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('settings_check'))?></button> <button name="action" value="run-full"<?=$secure?'':' disabled'?>><?=cms_h(cms_t('db_check_full'))?></button> <button name="action" value="run-media"<?=$secure?'':' disabled'?>><?=$h($tr('media_audit'))?></button></form>
+<p><?=$h($tr('media_audit_help'))?> <a href="<?=$h(cms_ui_path('/vid/files.php?act=audit'))?>"><?=cms_h(cms_t('files'))?></a></p>
 <?php endif; ?>
 <p><?=cms_h(cms_mt('diagnostics','db_emergency_help'))?> <code>php system/cli/database-update.php emergency</code></p>
 <p><?=$h(sprintf($tr('monitor_cron_help'),'php system/cli/diagnostics.php'))?></p>
@@ -60,11 +63,11 @@ $valueText='cms_diag_admin_value_text';
 <?php $totals=cms_diag_status_counts(array_intersect_key($report['facts'],$labels)+array_fill_keys(array_keys($labels),['status'=>'unavailable'])); ?>
 <div class="core-grid"><?php foreach($totals as $state=>$count): ?><p><strong><?=$h($count)?></strong> · <?=$h($states[$state])?></p><?php endforeach; ?></div>
 <h3><?=$h($tr('monitor_snapshot'))?>: <?=$h(gmdate('Y-m-d H:i:s',$report['checked_at']))?> UTC · <?=$h($tr($report['scope']==='cli'?'scope_cli':'scope_web'))?></h3>
-<table><thead><tr><th><?=$h(cms_t('settings_check'))?></th><th><?=$h(cms_t('status'))?></th><th><?=$h($tr('monitor_measurement'))?></th></tr></thead><tbody>
+<div class="table-scroll"><table class="tables"><thead><tr><th><?=$h(cms_t('settings_check'))?></th><th><?=$h(cms_t('status'))?></th><th><?=$h($tr('monitor_measurement'))?></th></tr></thead><tbody>
 <?php foreach($labels as $key=>$label): $row=$report['facts'][$key]??['status'=>'unavailable','value'=>null];$v=$row['value']??null; ?>
 <tr><td><?=$h($label)?></td><td><?=$h($states[$row['status']]??$states['unavailable'])?></td><td><?=$h($valueText($key,$v))?></td></tr>
 <?php endforeach; ?>
-</tbody></table>
+</tbody></table></div>
 <?php $source=$report['facts']['source_integrity']['value']??null;
 if (cms_diag_source_counts($source)!==null): ?>
 <?php foreach(['changed','missing','unexpected','unreadable'] as $key): if (!$source[$key]) continue; ?>

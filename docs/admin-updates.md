@@ -44,3 +44,937 @@ An unenrolled, root-owned single-host SQLite test deployment can explicitly conf
 For the verified signed offer, the owner sees either a file patch with its required earlier build and unchanged database schema, or a database update with its target schema. An untyped legacy release is labelled as the general update mode, not a database-free patch. A mismatched installed build/schema hides the apply action for a file patch; the root agent independently checks the exact baseline archive digest, contents and native database plan. Typed offers require the registered signed agent. The existing unsigned development gate does not grant authorization to typed updates. See [the protected update contract](update-agent.md#explicit-package-transition-modes).
 
 For enrolled sites the normal update check selects the highest compatible build from the signed catalog at `main/downloads/catalog.json`, if present. Legacy `channel.json` remains available for older installations. Database update compatibility uses the declared source/target schema range; file-patch compatibility additionally requires the exact baseline bundle. The server verifies all signed metadata independently of the browser. The older unsigned candidate gate is limited to explicit operator-reviewed development transitions.
+
+## Planned unified signed package lifecycle — design proposal
+
+This section is the common CMS development backlog, not an implemented
+package schema, an installation authorization, or a published release
+contract. Extend the existing Update centre, private archive validator,
+protected agent and component lifecycle services. Do not add a competing
+web installer or weaken the current signed and offline paths.
+
+### Package families and independent database effects
+
+| Family | Scope | Database behavior |
+|---|---|---|
+| Core full | Complete reviewed target core inventory, with an explicit supported source range | Reviewed core/data migrations when required; an unchanged schema is also possible |
+| Core cumulative patch | Complete net changes relative to a supported exact core baseline, including authorized deletions | Files only; no mutation of the site's authoritative database |
+| Module install/update | One declared module and its explicitly owned template/resource paths | Optional reviewed module state changes and owned schema/data migrations |
+| Vendor install/update | One centrally registered vendor family and its reviewed adapter/resources | Optional CMS-owned registry/state changes or explicitly reviewed adapter migration; never arbitrary upstream SQL |
+| Technical block install/update | One declared thematic block, without changes to unrelated blocks or core | Optional reviewed owned state and storage transition |
+| Template install/update | One declared presentation template, owned resources, locale files and declarative setup manifest | Always files only; no SQL, migrations or authoritative site database writes |
+
+Package family, install versus update, transfer format and database effect
+are independent attributes. The release manifest must distinguish
+files-only, explicit configuration/registration changes and schema/data
+migration; a configuration write is a database effect even without DDL.
+The owner sees this distinction before confirmation. The agent must never
+silently upgrade a files-only offer into a database-writing transition.
+Template packages are an invariant exception to the general choice of
+database effect: only files-only is admissible for this family. Any
+non-files-only declaration or migration member is rejected.
+
+A full core package is not a full-site archive or a blanket replacement of
+installed extensions. Retain the selected components, user content,
+settings, uploaded files, private storage and credentials. If a target
+core needs new component versions, show them as a separately verified
+dependency plan with owner approval. Do not install unrelated components.
+Component versions and installed receipts remain independent of the core
+version/build in VERSION. Each component declares compatible core/API
+versions, dependencies, supported source versions and its own schema
+range where applicable. Central vendor registration remains authoritative.
+
+A cumulative core patch describes the complete change from each supported
+exact source inventory to the target, not a series of unchecked patch
+applications. Bind the installed baseline build and digest, every replaced
+or added path and hash, and explicit deletion paths and prior hashes.
+An unsupported or locally modified baseline is a conflict; do not silently
+overwrite local files. A qualified compatible full core package may be
+offered separately. Require an unchanged database contract, including
+migration and module storage inventories, and read-only rehearsal against
+a copy of the actual database. Distinguish the existing signed file-patch
+transition (currently transported as a full folder archive) from this
+future true cumulative delta archive.
+
+### Templates and their declarative setup manifest
+
+The template is a presentation package, not a database-owning component.
+All authoritative content, placement state, settings, permissions and
+application storage belong to the core or the corresponding component;
+presentation files and the declarative setup recipe remain in the
+template directory. Installing or updating the template replaces only
+its reviewed owned files, including its template.json and setup
+manifest. It cannot run SQL, change the schema, create pages, switch the
+active template, enable components, install vendors or overwrite stored
+settings as a package installation side effect.
+
+Keep the template-owned setup manifest as the description of the desired
+site composition and initial configuration: compatible core/API, core
+settings, thematic blocks, modules, vendor requirements and configuration
+parameters, presentation variants, language, and initial sections and
+placements where declared. This is data for the existing installer and
+site-configuration services, not executable migration code. The recipe
+may be changed as part of a files-only template update, but its new
+instructions are never automatically applied to the installed site.
+
+Maintain two separately reviewed operations:
+
+- Install/update template: signed package, exact ownership/inventory,
+  isolated staging, files-only switch and installed package receipt in
+  the protected agent's private operational state. Existing site
+  database is unchanged.
+- Apply/reapply setup manifest: separately requested site configuration
+  plan, generated and executed by the existing core and component
+  lifecycle services. During initial installation this is part of the
+  installer, and on an installed site it is an explicit reviewed
+  reconfiguration. Show current versus proposed values, missing
+  components, version/API conflicts and dependencies; request approval
+  of any component installation, activation or setting change.
+  If these independently authorized actions need database changes,
+  use their own checkpoint, migration/transaction, verification and
+  recovery contracts. The template neither owns nor directly edits
+  the database. Do not reset existing content or settings when updating
+  the manifest; preserve the existing additive reconfiguration contract.
+
+The current setup format 2 validator (system/core/theme-setup.php) and
+component settings catalogue (system/core/component-settings.php)
+already describe core settings, thematic blocks, modules, sections,
+placements and typed component settings; existing review/apply lives
+in system/core/theme-reconfigure.php. Extend these common contracts
+with explicit version/API-pinned vendor requirements and typed
+vendor configuration through the central vendor registry and admitted
+adapters. The current validator does not yet admit a separate vendor
+requirement map or vendor settings target. Version this extension and
+preserve existing recipes; do not silently accept new unchecked fields
+or create a second vendor registry. The template manifest can request
+a vendor but cannot grant download trust, activate arbitrary code,
+or bypass the signed vendor package lifecycle.
+
+On the Templates tab show package version, compatible composition,
+and available recipe separately. A files-only template update and
+a pending manifest reconfiguration must have separate review status,
+authorization and recovery semantics. Do not conflate package delivery
+with site setup.
+
+### Publication and trust
+
+Continue to use the one GitHub repository and downloads distribution
+directory. Preserve the existing core channel/catalog and component
+catalogue paths under downloads/blocks, downloads/modules,
+downloads/templates and downloads/vendor. Evolve the component
+catalogues into a common signed discovery contract rather than treating
+current unsigned catalogue records as install authority. Core full and
+cumulative patch offers belong to the same core catalogue; their package
+types and compatibility are explicit.
+
+A reviewed signed offer must bind the package identity, family, source
+and target versions/builds, database effect and schema requirements,
+dependencies, exact archive filename, size, SHA-256, owned file
+inventory, migration inputs and immutable publication identity.
+Prefer the established detached Ed25519 signature model: the signature
+authenticates the offer that binds the exact archive SHA-256; verify
+both signature and complete archive digest before extracting anything.
+Sign the catalogue and verify each selected offer independently.
+Use only configured trusted release keys and a fixed allowed GitHub
+source. A mutable catalogue may discover a new release, but download the
+selected exact artifact from its verified immutable publication revision
+where supported. Reject unknown/revoked keys, changed or stale selection,
+downgrade/replay, invalid signature, hash, version or path. Do not fall
+back to unsigned metadata after a trust failure. Private signing keys
+never reside on the web server or in the repository. Development-only
+digest pins stay isolated from the signed production workflow.
+
+### Common site-initiated installation
+
+The administrator opens Updates, compares installed and available
+compatible versions, reviews the selected package, dependencies and
+database effects, and initiates preparation. The protected host agent
+downloads directly from the configured GitHub release source to a
+dedicated private server staging directory outside DocumentRoot.
+No device download/upload is required for the normal online path.
+
+One durable operation identity follows the package through these stages:
+
+1. Discover signed offers and choose the newest *compatible* target
+   independently per family/identity; preserve explicit selection and
+   reject stale or conflicting state.
+2. Stream to a temporary file in the private package staging area;
+   enforce disk/size budgets, compute the complete SHA-256, verify the
+   pinned signature and exact signed metadata, then record VERIFIED.
+3. Extract into a fresh isolated staging tree, never onto the live site.
+   Check path traversal, links, duplicate/case-colliding paths, unpacked
+   size, exact allowed inventory and hashes, ownership boundaries,
+   dependency/API/schema/extension requirements. No archive member is
+   executed during download, review or extraction.
+4. Build an installation plan: exact adds/replaces/deletes, component
+   registrations, allowed migrations, restart/maintenance requirements,
+   checkpoint scope and health checks. Rehearse database-writing
+   transitions on a verified private copy; files-only plans must prove
+   no pending data change. Keep PREPARED separate from APPLIED.
+5. On explicit owner confirmation (existing session, password, CSRF),
+   revalidate all signed receipts, baseline and plan. The protected
+   agent owns serialization, maintenance fencing, coherent checkpoints,
+   staged atomic file switch and reviewed core/component migrations.
+   Coordinate the existing schema, backup and module/vendor locks and
+   journals. No arbitrary shell command or privileged PHP subprocess is
+   accepted from the web request.
+6. Verify resulting inventory, installed version/receipts, database
+   integrity and schema, component dependencies, and the site's actual
+   service/HTTP readiness. Record durable commit before reopening.
+   The owner can reconnect to the same operation after a disconnect.
+   Failed or interrupted work recovers to a verified prior state or
+   remains fenced as RECOVERY_REQUIRED; never retry an ambiguous apply
+   or roll back over subsequent live writes automatically.
+
+For files-only core patches and template packages, use the existing
+checkpoint and no-live-DB mutation guarantees. A manifest-driven site
+reconfiguration is a distinct operation, not a template package effect.
+For database-writing packages, retain a coherent
+pre-change database snapshot and required prior files, including all
+migration steps and recovery metadata. A vendor cannot install code
+outside its registered tree or create arbitrary core tables; reviewed
+integration changes must use the existing CMS lifecycle/API. Do not
+allow an archive to update the privileged agent itself. That retains its
+independent trust/signing and supervisor upgrade contract.
+
+### Update centre experience
+
+Use one section in the administration navigation with Core (Full and
+Cumulative), Modules, Technical blocks, Templates, Vendor libraries,
+and a shared operation/history view. Configuration remains in component
+workspaces. Display installed/available versions, source/target schema,
+database effect, compatibility/blockers, package size and verification
+status. Expose separate Check, Download/verify/prepare and Apply actions;
+an optional single confirmed workflow may advance those stages but must
+not skip any gate. Do not require confirmation for read-only discovery.
+Show recoverable errors, progress, retained checkpoints and a clear
+distinction between downloaded, verified, staged, installed and failed.
+A package may be discarded from staging; preserve required recovery
+artifacts and installed receipts. Automatic application remains opt-in
+future work, not a default or an implicit consequence of discovering
+a newer version.
+
+### Development order and admission
+
+- UPDATE-WEB-01: consolidate and version the signed offer/catalogue,
+  component identity, compatibility and database-effect contract.
+- UPDATE-WEB-02: one private download, signature/hash verification and
+  isolated extraction/staging lifecycle with shared status/receipts.
+- UPDATE-WEB-03: qualify the current full core migration flow and
+  implement true cumulative core delta transport with exact-baseline
+  and no-database-write checks.
+- UPDATE-WEB-04: integrate independent module attachment/update and
+  reviewed schema migration with the protected agent and existing
+  module transaction/recovery service.
+- UPDATE-WEB-05: integrate registered vendor switches and any reviewed
+  CMS-owned integration migrations into the same protected web flow.
+- UPDATE-WEB-06: independent technical-block and strictly files-only
+  template lifecycle, compatibility and bounded ownership; extend the
+  existing declarative setup/reconfiguration contract for explicit
+  vendor dependencies and typed settings without applying the recipe
+  as a package-installation side effect.
+- UPDATE-WEB-07: unified admin controls, progress/history, explicit
+  recovery and cache retention; six-language responsive UI.
+- UPDATE-WEB-08: qualification: wrong signatures, corrupt ZIPs, stale
+  baseline, deletion boundaries, migrations, disk exhaustion, concurrent
+  requests, interrupted download/apply, power loss, rollback/reconnect
+  and service-start failure, plus real signed HTTPS site updates.
+
+The implementation must qualify SQLite and PostgreSQL independently.
+Current native and protected-agent production admission restrictions
+remain unchanged. Do not publish new signed formats or activate them
+before the corresponding trusted verifier/agent upgrade and dedicated
+host qualification. Keep work on the common development branch; no
+thematic source changes are required by this design.
+
+### UPDATE-WEB-01 — candidate wire contract implementation
+
+The independent `system/cli/update-agent-package-contract.py` validator
+now defines `skybridge.cms.package-offer/1` and
+`skybridge.cms.package-catalog/1` for review and qualification. It reuses
+the existing strict JSON decoder, calendar build ordering and pinned
+Ed25519 verification primitive. It is not imported by the enrolled
+agent or supervisor; the legacy channel, signing and execution contracts
+remain active and unchanged. No new signed release is published.
+
+Each offer has exactly format, family, id, target, sources,
+compatible_core, requires, database and artifact. The six family IDs are
+core-full, core-cumulative, module, vendor, block and template. An
+installed or target receipt contains version, build, api, schema (null
+for components without their own logical schema), and inventory_sha256
+(the hash of its complete reviewed owned inventory). Core receipts
+require a schema; template receipts always have null. The exact source
+receipt list may include null only for a fresh component installation.
+A full package can list multiple admitted exact source receipts; a
+cumulative archive has one exact baseline, allowing direct transitions
+past intermediate patches. Additional cumulative offers can cover
+different baselines. Calendar build and version cannot decrease. Component
+version ordering uses numeric major/minor/patch and SemVer prerelease
+precedence; actual component manifest admission remains mandatory.
+
+Compatibility binds installed core API, build and schema inclusive
+ranges, and explicit component dependencies with API, minimum version
+and minimum build. The template's configuration recipe dependencies are
+not package-install requirements: its signed delivery offer has no
+requires entries and does not apply the recipe. A template package and a
+cumulative core package may only declare files-only. Database effects
+are files-only (backend any, no plan), configuration or migration (one
+explicit backend, SHA-256 of reviewed plan). Configuration cannot change
+the schema receipt; a fresh positive schema requires migration. These
+are admission declarations, not proof that code is safe or migrations
+work. The later executor must check the actual data effects, including
+absence of live DB writes for files-only operations.
+
+The artifact receipt binds canonical relative filename, archive length,
+SHA-256, inner transition manifest SHA-256 and exact immutable Git commit
+(40 hexadecimal characters). The candidate path is derived from family,
+ID, version/build and, for cumulative packages, the exact base build;
+DB-writing packages include their backend in the filename. The fixed
+release repository is reused. Publish archive bytes first and reference
+their immutable commit in the subsequently signed offer to avoid a
+self-referential commit identity. Old published filenames and catalogue
+paths stay supported by the existing verifier. No arbitrary URL, branch,
+shell command, install path, SQL text or signing key is accepted.
+
+The candidate catalogue embeds the exact signed offer bytes and signatures,
+and binds a positive generation. Verify the catalogue signature and every
+individual signature against the independently pinned release key. An
+optional trusted previous generation/digest rejects replay or equivocation
+(the next stage must persist that receipt in agent state). Reject ambiguous
+transitions, inconsistent target inventories between full/cumulative
+offers and conflicting immutable artifact receipts. Select the newest
+compatible offer per requested family/ID from verified entries and
+trusted installed state, without auto-installing dependencies or returning
+a write authorization. No compatible offer yields no selection. Message
+size budgets are parsing/transport protections, not limits on the installed
+site; future distribution can shard catalogues if needed.
+
+The contract intentionally binds rather than yet parses the inner manifest
+and migration plan. UPDATE-WEB-02 must define and verify exact archive
+membership, owned paths, add/replace/delete receipts, baseline hashes,
+migration step content and staging budgets before any extraction or apply.
+The independent template manifest/reconfiguration contract still needs
+the planned typed vendor extension. Tests/update-agent-package-contract.py
+covers all six families, exact compatibility, downgrade and replay,
+template isolation, dependency constraints, real Ed25519 signatures and
+malformed metadata. It is registered in the update and native test gates.
+Qualification is pending; no installation path or database change is
+enabled by this candidate contract.
+
+### UPDATE-WEB-02 — candidate archive and isolated staging
+
+The candidate manifest format skybridge.cms.package-manifest/1 now binds
+the family, identity, exact target receipt, sorted complete owned target
+file inventory and one sorted complete source inventory for each signed
+source receipt. Every file row is exactly path, bytes, sha256. Inventory
+SHA-256 is calculated over canonical UTF-8 compact JSON of the sorted
+rows (sorted object keys, no trailing newline, no ASCII escaping). A
+fresh source has null receipt and empty inventory. Each source carries
+the explicit deletion list; add/replace/delete sets are recomputed
+against the exact target. Full and component archives contain all target
+files under payload/; a cumulative archive contains only changed/new
+target members. No deletion is performed during preparation. For files-only
+transitions, changes to reviewed database material and schema contract
+paths are rejected. Core VERSION/schema and shipped component manifest
+identities are checked; module theme paths must match declared ownership.
+
+The first candidate ownership rules deliberately fail closed: core cannot
+own site data, independently installed module/vendor/block/theme files
+or the privileged updater files; modules may only own their own trees and
+declared module-specific template paths; vendors and thematic blocks own
+their registered root namespaces. Templates are strictly files-only and
+cannot contain SQL/database/migration material. Module presentation
+overrides with ambiguous template/module ownership are not admitted as
+template payloads until the existing ownership catalogue is reconciled.
+This is a candidate review boundary, not a claim that every existing
+deployed tree is already representable; actual module/vendor/block/theme
+manifest validators and native storage-effect qualification remain
+mandatory. Render code is never executed by the staging service.
+
+Database-writing packages carry a separate database/plan.json with the
+signed plan SHA-256, exact package/backend/effect/source/target context
+and reviewed migration input receipts. Migration inputs are confined to
+database/migrations/ with fixed numeric SQL filenames; configuration
+packages cannot carry SQL migration inputs. The native_plan object is
+bound as opaque signed JSON and must later be validated by the existing
+native core/component lifecycle, not executed as a generic command or SQL
+dispatcher. Staging checks only shape, bytes and declared scope; it does
+not certify SQL safety, migration completeness or successful rehearsal.
+
+The candidate host-side library update-agent-package-stage.py verifies
+the selected offer signature with the existing pinned release key before
+contacting the fixed immutable GitHub URL. It uses TLS, no environment
+proxy, redirect or arbitrary origin, streamed signed size/SHA-256 checks
+and download/disk budgets. It creates a unique mode-0700 directory under
+a trusted private staging root disjoint from DocumentRoot. The outer
+archive hash is verified before reading ZIP contents; the signed inner
+manifest and exact member list are checked before copying files. Reject
+traversal, absolute paths, links/special entries, duplicate, case and
+file/directory collisions, encrypted/unsupported members, oversized
+metadata and decompression budgets. Stream each member to a new private
+file, verify bytes/hash, fsync, retain original signed offer/manifest
+and archive. Write stage.json last as STAGED_NOT_INSTALLED with
+apply_authorized=false and native_review_required=true. Exceptions
+remove the new incomplete stage; hard interruption can leave an
+uncommitted directory, never an admitted stage. Revalidate every receipt
+before future application. No live files, settings or database are written,
+and no package code is loaded.
+
+The staging fixture uses real Ed25519 signatures and real ZIP archives,
+injects a deterministic download stream, covers all six package families,
+bad signatures, truncated/changed archives, budgets, unowned paths,
+database effects and cleanup. Both update/native gates include the
+fixture. The actual HTTPS download is implemented but not exercised
+against a published release or deployed host. Durable catalogue receipt
+persistence, web/agent integration, native plan review, actual package
+builder/signer and recovery lifecycle still require development and
+qualification. Existing signed release files and privileged execution
+slots remain unchanged.
+
+### UPDATE-WEB-03 — core baseline and isolated reconstruction
+
+The previous package qualification passed 59 signed offer checks and
+235 signed archive/staging checks. The core preparation candidate in
+system/cli/update-agent-package-core.py now reopens only a completed
+private operation, verifies the retained offer signature, signed archive
+size/hash, exact inner manifest, extracted member inventory and hashes,
+and exact completion receipt. Stage directory/file ownership and
+permissions are checked at every level. Intermediate staging directories
+are now explicitly created with mode 0700 (rather than relying on
+pathlib's parents=True behavior).
+
+The independently trusted installed core receipt and backend select the
+one exact source inventory. Enumerate the reviewed core-owned roots and
+compare all live files, including unchanged, replaced and deleted ones,
+against that inventory. Refuse missing or unexpected files in those
+roots, case collisions, symlinks, hard links, unprotected ownership or
+permissions, changed bytes, VERSION and declared schema conflicts. Do
+not open excluded data, module, vendor, thematic block, theme or
+privileged-agent subtrees. This is a deliberately bounded core inventory
+check, not a whole-site source audit. Local unknown files outside the
+declared core scope are neither copied nor removed.
+
+Construct a fresh private complete target core tree: full package
+members are copied from verified staging; for a cumulative patch,
+copy changed/new members from staging and unchanged members from their
+exact verified source receipts. Copy any signed migration inputs to a
+separate private database directory. Recheck the target inventory,
+VERSION and declared schema; revalidate installed core bytes again
+after reconstruction. Explicit source/target deletion lists are retained
+in review.json. A failed operation removes its incomplete candidate.
+No existing file is deleted or replaced on the live site. No live
+database is opened, read or copied here; code schema declarations do
+not prove actual database schema or migration readiness.
+
+The new receipt CORE_PREPARED_NOT_INSTALLED binds the exact offer,
+archive, manifest, installed and target receipts, backend, database
+intent and add/replace/delete sets. Native rehearsal, catalogue
+revalidation and explicit protected apply remain mandatory. Component
+dependency plans require independent review, not implicit installation.
+The candidate tree is not a full runnable site; preserve the separately
+installed composition when integrating with the existing isolated
+database rehearsal and protected executor. Recheck live state under
+the actual schema, backup and maintenance fences before application.
+The core fixture covers exact full and cumulative reconstruction,
+signed multi-source selection, retained stage tampering, local drift,
+permissions, private budgets and preservation of the live site. The
+new test is registered in both qualification gates; qualification is
+pending. Publication tooling, actual signed host transition and durable
+recovery/application still require development.
+
+
+### UPDATE-WEB-03 — signed native migration inputs
+
+The isolated native-input candidate in
+`system/cli/update-agent-package-native.py` starts with a fresh exact
+core reconstruction. It rechecks the signed offer, manifest, complete
+target inventory and signed target `system/core/schema-contract.json`.
+For a core migration the signed `native_plan` is now specifically
+`{"format":"skybridge.cms.native-core-migrations/1","steps":{"70":"<sha256>"}}`.
+The steps map contains precisely the forward union from the oldest
+admitted source schema to the target schema. Every step must match the
+target core's existing native migration contract, and the archive must
+contain exactly one nonempty `database/migrations/NNNNNN.sql` per step
+with its matching SHA-256. No command, arbitrary filename, independent
+module SQL, configuration operation or opaque generic dispatcher is
+accepted at this boundary. PostgreSQL native admission remains blocked.
+
+For the exact installed source, materialize only its pending SQL in a
+new private `update/core/NNNNNN.sql` tree and generate the existing
+native `update/manifest.json` format. A files-only package has no
+migration directory or SQL plan. The native-input receipt binds the
+source, target and signed package and is explicitly
+NATIVE_INPUTS_PREPARED_NOT_REHEARSED, never apply authorization.
+
+The native plan comparison accepts only observations of the existing
+CLI plan on the installed baseline and an isolated copy with the target
+code. It requires the exact source/target schema and pending core
+digests, no independent module migrations, and identical module and
+thematic block plans. After a successful native migration, the target
+plan must be current with the same independent composition. The
+existing offline PHP lifecycle (plan/apply/check, schema verification,
+transaction and checkpoint) remains authoritative; this comparison does
+not execute or replace it. The next gate is a complete independently
+verified composition and an actual coherent database snapshot rehearsal
+with native runtime checks; live application remains disabled.
+
+
+### UPDATE-WEB-03 — isolated native rehearsal candidate
+
+`update-agent-package-rehearsal.py` combines exact signed core inputs
+with an independently trusted component inventory. Verify the complete
+module, vendor, block and template projection; build separate private
+baseline and trial code trees using the existing descriptor-based
+transfer helpers. Neither code tree contains privileged updater files
+or live data directories. Both receive the same sealed, externally
+captured SQLite snapshot. No live database is opened by the candidate.
+The trusted host must supply a coherent backup, independently reviewed
+composition receipts and a filesystem/process/network isolation adapter.
+The library itself does not provide production sandboxing or writer
+fencing, and is not connected to the active web/agent protocol.
+
+The runner invokes only the existing native release runtime check and
+database-update.php plan/check/apply/verify operations in the disposable
+trees. Compare the exact native plan and unchanged module/block
+composition; apply only the admitted forward core steps, verify the
+native checkpoint, and require a current post-migration plan and full
+integrity, foreign-key, module and functional-sample checks. Files-only
+rehearsal never invokes apply or verify and requires exact snapshot
+bytes before and after.
+
+`update-agent-package-data.py` independently compares all existing
+ordinary SQLite tables and columns, including credentials, settings,
+module rows, duplicates, storage types and existing sequences. Only
+the exact additional migration and update receipts may differ; new
+tables/columns are allowed. The first candidate deliberately fails
+closed on rewrites/deletions or virtual/shadow tables until a separately
+reviewed transformation invariant is defined. The result contains
+counts and booleans, not private records. The native checkpoint is
+sanitized for normal recovery; the independently sealed raw snapshot
+is the exact update recovery input. Both disposable DB copies and
+their checkpoints are removed before a success receipt is written;
+failure removes the incomplete operation. Hard interruption cleanup
+and production isolation remain obligations of the host.
+
+The new receipt ISOLATED_NATIVE_REHEARSAL_PASSED is explicitly not
+apply authorization and not a production host qualification. The fast
+fixture uses real signed archives and SQLite, with a simulated native
+runner. The separate pinned-runtime fixture uses the actual CMS PHP
+CLI on disposable code and database copies, including a prospective
+69-to-70 index migration, preservation of existing account/session
+and module business records, destructive SQL rejection and actual
+native DDL failure. No synthetic migration is shipped in the live
+schema. Both fixtures are registered in their appropriate gates.
+
+### UPDATE-WEB-03 — protected transaction candidate
+
+The new switch projection `update-agent-package-switch.py` combines the
+signed core inventory with independently trusted component and privileged
+source receipts for every affected top-level tree. Verify the exact old
+and prepared target inventory, including retained module/theme/block and
+agent siblings; reject unknown files, links and unclassified empty
+directories. Independent roots outside the switch are not replaced.
+Materialize protected code on the same filesystem in a private adjacent
+stage. Reuse the enrolled executor's atomic rename/exchange primitive.
+
+`update-agent-package-transaction.py` uses the common agent lock, excludes
+legacy and privileged operations, requires explicit unified host admission
+and revalidates the signed catalogue before quiescing, after fencing and
+before switching. A durable private journal binds deployment, stage and
+job identities, exact inventories, package evidence, original services and
+sealed recovery snapshot. The undo decision is persisted before the first
+exchange. Rehearse on isolated copies of the fenced snapshot; check the
+snapshot again immediately before switching. Apply only admitted native
+core steps, verify the native checkpoint and full runtime health, and
+independently compare preserved database rows after the FPM trial. A
+files-only package must leave the database snapshot unchanged.
+
+Until the durable committed decision, errors or interruption replay the
+original inode pairs, restore a changed database from its verified sealed
+snapshot, and check the original site before restarting writers. After
+commit, recovery finishes publication and restart without undoing a
+completed operation. Keep the previous protected roots and one recovery
+snapshot; remove duplicate comparison/input snapshots. The candidate
+requires a host adapter to enroll the unified service guard, fence all
+writers, isolate release code, verify catalogue evidence and publish core
+receipts idempotently. The active agent and supervisor remain unchanged;
+no production application or new privileged authorization is enabled.
+The contract fixture exercises actual filesystem exchange and SQLite
+transactions with a simulated host (not a systemd/FPM qualification).
+
+### UPDATE-WEB-03 — unified privileged host boundary
+
+The candidate `update-agent-package-handoff.py` measures the exact selected
+native SQL inventory from protected review state. An operator-provisioned
+root:root 0711 handoff root outside the site and state contains a new
+root:database-group 0710 operation directory, 0750 migration directories
+and 0440 files. The database account receives no access to the agent
+state, raw recovery snapshot or release archive. Revalidate the native
+plan immediately before apply through the existing non-root PHP CLI.
+The transaction calls an explicit `migrate_core` host boundary, not a
+raw path into protected review state. The host must hold the shared lock,
+fence writers and stop the native process before cleanup.
+
+`update-agent-package-isolation.py` implements a candidate rehearsal
+callback using a dedicated non-root UID/GID distinct from all live roles,
+an independently admitted minimal runtime root, and fixed systemd
+transient-service arguments. No host runtime tree, live site or agent
+state is exposed. Mount only verified read-only disposable code and
+selected SQL, and a writable disposable data tree. Clear the executable
+environment; disable network sockets, privilege gain and namespace
+creation; bound execution by the operator's staging policy. Persist the
+transient unit identity before launching. Require confirmed service
+termination before importing only the sealed trial SQLite file; read-only
+commands must leave it unchanged. Keep uncertain work for host recovery.
+The runtime root must be provisioned separately, with the pinned PHP
+runtime, its complete dependency closure, env and configuration, and
+empty mountpoints. Its exact independent inventory must be verified.
+Systemd reference: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html.
+No automatic host enrollment, privileged service upgrade, or live apply
+is authorized. Hard-interruption cleanup and a real pinned PHP sandbox
+on the deployment host still require qualification.
+
+All candidate agent Python dependencies are excluded from normal core
+package ownership. The separate v2 privileged manifest is signed with
+the current privileged agent key and binds trust generation, build,
+bundle and the exact transitive slot inventory. A release-only signature
+cannot authorize it. The existing v1 supervisor remains unchanged and
+must not import these files from DocumentRoot. A separate operator-
+approved stable supervisor integration and trial are still required.
+The fixture covers real Ed25519 signatures, path/mode rejection, actual
+Linux UID/GID access and a transient systemd sandbox with a trusted static
+probe. That probe is not a native PHP or production hosting qualification.
+
+### UPDATE-WEB-04 — native module preparation
+
+The new module candidate reopens the retained signed archive using the
+shared verified staging reader, checks the exact installed module and all
+its owned template fragments, independently matches the core identity,
+and checks the installed component requirements. It constructs a private
+native root-relative ZIP using only verified target bytes and the selected
+forward SQL files. Temporary SQL inputs are never part of the target
+module's persistent inventory. Installation and activation are separate;
+the signed native module plan explicitly binds storage, SQL chain and
+activate=false. Native attach changes registration, operation receipts and
+module state even for non-SQL modules; pure file patches therefore cannot
+use attach as if it were a no-database-change operation. Fresh SQL/records
+installation is a migration; fresh stateless registration and same-schema
+attach are configuration effects. This conservative initial policy rejects
+unregistered/detached schema mismatches at native review rather than
+silently reconciling them.
+
+The read-only system/cli/module-package-review.php entry reuses the actual
+CMS module ZIP reviewer with the existing DB checks and a read snapshot.
+Native review must match exact archive hash, files, roots, module identity,
+installed schema, selected migration hashes and thematic dependency pins.
+A matching review is not an installation authorization. Actual isolated
+attach rehearsal, data invariants for the allowed registration changes,
+privileged host integration and activation policy remain later gates.
+
+### UPDATE-WEB-04 — independent data preservation contract
+
+The module preservation gate distinguishes ordinary data from narrowly
+allowed lifecycle mutations. The common logical transition binds module
+identity, storage, schema history, signed baseline/step digests, exact
+native commit receipt and the selected module's disabled state. It is not
+a separate installer or permission to apply. The SQLite implementation
+uses the same sealed read-only snapshots, integrity checks and typed row
+comparison as core rehearsal. Verify all existing rows/columns, unchanged
+unrelated physical schema, exact selected-module registration and receipt
+chain, one native commit event, and only the permitted activation record
+change. New tables are empty; unknown row transformations need independent
+review. No raw database values are included in the resulting evidence.
+The base digest for SQL is bound to the signed target inventory; records
+storage must obtain its generated base digest independently from the
+trusted core, never from the target ledger being checked.
+
+One update catalogue and logical effect model covers SQLite/PostgreSQL.
+The currently enrolled site adapter, core/module native forward migration
+and this physical snapshot reader remain SQLite-only. PostgreSQL has
+native schema/role and portable logical recovery candidates but is not
+yet installable or authorized for protected module attachment. Qualify its
+native backup/restore, writer fencing, forward migration and independent
+physical observation adapter before enabling it. No fallback from a
+PostgreSQL request to SQLite, and no implication of production readiness
+from a shared package contract.
+
+### UPDATE-WEB-05 — signed vendor package preparation
+
+The common stage reader and deterministic native ZIP builder now serve
+modules and vendors. Both also recheck the complete installed core
+inventory against its independently enrolled receipt, before and after
+preparation. The vendor bridge accepts only exact signed source/target
+inventories, matches the inner vendor manifest inventory, validates the
+registered generic consumer type from the verified core, and constructs
+an independent root-relative vendor ZIP. Native archive, compatibility
+and installed-tree observations must all match the signed preparation.
+The initial profile is files-only on either declared database backend;
+no database access or activation occurs. Registered generic candidates
+and the pinned PHP provider use their existing native contracts. Editor
+and browser sets require their existing specialized adapters, not generic
+replacement. Database/configuration effects on vendors remain blocked
+until an explicit native backend lifecycle and recovery contract is
+qualified. No live vendor switch is enabled by preparation.
+
+### UPDATE-WEB-06 — signed composition package preparation
+
+Templates and thematic libraries use the same signed transport and exact
+enrolled core/component inventory. The first candidate admits files-only
+packages for registered themes and known thematic block contracts. Build
+a complete disposable code-only composition, retaining module-owned
+presentation fragments and every unrelated component. Never apply the
+theme setup recipe, change database records, activate a module or select a
+thematic block. Native component-package-review.php checks the existing
+theme contract, required files, locales and declarative setup structure,
+or the exact block file list and its existing dependency closure. Review
+reports bind the entire selected target file inventory. No provider or
+template PHP is loaded as part of this review. Execution/syntax and browser
+qualification remain separate requirements.
+
+The existing registries templates/themes.json and system/core/service-blocks.json
+are still core-owned and independently pinned. New theme registration and
+changed block version/API/operation declarations need a coordinated signed
+catalogue transition; a component may not silently overwrite core files.
+The current candidate therefore prepares existing registered contracts only.
+The live switch and registry transition integration remain pending. The
+files-only preparation works with either declared database backend.
+
+### UPDATE-WEB-07 — common native preparation entry (candidate)
+
+The protected host preparation dispatcher now selects the native core, module,
+vendor or composition handler from the **verified signed offer**, not a family
+or path supplied by the UI. Both full and cumulative core packages use the
+same native core admission. Template and thematic block packages use the
+same composition path. A selected offer SHA-256 must come from the verified
+catalogue and the installed core/component receipts and complete component
+inventory from protected enrollment. Reopen and verify the retained stage
+before dispatch and bind the returned native receipt to the exact operation,
+offer, manifest, installed source, target, backend and database effect.
+
+The returned common `skybridge.cms.package-preparation/1` envelope contains
+the native evidence without replacing its format. It reports preparation,
+not installation or activation. No live mutation, migration, web command or
+additional privileged signing authority is introduced. PostgreSQL uses the
+same contract and files-only vendor/template/block preparation; native core
+and module preparation remains blocked until its own qualification. The new
+dispatcher belongs to the protected agent-slot inventory, not web PHP.
+
+The existing signed fixtures exercise all six family routes, selected-offer
+digest rejection, stale component source rejection, both backend contexts and
+the absence of live-site changes. Next: connect protected catalogue selection,
+native review/rehearsal and durable status/history through the common
+executor; expose only authorized transitions in the unified admin page.
+
+### UPDATE-WEB-07 — protected catalogue admission and preparation history
+
+The candidate host coordinator now connects verification of the signed
+catalogue and all offer signatures, the highest compatible package within
+the requested family, the explicitly selected offer digest, private
+download/staging and the common native preparation dispatcher. Persist the
+highest accepted catalogue generation and exact SHA-256 before downloading;
+reject older or conflicting generations and stale selections. No request
+can specify its download URL or installed source receipt.
+
+Use the same protected agent lock as core transactions. Refuse concurrent
+legacy, privileged, live transaction or unresolved preparation operations.
+Persist an active preparation record before downloading, record the
+verified stage before native preparation, and publish terminal history
+before removing the active record. A normal failure is recorded as failed;
+hard interruption is recorded as interrupted during explicit protected
+recovery. Never replay a preparation automatically or delete unknown
+workspaces. Terminal history publication is repeatable after interruption.
+The prepared evidence digest and the private native receipts are
+descriptive only; they grant no live application or activation authority.
+
+This is an unenrolled candidate host library. The v1 service remains
+unchanged; the candidate needs separate signed agent-slot enrollment and
+host qualification. Next connect actual native review/rehearsal, verified
+transaction dispatch and read-only sanitized UI status, retaining the
+separate recovery decision for live mutations.
+
+### UPDATE-WEB-07 — explicit prepared core application (candidate)
+
+The protected coordinator can now connect a completed preparation-history
+operation to the existing SQLite core transaction. Revalidate the signed
+current catalogue against both its durable high-water mark and the original
+preparation; require the maximum compatible offer to remain the exact
+selected offer. Repeat the check inside the common agent lock at each
+transaction admission point. Reconstruct the descriptive preparation
+envelope from protected native evidence and compare its canonical digest.
+No history or prior review authorizes execution on its own.
+
+Use the preparation UUID as the transaction UUID. The durable transaction
+journal and terminal receipt bind its offer, manifest, native preparation
+digest and stage. Reuse the native isolated rehearsal, coherent snapshot,
+writer fence, code exchange, migration, probes and recovery decision;
+do not load or execute the earlier prepared workspace. A terminal receipt is
+checked for exact equality on recovery. A completed attempt cannot be
+applied again using the same operation. An unfinished journal or orphaned
+application storage requires recovery or explicit operator review, never
+automatic application. Protected status distinguishes not started,
+recovery required, accepted and rolled back.
+
+Only the host-side candidate entry is added; no active service or web
+route is enabled. Non-core transaction adapters and PostgreSQL migration
+qualification remain pending. The simulated host fixture performs real
+filesystem exchange and SQLite migration/rollback through the new
+coordinator, including stale catalogue, changed evidence and hard
+interruption. Real enrolled-host integration still requires qualification.
+
+### UPDATE-WEB-07 — isolated native module application rehearsal
+
+Connect the common signed dispatcher to the existing native module
+review/attach CLI on a complete disposable copy of independently enrolled
+core and component files, with a coherent protected SQLite snapshot.
+Validate the exact source and target module roots (including theme
+fragments) and preserve all unrelated component files. Require a clean
+native pending list, a matching read-only review, and a completed native
+attach. Compare every existing database row, physical schema ownership,
+registration, receipt history and disabled state using the existing
+independent module preservation gate. Verify the untouched snapshot and
+installed code again, discard the writable trial and retain only
+non-authorizing evidence.
+
+Initial scope: SQL/stateless modules with migration/configuration effects
+on SQLite. Records-storage native base receipt derivation, true
+files-only module patches and PostgreSQL are separate admission work.
+The runner must be a trusted host adapter with a writable disposable
+code copy, fixed native commands, dedicated isolation identity and proven
+termination. The existing read-only core sandbox is not sufficient for
+native module attach. No live module transaction or service route is
+enabled here. Synthetic failure tests and the real unprivileged PHP
+fixture exercise preparation, attach, data preservation and cleanup.
+Next: qualify the writable sandbox and connect the existing native
+module transaction/recovery to the shared protected executor.
+
+### UPDATE-WEB-07 — complete storage-family rehearsal and files-only path
+
+The isolated module trial now initializes the empty canonical data/config
+namespace for the existing native module-state lock. Never copy a live
+lock, configuration directory or credentials to the disposable trial.
+
+Records storage uses the exact enrolled core module-store.sql and an
+independent deterministic namespace/hash derivation; the candidate DB's
+registration cannot supply its own expected baseline. SQL, records and
+stateless modules now use the same native attach/preservation rehearsal.
+
+A files-only module update is deliberately distinct from native attach:
+attach writes registration, disabled state and a lifecycle event even
+at unchanged schema. Require an existing registration, identical
+database material and lifecycle declarations (only version, display
+metadata and owned file lists may differ). Recheck the signed native
+archive and registration receipts, replace only the module's roots in
+the disposable tree and verify native review on both sides. Require
+byte-identical database state and preserve the enabled/disabled state.
+Record the baseline and verified trial database hashes, without retaining
+the writable trial or granting apply authority.
+
+The host writable sandbox, actual protected transaction/recovery and
+PostgreSQL support remain separate admission gates. The fixture
+exercises all three storage families, actual native review/attach,
+files-only review and rejection of changed schema/behavior declarations.
+
+### UPDATE-WEB-07 — shared protected module transaction (candidate)
+
+The module application strategy now uses the same durable transaction,
+operation UUID, service/writer fence, coherent snapshot, catalogue
+revalidation, exact code exchange and rollback as core. Preserve the
+complete independent composition; only affected top-level modules and
+templates roots are exchanged, retaining unrelated bytes. Revalidate
+core and component inventories and publish a module receipt independently
+of the core build. A files-only module never invokes database publication.
+
+For native database-changing attach, the isolated rehearsal may export
+only its verified sealed SQLite result into the protected transaction
+job. The host must explicitly admit module execution and implement
+install_module_snapshot and publish_module. It may not copy a trial
+code tree or native checkpoint. Under the writer fence and after
+rechecking the original snapshot, publish the independently verified
+database image, then compare the live coherent snapshot's complete
+logical schema and typed rows to that image. SQLite backup/restore can
+change file headers; files-only transitions still require exact snapshot
+digest equality. On failure reverse the root exchanges and restore the
+original independent snapshot if necessary. Recovery uses the existing
+durable decision; remove the exported image only after terminal handling.
+
+This is not an enrolled writable-sandbox or production snapshot
+publication adapter. Both must be independently qualified before
+activation; PostgreSQL remains blocked. No active service or web
+route is changed.
+
+### UPDATE-WEB-07 — registered generic vendor application candidate
+
+Reuse the common preparation identity, catalogue revalidation, component
+projection, protected writer fence, sealed recovery snapshot, atomic
+root exchange and terminal receipt. A vendor transition affects the
+vendor root only; retain all unrelated vendor bytes and core/modules/
+templates inventories. Verify the signed package on two complete
+disposable code-only trees using the existing native vendor CLI:
+archive review, installed baseline, candidate compatibility against
+the enrolled registry and candidate installed review. The isolated
+runner never receives the live site or its database. Validate the
+candidate inventory and all observations before exchange. The sealed
+database snapshot must remain byte-identical after the live probe;
+rollback restores the old files and, if necessary, the pre-update DB.
+Publish the vendor receipt independently of core and module receipts.
+
+The generic path admits only the existing registered autonomous
+candidate and pinned php-tree profiles, and only files-only effects.
+Compatibility is not permission to execute a new adapter, change the
+registry, select a provider, or introduce a new consumer. Editor and
+browser bundles still require their specialized native adapters; vendor
+database/configuration effects and PostgreSQL live application remain
+blocked. Separate host admission, real isolated review and production
+enrollment are still required. No web route or live service is changed.
+
+### UPDATE-WEB-07 — registered thematic block and theme transaction candidate
+
+The common protected transaction now has block and template strategies.
+Both are strictly files-only and require the current core-owned catalogue.
+The native code-only candidate is reviewed using component-package-review.php;
+validate exact files, pinned API/version, dependencies, locale inventory and
+setup recipe shape without applying the setup or activating components.
+The isolated runner never receives a live path or database. Preserve the
+complete independent inventory, including module-owned theme fragments.
+The live snapshot must remain byte-identical after the probe; the common
+undo decision reverses root exchange and restores the original snapshot
+if a forbidden DB change is detected.
+
+Use existing atomic whole-root exchange: templates for a theme and system
+for a thematic block. In the latter case the independently enrolled core
+and privileged source copies are explicitly retained in the projection;
+the active protected agent slot is outside the site. No privileged
+sources are provided to the native review. Preserve existing permissions
+on retained files and directories for all component exchanges; new owned
+files use the standard deployment mode. Exact inventory admission rejects
+unknown siblings. Publication changes only the corresponding component
+receipt, never a core receipt or active setup. Core catalogue/API changes,
+specialized host admission, the production runner and PostgreSQL live
+application remain separate qualification gates.
+
+### UPDATE-WEB-07 — unified admin overview and protected read projection
+
+The new default navigation entry opens the update centre overview
+(update.php?kind=centre). The old core, module, vendor, block and template
+pages remain available; their established actions and authorization are
+unchanged. The overview is read-only and sends the versioned
+package-overview request over the existing protected socket, with two
+positive page numbers. PHP does not access agent journals directly. The
+candidate protected projection verifies the signed catalogue against
+the accepted generation, selects the maximum exact compatible offer
+per family/component and returns public versions/builds/schema,
+backend and declared database effect. History joins the durable
+preparation record and application receipt, validates operation
+binding and reports recovery required for unresolved journals.
+Both lists are independently paginated, with 25 rows per transport page
+and no history deletion or retention limit. No native paths, inventories,
+signatures, database contents or apply credentials enter the view.
+
+The overview never grants apply authority. Lock contention returns busy,
+and unavailable, invalid or legacy-only socket replies fail closed.
+No unsigned catalogue fallback or fabricated success is used. The
+legacy socket handler is deliberately unchanged; the new typed
+package-overview operation still needs an enrolled server adapter.
+The protected read model, PHP validation, navigation and localized
+panel are qualified separately. The user can continue existing legacy
+maintenance through the other tabs.

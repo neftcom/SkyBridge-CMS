@@ -36,7 +36,7 @@ function mod_site_diagnostics_feedback_finding(array $row,string $ref,string $gr
     foreach(['title','description','body'] as $field) if (is_array($h[$field]??null)&&is_int($h[$field]['length']??null)&&$h[$field]['length']>=0)
         $html[$field.'_length']=$h[$field]['length'];
     $headers=mod_site_diagnostics_feedback_values(is_array($row['headers']??null)?$row['headers']:[],[],
-        ['csp_present','csp_report_only','trusted_types_declared','hsts_present','nosniff','robots_noindex']);
+        ['csp_present','csp_report_only','trusted_types_declared','trusted_types_report_only','hsts_present','nosniff','robots_noindex']);
     $d=is_array($row['document']??null)?$row['document']:[];
     $document=match($kind) {
         'robots'=>mod_site_diagnostics_feedback_values($d,['sitemap_directives'],['blanket_disallow_candidate']),

@@ -17,79 +17,38 @@ final class CmsPortableRestoreStage {
         if(PHP_SAPI!=='cli'||!$db->inTransaction()) throw new LogicException('Private restore transaction required.');
         $pg=CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter;
         $engine=$pg?'postgresql':'sqlite';
-        $triggers=[];$foreign=[];$triggerTables=[];
+        $seed=static function() use($db,$plan,$seedTables,$load,$engine): void {
+            foreach($seedTables as $name) {
+                if(!is_string($name)||!isset($plan->exportedTables()[$name]))
+                    throw new LogicException('Unknown initial fixture seed relation.');
+                $db->exec('DELETE FROM '.self::relation($engine,$name));
+            }
+            $load();
+        };
         if($pg) {
-            cms_pg_fixture_exclusive_inside($db);
             if($reference===null) throw new DomainException('Independent physical receipt required.');
             $plan->verifyPostgresqlInside($db,$reference);
-            $db->exec('SET LOCAL search_path TO cms_site,pg_catalog,pg_temp');
-            // No session_replication_role, no superuser, no disabling FK
-            // triggers. Temporarily defer the reviewed foreign keys, including
-            // originally immediate constraints, in the disposable schema.
-            foreach($db->query("SELECT t.relname AS relation,c.conname,c.condeferrable,c.condeferred
-                FROM pg_catalog.pg_constraint c JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
-                JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
-                WHERE n.nspname='cms_site' AND c.contype='f'
-                ORDER BY t.relname COLLATE \"C\",c.conname COLLATE \"C\"") as $c) {
-                if(!isset($plan->tables[$c['relation']])||!is_bool($c['condeferrable'])||!is_bool($c['condeferred']))
-                    throw new DomainException('Unexpected fixture foreign key.');
-                if(!$c['condeferrable']) $foreign[]=[$c['relation'],$c['conname']];
-            }
-            foreach($db->query("SELECT c.relname AS relation,t.tgname,t.tgenabled
-                FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
-                JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-                WHERE n.nspname='cms_site' AND NOT t.tgisinternal
-                ORDER BY c.relname COLLATE \"C\",t.tgname COLLATE \"C\"") as $t) {
-                if(!isset($plan->tables[$t['relation']])||$t['tgenabled']!=='O')
-                    throw new DomainException('Unexpected fixture trigger state.');
-                $triggerTables[$t['relation']]=true;
-            }
-            // The verified schema is local, empty and admission is closed.
-            // User triggers implement write-time actions (debits, new
-            // publication IDs, append-only events), not an archive replay.
-            foreach(array_keys($triggerTables) as $table)
-                $db->exec('ALTER TABLE '.self::relation($engine,$table).' DISABLE TRIGGER USER');
-            foreach($foreign as [$table,$name])
-                $db->exec('ALTER TABLE '.self::relation($engine,$table).' ALTER CONSTRAINT '.cms_pg_identifier($name).' DEFERRABLE INITIALLY DEFERRED');
-            $db->exec('SET CONSTRAINTS ALL DEFERRED');
-        } else {
-            $plan->verifySqliteInside($db);
-            foreach($db->query("SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE type='trigger' ORDER BY name") as $t) {
-                // SQL is the verified, installed reference definition, not
-                // a string supplied by the snapshot or an external caller.
-                if(!isset($plan->tables[$t['tbl_name']])||!is_string($t['sql'])||$t['sql']==='')
-                    throw new DomainException('Unexpected fixture trigger.');
-                $triggers[$t['name']]=$t['sql'];
-            }
-            foreach(array_keys($triggers) as $name)
-                $db->exec('DROP TRIGGER main.'.cms_pg_identifier($name));
-            $db->exec('PRAGMA defer_foreign_keys=ON');
-            if((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1||
-                (int)$db->query('PRAGMA defer_foreign_keys')->fetchColumn()!==1)
-                throw new RuntimeException('Deferred SQLite FK checks unavailable.');
-        }
-        foreach($seedTables as $name) {
-            if(!is_string($name)||!isset($plan->exportedTables()[$name]))
-                throw new LogicException('Unknown initial fixture seed relation.');
-            $db->exec('DELETE FROM '.self::relation($engine,$name));
-        }
-        $load();
-        if($pg) {
-            // Validate every pending foreign key before returning its exact
-            // original timing and trigger definitions. No NOT VALID escape.
-            $db->exec('SET CONSTRAINTS ALL IMMEDIATE');
-            foreach($foreign as [$table,$name])
-                $db->exec('ALTER TABLE '.self::relation($engine,$table).' ALTER CONSTRAINT '.cms_pg_identifier($name).' NOT DEFERRABLE INITIALLY IMMEDIATE');
-            foreach(array_keys($triggerTables) as $table)
-                $db->exec('ALTER TABLE '.self::relation($engine,$table).' ENABLE TRIGGER USER');
-            cms_pg_fixture_exclusive_inside($db);
+            cms_pg_fixture_restore_rows_inside($db,$plan->physical,$reference,$seed);
             $plan->verifyPostgresqlInside($db,$reference);
-        } else {
-            foreach($triggers as $sql) $db->exec($sql);
-            // Do not turn defer_foreign_keys off to discard pending errors.
-            // Both the explicit full check and final COMMIT must succeed.
-            $plan->verifySqliteInside($db);
+            return;
         }
+        $plan->verifySqliteInside($db);
+        $triggers=[];
+        foreach($db->query("SELECT name,tbl_name,sql FROM main.sqlite_schema WHERE type='trigger' ORDER BY name") as $t) {
+            if(!isset($plan->tables[$t['tbl_name']])||!is_string($t['sql'])||$t['sql']==='')
+                throw new DomainException('Unexpected fixture trigger.');
+            $triggers[$t['name']]=$t['sql'];
+        }
+        foreach(array_keys($triggers) as $name)
+            $db->exec('DROP TRIGGER main.'.cms_pg_identifier($name));
+        $db->exec('PRAGMA defer_foreign_keys=ON');
+        if((int)$db->query('PRAGMA foreign_keys')->fetchColumn()!==1||
+            (int)$db->query('PRAGMA defer_foreign_keys')->fetchColumn()!==1)
+            throw new RuntimeException('Deferred SQLite FK checks unavailable.');
+        $seed();
+        foreach($triggers as $sql) $db->exec($sql);
+        // Keep deferred checks in force until the caller commits.
+        $plan->verifySqliteInside($db);
     }
 }
 

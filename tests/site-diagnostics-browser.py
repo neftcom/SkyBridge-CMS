@@ -56,6 +56,14 @@ with sync_playwright() as pw:
                 assert page.locator('form[action*="translate_import"]').count()==1
                 assert page.locator('a[href*="download=csv"]').count()==1
                 assert page.locator('a[href*="snapshot=20261205000000"]').count()>=1
+            if view=='browser-runtime':
+                table=page.locator('table[data-csp-directives]')
+                assert table.count()==1 and table.locator('tbody tr').count()==2
+                assert table.locator('tbody tr').nth(0).locator('code').inner_text()=='script-src-attr'
+                assert table.locator('tbody tr').nth(0).locator('td').all_inner_texts()==['2','0']
+                assert table.locator('tbody tr').nth(1).locator('code').inner_text()=='trusted-types'
+                assert table.locator('tbody tr').nth(1).locator('td').all_inner_texts()==['0','1']
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(name,width,'directive table overflow')
             if view=='settings':
                 assert page.locator('input[name=scope]').input_value()=='/news'
                 assert not page.locator('input[name=external]').is_checked()

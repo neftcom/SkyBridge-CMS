@@ -108,3 +108,9 @@ Wählen Sie bis zu 25 Befunde auf der aktuellen Crawl-Ergebnisseite aus. Enthalt
 Vorschau des bereinigten Entwickleranhangs
 Prüfen Sie den genauen JSON-Inhalt unten. URLs, Website-Origin, Quelltexte, Protokolle, Zugangsdaten und KI-Zusammenfassungen sind ausgeschlossen. Nichts wird an Entwickler oder KI-Dienste gesendet.
 Geprüften Anhang herunterladen
+CSP-Verstöße nach Direktive
+Ereignisse des Hauptdokuments vor gezielten Prüfungen. Reine Berichtsrichtlinien blockieren die Ausführung nicht. Nullwerte belegen keine Sicherheit.
+Richtliniendirektive
+Erzwungene Richtlinie
+Nur Berichtsrichtlinie
+In diesem Beobachtungszeitraum wurden keine Verstöße erfasst.

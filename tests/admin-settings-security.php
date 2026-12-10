@@ -27,6 +27,7 @@ $loop=['REMOTE_ADDR'=>'127.0.0.1','SERVER_NAME'=>'localhost'];check(sps_admin_tr
 define('DR',sys_get_temp_dir().'/cms-auth-'.bin2hex(random_bytes(12)));mkdir(DR.'/data/config',0700,true);
 require __DIR__.'/../system/admin-factor.php';
 require __DIR__.'/../system/login-limit.php';
+require __DIR__.'/../system/admin-session-generation.php';
 function auth_clean($dir) {
     foreach(new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $file) {
         if ($file->isDir()&&!$file->isLink()) auth_clean($file->getPathname());else unlink($file->getPathname());
@@ -38,6 +39,31 @@ function auth_reject(callable $fn) {
     throw new LogicException('Unsafe authentication state accepted');
 }
 try {
+    check(sps_admin_generation()===null,'missing generation does not authorize or initialize');
+    $generation=sps_admin_generation(true);$session=['generation'=>$generation];
+    check(sps_admin_generation_valid($generation)&&sps_admin_generation(true)===$generation,'stable initialized generation');
+    check(sps_admin_generation_matches($session,$generation)&&!sps_admin_generation_matches([],$generation),'legacy sessions fail closed');
+    sps_admin_generation_rotate($generation);$next=sps_admin_generation();
+    check($next!==$generation&&!sps_admin_generation_matches($session,$next),'rotation invalidates prior sessions');
+    try {sps_admin_generation_rotate($generation);throw new RuntimeException('Stale rotation accepted.');}
+    catch(DomainException) {check(true,'stale generation rejected');}
+    check(sps_admin_generation()===$next,'stale rotation leaves current generation');
+    $path=sps_admin_generation_directory().'/admin-generation';unlink($path);
+    check(!sps_admin_generation_matches(['generation'=>$next],sps_admin_generation()),'missing state invalidates sessions');
+    $fresh=sps_admin_generation(true);check($fresh!==$next,'reinitialization does not revive revoked sessions');
+    file_put_contents($path,'malformed');auth_reject(fn()=>sps_admin_generation(true));
+    check(file_get_contents($path)==='malformed','malformed marker not overwritten');
+    unlink($path);$target=DR.'/data/config/generation-protected';file_put_contents($target,'unchanged');symlink($target,$path);
+    auth_reject(fn()=>sps_admin_generation(true));check(file_get_contents($target)==='unchanged','linked generation target preserved');unlink($path);
+    $parallelGeneration=sps_admin_generation(true);
+    if (function_exists('pcntl_fork')&&function_exists('pcntl_waitpid')) {
+        $pids=[];for($i=0;$i<6;$i++) {
+            $pid=pcntl_fork();if($pid===0) {try {sps_admin_generation_rotate($parallelGeneration);exit(0);}catch(DomainException){exit(1);}catch(Throwable){exit(2);}}
+            if($pid<0) throw new RuntimeException('Could not fork generation test');$pids[]=$pid;
+        }
+        $accepted=0;$stale=0;foreach($pids as $pid) {pcntl_waitpid($pid,$result);if(pcntl_wifexited($result)&&pcntl_wexitstatus($result)===0) ++$accepted;elseif(pcntl_wifexited($result)&&pcntl_wexitstatus($result)===1) ++$stale;}
+        check($accepted===1&&$stale===5,'one concurrent rotation succeeds');
+    }
     check(sps_factor_code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',1,8)==='94287082','RFC TOTP vector');
     $secret=sps_factor_secret();$now=30000;$code=sps_factor_code($secret,1000);
     check(sps_factor_step($secret,$code,999,$now)===1000,'valid TOTP');

@@ -147,6 +147,34 @@ $runtimeId=cms_diag_browser_import($id,$runtime);$runtimeFact=cms_diag_snapshot(
 ck($runtimeFact['status']==='unavailable'&&$runtimeFact['value']['trusted_types']==='blocked-string-sink'&&$runtimeFact['value']['field_url']===null&&!str_contains(json_encode($runtimeFact),'PRIVATE'),'runtime evidence distinct from field and Lighthouse');
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['final_url'=>'https://other.test/'])));
 reject(fn()=>cms_diag_browser_import($id,array_replace($runtime,['runtime'=>array_replace($runtime['runtime'],['trusted_types'=>'invented'])])));
+$emptyDirectives=array_fill_keys(cms_diag_browser_directive_keys(),0);
+$directiveDetail=['enforce'=>array_replace($emptyDirectives,['script-src-attr'=>2,'require-trusted-types-for'=>1]),'report'=>array_replace($emptyDirectives,['img-src'=>4,'trusted-types'=>1,'other'=>1])];
+$runtime2=$runtime;$runtime2['schema']='cms.browser.runtime/2';
+$runtime2['runtime']=array_replace($runtime2['runtime'],['security_directives'=>$directiveDetail,
+    'csp_enforced_violations'=>3,'csp_report_only_violations'=>6,'trusted_types_violations'=>2]);
+$runtime2Id=cms_diag_browser_import($id,$runtime2);$runtime2Snapshot=cms_diag_snapshot($runtime2Id);
+$runtime2Fact=$runtime2Snapshot['facts']['site_browser'];
+ck($runtime2Fact['status']==='warning'&&$runtime2Fact['value']['security_directives']===$directiveDetail,'v2 typed ambient counts');
+ck(!isset($runtimeFact['value']['security_directives'])&&cms_diag_browser_directive_rows($runtimeFact['value'])===null,'legacy report has no fabricated detail');
+$projection2=cms_diag_browser_public($runtime2Fact['value']+['secret'=>'PRIVATE']);
+ck($projection2['security_directives']===$directiveDetail&&!str_contains(json_encode($projection2),'PRIVATE')&&!str_contains(json_encode($projection2),'example.test'),'numeric-only AI projection');
+ck(cms_diag_browser_directive_rows($runtime2Fact['value'])===['script-src-attr'=>['enforce'=>2,'report'=>0],'img-src'=>['enforce'=>0,'report'=>4],
+    'require-trusted-types-for'=>['enforce'=>1,'report'=>0],'trusted-types'=>['enforce'=>0,'report'=>1],'other'=>['enforce'=>0,'report'=>1]],'nonzero directive table');
+foreach(['missing','unknown','negative','string','mismatch','total','tt'] as $bad) {
+    $candidate=$runtime2;$d=&$candidate['runtime']['security_directives'];
+    switch($bad) {
+        case 'missing':unset($d['enforce']['script-src']);break;
+        case 'unknown':$d['report']['https://example.test/PRIVATE']=0;break;
+        case 'negative':$d['enforce']['script-src']=-1;break;
+        case 'string':$d['enforce']['script-src']='0';break;
+        case 'mismatch':$d['enforce']['script-src']=1;break;
+        case 'total':$candidate['runtime']['csp_enforced_violations']=PHP_INT_MAX;break;
+        case 'tt':$candidate['runtime']['trusted_types_violations']=0;break;
+    }
+    unset($d);reject(fn()=>cms_diag_browser_import($id,$candidate));
+}
+$badProjection=$runtime2Fact['value'];$badProjection['security_directives']['report']['PRIVATE']=0;
+ck(!isset(cms_diag_browser_public($badProjection)['security_directives']),'invalid stored detail not passed to AI');
 $page=mod_site_diagnostics_rows($v,'all','page',1,1);ck($page['total']===2&&count($page['items'])===1&&$page['pages']===2&&count($page['refs'])===1&&str_starts_with($page['refs'][0],'p-'),'bounded report page with original snapshot reference');
 $selected=mod_site_diagnostics_selection(['snapshot'=>cms_diag_export_model($id,$snapshot)],'all','page',1);ck($selected['selection']['returned']===2&&$selected['snapshot']['facts']['site_crawl']['value']['links']===[],'explicit filtered export');
 $fixture=['snapshot'=>['facts'=>['site_crawl'=>['value'=>['pages'=>[['kind'=>'sitemap','status'=>'ok','url'=>$o.'/sitemap.xml']],'links'=>[['kind'=>'sitemap','status'=>'error','url'=>$o.'/sitemap.xml?part=2']],'broken_links'=>[],'unverified_links'=>[],'duplicates'=>[]]]]]];
@@ -180,6 +208,9 @@ ck(json_decode($json['body'],true,512,JSON_THROW_ON_ERROR)===$report,'JSON exact
 foreach(['=1+1','  +CMD','-1','@SUM(1)',"\u{FEFF}=1","\tX"] as $value) ck(mod_site_diagnostics_csv_cell($value)==="'".$value,'CSV formula neutralized');
 $browserReport=array_replace($report,['snapshot'=>cms_diag_export_model($browserId,$browserSnapshot),'browser_translation'=>$projection]);
 $browserCsv=mod_site_diagnostics_csv($browserReport);ck(str_contains($browserCsv,'browser_lab')&&str_contains($browserCsv,'field_url')&&str_contains($browserCsv,'browser_translation')&&str_contains($browserCsv,'browser_audit')&&!str_contains($browserCsv,'PRIVATE'),'browser CSV projection');
+$runtimeReport=array_replace($report,['snapshot'=>cms_diag_export_model($runtime2Id,$runtime2Snapshot)]);
+$runtimeCsv=mod_site_diagnostics_csv($runtimeReport);
+ck(str_contains($runtimeCsv,'browser_csp')&&str_contains($runtimeCsv,'script-src-attr,enforce,2')&&!str_contains($runtimeCsv,'PRIVATE'),'directive CSV rows');
 ck(cms_module_admin_download_result($json)===$json,'typed attachment');reject(fn()=>cms_module_admin_download_result(array_replace($json,['filename'=>"bad\r\n.json"])));reject(fn()=>cms_module_admin_download_result(array_replace($json,['content_type'=>'text/html'])));
 $package=json_decode(file_get_contents($source.'/modules/sitemap/module.json'),true,32,JSON_THROW_ON_ERROR);
 ck(cms_diag_exports_validate($package,$package['diagnostic_exports'])===['summary','observations'],'declared source operations');

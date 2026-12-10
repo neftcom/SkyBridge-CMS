@@ -4,6 +4,7 @@ require_once __DIR__.'/core/hosts.php';
 require_once __DIR__.'/admin-credentials.php';
 require_once __DIR__.'/admin-actions.php';
 require_once __DIR__.'/core/security.php';
+require_once __DIR__.'/admin-session-generation.php';
 // Server-side state for administrators. Public visitors do not acquire a session.
 function sps_session_start() {
     if (filter_var(ini_get('session.auto_start'),FILTER_VALIDATE_BOOLEAN))
@@ -25,7 +26,7 @@ function sps_session_start() {
     if ((int)ini_get('session.gc_maxlifetime')<86400 && ini_set('session.gc_maxlifetime','86400')===false)
         throw new RuntimeException('Invalid session storage lifetime.');
     require_once __DIR__.'/private-storage.php';
-    if (session_save_path(sps_private_mkdir(sps_data_path('temp/sessions')))===false
+    if (session_save_path(sps_admin_generation_directory())===false
         || session_name(cms_security_admin_cookie(HTTPS))===false
         || !session_set_cookie_params(['lifetime'=>0,'path'=>'/','domain'=>'','secure'=>HTTPS,'httponly'=>true,'samesite'=>'Strict'])
         || !session_start()) throw new RuntimeException('Не удалось открыть сессию.');
@@ -37,7 +38,8 @@ function sps_admin_login($config,$factor=null) {
         throw new RuntimeException('Owner credentials changed.');
     sps_session_start();
     if (!session_regenerate_id(true)) throw new RuntimeException('Не удалось обновить сессию.');
-    $_SESSION = ['account_id'=>(int)$owner['id'],'credential'=>hash('sha256', $owner['password_hash']), 'created'=>time(),'last'=>time(),
+    $generation=sps_admin_generation(true);
+    $_SESSION = ['generation'=>$generation,'account_id'=>(int)$owner['id'],'credential'=>hash('sha256', $owner['password_hash']), 'created'=>time(),'last'=>time(),
         'factor'=>$factor,'origin'=>cms_current_origin(),'csrf'=>bin2hex(random_bytes(32))];
 }
 function sps_is_admin($config) {
@@ -51,6 +53,7 @@ function sps_is_admin($config) {
         $now=time();$credential=$_SESSION['credential'] ?? null;
         if (!is_string($credential) || !is_string($config->adminPassword ?? null) || $config->adminPassword===''
             || !hash_equals($credential,hash('sha256',$owner['password_hash']))
+            || !sps_admin_generation_matches($_SESSION,sps_admin_generation())
             || !cms_security_session_time($_SESSION,$now,(int)$config->timeAuth)
             || !is_string($_SESSION['csrf'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf'])
             || ($_SESSION['factor'] ?? null)!==sps_factor_marker() || ($_SESSION['origin'] ?? null)!==cms_current_origin()) return false;

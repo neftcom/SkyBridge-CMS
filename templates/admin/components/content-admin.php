@@ -105,6 +105,7 @@ foreach($typeForms as $t): ?>
 </section><section data-admin-pane="edit" data-label="<?=$h($tr($c['entry']?'edit':'content_new_entry'))?>">
 <?php $e=$c['entry']??['entry_id'=>'','title'=>'','summary'=>'','body'=>'','locale'=>cms_locale(),'state'=>'draft','publish_at'=>0,'revision'=>0,'discussion_closed'=>0,'position'=>0]; ?>
 <h3><?=$h($e['revision']?$tr('edit'):$tr('content_new_entry'))?></h3>
+<?php if(!$e['revision']): ?><p><a href="<?=$h('core.php?'.http_build_query(['view'=>'document_import','ctype'=>$key],'','&',PHP_QUERY_RFC3986))?>"><?=$h($tr('document_import'))?></a></p><?php endif; ?>
 <?php if($receipt=$c['import_receipt']??null): ?>
 <details><summary>Import / <?=$h($receipt['source_key'])?></summary>
 <p><?=$h($receipt['source_url'])?></p><p><code><?=$h($receipt['source_identity'])?></code></p>

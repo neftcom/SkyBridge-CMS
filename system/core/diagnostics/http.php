@@ -3,6 +3,7 @@
 // automatic redirects, raw response bodies or headers in the history.
 require_once __DIR__.'/format.php';
 require_once dirname(__DIR__).'/security.php';
+require_once dirname(__DIR__).'/browser-security.php';
 require_once dirname(__DIR__,2).'/network/transport.php';
 function cms_diag_url(string $raw,string $base,bool $queries=false): ?string {
     $raw=trim(explode('#',$raw,2)[0]);
@@ -81,10 +82,7 @@ function cms_diag_http_probe(string $url,string $method,array|callable $known,?c
             $result['bytes']=$method==='GET'?(int)($r['bytes']??0):null;
             $headers=$r['headers'];$len=$headers['content-length']??null;
             if (is_string($len)&&preg_match('/^[0-9]+$/D',$len)&&($n=filter_var($len,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]))!==false) $result['declared_bytes']=$n;
-            $csp=(string)($headers['content-security-policy']??'');
-            $result['headers']=['csp_present'=>$csp!=='','csp_report_only'=>!empty($headers['content-security-policy-report-only']),
-                'trusted_types_declared'=>preg_match('~(?:^|;)\s*require-trusted-types-for\s+[^;]*\x27script\x27~i',$csp)===1,
-                'hsts_present'=>!empty($headers['strict-transport-security']),'nosniff'=>strtolower((string)($headers['x-content-type-options']??''))==='nosniff',
+            $result['headers']=cms_browser_security_header_facts($headers)+['hsts_present'=>!empty($headers['strict-transport-security']),'nosniff'=>strtolower((string)($headers['x-content-type-options']??''))==='nosniff',
                 'robots_noindex'=>cms_diag_noindex((string)($headers['x-robots-tag']??''))];
             $mime=strtolower(trim(explode(';',(string)($r['type']??''),2)[0]));
             $result['type']=preg_match('~^[a-z0-9.+-]{1,64}/[a-z0-9.+-]{1,64}$~D',$mime)?$mime:'';

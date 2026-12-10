@@ -93,6 +93,9 @@ check([sys.executable, "-B", str(root / "tests/native-gate-launcher.py")])
 check(["python3", str(root / "tests/asset-policy.py")])
 check(["python3", str(root / "tests/core-structure.py")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "core-security.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "browser-security-policy.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "webmcp-public-search.php")])
+check([node, str(root / "tests" / "webmcp-public-search.mjs")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-check.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "runtime-feature-boundaries.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "image-variants.php")])
@@ -156,7 +159,7 @@ check([sys.executable, "-B", str(root / "tests" / "module-health-batch.py")])
 gate.run("functional", "native module health and navigation SQL budget", [sys.executable, "-B", str(root / "tests" / "module-health-batch.py"), "--native"])
 check([sys.executable, "-B", str(root / "tests" / "admin-page-matrix-sql.py")])
 gate.run("functional", "native administrative page and matrix SQL budget", [sys.executable, "-B", str(root / "tests" / "admin-page-matrix-sql.py"), "--native"])
-for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "selection-block.php", "content-import-format.php", "content-import.php", "content-delivery-format.php", "content-delivery.php", "contact-recipient-policy.php", "contact-delivery-receipts.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
+for test in ("component-format.php", "component-render.php", "content-components.php", "content-order.php", "selection-block.php", "content-import-format.php", "content-import.php", "document-import-format.php", "document-import.php", "document-structure.php", "document-vision.php", "document-vision-attempt.php", "document-vision-import.php", "document-prepare-job.php", "document-prepare-view.php", "document-prepare-control.php", "document-inspect-job.php", "content-delivery-format.php", "content-delivery.php", "contact-recipient-policy.php", "contact-delivery-receipts.php", "digest-source-catalog.php", "digest-search-policy.php", "digest-queue-state.php", "digest-import.php", "digest-source-revisions.php", "admin-news-tabs.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([node, str(root / "tests" / "component-editor.mjs")])
 check([node, str(root / "tests" / "code-view.mjs")])
@@ -285,6 +288,7 @@ check([php, "-d", "error_reporting=-1", str(root / "tests" / "module-api-isolate
 for test in ("module-groups.php", "module-operations.php", "page-routes.php", "tab-identity.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-adapters.php")])
+check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-capabilities.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-policy-format.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-dialogue.php")])
 check([php, "-d", "error_reporting=-1", str(root / "tests" / "ai-core-execution.php")])
@@ -329,7 +333,7 @@ gate.run("package", "actual installation ZIP", [sys.executable, "-B", str(root /
 for test in ("admin-page-list.php", "admin-module-list.php", "admin-folder-tree.php", "admin-navigation-branches.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 if args.browser or not args.development:
-    browser_tests = ("material-drafts-browser.py", "account-appearance-browser.py", "admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "code-comparison-browser.py", "page-tabs-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py", "site-diagnostics-browser.py", "feed-source-browser.py", "chat-interaction-browser.py", "text-library-browser.py", "veda-renderer-browser.py")
+    browser_tests = ("material-drafts-browser.py", "account-appearance-browser.py", "admin-form-controls-browser.py", "admin-responsive-browser.py", "admin-navigation-branches-browser.py", "admin-workspace-browser.py", "admin-disclosures-browser.py", "language-switch-browser.py", "content-author-picker-browser.py", "locale-translate-browser.py", "theme-editor-browser.py", "code-comparison-browser.py", "page-tabs-browser.py", "typical-settings-browser.py", "unified-forms-browser.py", "theme-draft-tools-browser.py", "alternate-editors-browser.py", "site-diagnostics-browser.py", "browser-security-browser.py", "feed-source-browser.py", "chat-interaction-browser.py", "text-library-browser.py", "veda-renderer-browser.py")
     # Missing an optional test dependency is an explicit failed prerequisite,
     # never evidence that the actual browser scenarios passed.
     browser_ready, browser_detail = browser_probe()

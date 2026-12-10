@@ -114,7 +114,7 @@ def run(command, cwd, env):
     subprocess.run(command, cwd=cwd, env=env, check=True)
 
 
-def php_configure_args(prefix, postgresql=False):
+def php_configure_args(prefix, postgresql=False, fpm=False):
     args = ['./configure', '--prefix='+str(prefix), '--with-config-file-path='+str(prefix/'etc'),
             '--with-config-file-scan-dir='+str(prefix/'etc/conf.d'), '--disable-cgi', '--disable-phpdbg', '--enable-cli',
             '--without-openssl', '--with-zlib', '--with-curl', '--enable-mbstring', '--disable-mbregex',
@@ -123,10 +123,12 @@ def php_configure_args(prefix, postgresql=False):
             '--enable-dom', '--disable-simplexml']
     if postgresql:
         args.append('--with-pdo-pgsql=shared')
+    if fpm:
+        args.append('--enable-fpm')
     return args
 
 
-def build(archives, work, jobs, postgresql=False):
+def build(archives, work, jobs, postgresql=False, fpm=False):
     require_site_user()
     if not hasattr(tarfile, 'data_filter'):
         raise ValueError('Python with tarfile.data_filter required.')
@@ -158,7 +160,7 @@ def build(archives, work, jobs, postgresql=False):
     run(['make', 'install'], sqlite, sqlite_env)
     env['PKG_CONFIG_PATH'] = str(prefix/'lib/pkgconfig')
     env['LDFLAGS'] = '-Wl,-rpath,' + str(prefix/'lib')
-    run(php_configure_args(prefix, postgresql), php, env)
+    run(php_configure_args(prefix, postgresql, fpm), php, env)
     run(['make', '-j'+str(jobs)], php, env)
     run(['make', 'install'], php, env)
     (prefix/'etc/conf.d').mkdir(parents=True, exist_ok=True)
@@ -191,7 +193,12 @@ def build(archives, work, jobs, postgresql=False):
     print(result.stdout)
     if not check_runtime(prefix):
         raise RuntimeError('Built runtime has not passed release preflight.')
-    print('PASS: isolated CLI runtime: '+str(prefix))
+    if fpm:
+        program=prefix/'sbin/php-fpm'
+        version=subprocess.check_output([str(program),'-v'],env=env_for(prefix),text=True)
+        if 'PHP 8.4.28 (fpm-fcgi)' not in version:
+            raise RuntimeError('Pinned PHP-FPM runtime unavailable: '+version[:300])
+    print('PASS: isolated '+('CLI/FPM' if fpm else 'CLI')+' runtime: '+str(prefix))
 
 
 def main():
@@ -210,11 +217,12 @@ def main():
     command.add_argument('--work', required=True, type=Path)
     command.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1))
     command.add_argument('--postgresql', action='store_true', help='Build PDO_PGSQL for isolated cross-backend qualification')
+    command.add_argument('--fpm', action='store_true', help='Also build the pinned FPM executable for isolated host qualification')
     args = parser.parse_args()
     if args.command == 'build':
         if args.jobs < 1:
             parser.error('--jobs must be positive')
-        build(args.archives.resolve(), args.work.resolve(), args.jobs, args.postgresql)
+        build(args.archives.resolve(), args.work.resolve(), args.jobs, args.postgresql, args.fpm)
         return 0
     prefix = args.prefix.resolve() if args.prefix else None
     if not check_runtime(prefix):

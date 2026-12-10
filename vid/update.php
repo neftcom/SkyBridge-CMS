@@ -11,6 +11,31 @@ if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, PO
 
 $kind=sps_admin_update_kind($_GET['kind']??'core');
 if($kind===null) {http_response_code(404);exit;}
+if($kind==='centre') {
+    require DR.'/system/admin-update-centre.php';
+    if($method==='POST') {
+        sps_admin_post();
+        unset($_SESSION['update_centre_notice']);
+        try {
+            if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword))
+                throw new RuntimeException('mt_denied');
+            $command=sps_update_centre_submit(DR,$_POST);
+            $_SESSION['update_centre_notice']=sps_update_centre_command_label($command['phase']);
+        } catch(Throwable $e) {
+            $_SESSION['update_centre_notice']=$e->getMessage()==='mt_denied'?'mt_denied':'up_centre_command_unknown';
+        }
+        header('Location: /vid/update.php?kind=centre',true,303);exit;
+    }
+    $centreNotice=$_SESSION['update_centre_notice']??null;unset($_SESSION['update_centre_notice']);
+    try {
+        $cataloguePage=sps_update_centre_page($_GET['catalogue_page']??'1');
+        $historyPage=sps_update_centre_page($_GET['history_page']??'1');
+    } catch(InvalidArgumentException $e) {http_response_code(400);exit;}
+    $centre=sps_update_centre_overview(DR,$cataloguePage,$historyPage);
+    require DR.'/templates/admin/start.php';
+    require DR.'/templates/admin/components/update-centre.php';
+    require DR.'/templates/admin/end.php';exit;
+}
 if($kind!=='core') {
     if(!in_array($method,$kind==='vendor'?['GET','HEAD','POST']:['GET','HEAD'],true)) {
         header('Allow: GET, HEAD');http_response_code(405);exit;

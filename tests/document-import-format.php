@@ -1,0 +1,44 @@
+<?php
+if (PHP_SAPI!=='cli') exit(2);
+require dirname(__DIR__).'/system/core/document-import.php';
+$n=0;
+function di_check(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
+function di_reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException|DomainException $e) {di_check(true,'rejected');return;}throw new LogicException('Invalid input accepted');}
+$text="\xef\xbb\xbfПервый абзац\r\n\r\nSecond <script>alert(1)</script> & text\r\nline";
+$parts=cms_document_import_paragraphs($text);
+di_check($parts===['Первый абзац',"Second <script>alert(1)</script> & text\nline"],'UTF8, BOM and paragraph boundaries');
+di_check(str_contains(cms_content_import_body($parts),'&lt;script&gt;')&&!str_contains(cms_content_import_body($parts),'<script>'),'escaped material');
+foreach([null,[],"\xff", "\0",' ',"\xef\xbb\xbf",str_repeat('x',CMS_DOCUMENT_IMPORT_TEXT_BYTES+1)] as $bad) di_reject(fn()=>cms_document_import_paragraphs($bad));
+$id=str_repeat('a',32);$address=$id.'.txt';
+di_check(cms_document_import_address('/files/'.$address)===$address,'canonical source');
+foreach(['https://example.test/files/'.$address,'/files/../'.$address,'/files/'.$address.'?x=1','/files/'.$id.'.jpg','/files/filename.txt',null,[]] as $bad) di_reject(fn()=>cms_document_import_address($bad));
+$row=['workspace_id'=>CMS_MEDIA_WORKSPACE,'node_id'=>$id,'kind'=>'file','name'=>'Материал.txt','head_version'=>1,'revision'=>1,'mime'=>'text/plain','sha256'=>hash('sha256',$text),'bytes'=>strlen($text)];
+$type=['type_key'=>'fixture','revision'=>2,'enabled'=>1];
+$p=cms_document_import_projection($row,$type,'ru',$text,'utf8-text');
+di_check($p['address']===$address&&$p['input']['title']===$row['name']&&$p['input']['paragraphs']===$parts,'exact preview');
+di_check($p===cms_document_import_projection($row,$type,'ru',$text,'utf8-text'),'stable preview');
+foreach(['sha256'=>str_repeat('b',64),'bytes'=>0,'mime'=>'image/png','workspace_id'=>str_repeat('b',32)] as $key=>$v) di_reject(fn()=>cms_document_import_projection(array_replace($row,[$key=>$v]),$type,'ru',$text,'utf8-text'));
+di_reject(fn()=>cms_document_import_projection($row,$type,'ru',$text,'pdf-index-text'));
+di_reject(fn()=>cms_document_import_projection($row,array_replace($type,['enabled'=>0]),'ru',$text,'utf8-text'));
+di_reject(fn()=>cms_document_import_projection($row,$type,'bad_locale',$text,'utf8-text'));
+$q=cms_document_import_projection(array_replace($row,['revision'=>2,'head_version'=>2]),$type,'ru',$text,'utf8-text');
+di_check($q['identity']===$p['identity']&&$q['evidence']!==$p['evidence']&&$q['digest']!==$p['digest'],'stable logical import, new version evidence');
+$q=cms_document_import_projection(array_replace($row,['name'=>'Renamed.txt','revision'=>2]),$type,'ru',$text,'utf8-text');
+di_check($q['identity']===$p['identity']&&$q['digest']!==$p['digest'],'rename invalidates preview');
+$q=cms_document_import_projection($row,array_replace($type,['revision'=>3]),'ru',$text,'utf8-text');
+di_check($q['identity']===$p['identity']&&$q['digest']!==$p['digest'],'schema revision invalidates preview');
+$q=cms_document_import_projection($row,array_replace($type,['type_key'=>'other']),'ru',$text,'utf8-text');
+di_check($q['identity']!==$p['identity'],'independent target type');
+$q=cms_document_import_projection($row,$type,'en',$text,'utf8-text');di_check($q['digest']!==$p['digest'],'locale bound to preview');
+$pdf=array_replace($row,['name'=>'File.pdf','mime'=>'application/pdf']);$p2=cms_document_import_projection($pdf,$type,'ru','Flat PDF text','pdf-index-text');
+di_check($p2['method']==='pdf-index-text'&&$p2['input']['paragraphs']===['Flat PDF text'],'PDF derivative distinguished');
+di_check(cms_document_import_projection($pdf,$type,'ru','Different text','pdf-index-text')['digest']!==$p2['digest'],'changed derivative invalidates preview');
+$ticket=cms_document_import_ticket($p,1,'https://example.test',100);
+di_check(cms_document_import_ticket_valid($ticket,$ticket['token'],1,'https://example.test',101),'valid session ticket');
+foreach([[null,1,'https://example.test',101],[str_repeat('b',64),1,'https://example.test',101],[$ticket['token'],2,'https://example.test',101],[$ticket['token'],1,'https://other.test',101],[$ticket['token'],1,'https://example.test',1000]] as $a) di_check(!cms_document_import_ticket_valid($ticket,...$a),'invalid ticket');
+di_check(!str_contains(json_encode($ticket,JSON_UNESCAPED_UNICODE),'Первый')&&!isset($ticket['input']),'source text absent from session');
+require_once dirname(__DIR__).'/system/core/admin-views.php';
+di_check(cms_core_admin_service('document_import')===['file'=>'system/core/document-import-admin.php','methods'=>['GET','HEAD','POST']],'fixed owner route');
+di_check(cms_core_admin_area('document_import')==='publications','publication workspace');
+foreach(CMS_LOCALE_IDS as $lang) foreach(['document_import','document_import_help','document_import_no_text','document_import_retry','document_import_existing','document_import_pdf_index','document_import_review'] as $k) di_check(cms_t($k,$lang)!==$k&&cms_t($k,$lang)!=='','localized '.$lang.'/'.$k);
+echo "PASS: $n document import projection, ticket, route and localization checks.\n";

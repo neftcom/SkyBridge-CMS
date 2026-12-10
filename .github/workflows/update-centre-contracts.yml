@@ -5,11 +5,19 @@ on:
     paths:
       - 'system/cli/update-agent*.py'
       - 'system/admin-release*.php'
+      - 'system/admin-update*.php'
+      - 'system/core/login-policy.php'
+      - 'system/core/accounts.php'
+      - 'tests/login-policy.php'
+      - 'tests/admin-recovery.php'
+      - 'templates/admin/components/update-centre.php'
+      - 'tests/admin-update-centre.php'
       - 'system/update-agent.php'
       - 'vid/update.php'
       - 'templates/admin/update.php'
       - 'docs/tools/prepare-update-*.py'
       - 'docs/tools/sign-update-channel.py'
+      - 'docs/tools/launch-package-agent.py'
       - 'tests/update-agent*.py'
       - 'tests/admin-release-panel.php'
       - 'tests/admin-update-intake.php'
@@ -36,15 +44,62 @@ jobs:
           python3 -B system/cli/package-site.py . --tree --check-install
           python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
           python3 -B tests/locale-dictionaries.py
+          python3 -B tests/acceptance-runtime-tool.py
+          python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tests/update-agent-package-linux-native.py", "tests/update-agent-package-linux-entry.py", "tests/update-agent-package-linux-module.py", "tests/update-agent-package-linux-components.py")]'
           python3 -B tests/update-agent-contract.py
           python3 -B tests/update-agent-executor.py
           python3 -B tests/update-agent-lifecycle.py
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
+          python3 -B tests/update-agent-package-contract.py
+          python3 -B tests/update-agent-package-stage.py
+          python3 -B tests/update-agent-package-core.py
+          python3 -B tests/update-agent-package-native.py
+          python3 -B tests/update-agent-package-rehearsal.py
+          python3 -B tests/update-agent-package-checkpoint.py
+          python3 -B tests/update-agent-package-transaction.py
+          python3 -B tests/update-agent-package-operation.py
+          python3 -B tests/update-agent-package-view.py
+          python3 -B tests/update-agent-package-service.py
+          python3 -B tests/update-agent-package-daemon.py
+          python3 -B tests/update-agent-package-host.py
+          python3 -B tests/update-agent-package-module.py
+          python3 -B tests/update-agent-package-module-data.py
+          python3 -B tests/update-agent-package-module-transaction.py
+          python3 -B tests/update-agent-package-vendor.py
+          python3 -B tests/update-agent-package-vendor-transaction.py
+          python3 -B tests/update-agent-package-composition.py
+          python3 -B tests/update-agent-package-composition-transaction.py
+          php -l system/cli/component-package-review.php
+          php -l system/core/vendor-editor-lifecycle.php
+          php -l system/database/postgresql/update-state.php
+          php -l system/database/postgresql/update-archive.php
+          php -l system/database/postgresql/recovery.php
+          php -l system/database/portable-restore.php
+          php -l tests/postgresql-update-archive.php
+          php -l tests/postgresql-update-generation.php
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/postgresql-generation-switch.py").read_text())'
+          php -l tests/postgresql-update-state.php
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/postgresql-update-matrix.py").read_text())'
+          php -l system/cli/vendor-editor-rehearsal.php
+          php -l tests/vendor-editor-lifecycle.php
+          php -l system/cli/module-package-review.php
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
           php -l vid/update.php
           php -l templates/admin/update.php
           php tests/admin-update-intake.php
           php tests/admin-release-panel.php
+          php -l system/admin-update-centre.php
+          php -l templates/admin/components/update-centre.php
+          php tests/admin-update-centre.php
+          php -l templates/admin/components/update-centre-action.php
+          php tests/login-policy.php
+          php tests/admin-recovery.php
           php tests/candidate-host.php
+      - name: Real Linux UID and isolated transient service
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo python3 -I -B tests/update-agent-package-host.py --host
+          sudo python3 -I -B tests/update-agent-package-daemon.py --host

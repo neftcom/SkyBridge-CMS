@@ -32,6 +32,14 @@ foreach(['ru','en','de','fr','it','be'] as $lang) {
             $browser['audits']=['unused-javascript'=>['state'=>'warning','score'=>0.42]];$browserText=['state'=>'unavailable','language'=>'en','text'=>['finding.unused-javascript'=>'Unused JavaScript','audit.warning'=>'Audit needs review']];
             $report=['checked_at'=>1760000000,'scope'=>'cli','facts'=>['site_browser'=>cms_diag_fact('warning',$browser)],'ai_status'=>'disabled','ai_summary'=>null];
             ob_start();require DR.'/templates/admin/modules/site-diagnostics/panel.php';$fixtures[$lang.'/browser']=ob_get_clean();
+            $zero=array_fill_keys(cms_diag_browser_directive_keys(),0);
+            $browser=['source'=>'owner-imported-chromium','url'=>$origin.'/news','device'=>'mobile','browser_version'=>'142.0.0','lighthouse_version'=>null,'crawl_snapshot'=>$ids[1],
+                'lab'=>['navigation_ttfb_ms'=>20],'lab_coverage'=>'partial','field_url'=>null,'field_origin'=>null,
+                'security'=>['inline_script'=>'unavailable','csp_enforced_violations'=>2,'csp_report_only_violations'=>1,'trusted_types_violations'=>1,'blocked_requests'=>0],
+                'security_directives'=>['enforce'=>array_replace($zero,['script-src-attr'=>2]),'report'=>array_replace($zero,['trusted-types'=>1])],
+                'audits'=>[],'trusted_types'=>'blocked-string-sink','webmcp'=>'api-absent'];
+            $report['facts']['site_browser']=cms_diag_fact('warning',$browser);
+            ob_start();require DR.'/templates/admin/modules/site-diagnostics/panel.php';$fixtures[$lang.'/browser-runtime']=ob_get_clean();
             $report=$saved;$crawl=$savedCrawl;unset($browser,$browserText);
         }
     }
