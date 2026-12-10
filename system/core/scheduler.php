@@ -60,7 +60,7 @@ function cms_scheduler_enqueue(PDO $db,int $actor,string $requestKey,string $ope
     return cms_scheduler_model($reserved['row']);
 }
 function cms_scheduler_list(PDO $db,int $actor): array {
-    $rows=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? ORDER BY created_at DESC,job_id',[$actor])->fetchAll();
+    $rows=cms_query($db,"SELECT * FROM core_scheduled_operations WHERE actor_id=? AND operation<>'document.pdf.prepare' ORDER BY created_at DESC,job_id",[$actor])->fetchAll();
     return array_map('cms_scheduler_model',$rows);
 }
 // One optimistic transition for cancellation, pause and resume. A pause
@@ -71,6 +71,11 @@ function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int 
     cms_query($db,'UPDATE core_scheduled_operations SET revision=revision WHERE job_id=? AND actor_id=?',[$job,$actor]);
     $row=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE job_id=? AND actor_id=?',[$job,$actor])->fetch();
     if (!$row) throw new DomainException('Scheduled operation unavailable.');
+    if ($row['operation']==='document.pdf.prepare') {
+        if (PHP_SAPI!=='cli') throw new DomainException('Document preparation is an internal CLI operation.');
+        require_once __DIR__.'/document-prepare-job.php';
+        cms_document_prepare_owner($db,$actor);
+    }
     $current=(int)$row['revision'];$paused=(int)$row['paused']===1;
     if ($current-1===$revision&&cms_query($db,'SELECT 1 FROM core_operation_events WHERE subject=? AND revision=? AND kind=? LIMIT 1',[$job,$current,$event])->fetchColumn()!==false)
         return cms_scheduler_model($row);
@@ -80,6 +85,8 @@ function cms_scheduler_control(PDO $db,int $actor,string $job,int $revision,int 
         if($row['operation']==='calculation.batch') {
             require_once __DIR__.'/calculations.php';
             cms_calculation_authorize_run($db,$row);
+        } elseif ($row['operation']==='document.pdf.prepare') {
+            cms_document_prepare_authorize_inside($db,$actor,cms_document_prepare_row_plan($row));
         } else {
             $input=json_decode($row['input_json'],true,32,JSON_THROW_ON_ERROR);
             $def=cms_scheduler_definition($row['operation'],$input,(int)$row['repeat_seconds']);
@@ -127,7 +134,8 @@ function cms_scheduler_finish(PDO $db,array $row,string $state,int $now,?array $
     cms_scheduler_transaction($db);
     if (!in_array($state,['completed','denied','queued'],true)) throw new LogicException('Invalid scheduler outcome.');
     $calculation=$row['operation']==='calculation.batch'&&$row['actor_id']!==null&&(int)$row['repeat_seconds']===0;
-    if ($yield&&($state!=='queued'||!($calculation||cms_scheduler_system_identity($row)))) throw new LogicException('Operation cannot yield.');
+    $document=$row['operation']==='document.pdf.prepare'&&$row['actor_id']!==null&&(int)$row['repeat_seconds']===0;
+    if ($yield&&($state!=='queued'||!($calculation||$document||cms_scheduler_system_identity($row)))) throw new LogicException('Operation cannot yield.');
     $retry=$state==='queued'&&!$yield;$recur=$state==='completed'&&(int)$row['repeat_seconds']>0;
     $failure=$retry?'retry':($state==='denied'?'denied':null);
     $occurrence=$row['occurrence_at'];$available=(int)$row['available_at'];$attempts=(int)$row['attempts'];
@@ -168,6 +176,7 @@ function cms_scheduler_run_claim(PDO $db,string $job,string $token): string {
     $op=cms_query($db,'SELECT operation FROM core_scheduled_operations WHERE job_id=? AND lease_token=?',[$job,$token])->fetchColumn();
     if (is_string($op)&&str_starts_with($op,'system.')) return cms_scheduler_system_run_claim($db,$job,$token);
     if($op==='calculation.batch') {require_once __DIR__.'/calculations.php';return cms_calculation_run_claim($db,$job,$token);}
+    if($op==='document.pdf.prepare') {require_once __DIR__.'/document-prepare-worker.php';return cms_document_prepare_run_claim($db,$job,$token);}
     try {
         return cms_transaction($db,static function(PDO $db) use($job,$token): string {
             $now=time();$row=cms_scheduler_lock_claim($db,$job,$token,$now);

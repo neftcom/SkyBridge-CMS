@@ -1,11 +1,11 @@
 <?php
 // SPDX-License-Identifier: MIT
 // Common bounded CLI pipe reader for reviewed local PDF adapters.
-function cms_pdf_process_output(array $argv,int $limit,float $timeout): ?string {
+function cms_pdf_process_output(array $argv,int $limit,float $timeout,?array $env=null): ?string {
     if (PHP_SAPI!=='cli' || !function_exists('proc_open')) return null;
     // Trusted fixed argv only. No shell or browser-supplied executable.
     $process=@proc_open($argv,
-        [0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes);
+        [0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes,null,$env);
     if (!is_resource($process)) return null;
     $out='';$ok=false;$exit=null;$start=hrtime(true);
     stream_set_blocking($pipes[1],false);

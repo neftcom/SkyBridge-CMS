@@ -7,7 +7,7 @@ function cms_scheduler_metadata_rows(PDO $db,int $actor,array $ids=[],int $limit
     $sql="SELECT job_id,operation,state,paused,execute_at,available_at,attempts,revision,repeat_seconds,occurrence_at,
         CASE WHEN operation='calculation.batch' AND last_result_json='{\"payload_purged\":true}' THEN 1 ELSE 0 END AS purged,
         CASE WHEN last_result_json IS NULL THEN 0 ELSE 1 END AS retained
-        FROM core_scheduled_operations WHERE actor_id=?";
+        FROM core_scheduled_operations WHERE actor_id=? AND operation<>'document.pdf.prepare'";
     $args=[$actor];
     if($ids) {
         if(count($ids)>12||!array_is_list($ids)) throw new InvalidArgumentException('Scheduler selection budget.');

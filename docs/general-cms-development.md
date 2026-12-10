@@ -335,7 +335,7 @@ on the target runtime. Structured multi-page jobs, extraction of separate
 illustrations and further OCR adapters remain open, alongside all other
 common CMS tracks.
 
-## Multi-page document jobs — agreed design, implementation pending
+## Multi-page document jobs — agreed design and staged implementation
 
 Use the existing durable scheduler, claim/lease machinery, cancellation,
 pause/resume and operation journal. Do not introduce a second scheduler or a
@@ -395,6 +395,57 @@ Implementation order:
 This section records the development decision only. No multi-page scheduler
 operation, external recognition worker, or automatic paid request is enabled
 by this documentation change. Do not mark the above as implemented.
+
+## Local PDF preparation through the common scheduler — implementation
+
+The internal one-shot operation `document.pdf.prepare` uses the existing
+scheduler tables, lease, journal and control transitions. It is not in the
+public account or AI operation catalogue, and it is excluded from their job
+listings. At this stage it is available through the existing operator CLI,
+not a new administrative page.
+
+From the site root:
+
+- `php system/cli/scheduler.php document-prepare MEDIA-ID.pdf '1-8,12' [REQUEST-KEY]`
+  (or use `all` for the whole PDF). The optional request key is a 32-digit
+  lowercase hexadecimal value for idempotent submission.
+- `php system/cli/scheduler.php document-list [offset]`
+- `php system/cli/scheduler.php run 30` — use the existing scheduler worker.
+- `php system/cli/scheduler.php document-pause JOB REVISION`,
+  `document-resume JOB REVISION`, or `document-cancel JOB REVISION`.
+- `php system/cli/scheduler.php document-retry JOB REVISION [REQUEST-KEY]`
+  explicitly queues only the unfinished suffix of a denied job, leaving
+  the original receipt intact. A changed source requires a new selection.
+
+The plan binds the actual page count reported by local Poppler pdfinfo,
+canonical managed PDF identity, byte count, file revision, version and SHA-256.
+Range normalization merges overlaps and preserves source page order. Work
+advances one page per scheduler claim; the existing local raster processor
+runs outside database transactions. A verified current PNG must exist before
+the active lease can commit progress. Cache lock contention may retry using
+the ordinary backoff; a definitive error stops at its page. Pause, cancel,
+source replacement and lost leases cannot advance progress. A late local
+computation can leave an ordinary private derivative, not an accepted job
+result. Progress reports completed steps and remaining pages, not an eternal
+guarantee that derivatives are still cached. A removed cache can be prepared
+again without an AI call.
+
+This package prepares local rasters only. No paid inference, multi-page AI
+consent or dispatch, assembly of recognized text, or automatic publication
+has been enabled. It retains the existing 64 MiB input budget of the PDF
+raster processor, 1800-pixel output, 3 MiB raster and 30-second local-process
+budgets. The selection syntax is bounded; selected pages are represented as
+ranges rather than an expanded list. No schema migration was introduced.
+
+Qualification in the development environment: 99 local preparation checks
+with real Poppler and the existing SQLite 3.46.1 PHP test bridge; 69 scheduler
+regression checks, 59 document-structure checks, 136 document Vision checks
+(mock inference) and 43 reviewed import preview/fail-closed checks. Native
+PDO SQLite, PostgreSQL, actual installation/backup-restore and administrative
+browser qualification remain outstanding. Paid multi-page processing must
+separately qualify non-repeatable external attempts, consent and cost controls.
+The next steps remain the Publications job interface and the remaining agreed
+common CMS tracks.
 
 ## Remaining common requirements
 
