@@ -44,9 +44,10 @@ def main():
     os.umask(0o077)
     parser=argparse.ArgumentParser(description=__doc__)
     subs=parser.add_subparsers(dest='operation',required=True)
-    for op in ('serve','guard','unit-plan','enroll','status','recover'):
+    for op in ('serve','guard','unit-plan','enroll','component-admission-plan','status','recover'):
         sub=subs.add_parser(op);sub.add_argument('--config',required=True)
         if op=='guard': sub.add_argument('--unit',required=True)
+        if op=='component-admission-plan': sub.add_argument('--capability',action='append',required=True)
         if op=='enroll':
             sub.add_argument('--baseline',required=True);sub.add_argument('--sha256',required=True)
     args=parser.parse_args()
@@ -73,6 +74,24 @@ def main():
             baseline=store.read('baseline.json')
             store.enroll(initial,args.sha256,baseline)
         print('PROTOCOL2_BASELINE_ENROLLED_NOT_ACTIVATED');return 0
+    if args.operation=='component-admission-plan':
+        # Read-only operator plan, never activates capabilities or signs a
+        # qualification receipt. The owner reviews the native evidence and
+        # explicitly installs the protected configuration while stopped.
+        import json
+        D['I']['verify_runtime'](c['runtime'],c['runtime_rows'],limits)
+        C['inspect_site'](p)
+        T=runpy.run_path(str(checkout/'system/cli/update-agent-package-transaction.py'))
+        store=D['Installation'](p,limits)
+        with T['Transaction'](p,None).lock():
+            D['legacy_idle'](state,site)
+            need(all(E['node'](state/T[k]) is None for k in ('PENDING','PREPARATION_PENDING','COMMAND_PENDING')),
+                 'Complete protected recovery before changing admission')
+            enrolled=store.load()
+            need(enrolled['backend']=='sqlite','Only the SQLite host candidate is supported')
+            store.verify(enrolled)
+            decision=D['component_admission_record'](c,legacy,args.capability)
+        print(json.dumps(decision,ensure_ascii=False,indent=2));return 0
     if args.operation in ('status','recover'):
         q={'operation':'package-recover'} if args.operation=='recover' else {
             'operation':'package-overview','catalogue_page':1,'history_page':1}

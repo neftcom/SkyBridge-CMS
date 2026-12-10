@@ -1102,3 +1102,41 @@ known clean installer directory into the private recovery area; it
 never removes an arbitrary live directory. The native PostgreSQL
 fixture also executes the shared optimized policy query against actual
 balances and revocation.
+
+### Protocol 2 — independently enabled component host candidate
+
+The Linux protected service now supports an explicit root-owned
+component admission decision for the reviewed SQLite host candidate.
+Older configurations without the optional component_admission field
+retain core-only admission. Module transactions, files-only vendors,
+editor configuration, thematic blocks and templates have separate
+capabilities: module, vendor-files, vendor-configuration, block-files,
+and template-files. A block or template remains files-only. No
+PostgreSQL host, arbitrary PHP or caller-selected runner is admitted.
+
+The read-only component-admission-plan operator command accepts explicit
+capability names, verifies the separately signed slot, exact runtime
+inventory, independently enrolled current site, and idle common
+transaction state, and prints the scoped decision for review. It does
+not edit configuration, enroll, activate, sign or grant production
+qualification. The operator must independently review native results,
+stop the dedicated updater and install the approved protected host
+configuration. Never change capabilities with any queued command,
+preparation, transaction or unresolved recovery. Finish recovery under
+the original reviewed configuration first. Restart the service after
+an operator change; absent admission means closed. The decision binds
+the exact slot build, bundle and signed manifest digest, host directory
+identities, legacy profile, isolated runtime, role and limits. New
+slot or runtime revisions require independent review again.
+
+The real root systemd/PHP-FPM integration fixture now obtains its
+admission through that operator command and uses the actual LinuxHost
+adapter without a subclass enabling components. Only its local signed
+catalogue and archive transport remains synthetic. Verify signed
+vendor attach/update, template and block files-only transitions,
+module installation, rejected migration rollback, migration/update
+and patch, editor install/update/rejection, persistent receipt
+publication, service recovery and unrelated data preservation.
+Production site enrollment, PostgreSQL deployment and release signing
+remain independently blocked pending qualification. No thematic
+module or block implementation is changed by this installer work.

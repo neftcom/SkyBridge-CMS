@@ -2,8 +2,8 @@
 """Candidate protocol 2 daemon on the existing protected Unix socket.
 
 Run only from a separately authorized slot through a trusted operator
-bootstrap. The first Linux host profile admits core SQLite packages only;
-other families need qualified native host runners. No automatic deployment,
+bootstrap. Core SQLite packages retain the existing default. Component
+runners require a separate exact-slot operator opt-in. No automatic deployment,
 v1 handoff, unit installation or supervisor replacement from a web request.
 """
 import argparse
@@ -65,6 +65,7 @@ class LinuxHost(A['Backend']):
         self.path=Path(path);self.cfg=c;self.limits=limits
         self.state=Path(self.p['state']);self.site=Path(self.p['site'])
         self.installation=D['Installation'](self.p,limits)
+        self.capabilities=D['component_capabilities'](c,legacy)
         self.runner=None
 
     def admit_service(self):
@@ -82,10 +83,14 @@ class LinuxHost(A['Backend']):
 
     def database_backend(self): return self.installation.load()['backend']
 
-    def admit_module(self): return False
-    def admit_vendor(self): return False
-    def admit_vendor_configuration(self): return False
-    def admit_composition(self,family): return False
+    def admit_component_capability(self,capability):
+        return capability in self.capabilities and self.database_backend()=='sqlite'
+
+    def admit_module(self): return self.admit_component_capability('module')
+    def admit_vendor(self): return self.admit_component_capability('vendor-files')
+    def admit_vendor_configuration(self): return self.admit_component_capability('vendor-configuration')
+    def admit_composition(self,family):
+        return family in ('block','template') and self.admit_component_capability(family+'-files')
 
     def inspect(self):
         super().inspect()
@@ -138,12 +143,13 @@ class LinuxHost(A['Backend']):
         if family in ('core-full','core-cumulative'):
             self.runner=I['IsolatedRunner'](*args)
         elif family=='vendor':
+            need(self.admit_vendor() or self.admit_vendor_configuration(),'Vendor host admission required')
             self.runner=TX['VENDOR']['VendorRunner'](*args,family='vendor')
         elif family in ('block','template'):
-            # Candidate adapter; the gateway and transaction still require
-            # independent explicit host admission, which remains closed.
+            need(self.admit_composition(family),'Composition host admission required')
             self.runner=I['ReadOnlyRunner'](*args,family=family)
         elif family=='module':
+            need(self.admit_module(),'Module host admission required')
             self.runner=TX['MODULE']['Q']['ModuleRunner'](*args)
         else:
             raise ValueError('Unqualified host runner')

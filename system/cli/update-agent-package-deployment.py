@@ -27,6 +27,8 @@ BASELINE='package-installation.json'
 CACHE='package-catalogue-cache.json'
 CATALOGUE='package-catalog.json'
 RECORD_LIMIT=16*2**20
+ADMISSION='skybridge.cms.component-admission/1'
+COMPONENT_CAPABILITIES=('block-files','module','template-files','vendor-configuration','vendor-files')
 
 
 def root_bytes(path,limit):
@@ -44,13 +46,50 @@ def root_bytes(path,limit):
         os.close(fd)
 
 
+def component_admission_record(c,legacy,capabilities):
+    """Describe an explicit operator decision, not a qualification result.
+
+    Bind the opt-in to the exact separately signed slot, enrolled host
+    identities, service profile and isolated runtime. No wildcard, package
+    supplied authority, web input or PostgreSQL admission is supported.
+    """
+    need(type(capabilities) is list and bool(capabilities) and
+         all(type(x) is str and x in COMPONENT_CAPABILITIES for x in capabilities) and
+         len(set(capabilities))==len(capabilities),'Invalid component capabilities')
+    p=legacy['profile']
+    site,state=Path(p['site']),Path(p['state'])
+    need(E['node'](site) is not None and E['node'](state) is not None,
+         'Missing component admission host identity')
+    return {'format':ADMISSION,'backend':'sqlite',
+            'site_id':E['node'](site),'state_id':E['node'](state),
+            'legacy_sha256':M['sha'](M['canonical'](legacy)),
+            'bundle_build':c['bundle']['build'],'bundle_sha256':c['bundle']['sha256'],
+            'manifest_sha256':M['sha'](root_bytes(c['manifest'],RECORD_LIMIT)),
+            'runtime_sha256':M['sha'](M['canonical']({
+                k:c[k] for k in ('runtime','runtime_rows','handoff','rehearsal_role','limits')})),
+            'capabilities':sorted(capabilities)}
+
+
+def component_capabilities(c,legacy):
+    if 'component_admission' not in c:
+        return frozenset()
+    value=c['component_admission']
+    need(type(value) is dict,'Invalid component admission decision')
+    expected=component_admission_record(c,legacy,value.get('capabilities'))
+    need(M['canonical'](value)==M['canonical'](expected),
+         'Component admission is not bound to this exact slot and host')
+    return frozenset(expected['capabilities'])
+
+
 def config(path):
     need(os.geteuid()==0,'Root-owned protocol 2 deployment required')
     path=C['absolute'](str(path))
     C['trusted_root'](path,private=True)
     c=H['protected_json'](path,RECORD_LIMIT)
-    P['shape'](c,('format','legacy_config','bootstrap','slot','manifest','signature','bundle',
-                 'handoff','runtime','runtime_rows','rehearsal_role','limits'),'Invalid protocol 2 host configuration')
+    fields=('format','legacy_config','bootstrap','slot','manifest','signature','bundle',
+            'handoff','runtime','runtime_rows','rehearsal_role','limits')
+    P['shape'](c,fields+('component_admission',) if 'component_admission' in c else fields,
+               'Invalid protocol 2 host configuration')
     need(c['format']==FORMAT,'Unsupported protocol 2 configuration')
     legacy=A['config'](c['legacy_config']);p=legacy['profile']
     site,state=Path(p['site']),Path(p['state'])
@@ -70,6 +109,7 @@ def config(path):
          set(c['bundle']['files'])=={'system/cli/'+n for n in V['FILES']} and
          all(P['digest'](h) for h in c['bundle']['files'].values()),'Invalid reviewed privileged bundle inventory')
     I['isolated_role'](c['rehearsal_role'],p['roles'])
+    component_capabilities(c,legacy)
     return c,legacy,limits
 
 
