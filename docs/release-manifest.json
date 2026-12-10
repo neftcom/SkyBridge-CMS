@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "f87b17ce55d3f8fa4011560c8dbefe784bcbcff2",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native module trial lock namespace corrected; records/SQL/stateless and strict files-only rehearsal, baseline receipts and byte-identical database preservation. Native CI qualification pending; no active service or live module application. Writable isolated host, protected module transaction and PostgreSQL pending.",
-  "inventory_sha256": "ce37b93cb55850734e0b4b12428ca1f8792213b2056c7fb875f4625ba7016d8c",
+  "base_code_commit": "8c70fb91a34d834433691264f843027d1d96e6d8",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 shared protected module application, signed preparation binding, exact component switch, qualified trial database image publication contract, independent rollback and crash-recovery fixtures. Real writable host and production snapshot publication adapter not enrolled; PostgreSQL and UI pending.",
+  "inventory_sha256": "05c8619a2c9bf34ce3c621ed967b00f3a112fae49739e30630ead841fcc979dc",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 2830,
-      "git_blob_sha1": "011fe7dfe1f39831a069bac578f1f29024624be0"
+      "bytes": 2900,
+      "git_blob_sha1": "ddbf236c2756da2b19ef3e9f9b7daa3dbf719e94"
     },
     {
       "path": ".gitignore",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 62022,
-      "git_blob_sha1": "8db38194ad97256015fe8afdc0fd0d073f296a2c"
+      "bytes": 63640,
+      "git_blob_sha1": "57b200bda983a8f44ecec9ef7ad3618084198445"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2728,8 +2728,8 @@
     },
     {
       "path": "system/cli/update-agent-package-application.py",
-      "bytes": 6091,
-      "git_blob_sha1": "f94ac65cfe07b22cea78bd2818d3370036ad21bf"
+      "bytes": 6726,
+      "git_blob_sha1": "e9bf3c349d444f488b32df22bd8b89f9b2045c50"
     },
     {
       "path": "system/cli/update-agent-package-composition.py",
@@ -2768,18 +2768,23 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14639,
-      "git_blob_sha1": "70fbd12ead633ece99238efc965785e3f70acf84"
+      "bytes": 14694,
+      "git_blob_sha1": "27def48d5dae917f085b7f1fb6ddb94a78eee271"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
-      "bytes": 15874,
-      "git_blob_sha1": "9e29068ce1043b8a6e6333ff751d7f883c17d273"
+      "bytes": 17334,
+      "git_blob_sha1": "1e5f9b6b491fa64c7fbd2f737e2caea78c4fa134"
     },
     {
       "path": "system/cli/update-agent-package-module-rehearsal.py",
-      "bytes": 11902,
-      "git_blob_sha1": "071bb5c1731bcc618cdf5797fef8d738b7c1c64e"
+      "bytes": 12737,
+      "git_blob_sha1": "6752f6fc37f5df7b95162fae3d9593274e8dfe08"
+    },
+    {
+      "path": "system/cli/update-agent-package-module-switch.py",
+      "bytes": 1514,
+      "git_blob_sha1": "c77a68881753b13bbf7a4f5c86437ca0a21df20e"
     },
     {
       "path": "system/cli/update-agent-package-module.py",
@@ -2813,13 +2818,13 @@
     },
     {
       "path": "system/cli/update-agent-package-switch.py",
-      "bytes": 5093,
-      "git_blob_sha1": "4406d6243914d3fb2c2f29841324f709cbc5f590"
+      "bytes": 5344,
+      "git_blob_sha1": "54ad92a2f511a3a4284a6c82523610b7f66255ba"
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 19024,
-      "git_blob_sha1": "2745c99116aba92882ebc852d4888c4ca02d3eb4"
+      "bytes": 24035,
+      "git_blob_sha1": "9190783244902d1c21b9d6e6f41a9f72077cc7f4"
     },
     {
       "path": "system/cli/update-agent-package-vendor.py",
@@ -9043,8 +9048,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 4991,
-      "git_blob_sha1": "37a11467a45a5ca43722f0e0b6902ea173174b0c"
+      "bytes": 5054,
+      "git_blob_sha1": "250a2c0bb8c2be7acb839c83722023c7fbf0f9f1"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11197,9 +11202,19 @@
       "git_blob_sha1": "3d0de120f737f472fcf9ae61e9fc269f9d4e267a"
     },
     {
+      "path": "tests/update-agent-package-module-data-fixture.py",
+      "bytes": 6207,
+      "git_blob_sha1": "299a15f8f93ee316f8e39b06d20873651d74f999"
+    },
+    {
       "path": "tests/update-agent-package-module-data.py",
-      "bytes": 18791,
-      "git_blob_sha1": "ce7de9b39cf82682903398fe0e741de2ea1d78d6"
+      "bytes": 13127,
+      "git_blob_sha1": "c5974fcb988bacf3a056458a9484359cf55306fc"
+    },
+    {
+      "path": "tests/update-agent-package-module-transaction.py",
+      "bytes": 12731,
+      "git_blob_sha1": "00085cd3673a81711837f40ef72d8b003c1a1488"
     },
     {
       "path": "tests/update-agent-package-module.py",
