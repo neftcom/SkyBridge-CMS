@@ -111,3 +111,13 @@ STAGED_NOT_INSTALLED receipts. It is not imported by the active agent;
 no new privileged slot or web command is authorized. Native lifecycle
 review, replay-state persistence, signed package publication tooling,
 actual host qualification and application remain separate gates.
+
+The UPDATE-WEB-03 candidate core preparation library
+update-agent-package-core.py revalidates a completed stage and the
+exact installed core inventory, then reconstructs a private complete
+target core tree from full or cumulative transport. Its
+CORE_PREPARED_NOT_INSTALLED receipt is not a native DB plan or apply
+authorization. It deliberately omits independent component roots and
+site data. Integrate with the existing protected executor only after
+actual database rehearsal, preserved-composition checks, durable
+catalogue and baseline state, and independent privileged admission.

@@ -430,3 +430,54 @@ persistence, web/agent integration, native plan review, actual package
 builder/signer and recovery lifecycle still require development and
 qualification. Existing signed release files and privileged execution
 slots remain unchanged.
+
+### UPDATE-WEB-03 — core baseline and isolated reconstruction
+
+The previous package qualification passed 59 signed offer checks and
+235 signed archive/staging checks. The core preparation candidate in
+system/cli/update-agent-package-core.py now reopens only a completed
+private operation, verifies the retained offer signature, signed archive
+size/hash, exact inner manifest, extracted member inventory and hashes,
+and exact completion receipt. Stage directory/file ownership and
+permissions are checked at every level. Intermediate staging directories
+are now explicitly created with mode 0700 (rather than relying on
+pathlib's parents=True behavior).
+
+The independently trusted installed core receipt and backend select the
+one exact source inventory. Enumerate the reviewed core-owned roots and
+compare all live files, including unchanged, replaced and deleted ones,
+against that inventory. Refuse missing or unexpected files in those
+roots, case collisions, symlinks, hard links, unprotected ownership or
+permissions, changed bytes, VERSION and declared schema conflicts. Do
+not open excluded data, module, vendor, thematic block, theme or
+privileged-agent subtrees. This is a deliberately bounded core inventory
+check, not a whole-site source audit. Local unknown files outside the
+declared core scope are neither copied nor removed.
+
+Construct a fresh private complete target core tree: full package
+members are copied from verified staging; for a cumulative patch,
+copy changed/new members from staging and unchanged members from their
+exact verified source receipts. Copy any signed migration inputs to a
+separate private database directory. Recheck the target inventory,
+VERSION and declared schema; revalidate installed core bytes again
+after reconstruction. Explicit source/target deletion lists are retained
+in review.json. A failed operation removes its incomplete candidate.
+No existing file is deleted or replaced on the live site. No live
+database is opened, read or copied here; code schema declarations do
+not prove actual database schema or migration readiness.
+
+The new receipt CORE_PREPARED_NOT_INSTALLED binds the exact offer,
+archive, manifest, installed and target receipts, backend, database
+intent and add/replace/delete sets. Native rehearsal, catalogue
+revalidation and explicit protected apply remain mandatory. Component
+dependency plans require independent review, not implicit installation.
+The candidate tree is not a full runnable site; preserve the separately
+installed composition when integrating with the existing isolated
+database rehearsal and protected executor. Recheck live state under
+the actual schema, backup and maintenance fences before application.
+The core fixture covers exact full and cumulative reconstruction,
+signed multi-source selection, retained stage tampering, local drift,
+permissions, private budgets and preservation of the live site. The
+new test is registered in both qualification gates; qualification is
+pending. Publication tooling, actual signed host transition and durable
+recovery/application still require development.
