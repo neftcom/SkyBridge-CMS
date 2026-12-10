@@ -1889,5 +1889,6 @@
   "document_prepare_submit": 1864,
   "document_prepare_inspection": 1865,
   "document_prepare_child": 1866,
-  "document_prepare_invalid_selection": 1867
+  "document_prepare_invalid_selection": 1867,
+  "document_vision_attempt_uncertain": 1868
 }

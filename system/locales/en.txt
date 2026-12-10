@@ -1865,3 +1865,4 @@ Queue preparation
 PDF inspection
 Raster preparation job
 Selected pages are outside the document. Submit a new job with valid ranges.
+Replay is blocked: the previous attempt is reserved, completed, or its outcome is unconfirmed. The provider may have processed and charged for the request. Check retained results and usage records. A new request requires separate consent and may incur another charge.

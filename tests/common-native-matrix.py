@@ -14,6 +14,7 @@ CORE = [
     ('php', 'document-import.php'),
     ('php', 'document-structure.php'),
     ('php', 'document-vision.php'),
+    ('php', 'document-vision-attempt.php'),
     ('php', 'document-vision-import.php'),
     ('php', 'document-prepare-job.php'),
     ('php', 'document-prepare-view.php'),

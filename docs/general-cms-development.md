@@ -517,6 +517,52 @@ or new database table is introduced. Multi-page inference, cost control,
 combined import, separate image extraction and the other common development
 tracks remain open.
 
+## Durable per-page Vision dispatch — prerequisite for paid batches
+
+The common private external-operation journal now recognizes the reviewed
+site-editor.document-vision adapter. The shared reserve-once writer reserves
+a previously unused identity under the existing database writer barrier.
+The existing common external executor claims the reservation before any
+provider I/O, and records completion only after a validated response and
+current owner/source/grant checks. The interactive page recognition path
+uses this boundary for original image and PDF raster requests. Its request
+scope derives from the one-shot server ticket; future scheduled jobs have
+a separate job scope and individual page identities. The journal stores
+only its existing opaque subjects, actor, phases and times, not credentials,
+consent tokens, grant stamps, image bytes, prompts or output.
+
+No provider call occurs for preview, invalid consent or a denied source.
+The same reserved identity cannot be dispatched a second time, even if
+the first request timed out, output was rejected, a permission was revoked,
+or recording completion failed. Claimed attempts with unconfirmed outcomes
+remain open for reconciliation in the existing pending-attempt report.
+A never-claimed reservation may expire through the common recovery
+primitive; expiry does not recycle its identity. The localized owner
+warning explains that an independent new request needs fresh consent
+and may incur another charge. No automatic replay or provider fallback.
+
+A completed external receipt attests acceptance of the validated response,
+not provider billing or durable archive retention. The interactive archive
+remains optional and separate. The future batch worker must atomically
+persist the archive result and page progress with the terminal receipt
+and reconcile unconfirmed attempts before dispatching further paid work.
+A backup predating an attempt cannot prove it was never sent: do not
+automatically resume paid jobs after restoring such a snapshot. Full
+batch consent, budget accounting, worker integration and reconciliation
+UI are still pending. No new scheduler operation or DB migration is
+introduced in this package.
+
+Development qualification: 81 checks of actual managed PNG/PDF input,
+real Poppler rasterization, common external phases, invalid/repeated
+consent, mocked timeout, invalid response, revoked grant, source replacement,
+forced completion rollback and page attempt identities using SQLite 3.46.1
+through the existing test-only bridge. The 63 common journal, 55 owner
+control, 58 preparation renderer and 60 inspection/handoff checks also
+passed. New tests are in the native acceptance catalogue. The existing
+Vision regression fixture uses fresh tickets for distinct intentional
+requests. The full legacy Vision/archive suite, live provider, native
+database concurrency and HTTP/browser qualification were not rerun here.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

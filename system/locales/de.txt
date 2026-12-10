@@ -1865,3 +1865,4 @@ Vorbereitung einreihen
 PDF-Prüfung
 Rastervorbereitungsaufgabe
 Die ausgewählten Seiten liegen außerhalb des Dokuments. Erstellen Sie eine neue Aufgabe mit gültigen Bereichen.
+Die Wiederholung ist gesperrt: Der vorherige Versuch ist reserviert, abgeschlossen oder sein Ergebnis unbestätigt. Der Anbieter könnte die Anfrage verarbeitet und berechnet haben. Prüfen Sie gespeicherte Ergebnisse und Nutzungsdaten. Eine neue Anfrage erfordert eine gesonderte Zustimmung und kann erneut Kosten verursachen.

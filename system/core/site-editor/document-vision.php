@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once dirname(__DIR__).'/document-structure.php';
+require_once __DIR__.'/document-vision-attempt.php';
 require_once dirname(__DIR__).'/media-records.php';
 require_once dirname(__DIR__).'/access.php';
 require_once dirname(__DIR__,2).'/storage/pdf-raster.php';
@@ -18,7 +19,7 @@ function cms_document_vision_address($url): string {
 function cms_document_vision_source(PDO $db,int $actor,string $address,bool $read,int $page=1): array {
     cms_document_vision_address(cms_media_url($address));
     $page=cms_pdf_raster_page($page);
-    return cms_transaction($db,static function(PDO $db)use($actor,$address,$read,$page): array {
+    $inspect=static function(PDO $db)use($actor,$address,$read,$page): array {
         if ($actor<1||cms_owner_id($db)!==$actor||!cms_access_current($db,$actor)) throw new DomainException('Document page access denied.');
         $row=cms_media_record_by_address($db,$address);
         if (!$row||!in_array($row['mime'],['image/png','image/jpeg','application/pdf'],true)||
@@ -46,7 +47,8 @@ function cms_document_vision_source(PDO $db,int $actor,string $address,bool $rea
         if (!$info||($info['mime']??null)!==$source['mime']||$info[0]<1||$info[1]<1||$info[0]>4096||$info[1]>4096)
             throw new DomainException('Unsupported page image.');
         return ['source'=>$source,'bytes'=>$bytes,'width'=>$info[0],'height'=>$info[1]];
-    });
+    };
+    return $db->inTransaction()?$inspect($db):cms_transaction($db,$inspect);
 }
 // Only the common resolved grant supplies provider/model/stamp. Never retain
 // credentials, an endpoint supplied by the browser or a model-selected source.
@@ -110,8 +112,11 @@ function cms_document_vision_run(PDO $db,int $actor,string $origin,$ticket,$toke
     if ($image['source']!==$ticket['source']||$image['width']!==$ticket['width']||$image['height']!==$ticket['height'])
         throw new DomainException('Document page changed.');
     $guard();
-    $reply=($recognize??'cms_document_vision_ai')(cms_document_structure_vision_prompt(),$image['bytes'],$ticket['access']['stamp'],$guard);
-    $guard();
-    $document=cms_document_structure_vision_page($ticket['source']['page'],$reply);
-    return ['source'=>$ticket['source'],'provider'=>$ticket['access']['provider'],'model'=>$ticket['access']['model'],'document'=>$document];
+    $scope=cms_document_vision_attempt_scope('ticket',$ticket['token']);
+    return cms_document_vision_attempt_run($db,$actor,$scope,$ticket['source']['page'],$guard,static function()use($ticket,$image,$recognize,$guard): array {
+        $reply=($recognize??'cms_document_vision_ai')(cms_document_structure_vision_prompt(),$image['bytes'],$ticket['access']['stamp'],$guard);
+        $guard();
+        $document=cms_document_structure_vision_page($ticket['source']['page'],$reply);
+        return ['source'=>$ticket['source'],'provider'=>$ticket['access']['provider'],'model'=>$ticket['access']['model'],'document'=>$document];
+    });
 }

@@ -53,11 +53,11 @@ dv_check($result['source']===$t['source']&&!isset($result['stamp']),'source prov
 $status='admin';$h='cms_h';$tLabel=static fn($k)=>cms_h($k);$savedTicket=$t;$t=$tLabel;
 ob_start();require $root.'/system/core/site-editor/document-vision-result.php';$html=ob_get_clean();$t=$savedTicket;
 dv_check(str_contains($html,'&lt;script&gt;unsafe&lt;/script&gt;')&&!str_contains($html,'<script>unsafe</script>')&&str_contains($html,'<table class="tables">'),'escaped result and responsive table');
-$bad=static fn()=>['blocks'=>[['type'=>'html','text'=>'x','uncertain'=>false]]];dv_reject(fn()=>$run($t,$t['token'],'1',1,$origin,null,null,$bad));
-$live=$access;$read=static function()use(&$live){return $live;};
+$t=$prepare($access);$bad=static fn()=>['blocks'=>[['type'=>'html','text'=>'x','uncertain'=>false]]];dv_reject(fn()=>$run($t,$t['token'],'1',1,$origin,null,null,$bad));
+$t=$prepare($access);$live=$access;$read=static function()use(&$live){return $live;};
 $revoke=static function()use(&$live,$reply){$live=null;return $reply;};
 dv_reject(fn()=>$run($t,$t['token'],'1',1,$origin,$read,null,$revoke));
-$stillOwner=true;$liveOwner=static function()use(&$stillOwner){return $stillOwner;};$logout=static function()use(&$stillOwner,$reply){$stillOwner=false;return $reply;};
+$t=$prepare($access);$stillOwner=true;$liveOwner=static function()use(&$stillOwner){return $stillOwner;};$logout=static function()use(&$stillOwner,$reply){$stillOwner=false;return $reply;};
 dv_reject(fn()=>$run($t,$t['token'],'1',1,$origin,null,$liveOwner,$logout));
 // A real new logical version of the same byte object is still a new source.
 fixture_media_replace($db,$address,$bytes);dv_reject(fn()=>$run($t,$t['token'],'1'));dv_check($calls===1,'changed source never sent');
@@ -125,6 +125,7 @@ dv_reject(fn()=>$runPdf($ticket,'0'));dv_check($pdfCalls===0,'no raster transfer
 $result=$runPdf($ticket);dv_check($pdfCalls===1&&$result['document']['pages'][0]['number']===2,'result retains original page number');
 sps_storage_atomic($cache,$r1['image']);dv_reject(fn()=>$preview($ticket,$selector));dv_reject(fn()=>$runPdf($ticket));dv_check($pdfCalls===1,'changed cached image never sent');
 sps_storage_atomic($cache,$r2['image']);
+$ticket=$preparePdf(2);$selector=hash('sha256',$ticket['token']);
 $changedDuring=static function()use($cache,$r1,$reply){sps_storage_atomic($cache,$r1['image']);return $reply;};
 dv_reject(fn()=>$runPdf($ticket,'1',$changedDuring));sps_storage_atomic($cache,$r2['image']);
 unlink($cache);dv_reject(fn()=>$preview($ticket,$selector));dv_reject(fn()=>$runPdf($ticket));

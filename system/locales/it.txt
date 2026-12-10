@@ -1865,3 +1865,4 @@ Metti in coda
 Verifica del PDF
 Attività di preparazione raster
 Le pagine selezionate sono fuori dal documento. Invia una nuova attività con intervalli validi.
+La ripetizione è bloccata: il tentativo precedente è riservato, completato o il suo esito non è confermato. Il fornitore potrebbe aver elaborato e addebitato la richiesta. Controlla i risultati conservati e i dati di utilizzo. Una nuova richiesta richiede un consenso separato e può comportare un altro addebito.

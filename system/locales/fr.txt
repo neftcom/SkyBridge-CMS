@@ -1865,3 +1865,4 @@ Mettre en file
 Vérification du PDF
 Tâche de préparation des images
 Les pages sélectionnées sont hors du document. Soumettez une nouvelle tâche avec des plages valides.
+La répétition est bloquée : la tentative précédente est réservée, terminée ou son résultat n’est pas confirmé. Le fournisseur a pu traiter et facturer la requête. Vérifiez les résultats conservés et les données de consommation. Une nouvelle requête nécessite un consentement distinct et peut entraîner de nouveaux frais.

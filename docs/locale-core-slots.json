@@ -1866,7 +1866,8 @@
     "document_prepare_submit",
     "document_prepare_inspection",
     "document_prepare_child",
-    "document_prepare_invalid_selection"
+    "document_prepare_invalid_selection",
+    "document_vision_attempt_uncertain"
   ],
   "aliases": {
     "content_files": "files",

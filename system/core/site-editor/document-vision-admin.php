@@ -44,6 +44,8 @@ try {
             $archiveMessage=cms_t('document_vision_deleted');
         } elseif ($action!=='clear') throw new InvalidArgumentException('Unknown document page action.');
     } elseif (!array_key_exists('saved',$_GET)) $access=cms_document_vision_current_access();
+} catch(CmsDocumentVisionAttemptUncertain) {
+    http_response_code(409);$message=cms_t('document_vision_attempt_uncertain');
 } catch(CmsDocumentRasterUnavailable) {
     http_response_code(422);$message=cms_t('document_vision_raster_missing');
 } catch(Throwable $e) {
