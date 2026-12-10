@@ -44,3 +44,177 @@ An unenrolled, root-owned single-host SQLite test deployment can explicitly conf
 For the verified signed offer, the owner sees either a file patch with its required earlier build and unchanged database schema, or a database update with its target schema. An untyped legacy release is labelled as the general update mode, not a database-free patch. A mismatched installed build/schema hides the apply action for a file patch; the root agent independently checks the exact baseline archive digest, contents and native database plan. Typed offers require the registered signed agent. The existing unsigned development gate does not grant authorization to typed updates. See [the protected update contract](update-agent.md#explicit-package-transition-modes).
 
 For enrolled sites the normal update check selects the highest compatible build from the signed catalog at `main/downloads/catalog.json`, if present. Legacy `channel.json` remains available for older installations. Database update compatibility uses the declared source/target schema range; file-patch compatibility additionally requires the exact baseline bundle. The server verifies all signed metadata independently of the browser. The older unsigned candidate gate is limited to explicit operator-reviewed development transitions.
+
+## Planned unified signed package lifecycle — design proposal
+
+This section is the common CMS development backlog, not an implemented
+package schema, an installation authorization, or a published release
+contract. Extend the existing Update centre, private archive validator,
+protected agent and component lifecycle services. Do not add a competing
+web installer or weaken the current signed and offline paths.
+
+### Package families and independent database effects
+
+| Family | Scope | Database behavior |
+|---|---|---|
+| Core full | Complete reviewed target core inventory, with an explicit supported source range | Reviewed core/data migrations when required; an unchanged schema is also possible |
+| Core cumulative patch | Complete net changes relative to a supported exact core baseline, including authorized deletions | Files only; no mutation of the site's authoritative database |
+| Module install/update | One declared module and its explicitly owned template/resource paths | Optional reviewed module state changes and owned schema/data migrations |
+| Vendor install/update | One centrally registered vendor family and its reviewed adapter/resources | Optional CMS-owned registry/state changes or explicitly reviewed adapter migration; never arbitrary upstream SQL |
+| Technical block install/update | One declared thematic block, without changes to unrelated blocks or core | Optional reviewed owned state and storage transition |
+| Template install/update | One declared template and its resources/manifest | Optional reviewed template configuration/placement transition; no unrelated data changes |
+
+Package family, install versus update, transfer format and database effect
+are independent attributes. The release manifest must distinguish
+files-only, explicit configuration/registration changes and schema/data
+migration; a configuration write is a database effect even without DDL.
+The owner sees this distinction before confirmation. The agent must never
+silently upgrade a files-only offer into a database-writing transition.
+
+A full core package is not a full-site archive or a blanket replacement of
+installed extensions. Retain the selected components, user content,
+settings, uploaded files, private storage and credentials. If a target
+core needs new component versions, show them as a separately verified
+dependency plan with owner approval. Do not install unrelated components.
+Component versions and installed receipts remain independent of the core
+version/build in VERSION. Each component declares compatible core/API
+versions, dependencies, supported source versions and its own schema
+range where applicable. Central vendor registration remains authoritative.
+
+A cumulative core patch describes the complete change from each supported
+exact source inventory to the target, not a series of unchecked patch
+applications. Bind the installed baseline build and digest, every replaced
+or added path and hash, and explicit deletion paths and prior hashes.
+An unsupported or locally modified baseline is a conflict; do not silently
+overwrite local files. A qualified compatible full core package may be
+offered separately. Require an unchanged database contract, including
+migration and module storage inventories, and read-only rehearsal against
+a copy of the actual database. Distinguish the existing signed file-patch
+transition (currently transported as a full folder archive) from this
+future true cumulative delta archive.
+
+### Publication and trust
+
+Continue to use the one GitHub repository and downloads distribution
+directory. Preserve the existing core channel/catalog and component
+catalogue paths under downloads/blocks, downloads/modules,
+downloads/templates and downloads/vendor. Evolve the component
+catalogues into a common signed discovery contract rather than treating
+current unsigned catalogue records as install authority. Core full and
+cumulative patch offers belong to the same core catalogue; their package
+types and compatibility are explicit.
+
+A reviewed signed offer must bind the package identity, family, source
+and target versions/builds, database effect and schema requirements,
+dependencies, exact archive filename, size, SHA-256, owned file
+inventory, migration inputs and immutable publication identity.
+Prefer the established detached Ed25519 signature model: the signature
+authenticates the offer that binds the exact archive SHA-256; verify
+both signature and complete archive digest before extracting anything.
+Sign the catalogue and verify each selected offer independently.
+Use only configured trusted release keys and a fixed allowed GitHub
+source. A mutable catalogue may discover a new release, but download the
+selected exact artifact from its verified immutable publication revision
+where supported. Reject unknown/revoked keys, changed or stale selection,
+downgrade/replay, invalid signature, hash, version or path. Do not fall
+back to unsigned metadata after a trust failure. Private signing keys
+never reside on the web server or in the repository. Development-only
+digest pins stay isolated from the signed production workflow.
+
+### Common site-initiated installation
+
+The administrator opens Updates, compares installed and available
+compatible versions, reviews the selected package, dependencies and
+database effects, and initiates preparation. The protected host agent
+downloads directly from the configured GitHub release source to a
+dedicated private server staging directory outside DocumentRoot.
+No device download/upload is required for the normal online path.
+
+One durable operation identity follows the package through these stages:
+
+1. Discover signed offers and choose the newest *compatible* target
+   independently per family/identity; preserve explicit selection and
+   reject stale or conflicting state.
+2. Stream to a temporary file in the private package staging area;
+   enforce disk/size budgets, compute the complete SHA-256, verify the
+   pinned signature and exact signed metadata, then record VERIFIED.
+3. Extract into a fresh isolated staging tree, never onto the live site.
+   Check path traversal, links, duplicate/case-colliding paths, unpacked
+   size, exact allowed inventory and hashes, ownership boundaries,
+   dependency/API/schema/extension requirements. No archive member is
+   executed during download, review or extraction.
+4. Build an installation plan: exact adds/replaces/deletes, component
+   registrations, allowed migrations, restart/maintenance requirements,
+   checkpoint scope and health checks. Rehearse database-writing
+   transitions on a verified private copy; files-only plans must prove
+   no pending data change. Keep PREPARED separate from APPLIED.
+5. On explicit owner confirmation (existing session, password, CSRF),
+   revalidate all signed receipts, baseline and plan. The protected
+   agent owns serialization, maintenance fencing, coherent checkpoints,
+   staged atomic file switch and reviewed core/component migrations.
+   Coordinate the existing schema, backup and module/vendor locks and
+   journals. No arbitrary shell command or privileged PHP subprocess is
+   accepted from the web request.
+6. Verify resulting inventory, installed version/receipts, database
+   integrity and schema, component dependencies, and the site's actual
+   service/HTTP readiness. Record durable commit before reopening.
+   The owner can reconnect to the same operation after a disconnect.
+   Failed or interrupted work recovers to a verified prior state or
+   remains fenced as RECOVERY_REQUIRED; never retry an ambiguous apply
+   or roll back over subsequent live writes automatically.
+
+For a files-only core patch, use the existing checkpoint and no-live-DB
+mutation guarantees. For database-writing packages, retain a coherent
+pre-change database snapshot and required prior files, including all
+migration steps and recovery metadata. A vendor cannot install code
+outside its registered tree or create arbitrary core tables; reviewed
+integration changes must use the existing CMS lifecycle/API. Do not
+allow an archive to update the privileged agent itself. That retains its
+independent trust/signing and supervisor upgrade contract.
+
+### Update centre experience
+
+Use one section in the administration navigation with Core (Full and
+Cumulative), Modules, Technical blocks, Templates, Vendor libraries,
+and a shared operation/history view. Configuration remains in component
+workspaces. Display installed/available versions, source/target schema,
+database effect, compatibility/blockers, package size and verification
+status. Expose separate Check, Download/verify/prepare and Apply actions;
+an optional single confirmed workflow may advance those stages but must
+not skip any gate. Do not require confirmation for read-only discovery.
+Show recoverable errors, progress, retained checkpoints and a clear
+distinction between downloaded, verified, staged, installed and failed.
+A package may be discarded from staging; preserve required recovery
+artifacts and installed receipts. Automatic application remains opt-in
+future work, not a default or an implicit consequence of discovering
+a newer version.
+
+### Development order and admission
+
+- UPDATE-WEB-01: consolidate and version the signed offer/catalogue,
+  component identity, compatibility and database-effect contract.
+- UPDATE-WEB-02: one private download, signature/hash verification and
+  isolated extraction/staging lifecycle with shared status/receipts.
+- UPDATE-WEB-03: qualify the current full core migration flow and
+  implement true cumulative core delta transport with exact-baseline
+  and no-database-write checks.
+- UPDATE-WEB-04: integrate independent module attachment/update and
+  reviewed schema migration with the protected agent and existing
+  module transaction/recovery service.
+- UPDATE-WEB-05: integrate registered vendor switches and any reviewed
+  CMS-owned integration migrations into the same protected web flow.
+- UPDATE-WEB-06: independent technical-block and template lifecycle,
+  dependency plans, compatibility and bounded ownership.
+- UPDATE-WEB-07: unified admin controls, progress/history, explicit
+  recovery and cache retention; six-language responsive UI.
+- UPDATE-WEB-08: qualification: wrong signatures, corrupt ZIPs, stale
+  baseline, deletion boundaries, migrations, disk exhaustion, concurrent
+  requests, interrupted download/apply, power loss, rollback/reconnect
+  and service-start failure, plus real signed HTTPS site updates.
+
+The implementation must qualify SQLite and PostgreSQL independently.
+Current native and protected-agent production admission restrictions
+remain unchanged. Do not publish new signed formats or activate them
+before the corresponding trusted verifier/agent upgrade and dedicated
+host qualification. Keep work on the common development branch; no
+thematic source changes are required by this design.

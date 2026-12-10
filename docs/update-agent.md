@@ -70,3 +70,15 @@ The agent checks the signed type, target schema and (for a file patch) exact bas
 The fixed GitHub `main/downloads/` origin may contain `release.<build>.json` records with their individual `.sig` files and matching canonical folder ZIPs. Prepare each typed record with `docs/tools/prepare-update-offer.py`, specifying independently reviewed baseline and target archive digests. Sign the exact record offline with `docs/tools/sign-update-channel.py`. The catalog builder `docs/tools/prepare-update-catalog.py --downloads DIR --public-key KEY --output FILE` checks all release signatures, archive sizes, hashes and identities. Sign the resulting `catalog.json` using the existing signer with `--catalog`; publish the catalog, signature, individual records, signatures and archives together. The catalog contains the exact signed record evidence, not remote executable paths. It is bounded to 32 offers and 64 KiB. No new distribution branch, unsigned acceptance or private key in Git is required.
 
 The enrolled agent checks the catalog and every embedded signature with its pinned release key, sorts by calendar build order, rejects duplicate normalized builds, and chooses the newest version-compatible package. For patches the installed build, outer archive digest and database schema must match exactly. For database updates the signed schema range must admit the installed schema; the actual package and database rehearsal remain decisive. Only a genuine missing catalog (HTTP 404) permits the old signed single-offer channel. Invalid signatures, malformed catalogs and incompatible newer offers fail closed. Recheck at application prevents a stale administrator selection. Privileged updates retain the individual offer bytes and signature for supervisor verification. Published catalog and signed channel must not change until the corresponding agent/supervisor trust upgrade and host qualification have passed.
+
+## Planned component-aware extension
+
+The proposed next version of the unified site update centre is tracked in
+[admin-updates.md](admin-updates.md#planned-unified-signed-package-lifecycle--design-proposal)
+(UPDATE-WEB-01–08). The existing signed full-core and file-patch transition
+contracts above remain authoritative until the new verifier, cumulative
+delta transport and independent signed component lifecycle have passed
+qualification. A proposed package type or database effect is not admitted
+by documenting it. Component activation, migrations and recovery must be
+integrated into the existing protected-agent and ownership boundaries;
+the web application does not acquire general privileged execution rights.

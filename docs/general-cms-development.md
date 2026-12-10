@@ -843,6 +843,14 @@ new tests have not yet been executed in this snapshot.
   site SEO suggestions, no new search index or automatic publication.
 - Export: separate deployable sources, configuration, content and private data;
   explicit allowlists and secret exclusion, portable backup/restore unchanged.
+- Site update centre: unified signed full-core and cumulative file-only
+  updates, independent module/vendor/technical-block/template installs and
+  updates, explicit database effects and reviewed migrations, direct GitHub
+  download to private server staging, signature and exact archive verification,
+  isolated extraction, protected-agent execution, shared operation status,
+  checkpoints and recovery. Implement and qualify UPDATE-WEB-01–08 in
+  [admin-updates.md](admin-updates.md#planned-unified-signed-package-lifecycle--design-proposal).
+  This is a proposed development plan, not an enabled installer.
 - Qualification: focused contract tests and browser/runtime checks on a real
   installation; SQLite and PostgreSQL qualification separately, with the
   existing production admission policy intact.
