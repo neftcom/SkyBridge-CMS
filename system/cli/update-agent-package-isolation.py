@@ -143,6 +143,7 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
 
 
 def stop_unit(unit):
+    need(type(unit) is str and H['UNIT'].fullmatch(unit),'Invalid isolated unit identity')
     # systemd-run --collect may already have removed the unit. Do not remove
     # a writable handoff until the whole transient service is inactive.
     subprocess.run([SYSTEMCTL,'stop',unit],env=HOST_ENV,stdout=subprocess.DEVNULL,
@@ -156,15 +157,16 @@ def stop_unit(unit):
          (state.get('ActiveState') in ('inactive','failed') and state.get('MainPID')=='0'),
          'Cannot prove isolated unit has stopped')
     group=state.get('ControlGroup','')
-    if group:
-        need(group=='/system.slice/'+unit,'Unexpected isolated control group')
-        events=Path('/sys/fs/cgroup')/group.lstrip('/')/'cgroup.events'
-        if events.exists():
-            need('populated 0' in events.read_text().splitlines(),'Isolated control group still populated')
+    expected='/system.slice/'+unit
+    need(not group or group==expected,'Unexpected isolated control group')
+    # A collected unit may have no ControlGroup property; inspect the
+    # deterministic cgroup path as well, and fail if it remains populated.
+    events=Path('/sys/fs/cgroup')/expected.lstrip('/')/'cgroup.events'
+    if events.exists():
+        need('populated 0' in events.read_text().splitlines(),'Isolated control group still populated')
 
 
-class StopUncertain(RuntimeError):
-    pass
+StopUncertain=H['TerminationUncertain']
 
 
 def invoke(unit,runtime,code,data,update,role,args,limits):
@@ -187,6 +189,44 @@ def invoke(unit,runtime,code,data,update,role,args,limits):
             # descendants before the owner can inspect mutable trial data.
             try: stop_unit(unit)
             except BaseException as e: raise StopUncertain('Isolated unit termination unconfirmed') from e
+
+
+def recover_workspaces(root,state,site):
+    """Recover a dedicated handoff root under the shared agent lock.
+
+    The enrolled supervisor must first reap all previous launchers (including
+    systemd-run children). Validate the whole recovery set, stop all recorded
+    transient units, then and only then delete disposable copies. This does
+    not touch recovery snapshots or the installed site.
+    """
+    need(os.geteuid()==0,'Host-owned workspace recovery required')
+    root,state,site=H['deployment_paths'](root,state,site)
+    items=[];units=set()
+    for folder in sorted(root.iterdir()):
+        record=H['inspect_workspace'](root,state,site,folder)
+        active=folder/H['ACTIVE']
+        if active.exists() or active.is_symlink():
+            need(record['kind']=='rehearsal','Unexpected active migration marker')
+            value=H['protected_json'](active)
+            P['shape'](value,('unit','folder_id'),'Invalid active isolated unit receipt')
+            unit=value['unit']
+            need(type(unit) is str and H['UNIT'].fullmatch(unit) and
+                 value['folder_id']==record['workspace_id'] and unit not in units,
+                 'Foreign or duplicate isolated unit receipt')
+            units.add(unit)
+        need(not H['mountpoints_below'](folder),'Unexpected mounted workspace')
+        items.append((folder,record))
+    for unit in sorted(units):
+        stop_unit(unit)
+    # No workspace is removed if any recorded unit cannot be confirmed
+    # stopped or if an unrecognized entry appears.
+    need(set(root.iterdir())=={folder for folder,_ in items},'Workspace set changed during recovery')
+    for folder,record in items:
+        need(H['inspect_workspace'](root,state,site,folder)==record and
+             not H['mountpoints_below'](folder),'Workspace changed during recovery')
+    for folder,record in items:
+        H['remove_workspace'](root,state,site,folder,record)
+    return len(items)
 
 
 def measure(root,name,role,limit,private=True):
@@ -227,10 +267,7 @@ class IsolatedRunner:
             if item['uncertain'] or (item['folder']/'active-unit.json').exists():
                 continue
             folder=item['folder']
-            need(folder.parent==self.root and folder.resolve(strict=True)==folder and
-                 K['stamp'](folder.lstat())[:2]==item['identity'] and shutil.rmtree.avoids_symlink_attacks,
-                 'Sandbox handoff identity changed')
-            shutil.rmtree(folder);S['fsync_dir'](self.root)
+            H['remove_workspace'](self.root,self.state,self.site,folder,item['record'])
         self.active=False
 
     def __enter__(self): return self
@@ -254,7 +291,8 @@ class IsolatedRunner:
         need(total<=limit and shutil.disk_usage(self.root).free>=total+self.limits['reserve_bytes'],
              'Isolated handoff storage budget exceeded')
         folder=Path(tempfile.mkdtemp(prefix='rehearsal-',dir=self.root))
-        item={'folder':folder,'identity':K['stamp'](folder.lstat())[:2],'uncertain':False}
+        record=H['mark_workspace'](self.root,self.state,self.site,folder,'rehearsal')
+        item={'folder':folder,'identity':record['workspace_id'],'record':record,'uncertain':False}
         try:
             code,data=folder/'code',folder/'data'
             code.mkdir(mode=0o700);data.mkdir(mode=0o700)
@@ -271,7 +309,7 @@ class IsolatedRunner:
             self.copies[dest]=item
             return item
         except BaseException:
-            shutil.rmtree(folder);S['fsync_dir'](self.root);raise
+            H['remove_workspace'](self.root,self.state,self.site,folder,record);raise
 
     def __call__(self,dest,args,update):
         need(self.active,'Isolated rehearsal adapter closed')
@@ -297,10 +335,11 @@ class IsolatedRunner:
                 yield path
         with migration() as source:
             unit='cms-rehearsal-'+uuid.uuid4().hex+'.service'
-            active=folder/'active-unit.json'
+            active=folder/H['ACTIVE']
             # Persist the exact transient unit before starting it. Recovery
             # must stop this unit and verify its cgroup before cleanup.
             S['write_private'](active,M['canonical']({'unit':unit,'folder_id':item['identity']})+b'\n')
+            os.chown(active,0,0)
             S['fsync_dir'](folder)
             item['uncertain']=True
             try:

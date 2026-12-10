@@ -38,6 +38,99 @@ def database_role(role):
     return role
 
 
+# The workspace identity is sealed before any data is copied. Unknown
+# directories (including interruption before this receipt) require operator
+# review; a name prefix alone never authorizes recursive deletion.
+WORKSPACE=re.compile(r'(migration|rehearsal)-[a-z0-9_]{8}\Z')
+UNIT=re.compile(r'cms-rehearsal-[a-f0-9]{32}\.service\Z')
+LEASE='workspace.json'
+ACTIVE='active-unit.json'
+
+
+class TerminationUncertain(RuntimeError):
+    """Do not delete workspaces while a privileged host cannot prove stop."""
+
+
+def identity(path):
+    s=path.lstat()
+    return [s.st_dev,s.st_ino]
+
+
+def deployment_paths(root,state,site):
+    root=root_directory(root,0o711);state=root_directory(state,0o700)
+    site=Path(site)
+    need(site.is_absolute() and site.resolve(strict=True)==site and site.is_dir(),'Invalid deployment identity')
+    for a,b in ((root,state),(root,site),(state,site)):
+        separate(a,b)
+    return root,state,site
+
+
+def workspace_record(root,state,site,folder,kind):
+    root,state,site=deployment_paths(root,state,site)
+    folder=Path(folder)
+    match=WORKSPACE.fullmatch(folder.name)
+    s=folder.lstat()
+    need(folder.parent==root and match and match[1]==kind and
+         folder.resolve(strict=True)==folder and stat.S_ISDIR(s.st_mode) and
+         s.st_uid==0 and stat.S_IMODE(s.st_mode) in (0o700,0o710,0o711),
+         'Invalid protected workspace directory')
+    return {'format':'skybridge.cms.host-workspace/1','kind':kind,
+            'workspace_id':identity(folder),'root_id':identity(root),
+            'state_id':identity(state),'site_id':identity(site)}
+
+
+def protected_json(path,limit=4096):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        s=os.fstat(fd)
+        need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and
+             (s.st_uid,s.st_gid)==(0,0) and stat.S_IMODE(s.st_mode)==0o600 and
+             0<s.st_size<=limit,'Unprotected host workspace receipt')
+        with os.fdopen(os.dup(fd),'rb') as f:
+            raw=f.read(limit+1)
+        need(len(raw)==s.st_size and K['stamp'](os.fstat(fd))==K['stamp'](s) and
+             K['stamp'](path.lstat())==K['stamp'](s),'Workspace receipt changed')
+        return C['decode'](raw)
+    finally:
+        os.close(fd)
+
+
+def mark_workspace(root,state,site,folder,kind):
+    record=workspace_record(root,state,site,folder,kind)
+    path=folder/LEASE
+    S['write_private'](path,M['canonical'](record)+b'\n')
+    os.chown(path,0,0);S['fsync_dir'](folder);S['fsync_dir'](root)
+    return record
+
+
+def inspect_workspace(root,state,site,folder):
+    match=WORKSPACE.fullmatch(folder.name)
+    need(match,'Unrecognized host workspace')
+    expected=workspace_record(root,state,site,folder,match[1])
+    need(protected_json(folder/LEASE)==expected,'Foreign host workspace identity')
+    return expected
+
+
+def mountpoints_below(folder):
+    # Do not let recursive cleanup cross an unexpected host mount, including
+    # a bind mount on the same filesystem. Namespace-private mounts are
+    # already gone when the corresponding service has stopped.
+    prefix=os.fsencode(folder)
+    for line in Path('/proc/self/mountinfo').read_bytes().splitlines():
+        encoded=line.split(b' ')[4]
+        name=re.sub(rb'\\([0-7]{3})',lambda m:bytes([int(m[1],8)]),encoded)
+        if name==prefix or name.startswith(prefix+b'/'):
+            return True
+    return False
+
+
+def remove_workspace(root,state,site,folder,record):
+    need(inspect_workspace(root,state,site,folder)==record and
+         shutil.rmtree.avoids_symlink_attacks and not mountpoints_below(folder),
+         'Unsafe host workspace cleanup')
+    shutil.rmtree(folder);S['fsync_dir'](root)
+
+
 def selected_files(source,steps,limits=None):
     """Measure exact protected input inventory against the trusted plan."""
     limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
@@ -70,7 +163,7 @@ def verify_handoff(directory,rows,role):
         need(path.resolve(strict=True)==path and stat.S_ISDIR(st.st_mode) and
              (st.st_uid,st.st_gid)==(0,role['gid']) and stat.S_IMODE(st.st_mode)==mode,
              'Migration handoff directory changed')
-    need({p.name for p in directory.iterdir()}=={'update'} and
+    need({p.name for p in directory.iterdir()}=={'update',LEASE} and
          {p.name for p in update.iterdir()}=={'manifest.json','core'},'Unexpected handoff member')
     need({p.name for p in (update/'core').iterdir()}=={Path(n).name for n in rows if n.startswith('core/')},
          'Unexpected migration input')
@@ -90,10 +183,7 @@ def migration_handoff(root,state,site,work,steps,role,limits=None):
     """
     need(os.geteuid()==0,'Root-owned migration handoff required')
     role=database_role(role)
-    state=root_directory(state,0o700);root=root_directory(root,0o711)
-    site=Path(site);need(site.is_absolute() and site.resolve(strict=True)==site,'Invalid deployment root')
-    for a,b in ((root,state),(root,site),(state,site)):
-        separate(a,b)
+    root,state,site=deployment_paths(root,state,site)
     for ancestor in root.parents:
         need(ancestor.stat().st_mode&0o001,'Handoff ancestor is not traversable')
     work=Path(work)
@@ -105,7 +195,8 @@ def migration_handoff(root,state,site,work,steps,role,limits=None):
     need(shutil.disk_usage(root).free>=sum(x['bytes'] for x in rows.values())+limits['reserve_bytes'],
          'Insufficient handoff space')
     directory=Path(tempfile.mkdtemp(prefix='migration-',dir=root));update=directory/'update'
-    identity=K['stamp'](directory.lstat())[:2]
+    record=mark_workspace(root,state,site,directory,'migration')
+    preserve=False
     try:
         update.mkdir(mode=0o700)
         for name,row in rows.items():
@@ -118,11 +209,12 @@ def migration_handoff(root,state,site,work,steps,role,limits=None):
         verify_handoff(directory,rows,role)
         yield update
         verify_handoff(directory,rows,role)
+    except TerminationUncertain:
+        preserve=True
+        raise
     finally:
-        need(K['stamp'](directory.lstat())[:2]==identity and directory.parent==root and
-             directory.resolve(strict=True)==directory and shutil.rmtree.avoids_symlink_attacks,
-             'Migration handoff identity changed')
-        shutil.rmtree(directory);S['fsync_dir'](root)
+        if not preserve:
+            remove_workspace(root,state,site,directory,record)
 
 
 def apply_core_migration(backend,root,state,site,work,steps,role,source,target,plan_id,limits=None):

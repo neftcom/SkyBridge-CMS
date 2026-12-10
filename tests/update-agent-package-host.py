@@ -255,6 +255,40 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
         (slot/'extra.py').write_bytes(b'extra')
         reject(lambda:V['verify_slot'](slot,manifest))
         print('ROOT_OWNED_V2_SLOT=PASS',flush=True)
+        # Persist an interrupted workspace and an SQL handoff; prove that
+        # uncertain termination leaves both intact. Recovery scans and
+        # validates all identities before stopping or deleting anything.
+        folder=root/'rehearsal-abcd1234';folder.mkdir(mode=0o700)
+        record=H['mark_workspace'](root,state,site,folder,'rehearsal')
+        unit='cms-rehearsal-'+'9'*32+'.service'
+        put(folder,H['ACTIVE'],M['canonical']({'unit':unit,'folder_id':record['workspace_id']}))
+        try:
+            with H['migration_handoff'](root,state,site,work,steps,role,limits) as exposed:
+                preserved=exposed.parent
+                raise H['TerminationUncertain']('fixture stop not confirmed')
+        except H['TerminationUncertain']:
+            ck(preserved.is_dir() and folder.is_dir())
+        original_stop=I['recover_workspaces'].__globals__['stop_unit']
+        stopped=[]
+        def stop_failed(name):
+            stopped.append(name);raise RuntimeError('Fixture stop not confirmed')
+        I['recover_workspaces'].__globals__['stop_unit']=stop_failed
+        try:
+            reject(lambda:I['recover_workspaces'](root,state,site))
+            ck(folder.exists() and preserved.exists() and stopped==[unit])
+            def stopped_ok(name): stopped.append(name)
+            I['recover_workspaces'].__globals__['stop_unit']=stopped_ok
+            foreign=root/'unrecognized';foreign.mkdir(mode=0o700)
+            reject(lambda:I['recover_workspaces'](root,state,site))
+            ck(folder.exists() and preserved.exists() and len(stopped)==1)
+            foreign.rmdir()
+            ck(I['recover_workspaces'](root,state,site)==2)
+            ck(stopped==[unit,unit] and not list(root.iterdir()))
+            ck(I['recover_workspaces'](root,state,site)==0)
+        finally:
+            I['recover_workspaces'].__globals__['stop_unit']=original_stop
+        print('HOST_WORKSPACE_RECOVERY=PASS',flush=True)
+
         # Static probe qualifies actual mount/UID/socket isolation separately
         # from the real CMS PHP lifecycle, which runs in the native matrix.
         source=top/'probe.c';source.write_text(PROBE)
@@ -295,6 +329,15 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
                 unit=next(x.split('=',1)[1] for x in argv if x.startswith('--unit='))
                 original_run(['/usr/bin/journalctl','--no-pager','-o','short','-n','40','-u',unit],
                              timeout=20,check=False)
+                original_run(['/usr/bin/systemctl','--version'],timeout=10,check=False)
+                # Probe transient-property admission individually on a trusted
+                # harmless command. No release code or private DB is involved.
+                for prop in (x for x in argv if x.startswith('--property=')):
+                    p=original_run([I['SYSTEMD_RUN'],'--quiet','--wait','--pipe','--collect',
+                                    '--service-type=exec',prop,'--','/usr/bin/true'],
+                                   stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10,check=False)
+                    if b'Failed to set unit properties' in p.stderr or b'Unknown assignment' in p.stderr or b'Failed to parse' in p.stderr:
+                        print('PROPERTY_REJECTED='+prop+' '+p.stderr.decode(errors='replace')[:1024],flush=True)
             return result
         subprocess.run=diagnostic_run
         with I['IsolatedRunner'](state,site,root,runtime,runtime_rows,role,live_roles,limits) as runner:

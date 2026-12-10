@@ -161,3 +161,13 @@ key, never the ordinary release key. A trusted systemd rehearsal adapter
 and narrow root-owned SQL handoff are available as candidates. A minimal
 secret-free pinned runtime root and dedicated non-root rehearsal identity
 must be provisioned and qualified; use no unrestricted subprocess fallback.
+
+Each disposable Linux rehearsal and SQL handoff now has a root-owned
+workspace receipt bound to the exact deployment/state/handoff and directory
+identities. Uncertain service termination retains both handoffs. Recovery
+must be called with the shared agent lock held, after the old supervisor
+has reaped all previous launchers. It validates every workspace, confirms
+termination of all recorded transient units (including their cgroups),
+then removes the exact disposable trees, never the sealed recovery snapshot.
+Unknown, linked, foreign or mounted workspaces block cleanup. The actual
+supervisor enrollment and runtime image qualification remain pending.
