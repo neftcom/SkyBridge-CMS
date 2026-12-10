@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ea1f45d88da9672ac5cbac15bceaf391376a56a9",
-  "local_candidate": "Unpackaged Veda build 20261210012: carries the 20261210011 camera, calendar and public feature policy, plus deterministic interpretation profile/topic permissions. The 20261210011 browser, camera, calendar and interpretation ACL gates passed; native qualification stopped on outdated localized module version tables. All six language guides synchronized, separate administrative trial provenance and next migration boundary documented. Full exact-source gate and publication pending; schema 69 and signed channel unchanged.",
-  "inventory_sha256": "6da490e6b161ad6766db56c2ef454e8449d2b0b42299276a0cae302f0cd65b91",
+  "base_code_commit": "1ef93361f1db3a1c089d45dc97d81dd33146cd97",
+  "local_candidate": "Unpackaged Veda build 20261210012: carries the 20261210011 camera, calendar and public feature policy, plus deterministic interpretation profile/topic permissions. The 20261210011 browser, camera, calendar and interpretation ACL gates passed; native qualification stopped on outdated localized module version tables. All six language guides synchronized, separate administrative trial provenance and next migration boundary documented. Full exact-source gate and publication pending; schema 69 and signed channel unchanged. Corrected the differential ACL fixture to account for the reserved public feature policy, bounded reads, eligibility and immediate revocation. Exact-source qualification is required again.",
+  "inventory_sha256": "7f08b1226c3e8f017ecb2300dddcfc42b16178aace8f8af8362a391c46bfacca",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -8293,13 +8293,13 @@
     },
     {
       "path": "tests/access-batch-provider.php",
-      "bytes": 10864,
-      "git_blob_sha1": "5f3a47a9272c1a4005ef853fa6a0201318ab0e63"
+      "bytes": 11713,
+      "git_blob_sha1": "6779fa34c8ab4f2a6c9fe7f0e619a8858c8b09d7"
     },
     {
       "path": "tests/access-batch.py",
-      "bytes": 28576,
-      "git_blob_sha1": "58c98898e6bd977bca700f132910711f1f0d7e62"
+      "bytes": 29866,
+      "git_blob_sha1": "1f1e9b06e4cf16b0ce602c7cb42f691369188a6e"
     },
     {
       "path": "tests/access-contract.py",
