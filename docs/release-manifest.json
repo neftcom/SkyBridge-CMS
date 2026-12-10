@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1a0afb9f8e15f69cb74d8ed958fa60790a7f77d1",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected signed catalogue admission, latest compatible selection, common lock and durable preparation history with interruption recovery. No live application authorization, no enrolled service change; UI, native transaction integration and PostgreSQL migration qualification pending.",
-  "inventory_sha256": "f1f45aad6fef874c59dc3d7d97256900b7592e48227963b896aa846e89b36e42",
+  "base_code_commit": "f69f612e4e7ff3f939420f2c1149173ab1e9e680",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 explicit prepared SQLite core application, repeated signed catalogue admission, linked transaction and preparation UUID, durable application result and rollback/recovery tests. No active service or web route; non-core application and PostgreSQL migration qualification pending.",
+  "inventory_sha256": "d350f28a05a20a34936db009c3fa9e868712b3b697a58495347ea81b62b7051c",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 57184,
-      "git_blob_sha1": "f9a4ecbc9314323f7fbaeecb7cc16dd717342159"
+      "bytes": 58942,
+      "git_blob_sha1": "b54113a67da9acb0dcb567a528d98fb719ee8af1"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2727,6 +2727,11 @@
       "git_blob_sha1": "b0737191c6366cdb6d1dcaf205f7111c9fce0ee9"
     },
     {
+      "path": "system/cli/update-agent-package-application.py",
+      "bytes": 6091,
+      "git_blob_sha1": "f94ac65cfe07b22cea78bd2818d3370036ad21bf"
+    },
+    {
       "path": "system/cli/update-agent-package-composition.py",
       "bytes": 11328,
       "git_blob_sha1": "e01b894cc66f008530a9685b2f7184da44a305de"
@@ -2748,8 +2753,8 @@
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
-      "bytes": 5372,
-      "git_blob_sha1": "a6c9604689acfe5e794b22b0dbbd2b67e14c8176"
+      "bytes": 5828,
+      "git_blob_sha1": "c8da7cb5fd5c020c27b0ae40b46a813d3315686e"
     },
     {
       "path": "system/cli/update-agent-package-handoff.py",
@@ -2763,8 +2768,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14543,
-      "git_blob_sha1": "3e48c11e971de1f5a25d096320ae43be50adbf17"
+      "bytes": 14596,
+      "git_blob_sha1": "701c22289a0979dbaeabc085f16e744326b6e2e1"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -2808,8 +2813,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 17713,
-      "git_blob_sha1": "f6e73ade4e36c9016417d5cca3f25b861d7cfcd1"
+      "bytes": 19024,
+      "git_blob_sha1": "2745c99116aba92882ebc852d4888c4ca02d3eb4"
     },
     {
       "path": "system/cli/update-agent-package-vendor.py",
@@ -11228,8 +11233,8 @@
     },
     {
       "path": "tests/update-agent-package-transaction.py",
-      "bytes": 14215,
-      "git_blob_sha1": "dd0d11f69773d622f8d192c5474cf146a3435c5d"
+      "bytes": 17590,
+      "git_blob_sha1": "f6bd8316c38b70745dc2ca66a17e6b8d41ed03d3"
     },
     {
       "path": "tests/update-agent-package-vendor.py",
