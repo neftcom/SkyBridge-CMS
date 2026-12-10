@@ -715,3 +715,26 @@ and browser sets require their existing specialized adapters, not generic
 replacement. Database/configuration effects on vendors remain blocked
 until an explicit native backend lifecycle and recovery contract is
 qualified. No live vendor switch is enabled by preparation.
+
+### UPDATE-WEB-06 — signed composition package preparation
+
+Templates and thematic libraries use the same signed transport and exact
+enrolled core/component inventory. The first candidate admits files-only
+packages for registered themes and known thematic block contracts. Build
+a complete disposable code-only composition, retaining module-owned
+presentation fragments and every unrelated component. Never apply the
+theme setup recipe, change database records, activate a module or select a
+thematic block. Native component-package-review.php checks the existing
+theme contract, required files, locales and declarative setup structure,
+or the exact block file list and its existing dependency closure. Review
+reports bind the entire selected target file inventory. No provider or
+template PHP is loaded as part of this review. Execution/syntax and browser
+qualification remain separate requirements.
+
+The existing registries templates/themes.json and system/core/service-blocks.json
+are still core-owned and independently pinned. New theme registration and
+changed block version/API/operation declarations need a coordinated signed
+catalogue transition; a component may not silently overwrite core files.
+The current candidate therefore prepares existing registered contracts only.
+The live switch and registry transition integration remain pending. The
+files-only preparation works with either declared database backend.
