@@ -547,3 +547,37 @@ PostgreSQL enrollment, server migration, native undo archive or automatic
 rollback admission is granted by this step. The next backend integration
 must provide independently sealed, full-fidelity native backup/restore
 and bind it to the common protected journal before opening admission.
+
+## Full native PostgreSQL undo archive candidate
+
+The PostgreSQL update before-state now supports streaming full native
+row JSON into a private ZIP, in the same exclusive signed source snapshot.
+This is a backend-native undo image, not a second portable migration format.
+Every owned table, including local sessions, credentials, lifecycle receipts,
+generated values, derived state and write scopes, is present. The signed
+state covers the exact native row digests and raw sequence states; the
+protected transaction independently retains the ZIP byte receipt. Publish
+the private ZIP first and its immutable signed before-state last. An
+incomplete pair cannot authorize recovery.
+
+Restoration is restricted to the existing closed-admission local owner
+fixture with an absent target schema. The independently trusted physical
+plan constructs the schema and grants in the recovery transaction; the
+archive never supplies DDL. Portable and full-state recovery share the
+same native restoration stage: defer reviewed FKs, temporarily disable
+only user triggers on the new fixture, validate FKs and restore exact
+trigger/constraint metadata. Native JSON is bound into its verified
+composite type without PHP floating-point conversion, generated values
+are recomputed, and raw owned sequence state is reconstructed. The signed
+full-state and the archive bytes are checked again before commit. No
+existing schema is replaced, and no sequence state on an existing site
+is modified.
+
+CI exercises capture refusal with open admission, exact private evidence,
+corrupt/misbound archives, refusal to replace existing schema, a correctly
+signed invalid FK that rolls back the entire new target, and full native
+reconstruction of sessions, bytea, metadata and identity floors. The
+editor service fixture argument omission is also corrected. This remains
+a candidate recovery primitive: site enrollment, common protected
+transaction backend selection, PostgreSQL forward migrations and durable
+replacement/rollback of a running PostgreSQL installation are still gated.

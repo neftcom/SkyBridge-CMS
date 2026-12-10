@@ -70,7 +70,8 @@ def run_matrix(php,bindir):
             suites=[('database-adapter.php','--postgresql'),
                     ('database-schema-candidate.php','--postgresql'),
                     ('database-portable-data.php','--postgresql'),
-                    ('postgresql-lifecycle-candidate.php',)]
+                    ('postgresql-lifecycle-candidate.php',),
+                    ('postgresql-update-archive.php',)]
             failed=[]
             for path,*args in suites:
                 reset()
