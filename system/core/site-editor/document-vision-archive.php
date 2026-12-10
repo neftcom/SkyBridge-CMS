@@ -79,20 +79,34 @@ function cms_document_vision_archive_address($digest): array {
 // browser/model-supplied receipt metadata. Historical copies outlive source
 // revisions and provider grants. This is the site owner's private archive.
 function cms_document_vision_archive_save(PDO $db,int $actor,array $result,int $now): array {
+    return cms_transaction($db,static fn(PDO $db)=>cms_document_vision_archive_save_inside($db,$actor,$result,$now));
+}
+// Internal writer: archive insertion can share the external completion
+// transaction. Never accept a client-supplied result or archive identity.
+function cms_document_vision_archive_save_inside(PDO $db,int $actor,array $result,int $now): array {
+    cms_document_vision_archive_owner($db,$actor);cms_store_reserve_inside($db);
+    cms_document_vision_archive_owner($db,$actor);
     $raw=cms_document_vision_archive_encode($result,$now);$id=hash('sha256',$raw);
-    return cms_transaction($db,static function(PDO $db)use($actor,$raw,$id,$now): array {
-        cms_store_reserve_inside($db);cms_document_vision_archive_owner($db,$actor);
-        $a=cms_document_vision_archive_address($id);
-        // Immutable domain insertion, using the existing logical record table.
-        // Do not upsert or grant a model the ability to select a record key.
-        $created=cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('private',?,'json',?,?)
-            ON CONFLICT(space,record_key) DO NOTHING",[$a['key'],$raw,$now])->rowCount()===1;
-        if (!$created) {
-            $row=cms_document_vision_archive_row($db,$id);
-            if ($row['payload']!==$raw||(int)$row['updated_at']!==$now) throw new DomainException('Recognition archive changed.');
-        }
-        return ['id'=>$id,'created'=>$created];
-    });
+    $a=cms_document_vision_archive_address($id);
+    $created=cms_query($db,"INSERT INTO core_records(space,record_key,format,payload,updated_at) VALUES('private',?,'json',?,?)
+        ON CONFLICT(space,record_key) DO NOTHING",[$a['key'],$raw,$now])->rowCount()===1;
+    if (!$created) {
+        $row=cms_document_vision_archive_row($db,$id);
+        if ($row['payload']!==$raw||(int)$row['updated_at']!==$now) throw new DomainException('Recognition archive changed.');
+    }
+    return ['id'=>$id,'created'=>$created];
+}
+// Explicit retention choice: return a durable reference only after both
+// the private record and terminal receipt commit. A failed commit leaves
+// the attempt uncertain and must not trigger a new provider request.
+function cms_document_vision_run_retained(PDO $db,int $actor,string $origin,$ticket,$token,$consent,
+    callable $resolve,callable $ownerGuard,?callable $recognize=null,?callable $clock=null): array {
+    $clock??=static fn()=>time();
+    return cms_document_vision_run($db,$actor,$origin,$ticket,$token,$consent,$resolve,$ownerGuard,$recognize,$clock,
+        static function(array $result)use($db,$actor,$clock): array {
+            $saved=cms_document_vision_archive_save_inside($db,$actor,$result,$clock());
+            return ['result'=>$result,'archive_id'=>$saved['id']];
+        });
 }
 // No raw payloads are loaded for the paginated catalogue.
 function cms_document_vision_archive_list(PDO $db,int $actor,int $offset=0): array {

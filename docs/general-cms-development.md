@@ -542,10 +542,10 @@ warning explains that an independent new request needs fresh consent
 and may incur another charge. No automatic replay or provider fallback.
 
 A completed external receipt attests acceptance of the validated response,
-not provider billing or durable archive retention. The interactive archive
-remains optional and separate. The future batch worker must atomically
-persist the archive result and page progress with the terminal receipt
-and reconcile unconfirmed attempts before dispatching further paid work.
+not provider billing. At this stage the interactive archive was optional
+and separate; the next package below makes requested retention atomic.
+The future batch worker must also persist page progress with the terminal
+receipt and reconcile unconfirmed attempts before dispatching further paid work.
 A backup predating an attempt cannot prove it was never sent: do not
 automatically resume paid jobs after restoring such a snapshot. Full
 batch consent, budget accounting, worker integration and reconciliation
@@ -562,6 +562,32 @@ passed. New tests are in the native acceptance catalogue. The existing
 Vision regression fixture uses fresh tickets for distinct intentional
 requests. The full legacy Vision/archive suite, live provider, native
 database concurrency and HTTP/browser qualification were not rerun here.
+
+## Atomic retention of recognized pages
+
+When the owner explicitly requests retention, the existing private
+document-vision archive writer now runs in the external executor's
+completion transaction. The common per-page attempt adapter accepts a
+trusted internal completion writer; the interactive retained path inserts
+the validated immutable candidate, rechecks the owner, source and current
+grant, and appends the terminal receipt. The archive identity is returned
+only after successful commit. A storage or receipt failure leaves the
+claimed attempt uncertain; no automatic replay, alternate provider, or
+second retention transaction is performed. Without retention the existing
+candidate-only path is unchanged. No archive is created on preview or
+denied consent. No schema change, new provider configuration or automatic
+publication is introduced. Previously completed receipts still do not
+prove that an archive exists; private candidates may also be explicitly
+deleted by the owner.
+
+The existing native acceptance test document-vision-attempt.php includes
+regressions for retained success and reopening, denied consent, replay,
+forced archive insertion failure and terminal receipt rollback, and the
+non-retained path. These new regressions must be executed against the
+repository runtime before admission; this commit does not claim their
+execution or installed browser qualification. The internal completion
+boundary is a prerequisite for batch archive/progress and usage controls;
+no scheduled paid recognition is enabled here.
 
 ## Remaining common requirements
 

@@ -15,7 +15,7 @@ function cms_document_vision_attempt_scope(string $kind,string $id): string {
 // Caller supplies the exact source, consent and grant guard, and a closure
 // returning only a validated result. Guard must support the current database
 // transaction. This is a trusted service, not an external or model-facing API.
-function cms_document_vision_attempt_run(PDO $db,int $actor,string $scope,int $page,callable $guard,callable $recognize): array {
+function cms_document_vision_attempt_run(PDO $db,int $actor,string $scope,int $page,callable $guard,callable $recognize,?callable $persistInside=null): array {
     if ($db->inTransaction()) throw new LogicException('Recognition requires an idle database.');
     cms_external_receipt_subject(CMS_DOCUMENT_VISION_ATTEMPT,$scope,$page);
     $live=static function()use($db,$actor,$guard): void {
@@ -34,11 +34,15 @@ function cms_document_vision_attempt_run(PDO $db,int $actor,string $scope,int $p
     catch(Throwable $e) {throw new CmsDocumentVisionAttemptUncertain('Recognition reservation not confirmed.',0,$e);}
     try {
         return cms_external_run_reserved($db,CMS_DOCUMENT_VISION_ATTEMPT,$scope,$page,$actor,$live,static fn()=>null,
-            static fn($unused)=>$recognize(),static function(array $result)use($db,$actor,$scope,$page): array {
-                // Completed means a validated reply was accepted, not that it
-                // was retained, published, or that the provider charged zero.
+            static fn($unused)=>$recognize(),static function(array $result)use($db,$actor,$scope,$page,$persistInside,$live): array {
+                // The optional trusted domain writer participates in this
+                // completion transaction. It must not commit or perform I/O.
+                $accepted=$persistInside===null?$result:$persistInside($result);
+                if ($persistInside!==null) $live();
+                // Completion confirms acceptance and any requested retention,
+                // never publication or a provider billing outcome.
                 cms_external_receipt_inside($db,CMS_DOCUMENT_VISION_ATTEMPT,$scope,$page,$actor,'completed',time());
-                return $result;
+                return $accepted;
             });
     } catch(Throwable $e) {
         // Claimed attempts stay open for reconciliation if completion failed.

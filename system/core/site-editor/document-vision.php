@@ -100,7 +100,7 @@ function cms_document_vision_ai(string $prompt,string $bytes,string $stamp,calla
 // transaction spans provider I/O; check source, permission and session on
 // both sides of the common call, and on every attempt made by the adapter.
 function cms_document_vision_run(PDO $db,int $actor,string $origin,$ticket,$token,$consent,
-    callable $resolve,callable $ownerGuard,?callable $recognize=null,?callable $clock=null): array {
+    callable $resolve,callable $ownerGuard,?callable $recognize=null,?callable $clock=null,?callable $persistInside=null): array {
     $clock??=static fn()=>time();
     $guard=static function()use($db,$actor,$origin,$ticket,$token,$consent,$resolve,$ownerGuard,$clock): void {
         if (!cms_document_vision_ticket_valid($ticket,$token,$consent,$actor,$origin,$clock())||!$ownerGuard()||
@@ -118,5 +118,5 @@ function cms_document_vision_run(PDO $db,int $actor,string $origin,$ticket,$toke
         $guard();
         $document=cms_document_structure_vision_page($ticket['source']['page'],$reply);
         return ['source'=>$ticket['source'],'provider'=>$ticket['access']['provider'],'model'=>$ticket['access']['model'],'document'=>$document];
-    });
+    },$persistInside);
 }

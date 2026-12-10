@@ -25,18 +25,14 @@ try {
         } elseif ($action==='recognize') {
             $retain=$_POST['retain']??'0';
             if (!in_array($retain,['0','1'],true)) throw new InvalidArgumentException('Invalid retention choice.');
-            $result=cms_document_vision_run($db,$actor,$origin,$prior,$_POST['token']??null,$_POST['consent']??null,
-                'cms_document_vision_current_access',$ownerGuard);
             if ($retain==='1') {
-                try {
-                    if (!$ownerGuard()) { $result=null;throw new DomainException('Owner session changed.'); }
-                    $saved=cms_document_vision_archive_save($db,$actor,$result,time());$savedId=$saved['id'];
-                    $archiveMessage=cms_t('document_vision_saved');
-                } catch(Throwable $e) {
-                    // A storage failure is not a recognition failure or an invitation to retry the paid call.
-                    $archiveMessage=cms_t('document_vision_save_error');
-                    error_log('CMS: document recognition retention failed');
-                }
+                $saved=cms_document_vision_run_retained($db,$actor,$origin,$prior,$_POST['token']??null,$_POST['consent']??null,
+                    'cms_document_vision_current_access',$ownerGuard);
+                $result=$saved['result'];$savedId=$saved['archive_id'];
+                $archiveMessage=cms_t('document_vision_saved');
+            } else {
+                $result=cms_document_vision_run($db,$actor,$origin,$prior,$_POST['token']??null,$_POST['consent']??null,
+                    'cms_document_vision_current_access',$ownerGuard);
             }
         } elseif ($action==='delete-result') {
             if (($_POST['confirm_delete']??null)!=='1') throw new DomainException('Confirm deletion.');

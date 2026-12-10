@@ -104,4 +104,35 @@ foreach($events as $event) va_check(preg_match('/^[a-f0-9]{64}$/D',$event['subje
 va_check(!str_contains(json_encode($events),'PRIVATE_FIXTURE_TRANSCRIPT')&&!str_contains(json_encode($events),$t['token'])&&!str_contains(json_encode($events),$access['stamp']),'no private content, token or grant in journal');
 va_check(fixture_media_read($db,$pa)===$pdfBytes&&fixture_media_read($db,$address)===$bytes,'originals unchanged');
 va_check((int)$db->query('SELECT count(*) FROM core_content_entries')->fetchColumn()===0&&$db->query('PRAGMA foreign_key_check')->fetch()===false,'no publication, foreign keys intact');
-echo "PASS: $n durable Vision attempt, managed source, consent, replay and uncertain outcome checks (mock inference).\n";
+// Explicit retention shares the terminal receipt transaction, not a second
+// post-provider write. Test the real archive and external journal together.
+require_once $root.'/system/core/site-editor/document-vision-archive.php';
+$countArchives=static fn()=>(int)$db->query("SELECT count(*) FROM core_records WHERE space='private' AND record_key LIKE 'document-vision/%'")->fetchColumn();
+$retain=static fn(array $t,callable $transport,string $consent='1')=>cms_document_vision_run_retained($db,1,$origin,$t,$t['token'],$consent,
+    static fn()=>$access,static fn()=>true,$transport,static fn()=>$now);
+va_check($countArchives()===0,'ordinary recognition does not retain pages');
+$t=$prepare();va_reject(fn()=>$retain($t,$send,'0'));
+va_check($phase($t)===null&&$countArchives()===0&&$calls===7,'retention without consent cannot dispatch');
+$saved=$retain($t,$send);
+va_check($phase($t)==='completed'&&$countArchives()===1,'retained page and completed receipt committed');
+va_check(cms_document_vision_archive_open($db,1,$saved['archive_id'])===['retained_at'=>$now,'result'=>$saved['result']],'returned archive reference is durable');
+va_uncertain(fn()=>$retain($t,$send));va_check($calls===8&&$countArchives()===1,'retained ticket cannot replay');
+$distinct=static function($prompt,$image,$stamp,$guard)use(&$calls) {
+    ++$calls;$guard();return ['blocks'=>[['type'=>'paragraph','text'=>'new retained page','uncertain'=>false]]];
+};
+$t=$prepare();
+$db->exec("CREATE TEMP TRIGGER fixture_fail_vision_archive BEFORE INSERT ON core_records WHEN NEW.space='private' AND NEW.record_key LIKE 'document-vision/%' BEGIN SELECT RAISE(ABORT,'fixture archive rollback'); END");
+va_uncertain(fn()=>$retain($t,$distinct));
+$db->exec('DROP TRIGGER fixture_fail_vision_archive');
+va_check($phase($t)==='claimed'&&$countArchives()===1,'failed archive write cannot complete attempt');
+va_uncertain(fn()=>$retain($t,$distinct));va_check($calls===9,'failed archive never triggers replay');
+$t=$prepare();
+$db->exec("CREATE TEMP TRIGGER fixture_fail_retained_completion BEFORE INSERT ON core_operation_events WHEN NEW.kind='external.completed' BEGIN SELECT RAISE(ABORT,'fixture receipt rollback'); END");
+va_uncertain(fn()=>$retain($t,$distinct));
+$db->exec('DROP TRIGGER fixture_fail_retained_completion');
+va_check($phase($t)==='claimed'&&$countArchives()===1,'terminal receipt failure rolls back the new archive');
+va_uncertain(fn()=>$retain($t,$distinct));va_check($calls===10,'terminal receipt rollback cannot replay');
+$t=$prepare();$r=$run($t,$send);
+va_check($phase($t)==='completed'&&$countArchives()===1&&$calls===11,'non-retained path preserves prior behavior');
+va_check(fixture_media_read($db,$address)===$bytes&&fixture_media_read($db,$pa)===$pdfBytes,'retention leaves originals unchanged');
+echo "PASS: $n durable Vision attempt, managed source, consent, replay, retention and uncertain outcome checks (mock inference).\n";
