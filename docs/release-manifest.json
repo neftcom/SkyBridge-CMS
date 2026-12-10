@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "f225eee6f2248ac860d20d4df95f59bd9da1ca11",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 separate privileged protocol v2, reserved transitive source inventory, read-only SQL handoff, candidate isolated systemd native runner and host boundary fixtures. Active v1 supervisor unchanged; operator enrollment, pinned runtime image qualification, durable host recovery integration and signed publication pending. No thematic sources or live database changed.",
-  "inventory_sha256": "2e8cb82a6fd32fed60b1b8089eb3d65bd1e052c5b578a0b9510caf0b18a919ab",
+  "base_code_commit": "bb0a97d86a4fb4c530e6257d6f7cc87e2865a8fd",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 separate privileged protocol v2, reserved transitive source inventory, read-only SQL handoff, candidate isolated systemd native runner and host boundary fixtures. Corrected outsider permission fixture. Active v1 supervisor unchanged; operator enrollment, pinned runtime image qualification, durable host recovery integration and signed publication pending. No thematic sources or live database changed.",
+  "inventory_sha256": "1d0eae2c46185321bd2af53d05a245f5e8e327b7801f88f13e182ddd1d0a0403",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -2738,8 +2738,8 @@
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 17019,
-      "git_blob_sha1": "94c89c39c92522e10b32ee8707ffdafa2f297529"
+      "bytes": 17049,
+      "git_blob_sha1": "861712669f33b4e4834e1c6afabe08d1c1cadaee"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -11138,8 +11138,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 15297,
-      "git_blob_sha1": "0e7aba76fc910bbfefb6efc1044945675a5eb7b2"
+      "bytes": 15380,
+      "git_blob_sha1": "c8ac85744f8eebb4d9be469a30d667907fa4ae6c"
     },
     {
       "path": "tests/update-agent-package-native.py",
