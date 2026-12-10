@@ -29,6 +29,7 @@ assert.throws(()=>renderEarthTexture(invalid,makeCanvas));
 const requests=[],providerCalls=[];
 const fetcher=async(url,options)=>{
     requests.push(url);assert.equal(url,EARTH_VECTOR_URL);assert.equal(options.credentials,'same-origin');assert.equal(options.redirect,'error');
+    assert.equal(options.cache,'no-cache');
     return new Response(bytes);
 };
 const provider={tileWidth:2048,tileHeight:1024};
@@ -45,3 +46,32 @@ assert.deepEqual(await load({}, {...C,SingleTileImageryProvider:{async fromUrl()
 assert.deepEqual(await load({}, {...C,SingleTileImageryProvider:{async fromUrl(){return {tileWidth:1,tileHeight:1};}}}),{provider:null,status:'map-texture'});
 assert.equal(providerCalls.length,1);assert.ok(requests.every(x=>x===EARTH_VECTOR_URL));
 console.log('VEDA_EARTH_TEXTURE=PASS: verified vector, canvas and closed failure stages');
+
+// A stale successful response is retried once; HTTP refusal and network
+// failure do not silently become additional requests or alternate sources.
+const reloads=[];
+const retry=async body=>{
+    reloads.length=0;let signal;
+    const result=await load({fetcher:async(url,options)=>{
+        assert.equal(url,EARTH_VECTOR_URL);assert.equal(options.redirect,'error');assert.equal(options.credentials,'same-origin');
+        if(signal)assert.equal(options.signal,signal,'One shared timeout');else signal=options.signal;
+        reloads.push(options.cache);
+        return new Response(options.cache==='reload'?bytes:body);
+    }});
+    assert.deepEqual(reloads,['no-cache','reload']);assert.deepEqual(result,{provider,status:'ready'});
+};
+await retry(changed);await retry(bytes.subarray(1));await retry(new Uint8Array(bytes.length+1));
+assert.equal(providerCalls.length,4);
+for(const [factory,status,attempts] of [
+    [()=>new Response(null,{status:404}),'map-fetch',1],
+    [()=>{throw Error('network');},'map-fetch',1],
+    [()=>new Response(changed),'map-integrity',2],
+    [()=>new Response(bytes.subarray(1)),'map-fetch',2]
+]){
+    reloads.length=0;
+    const result=await load({fetcher:async(url,options)=>{reloads.push(options.cache);return factory();}});
+    assert.deepEqual(result,{provider:null,status});
+    assert.deepEqual(reloads,['no-cache','reload'].slice(0,attempts));
+}
+assert.equal(providerCalls.length,4,'Invalid bytes cannot create an imagery provider');
+console.log('VEDA_EARTH_BASEMAP_CACHE_RECOVERY=PASS');

@@ -220,10 +220,10 @@ assert.equal(spatialLabelInk('not a colour'),'#243746');
 console.log('VEDA_COMMON_GRID_AND_LABEL_INK=PASS');
 
 const alpha=new Uint8ClampedArray(16);alpha[3]=255;alpha[15]=31;
-const icon={width:2,height:2,data:alpha};
-assert(observerIconHit(icon,{x:.25,y:.75}));
-assert(!observerIconHit(icon,{x:.75,y:.75}));
-assert(!observerIconHit(icon,{x:.75,y:.25}));
-alpha[15]=32;assert(observerIconHit(icon,{x:1,y:0}));
-for(const uv of [null,{x:NaN,y:.5},{x:-.1,y:.5},{x:.5,y:1.1}])assert(!observerIconHit(icon,uv));
+const alphaIcon={width:2,height:2,data:alpha};
+assert(observerIconHit(alphaIcon,{x:.25,y:.75}));
+assert(!observerIconHit(alphaIcon,{x:.75,y:.75}));
+assert(!observerIconHit(alphaIcon,{x:.75,y:.25}));
+alpha[15]=32;assert(observerIconHit(alphaIcon,{x:1,y:0}));
+for(const uv of [null,{x:NaN,y:.5},{x:-.1,y:.5},{x:.5,y:1.1}])assert(!observerIconHit(alphaIcon,uv));
 console.log('VEDA_OBSERVER_ALPHA_PICK=PASS');

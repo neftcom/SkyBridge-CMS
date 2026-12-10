@@ -17,9 +17,7 @@ export async function earthLandPaths(bytes,cryptography=globalThis.crypto){
     if(paths.length!==127)throw Error('Invalid map polygons');
     return paths;
 }
-async function vectorBytes(fetcher,signal){
-    const response=await fetcher(EARTH_VECTOR_URL,{credentials:'same-origin',redirect:'error',signal});
-    if(!response.ok||!response.body)throw Error('Map response unavailable');
+async function vectorBytes(response){
     const reader=response.body.getReader(),bytes=new Uint8Array(BYTES);
     let offset=0;
     try{
@@ -75,9 +73,22 @@ export async function loadEarthBasemap(C,{fetcher=globalThis.fetch,makeCanvas,cr
     let status='map-fetch';
     const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),8000);
     try{
-        const bytes=await vectorBytes(fetcher,abort.signal);
-        clearTimeout(timeout);status='map-integrity';
-        const paths=await earthLandPaths(bytes,cryptography);
+        // Only a successful HTTP response with invalid bytes may trigger
+        // one reload. Both attempts share the original eight-second deadline.
+        let paths=null;
+        for(const cache of ['no-cache','reload']){
+            status='map-fetch';
+            const response=await fetcher(EARTH_VECTOR_URL,{credentials:'same-origin',redirect:'error',cache,signal:abort.signal});
+            if(!response.ok||!response.body)throw Error('Map response unavailable');
+            try{
+                const bytes=await vectorBytes(response);
+                status='map-integrity';
+                paths=await earthLandPaths(bytes,cryptography);
+                break;
+            }catch(e){if(cache==='reload'||abort.signal.aborted)throw e;}
+        }
+        if(!paths||abort.signal.aborted)throw Error('Map verification unavailable');
+        clearTimeout(timeout);
         status='map-canvas';
         const canvas=renderEarthTexture(paths,makeCanvas);
         const png=canvas.toDataURL('image/png');
