@@ -13,6 +13,10 @@ T,D,K,S,M,P,E,need=[A[n] for n in ('T','D','K','S','M','P','E','need')]
 
 
 class CoreApplication:
+    families=('core-full','core-cumulative')
+    work_prefix='core-review-'
+    native_receipt='native-inputs.json'
+
     def __init__(self,profile,host):
         self.preparation=A['Preparation'](profile)
         self.tx=T['Transaction'](profile,host)
@@ -23,9 +27,9 @@ class CoreApplication:
         j=self.preparation.read(self.preparation.history,operation+'.json')
         need(j is not None,'No durable prepared operation')
         self.preparation.validate(j)
-        need(j['id']==operation and j['phase']=='prepared' and j['family'] in ('core-full','core-cumulative')
-             and j['backend']=='sqlite' and j['work'].startswith('core-review-'),
-             'Prepared native core operation required')
+        need(j['id']==operation and j['phase']=='prepared' and j['family'] in self.families
+             and j['backend']=='sqlite' and j['work'].startswith(self.work_prefix),
+             'Prepared native operation required')
         return j
 
     def bound(self,record,j):
@@ -76,7 +80,9 @@ class CoreApplication:
         # under the transaction lock before any writer is fenced or stopped.
         with self.tx.lock():
             j=self.record(operation)
-        need(j['source']==core,'Enrolled core differs from prepared source')
+        module=j['family']=='module'
+        source=components.get(('module',j['component'])) if module else core
+        need(j['source']==source,'Enrolled component differs from prepared source')
 
         def admit(stage,source,offer_sha):
             need(self.record(operation)==j and stage==j['stage'] and
@@ -88,23 +94,33 @@ class CoreApplication:
             catalogue,entries=P['verify_catalog'](raw,signature,der,openssl,previous)
             self.preparation.catalogue(catalogue)
             E['atomic'](self.state/A['CATALOG'],catalogue)
-            selected=P['select_offer'](entries,j['family'],'core',core,core,backend,components)
+            selected=P['select_offer'](entries,j['family'],j['component'],source,core,backend,components)
             need(selected is not None,'No compatible core offer in current catalogue')
             offer,message,_=selected
             need(M['sha'](message)==offer_sha and offer['target']==j['target'] and
                  offer['artifact']['manifest_sha256']==j['manifest_sha256'] and
                  offer['database']['effect']==j['database_effect'],'Prepared core offer is no longer selected')
             work=self.state/j['work']
-            native=self.preparation.read(work,'native-inputs.json')
+            native=self.preparation.read(work,self.native_receipt)
+            if module: need(native['core']==core,'Prepared module core differs')
             evidence=D['describe'](work,native,offer,source,backend,stage,offer_sha)
             need(M['sha'](M['canonical'](evidence))==j['evidence_sha256'],
                  'Prepared evidence digest differs')
             return True
 
-        return self.tx.apply(j['stage'],core,der,openssl,component_rows,privileged_rows,runner,limits,
-                             preparation_id=operation,evidence_sha256=j['evidence_sha256'],admission=admit)
+        return self.tx.apply(j['stage'],source,der,openssl,component_rows,privileged_rows,runner,limits,
+                             preparation_id=operation,evidence_sha256=j['evidence_sha256'],admission=admit,
+                             module_context={'core':core,'components':components} if module else None)
 
     def recover(self):
         # Recovery follows the existing durable commit/undo decision, not a
         # current catalogue selection. Never re-run apply from history.
         self.tx.recover()
+
+
+
+class ModuleApplication(CoreApplication):
+    """Same preparation identity, catalogue admission, journal and recovery."""
+    families=('module',)
+    work_prefix='module-review-'
+    native_receipt='module-review.json'

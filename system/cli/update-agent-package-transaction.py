@@ -17,6 +17,8 @@ import uuid
 W=runpy.run_path(str(Path(__file__).with_name('update-agent-package-switch.py')))
 R,E,K,S,M,P,C,need=[W[n] for n in ('R','E','K','S','M','P','C','need')]
 D=R['D'];N=R['N']
+MODULE=runpy.run_path(str(Path(__file__).with_name('update-agent-package-module-switch.py')))
+FORMATS=('skybridge.cms.core-transaction/1','skybridge.cms.module-transaction/1')
 PENDING='package-pending.json'
 PREPARATION_PENDING='package-preparation-active.json'
 PHASES={'quiescing','backup','prepared','switching','migrating','checking','starting',
@@ -53,7 +55,7 @@ def package_guard(state,site,unit,fpm):
         if j is None:
             return E['guard'](state,site,unit,fpm)
         need(protected_record(Path(state)/'pending.json') is None and
-             j['format']=='skybridge.cms.core-transaction/1' and
+             j['format'] in FORMATS and
              type(j['id']) is str and E['ID'].fullmatch(j['id']) and
              E['node'](Path(site))==j['site_id'],'Foreign or simultaneous journal')
         fence=Path(site)/'.cms-update-fence'
@@ -107,10 +109,15 @@ class Transaction:
         E['atomic'](self.pending,j)
 
     def validate(self,j):
-        need(j['format']=='skybridge.cms.core-transaction/1' and j['phase'] in PHASES and
+        need(j['format'] in FORMATS and j['phase'] in PHASES and
              type(j['mutating']) is bool and E['node'](self.site)==j['site_id'] and
              E['node'](self.site.parent)==j['parent_id'],'Transaction deployment differs')
         self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
+        if j['format']==FORMATS[1]:
+            P['component_id']('module',j['component'])
+            P['receipt']('core-full',j['core'])
+            need(self.backend.admit_module() is True and j['effect'] in ('migration','configuration','files-only'),
+                 'Module host admission required')
         job,stage=self.paths(j)
         for path,identity in ((job,j['job_id']),(stage,j['stage_id'])):
             s=path.lstat()
@@ -129,6 +136,13 @@ class Transaction:
             need(fence_matches(self.fence,j['id']),'Foreign maintenance fence')
 
     def check_live(self,j,forward):
+        if j['format']==FORMATS[1]:
+            W['verify_roots'](self.site,self.role,j['roots'],j['after'] if forward else j['before'])
+            K['verify_enrolled_core'](self.site,self.role,j['core'],S['DEFAULT_BUDGET'])
+            R['verify_components'](self.site,self.role,j['components_after'] if forward else j['components'])
+            for n,row in j['privileged'].items(): K['transfer'](self.site,n,self.role,row)
+            self.backend.current(self.site,j['core']['schema'])
+            return
         receipt=j['target'] if forward else j['source']
         inventory=j['after'] if forward else j['before']
         if inventory is not None:
@@ -152,7 +166,7 @@ class Transaction:
         return path,E['digest'](path)==expected
 
     def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None,
-              *,preparation_id=None,evidence_sha256=None,admission=None):
+              *,preparation_id=None,evidence_sha256=None,admission=None,module_context=None):
         # Optional trusted coordinator binding. No request callback or history
         # can replace host admission, the signed stage or native rehearsal.
         need((preparation_id is None and evidence_sha256 is None and admission is None) or
@@ -167,14 +181,28 @@ class Transaction:
             independent=M['inventory'](component_rows,R['component_path'])
             R['verify_components'](site,self.role,independent)
             # Verify the retained signed offer before touching service state.
-            _,_,offer,review,stage_receipt,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits)
+            module=module_context is not None
+            if module:
+                need(preparation_id is not None and self.backend.admit_module() is True,'Module host admission required')
+                P['shape'](module_context,('core','components'),'Invalid module host context')
+                core=module_context['core'];components=module_context['components']
+                P['receipt']('core-full',core)
+                need(type(components) is dict,'Invalid module component context')
+            _,_,offer,review,stage_receipt,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits,
+                families=('module',) if module else ('core-full','core-cumulative'))
+            if module:
+                need(components.get(('module',offer['id']))==installed,'Module installed receipt differs')
             offer_sha=stage_receipt['offer_sha256']
             def admit():
                 need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
                 if admission is not None:
                     need(admission(stage_id,installed,offer_sha) is True,'Prepared operation admission differs')
             admit()
-            roots,before,after,_,privileged=W['projection'](offer,review,installed,component_rows,privileged_rows)
+            if module:
+                roots,before,after,_,privileged,components_after=MODULE['projection'](
+                    site,self.role,offer,review,installed,core,component_rows,privileged_rows,limits)
+            else:
+                roots,before,after,_,privileged=W['projection'](offer,review,installed,component_rows,privileged_rows)
             W['verify_roots'](site,self.role,roots,before)
             ident=preparation_id or uuid.uuid4().hex;job,stage=self.paths({'id':ident})
             need(E['node'](job) is None and E['node'](stage) is None,'Application already attempted or recovery required')
@@ -183,12 +211,15 @@ class Transaction:
                 stage.mkdir(mode=0o700)
             except Exception:
                 job.rmdir();raise
-            j={'format':'skybridge.cms.core-transaction/1','id':ident,'site_id':E['node'](site),
+            j={'format':FORMATS[1] if module else FORMATS[0],'id':ident,'site_id':E['node'](site),
                'parent_id':E['node'](site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),
                'source':installed,'target':offer['target'],'roots':roots,'before':before,'after':after,
                'components':independent,'privileged':privileged,'entries':[],'services':None,'backup_sha':None,
                'mutating':False,'package_operation':stage_id,'offer_sha256':offer_sha,
                'manifest_sha256':offer['artifact']['manifest_sha256'],'plan_id':None,'rehearsal':None}
+            if module:
+                j.update(component=offer['id'],core=core,effect=offer['database']['effect'],
+                         components_after=components_after,module_after_sha256=None)
             if preparation_id is not None:
                 j['preparation_evidence_sha256']=evidence_sha256
             try:
@@ -210,13 +241,29 @@ class Transaction:
                               dest=job/'before.sqlite3',dest_root=job)
                 E['fsync_dir'](job);j['backup_sha']=snapshot['sha256'];self.save(j,'backup')
                 try:
-                    work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
-                                                der,openssl,component_rows,snapshot,runner,limits)
+                    if module:
+                        work,receipt=MODULE['Q']['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
+                            components,component_rows,snapshot,der,openssl,runner,
+                            expected_offer_sha256=offer_sha,limits=limits,transaction_job=job)
+                    else:
+                        work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
+                                                    der,openssl,component_rows,snapshot,runner,limits)
                 finally:
                     self.backend.close_rehearsal(runner)
                 need(self.backend.recover_host_workspaces() is True,'Isolated host cleanup not confirmed')
-                j['rehearsal']=work.name;j['plan_id']=receipt['plan_id']
-                need(receipt['state']=='ISOLATED_NATIVE_REHEARSAL_PASSED' and
+                j['rehearsal']=work.name;j['plan_id']=receipt.get('plan_id')
+                if module:
+                    need(receipt['id']==j['component'] and receipt['core']==core and
+                         receipt['effect']==j['effect'] and P['digest'](receipt['trial_database_sha256']) and
+                         receipt['checks']['existing_data_preserved'] is True and
+                         receipt['apply_authorized'] is False,'Module rehearsal contract differs')
+                    j['module_after_sha256']=receipt['trial_database_sha256']
+                    if j['effect']=='files-only':
+                        need(j['module_after_sha256']==j['backup_sha'] and
+                             E['node'](job/'module-after.sqlite3') is None,'Files-only module changes DB')
+                    else:
+                        self.module_image(job,j)
+                need(receipt['state']==('ISOLATED_MODULE_REHEARSAL_PASSED' if module else 'ISOLATED_NATIVE_REHEARSAL_PASSED') and
                      receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'] and
                      receipt['source']==j['source'] and receipt['offer_sha256']==offer_sha and
                      receipt['manifest_sha256']==j['manifest_sha256'] and
@@ -225,8 +272,11 @@ class Transaction:
                 total=sum(r['bytes'] for r in after.values())
                 need(total<=limits['expanded_bytes'] and shutil.disk_usage(stage).free>=total+limits['reserve_bytes'],
                      'Switch staging storage budget exceeded')
-                entries,old,new=W['prepare_switch'](site,stage,self.role,work,offer,review,installed,
-                                                     component_rows,privileged_rows)
+                if module:
+                    entries,old,new=W['materialize'](site,stage,self.role,work,review['target'],roots,before,after,independent)
+                else:
+                    entries,old,new=W['prepare_switch'](site,stage,self.role,work,offer,review,installed,
+                                                         component_rows,privileged_rows)
                 need(old==before and new==after,'Switch projection changed')
                 j['entries']=entries;self.save(j,'prepared')
                 admit();self.check_live(j,False)
@@ -236,8 +286,12 @@ class Transaction:
                 # inode pairs. The durable decision must precede the first.
                 j['mutating']=True;self.save(j,'switching')
                 E['switch'](site,stage,entries,True)
-                checkpoint=None;steps=receipt['core_steps']
-                if steps:
+                checkpoint=None;steps=receipt.get('core_steps',{})
+                if module and j['effect']!='files-only':
+                    self.save(j,'migrating')
+                    image=self.module_image(job,j)
+                    self.backend.install_module_snapshot(site,image,j['module_after_sha256'])
+                elif steps:
                     self.save(j,'migrating')
                     result=self.backend.migrate_core(site,work,steps,installed['schema'],
                                                      j['target']['schema'],j['plan_id'],limits)
@@ -250,9 +304,12 @@ class Transaction:
                          and verified.get('database',{}).get('schema')==installed['schema'],
                          'Protected native checkpoint differs')
                 self.save(j,'checking');self.check_live(j,True)
-                self.save(j,'starting');self.backend.start_fpm();self.backend.probe(site,j['target'])
+                self.save(j,'starting');self.backend.start_fpm();self.backend.probe(site,j['core'] if module else j['target'])
                 check,same=self.same_database(job,j['backup_sha'])
-                if steps:
+                if module and j['effect']!='files-only':
+                    MODULE['G']['equivalent_snapshot'](self.module_image(job,j),check,core['schema'],
+                                                       limits['download_seconds'])
+                elif steps:
                     D['compare_data'](job/'before.sqlite3',check,installed['schema'],j['target']['schema'],
                                       steps,checkpoint,j['plan_id'],limits['download_seconds'])
                 else:
@@ -268,6 +325,13 @@ class Transaction:
                     E['fsync_dir'](self.state);E['fsync_dir'](site.parent)
                 raise
 
+    def module_image(self,job,j):
+        path=job/'module-after.sqlite3';D['no_sidecars'](path)
+        with K['opened'](job,path.name,{'uid':os.geteuid(),'gid':job.stat().st_gid},True) as (f,s):
+            need(s.st_size>0 and E['hashlib'].file_digest(f,'sha256').hexdigest()==j['module_after_sha256'],
+                 'Verified module database image differs')
+        return path
+
     def finish(self,j):
         job,stage=self.validate(j)
         need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
@@ -281,11 +345,16 @@ class Transaction:
             receipt.update(preparation_evidence_sha256=j['preparation_evidence_sha256'],
                            package_operation=j['package_operation'],offer_sha256=j['offer_sha256'],
                            manifest_sha256=j['manifest_sha256'])
+        if j['format']==FORMATS[1]:
+            receipt.update(component=j['component'],core=j['core'],effect=j['effect'])
         previous=protected_record(job/'receipt.json')
         need(previous is None or previous==receipt,'Conflicting terminal transaction receipt')
         # Publication adapter must be idempotent and preserve independent
         # component receipts. Never replace the legacy baseline implicitly.
-        self.backend.publish_core(j['target'] if forward else j['source'],j)
+        if j['format']==FORMATS[1]:
+            self.backend.publish_module(j['target'] if forward else j['source'],j)
+        else:
+            self.backend.publish_core(j['target'] if forward else j['source'],j)
         self.backend.start_fpm()
         if E['node'](self.fence) is not None:
             need(fence_matches(self.fence,j['id']),'Foreign maintenance fence')
@@ -304,6 +373,12 @@ class Transaction:
             need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid(),
                  'Invalid private comparison snapshot')
             E['remove'](comparison)
+        image=job/'module-after.sqlite3'
+        if j['format']==FORMATS[1] and E['node'](image) is not None:
+            s=image.lstat()
+            need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
+                 stat.S_IMODE(s.st_mode)==0o600,'Invalid module transaction image')
+            E['remove'](image)
         E['remove'](self.pending)
 
     def recover_locked(self):

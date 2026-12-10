@@ -79,7 +79,7 @@ def replace_trial_module(trial,work,private,e,after):
 
 
 def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
-              snapshot,der,openssl,runner,*,expected_offer_sha256,limits=None):
+              snapshot,der,openssl,runner,*,expected_offer_sha256,limits=None,transaction_job=None):
     """Run the actual native review/attach through a trusted disposable runner.
 
     Runner signature: runner(trial, action, native_zip, archive_sha256).
@@ -91,7 +91,9 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
     recovery, never expose these protected inputs to a still-running task.
 
     SQL, records and stateless attach use the existing native lifecycle.
-    A strictly files-only package never invokes native attach.
+    A strictly files-only package never invokes native attach. An optional
+    protected transaction job may receive only the verified sealed DB image,
+    after all checks; standalone rehearsal retains no database copies.
     """
     need(backend=='sqlite' and callable(runner),'Qualified SQLite module runner required')
     limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
@@ -195,7 +197,18 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
                  'candidate_inventory_sha256':M['inventory_digest'](dict(sorted(candidate.items()))),
                  'checks':facts,'activation_requested':False,'host_qualification_required':True,
                  'apply_authorized':False}
-        # Never retain the writable trial, its private DB or native checkpoint.
+        # A transaction may request exactly one sealed result, in its own
+        # private recovery job. Never export trial scripts or native checkpoints.
+        if transaction_job is not None and not files_only:
+            job=Path(transaction_job)
+            need(job.parent==root and job.resolve(strict=True)==job and
+                 P['digest'](expected_offer_sha256) and
+                 job.name.startswith('package-job-') and len(job.name)==44,
+                 'Invalid module transaction job')
+            with K['directory'](job,[],owner,True): pass
+            K['transfer'](trial,DB,private,sealed,private=True,
+                          dest=job/'module-after.sqlite3',dest_root=job)
+            S['fsync_dir'](job)
         shutil.rmtree(trial)
         S['write_private'](work/'module-rehearsal.json',M['canonical'](receipt)+b'\n')
         S['fsync_dir'](work);S['fsync_dir'](root)

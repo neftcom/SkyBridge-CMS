@@ -68,6 +68,11 @@ def prepare_switch(site,stage,role,work,offer,review,installed,component_rows,pr
     site=K['protected_site'](site,role);stage=Path(stage);work=Path(work)
     roots,before,after,independent,privileged=projection(
         offer,review,installed,component_rows,privileged_rows)
+    return materialize(site,stage,role,work,review['target'],roots,before,after,independent)
+
+
+def materialize(site,stage,role,work,target_rows,roots,before,after,independent):
+    """Shared verified switch construction. Inputs come from trusted projection."""
     st=stage.lstat()
     need(stage.parent==site.parent and stage!=site and stage.resolve(strict=True)==stage and
          stat.S_ISDIR(st.st_mode) and st.st_uid==os.geteuid() and stat.S_IMODE(st.st_mode)==0o700 and
@@ -76,9 +81,9 @@ def prepare_switch(site,stage,role,work,offer,review,installed,component_rows,pr
     R['verify_components'](site,role,independent)
     initial=E['code_stamp'](site,roots,role)
     private={'uid':os.geteuid(),'gid':work.stat().st_gid}
-    K['verify_tree'](work/'target',private,review['target'],True)
+    K['verify_tree'](work/'target',private,target_rows,True)
     for name,row in after.items():
-        target=name in review['target']
+        target=name in target_rows
         K['transfer'](work/'target' if target else site,name,private if target else role,row,
                       private=target,dest=stage/name,dest_root=stage)
     # The stage root itself remains private to the transaction owner.

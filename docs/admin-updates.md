@@ -873,3 +873,31 @@ The host writable sandbox, actual protected transaction/recovery and
 PostgreSQL support remain separate admission gates. The fixture
 exercises all three storage families, actual native review/attach,
 files-only review and rejection of changed schema/behavior declarations.
+
+### UPDATE-WEB-07 — shared protected module transaction (candidate)
+
+The module application strategy now uses the same durable transaction,
+operation UUID, service/writer fence, coherent snapshot, catalogue
+revalidation, exact code exchange and rollback as core. Preserve the
+complete independent composition; only affected top-level modules and
+templates roots are exchanged, retaining unrelated bytes. Revalidate
+core and component inventories and publish a module receipt independently
+of the core build. A files-only module never invokes database publication.
+
+For native database-changing attach, the isolated rehearsal may export
+only its verified sealed SQLite result into the protected transaction
+job. The host must explicitly admit module execution and implement
+install_module_snapshot and publish_module. It may not copy a trial
+code tree or native checkpoint. Under the writer fence and after
+rechecking the original snapshot, publish the independently verified
+database image, then compare the live coherent snapshot's complete
+logical schema and typed rows to that image. SQLite backup/restore can
+change file headers; files-only transitions still require exact snapshot
+digest equality. On failure reverse the root exchanges and restore the
+original independent snapshot if necessary. Recovery uses the existing
+durable decision; remove the exported image only after terminal handling.
+
+This is not an enrolled writable-sandbox or production snapshot
+publication adapter. Both must be independently qualified before
+activation; PostgreSQL remains blocked. No active service or web
+route is changed.

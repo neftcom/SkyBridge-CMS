@@ -279,3 +279,30 @@ def verify_files_only(backend,snapshot,evidence,base_digest,seconds):
             'unrelated_schema_preserved':True,'module_registration_verified':True,
             'activation_requested':False,'activation_preserved':True,
             'integrity':True,'foreign_keys':True,'apply_authorized':False}
+
+
+def equivalent_snapshot(expected,observed,schema,seconds):
+    """SQLite backup/restore may change file headers; compare logical bytes.
+
+    Compare all schema declarations, typed rows, sequences, integrity and
+    foreign keys. Used only for a DB-changing admitted module image;
+    files-only transactions still require identical snapshot SHA-256.
+    """
+    need(P['number'](schema) and type(seconds) is int and seconds>0,
+         'Invalid module snapshot comparison')
+    deadline=time.monotonic()+seconds
+    with D['readonly'](expected,deadline) as a,D['readonly'](observed,deadline) as b:
+        for db in (a,b):
+            need(db.execute('PRAGMA user_version').fetchone()==(schema,) and
+                 db.execute('PRAGMA integrity_check').fetchall()==[('ok',)] and
+                 db.execute('PRAGMA foreign_key_check').fetchone() is None,
+                 'Module snapshot integrity differs')
+        query="SELECT type,name,tbl_name,sql FROM main.sqlite_schema ORDER BY type,name"
+        need(a.execute(query).fetchall()==b.execute(query).fetchall(),'Published module schema differs')
+        tables=D['tables'](a)
+        need(tables==D['tables'](b),'Published module tables differ')
+        count=0
+        for name,cols in tables.items():
+            count+=D['compare_rows'](D['rows'](a,name,cols),D['rows'](b,name,cols),deadline)
+        need(time.monotonic()<deadline,'Module snapshot comparison deadline exceeded')
+    return count
