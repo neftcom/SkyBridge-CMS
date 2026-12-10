@@ -79,8 +79,8 @@ def owned(offer, path):
         if len(parts) == 1:
             ok = path in CORE_ROOT_FILES
         elif parts[0] == 'system':
-            ok = not (parts[:3] == ['system','core','service-blocks'] or
-                      (parts[:2] == ['system','cli'] and parts[-1] in PRIVILEGED))
+            ok = not (low[:3] == ['system','core','service-blocks'] or
+                      (low[:2] == ['system','cli'] and low[-1] in PRIVILEGED))
         elif parts[0] == 'vid':
             ok = True
         elif parts[0] == 'templates':
