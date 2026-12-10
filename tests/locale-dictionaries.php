@@ -42,6 +42,23 @@ foreach(CMS_LOCALE_IDS as $lang) {
     foreach(['photo','photo_device','photo_library','photo_processing','photo_mode','photo_original','photo_crop','photo_fit','photo_stretch','photo_width','photo_height','photo_format','photo_quality','photo_horizontal','photo_vertical','photo_preview','photo_apply','editor_cancel'] as $key)
         ck(str_contains($html,cms_h(cms_t($key,$lang))),'photo '.$key.'/'.$lang);
     ck(str_contains($html,'data-mode')&&str_contains($html,'data-apply disabled'),'existing JS contract');
+    // Real common panel markup in every supported locale, including escaping
+    // and stable toggle identities; no technical sky-track label exposed.
+    $view=['x'=>'0','y'=>'0','width'=>'100','height'=>'100','visible_layers'=>['sky-grid','sky-track-0'],'selected'=>null,'selection_scene_sha256'=>null];
+    $visualizerModel=['view'=>$view,'default_view'=>$view,'width'=>100,'height'=>100,'scene_sha256'=>str_repeat('a',64),
+        'title'=>'Preview','svg'=>'<svg></svg>','objects'=>[],'layers'=>[
+            ['id'=>'sky-grid','visible'=>true],['id'=>'terrain-horizon','visible'=>false],['id'=>'sky-legend','visible'=>true],
+            ['id'=>'axes','visible'=>true],['id'=>'categories','visible'=>true],
+            ['id'=>'sky-track-0','visible'=>true,'label'=>cms_t('visualizer_sky_sun',$lang)],
+            ['id'=>'series-0','visible'=>false,'label'=>'<script> & preview']]];
+    ob_start();require DR.'/templates/admin/components/visualizer-panel.php';$html=ob_get_clean();
+    foreach(['visualizer_layer_sky_grid','visualizer_layer_terrain_horizon','visualizer_layer_sky_legend',
+        'visualizer_layer_chart_axes','visualizer_layer_categories','visualizer_sky_sun'] as $key)
+        ck(str_contains($html,'<span>'.cms_h(cms_t($key,$lang)).'</span>'),'layer label '.$key.'/'.$lang);
+    ck(str_contains($html,'data-visualizer-layer-menu>')&&str_contains($html,'data-visualizer-layer="sky-track-0" checked'),
+        'collapsed menu and stable IDs '.$lang);
+    ck(str_contains($html,'&lt;script&gt; &amp; preview')&&!str_contains($html,'<script> & preview')&&
+        !str_contains($html,'<span>sky-track-0</span>'),'escaped labels '.$lang);
     ck(human_time(3600,$lang)==='1 '.cms_t('duration_hour_0',$lang),'localized duration');
     ck(Rdate('F Y',strtotime('2026-01-01 UTC'),$lang)===cms_t('month_1',$lang).' 2026','localized month');
 }

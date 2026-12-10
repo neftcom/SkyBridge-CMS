@@ -24,6 +24,15 @@ function cms_visualizer_sky_timeline(array $track,?array $profile,array $options
             'source_id'=>$lookup[$key],'target_id'=>$link['object_id']];
     }
     $pair=cms_visualizer_browser_link_models($a,array_column($a['layers'],'id'),$b,array_column($b['layers'],'id'),$binding);
+    // Series IDs are index-based in both projections; resolve localized text
+    // by body identity in actual track order, not the caller's style order.
+    $styles=array_column($options['series'],'label','id');$sourceLabels=[];$targetLabels=[];
+    foreach($track['tracks'] as $i=>$series) {
+        $sourceLabels['sky-track-'.$i]=$styles[$series['id']];
+        $targetLabels['series-'.$i]=$styles[$series['id']];
+    }
+    $pair['source']=cms_visualizer_browser_labels($pair['source'],$sourceLabels);
+    $pair['target']=cms_visualizer_browser_labels($pair['target'],$targetLabels);
     $timeline=cms_visualizer_timeline_model([$pair['source'],$pair['target']],$epochs,$time);
     return ['pair'=>$pair,'timeline'=>$timeline,'sky'=>$sky,'altitude'=>$altitude,
         'coverage'=>'sampled-epochs-only','engine'=>$track['engine']];

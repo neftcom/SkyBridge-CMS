@@ -49,6 +49,17 @@ track_check(count($timeline['timeline']['frames'])===6&&count($timeline['timelin
     count($timeline['pair']['binding']['links'])===5,'Below-window point remains in altitude view only');
 track_check($timeline['timeline']['frames'][0]['objects'][0]['object_id']==='sky-point-0-0'&&
     $timeline['engine']===$track['engine'],'Exact epoch cursor and source identity');
+$labelledTrack=$track;$labelledTrack['tracks'][]=['id'=>'moon','samples'=>$track['tracks'][0]['samples']];
+$labelledOpts=$opts;$labelledOpts['series']=[['id'=>'moon','label'=>'Moon','color'=>'#3344aa'],$opts['series'][0]];
+$labelledTimeline=cms_visualizer_sky_timeline($labelledTrack,$profile,$labelledOpts,
+    ['altitude_title'=>'Altitude','elapsed_seconds'=>'Seconds','description'=>'Sampled']);
+foreach(['source'=>['sky-track-0','sky-track-1'],'target'=>['series-0','series-1']] as $side=>$ids) {
+    $panel=$labelledTimeline['pair'][$side];$byId=array_column($panel['layers'],null,'id');
+    track_check($byId[$ids[0]]['label']==='Sun'&&$byId[$ids[1]]['label']==='Moon',
+        'Track labels follow actual body order, not style array order');
+}
+track_check($timeline['pair']['source']['scene_sha256']===$timeline['sky']['scene_sha256']&&
+    $timeline['pair']['target']['scene_sha256']===$timeline['altitude']['scene_sha256'],'Labels preserve both source bindings');
 $bad=$track;$bad['tracks'][]=['id'=>'moon','samples'=>$bad['tracks'][0]['samples']];
 $bad['tracks'][1]['samples'][0]['utc']=99;
 $badOpts=$opts;$badOpts['series'][]=['id'=>'moon','label'=>'Moon','color'=>'#3344aa'];

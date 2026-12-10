@@ -1797,3 +1797,8 @@ La patch non corrisponde alla build installata o allo schema del database.
 L’installazione di un pacchetto tipizzato richiede il servizio di aggiornamento registrato.
 Accesso pubblico alle funzioni
 Selezionare le funzioni dichiarate di visualizzazione e calcolo disponibili a tutti i visitatori. Non vengono concessi diritti su account, dati privati, modifica o amministrazione.
+Griglia delle coordinate celesti
+Linea dell’orizzonte del terreno
+Legenda delle traiettorie celesti
+Assi e legenda del grafico
+Etichette delle categorie del grafico

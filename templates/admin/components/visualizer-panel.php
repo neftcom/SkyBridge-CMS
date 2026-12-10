@@ -1,6 +1,10 @@
 <?php
 // Common administration view; $visualizerModel is produced by the core.
 $vh='cms_h';$vt=static fn($k)=>cms_h(cms_t($k));$m=$visualizerModel;
+$visualizerLayerNames=['sky-grid'=>'visualizer_layer_sky_grid','terrain-horizon'=>'visualizer_layer_terrain_horizon',
+    'sky-legend'=>'visualizer_layer_sky_legend','axes'=>'visualizer_layer_chart_axes','categories'=>'visualizer_layer_categories'];
+$visualizerLayerText=static fn(array $layer):string=>$layer['label']??(isset($visualizerLayerNames[$layer['id']])?
+    cms_t($visualizerLayerNames[$layer['id']]):$layer['id']);
 ?>
 <section class="cms-visualizer" data-visualizer-panel data-initial-view="<?=$vh(json_encode($m['view'],JSON_THROW_ON_ERROR))?>" data-default-view="<?=$vh(json_encode($m['default_view'],JSON_THROW_ON_ERROR))?>" data-width="<?=$vh($m['width'])?>" data-height="<?=$vh($m['height'])?>" data-scene-sha256="<?=$vh($m['scene_sha256'])?>" aria-label="<?=$vh($m['title'])?>">
     <div class="cms-visualizer-toolbar">
@@ -12,11 +16,14 @@ $vh='cms_h';$vt=static fn($k)=>cms_h(cms_t($k));$m=$visualizerModel;
         <?php endforeach; ?>
     </div>
     <?php if($m['layers']): ?>
-    <fieldset class="cms-visualizer-layers"><legend><?=$vt('visualizer_layers')?></legend>
-        <?php foreach($m['layers'] as $layer): ?>
-        <label><input type="checkbox" data-visualizer-layer="<?=$vh($layer['id'])?>" <?=$layer['visible']?'checked':''?>> <?=$vh($layer['id'])?></label>
-        <?php endforeach; ?>
-    </fieldset>
+    <details class="cms-visualizer-layer-menu" data-visualizer-layer-menu>
+        <summary><?=$vt('visualizer_layers')?></summary>
+        <div class="cms-visualizer-layers" role="group" aria-label="<?=$vt('visualizer_layers')?>">
+            <?php foreach($m['layers'] as $layer): ?>
+            <label><input type="checkbox" data-visualizer-layer="<?=$vh($layer['id'])?>" <?=$layer['visible']?'checked':''?>> <span><?=$vh($visualizerLayerText($layer))?></span></label>
+            <?php endforeach; ?>
+        </div>
+    </details>
     <?php endif; ?>
     <div class="cms-visualizer-canvas" data-visualizer-canvas tabindex="0" aria-label="<?=$vt('visualizer_keyboard_help')?>"><?=$m['svg']?></div>
     <label><?=$vt('visualizer_selected')?> <select data-visualizer-selection><option value=""><?=$vt('visualizer_no_selection')?></option>
@@ -33,5 +40,5 @@ $vh='cms_h';$vt=static fn($k)=>cms_h(cms_t($k));$m=$visualizerModel;
     </form>
     <?php endif; ?>
 </section>
-<link rel="stylesheet" href="/templates/admin/assets/core/visualizer.css">
+<link rel="stylesheet" href="/templates/admin/assets/core/visualizer.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <script type="module" src="/templates/admin/assets/core/visualizer.js"></script>

@@ -1798,7 +1798,12 @@
     "up_patch_incompatible",
     "up_typed_requires_agent",
     "permission_public_features",
-    "permission_public_features_help"
+    "permission_public_features_help",
+    "visualizer_layer_sky_grid",
+    "visualizer_layer_terrain_horizon",
+    "visualizer_layer_sky_legend",
+    "visualizer_layer_chart_axes",
+    "visualizer_layer_categories"
   ],
   "aliases": {
     "content_files": "files",

@@ -70,6 +70,46 @@ with sync_playwright() as pw:
             assert field.is_visible() and field.input_value()=='55.59'
             print(f'VEDA_COMPACT_WORKSPACE=PASS width={width} stage={before:.0f}->{after:.0f}')
             page.close()
+        # The common 2D layer menu must remain usable with the actual public
+        # site styling, without introducing hidden-data or geometry changes.
+        panel_markup=subprocess.check_output(['php','-r',
+            'define("DR",$argv[1]);$_GET=["lang"=>"ru"];$_COOKIE=[];$_SERVER["REQUEST_METHOD"]="GET";'
+            'require DR."/system/core/locale.php";require_once DR."/system/core/runtime-utilities.php";'
+            'require_once DR."/system/core/visualizer/browser-panel.php";'
+            '$style=["fill"=>"#bb7722","stroke"=>"none","stroke_width"=>"1","opacity"=>"1"];'
+            '$layers=[];foreach(["sky-grid","sky-track-0","excluded"] as $i=>$id){'
+            '$layers[]=["id"=>$id,"visible"=>true,"objects"=>[["id"=>"point-".$i,"type"=>"circle","style"=>$style,"cx"=>"50","cy"=>"50","r"=>"3"]]];}'
+            '$scene=["format"=>1,"title"=>"Sky","description"=>"Fixture","width"=>100,"height"=>100,"layers"=>$layers];'
+            '$visualizerModel=cms_visualizer_browser_labels(cms_visualizer_browser_model($scene,["sky-grid","sky-track-0"]),'
+            '["sky-track-0"=>cms_t("visualizer_sky_sun")]);require DR."/templates/admin/components/visualizer-panel.php";',
+            str(ROOT)]).decode()
+        panel_css=(ROOT/'templates/base-minimal/style.css').read_text()+(ROOT/'templates/veda/style.css').read_text()+(
+            ROOT/'templates/admin/assets/core/visualizer.css').read_text()
+        panel_js=(ROOT/'templates/admin/assets/core/visualizer.js').read_text()
+        for width in (1200,390):
+            page=browser.new_page(viewport={'width':width,'height':900})
+            page.route('**/*',lambda route:route.abort())
+            page.set_content('<!doctype html><meta charset="utf-8"><style>'+panel_css+'</style><body class="base-minimal">'+panel_markup+'</body>')
+            page.evaluate("""async source=>{
+                const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+                try{await import(url);}finally{URL.revokeObjectURL(url);}
+            }""",panel_js)
+            menu=page.locator('[data-visualizer-layer-menu]')
+            checkbox=menu.locator('[data-visualizer-layer="sky-track-0"]')
+            assert not checkbox.is_visible() and checkbox.is_checked()
+            assert page.locator('[data-layer-id="excluded"],[data-visualizer-layer="excluded"]').count()==0
+            menu.locator('summary').click()
+            assert checkbox.is_visible() and 'Солнце' in menu.inner_text()
+            assert 'sky-track-0' not in menu.inner_text()
+            checkbox.uncheck()
+            assert page.locator('[data-layer-id="sky-track-0"]').get_attribute('display')=='none'
+            page.locator('[data-visualizer-action="reset"]').click()
+            assert checkbox.is_checked() and page.locator('[data-layer-id="sky-track-0"]').get_attribute('display') is None
+            assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
+            menu.locator('summary').click()
+            assert not checkbox.is_visible()
+            print(f'CORE_VISUALIZER_LAYER_DISCLOSURE=PASS width={width}')
+            page.close()
         # Exercise the actual clock controller in a browser independently of
         # GPU/vendor availability. Calendar submissions must stay UTC.
         page=browser.new_page(viewport={'width':1000,'height':800})

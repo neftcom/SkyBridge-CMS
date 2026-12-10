@@ -1821,5 +1821,10 @@
   "up_patch_incompatible": 1796,
   "up_typed_requires_agent": 1797,
   "permission_public_features": 1798,
-  "permission_public_features_help": 1799
+  "permission_public_features_help": 1799,
+  "visualizer_layer_sky_grid": 1800,
+  "visualizer_layer_terrain_horizon": 1801,
+  "visualizer_layer_sky_legend": 1802,
+  "visualizer_layer_chart_axes": 1803,
+  "visualizer_layer_categories": 1804
 }

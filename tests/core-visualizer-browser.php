@@ -13,4 +13,11 @@ visual_check(str_contains($m['svg'],'data-layer-id="toggle" display="none"')&&
 visual_check(!str_contains(cms_visualizer_svg($browserSource)['svg'],'toggle-dot'),'Static renderer retains hidden layer omission');
 visual_reject(fn()=>cms_visualizer_browser_model($browserSource,['unknown']));
 visual_reject(fn()=>cms_visualizer_browser_model($browserSource,['visible','visible']));
+$labelled=cms_visualizer_browser_labels($m,['visible'=>'Visible & public','toggle'=>'Initially hidden']);
+visual_check($labelled['scene_sha256']===$m['scene_sha256']&&$labelled['svg']===$m['svg']&&
+    $labelled['view']===$m['view']&&array_column($labelled['layers'],'label')===['Visible & public','Initially hidden'],
+    'Display metadata does not change scene identity or visibility');
+visual_reject(fn()=>cms_visualizer_browser_labels($m,['excluded'=>'Private label']));
+visual_reject(fn()=>cms_visualizer_browser_labels($m,['visible'=>str_repeat('a',513)]));
+visual_reject(fn()=>cms_visualizer_browser_labels($m,['visible'=>[]]));
 echo "CORE_VISUALIZER_BROWSER_MODEL=PASS\n";

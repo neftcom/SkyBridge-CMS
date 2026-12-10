@@ -1797,3 +1797,8 @@ Der Patch passt nicht zum installierten Build oder Datenbankschema.
 Für die Installation eines typisierten Pakets ist der registrierte Aktualisierungsdienst erforderlich.
 Öffentlicher Funktionszugriff
 Wählen Sie die deklarierten Anzeige- und Berechnungsfunktionen für alle Besucher. Dies gewährt keine Konto-, Bearbeitungs- oder Verwaltungsrechte und keinen Zugriff auf private Daten.
+Himmelskoordinatengitter
+Geländehorizontlinie
+Legende der Himmelsbahnen
+Diagrammachsen und Legende
+Kategoriebezeichnungen im Diagramm
