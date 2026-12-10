@@ -7,9 +7,10 @@ require_once dirname(__DIR__).'/system/database/postgresql/forward70.php';
 require_once dirname(__DIR__).'/system/database/baseline-receipts.php';
 $socket=getenv('CMS_TEST_PG_SOCKET');$port=getenv('CMS_TEST_PG_PORT');
 $owner=getenv('CMS_TEST_PG_USER');$runtime=getenv('CMS_TEST_PG_RUNTIME');
-$dir=getenv('CMS_TEST_PG_FORWARD_DIR');
+$dir=getenv('CMS_TEST_PG_FORWARD_DIR');$cluster=getenv('CMS_TEST_PG_CLUSTER_ID');
 if(!is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
     !is_string($port)||!ctype_digit($port)||$owner!=='cms_fixture_owner'||$runtime!=='cms_fixture_runtime'||
+    !is_string($cluster)||!preg_match('/^[1-9][0-9]{0,19}$/D',$cluster)||
     $dir!==dirname($socket).'/forward70/package-job-'.str_repeat('b',32)||realpath($dir)!==$dir||(fileperms($dir)&0777)!==0700)
     throw new DomainException('Private forward migration matrix required.');
 $connect=static fn(string $database)=>cms_database_adapter('postgresql')->connect([
@@ -143,6 +144,7 @@ try {
     $binding=['format'=>'skybridge.cms.native-generation-binding/2','operation_id'=>$op,'offer_sha256'=>$offer,
         'source_oid'=>$oid($source),'candidate_oid'=>$oid($candidate),
         'before_state_sha256'=>hash('sha256',$state->bytes),'candidate_state_sha256'=>hash('sha256',$targetState->bytes),
+        'cluster_id'=>$cluster,'archive_sha256'=>$receipt['sha256'],'archive_bytes'=>$receipt['bytes'],
         'migration'=>$result];
     $domain="SkyBridge PostgreSQL native forward generation binding v2\n";
     $wire=CmsSignedEvidence::seal($binding,$domain,$public,$sign,CmsPostgresqlUpdateState::MAX_BYTES);

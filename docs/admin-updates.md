@@ -1174,3 +1174,9 @@ application; an independently authorized controller, runtime admission
 after a migrated generation, service fencing/recovery and signed
 publication must be qualified before opening that path. No thematic
 module or block is changed.
+
+The v2 native binding additionally signs the controller-selected
+cluster identifier and the exact recovery ZIP digest and length.
+A coherent replacement of the journal's checkpoint inventory is
+insufficient without that independent signature. The verifier must
+explicitly confirm a valid signature; a false return is a refusal.

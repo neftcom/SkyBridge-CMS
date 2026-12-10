@@ -327,7 +327,8 @@ def native_state(job,name,opened,budget=2*2**20,*,verify=None,domain=PG_STATE_DO
         # Trust is provided by the independently enrolled test controller,
         # not by a journal, package, envelope or candidate database.
         need(callable(verify),'Invalid native evidence verifier')
-        verify(domain+wire,bytes.fromhex(envelope['signature']))
+        need(verify(domain+wire,bytes.fromhex(envelope['signature'])) is True,
+             'Native signature verification refused')
     payload=json.loads(wire)
     need(type(payload) is dict,'Invalid native state payload')
     return record,payload
@@ -412,7 +413,9 @@ def generation_plan(job,j,cluster,source_oid,candidate_oid,opened,*,verify_nativ
             'source_oid':source_oid,'candidate_oid':candidate_oid,'candidate_state':target,'native_binding':identity}
     if forward:
         migration=forward_binding(j,source,candidate,prior,target,observation,migration_contract)
-        expected['migration']=migration
+        archive=checkpoint['members'][1]
+        expected.update(cluster_id=cluster,archive_sha256=archive['sha256'],archive_bytes=archive['bytes'],
+                        migration=migration)
         plan.update(source_schema=schema,target_schema=target_schema,migration=migration)
     else:
         need(source['plan_sha256']==candidate['plan_sha256'] and

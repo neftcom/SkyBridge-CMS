@@ -94,6 +94,10 @@ def run_matrix(php,bindir):
                         migration=top/'forward70';migration.mkdir(mode=0o700)
                         generation=migration/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
                         case_env['CMS_TEST_PG_FORWARD_DIR']=str(generation)
+                        case_env['CMS_TEST_PG_CLUSTER_ID']=pg('psql','-X','--no-password','-h',socket,'-p',port,
+                            '-U',ADMIN,'-d','postgres','-v','ON_ERROR_STOP=1','-Atq','-c',
+                            'SELECT system_identifier::text FROM pg_catalog.pg_control_system()',
+                            capture_output=True,text=True).stdout.strip()
                         # The trusted parent owns the exact test signer.
                         # Neither the candidate nor its receipt supplies it.
                         seed=secrets.token_bytes(32)
@@ -107,6 +111,7 @@ def run_matrix(php,bindir):
                         openssl=str(Path(shutil.which('openssl')).resolve(strict=True))
                         def verify_native(message,signature):
                             C['verify_ed25519'](message,signature,der,openssl)
+                            return True
                         steps=json.loads((ROOT/'system/core/schema-contract.json').read_bytes())['steps']
                         migration_contract={'logical_sha256':steps['70'],'physical_sha256':hashlib.sha256(
                             (ROOT/'system/database/postgresql/paid-entitlements.sql').read_bytes()).hexdigest()}

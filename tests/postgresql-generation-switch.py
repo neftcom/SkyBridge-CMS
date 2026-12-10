@@ -60,6 +60,8 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
     source,target=initial[ACTIVE],initial[CANDIDATE]
     if forward:
         reject(lambda:D['generation_plan'](job,j,cluster,source,target,OPEN))
+        reject(lambda:D['generation_plan'](job,j,cluster,source,target,OPEN,
+            verify_native=lambda message,signature:False,migration_contract=migration_contract))
         reject(lambda:D['generation_plan'](job,j,cluster,source,target,OPEN,verify_native=verify_native,
             migration_contract=dict(migration_contract,physical_sha256='0'*64)))
         reject(lambda:D['generation_plan'](job,dict(j,plan_id='0'*64),cluster,source,target,OPEN,**options))
@@ -108,6 +110,17 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
         reject(switch);path.write_bytes(wire)
         bad=deepcopy(j);bad['target']['schema']=69;reject(lambda:switch(record=bad))
         bad=deepcopy(j);bad['plan_id']='0'*64;reject(lambda:switch(record=bad))
+        archive=job/'before.zip';original=archive.read_bytes()
+        try:
+            archive.write_bytes(original+b'changed')
+            bad=deepcopy(j)
+            bad['database_checkpoint']=D['checkpoint_record'](job,'postgresql',OP,PIN,schema,
+                len(original)+7+(job/'before.json').stat().st_size,OPEN)
+            bad['backup_sha']=D['checkpoint_pin'](bad['database_checkpoint'])
+            # Even a coherent replacement checkpoint cannot reuse the
+            # original signed native generation binding for another ZIP.
+            reject(lambda:D['generation_plan'](job,bad,cluster,source,target,OPEN,**options))
+        finally: archive.write_bytes(original)
         ck(names()==initial)
     # Inject a real SQL exception between the two native renames. The
     # transaction must undo the first rename, not leave a missing name.
