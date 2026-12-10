@@ -51,7 +51,7 @@ with sync_playwright() as pw:
             assert rail['x']+rail['width']<=stage_box['x']+1
             assert abs(rail['y']-stage_box['y'])<2
             pane=page.locator('[data-renderer="cesium"]')
-            assert abs(pane.bounding_box()['width']-pane.locator('..').bounding_box()['width'])<3
+            assert abs(pane.bounding_box()['width']-pane.locator('xpath=..').bounding_box()['width'])<3
             assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
             page.locator('[data-display-menu] > summary').click()
             assert page.locator('[data-earth-globe]').is_visible()

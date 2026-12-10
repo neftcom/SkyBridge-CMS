@@ -53,7 +53,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,observerIconHit,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,observerIconHit,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
 const point={show:false,disableDepthTestDistance:Infinity};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
@@ -78,7 +78,7 @@ assert.ok(earthViewHeight({fovy:.6,aspectRatio:.5},6378137,'overview')>earthView
 assert.equal(preview({latitude:52,longitude:6}),true);
 assert.equal(nav.hasObserver(),true);
 assert.equal(point.position.height,0);assert.equal(point.position.lon,6);assert.equal(point.position.lat,52);
-assert.ok(camera.destination.height>=18000000);
+assert.equal(camera.destination.height,earthViewHeight(widget.camera.frustum,6378137,'overview'));
 assert.equal(point.show,true);
 const originalPoint=point.position;
 assert.equal(nav.navigate('region',false),true);assert.equal(camera.destination.height,500000);
@@ -186,17 +186,14 @@ assert.deepEqual(ticks.map(t=>t.epoch),[100,200,300]);tc.dispose();assert.equal(
 assert.throws(()=>visualizerVendorTimeline({...timeline,frames:[...timeline.frames,{epoch:400,objects:[{panel:0,object_id:'a'}]}]},panels));
 console.log('VISUALIZER_VENDOR_TIMELINE=PASS');
 
-// Fit the whole sphere in perspective, keep the exact radial direction, and
-// cap native pixel resolution without changing the square CSS viewport.
+// Fit the whole sphere only for the explicit overview/reset and keep
+// native pixel resolution within the shared GPU drawing-buffer budget.
 const fit=earthOverviewFitDistance({fovy:.6,aspectRatio:1},shells.zodiac);
 assert.ok(fit>shells.zodiac);
 assert.ok(earthOverviewFitDistance({fovy:.6,aspectRatio:.5},shells.zodiac)>fit);
-const constrained=earthOverviewConstraint([fit/2,0,0],[-1,0,0],{fovy:.6,aspectRatio:1},shells.zodiac);
-assert.ok(Math.abs(constrained[0]-fit)<1e-7);
-assert.equal(earthOverviewConstraint([fit*1.1,0,0],[-1,0,0],{fovy:.6,aspectRatio:1},shells.zodiac),null);
-assert.deepEqual(earthOverviewConstraint([fit*2,0,0],[0,1,0],{fovy:.6,aspectRatio:1},shells.zodiac),[fit*2,0,0]);
+assert.equal(earthViewHeight({fovy:.6,aspectRatio:1},radius,'overview',shells.zodiac),fit-radius);
 assert.equal(earthResolutionScale(700,700,2),1);
-assert.equal(earthResolutionScale(1500,1500,3),2048/4500);
+assert.ok(Math.abs(earthResolutionScale(1500,1500,3)-Math.sqrt(8*1024*1024/(1500*1500))/3)<1e-12);
 assert.equal(earthSurfaceVisible({x:2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),true);
 assert.equal(earthSurfaceVisible({x:-2,y:0,z:0},{x:1,y:0,z:0},{x:1,y:0,z:0}),false);
 console.log('VEDA_OVERVIEW_FIT_OBSERVER=PASS');
