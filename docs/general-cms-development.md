@@ -45,11 +45,10 @@ existing anonymous `/api/v1/search` operation with no credentials, a bounded
 page, fixed response fields, no redirects and no write access. Search
 results are untrusted text. Normal search works without WebMCP. The shared
 asset is served only through the exact public asset alias; the thematic
-templates are unchanged. Tool title follows CMS locale; descriptions are
-currently English. Verify real browser registration and a live anonymous
-search before enabling on a public site. The full optional WebMCP module,
-admin settings, localized tool descriptions and reviewed tool catalog remain
-to be developed. Use current document.modelContext, with legacy navigator
+templates are unchanged. The later catalogue stage below adds localized
+descriptions and an independently enabled public address tool. Verify real
+browser registration and the live anonymous routes before enabling on a
+public site. Use current document.modelContext, with legacy navigator
 fallback; do not assume the evolving browser API is supported everywhere.
 
 CSP and Trusted Types are qualified separately from static syntax checks.
@@ -753,6 +752,37 @@ The native fixture exercises the real checkpoint and rollback paths; full
 qualification is required before using this command on a live installation.
 PostgreSQL admission policy is unchanged; the checkpointed execution path
 is currently restricted to native SQLite.
+
+## Reviewed public WebMCP catalogue
+
+The neutral search template now uses a closed server-side tool catalogue.
+The master environment setting CMS_WEBMCP_PUBLIC=1 enables the existing
+anonymous search tool, and CMS_WEBMCP_PUBLIC_ADDRESSES=1 additionally
+enables cms_public_addresses. The second setting alone has no effect.
+Both require the canonical primary HTTPS origin. Nothing is enabled by
+default. The tool titles and descriptions, including input fields, use
+the same six-language CMS dictionary; English fallbacks support the
+already deployed script contract. The scope remains the neutral search
+page; no thematic template or module registration gains a new tool.
+
+The address tool calls the existing /api/v1/addresses public read facade,
+version 1, in fixed pages of 12. It projects only canonical URL, title,
+modification timestamp, child flag and pagination; it never exposes
+account details or a raw API envelope. Search preserves its existing
+result shape. The shared client uses fixed route and operation identities,
+same-origin anonymous GET, no redirects, abort handling, a closed input
+schema and explicit result projection. A rejected registration does not
+disable the independent reviewed tool. Text and URLs are untrusted data,
+not HTML or instructions. The existing public API authorization, rate
+limits and contract admission remain authoritative.
+
+The PHP and JavaScript contract tests now cover the catalogue, opt-in,
+localization, fallback, fixed anonymous operations, foreign URLs,
+malformed responses and cancellation. The tests must pass before
+admission; no real browser WebMCP registration or site enablement is
+claimed. The optional module and owner-controlled configuration remain
+future work; no generic write tool, private read, arbitrary API dispatch
+or new database schema is introduced.
 
 ## Remaining common requirements
 

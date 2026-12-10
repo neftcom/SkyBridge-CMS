@@ -1891,5 +1891,10 @@
   "document_prepare_child": 1866,
   "document_prepare_invalid_selection": 1867,
   "document_vision_attempt_uncertain": 1868,
+  "webmcp_search_description": 1869,
+  "webmcp_query_description": 1870,
+  "webmcp_page_description": 1871,
+  "webmcp_addresses_title": 1872,
+  "webmcp_addresses_description": 1873,
   "document_prepare_apply": 306
 }

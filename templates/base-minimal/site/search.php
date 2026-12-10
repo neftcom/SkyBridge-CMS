@@ -24,6 +24,11 @@ base_minimal_surface_layout_start($shell);
 <?php if($item['excerpt']!==''): ?><p><?=$h($item['excerpt'])?></p><?php endif; ?></li><?php endforeach; ?></ol>
 <?php $root=dirname(__DIR__);$pagerForm=cms_theme_choose_form(cms_theme_block_forms($root,'pagination'));require cms_theme_variant_file($root,'pagination',$pagerForm,'blocks/pagination.php'); ?>
 <?php else: ?><p><?=$h($tr('enter_query'))?></p><?php endif; ?></main><?php base_minimal_surface_layout_end($shell); ?>
-<?php if(cms_webmcp_public_search_enabled(getenv('CMS_WEBMCP_PUBLIC'),cms_current_origin(),cms_primary_origin(),!empty($GLOBALS['cms_host']['primary']))): ?>
-<script src="<?=$h(cms_webmcp_public_search_asset())?>" data-label="<?=$h($tr('search'))?>" defer></script>
+<?php $webmcp=cms_webmcp_public_tools(getenv('CMS_WEBMCP_PUBLIC'),getenv('CMS_WEBMCP_PUBLIC_ADDRESSES'),cms_current_origin(),cms_primary_origin(),!empty($GLOBALS['cms_host']['primary']));
+if($webmcp): ?>
+<script src="<?=$h(cms_webmcp_public_search_asset())?>" data-label="<?=$h($tr($webmcp['search']['title']))?>"
+ data-search-description="<?=$h($tr($webmcp['search']['description']))?>"
+ data-query-description="<?=$h($tr('webmcp_query_description'))?>" data-page-description="<?=$h($tr('webmcp_page_description'))?>"
+<?php if(isset($webmcp['addresses'])): ?> data-addresses="1" data-addresses-label="<?=$h($tr($webmcp['addresses']['title']))?>"
+ data-addresses-description="<?=$h($tr($webmcp['addresses']['description']))?>"<?php endif; ?> defer></script>
 <?php endif; base_minimal_footer($Config,$shell); ?>

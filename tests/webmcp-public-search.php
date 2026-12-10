@@ -11,4 +11,18 @@ wm_check(!cms_webmcp_public_search_enabled('1',$origin,$origin,false));
 $alias=cms_webmcp_public_search_asset();
 wm_check($alias==='/pages/assets/webmcp-search.js'&&sps_public_asset_aliases()[$alias]==='system/core/webmcp/public-search.js');
 wm_check(is_file(dirname(__DIR__).'/'.sps_public_asset_aliases()[$alias]));
-echo "PASS: $n WebMCP public exposure checks.\n";
+$tools=cms_webmcp_public_tools('1','1',$origin,$origin,true);
+wm_check(array_keys($tools)===['search','addresses']);
+wm_check(array_keys(cms_webmcp_public_tools('1','0',$origin,$origin,true))===['search']);
+wm_check(cms_webmcp_public_tools('0','1',$origin,$origin,true)===[]);
+wm_check(cms_webmcp_public_tools('1','1',$origin,$origin,false)===[]);
+wm_check(cms_webmcp_public_tools('1','1','http://example.test',$origin,true)===[]);
+require_once dirname(__DIR__).'/system/core/mobile-api-format.php';
+require_once dirname(__DIR__).'/system/core/locale.php';
+foreach($tools as $tool) {
+    $spec=cms_mobile_routes()[$tool['route']];
+    wm_check($spec['operation']===$tool['operation']&&$spec['version']===$tool['version']);
+    foreach(CMS_LOCALE_IDS as $lang) foreach([$tool['title'],$tool['description'],'webmcp_query_description','webmcp_page_description'] as $key)
+        wm_check(cms_t($key,$lang)!==$key&&cms_t($key,$lang)!=='');
+}
+echo "PASS: $n WebMCP public exposure, route contract and locale checks.\n";

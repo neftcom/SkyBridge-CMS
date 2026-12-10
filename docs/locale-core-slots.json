@@ -1867,7 +1867,12 @@
     "document_prepare_inspection",
     "document_prepare_child",
     "document_prepare_invalid_selection",
-    "document_vision_attempt_uncertain"
+    "document_vision_attempt_uncertain",
+    "webmcp_search_description",
+    "webmcp_query_description",
+    "webmcp_page_description",
+    "webmcp_addresses_title",
+    "webmcp_addresses_description"
   ],
   "aliases": {
     "content_files": "files",
