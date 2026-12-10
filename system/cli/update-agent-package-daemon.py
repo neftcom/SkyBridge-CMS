@@ -129,9 +129,17 @@ class LinuxHost(A['Backend']):
         return True
 
     def runner_for(self,family):
-        need(family in ('core-full','core-cumulative') and self.runner is None,'Unqualified host runner')
-        self.runner=I['IsolatedRunner'](self.state,self.site,self.cfg['handoff'],self.cfg['runtime'],
-            self.cfg['runtime_rows'],self.cfg['rehearsal_role'],self.p['roles'],self.limits)
+        need(self.runner is None,'Host runner already active')
+        args=(self.state,self.site,self.cfg['handoff'],self.cfg['runtime'],
+              self.cfg['runtime_rows'],self.cfg['rehearsal_role'],self.p['roles'],self.limits)
+        if family in ('core-full','core-cumulative'):
+            self.runner=I['IsolatedRunner'](*args)
+        elif family in ('vendor','block','template'):
+            # Candidate adapter; the gateway and transaction still require
+            # independent explicit host admission, which remains closed.
+            self.runner=I['ReadOnlyRunner'](*args,family=family)
+        else:
+            raise ValueError('Unqualified host runner')
         return self.runner
 
     def close_rehearsal(self,runner):
