@@ -32,13 +32,15 @@ INSERT INTO core_group_records(kind,group_id,state) VALUES ('site','ours','activ
 INSERT INTO core_group_memberships VALUES ('site','ours',1,'active'),('site','archived',1,'active'),('site','others',2,'active');''')
 db.executescript((ROOT/'system/core/paid-entitlements.sql').read_text())
 origin='https://fixture.test'
+service='a'*32
+scope=json.dumps([{'service_id':service,'resource':{'kind':'module.fixture','id':'one'}}],separators=(',',':'))
 def policy(i,account=None,group=None,*,starts=1,expires=None,units=2):
     key=f'{i:032x}'
     db.execute('''INSERT INTO core_service_trials(grant_id,terms_sha256,revision,issuer_account_id,origin,principal,
       principal_account_id,site_group_id,live_account_id,live_group_id,scope_json,starts_at,expires_at,units_total,issued_at)
       VALUES(?,?,1,2,?,?,?,?,?,?,?,?,?,?,1)''',
       (key,f'{i:064x}',origin,'account' if account else 'site_group',account or 0,group or '',account,group,
-       '[{"service_id":"fixture"}]',starts,expires,units))
+       scope,starts,expires,units))
     return key
 
 for i in range(1,10001):
@@ -52,12 +54,13 @@ policy(10006,account=1,expires=90)
 # Materialize an existing group allowance, then consume once through the
 # current native trigger; the candidate projection must preserve balance.
 ent=f'{20001:032x}'
-# The SQL fixture is about actual query identity and plan; supply a valid scope.
-service='a'*32
-# Materialization checks principal, expiry and units, not a particular service.
+# Materialization checks principal, expiry and units; use validates scope.
 db.execute("""INSERT INTO core_paid_entitlements(entitlement_id,account_id,origin,access_mode,starts_at,issued_at,
  units_total,units_left,grant_source,trial_grant_id,trial_subject_id)
  VALUES(?,1,?,'metered',1,1,2,2,'trial',?,1)""",(ent,origin,second))
+db.execute("""INSERT INTO core_paid_uses(request_key,entitlement_id,used_at,service_id,resource_kind,resource_id)
+ VALUES(?,?,2,?,'module.fixture','one')""",(f'{20002:032x}',ent,service))
+assert db.execute('SELECT units_left FROM core_paid_entitlements WHERE entitlement_id=?',(ent,)).fetchone()[0]==1
 db.commit()
 db.execute('ANALYZE')
 def measure(query,params):
@@ -74,8 +77,11 @@ before,old_steps=measure(old,old_args)
 after,new_steps=measure(sql,args)
 assert [r['grant_id'] for r in before]==[first,second,third]
 assert [{k:r[k] for k in before[0].keys()} for r in after]==[dict(r) for r in before]
+allowance_steps=0
 for p,r in zip(before,after):
-    allowance=db.execute("SELECT * FROM core_paid_entitlements WHERE grant_source='trial' AND trial_grant_id=? AND trial_subject_id=1",(p['grant_id'],)).fetchone()
+    found,steps=measure("SELECT * FROM core_paid_entitlements WHERE grant_source='trial' AND trial_grant_id=? AND trial_subject_id=1",(p['grant_id'],))
+    allowance_steps+=steps
+    allowance=found[0] if found else None
     assert r['allowance_id']==(allowance['entitlement_id'] if allowance else None)
     if allowance:
         for field in ('account_id','origin','starts_at','expires_at','units_total','units_left','revoked_at'):
@@ -87,4 +93,4 @@ assert len(after)==3
 # Recheck changed live membership and expired time before any permission use.
 db.execute("UPDATE core_group_memberships SET state='invited' WHERE group_id='ours'")
 assert [r['grant_id'] for r in db.execute(sql,args)]==[first,third]
-print(f'PAID_QUERY_PLAN=PASS policies=10006 matched=3 old_policy_vm={old_steps} joined_vm={new_steps} sqlite={sqlite3.sqlite_version}')
+print(f'PAID_QUERY_PLAN=PASS policies=10006 matched=3 old_policy_plus_allowance_vm={old_steps+allowance_steps} joined_vm={new_steps} old_statements={1+len(before)} new_statements=1 sqlite={sqlite3.sqlite_version}')

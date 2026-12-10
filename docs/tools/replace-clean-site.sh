@@ -141,6 +141,11 @@ unset PASSWORD EMAIL
 # helper and passes it via stdin; the site account needs no access to QA.
 runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" -- "$STAGE" < "$ROOT/docs/tools/check-clean-site.php"
 [[ -f $STAGE/data/private/core/site.sqlite3 && $(stat -c %a "$STAGE/data/private/core/site.sqlite3") == 600 ]] || die 'New database permissions'
+# The verified fresh source has only known installer files. The CLI
+# setup is complete, so remove that entire entrypoint from the served tree.
+# Retain the exact bytes privately; do not delete arbitrary paths.
+[[ -d $STAGE/install && ! -L $STAGE/install && ! -e $STAGE/install/update && ! -e $STAGE/update ]] || die 'Unexpected clean installer layout'
+mv -T -- "$STAGE/install" "$RETIRE/fresh-installer"
 # Renderer admission belongs to the protected host operator, never PHP
 # installation input. A site with no staged set stays in its safe fallback.
 CONF_SHA=
@@ -158,6 +163,7 @@ echo "STAGED_RENDERER_INTEGRITY=PASS".PHP_EOL;
     CONF_SHA=$(sha256sum "$CONF" | awk '{print $1}')
     python3 -B "$ROOT/docs/tools/prepare-fpm-admission.py" "$CONF" "$RETIRE/php-fpm.next" "$BUILD"
     cp -a -- "$CONF" "$RETIRE/php-fpm.before"
+    printf '%s  %s\n' "$CONF_SHA" "$RETIRE/php-fpm.before" | sha256sum --check --status
 fi
 # Only now stop the dedicated runtime, move old tree out of the web root and
 # activate the complete new directory. No old DB, assets, tokens or user files

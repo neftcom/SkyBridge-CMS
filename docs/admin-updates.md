@@ -1093,3 +1093,12 @@ component, update, native PostgreSQL, browser and SQLite load gates;
 execute the full integrated acceptance suite for this requested build
 and retain its independent report. Do not apply code to the deployed
 test site or publish a new package until results are reviewed.
+
+The clean package workflow now accepts the exact current requested build
+through explicit workflow dispatch (or a matching reviewed publication
+commit), rather than hard-coding the first schema-70 build. After a
+verified CLI installation the root test-host replacement detaches the
+known clean installer directory into the private recovery area; it
+never removes an arbitrary live directory. The native PostgreSQL
+fixture also executes the shared optimized policy query against actual
+balances and revocation.
