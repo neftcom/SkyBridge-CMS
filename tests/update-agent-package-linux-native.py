@@ -377,6 +377,91 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
             if sockpath.parent.is_dir(): sockpath.parent.rmdir()
 
 
+
+def readonly_components(prefix,prepared):
+    """Real signed component reviews in a code-only pinned PHP namespace."""
+    ck(os.geteuid()==0,'Native component qualification requires root')
+    os.umask(0o022)
+    builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
+    ck(builder['uid']!=0 and builder['gid']!=0,'Unprivileged runtime builder required')
+    source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
+    core={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
+    core['VERSION']=b'0.2a.3-dev\n20261209023\n'
+    independent={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
+    roles={'code':{'uid':0,'gid':0},'database':account('www-data'),
+           'data':account('www-data'),'web':account('www-data')}
+    isolated=account('nobody')
+    with tempfile.TemporaryDirectory(prefix='cms-native-components-',dir='/run') as name:
+        top=Path(name);top.chmod(0o755)
+        runtime=top/'runtime';rows=B['import_image'](prepared,runtime,builder,limits)
+        handoff=top/'handoff';handoff.mkdir(mode=0o711);handoff.chmod(0o711)
+        def snapshot(f):
+            path=f.root/('snapshot-'+'c'*32+'.sqlite3')
+            with closing(sqlite3.connect(path)) as db:
+                db.execute('PRAGMA user_version=69')
+                db.execute('CREATE TABLE fixture(value TEXT)')
+                db.execute("INSERT INTO fixture VALUES('preserve')")
+                db.commit()
+            path.chmod(0o600)
+            return {'path':path.name,'bytes':path.stat().st_size,'sha256':M['sha'](path.read_bytes())}
+        def runner(f,family):
+            return I['ReadOnlyRunner'](f.root,f.site,handoff,runtime,rows,isolated,roles,limits,family=family)
+        VF=runpy.run_path(str(ROOT/'tests/update-agent-package-vendor.py'))
+        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor-rehearsal.py'))
+        fixture=top/'vendor-fixture';fixture.mkdir()
+        f=VF['Fixture'](fixture,core)
+        unrelated={'vendor/unrelated/library/file':b'preserve'}
+        for p,b in unrelated.items(): VF['put'](f.site,p,b)
+        snap=snapshot(f);old={};source=None;ident=VF['IDENT']
+        for build,version in ((20261210001,'1.0.0'),(20261210002,'1.1.0')):
+            target=VF['package'](version)
+            stage=f.stage(target,[(source,old)],version,build=build)
+            before=VF['files'](f.site)
+            with runner(f,'vendor') as adapter:
+                work,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',
+                    {} if source is None else {('vendor',ident):source},F['rows']({**unrelated,**old}),
+                    snap,f.der,f.openssl,adapter,expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()),
+                    limits=limits)
+            ck(proof['compatibility']['state']=='VENDOR_NATIVE_REVIEW_MATCHED' and
+               not proof['activation_requested'],'Native vendor review differs')
+            ck(VF['files'](f.site)==before and M['sha']((f.root/snap['path']).read_bytes())==snap['sha256']
+               and not list(handoff.iterdir()),'Vendor review changed source or left workspace')
+            source=proof['target'];old=target
+            for p,b in old.items(): VF['put'](f.site,p,b)
+        print('NATIVE_SYSTEMD_VENDOR_REVIEW=PASS',flush=True)
+        CF=runpy.run_path(str(ROOT/'tests/update-agent-package-composition.py'))
+        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-composition-rehearsal.py'))
+        fixture=top/'composition-fixture';fixture.mkdir()
+        f=CF['Fixture'](fixture,core,independent);snap=snapshot(f)
+        theme,block=CF['THEME'],CF['BLOCK']
+        for family,ident,root in (('template','base-minimal',theme),('block','geometry',block)):
+            old={p:b for p,b in independent.items() if p.startswith(root) and
+                 not (family=='template' and p.startswith(root+'modules/'))}
+            if family=='template':
+                manifest=C['decode'](old[root+'template.json']);previous=manifest['version']
+                manifest['version']='9.0.0';version=manifest['version']
+                target=dict(old,**{root+'template.json':M['canonical'](manifest)})
+            else:
+                version=previous=C['decode'](core['system/core/service-blocks.json'])['blocks'][ident]['version']
+                target=old
+            source=F['receipt'](previous,20261209023,old)
+            stage=f.stage(family,ident,target,[(source,old)],version)
+            before=CF['files'](f.site)
+            with runner(f,family) as adapter:
+                work,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',
+                    {(family,ident):source},F['rows'](independent),snap,f.der,f.openssl,adapter,
+                    expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()),limits=limits)
+            ck(proof['compatibility']['state']=='COMPOSITION_NATIVE_REVIEW_MATCHED' and
+               proof['module_fragments_preserved'] and not proof['setup_applied'] and
+               not proof['activation_requested'],'Native composition review differs')
+            ck(CF['files'](f.site)==before and M['sha']((f.root/snap['path']).read_bytes())==snap['sha256']
+               and not list(handoff.iterdir()),'Composition review changed source or left workspace')
+            print('NATIVE_SYSTEMD_'+family.upper()+'_REVIEW=PASS',flush=True)
+        ck(I['verify_runtime'](runtime,rows,limits)==runtime,'Enrolled runtime changed')
+        print(f'NATIVE_READ_ONLY_COMPONENTS=PASS checks={n}',flush=True)
+
 if __name__=='__main__':
-    if len(sys.argv)!=3: raise SystemExit('Specify pinned runtime prefix and prepared image')
-    main(Path(sys.argv[1]).resolve(strict=True),Path(sys.argv[2]).resolve(strict=True))
+    args=sys.argv[1:];readonly=args[:1]==['--readonly']
+    if readonly: args=args[1:]
+    if len(args)!=2: raise SystemExit('Specify pinned runtime prefix and prepared image')
+    (readonly_components if readonly else main)(*(Path(arg).resolve(strict=True) for arg in args))
