@@ -59,6 +59,53 @@ python3 -I -B docs/tools/candidate-host-config.py approve --site SITE --offer OF
 
 Only the configured PHP UID may request status, prepare or apply through the fixed Unix socket. The root-owned approval pins the exact baseline and target; no path, URL, shell command or package trust comes from the web request. Preparation and apply are distinct, serialized operations. The managed code updater checks and rehearses the same-schema transition. A pending recovery journal requires explicit operator recovery; an interrupted request is never automatically retried over an unknown state. The signed agent remains the exclusive authority for enrolled deployments. This gate must not be used on a production site, with unpaused external writers, for schema migrations or as a replacement for independently signed release publication. The approved checkout must remain in place and root-owned. The server-side gate is not live-qualified by isolated package tests.
 
+### One operator command for an already qualified Veda test candidate
+
+Use the complete reviewed checkout at the exact candidate offer's
+`source_commit` (not the mutable main branch or its later publication
+commit). Supply the installed baseline ZIP and both independently
+reviewed outer archive SHA-256 pins, together with the vendor source lock
+pin and a new root-owned mode-0700 work directory:
+
+```sh
+bash docs/tools/managed-test-visualizer-update.sh SOURCE_SHA SITE PHP FPM FPM_CONF FPM_UNIT WEB_USER BASELINE_ZIP BASELINE_SHA256 VENDOR_LOCK_SHA256 WORK --published-folder TARGET_ZIP TARGET_SHA256 --writers-paused
+```
+
+The optional published-folder mode verifies the complete source manifest,
+requires the source's earlier reviewed candidate to match the supplied
+baseline pin, and independently checks the target folder and inner
+inventory. It compares the target's uncompressed file hashes, baseline
+contract and launcher members with a local reference built from this
+exact source. Compression differences alone do not reject identical
+reviewed content. It retains and deploys the original pinned archive
+bytes, not a local replacement, and does not repeat the Node/source
+qualification suite. The mode relies on the operator's prior independent
+qualification approval; a SHA-256 is not a signature or production
+authorization. The original source-build invocation without the optional
+arguments still runs the source checks and builds its own test archive.
+
+The same existing managed transactions switch code, stop the dedicated
+PHP-FPM service for browser/vendor changes, verify the browser inventory
+as the site's unprivileged user, stage or verify the pinned astronomical
+provider, and test ten-body ephemeris availability. Only then change
+the exact-build admission in the dedicated `[cms]` FPM pool. The initial
+configuration digest must still match; a changed file is not overwritten.
+Verify the effective FPM pool with `php-fpm -tt` without printing other
+configuration values, then start the service. Failure during admission
+restores the saved configuration only after stopping the unit. Do not
+restart with a pending core/vendor transaction. A successful code switch
+is not automatically reversed because a later vendor/admission stage
+failed. Retain the work directory, previous code, database checkpoint
+and recovery receipts; recover the failed phase explicitly.
+
+This is an offline root-operated path for the dedicated unenrolled
+SQLite TEST site, not a website installer permission or signed agent
+fallback. No database migration or production provider admission is
+permitted. Isolated tests cover exact archive comparison (including
+recompression and self-consistent tampering) and effective admission
+parsing. Actual host FPM restart, HTTPS and browser checks remain
+separate live acceptance.
+
 ## Explicit package transition modes
 
 The existing signed channel can carry an optional signed `transition` object. For a database update the exact fields are `{"kind":"database-update","base_schema":69,"schema":70}`; the lower bound is the verified archive migration base. For a files-only patch the exact fields are `{"kind":"file-patch","schema":69,"base_build":20261209023,"base_sha256":"<64 lowercase hex characters>"}`. The latter digest is the trusted installed baseline's **outer folder archive** SHA-256, not the current database digest or an editable web value. An old offer with no transition declaration retains the existing general update path and must not be presented as a verified file patch.

@@ -45,6 +45,7 @@ jobs:
           php tests/visualizer-chart-capacity.php
           bash -n docs/tools/server-qualification.sh
           bash -n docs/tools/managed-test-visualizer-update.sh
+          python3 -B tests/test-visualizer-update.py
           bash -n docs/tools/provision-sodium-extension.sh
       - name: Provision isolated pinned runtime
         id: runtime
