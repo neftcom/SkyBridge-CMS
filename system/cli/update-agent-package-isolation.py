@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Candidate systemd isolation adapter for the native rehearsal interface.
-
-Only a disposable copy of a separately admitted minimal runtime is mounted.
-No host filesystem, live site, agent state or recovery snapshot is mounted.
-Release code runs under a dedicated non-root rehearsal identity. This is
-not enrolled in the active supervisor; real host qualification is required.
-"""
+"""Systemd isolation of disposable native rehearsal inputs; production admission is separate."""
 from contextlib import contextmanager
 import hashlib
 import os
@@ -125,8 +119,24 @@ def isolated_role(role,live_roles):
     return role
 
 
+READ_ONLY=('component-review','vendor-review','vendor-compatible','vendor-previous','vendor-candidate')
+
+
 def native_command(args,has_update):
     need(type(args) is tuple and args,'Invalid isolated CLI arguments')
+    if args[0]=='component-review':
+        need(len(args)==3 and args[1] in ('block','template') and type(args[2]) is str and
+             re.fullmatch(r'[a-z][a-z0-9-]*',args[2]) and args[2]!='admin' and not has_update,
+             'Invalid composition command')
+        return ['/site/system/cli/component-package-review.php',*args[1:]]
+    if args[0] in READ_ONLY[1:]:
+        need(has_update,'Missing vendor inputs')
+        cli='/site/system/cli/vendor-package.php'
+        if args==('vendor-review',): return [cli,'review','/update/native-vendor.zip']
+        need(len(args)==2 and type(args[1]) is str and P['ID'].fullmatch(args[1]),'Invalid vendor command')
+        if args[0]=='vendor-compatible': return [cli,'check-tree','/update/candidate','/site',args[1]]
+        root='/site' if args[0]=='vendor-previous' else '/update/candidate'
+        return [cli,'check-installed',root,args[1]]
     cli='/site/system/cli/database-update.php'
     if args==('runtime',):
         need(not has_update,'Unexpected runtime migration input')
@@ -151,19 +161,23 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
     """Fixed argv, no shell and no caller-provided command or systemd property."""
     need(re.fullmatch(r'cms-rehearsal-[a-f0-9]{32}\.service',unit),'Invalid transient unit')
     role=H['database_role'](role)
-    runtime,code,data=map(path_token,(runtime,code,data))
-    paths=[Path(runtime),Path(code),Path(data)]
+    command=native_command(args,update is not None)
+    readonly=args[0] in READ_ONLY
+    need((data is None)==readonly,'Unexpected sandbox data binding')
+    runtime,code=map(path_token,(runtime,code))
+    paths=[Path(runtime),Path(code)]
+    if not readonly:
+        data=path_token(data);paths.append(Path(data))
     if update is not None:
         update=path_token(update);paths.append(Path(update))
     for i,a in enumerate(paths):
         for b in paths[i+1:]: H['separate'](a,b)
-    command=native_command(args,update is not None)
     props=[
         'RootDirectory='+runtime,'WorkingDirectory=/site','MountAPIVFS=yes',
         'BindReadOnlyPaths='+code+':/site:norbind'+(' '+update+':/update:norbind' if update else ''),
-        'BindPaths='+data+':/site/data:norbind',
+        *([] if readonly else ['BindPaths='+data+':/site/data:norbind']),
         'User='+str(role['uid']),'Group='+str(role['gid']),'SupplementaryGroups=',
-        'ProtectSystem=strict','ReadWritePaths=+/site/data +/tmp',
+        'ProtectSystem=strict','ReadWritePaths=+/tmp' if readonly else 'ReadWritePaths=+/site/data +/tmp',
         'TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,mode=1777,size='+str(limits['expanded_bytes']),
         'PrivateDevices=yes','PrivateNetwork=yes','PrivateIPC=yes','ProtectHome=yes',
         # systemd 259.9 rejects the special `none` value through its
@@ -176,7 +190,7 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
         'ProtectProc=invisible','ProcSubset=pid','SystemCallArchitectures=native',
         'SystemCallFilter=~@network-io @mount @reboot @swap @privileged '
         'socket socketpair io_uring_setup io_uring_enter io_uring_register',
-        'SystemCallErrorNumber=EPERM','NoExecPaths=+/site/data +/tmp',
+        'SystemCallErrorNumber=EPERM','NoExecPaths=+/tmp' if readonly else 'NoExecPaths=+/site/data +/tmp',
         'UMask=0077','KillMode=control-group','ExitType=cgroup','SendSIGKILL=yes',
         'Slice=system.slice','Delegate=no',
         'RuntimeMaxSec='+str(limits['download_seconds'])+'s','TimeoutStopSec=15s',
@@ -240,7 +254,8 @@ def invoke(unit,runtime,code,data,update,role,args,limits):
             need(out.tell()<=limits['manifest_bytes'],'Isolated native report exceeds budget')
             out.seek(0)
             value=C['decode'](out.read(limits['manifest_bytes']+1))
-            need(type(value) is dict,'Invalid isolated native report')
+            need(type(value) is dict or (args[0]=='vendor-previous' and value is None),
+                 'Invalid isolated native report')
             return value
         finally:
             # Even timeout or an ordinary interruption must stop all
@@ -453,3 +468,89 @@ class IsolatedRunner:
             need(after==original,'Read-only rehearsal command changed the database')
         verify_runtime(self.runtime,self.runtime_rows,self.limits)
         return value
+
+
+class ReadOnlyRunner(IsolatedRunner):
+    """Code-only component review, without database access."""
+    def __init__(self,*args,family,**kwargs):
+        need(family in ('vendor','block','template'),'Invalid review family')
+        super().__init__(*args,**kwargs)
+        self.family=family
+
+    def review_source(self,source,name,prefix):
+        source=Path(source)
+        need(source.name==name and source.parent.parent==self.state and
+             re.fullmatch(prefix+r'[a-z0-9_]{8}',source.parent.name),'Invalid review source')
+        H['root_directory'](source.parent,0o700);H['root_directory'](source,0o700)
+        return source
+
+    def __call__(self,*args):
+        need(self.active,'Review adapter closed')
+        vendor=self.family=='vendor'
+        if vendor:
+            need(len(args)==4,'Invalid vendor callback')
+            first,second,archive,ident=args
+            first=self.review_source(first,'baseline-site','vendor-review-')
+            second=self.review_source(second,'trial-site','vendor-review-')
+            archive=Path(archive)
+            need(first.parent==second.parent and archive==first.parent/'native-vendor.zip',
+                 'Mismatched vendor inputs')
+            commands={'review':('vendor-review',),**{op:('vendor-'+op,ident)
+                      for op in ('compatible','previous','candidate')}}
+        else:
+            need(len(args)==3 and args[1]==self.family,'Invalid composition callback')
+            first,_,ident=args;first=self.review_source(first,'candidate','composition-review-')
+            commands={'review':('component-review',self.family,ident)}
+        for command in commands.values(): native_command(command,vendor)
+        private={'uid':0,'gid':0};limit=self.limits['expanded_bytes']
+        def inventory(source):
+            names=sorted(K['walk'](source,[],private,True,lambda _:False))
+            need(0<len(names)<=self.limits['members'] and all(n.split('/')[0]!='data' for n in names),
+                 'Unexpected code-only inventory')
+            rows={n:measure(source,n,private,limit) for n in names}
+            K['verify_tree'](source,private,rows,True)
+            return rows
+        rows=inventory(first);other=inventory(second) if vendor else {}
+        zipped=measure(archive.parent,archive.name,private,limit) if vendor else None
+        total=sum(r['bytes'] for inv in (rows,other) for r in inv.values())+(zipped['bytes'] if vendor else 0)
+        need(total<=limit and shutil.disk_usage(self.root).free>=total+self.limits['reserve_bytes'],
+             'Review storage budget exceeded')
+        folder=Path(tempfile.mkdtemp(prefix='rehearsal-',dir=self.root))
+        record=H['mark_workspace'](self.root,self.state,self.site,folder,'rehearsal')
+        active=folder/H['ACTIVE'];code=folder/'code';extra=folder/'inputs' if vendor else None
+        def copy(source,dest,inv):
+            dest.mkdir(mode=0o700)
+            for name,row in inv.items():
+                K['transfer'](source,name,private,row,private=True,dest=dest/name,dest_root=dest)
+            K['verify_tree'](dest,private,inv,True)
+        def seal(dest):
+            for path in [dest,*dest.rglob('*')]: path.chmod(0o555 if path.is_dir() else 0o444)
+        try:
+            copy(first,code,rows);seal(code)
+            if vendor:
+                extra.mkdir(mode=0o700);copy(second,extra/'candidate',other)
+                K['transfer'](archive.parent,archive.name,private,zipped,private=True,
+                              dest=extra/archive.name,dest_root=extra)
+                extra_rows={'candidate/'+n:dict(r,path='candidate/'+n) for n,r in other.items()}
+                extra_rows[archive.name]=zipped;seal(extra)
+            folder.chmod(0o711);S['fsync_dir'](folder)
+            reports={}
+            for name,command in commands.items():
+                runtime,identity=copy_runtime(self.runtime,self.runtime_rows,folder,self.limits)
+                unit='cms-rehearsal-'+uuid.uuid4().hex+'.service'
+                S['write_private'](active,M['canonical']({'unit':unit,'folder_id':record['workspace_id']})+b'\n')
+                os.chown(active,0,0);S['fsync_dir'](folder)
+                try:
+                    reports[name]=invoke(unit,runtime,code,None,extra,self.role,command,self.limits)
+                except StopUncertain: raise
+                except BaseException:
+                    active.unlink();S['fsync_dir'](folder);raise
+                else:
+                    active.unlink();S['fsync_dir'](folder)
+                K['verify_tree'](code,private,rows)
+                if vendor: K['verify_tree'](extra,private,extra_rows)
+                discard_runtime(runtime,identity,self.runtime_rows,self.runtime,self.limits)
+            return reports if vendor else reports['review']
+        finally:
+            # Retain independent workspace on uncertain termination.
+            if not active.exists(): H['remove_workspace'](self.root,self.state,self.site,folder,record)
