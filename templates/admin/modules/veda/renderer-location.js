@@ -193,6 +193,8 @@ export function earthSurfaceVisible(eye,p,n){
 // camera gesture never has to pass through the slider's quantization.
 export function earthSliderHeight(value,min,max){
     if(![value,min,max].every(Number.isFinite)||value<0||value>1000||min<=0||max<=min)return null;
+    if(value===0)return max;
+    if(value===1000)return min;
     return max*Math.pow(min/max,value/1000);
 }
 export function earthSliderValue(height,min,max){
@@ -295,18 +297,20 @@ export function createLocationPreview(C,widget,marker,navigation=createEarthNavi
 export function attachEarthControls(root,adapter,signal){
     const tools=root?.querySelector('[data-earth-controls]');
     if(!tools)return ()=>{};
-    const buttons=[...tools.querySelectorAll('button[data-earth-view]')],zoom=tools.querySelector('[data-earth-zoom]');
+    const buttons=[...tools.querySelectorAll('button[data-earth-view]')],zoom=tools.querySelector('input[data-earth-zoom]');
+    const zoomReady=!!zoom&&typeof adapter.overviewFit==='function'&&typeof adapter.zoomValue==='function'&&
+        typeof adapter.setZoom==='function'&&typeof adapter.onCameraChange==='function';
     const sync=()=>{
         for(const button of buttons){
             button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
-            if(zoom)button.setAttribute('aria-pressed',String(adapter.overviewFit()?(button.dataset.earthView==='overview'):(button.dataset.earthView==='local')));
+            if(zoomReady)button.setAttribute('aria-pressed',String(adapter.overviewFit()?(button.dataset.earthView==='overview'):(button.dataset.earthView==='local')));
         }
-        if(zoom){const value=adapter.zoomValue?.();zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
+        if(zoom){const value=zoomReady?adapter.zoomValue():null;zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
     };
     for(const button of buttons)button.addEventListener('click',()=>{
         if(!button.disabled){adapter.earthView(button.dataset.earthView);sync();}
     },{signal});
-    if(zoom&&adapter.setZoom&&adapter.onCameraChange){
+    if(zoomReady){
         zoom.addEventListener('input',()=>{if(!zoom.disabled){adapter.setZoom(Number(zoom.value));sync();}},{signal});
         const detach=adapter.onCameraChange(sync);
         signal.addEventListener('abort',detach,{once:true});

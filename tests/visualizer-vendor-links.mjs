@@ -91,7 +91,8 @@ assert.equal(point.show,false,'Far-side marker is occluded even with depth-free 
 widget.camera.positionWC={x:20000000,y:0,z:0};update();assert.equal(point.show,true);
 const abort=new AbortController();
 const buttons=['overview','region','local'].map(earthView=>({dataset:{earthView},disabled:true,addEventListener(_,fn){this.click=fn;}}));
-const missing={hidden:true},tools={hidden:true,querySelectorAll:()=>buttons,querySelector:()=>missing};
+const missing={hidden:true},tools={hidden:true,querySelectorAll:()=>buttons,
+    querySelector:key=>key==='[data-earth-basemap-missing]'?missing:null};
 const diagnostic={hidden:true,textContent:''};
 const sync=attachEarthControls({querySelector:s=>s.includes('diagnostic')?diagnostic:tools},
     {earthView:nav.navigate,hasEarthObserver:nav.hasObserver,basemapReady:false,basemapStatus:'map-texture'},abort.signal);
@@ -104,6 +105,27 @@ const oldCamera=camera;buttons[2].click();assert.equal(camera,oldCamera);
 abort.abort();assert.equal(tools.hidden,true);
 assert.ok(renders>=5&&cancels>=5);
 console.log('VISUALIZER_LOCATION_PREVIEW=PASS');
+
+// Independent, selector-accurate unified camera controls fixture.
+{
+    const abort=new AbortController();let value=370,mode='overview',changed=null,released=0;
+    const element=()=>({dataset:{},disabled:false,attrs:{},events:{},value:'',
+        setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.events[k]=f;}});
+    const buttons=['overview','local'].map(earthView=>{const b=element();b.dataset.earthView=earthView;return b;});
+    const zoom=element(),tools={hidden:true,querySelectorAll:()=>buttons,
+        querySelector:key=>key==='input[data-earth-zoom]'?zoom:null};
+    const adapter={hasEarthObserver:()=>true,basemapReady:true,overviewFit:()=>mode==='overview',
+        zoomValue:()=>value,setZoom:v=>{value=v;return true;},earthView:m=>{mode=m;value=m==='overview'?370:820;return true;},
+        onCameraChange:callback=>{changed=callback;return ()=>released++;}};
+    attachEarthControls({querySelector:key=>key==='[data-earth-controls]'?tools:null},adapter,abort.signal);
+    assert.equal(zoom.value,'370');assert.equal(buttons[0].attrs['aria-pressed'],'true');
+    zoom.value='500';zoom.events.input();assert.equal(value,500);
+    buttons[1].events.click();assert.equal(zoom.value,'820');assert.equal(buttons[1].attrs['aria-pressed'],'true');
+    value=650;changed();assert.equal(zoom.value,'650');
+    buttons[0].events.click();assert.equal(zoom.value,'370');
+    abort.abort();assert.equal(released,1);assert.equal(tools.hidden,true);
+    console.log('VEDA_CAMERA_CONTROL_BINDING=PASS');
+}
 const radius=6378137,shells=earthDisplayShells(radius);
 const o=[radius,0,0],raw=new Map([['observer',o],['sky-point-0-0',[radius,100,0]],
     ['reference-equator-0',[radius,100,0]],['grid-horizon-0',[radius,0,100]],['section-point-0',[radius,2,3]]]);

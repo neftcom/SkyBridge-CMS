@@ -199,7 +199,7 @@ def check_analysis_views(page):
     assert page.locator('[data-custom-plane-settings]').is_visible()
     assert page.locator('[data-plane-x],[data-plane-y],[data-plane-normal]').all_text_contents()==['A','U','R']
     angle=page.locator('input[data-plane-azimuth]')
-    assert page.locator('[data-plane-azimuth]').count()==1
+    assert angle.count()==1
     exact=page.locator('input[data-plane-azimuth-exact]')
     page.locator('[data-plane-preset="180"]').click()
     assert angle.input_value()==exact.input_value()=='180'
