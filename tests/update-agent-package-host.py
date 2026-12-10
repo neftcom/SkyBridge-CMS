@@ -217,7 +217,7 @@ def dynamic_env_fixture(runtime):
     same fixed path as the real PHP fixture, so the first exec tests the
     loader boundary instead of hiding it with a static env stand-in.
     """
-    binary=Path('/usr/bin/env');C['trusted_root'](binary)
+    binary=Path('/usr/bin/env').resolve(strict=True);C['trusted_root'](binary)
     shutil.copyfile(binary,runtime/'usr/bin/env');(runtime/'usr/bin/env').chmod(0o755)
     result=subprocess.check_output(['/usr/bin/ldd',str(binary)],text=True,
                                    env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C'},timeout=30)
