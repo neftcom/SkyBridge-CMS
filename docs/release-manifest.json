@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "f9453369cd533945ff50c084c08fd272ed46011a",
-  "local_candidate": "Build 20261210004: fix observer silhouette selection based on texture alpha, ensure a visible observer pixel takes priority over overlapping lines without stealing picks in transparent padding, recover failed city catalogue loads with bounded cache reload and unchanged SHA-256, catch owner module import errors with numeric fallback. Local real Three.js sprite/canvas raycast, exact city loader unit tests and owner module failure browser test passed. Full WebGL and compact-workspace qualification pending. Core, schema, signed channel and published 043 archive unchanged.",
-  "inventory_sha256": "29f010a40abbab5a55187160f40951019584c2d60fb3b6f32fb6c1ebd9b8b8fd",
+  "base_code_commit": "293d3906e6906235b704d32641bfe7ff83dcf0f9",
+  "local_candidate": "Build 20261210005: correct duplicate observer-alpha test declaration; revalidate pinned basemap and make at most one cache reload after invalid successful HTTP response, retaining shared timeout and fail-closed checksum/size checks. Local exact test syntax and basemap texture/cache recovery tests passed; full renderer and compact workspace qualification pending. Core, schema, signed channel and published 043 archive unchanged.",
+  "inventory_sha256": "4c4b1a6251d6b23d29a0e22a71da03c736cff12f5e8be50ce69651f4585f54a8",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "77098a6e1e4d25ec786cbbb48f6aac0c3b6cfe05"
+      "git_blob_sha1": "fbfae60cb84d282bb1011ba9b28b439af9bf00d5"
     },
     {
       "path": "account.php",
@@ -199,7 +199,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6040,
-      "git_blob_sha1": "0b77ab53b0ae8ad8277f977a3d5e559b87f9c7aa"
+      "git_blob_sha1": "7e8c9eecf0a6da5781ccec25bf0e887f0ae2d0ea"
     },
     {
       "path": "docs/be/templates.md",
@@ -249,7 +249,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4449,
-      "git_blob_sha1": "386e6ea230b4badba905044e2a543d550eccc22a"
+      "git_blob_sha1": "25371095850497bda2ed0151f8e39f8b8a268554"
     },
     {
       "path": "docs/de/templates.md",
@@ -279,7 +279,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13135,
-      "git_blob_sha1": "57a7b1c5d480e57f5b6435e5478511a8b6f2a538"
+      "git_blob_sha1": "36f291787638a785fe7d91c377b8be387a7c2c80"
     },
     {
       "path": "docs/en/templates.md",
@@ -304,7 +304,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4451,
-      "git_blob_sha1": "56e27f5e48a426577ff058bd90ab128619d73e77"
+      "git_blob_sha1": "f952d5f1044015bd8f4f80f7a9d1b4cf8b7c3a53"
     },
     {
       "path": "docs/fr/templates.md",
@@ -329,7 +329,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4304,
-      "git_blob_sha1": "81a09069175c34bad9eaf324f3474a2480daed51"
+      "git_blob_sha1": "76163d93c54e26bba84e96f0420fb2b98b46cdb0"
     },
     {
       "path": "docs/it/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 22697,
-      "git_blob_sha1": "e73bd90dae828fbcd86b851dc28c620b2a943c4c"
+      "git_blob_sha1": "2421c6ebf107a4f8965ef99fdcd6422dfa4a1de9"
     },
     {
       "path": "docs/paid-access.md",
@@ -404,7 +404,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 14669,
-      "git_blob_sha1": "b3ee1e66041fd91be90d9582e533f75b6f1f02cb"
+      "git_blob_sha1": "d4ae6a11721ecd241f919319a403f1b2c7541e60"
     },
     {
       "path": "docs/ru/templates.md",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 38030,
-      "git_blob_sha1": "3206cf08c449249d14ee3780d9a54cf70dc3838c"
+      "bytes": 38649,
+      "git_blob_sha1": "2daa6f86c2afb95b155438aedb8ad5af13b29ef9"
     },
     {
       "path": "docs/veda/README.md",
@@ -2349,7 +2349,7 @@
     {
       "path": "modules/veda/module.json",
       "bytes": 4086,
-      "git_blob_sha1": "678783d03202b10093da78c58715f7bf5f8397b1"
+      "git_blob_sha1": "c07e2e7a0550b26867e1384cda37ce21e020a9fc"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -6578,8 +6578,8 @@
     },
     {
       "path": "templates/admin/modules/veda/earth-basemap.js",
-      "bytes": 5087,
-      "git_blob_sha1": "049e80700001e23bc943d29244ab4c0705654d60"
+      "bytes": 5600,
+      "git_blob_sha1": "c09fd1ce7210a80273697cfd9855ad1fa7cf173e"
     },
     {
       "path": "templates/admin/modules/veda/earth-controls.php",
@@ -10913,8 +10913,8 @@
     },
     {
       "path": "tests/veda-earth-texture.mjs",
-      "bytes": 3546,
-      "git_blob_sha1": "6dda20992487c922b6e3713c566a5923e46a47ab"
+      "bytes": 5123,
+      "git_blob_sha1": "d4a0cb37bf0fc7faa2e7e25ac2fc2ee592e9b481"
     },
     {
       "path": "tests/veda-install-matrix.php",
@@ -11073,8 +11073,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 16876,
-      "git_blob_sha1": "b65ef20da7972c7dd519cc9188a09b2c23d5804d"
+      "bytes": 16906,
+      "git_blob_sha1": "ddfbf3b30f2d788cb0b56b75420b0f09f8884e62"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",
