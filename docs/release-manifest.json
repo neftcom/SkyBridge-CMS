@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "97a6f15dca1ca964e5a2f299eb6473f4dbffd3e4",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 specialized editor configuration rehearsal in protected PHP systemd namespace, independent exact SQLite settings and unrelated data comparison, guarded component DB image publication and rollback, candidate native editor install/update and post-switch rollback qualification. Production admission and PostgreSQL installation remain closed.",
-  "inventory_sha256": "8751cb9bb518b498996ff81b277086a1ce6cbf26cb1271cd43f8092b6be706b8",
+  "base_code_commit": "376acd6769073e39b6808d8a1ba7c3012881f121",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 PostgreSQL offline update-state candidate with full owned-table native row digests and raw sequence states, independently signed schema and operation/offer binding, immutable evidence publication and exact rollback comparison, real private dual-backend CI. Native recovery archive and live PostgreSQL enrollment/application are not yet qualified. Production component admission remains closed.",
+  "inventory_sha256": "29db1a293f72f5a1c0afeb9661a252177c27665e0c105077b7bf372c062e412f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 8823,
-      "git_blob_sha1": "ba64d90ea69f8f49a13d719dc91476f5871fbe71"
+      "bytes": 9265,
+      "git_blob_sha1": "397e48f6e83ab76fe9b592c40547c89f79eb5fc1"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4421,
-      "git_blob_sha1": "13e08238cbdd65e74921f5ca3b2afd2535a4d507"
+      "bytes": 4652,
+      "git_blob_sha1": "38511d81ebdf63894caad6961e57909cfa529fce"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 41534,
-      "git_blob_sha1": "a30013c7c4899fe3e6f31b058594661ac7ca47f0"
+      "bytes": 43387,
+      "git_blob_sha1": "a8e47596bea2f8aba96b9cd79c15d06a6c926b3f"
     },
     {
       "path": "docs/veda-integration.md",
@@ -5690,6 +5690,11 @@
       "path": "system/database/postgresql/schema.php",
       "bytes": 13942,
       "git_blob_sha1": "7c13fbd939fcedf5933c716c077851b45730dd36"
+    },
+    {
+      "path": "system/database/postgresql/update-state.php",
+      "bytes": 11485,
+      "git_blob_sha1": "da72215b119ee9cefe364153d37251964c1f3c74"
     },
     {
       "path": "system/database/postgresql/workspaces.sql",
@@ -10783,13 +10788,23 @@
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
-      "bytes": 14412,
-      "git_blob_sha1": "997bd84197c385fc807429a9a65a3f3dbd45f86c"
+      "bytes": 14916,
+      "git_blob_sha1": "d8ffaac86722b0d33ae13b9ab9427546b441b5d3"
     },
     {
       "path": "tests/postgresql-runtime-admission.php",
       "bytes": 6361,
       "git_blob_sha1": "edec576fcbcfbdec3ea03c13fb8b9c0acdfb0566"
+    },
+    {
+      "path": "tests/postgresql-update-matrix.py",
+      "bytes": 5195,
+      "git_blob_sha1": "6a3467ab0ec02223f733499abfa8f8ba7dd5e9d3"
+    },
+    {
+      "path": "tests/postgresql-update-state.php",
+      "bytes": 5734,
+      "git_blob_sha1": "06d6abb814d445ecc3ecfe68bea7a8c96b2ad5b9"
     },
     {
       "path": "tests/presentation-extension.php",
