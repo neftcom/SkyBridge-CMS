@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Unified package transaction candidate; not imported by the active agent.
+
+The enrolled host must implement the shared service guard, writer fence,
+catalogue admission, isolated native runner and trusted receipt publication.
+This coordinator never installs a guard or enrolls a host by itself.
+"""
+from contextlib import contextmanager
+import fcntl
+import os
+from pathlib import Path
+import runpy
+import shutil
+import stat
+import uuid
+
+W=runpy.run_path(str(Path(__file__).with_name('update-agent-package-switch.py')))
+R,E,K,S,M,P,C,need=[W[n] for n in ('R','E','K','S','M','P','C','need')]
+D=R['D'];N=R['N']
+PENDING='package-pending.json'
+PHASES={'quiescing','backup','prepared','switching','migrating','checking','starting',
+        'committed','reverting','restored'}
+
+
+def protected_record(path):
+    if not path.exists() and not path.is_symlink():
+        return None
+    s=path.lstat()
+    need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
+         stat.S_IMODE(s.st_mode)==0o600,'Invalid transaction state file')
+    return C['decode'](path.read_bytes())
+
+
+def package_guard(state,site,unit,fpm):
+    """Additional gate for the existing service guard (integration pending).
+
+    Both legacy and unified gates must pass. Any unknown, damaged or
+    unfinished journal fails closed. Never interpret it as legacy state.
+    """
+    try:
+        j=protected_record(Path(state)/PENDING)
+        if j is None:
+            return True # the legacy guard remains independently mandatory
+        if j['phase'] in ('committed','restored'):
+            return True
+        fence=Path(site)/'.cms-update-fence'
+        return (j['phase']=='starting' and unit==fpm and
+                not fence.is_symlink() and fence.is_file() and
+                C['decode'](fence.read_bytes())=={'job':j['id']})
+    except (OSError,ValueError,TypeError,KeyError):
+        return False
+
+
+class Transaction:
+    """One protected core operation, with a durable undo decision.
+
+    Host adapter is trusted deployment infrastructure, not archive content
+    or a web-supplied callback. No production adapter is registered yet.
+    A process interruption (BaseException) deliberately retains the journal;
+    recover() can replay the old or committed direction idempotently.
+    """
+    def __init__(self,profile,backend):
+        self.site=Path(profile['site']);self.state=S['private_root'](profile['state'],self.site)
+        self.role=profile['roles']['code'];self.backend=backend
+        self.pending=self.state/PENDING;self.fence=self.site/'.cms-update-fence'
+        self.tag=E['hashlib'].sha256(os.fsencode(self.site)).hexdigest()[:24]
+
+    @contextmanager
+    def lock(self):
+        path=self.state/'agent.lock'
+        fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+        try:
+            s=os.fstat(fd)
+            need(stat.S_ISREG(s.st_mode) and s.st_uid==os.geteuid() and s.st_nlink==1 and
+                 not s.st_mode&0o077,'Invalid common agent lock')
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            need(E['node'](path)==[s.st_dev,s.st_ino],'Agent lock replaced')
+            for n in ('pending.json','prune.json','request.json','agent-proposal'):
+                need(E['node'](self.state/n) is None,'Legacy or privileged operation pending')
+            yield
+        finally:
+            os.close(fd)
+
+    def paths(self,j):
+        ident=j['id'];need(type(ident) is str and E['ID'].fullmatch(ident),'Invalid transaction identity')
+        return (self.state/('package-job-'+ident),
+                self.site.parent/('.cms-package-'+self.tag+'-'+ident))
+
+    def save(self,j,phase):
+        need(phase in PHASES,'Unknown transaction phase')
+        j['phase']=phase
+        E['atomic'](self.pending,j)
+
+    def validate(self,j):
+        need(j['format']=='skybridge.cms.core-transaction/1' and j['phase'] in PHASES and
+             type(j['mutating']) is bool and E['node'](self.site)==j['site_id'] and
+             E['node'](self.site.parent)==j['parent_id'],'Transaction deployment differs')
+        self.backend.inspect();self.backend.admit_unified()
+        job,stage=self.paths(j)
+        for path,identity in ((job,j['job_id']),(stage,j['stage_id'])):
+            s=path.lstat()
+            need(E['node'](path)==identity and path.resolve(strict=True)==path and stat.S_ISDIR(s.st_mode)
+                 and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o700,
+                 'Transaction storage identity differs')
+        if j['mutating']:
+            need(P['digest'](j['backup_sha']) and j['entries'] and j['before'] and j['after'],
+                 'Incomplete undo journal')
+        return job,stage
+
+    def fence_site(self,j):
+        if E['node'](self.fence) is None:
+            E['atomic'](self.fence,{'job':j['id']},0o644)
+        else:
+            need(C['decode'](self.fence.read_bytes())=={'job':j['id']},'Foreign maintenance fence')
+
+    def check_live(self,j,forward):
+        receipt=j['target'] if forward else j['source']
+        inventory=j['after'] if forward else j['before']
+        if inventory is not None:
+            W['verify_roots'](self.site,self.role,j['roots'],inventory)
+        R['verify_components'](self.site,self.role,j['components'])
+        self.backend.current(self.site,receipt['schema'])
+
+    def same_database(self,job,expected):
+        path=job/'comparison.sqlite3'
+        # This path is exclusively owned by this durable operation. Remove
+        # only a prior complete regular comparison file, never a link.
+        if E['node'](path) is not None:
+            s=path.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and
+                                  s.st_uid==os.geteuid(),'Invalid comparison snapshot')
+            E['remove'](path)
+        self.backend.snapshot(self.site,path);D['no_sidecars'](path)
+        return path,E['digest'](path)==expected
+
+    def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None):
+        with self.lock():
+            need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
+            self.backend.inspect();self.backend.admit_unified()
+            self.backend.revalidate_package(stage_id,installed)
+            limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
+            site=K['protected_site'](self.site,self.role)
+            independent=M['inventory'](component_rows,R['component_path'])
+            R['verify_components'](site,self.role,independent)
+            # Verify the retained signed offer before touching service state.
+            _,_,offer,review,_,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits)
+            roots,before,after,_,_=W['projection'](offer,review,installed,component_rows,privileged_rows)
+            W['verify_roots'](site,self.role,roots,before)
+            ident=uuid.uuid4().hex;job,stage=self.paths({'id':ident})
+            job.mkdir(mode=0o700)
+            try:
+                stage.mkdir(mode=0o700)
+            except Exception:
+                job.rmdir();raise
+            j={'format':'skybridge.cms.core-transaction/1','id':ident,'site_id':E['node'](site),
+               'parent_id':E['node'](site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),
+               'source':installed,'target':offer['target'],'roots':roots,'before':before,'after':after,
+               'components':independent,'entries':[],'services':None,'backup_sha':None,
+               'mutating':False,'package_operation':stage_id,'plan_id':None,'rehearsal':None}
+            try:
+                j['services']=self.backend.active_units()
+                # Persist the undo intent before a fence or service change.
+                E['fsync_dir'](self.state);E['fsync_dir'](site.parent)
+                self.save(j,'quiescing');self.fence_site(j)
+                self.backend.stop_units(j['services']);self.backend.idle(site)
+                self.backend.revalidate_package(stage_id,installed)
+                self.check_live(j,False)
+                snap=self.state/('snapshot-'+ident+'.sqlite3')
+                self.backend.snapshot(site,snap);D['no_sidecars'](snap)
+                s=snap.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid()
+                                    and stat.S_IMODE(s.st_mode)==0o600,'Unprotected recovery snapshot')
+                snapshot={'path':snap.name,'bytes':s.st_size,'sha256':E['digest'](snap)}
+                # Keep independent sealed recovery bytes, including sessions.
+                private={'uid':os.geteuid(),'gid':self.state.stat().st_gid}
+                K['transfer'](self.state,snap.name,private,snapshot,private=True,
+                              dest=job/'before.sqlite3',dest_root=job)
+                E['fsync_dir'](job);j['backup_sha']=snapshot['sha256'];self.save(j,'backup')
+                work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
+                                            der,openssl,component_rows,snapshot,runner,limits)
+                j['rehearsal']=work.name;j['plan_id']=receipt['plan_id']
+                need(receipt['state']=='ISOLATED_NATIVE_REHEARSAL_PASSED' and
+                     receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'],
+                     'Isolated rehearsal identity differs')
+                total=sum(r['bytes'] for r in after.values())
+                need(total<=limits['expanded_bytes'] and shutil.disk_usage(stage).free>=total+limits['reserve_bytes'],
+                     'Switch staging storage budget exceeded')
+                entries,old,new=W['prepare_switch'](site,stage,self.role,work,offer,review,installed,
+                                                     component_rows,privileged_rows)
+                need(old==before and new==after,'Switch projection changed')
+                j['entries']=entries;self.save(j,'prepared')
+                self.backend.revalidate_package(stage_id,installed);self.check_live(j,False)
+                _,same=self.same_database(job,j['backup_sha'])
+                need(same,'Database changed after isolated rehearsal')
+                # A crash at any individual exchange can be reversed using
+                # inode pairs. The durable decision must precede the first.
+                j['mutating']=True;self.save(j,'switching')
+                E['switch'](site,stage,entries,True)
+                checkpoint=None;steps=receipt['core_steps']
+                if steps:
+                    self.save(j,'migrating')
+                    result=self.backend.cli(site,'apply',j['plan_id'],'--offline',update_root=work/'update')
+                    checkpoint=result.get('checkpoint')
+                    need(result.get('status')=='UPDATED' and result.get('schema')==j['target']['schema']
+                         and type(checkpoint) is str and D['CHECKPOINT'].fullmatch(checkpoint),
+                         'Protected native migration failed')
+                    verified=self.backend.cli(site,'verify',checkpoint)
+                    need(verified.get('id')==checkpoint and verified.get('plan',{}).get('id')==j['plan_id']
+                         and verified.get('database',{}).get('schema')==installed['schema'],
+                         'Protected native checkpoint differs')
+                self.save(j,'checking');self.check_live(j,True)
+                self.save(j,'starting');self.backend.start_fpm();self.backend.probe(site,j['target'])
+                check,same=self.same_database(job,j['backup_sha'])
+                if steps:
+                    D['compare_data'](job/'before.sqlite3',check,installed['schema'],j['target']['schema'],
+                                      steps,checkpoint,j['plan_id'],limits['download_seconds'])
+                else:
+                    need(same,'Files-only transition changed the database')
+                self.save(j,'committed');self.finish(j)
+                return {'status':'ACCEPTED','operation':ident,'target':j['target']}
+            except Exception:
+                if self.pending.exists():
+                    self.recover_locked()
+                else:
+                    shutil.rmtree(stage);shutil.rmtree(job)
+                    E['fsync_dir'](self.state);E['fsync_dir'](site.parent)
+                raise
+
+    def finish(self,j):
+        job,stage=self.validate(j)
+        forward=j['phase']=='committed'
+        need(forward or j['phase']=='restored','Not a terminal transaction')
+        # Publication adapter must be idempotent and preserve independent
+        # component receipts. Never replace the legacy baseline implicitly.
+        self.backend.publish_core(j['target'] if forward else j['source'],j)
+        self.backend.start_fpm()
+        if E['node'](self.fence) is not None:
+            need(C['decode'](self.fence.read_bytes())=={'job':j['id']},'Foreign maintenance fence')
+            E['remove'](self.fence)
+        self.backend.start_units(j['services'])
+        if not (job/'receipt.json').exists():
+            E['atomic'](job/'receipt.json',{'id':j['id'],'state':'accepted' if forward else 'rolled_back',
+                     'source':j['source'],'target':j['target'],'backup_sha256':j['backup_sha'],
+                     'stage_id':j['stage_id'],'site_id':j['site_id']})
+        # The rollback code roots and sealed recovery snapshot stay private
+        # for independent retention. Only the duplicate input is removed.
+        snap=self.state/('snapshot-'+j['id']+'.sqlite3')
+        if E['node'](snap) is not None:
+            E['remove'](snap)
+        E['remove'](self.pending)
+
+    def recover_locked(self):
+        j=protected_record(self.pending)
+        if j is None:
+            return
+        job,stage=self.validate(j)
+        if j['phase'] in ('committed','restored'):
+            self.finish(j);return
+        self.fence_site(j);self.save(j,'reverting')
+        self.backend.stop_units(j['services'])
+        if j['mutating']:
+            E['switch'](self.site,stage,j['entries'],False)
+            backup=job/'before.sqlite3'
+            D['no_sidecars'](backup)
+            need(E['digest'](backup)==j['backup_sha'],'Recovery snapshot differs')
+            _,same=self.same_database(job,j['backup_sha'])
+            if not same:
+                self.backend.restore(self.site,backup,j['backup_sha'])
+                _,same=self.same_database(job,j['backup_sha'])
+                need(same,'Restored database snapshot differs')
+        self.check_live(j,False);self.save(j,'restored');self.finish(j)
+
+    def recover(self):
+        with self.lock():
+            self.recover_locked()
