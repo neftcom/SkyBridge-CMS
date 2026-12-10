@@ -79,17 +79,44 @@ def check_display(page):
     page.locator('[data-earth-view="overview"]').click()
     assert page.evaluate('() => fixture.adapters.cesium.overviewFit()')
     assert page.evaluate('() => fixture.adapters.cesium.celestialShellVisible()')
-    host=page.locator('[data-renderer="cesium"]')
-    host.scroll_into_view_if_needed()
-    box=host.bounding_box()
-    page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
-    for _ in range(5):page.mouse.wheel(0,-900)
-    page.wait_for_function("""() => {
-        const a=fixture.adapters.cesium,{position:p}=a.cameraState();
-        return Math.hypot(...p)<a.overviewMinimumDistance()*.95&&a.celestialShellVisible();
-    }""")
+    canvas=page.locator('[data-renderer="cesium"] canvas')
+    canvas.scroll_into_view_if_needed()
+    canvas.hover()
+    camera_distance=lambda:page.evaluate('() => Math.hypot(...fixture.adapters.cesium.cameraState().position)')
+    start=camera_distance()
+    page.mouse.wheel(0,-120)
+    page.wait_for_function("""before => {
+        const a=fixture.adapters.cesium;
+        return Math.hypot(...a.cameraState().position)<before*.95&&a.celestialShellVisible();
+    }""",arg=start)
+    zoomed=camera_distance()
+    page.mouse.wheel(0,120)
+    page.wait_for_function('before => Math.hypot(...fixture.adapters.cesium.cameraState().position)>before*1.03',arg=zoomed)
+    assert abs(camera_distance()-start)<start*.025
+    # Deliver a two-finger gesture to the same actual canvas, not an adapter
+    # method or a synthetic change of model/camera identity.
+    canvas.hover()
+    box=canvas.bounding_box()
+    x,y=round(box['x']+box['width']/2),round(box['y']+box['height']/2)
+    cdp=page.context.new_cdp_session(page)
+    cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
+    def points(span):
+        return [{'x':x-span,'y':y,'id':0},{'x':x+span,'y':y,'id':1}]
+    try:
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points(45)})
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':points(85)})
+        page.wait_for_function("""before => {
+            const a=fixture.adapters.cesium;
+            return Math.hypot(...a.cameraState().position)<before*.9&&a.celestialShellVisible();
+        }""",arg=start)
+    finally:
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        cdp.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
+        cdp.detach()
     assert page.evaluate('() => fixture.adapters.cesium.scene_sha256')==identity
     page.locator('[data-camera-reset="cesium"]').click()
+    page.wait_for_function('before => Math.abs(Math.hypot(...fixture.adapters.cesium.cameraState().position)-before)<before*.025',arg=start)
+    print('VEDA_OVERVIEW_WHEEL_PINCH_BROWSER=PASS')
     assert page.locator('[data-result-panel]:visible').count()==1
     frame=page.evaluate('() => fixture.timeline.index()')
     for key in ('positions','aspects','houses','chart','samples','info','layers'):

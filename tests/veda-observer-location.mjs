@@ -67,7 +67,7 @@ assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');
 
 const cameraSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
-const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
+const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
 assert.equal(earthResolutionScale(1500,900,2),1);
 assert.equal(earthResolutionScale(1000,700,2.5),1);
 for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
@@ -78,3 +78,40 @@ const frustum={fovy:Math.PI/3,aspectRatio:1.6},earthRadius=6378137,outerRadius=e
 assert.equal(earthViewHeight(frustum,earthRadius,'overview',outerRadius),earthOverviewFitDistance(frustum,outerRadius)-earthRadius);
 assert.equal(earthViewHeight(frustum,earthRadius,'local',outerRadius),20000);
 console.log('VEDA_INITIAL_FIT_NATIVE_RESOLUTION=PASS');
+
+// A real Earth surface bound replaces the old outer-sphere clamp.
+assert.ok(earthOverviewZoomHeight(30000000,120,50,1e9)<26000000);
+assert.equal(earthOverviewZoomHeight(51,900,50,1e9),50);
+assert.equal(earthOverviewZoomHeight(1e9,-900,50,1e9),1e9);
+assert.equal(earthOverviewZoomHeight(10,Infinity,50,1e9),null);
+assert.equal(earthOverviewPinchDelta({startPosition:{y:50},endPosition:{y:100}}),600*Math.log(2));
+assert.equal(earthOverviewPinchDelta({startPosition:{y:0},endPosition:{y:100}}),null);
+{
+    const listeners=new Map(),inputs=new Map(),canvas={clientHeight:800,
+        addEventListener:(k,fn)=>listeners.set(k,fn),removeEventListener:(k,fn)=>{assert.equal(listeners.get(k),fn);listeners.delete(k);}};
+    class Cart {
+        constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
+        static magnitude(p){return Math.hypot(p.x,p.y,p.z);}
+        static multiplyByScalar(p,k,r){Object.assign(r,{x:p.x*k,y:p.y*k,z:p.z*k});return r;}
+        static clone(p){return new Cart(p.x,p.y,p.z);}
+    }
+    let destroyed=false,requests=0,enabled=true,cancelled=0,prevented=0;
+    const native={Cartesian3:Cart,Matrix4:{IDENTITY:'identity'},ScreenSpaceEventType:{PINCH_MOVE:'pinch'},
+        ScreenSpaceEventHandler:class {constructor(e){assert.equal(e,canvas);}setInputAction(fn,k){inputs.set(k,fn);}destroy(){destroyed=true;inputs.clear();}}};
+    const camera={positionWC:new Cart(earthRadius+30000000,0,0),directionWC:new Cart(-1,0,0),upWC:new Cart(0,0,1),
+        cancelFlight(){cancelled++;},setView(v){assert.deepEqual(v.orientation,{direction:this.directionWC,up:this.upWC});this.positionWC=v.destination;}};
+    const scene={canvas,camera,globe:{ellipsoid:{scaleToGeocentricSurface(p,r){return Cart.multiplyByScalar(p,earthRadius/Cart.magnitude(p),r);}}},requestRender(){requests++;}};
+    const controller={enableInputs:true,minimumZoomDistance:50,maximumZoomDistance:1e9};
+    const remove=attachEarthOverviewZoom(native,scene,controller,()=>enabled);
+    const wheel=deltaY=>listeners.get('wheel')({deltaY,deltaMode:0,preventDefault(){prevented++;}});
+    const original=camera.positionWC.x;
+    wheel(-120);assert.ok(camera.positionWC.x<original*.95);
+    wheel(120);assert.ok(Math.abs(camera.positionWC.x-original)<1e-6);
+    inputs.get('pinch')({distance:{startPosition:{y:50},endPosition:{y:100}}});
+    const pinched=camera.positionWC.x;assert.ok(pinched<original*.8);
+    enabled=false;wheel(-120);assert.equal(camera.positionWC.x,pinched);
+    enabled=true;controller.enableInputs=false;wheel(-120);assert.equal(camera.positionWC.x,pinched);
+    assert.equal(requests,3);assert.equal(cancelled,3);assert.equal(prevented,2);
+    remove();remove();assert.ok(destroyed);assert.equal(listeners.size,0);
+}
+console.log('VEDA_OVERVIEW_ZOOM_INPUT=PASS');

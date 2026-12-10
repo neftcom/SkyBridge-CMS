@@ -58,6 +58,50 @@ export function earthOverviewFitDistance(frustum,radius,fraction=.91){
         Math.atan(Math.tan(v/2)*Math.min(1,a)):.3;
     return radius/Math.sin(Math.atan(Math.tan(half)*fraction));
 }
+// Zoom above the real ellipsoid rather than picking a schematic sky line.
+// Positive deltas approach Earth; logarithmic pinch deltas use the same path.
+export function earthOverviewZoomHeight(height,delta,min,max){
+    if(![height,delta,min,max].every(Number.isFinite)||height<=0||min<=0||max<min)return null;
+    return Math.max(min,Math.min(max,height*Math.exp(-Math.max(-.8,Math.min(.8,delta/600)))));
+}
+export function earthOverviewPinchDelta(distance){
+    const from=distance?.startPosition?.y,to=distance?.endPosition?.y;
+    return Number.isFinite(from)&&Number.isFinite(to)&&from>0&&to>0?600*Math.log(to/from):null;
+}
+export function attachEarthOverviewZoom(C,scene,controller,enabled){
+    const canvas=scene.canvas,camera=scene.camera,ellipsoid=scene.globe.ellipsoid;
+    let closed=false;
+    const active=()=>!closed&&enabled()&&controller.enableInputs;
+    const zoom=delta=>{
+        if(!active()||!Number.isFinite(delta)||delta===0)return;
+        const eye=camera.positionWC,length=C.Cartesian3.magnitude(eye);
+        if(!Number.isFinite(length)||length<=0)return;
+        const ground=ellipsoid.scaleToGeocentricSurface(eye,new C.Cartesian3());
+        if(!ground)return;
+        const radius=C.Cartesian3.magnitude(ground),height=length-radius;
+        const next=earthOverviewZoomHeight(height,delta,Math.max(1,controller.minimumZoomDistance),controller.maximumZoomDistance);
+        if(next===null||next===height)return;
+        const destination=C.Cartesian3.multiplyByScalar(eye,(radius+next)/length,new C.Cartesian3());
+        const direction=C.Cartesian3.clone(camera.directionWC),up=C.Cartesian3.clone(camera.upWC);
+        camera.cancelFlight();
+        camera.setView({destination,orientation:{direction,up},endTransform:C.Matrix4.IDENTITY});
+        scene.requestRender();
+    };
+    const handler=new C.ScreenSpaceEventHandler(canvas);
+    handler.setInputAction(m=>zoom(earthOverviewPinchDelta(m.distance)),C.ScreenSpaceEventType.PINCH_MOVE);
+    const wheel=e=>{
+        if(!active())return;
+        if(!Number.isFinite(e.deltaY))return;
+        e.preventDefault();
+        const scale=e.deltaMode===1?40:e.deltaMode===2?Math.max(1,canvas.clientHeight):1;
+        zoom(-e.deltaY*scale);
+    };
+    canvas.addEventListener('wheel',wheel,{passive:false});
+    return ()=>{
+        if(closed)return;
+        closed=true;canvas.removeEventListener('wheel',wheel);handler.destroy();
+    };
+}
 // Match physical display pixels where practical. Bound both texture
 // dimensions and total drawing-buffer area on high-density tablets.
 export function earthResolutionScale(width,height,ratio=1){
