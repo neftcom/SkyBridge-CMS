@@ -102,10 +102,8 @@
 .veda-scene-controls p{margin:.35rem 0 0;font-size:.8rem;color:var(--muted,inherit)}
 .cms-observation-workspace{container-type:inline-size}
 
-.veda-visualization-info{margin:.25rem 0 0;padding:.2rem 0;border:0;font-size:.8rem;color:var(--muted,inherit)}
-.veda-visualization-info summary{cursor:pointer;width:fit-content}
-.veda-visualization-info p{margin:.35rem 0}
-.veda-visualization-info [hidden]{display:none!important}
+.veda-map-attribution{margin:.15rem 0 0;color:var(--muted,inherit);font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
+.veda-map-attribution [hidden]{display:none!important}
 
 /* Native canvases and the Cesium widget must fill exactly the same square. */
 .veda-observer-globe,.cms-observation-workspace .pane[data-renderer="cesium"]{padding:0}
@@ -308,12 +306,17 @@
 .veda-observer-layout .veda-workspace-form :is(select,input){min-width:0;max-width:100%;box-sizing:border-box}
 .veda-camera-field{position:relative;min-width:0;isolation:isolate}
 [data-initial-view="unified"] [data-spatial-panel="earth"]>.panel-head:empty{display:none}
-.veda-camera-overlay{position:absolute;inset-inline-end:.65rem;inset-block-end:.65rem;z-index:2;display:grid;gap:.35rem;width:min(17rem,calc(100% - 1.3rem));padding:.4rem;background:var(--surface,#fff);border:1px solid var(--line,#d5dce5);border-radius:.5rem;box-sizing:border-box;box-shadow:0 2px 8px #0001}
-.veda-camera-presets{display:grid;grid-template-columns:1fr 1fr;gap:.25rem}
-.cms-observation-workspace .veda-camera-presets button{min-width:0;width:100%;min-height:40px;padding:.3rem .35rem;font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
-.veda-camera-presets button[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor;outline-offset:-3px}
-.veda-camera-zoom{display:flex;align-items:center;gap:.45rem;font-size:.8rem;min-width:0}
-.veda-camera-zoom input{flex:1;min-width:0;width:100%;margin:0;touch-action:pan-y}
+.veda-camera-overlay{position:absolute;inset-inline-end:.65rem;inset-block-end:.65rem;z-index:2;display:grid;gap:.35rem;width:min(12rem,calc(100% - 1.3rem));padding:.35rem;background:var(--surface,#fff);border:1px solid var(--line,#d5dce5);border-radius:.5rem;box-sizing:border-box;box-shadow:0 2px 8px #0001}
+.veda-camera-presets{display:flex;gap:.25rem;justify-content:flex-end}
+.cms-observation-workspace .veda-navigation-icon,.veda-observer-coordinate-view .veda-navigation-icon{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;box-sizing:border-box}
+.veda-navigation-icon .cms-icon{display:block;width:21px;height:21px;pointer-events:none}
+.veda-navigation-icon:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.veda-navigation-icon:disabled{opacity:.55}
+.veda-camera-zoom{display:flex;align-items:center;gap:.25rem;min-width:0}
+.veda-camera-zoom input{flex:1;min-width:0;width:100%;margin:0;padding:0;touch-action:pan-y}
+.veda-scene-controls .veda-view-options>summary.veda-navigation-icon{display:inline-grid;list-style:none;padding:0}
+.veda-navigation-icon::-webkit-details-marker{display:none}
+[data-sky-play][aria-pressed="false"] [data-pause-icon],[data-sky-play][aria-pressed="true"] [data-play-icon]{display:none}
 .veda-camera-overlay p{margin:0;font-size:.75rem;overflow-wrap:anywhere}
 .veda-calendar{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem}
 .veda-calendar label{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;min-width:0}

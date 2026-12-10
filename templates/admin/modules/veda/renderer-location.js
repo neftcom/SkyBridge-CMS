@@ -297,21 +297,30 @@ export function createLocationPreview(C,widget,marker,navigation=createEarthNavi
 export function attachEarthControls(root,adapter,signal){
     const tools=root?.querySelector('[data-earth-controls]');
     if(!tools)return ()=>{};
-    const buttons=[...tools.querySelectorAll('button[data-earth-view]')],zoom=tools.querySelector('input[data-earth-zoom]');
+    const buttons=[...tools.querySelectorAll('button[data-earth-view]')],zoom=tools.querySelector('input[data-earth-zoom]'),
+        zoomButtons=[...tools.querySelectorAll('button[data-earth-zoom-step]')];
     const zoomReady=!!zoom&&typeof adapter.overviewFit==='function'&&typeof adapter.zoomValue==='function'&&
         typeof adapter.setZoom==='function'&&typeof adapter.onCameraChange==='function';
     const sync=()=>{
         for(const button of buttons){
             button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
-            if(zoomReady)button.setAttribute('aria-pressed',String(adapter.overviewFit()?(button.dataset.earthView==='overview'):(button.dataset.earthView==='local')));
         }
-        if(zoom){const value=zoomReady?adapter.zoomValue():null;zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
+        const value=zoomReady?adapter.zoomValue():null;
+        if(zoom){zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
+        for(const button of zoomButtons)button.disabled=!Number.isFinite(value)||
+            (button.dataset.earthZoomStep==='1'?value>=1000:value<=0);
     };
     for(const button of buttons)button.addEventListener('click',()=>{
         if(!button.disabled){adapter.earthView(button.dataset.earthView);sync();}
     },{signal});
     if(zoomReady){
         zoom.addEventListener('input',()=>{if(!zoom.disabled){adapter.setZoom(Number(zoom.value));sync();}},{signal});
+        for(const button of zoomButtons)button.addEventListener('click',()=>{
+            const value=adapter.zoomValue(),step=Number(button.dataset.earthZoomStep);
+            if(!button.disabled&&Number.isFinite(value)&&(step===1||step===-1))
+                adapter.setZoom(Math.max(0,Math.min(1000,value+step*100)));
+            sync();
+        },{signal});
         const detach=adapter.onCameraChange(sync);
         signal.addEventListener('abort',detach,{once:true});
     }

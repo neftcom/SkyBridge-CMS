@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 // Shared presentation controls; no form submission or calculation input.
 if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_labels');
+require_once dirname(__DIR__,2).'/components/icons.php';
 ?>
 <section class="wide veda-scene-controls" data-spatial-controls hidden>
     <details class="veda-view-options" data-display-menu>
-    <summary><?=$vw('scene_layers')?></summary>
+    <summary class="veda-navigation-icon" aria-label="<?=$vw('scene_layers')?>" title="<?=$vw('scene_layers')?>"><?=cms_admin_icon('layers')?></summary>
     <fieldset class="veda-scene-layers" data-layer-toolbar>
         <legend class="veda-visually-hidden"><?=$vw('scene_layers')?></legend>
         <?php if(($visualizerInitialView??null)!=='unified'): ?>

@@ -56,6 +56,14 @@ with sync_playwright() as pw:
             assert camera['x']>=field_box['x'] and camera['x']+camera['width']<=field_box['x']+field_box['width']+1
             assert camera['y']+camera['height']<=field_box['y']+field_box['height']+1
             assert page.locator('[data-earth-zoom]').is_visible() and page.locator('[data-sky-date]').is_visible()
+            assert page.locator('details[data-earth-info]').count()==0
+            assert page.locator('[data-earth-credit]').count()==1
+            assert page.locator('[data-result-panel="info"] [data-earth-basemap-diagnostic]').count()==1
+            for control in page.locator('.veda-camera-overlay button,.veda-navigation-icon[data-sky-step],button[data-sky-play],[data-display-menu] > summary').all():
+                assert control.get_attribute('aria-label') and control.get_attribute('title')
+                assert control.locator('svg[aria-hidden="true"]').count()>=1
+                assert control.bounding_box()['width']>=43 and control.bounding_box()['height']>=43
+            assert page.locator('[data-play-icon]').is_visible() and not page.locator('[data-pause-icon]').is_visible()
             assert page.locator('[data-map-menu],[data-camera-reset="cesium"]').count()==0
             assert page.locator('[data-veda-observer-settings] > summary').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
             page.locator('[data-display-menu] > summary').click()
@@ -70,6 +78,31 @@ with sync_playwright() as pw:
             assert field.is_visible() and field.input_value()=='55.59'
             print(f'VEDA_COMPACT_WORKSPACE=PASS width={width} stage={before:.0f}->{after:.0f}')
             page.close()
+        # Real control wiring without a GPU: exercise the same logarithmic
+        # slider coordinate used by the adapter, including both endpoints.
+        page=browser.new_page(viewport={'width':390,'height':900})
+        page.set_content(html)
+        value=page.evaluate("""async source=>{
+            const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+            try {
+                const m=await import(url),root=document.querySelector('[data-visualizer-workspace]');
+                let v=900,listener=()=>{},mode=null;
+                const adapter={hasEarthObserver:()=>true,overviewFit:()=>false,zoomValue:()=>v,
+                    setZoom:n=>{v=n;listener();},onCameraChange:fn=>{listener=fn;return ()=>{};},
+                    earthView:x=>{mode=x;},basemapReady:true};
+                const signal=new AbortController();m.attachEarthControls(root,adapter,signal.signal);
+                const plus=root.querySelector('[data-earth-zoom-step="1"]'),minus=root.querySelector('[data-earth-zoom-step="-1"]'),
+                    slider=root.querySelector('[data-earth-zoom]');
+                plus.click();const top=v===1000&&plus.disabled&&slider.value==='1000';
+                minus.click();const back=v===900&&!plus.disabled&&slider.value==='900';
+                v=0;listener();const bottom=minus.disabled&&!plus.disabled;
+                root.querySelector('[data-earth-view="local"]').click();
+                signal.abort();return {top,back,bottom,mode,hidden:root.querySelector('[data-earth-controls]').hidden};
+            } finally {URL.revokeObjectURL(url);}
+        }""",(UI/'renderer-location.js').read_text())
+        assert value=={'top':True,'back':True,'bottom':True,'mode':'local','hidden':True},value
+        print('VEDA_CAMERA_ICON_WIRING=PASS')
+        page.close()
         # The common 2D layer menu must remain usable with the actual public
         # site styling, without introducing hidden-data or geometry changes.
         panel_markup=subprocess.check_output(['php','-r',

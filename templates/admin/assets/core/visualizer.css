@@ -29,3 +29,9 @@
 
 .cms-region-ground-navigator svg{display:block;width:min(100%,30rem);height:8rem;border:1px solid currentColor;touch-action:none;cursor:grab}
 .cms-region-ground-navigator svg:active{cursor:grabbing}
+
+/* Map-style accessible controls, with fixed touch targets. */
+.cms-visualizer-toolbar button,.cms-visualizer-layer-menu summary{display:inline-grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0;box-sizing:border-box;list-style:none}
+.cms-visualizer-layer-menu summary::-webkit-details-marker{display:none}
+.cms-visualizer-toolbar .cms-icon,.cms-visualizer-layer-menu .cms-icon{display:block;width:21px;height:21px;pointer-events:none}
+.cms-visualizer-toolbar button:focus-visible,.cms-visualizer-layer-menu summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}

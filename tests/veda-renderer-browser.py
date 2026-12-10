@@ -92,8 +92,8 @@ def browser_check(origin, model):
             }""")
             page.locator('[data-camera-reset="cesium"]').click()
             page.wait_for_function("() => document.querySelector('[data-earth-credit]').textContent.includes('Natural Earth')")
-            assert page.locator('[data-earth-info]').get_attribute('open') is None
-            assert not page.locator('[data-earth-credit]').is_visible()
+            assert page.locator('details[data-earth-info]').count()==0
+            assert page.locator('[data-earth-credit]').is_visible()
             assert 'CesiumJS' in page.locator('[data-earth-credit]').text_content()
             assert page.locator('[data-earth-credit] img').count() == 0
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap-status') == 'ready'
@@ -273,13 +273,12 @@ def browser_check(origin, model):
             assert view.locator('[data-observer-coordinate-value]').inner_text()=='52.25°, 0°'
             page.locator('[data-earth-view="region"]').click()
             assert not marker.is_visible()
-            assert not view.locator('[data-earth-info]').get_attribute('open')
-            view.locator('[data-earth-info] summary').click()
+            assert view.locator('details[data-earth-info]').count()==0
             assert view.locator('[data-earth-credit]').is_visible()
             assert 'Natural Earth' in view.locator('[data-earth-credit]').inner_text()
             assert not outside and not errors and not responses,(outside,errors,responses)
             check_cities(page,view)
-            print('VEDA_OBSERVER_REAL_BROWSER=PASS: exactly one observer presentation, local map and collapsed information')
+            print('VEDA_OBSERVER_REAL_BROWSER=PASS: exactly one observer presentation, local map and plain attribution')
             # A separate page deliberately refuses the native runtime. The
             # original geographic fallback and marker must then remain visible.
             failed=browser.new_page(viewport={'width': 1000, 'height': 850})

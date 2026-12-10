@@ -22,7 +22,8 @@ require $source.'/templates/veda/site/workspace-location.php';
 $html=ob_get_clean();
 observer_check(str_contains($html,'data-observer-coordinate-grid'),'Visible initial coordinate grid');
 observer_check(str_contains($html,'data-observer-coordinate-marker'),'Location marker available');
-observer_check(str_contains($html,'<details class="veda-visualization-info" data-earth-info>'),'Technical information collapsed by default');
+observer_check(str_contains($html,'<div class="veda-map-attribution" data-earth-info>')&&
+    !str_contains($html,'<details class="veda-visualization-info"'),'Attribution without separate information disclosure');
 observer_check(str_contains($html,'visibility="hidden"'),'No fictitious coordinate before location receipt');
 observer_check(!str_contains($html,'data-observer-location-model'),'No unadmitted model');
 observer_check(!str_contains($html,'data-earth-controls'),'No inactive camera controls');

@@ -8,6 +8,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
     if(!is_string($text)||$text==='')throw new InvalidArgumentException('visualizer_workspace_label');
     return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 };
+require_once dirname(__DIR__,2).'/components/icons.php';
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
 $unifiedScene=($visualizerInitialView??null)==='unified';
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
@@ -44,10 +45,10 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             </div>
             <?php endif; ?>
             <div class="time">
-                <button type="button" data-sky-step="-1" aria-label="<?=$vw('previous')?>">−</button>
+                <button type="button" class="veda-navigation-icon" data-sky-step="-1" aria-label="<?=$vw('previous')?>" title="<?=$vw('previous')?>"><?=cms_admin_icon('step-back')?></button>
                 <label for="time-cursor">UTC</label><input id="time-cursor" type="range" min="0" max="0" value="0" step="1" data-sky-time>
-                <button type="button" data-sky-step="1" aria-label="<?=$vw('next')?>">+</button>
-                <button type="button" data-sky-play data-play-label="<?=$vw('play')?>" data-pause-label="<?=$vw('pause')?>" aria-pressed="false"><?=$vw('play')?></button>
+                <button type="button" class="veda-navigation-icon" data-sky-step="1" aria-label="<?=$vw('next')?>" title="<?=$vw('next')?>"><?=cms_admin_icon('step-forward')?></button>
+                <button type="button" class="veda-navigation-icon" data-sky-play data-play-label="<?=$vw('play')?>" data-pause-label="<?=$vw('pause')?>" aria-label="<?=$vw('play')?>" title="<?=$vw('play')?>" aria-pressed="false"><span data-play-icon><?=cms_admin_icon('play')?></span><span data-pause-icon><?=cms_admin_icon('pause')?></span></button>
                 <output data-sky-clock aria-live="polite"></output>
             </div>
         </section>
@@ -70,10 +71,14 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php if($unifiedScene): ?>
                 <div class="veda-camera-overlay" data-earth-controls hidden role="group" aria-label="<?=$vw('earth_view_controls')?>">
                     <div class="veda-camera-presets">
-                        <button type="button" data-earth-view="overview" aria-pressed="true" disabled><?=$vw('camera_overview')?></button>
-                        <button type="button" data-earth-view="local" aria-pressed="false" disabled><?=$vw('camera_position')?></button>
+                        <button type="button" class="veda-navigation-icon" data-earth-view="overview" aria-label="<?=$vw('camera_overview')?>" title="<?=$vw('camera_overview')?>" disabled><?=cms_admin_icon('web')?></button>
+                        <button type="button" class="veda-navigation-icon" data-earth-view="local" aria-label="<?=$vw('camera_position')?>" title="<?=$vw('camera_position')?>" disabled><?=cms_admin_icon('target')?></button>
                     </div>
-                    <label class="veda-camera-zoom"><span><?=$vw('camera_zoom')?></span><input type="range" min="0" max="1000" step="1" value="0" data-earth-zoom disabled></label>
+                    <div class="veda-camera-zoom" role="group" aria-label="<?=$vw('camera_zoom')?>">
+                        <button type="button" class="veda-navigation-icon" data-earth-zoom-step="-1" aria-label="<?=$vw('camera_zoom')?> −" title="<?=$vw('camera_zoom')?> −" disabled><?=cms_admin_icon('minus')?></button>
+                        <input type="range" min="0" max="1000" step="1" value="0" data-earth-zoom aria-label="<?=$vw('camera_zoom')?>" title="<?=$vw('camera_zoom')?>" disabled>
+                        <button type="button" class="veda-navigation-icon" data-earth-zoom-step="1" aria-label="<?=$vw('camera_zoom')?> +" title="<?=$vw('camera_zoom')?> +" disabled><?=cms_admin_icon('plus')?></button>
+                    </div>
                     <p role="status" data-earth-basemap-missing hidden><?=$vw('earth_basemap_missing')?></p>
                 </div>
             </div><?php endif; ?>
@@ -170,6 +175,8 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             data-zodiac="<?=$vw('reference_longitude')?>"></p>
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p>
+                <p><?=$vw('earth_view_help')?></p>
+                <code data-earth-basemap-diagnostic hidden></code>
                 <p><?=$vw('scene_layer_help')?></p>
                 <?php if($hasAstrology): ?><p><?=$vw('astrology_note')?></p><?php endif; ?>
             </div>

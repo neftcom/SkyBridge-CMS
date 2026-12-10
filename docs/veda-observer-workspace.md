@@ -377,3 +377,21 @@ initial detail without raising the existing drawing-buffer or native
 sample budgets. The left disclosure wraps within its rail. Real
 tablet visual acceptance and the new guest policy activation are still
 required. Private DEM and interpretation services remain separate.
+
+### Navigation icon controls — candidate 20261210014
+
+The shared fixed outline icon catalogue supplies globe overview, observer
+centering, zoom plus/minus, layer selection and timeline step/play/pause
+controls. The compact camera overlay retains the exact logarithmic range;
+step buttons move within the same bounded range and cannot alter the
+observer or calculation. The overview and observer buttons are actions,
+not an inaccurate selected-state indication. All icons have localized
+accessible names and titles; detailed analysis tabs retain text labels.
+The duplicate bottom-left information disclosure is removed. Technical
+notes are in the existing result information tab, while real Cesium and
+basemap attribution remains readable without opening another menu. No new
+map library, geolocation request, permissions or numerical calculations.
+Reference conventions: Google Maps JavaScript API controls and MapLibre
+GL JS NavigationControl/GeolocateControl. Observer centering does not
+request device location. A working north compass and fullscreen control
+remain separate future navigation functions, not decorative controls.

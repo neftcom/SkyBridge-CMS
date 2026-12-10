@@ -131,7 +131,7 @@ function attachTimeline(root,models,panels,select,signal){
     slider.max=String(count-1);let timer=null,closed=false;
     function stop(){
         if(timer!==null){clearInterval(timer);timer=null;}
-        play.textContent=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
+        play.setAttribute('aria-label',play.dataset.playLabel);play.title=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
     }
     const timeDisplay=attachObservationTime(root,models,clock,locale,signal,stop);
     const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal);
@@ -180,7 +180,7 @@ function attachTimeline(root,models,panels,select,signal){
         if(timer!==null){stop();return;}
         if(closed||count<2)return;
         if(timeline.index()===count-1)timeline.setFrame(0);
-        play.textContent=play.dataset.pauseLabel;play.setAttribute('aria-pressed','true');
+        play.setAttribute('aria-label',play.dataset.pauseLabel);play.title=play.dataset.pauseLabel;play.setAttribute('aria-pressed','true');
         timer=setInterval(()=>{if(!timeline.setFrame(timeline.index()+1))stop();},800);
     },{signal});
     tbody.addEventListener('click',e=>{
