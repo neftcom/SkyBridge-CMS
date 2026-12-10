@@ -820,3 +820,29 @@ qualification remain pending. The simulated host fixture performs real
 filesystem exchange and SQLite migration/rollback through the new
 coordinator, including stale catalogue, changed evidence and hard
 interruption. Real enrolled-host integration still requires qualification.
+
+### UPDATE-WEB-07 — isolated native module application rehearsal
+
+Connect the common signed dispatcher to the existing native module
+review/attach CLI on a complete disposable copy of independently enrolled
+core and component files, with a coherent protected SQLite snapshot.
+Validate the exact source and target module roots (including theme
+fragments) and preserve all unrelated component files. Require a clean
+native pending list, a matching read-only review, and a completed native
+attach. Compare every existing database row, physical schema ownership,
+registration, receipt history and disabled state using the existing
+independent module preservation gate. Verify the untouched snapshot and
+installed code again, discard the writable trial and retain only
+non-authorizing evidence.
+
+Initial scope: SQL/stateless modules with migration/configuration effects
+on SQLite. Records-storage native base receipt derivation, true
+files-only module patches and PostgreSQL are separate admission work.
+The runner must be a trusted host adapter with a writable disposable
+code copy, fixed native commands, dedicated isolation identity and proven
+termination. The existing read-only core sandbox is not sufficient for
+native module attach. No live module transaction or service route is
+enabled here. Synthetic failure tests and the real unprivileged PHP
+fixture exercise preparation, attach, data preservation and cleanup.
+Next: qualify the writable sandbox and connect the existing native
+module transaction/recovery to the shared protected executor.

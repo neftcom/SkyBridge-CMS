@@ -260,6 +260,7 @@ def php(site,args,env=None):
 def native():
     R=runpy.run_path(str(ROOT/'system/cli/update-agent-package-rehearsal.py'))
     G=runpy.run_path(str(ROOT/'system/cli/update-agent-package-module-data.py'))
+    Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-module-rehearsal.py'))
     with tempfile.TemporaryDirectory(prefix='cms-native-module-review-') as name:
         top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site'
         role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
@@ -280,6 +281,36 @@ cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,
 """
         php(site,['-r',seed,site])
         signed=Signed(top,root,site)
+        def isolated(stage,source):
+            # Real native CLI, non-root synthetic fixture, not a production
+            # isolation adapter. Only the complete disposable candidate is writable.
+            snap=root/('snapshot-'+('1' if source is None else '2')*32+'.sqlite3')
+            shutil.copyfile(site/Q['DB'],snap);snap.chmod(0o600)
+            snapshot={'path':snap.name,'bytes':snap.stat().st_size,'sha256':M['sha'](snap.read_bytes())}
+            role={'uid':os.geteuid(),'gid':site.stat().st_gid}
+            component_rows=[]
+            for path in sorted(R['independent_paths'](site,role)):
+                raw=(site/path).read_bytes()
+                component_rows.append({'path':path,'bytes':len(raw),'sha256':M['sha'](raw)})
+            components={} if source is None else {('module',IDENT):source}
+            original=files(site)
+            def execute(trial,action,archive,sha):
+                ck(trial.name=='module-trial' and trial.parent.parent==root and trial!=site)
+                env=dict(os.environ,SKYBRIDGE_MODULE_PINS=json.dumps({IDENT:sha}))
+                if action=='review':
+                    args=[trial/'system/cli/module-package-review.php',archive]
+                elif action=='pending':
+                    args=[trial/'system/cli/module-package.php','pending']
+                elif action=='apply':
+                    args=[trial/'system/cli/module-package.php','apply',archive,sha,'--offline']
+                else: raise AssertionError('Unexpected rehearsal command')
+                return json.loads(php(trial,args,env))
+            work,e=Q['rehearsal'](root,stage.name,site,role,core,'sqlite',components,component_rows,
+                       snapshot,signed.der,signed.openssl,execute,expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()))
+            ck(e['state']=='ISOLATED_MODULE_REHEARSAL_PASSED' and e['checks']['existing_data_preserved'])
+            ck(not e['activation_requested'] and not e['apply_authorized'] and not (work/'module-trial').exists())
+            ck(files(site)==original and M['sha'](snap.read_bytes())==snapshot['sha256'])
+            snap.unlink()
         def review(work,e):
             before=files(site)
             result=json.loads(php(site,[site/'system/cli/module-package-review.php',work/'native-module.zip']))
@@ -319,6 +350,7 @@ echo json_encode(['schema'=>(int)$row['version'],'requested'=>Module::requested(
 """
             return json.loads(php(site,['-r',script,site,IDENT]))
         old=module_files();fresh=signed.stage(make_offer(old,[(None,{})],'1.0.0',1))
+        isolated(fresh,None)
         w,e=signed.prepare(fresh,None,core);review(w,e);attach(w,e)
         ck(observe()=={'schema':1,'requested':False,'rows':[],'integrity':'ok','foreign_keys':[]})
         source=e['target']
@@ -327,6 +359,7 @@ echo json_encode(['schema'=>(int)$row['version'],'requested'=>Module::requested(
         php(site,['-r',"define('DR',$argv[1]);require DR.'/system/core/db.php';cms_db()->exec(\"INSERT INTO mod_update_fixture__items VALUES(1,'preserved')\");",site])
         new=module_files('1.1.0',2)
         p=signed.stage(make_offer(new,[(source,old)],'1.1.0',2,steps=STEPS,build=20261210002))
+        isolated(p,source)
         w,e=signed.prepare(p,source,core);review(w,e);attach(w,e)
         ck(observe()=={'schema':2,'requested':False,'rows':[{'id':1,'label':'preserved'}],
                        'integrity':'ok','foreign_keys':[]})
