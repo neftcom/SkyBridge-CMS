@@ -6,6 +6,15 @@ function cms_access_admin_require(): void {
     if (!defined('DR')||realpath($_SERVER['SCRIPT_FILENAME']??'')!==DR.'/vid/core.php'||($GLOBALS['status']??'')!=='admin') throw new DomainException('Access administration is reserved for the core.');
     sps_admin_post();
 }
+// The same core role writer and revision guard own the guest policy.
+function cms_access_public_features_save(array $post): void {
+    cms_access_admin_require();
+    if(($post['complete']??null)!=='1')throw new InvalidArgumentException('Incomplete permissions form.');
+    $rev=cms_access_number($post['revision']??null);
+    $grants=cms_access_list($post['permissions']??[],cms_public_feature_catalog());
+    cms_transaction(cms_db(),static fn(PDO $db)=>cms_access_named_role_save_inside(
+        $db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',$rev,$grants));
+}
 function cms_access_role_save(array $post): void {
     cms_access_admin_require();
     $id=cms_access_key($post['role_id']??null);$title=cms_access_title($post['title']??null);
@@ -62,7 +71,10 @@ function cms_access_model_read(PDO $db): array {
     unset($g);
     $labels=[];
     foreach(cms_permission_catalog() as $key=>$unused) $labels[$key]=cms_access_permission_label($key);
-    return ['roles'=>$roles,'groups'=>$groups,'permissions'=>$labels,'role_options'=>array_column($roles,'title','role_id'),'group_options'=>array_column($groups,'title','group_id')];
+    $public=cms_public_feature_policy($db);
+    $public['options']=array_intersect_key($labels,cms_public_feature_catalog());
+    return ['roles'=>$roles,'groups'=>$groups,'permissions'=>$labels,'role_options'=>array_column($roles,'title','role_id'),
+        'group_options'=>array_column($groups,'title','group_id'),'public_features'=>$public];
 }
 
 // Called only in the core-owned account transaction. The first activation

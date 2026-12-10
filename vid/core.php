@@ -194,6 +194,7 @@ try {
             case 'section_access:assign_group':
                 if ($settingsScope!==null&&isset($_POST['placement_id'])) throw new DomainException(cms_t('request_rejected'));
                 $contentReturn=cms_content_access_admin_save($_POST);break;
+            case 'access:save_public_features': cms_access_public_features_save($_POST);break;
             case 'access:save_role': cms_access_role_save($_POST);break;
             case 'access:save_group': cms_access_group_save($_POST);break;
             case 'access:delete_role': cms_access_delete('role',$_POST);break;

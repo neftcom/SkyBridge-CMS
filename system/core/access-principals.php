@@ -72,7 +72,8 @@ function cms_access_group_catalog(PDO $db,string $kind,?int $actor=null): array 
     return cms_query($db,"SELECT group_id,title FROM (".cms_access_memberships_sql($kind,'?',true).") AS memberships ORDER BY title,group_id",[$actor])->fetchAll();
 }
 function cms_access_role_catalog(PDO $db,?string $project=null): array {
-    return cms_query($db,'SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind=? AND scope_key=? ORDER BY '.($project===null?'role_id':'title,role_id'),[$project===null?'site':'project',$project??''])->fetchAll();
+    return cms_query($db,'SELECT role_id,title,revision FROM core_named_roles WHERE scope_kind=? AND scope_key=?'.
+        ($project===null?" AND role_id<>'@public-features'":'').' ORDER BY '.($project===null?'role_id':'title,role_id'),[$project===null?'site':'project',$project??''])->fetchAll();
 }
 // Shared role metadata/permission reader. Empty roles remain present and
 // permissions are local to the selected scope, not effective actor grants.
@@ -87,6 +88,7 @@ function cms_access_roles_with_permissions(PDO $db,?string $project=null,?array 
         $out=[];
         foreach($batches as $batch) {
             $where=['r.scope_kind=?','r.scope_key=?'];$args=[$project===null?'site':'project',$project??''];
+            if($project===null)$where[]="r.role_id<>'@public-features'";
             $sql='SELECT r.role_id,r.title,r.revision,p.permission FROM core_named_roles r LEFT JOIN core_named_role_permissions p USING(scope_kind,scope_key,role_id)';
             if ($batch!==null) {$where[]='r.role_id IN ('.implode(',',array_fill(0,count($batch),'?')).')';array_push($args,...$batch);}
             $sql.=($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY '.($project===null?'r.role_id':'r.title,r.role_id').',p.permission';

@@ -209,8 +209,8 @@ function cms_access_workspace_account_revoke_inside(PDO $db,int $account): array
 // snapshots. The role graph is not itself proof of a live eligible actor.
 function cms_access_site_roles_sql(string $actor): string {
     if (!in_array($actor,['?','a.id'],true)) throw new LogicException('Invalid role actor expression.');
-    return "SELECT role_id FROM core_account_roles WHERE account_id=$actor
-        UNION SELECT gr.role_id FROM (".cms_access_memberships_sql('site',$actor).") ag JOIN core_group_roles gr ON gr.group_id=ag.group_id";
+    return "SELECT role_id FROM core_account_roles WHERE account_id=$actor AND role_id<>'@public-features'
+        UNION SELECT gr.role_id FROM (".cms_access_memberships_sql('site',$actor).") ag JOIN core_group_roles gr ON gr.group_id=ag.group_id WHERE gr.role_id<>'@public-features'";
 }
 
 // Canonical role-catalog writer for typed resource masks. The owning service

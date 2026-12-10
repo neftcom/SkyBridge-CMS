@@ -23,7 +23,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
     if (array_key_exists('requires',$m)&&$m['requires']!==[]) throw new InvalidArgumentException('Modules may depend only on core services.');
     $m['requires']=[];
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','database_candidates','storage','requires','permissions','title','description','group','purpose','function_actions','function_settings','setup_localized_fields','settings','admin','block','views','writes','capabilities','uses','core_blocks','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','database_candidates','storage','requires','permissions','public_permissions','title','description','group','purpose','function_actions','function_settings','setup_localized_fields','settings','admin','block','views','writes','capabilities','uses','core_blocks','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if(array_key_exists('setup_localized_fields',$m)) {
         $fields=$m['setup_localized_fields'];
@@ -72,6 +72,11 @@ function cms_module_manifest_validate(array $m,string $id): array {
     }
     if (array_key_exists('template_files',$m)) cms_module_template_files($m);
     $m['permissions']=cms_module_action_names($m['permissions']??[]);
+    // Eligibility for public feature access, never a grant or an API
+    // transport change. Only declared names can be selected by the owner.
+    $m['public_permissions']=cms_module_action_names($m['public_permissions']??[]);
+    if(array_diff($m['public_permissions'],$m['permissions']))
+        throw new InvalidArgumentException('Unknown public feature permission.');
     $m['capabilities']=cms_module_capabilities_validate($m['capabilities']??[],$id);
     if (array_key_exists('function_actions',$m)) {
         require_once __DIR__.'/presentation-functions.php';

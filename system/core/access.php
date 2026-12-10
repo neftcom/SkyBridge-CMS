@@ -16,6 +16,41 @@ function cms_permission_catalog(): array {
         $out['module.'.$id.'.'.$name]='module.'.$id.'.'.$name;
     return $out;
 }
+// A reserved policy row in the existing named-role store. Its identifier
+// cannot be entered through the role editor or assigned to an account/group.
+// Public eligibility comes from the manifest, not from installing it.
+const CMS_PUBLIC_FEATURE_ROLE='@public-features';
+function cms_public_feature_catalog(): array {
+    $out=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$p) foreach($p['public_permissions']??[] as $name)
+        $out['module.'.$id.'.'.$name]=true;
+    return $out;
+}
+function cms_public_feature_policy(PDO $db): array {
+    $role=cms_query($db,"SELECT revision FROM core_named_roles WHERE scope_kind='site' AND scope_key='' AND role_id=?",
+        [CMS_PUBLIC_FEATURE_ROLE])->fetchColumn();
+    $permissions=$role===false?[]:array_values(array_intersect(
+        cms_access_relation_values($db,'site.role.permissions',[CMS_PUBLIC_FEATURE_ROLE]),array_keys(cms_public_feature_catalog())));
+    return ['revision'=>$role===false?0:(int)$role,'permissions'=>$permissions];
+}
+// This opt-in resolver is for public/registered feature presentation and
+// calculation consumers. It does not widen any account-only module API,
+// administrative action, private resource, or other existing ACL.
+function cms_access_features(PDO $db,?int $actor,array $permissions): array {
+    $read=static function(PDO $db) use($actor,$permissions): array {
+        $catalog=cms_permission_catalog();$out=[];$known=[];
+        foreach($permissions as $p){
+            if(!is_string($p))throw new InvalidArgumentException('Invalid permission.');
+            $out[$p]=false;if(isset($catalog[$p]))$known[]=$p;
+        }
+        if(!$known||($actor!==null&&!cms_access_public_actor($db,$actor)))return $out;
+        $public=array_fill_keys(cms_public_feature_policy($db)['permissions'],true);
+        $grants=$actor===null?[]:cms_access_allowed_many($db,$actor,$known);
+        foreach($known as $p)$out[$p]=isset($public[$p])||($grants[$p]??false);
+        return $out;
+    };
+    return $db->inTransaction()?$read($db):cms_transaction($db,$read);
+}
 function cms_access_permission_label(string $key): string {
     $label=cms_permission_catalog()[$key]??$key;
     if ($label!==$key) return cms_t($label);
