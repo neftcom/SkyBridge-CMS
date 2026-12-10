@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "30bae85d27097bd0dbf2e1119bac2f0049076080",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-02 isolated signed archive manifest, exact inventories and ownership, immutable HTTPS download, private ZIP staging, no live writes; six-family real signature/archive fixture. Native admission, publication and deployment pending; no active executor, deployed trust, signed publication, database or thematic source change.",
-  "inventory_sha256": "05743d661bff413cc4bb56cab9a5fe5918a9ce3f4af995fcce84d620f0ad3a01",
+  "base_code_commit": "b09e37e7385d854d84521916020295cedb18edb2",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-02 isolated signed archive manifest, exact inventories and ownership, immutable HTTPS download, private ZIP staging, no live writes; six-family real signature/archive fixture with corrected independent corruption input. Native admission, publication and deployment pending; no active executor, deployed trust, signed publication, database or thematic source change.",
+  "inventory_sha256": "32699a767befa5ee45003509f2b807a6eee98980706b1e02c5b2aa5f4d094de0",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11083,8 +11083,8 @@
     },
     {
       "path": "tests/update-agent-package-stage.py",
-      "bytes": 13579,
-      "git_blob_sha1": "2c268efe74be53b18da18a6a9e5323eae06e0868"
+      "bytes": 13686,
+      "git_blob_sha1": "0d2f4decfc822ed787b3426e797a64be3d788b79"
     },
     {
       "path": "tests/update-agent-signing.py",
