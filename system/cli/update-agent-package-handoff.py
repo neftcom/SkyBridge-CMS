@@ -262,3 +262,39 @@ def apply_core_migration(backend,root,state,site,work,steps,role,source,target,p
         N['check_native_plan'](plan,source,target,steps)
         need(plan['id']==plan_id,'Live native plan differs from isolated plan')
         return backend.cli(site,'apply',plan_id,'--offline',update_root=update)
+
+
+MODULE_COMMANDS=('module-review','module-pending','module-apply')
+
+
+def module_command(args,has_update):
+    """Fixed native CLI, exact archive input and no arbitrary PHP command."""
+    need(has_update,'Missing protected module archive')
+    archive='/update/native-module.zip'
+    cli='/site/system/cli/module-package.php'
+    if args==('module-review',): return ['/site/system/cli/module-package-review.php',archive]
+    if args==('module-pending',): return [cli,'pending']
+    need(len(args)==3 and args[0]=='module-apply' and type(args[1]) is str and
+         re.fullmatch(r'[a-z][a-z0-9-]*',args[1]) and P['digest'](args[2]),
+         'Invalid module attach command')
+    return [cli,'apply',archive,args[2],'--offline']
+
+
+def module_environment(args):
+    # The independent archive pin is derived by the protected caller, not
+    # accepted from PHP or the release. env -i receives only this fixed map.
+    if args[0]!='module-apply': return []
+    module_command(args,True)
+    return ['SKYBRIDGE_MODULE_PINS='+M['canonical']({args[1]:args[2]}).decode('ascii')]
+
+
+def sandbox_mounts(code,data,update,readonly,whole):
+    """All module renames stay inside one disposable filesystem mount."""
+    extra=' '+update+':/update:norbind' if update else ''
+    if whole:
+        return ['BindPaths='+code+':/site:norbind','BindReadOnlyPaths='+extra.strip(),
+                'ReadWritePaths=+/site +/tmp','NoExecPaths=+/site +/tmp']
+    mounts=['BindReadOnlyPaths='+code+':/site:norbind'+extra]
+    if readonly: return mounts+['ReadWritePaths=+/tmp','NoExecPaths=+/tmp']
+    return mounts+['BindPaths='+data+':/site/data:norbind',
+                   'ReadWritePaths=+/site/data +/tmp','NoExecPaths=+/site/data +/tmp']
