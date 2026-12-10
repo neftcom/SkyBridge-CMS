@@ -11,6 +11,7 @@ function sps_derived_cache_policy(string $processor): array {
         'image'=>['namespace'=>'sps-image-v1','directory'=>'image-variants','lock'=>'build.lock','result'=>'/^(?<key>[a-f0-9]{64})-(?:thumb|card|large)\\.webp$/D','extension'=>'~\.(?:jpe?g|png|webp)$~iD','max_bytes'=>20*1024*1024],
         'pdf'=>['namespace'=>'sps.pdf-text.v1','directory'=>'pdf-text','lock'=>'write.lock','result'=>'/^(?<key>[a-f0-9]{64})\\.txt$/D','extension'=>'/\.pdf$/iD','max_bytes'=>64*1024*1024],
         'pdf-document'=>['namespace'=>'cms.pdf-layout.v1','directory'=>'pdf-documents','lock'=>'write.lock','result'=>'/^(?<key>[a-f0-9]{64})\\.json$/D','extension'=>'/\.pdf$/iD','max_bytes'=>64*1024*1024],
+        'pdf-raster'=>['namespace'=>'cms.pdf-raster.v1','directory'=>'pdf-rasters','lock'=>'write.lock','result'=>'/^(?<key>[a-f0-9]{64})-p[1-9][0-9]{0,9}\\.png$/D','extension'=>'/\.pdf$/iD','max_bytes'=>64*1024*1024],
         default=>throw new InvalidArgumentException('Unknown derivative processor.')
     };
 }
@@ -50,6 +51,7 @@ function sps_derived_cache_file(string $site,string $processor,array $source,str
         'image'=>in_array($variant,['thumb','card','large'],true)?'-'.$variant.'.webp':throw new InvalidArgumentException('Invalid image variant.'),
         'pdf'=>$variant===''?'.txt':throw new InvalidArgumentException('Invalid text variant.'),
         'pdf-document'=>$variant===''?'.json':throw new InvalidArgumentException('Invalid document variant.'),
+        'pdf-raster'=>preg_match('/^[1-9][0-9]{0,9}$/D',$variant)&&(int)$variant<=2147483647?'-p'.$variant.'.png':throw new InvalidArgumentException('Invalid PDF page.'),
         default=>throw new InvalidArgumentException('Unknown derivative processor.')
     };
     return sps_derived_cache_dir($site,$processor).'/'.$source['key'].$suffix;

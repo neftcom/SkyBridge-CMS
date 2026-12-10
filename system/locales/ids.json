@@ -1844,5 +1844,9 @@
   "document_vision_run": 1819,
   "document_vision_review": 1820,
   "document_vision_empty": 1821,
-  "document_vision_uncertain": 1822
+  "document_vision_uncertain": 1822,
+  "document_vision_pdf_help": 1823,
+  "document_vision_page_number": 1824,
+  "document_vision_raster_missing": 1825,
+  "document_vision_pdf_consent": 1826
 }

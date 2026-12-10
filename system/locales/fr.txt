@@ -1820,3 +1820,7 @@ Reconnaître avec l’IA
 Résultat de reconnaissance — vérifiez manuellement. Non enregistré ni publié.
 Le modèle n’a renvoyé aucun bloc lisible. Cela ne prouve pas que la page est vide.
 Reconnaissance incertaine — comparez avec l’original.
+Pour un PDF, choisissez le numéro de page. Son image doit d’abord être préparée localement avec php system/cli/document-raster.php --page <media-id.pdf> <numéro>. Pour PNG et JPEG, choisissez la page 1.
+Numéro de page
+L’image de la version et de la page PDF sélectionnées est absente ou invalide. Préparez-la sur le serveur et affichez de nouveau l’aperçu.
+J’ai vérifié l’image de la page PDF sélectionnée et j’autorise uniquement son envoi au fournisseur d’IA indiqué. Des frais sont possibles ; les données déjà envoyées ne peuvent pas être rappelées.

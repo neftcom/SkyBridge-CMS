@@ -1820,3 +1820,7 @@ Riconosci con l’IA
 Risultato del riconoscimento — verifica manualmente. Non salvato né pubblicato.
 Il modello non ha restituito blocchi leggibili. Ciò non dimostra che la pagina sia vuota.
 Riconoscimento incerto — confronta con l’originale.
+Per un PDF, scegli il numero di pagina. La sua immagine deve essere preparata prima localmente con php system/cli/document-raster.php --page <media-id.pdf> <numero>. Per PNG e JPEG scegli la pagina 1.
+Numero di pagina
+L’immagine della versione e della pagina PDF selezionate manca o non è valida. Preparala sul server e ripeti l’anteprima.
+Ho controllato l’immagine della pagina PDF selezionata e autorizzo l’invio soltanto di questa immagine al fornitore IA indicato. Possono essere applicati costi; i dati già inviati non possono essere richiamati.

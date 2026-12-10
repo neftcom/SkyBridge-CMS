@@ -206,6 +206,55 @@ than an interactive web process. Durable reviewed recognition receipts,
 native OCR adapters, multi-page jobs, extraction of separate images and
 editor import of explicitly accepted structured results remain next work.
 
+## Local PDF raster preparation for Vision
+
+The existing document recognition workspace also accepts a managed PDF and
+an explicit one-based page number. PNG/JPEG originals remain single-page
+inputs. The local operator prepares the exact current PDF page with
+`php system/cli/document-raster.php --page <media-id.pdf> <page>` from the
+site root, under the site worker account with access to the private
+derivative cache. The operator needs the reviewed local Poppler
+`pdftoppm` binary and CLI process execution. The original managed version
+is verified and materialized through the existing private projection,
+which is released after rendering. The fixed argv renderer selects only
+one page, preserves proportions, bounds the longest side at 1800 pixels,
+the output at 3 MiB and the process at 30 seconds. It shares the bounded
+CLI pipe reader with the existing PDF text extractor. This is not a
+general PDF parser sandbox or an admission policy for arbitrary executables;
+normal hosting isolation and maintained dependencies are required.
+Out-of-range pages, damaged or oversized raster results, and stale source
+versions cannot produce a ready result.
+
+The new processor is a private revision-keyed derivative in the existing
+cache registry; original file bytes are unchanged. Cache lookup validates
+the PNG chunk CRCs, dimensions and bounded size and returns the digest of
+the exact image. The operator commands `--status`, `--prune` and
+`--clear` apply only to PDF raster derivatives; prune uses the existing
+current media inventory. A missed cache is not an implicit web process or
+an implicit provider call. Raster preparation is not scheduled yet.
+
+The short-lived owner ticket now binds both the original PDF version,
+revision, digest and page number and the exact rendered image digest,
+byte count and dimensions. The existing authenticated preview endpoint
+checks the current ticket, owner, canonical HTTPS origin, grant and
+source; it returns only the selected PNG with no-store and nosniff.
+The preview selector is a digest of a session-only token, not a transfer
+consent or an independent capability. On explicit consent the common
+Vision task receives only the reviewed raster, not the original PDF.
+A replaced or removed raster, source version, revoked model grant or
+owner session invalidates the request/result. The validated structure
+keeps the original page number. Previously sent bytes cannot be recalled.
+The PDF search cache and ordinary image-file recognition remain
+compatible. Old pending recognition tickets must be prepared again.
+
+This package exercises real local rasterization, cache, source and
+permission checks with the disposable SQLite test bridge and mock
+inference, as well as the existing real Poppler text tests. Native
+database, real provider and HTTP/browser qualification remain required.
+Multi-page scheduling, durable reviewed recognition results, separate
+illustration extraction, additional OCR adapters and reviewed imports
+remain next work.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

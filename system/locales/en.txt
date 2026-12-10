@@ -1820,3 +1820,7 @@ Recognize with AI
 Recognition result — review manually. Not saved or published.
 The model returned no readable blocks. This does not prove that the page is blank.
 Uncertain recognition — compare with the original.
+For a PDF, choose the page number. Its image must first be prepared locally with php system/cli/document-raster.php --page <media-id.pdf> <number>. For PNG and JPEG select page 1.
+Page number
+The image of the selected PDF version and page is missing or invalid. Prepare it on the server and preview again.
+I reviewed the selected PDF page image and authorize sending only that image to the specified AI provider. Charges may apply; data already sent cannot be recalled.

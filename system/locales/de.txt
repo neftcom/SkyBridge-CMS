@@ -1820,3 +1820,7 @@ Mit KI erkennen
 Erkennungsergebnis — manuell prüfen. Nicht gespeichert oder veröffentlicht.
 Das Modell hat keine lesbaren Blöcke zurückgegeben. Dies beweist nicht, dass die Seite leer ist.
 Unsichere Erkennung — mit dem Original vergleichen.
+Wählen Sie bei einer PDF-Datei die Seitennummer. Das Bild muss zuvor lokal mit php system/cli/document-raster.php --page <media-id.pdf> <Nummer> erstellt werden. Wählen Sie bei PNG und JPEG Seite 1.
+Seitennummer
+Das Bild der ausgewählten PDF-Version und Seite fehlt oder ist ungültig. Bereiten Sie es auf dem Server vor und öffnen Sie erneut die Vorschau.
+Ich habe das ausgewählte PDF-Seitenbild geprüft und erlaube die Übermittlung ausschließlich dieses Bildes an den angegebenen KI-Anbieter. Kosten können entstehen; bereits übermittelte Daten lassen sich nicht zurückrufen.

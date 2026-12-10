@@ -1821,7 +1821,11 @@
     "document_vision_run",
     "document_vision_review",
     "document_vision_empty",
-    "document_vision_uncertain"
+    "document_vision_uncertain",
+    "document_vision_pdf_help",
+    "document_vision_page_number",
+    "document_vision_raster_missing",
+    "document_vision_pdf_consent"
   ],
   "aliases": {
     "content_files": "files",
