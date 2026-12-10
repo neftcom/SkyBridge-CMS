@@ -91,3 +91,14 @@ def theme(**kwargs):
     return pack('template','base-minimal',template_files(),[(None,{})],'1.1.0',20261210001,**kwargs)
 
 
+
+def dispatch(root,stage,site,role,core,backend,components,component_rows,der,openssl,expected=None):
+    """Test only: simulate the digest pinned by a verified catalogue selection."""
+    d=runpy.run_path(str(ROOT/'system/cli/update-agent-package-dispatch.py'))
+    selected=sha((stage/'offer.json').read_bytes()) if expected is None else expected
+    work,e=d['prepare'](root,stage.name,site,role,core,backend,components,component_rows,
+                        der,openssl,expected_offer_sha256=selected)
+    assert e['state']=='PREPARED_NOT_AUTHORIZED' and e['apply_authorized'] is False
+    assert e['offer_sha256']==selected and e['operation']==work.name and e['package_operation']==stage.name
+    assert e['native_review_required'] and e['catalogue_revalidation_required']
+    return work,e

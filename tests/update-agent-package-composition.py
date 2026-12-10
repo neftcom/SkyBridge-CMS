@@ -123,6 +123,11 @@ def contracts():
             verify(w,e,target,{**retained,**block,**core})
             ck(e['backend']==backend and e['setup_declared'] and not (w/'candidate'/THEME/'obsolete.js').exists())
             ck(files(f.site)==live)
+            dw,de=F['dispatch'](f.root,stage,f.site,f.role,f.core,backend,
+                {('template','base-minimal'):source},F['rows'](f.independent),f.der,f.openssl)
+            ck(de['family']=='template' and de['backend']==backend and not de['native']['setup_applied'])
+            verify(dw,de['native'],target,{**retained,**block,**core})
+            ck(files(f.site)==live)
         f.bad(stage,source,backend='bad')
         f.bad(stage,source,core=dict(f.core,inventory_sha256='0'*64))
         f.bad(stage,source,rows=F['rows']({p:r for p,r in f.independent.items() if p!=THEME+'modules/fixture/block.php'}))
@@ -138,6 +143,10 @@ def contracts():
         w,e=f.prepare(p,bsource)
         verify(w,e,next_block,{**retained,**old,**core});ck(not e['setup_declared'])
         ck(e['contract']['deployed'])
+        dw,de=F['dispatch'](f.root,p,f.site,f.role,f.core,'postgresql',
+            {('block','geometry'):bsource},F['rows'](f.independent),f.der,f.openssl)
+        ck(de['family']=='block' and de['backend']=='postgresql')
+        verify(dw,de['native'],next_block,{**retained,**old,**core})
         f.bad(f.stage('block','geometry',next_block,[(bsource,block)],'1.1.0'),bsource)
         extra=dict(next_block,**{BLOCK+'unknown.php':b'<?php'});f.bad(f.stage('block','geometry',extra,[(bsource,block)],'1.0.0'),bsource)
         missing={p:b for p,b in next_block.items() if p!=BLOCK+'api.php'}

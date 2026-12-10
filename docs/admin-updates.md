@@ -738,3 +738,29 @@ catalogue transition; a component may not silently overwrite core files.
 The current candidate therefore prepares existing registered contracts only.
 The live switch and registry transition integration remain pending. The
 files-only preparation works with either declared database backend.
+
+### UPDATE-WEB-07 — common native preparation entry (candidate)
+
+The protected host preparation dispatcher now selects the native core, module,
+vendor or composition handler from the **verified signed offer**, not a family
+or path supplied by the UI. Both full and cumulative core packages use the
+same native core admission. Template and thematic block packages use the
+same composition path. A selected offer SHA-256 must come from the verified
+catalogue and the installed core/component receipts and complete component
+inventory from protected enrollment. Reopen and verify the retained stage
+before dispatch and bind the returned native receipt to the exact operation,
+offer, manifest, installed source, target, backend and database effect.
+
+The returned common `skybridge.cms.package-preparation/1` envelope contains
+the native evidence without replacing its format. It reports preparation,
+not installation or activation. No live mutation, migration, web command or
+additional privileged signing authority is introduced. PostgreSQL uses the
+same contract and files-only vendor/template/block preparation; native core
+and module preparation remains blocked until its own qualification. The new
+dispatcher belongs to the protected agent-slot inventory, not web PHP.
+
+The existing signed fixtures exercise all six family routes, selected-offer
+digest rejection, stale component source rejection, both backend contexts and
+the absence of live-site changes. Next: connect protected catalogue selection,
+native review/rehearsal and durable status/history through the common
+executor; expose only authorized transitions in the unified admin page.

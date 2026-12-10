@@ -152,6 +152,13 @@ def contracts():
         fresh=signed.stage(make_offer(old,[(None,{})],'1.0.0',1))
         work,e=signed.prepare(fresh,None,core);verify_zip(work,e,old,{})
         ck(e['native_from']==0 and e['native_target']==1 and e['effect']=='migration')
+        role={'uid':os.geteuid(),'gid':site.stat().st_gid}
+        dw,de=F['dispatch'](root,fresh,site,role,core,'sqlite',{},[],signed.der,signed.openssl)
+        ck(de['family']=='module' and de['source'] is None)
+        verify_zip(dw,de['native'],old,{})
+        prior=set(root.iterdir())
+        reject(lambda:F['dispatch'](root,fresh,site,role,core,'postgresql',{},[],signed.der,signed.openssl))
+        ck(set(root.iterdir())==prior and files(site)==original)
         work2,e2=signed.prepare(fresh,None,core)
         ck(e2['archive']==e['archive'] and work2!=work)
         ck(files(site)==original)
@@ -175,6 +182,13 @@ def contracts():
         work,e=signed.prepare(update,source,core)
         verify_zip(work,e,new,{PREFIX+'migrations/000002.sql':STEP})
         ck(e['native_from']==1 and e['native_target']==2 and e['native_steps']==STEPS)
+        prior=set(root.iterdir())
+        reject(lambda:F['dispatch'](root,update,site,role,core,'sqlite',{},[],signed.der,signed.openssl))
+        ck(set(root.iterdir())==prior)
+        dw,de=F['dispatch'](root,update,site,role,core,'sqlite',
+                           {('module',IDENT):source},[],signed.der,signed.openssl)
+        ck(de['source']==source)
+        verify_zip(dw,de['native'],new,{PREFIX+'migrations/000002.sql':STEP})
         ck(e['old_roots']==e['roots'] and files(site)==installed_bytes)
         # Revalidate every retained signed source and target byte.
         for field,value in (('installed',0),('schema',1),('current','0.9.0'),

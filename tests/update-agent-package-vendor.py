@@ -124,6 +124,10 @@ def contracts():
         for backend in ('sqlite','postgresql'):
             w,e=f.prepare(stage,backend=backend);verify(w,e,old)
             ck(e['backend']==backend and files(f.site)==before)
+            dw,de=F['dispatch'](f.root,stage,f.site,f.role,f.core,backend,{},[],f.der,f.openssl)
+            ck(de['family']=='vendor' and de['backend']==backend and de['database_effect']=='files-only')
+            verify(dw,de['native'],old)
+            ck(files(f.site)==before)
         f.bad(stage,backend='unknown')
         f.bad(stage,core=dict(f.core,inventory_sha256='0'*64))
         f.bad(stage,limits=dict(S['DEFAULT_BUDGET'],expanded_bytes=1))
