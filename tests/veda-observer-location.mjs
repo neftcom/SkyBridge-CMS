@@ -67,7 +67,7 @@ assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');
 
 const cameraSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
-const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
+const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit,earthSliderHeight,earthSliderValue,referenceSphereLines}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
 assert.equal(earthResolutionScale(1500,900,2),1);
 assert.equal(earthResolutionScale(1000,700,2.5),1);
 for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
@@ -132,3 +132,31 @@ eqVector(localOrbit.position,[0,0,500]);eqVector(localOrbit.target,[0,0,0]);
 assert.equal(localCameraOrbit(eye,localFrame.worldVector([0,0,1]),localFrame,0),null);
 assert.throws(()=>earthEnuTransform([earthRadius,0,0],[0,0,0],91,0));
 console.log('VEDA_UNIFIED_CAMERA_FRAME=PASS');
+
+for(const value of [0,100,250,500,750,900,1000])
+    assert.equal(earthSliderValue(earthSliderHeight(value,1,1e8),1,1e8),value);
+assert.equal(earthSliderHeight(0,10,1e8),1e8);
+assert.equal(earthSliderHeight(1000,10,1e8),10);
+assert.equal(earthSliderHeight(1001,10,1e8),null);
+assert.equal(earthSliderValue(-1,10,1e8),null);
+assert.equal(earthResolutionScale(1000,700,1,1.25),1.25);
+for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
+    const ratio=earthResolutionScale(w,h,dpr,1.25)*dpr;
+    assert.ok(ratio<=3&&Math.max(w,h)*ratio<=4096+1e-8&&w*h*ratio*ratio<=8*1024*1024+1e-6);
+}
+assert.ok(referenceSphereLines([0,0,0],1,144).every(line=>line.length===145));
+const timeSource=readFileSync(new URL('../templates/admin/modules/veda/time-display.js',import.meta.url),'utf8');
+const {observationTimeText,observationInitialFrame,observationDayFields}=await import('data:text/javascript;base64,'+Buffer.from(timeSource).toString('base64'));
+const winter=Date.parse('2026-01-15T12:00:00Z')/1000,summer=Date.parse('2026-07-15T12:00:00Z')/1000;
+assert.equal(observationTimeText(winter,'utc','Europe/Berlin'),'2026-01-15T12:00:00.000Z');
+assert.match(observationTimeText(winter,'observer','Europe/Berlin','en-GB'),/13:00:00.*GMT\+1.*Europe\/Berlin/);
+assert.match(observationTimeText(summer,'observer','Europe/Berlin','en-GB'),/14:00:00.*GMT\+2.*Europe\/Berlin/);
+assert.match(observationTimeText(winter,'device','UTC','en-GB','Asia/Tokyo'),/21:00:00.*GMT\+9.*Asia\/Tokyo/);
+assert.equal(observationTimeText(winter,'observer','not/a/zone'),'2026-01-15T12:00:00.000Z');
+const frames=[0,1800,3600].map(epoch=>({epoch}));
+assert.equal(observationInitialFrame(frames,1900),1);
+assert.equal(observationInitialFrame(frames,5000),0);
+assert.deepEqual(observationDayFields('2026-12-10','10',10),{start:'2026-12-10T00:00',hours:'24',minutes:'30'});
+assert.deepEqual(observationDayFields('2024-02-29','10',1),{start:'2024-02-29T00:00',hours:'24',minutes:'10'});
+assert.equal(observationDayFields('2026-02-30','30',10),null);
+console.log('VEDA_CAMERA_CLOCK_CONTROLS=PASS');

@@ -14,8 +14,8 @@ function sky_reference_reject(callable $fn,string $code): void {
     throw new LogicException('Expected reference rejection');
 }
 $defaults=veda_observer_site_defaults(946728000);
-sky_reference_check($defaults['sky_start']==='2000-01-01T12:00'&&$defaults['sky_height_mode']==='ellipsoid'&&
-    $defaults['sky_bodies']===cms_visualizer_sky_bodies(),'Current-time bounded default, all bodies');
+sky_reference_check($defaults['sky_start']==='2000-01-01T00:00'&&$defaults['sky_hours']==='24'&&$defaults['sky_minutes']==='30'&&
+    $defaults['sky_height_mode']==='ellipsoid'&&$defaults['sky_bodies']===cms_visualizer_sky_bodies(),'Bounded complete UTC day, all bodies');
 $post=array_replace($defaults,['sky_latitude'=>'55.75','sky_longitude'=>'37.62']);
 foreach([true,false] as $owner) {
     $request=veda_observer_site_request($post,$owner);
@@ -23,6 +23,8 @@ foreach([true,false] as $owner) {
     $in=veda_observer_site_resolve($request,null);
     sky_reference_check((float)$in['observer']['height_m']===0.0&&count($in['bodies'])===10,'Explicit reference surface');
     sky_reference_check($in===veda_observer_site_request(array_replace($post,['sky_height_m'=>'123.45']),$owner)['input'],'Reference does not reuse device elevation');
+    sky_reference_check($in['end_utc']-$in['start_utc']===86400&&$in['step_seconds']===1800,'Exact full UTC day');
+    sky_reference_check($in===veda_observer_site_request(array_replace($post,['veda_display_clock'=>'observer','veda_display_zone'=>'Europe/Berlin']),$owner)['input'],'Display zone never changes physical calculation');
 }
 $request=veda_observer_site_request($post,true);
 sky_reference_reject(fn()=>veda_observer_site_resolve($request,['input'=>$in]),'Unexpected observer terrain result.');
@@ -43,7 +45,7 @@ if(($argv[1]??'')==='--provider') {
     // thematic projection, without synthetic positions or a DEM.
     $input=veda_observer_site_resolve($request,null);
     $track=cms_core_api_call('block.astronomy.observer_track',$input,null,1);
-    sky_reference_check($track['engine']['provider']!=='fixture'&&count($track['tracks'])===10,'Real ephemerides for all bodies');
+    sky_reference_check($track['engine']['provider']!=='fixture'&&count($track['tracks'])===10&&$track['epochs']===49,'Real ephemerides for complete day and all bodies');
     $titles=['sky_title'=>'Reference sky','description'=>'WGS84 reference surface',
         'altitude_title'=>'Altitude','elapsed_seconds'=>'Seconds','cardinal_labels'=>['N','E','S','W']];
     $names=array_combine($input['bodies'],$input['bodies']);

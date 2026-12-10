@@ -1,7 +1,7 @@
 """Real browser assertions for the reviewed offline city overlay and analytical views."""
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
-          'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
+          'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude camera_overview camera_position camera_zoom time_date time_today '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
           'scene_view scene_both scene_global scene_planet scene_places_unavailable scene_layers solar_display scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face ground_contours ground_zoom ground_pan')
@@ -413,7 +413,9 @@ def check_unified_scene(page,origin):
         bodies.check()
         assert page.evaluate('() => fixture.timeline.index()')==frame
 
-        page.locator('[data-map-menu] > summary').click()
+        assert page.locator('[data-map-menu],[data-camera-reset="cesium"]').count()==0
+        zoom=page.locator('[data-earth-zoom]');before=int(zoom.input_value())
+        zoom.fill(str(min(before+100,1000)));assert int(zoom.input_value())>before
         page.locator('[data-earth-view="local"]').click()
         assert page.evaluate('() => fixture.adapters.cesium.celestialShellVisible() && fixture.adapters.cesium.zodiacSectorCount()===12')
         assert page.evaluate("""() => {
@@ -444,7 +446,7 @@ def check_unified_scene(page,origin):
         assert page.locator('[data-view-panel="sphere"] canvas').count()==1
         assert page.evaluate('() => fixture.adapters.cesium.cameraPose()')==pose
         assert page.evaluate('() => fixture.panels.map(a=>a.scene_sha256)')==identity
-        page.locator('[data-camera-reset="cesium"]').click()
+        page.locator('[data-earth-view="overview"]').click()
         page.wait_for_function('() => fixture.adapters.cesium.overviewFit() && fixture.adapters.cesium.celestialShellVisible()')
         page.evaluate('() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
         assert not page.evaluate('() => fixture.violations')

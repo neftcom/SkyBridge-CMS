@@ -15,6 +15,8 @@ function access_check(bool $ok,string $label): void {if (!$ok) throw new LogicEx
 function access_reject(callable $fn): void {try {$fn();}catch(DomainException|InvalidArgumentException|RuntimeException $e){return;}throw new LogicException('Expected rejection');}
 $manifest=['id'=>'fixture','api'=>1,'schema_version'=>1,'storage'=>'records','requires'=>[],'permissions'=>['interact']];
 access_check(cms_module_manifest_validate($manifest,'fixture')['permissions']===['interact'],'declarative permission names');
+access_check(cms_module_manifest_validate($manifest+['public_permissions'=>['interact']],'fixture')['public_permissions']===['interact'],'public feature eligibility');
+access_reject(fn()=>cms_module_manifest_validate($manifest+['public_permissions'=>['unknown']],'fixture'));
 foreach(['roles','groups','grants','memberships','role_assignments','default_grants'] as $key)
     access_reject(fn()=>cms_module_manifest_validate($manifest+[$key=>['member']],'fixture'));
 $db=cms_db();
@@ -25,6 +27,24 @@ access_check(!cms_access_allowed($db,$id,'files.upload')&&!cms_access_allowed($d
 $before=$db->query('SELECT * FROM core_role_permissions ORDER BY role_id,permission')->fetchAll();
 cms_module_prepare('ai-chat');
 access_check($before===$db->query('SELECT * FROM core_role_permissions ORDER BY role_id,permission')->fetchAll(),'module installation cannot grant permissions');
+// A manifest is eligibility only. The core-owned, unassignable public
+// policy reuses the named role store without creating a public account.
+$view='module.veda.view_3d';$calculate='module.veda.calculate_sky';$astro='module.veda.calculate_astrology';
+$requested=[$view,$calculate,$astro,'files.upload','module.veda.unknown'];
+access_check(isset(cms_public_feature_catalog()[$view],cms_public_feature_catalog()[$calculate],cms_public_feature_catalog()[$astro]),'Eligible Veda capabilities');
+access_check(cms_access_features($db,null,$requested)===array_fill_keys($requested,false),'No public grant on installation');
+access_reject(fn()=>cms_access_public_features_save(['revision'=>0,'complete'=>'1','permissions'=>[$view]]));
+cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',0,[$view,$calculate,'files.upload']));
+access_check(cms_access_features($db,null,$requested)===array_combine($requested,[true,true,false,false,false]),'Public grants are restricted to eligible features');
+access_check(cms_access_features($db,$id,$requested)===array_combine($requested,[true,true,false,false,false]),'Public features also visible to eligible account');
+access_check(!cms_access_allowed($db,$id,$view),'Public feature access does not widen existing account API');
+access_check(!in_array(CMS_PUBLIC_FEATURE_ROLE,array_column(cms_access_role_catalog($db),'role_id'),true)&&
+    !in_array(CMS_PUBLIC_FEATURE_ROLE,array_column(cms_access_roles_with_permissions($db),'role_id'),true),'Public policy not assignable as a role');
+access_reject(fn()=>cms_access_key(CMS_PUBLIC_FEATURE_ROLE));
+cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',1,[$view]));
+access_check(cms_access_features($db,null,[$view,$calculate])===[$view=>true,$calculate=>false],'Feature revocation is immediate');
+cms_transaction($db,static fn(PDO $db)=>cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',2,[]));
+access_check(cms_public_feature_policy($db)['permissions']===[],'Explicit empty public policy remains closed');
 access_reject(fn()=>cms_access_assign(['account_id'=>$id,'revision'=>1,'roles'=>['member']]));
 access_reject(fn()=>cms_access_role_save(['role_id'=>'forged','title'=>'Forged','permissions'=>['files.upload']]));
 access_reject(fn()=>cms_access_group_save(['group_id'=>'forged','title'=>'Forged','roles'=>['member']]));

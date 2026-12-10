@@ -93,7 +93,8 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
     veda_check(array_column($model['samples'],'distance_km')===['147349962','411365'],'Unchanged distance in kilometres');
     foreach(['sphere','horizontal','meridian','vertical','custom'] as $view)veda_check(str_contains($html,'data-view-tab="'.$view.'"'),'Analytical view without DEM: '.$view);
-    veda_check(str_contains($html,'data-display-menu')&&str_contains($html,'data-map-menu')&&str_contains($html,'data-earth-globe')&&
+    veda_check(str_contains($html,'data-display-menu')&&!str_contains($html,'data-map-menu')&&str_contains($html,'data-earth-zoom')&&
+        str_contains($html,'data-earth-view="overview"')&&str_contains($html,'data-earth-view="local"')&&!str_contains($html,'data-camera-reset="cesium"')&&str_contains($html,'data-earth-globe')&&
         str_contains($html,'data-sky-grid')&&str_contains($html,'data-initial-view="unified"')&&
         !str_contains($html,'data-spatial-panel-toggle')&&!str_contains($html,'data-renderer="three"')&&
         !str_contains($html,'data-spatial-view='),'One native scene, independent layer menus');

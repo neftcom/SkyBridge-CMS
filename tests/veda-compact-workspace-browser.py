@@ -9,13 +9,13 @@ from veda_places_browser import LABELS
 ROOT=Path(__file__).resolve().parents[1]
 UI=ROOT/'templates/admin/modules/veda'
 markup=subprocess.check_output(['php','-r',
-    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");$visualizerInitialView="unified";require $argv[2];',
+    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");$visualizerInitialView="unified";$visualizerSiteCalendar=true;require $argv[2];',
     LABELS,str(UI/'workspace.php')]).decode()
 css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()
 html='''<!doctype html><html lang="en"><meta charset="utf-8"><style>'''+css+'''</style>
 <body class="base-minimal"><main class="base-frame base-main veda-full-workspace">
 <div class="veda-observer-layout"><details class="veda-observer-settings" data-veda-observer-settings open>
-<summary>Observation parameters</summary><form class="veda-workspace-form"><label>Latitude<input name="sky_latitude" value="55.59"></label></form></details>
+<summary>Дополнительные параметры</summary><form class="veda-workspace-form"><label>Latitude<input name="sky_latitude" value="55.59"></label></form></details>
 <section class="veda-observer-stage">'''+markup+'''</section></div></main></body>'''
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=executable(),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
                 const root=document.querySelector('[data-visualizer-workspace]');
                 root.dataset.activeView='sphere';root.dataset.sphereMode='unified';
                 root.querySelector('[data-spatial-layout]').dataset.spatialLayout='unified';
-                for(const e of root.querySelectorAll('[data-view-tabs],[data-spatial-controls]'))e.hidden=false;
+                for(const e of root.querySelectorAll('[data-view-tabs],[data-spatial-controls],[data-earth-controls]'))e.hidden=false;
                 for(const e of root.querySelectorAll('[data-result-panel]'))e.hidden=e.dataset.resultPanel!=='info';
             }""")
             assert page.locator('[data-view-tab]').count()==5
@@ -52,6 +52,12 @@ with sync_playwright() as pw:
             pane=page.locator('[data-renderer="cesium"]')
             assert abs(pane.bounding_box()['width']-pane.locator('xpath=..').bounding_box()['width'])<3
             assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
+            camera=page.locator('.veda-camera-overlay').bounding_box();field_box=pane.bounding_box()
+            assert camera['x']>=field_box['x'] and camera['x']+camera['width']<=field_box['x']+field_box['width']+1
+            assert camera['y']+camera['height']<=field_box['y']+field_box['height']+1
+            assert page.locator('[data-earth-zoom]').is_visible() and page.locator('[data-sky-date]').is_visible()
+            assert page.locator('[data-map-menu],[data-camera-reset="cesium"]').count()==0
+            assert page.locator('[data-veda-observer-settings] > summary').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
             page.locator('[data-display-menu] > summary').click()
             assert page.locator('[data-earth-globe]').is_visible()
             assert page.locator('[data-spatial-panel-toggle]').count()==0

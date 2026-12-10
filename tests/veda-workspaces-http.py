@@ -8,6 +8,7 @@ import urllib.request
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('origin')
 parser.add_argument('--charts',action='store_true')
+parser.add_argument('--public-observation',action='store_true',help='Site owner has enabled public observation features in common access administration')
 args=parser.parse_args()
 p=urllib.parse.urlsplit(args.origin)
 assert p.scheme=='https' and p.hostname and not p.username and not p.password and p.path in ('','/') and not p.query and not p.fragment
@@ -31,11 +32,15 @@ assert b'data-veda-home-astrology' in home and b'veda_tool=astrology' in home
 assert b'veda_tool=visualizer' not in home and b'veda_tool=astronomy' not in home
 visual=read('/?veda_tool=visualizer&lang=ru')
 assert b'data-veda-observer' in visual and b'data-visualizer-save' not in visual and b'/vid/module.php?module=veda' not in visual
-assert b'name="sky_latitude"' not in visual, 'Guest has no calculation grant'
+assert (b'name="sky_latitude"' in visual)==args.public_observation,'Public feature policy controls the guest workspace'
+if args.public_observation:
+    assert b'name="confirm_candidate"' not in visual and b'name="csrf"' in visual
+    assert b'value="terrain"' not in visual and b'data-veda-evidence' not in visual
+    assert b'data-veda-clock-mode' in visual and b'data-veda-clock-zone' in visual
 sky=read('/?veda_tool=astronomy&lang=ru')
-assert b'data-veda-observer' in sky and b'name="sky_latitude"' not in sky
+assert b'data-veda-observer' in sky and (b'name="sky_latitude"' in sky)==args.public_observation
 charts=read('/?veda_tool=astrology&lang=ru')
-assert b'data-veda-observer' in charts and b'name="sky_latitude"' not in charts and b'/vid/core.php?view=theme_manifest' not in charts
+assert b'data-veda-observer' in charts and (b'name="sky_latitude"' in charts)==args.public_observation and b'/vid/core.php?view=theme_manifest' not in charts
 if args.charts:
     read('/astrology?lang=ru')
 assert read('/templates/admin/assets/core/visualizer.css')
