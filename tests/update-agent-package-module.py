@@ -421,6 +421,7 @@ $db=cms_db();$db->exec("INSERT INTO mod_update_records_fixture__records(space,re
     print(f'PASS: {n} real native module ZIP review, SQL/records/stateless installation, migration, files-only rehearsal and data preservation assertions.')
 
 
-if sys.argv[1:]==[]: contracts()
-elif sys.argv[1:]==['--native']: native()
-else: raise SystemExit('Unexpected fixture option')
+if __name__=='__main__':
+    if sys.argv[1:]==[]: contracts()
+    elif sys.argv[1:]==['--native']: native()
+    else: raise SystemExit('Unexpected fixture option')
