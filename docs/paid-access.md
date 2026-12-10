@@ -23,3 +23,15 @@ extension requires a reviewed migration, including backup/restore and
 the database candidate contract. Do not add a dummy settlement or
 substitute a permissive account role for a bounded trial. The trial
 implementation remains planned under ACCESS-SERVICES-03.
+
+The isolated ACCESS-SERVICES-03 source increment implements canonical
+exact service scopes, immutable administrative-trial terms, and a
+read-only live eligibility preview. It reuses the existing exact
+resource identity, public-account predicate, resource ACL callback and
+site-group membership query. The server-owned usage reader must provide
+the exact grant digest and account identity; a missing state is denied.
+It does not issue, consume or persist trial rights. The native fixture
+exercises expiry, account/group boundaries, per-account remaining
+allowances, live membership revocation, source/issuer/revision binding
+and independent resource ACLs. Production integration requires the
+reviewed schema and durable consumption/claim/recovery mechanism.

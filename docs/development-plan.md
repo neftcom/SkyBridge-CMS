@@ -221,6 +221,12 @@ established predictions.
 
 ACCESS-SERVICES-03 — trial and staged access
 
+Isolated work increment: shared canonical scope, administrative-trial
+terms and live read-only eligibility preview with account-bound usage
+snapshots. No grant writer, metering transaction, public route or DB
+schema activation. Native tests and the migration/storage integration
+remain required before merging into the published line.
+
 Support centrally configured free access and limited test access for
 selected accounts or groups, separately by capability and question
 category. A trial may be bounded by an expiry and/or a number of
