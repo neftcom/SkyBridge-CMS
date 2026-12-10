@@ -481,3 +481,39 @@ permissions, private budgets and preservation of the live site. The
 new test is registered in both qualification gates; qualification is
 pending. Publication tooling, actual signed host transition and durable
 recovery/application still require development.
+
+
+### UPDATE-WEB-03 — signed native migration inputs
+
+The isolated native-input candidate in
+`system/cli/update-agent-package-native.py` starts with a fresh exact
+core reconstruction. It rechecks the signed offer, manifest, complete
+target inventory and signed target `system/core/schema-contract.json`.
+For a core migration the signed `native_plan` is now specifically
+`{"format":"skybridge.cms.native-core-migrations/1","steps":{"70":"<sha256>"}}`.
+The steps map contains precisely the forward union from the oldest
+admitted source schema to the target schema. Every step must match the
+target core's existing native migration contract, and the archive must
+contain exactly one nonempty `database/migrations/NNNNNN.sql` per step
+with its matching SHA-256. No command, arbitrary filename, independent
+module SQL, configuration operation or opaque generic dispatcher is
+accepted at this boundary. PostgreSQL native admission remains blocked.
+
+For the exact installed source, materialize only its pending SQL in a
+new private `update/core/NNNNNN.sql` tree and generate the existing
+native `update/manifest.json` format. A files-only package has no
+migration directory or SQL plan. The native-input receipt binds the
+source, target and signed package and is explicitly
+NATIVE_INPUTS_PREPARED_NOT_REHEARSED, never apply authorization.
+
+The native plan comparison accepts only observations of the existing
+CLI plan on the installed baseline and an isolated copy with the target
+code. It requires the exact source/target schema and pending core
+digests, no independent module migrations, and identical module and
+thematic block plans. After a successful native migration, the target
+plan must be current with the same independent composition. The
+existing offline PHP lifecycle (plan/apply/check, schema verification,
+transaction and checkpoint) remains authoritative; this comparison does
+not execute or replace it. The next gate is a complete independently
+verified composition and an actual coherent database snapshot rehearsal
+with native runtime checks; live application remains disabled.

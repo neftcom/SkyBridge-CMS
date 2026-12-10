@@ -121,3 +121,13 @@ authorization. It deliberately omits independent component roots and
 site data. Integrate with the existing protected executor only after
 actual database rehearsal, preserved-composition checks, durable
 catalogue and baseline state, and independent privileged admission.
+
+
+The next isolated UPDATE-WEB-03 step is
+`update-agent-package-native.py`. It admits the exact signed core SQL
+chain against the target native schema contract and prepares the
+existing PHP `update/manifest.json` input for the selected source.
+It also checks baseline/candidate/post-migration native CLI plans for
+unexpected independent component changes. It never executes SQL,
+opens the live database, invokes a service command or grants authority.
+Native copy rehearsal and protected application are still mandatory.
