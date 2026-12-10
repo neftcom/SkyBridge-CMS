@@ -125,7 +125,7 @@ extraction; any necessary persistence change must be reviewed separately.
 
 ### Planned stage: public observation and tablet presentation (VEDA-UX-PUBLIC)
 
-Status: source increment 20261210011 prepared for qualification,
+Status: source increment 20261210012 prepared for qualification,
 following deployed build 20261210009. Keep the one native spatial scene
 and independent layer switches. The already published package is immutable.
 
@@ -195,7 +195,7 @@ boundary. Revocation applies to future reads and calls, including AI.
 
 ACCESS-SERVICES-02 — method, question and interpretation capabilities
 
-First implementation in 20261210011: seven independent question-topic
+First implementation in 20261210011, carried into 20261210012: seven independent question-topic
 and three profile account permissions for deterministic rule evaluation,
 filtered catalogue, no-focus general gate and direct/composed API checks.
 No automatic grants. Account AI execution, reviewed cross-topic source
@@ -231,6 +231,30 @@ No fake settlement, silent payment activation or unrestricted provider
 access. Trial expiry must not disable independent public visualization
 or erase previous permitted results. Record grant provenance and audit
 administrator changes; no user-controlled test-mode bypass.
+
+Implementation boundary for the next increment: the existing purchased
+entitlement table has a mandatory verified settlement receipt, immutable
+tariff revision and quote digest. Do not populate those fields with
+synthetic payments for trials. Extend the common service entitlement
+model with an explicitly typed administrative trial grant, independent
+of a payment provider. Review the required schema migration and
+backup/restore contract before enabling it; the schema-69 observation
+candidate is not that migration.
+
+A trial policy must bind a stable service/action, eligible account or
+group, allowed profiles/topics/methods, an exclusive expiry and/or a
+positive usage allowance. Group eligibility is resolved against live
+membership; the allowance is per eligible account, never an implicitly
+shared group balance. A request may consume only one applicable grant.
+A preview, catalogue read, rejected input, replay or failed local
+transaction consumes nothing. Assign immutable execution/request
+identities; reserve and claim before external AI dispatch and reconcile
+ambiguous outcomes rather than retrying a provider automatically.
+Revocation and expiry apply to subsequent use without cancelling
+independent public features. An administrative grant must have explicit
+issuer and revision/receipt provenance, and must never be treated as
+settlement evidence by Payments. No trial or monetary execution route
+is enabled until its native and recovery checks are complete.
 
 ACCESS-SERVICES-04 — two independent commercial approaches
 

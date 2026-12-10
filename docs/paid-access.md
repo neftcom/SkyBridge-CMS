@@ -10,3 +10,16 @@ The kernel stores the entitlement independently of Payments in `core_paid_entitl
 - `cms_paid_revoke_inside` requires trusted owner or verified refund/dispute authority for the exact grant and revocation receipt. Revocation is terminal; no existing grant is credited or reactivated. A deleted account detaches retained history and cannot regain it by account recreation.
 - Full database backup contains both tables; do not import purchased rights through a selective content/module restore. Restoring an older full snapshot may resurrect previously spent/revoked rights; authoritative provider reconciliation and restore fencing are prerequisites to enabling real payments. Never restore an old commercial snapshot directly into a live merchant site without reconciliation.
 - Source qualification: native PDO fixtures target live account policy, exact scope, replay, expiry, balance, rollback, renewal and revocation. Full target runtime, real domain ACL integration, concurrent writers, verified provider settlement and recovery, customer/admin views, refunds/partial refunds, subscriptions and conversation actions remain acceptance or integration work. Do not mark the entire CORE-PAID-ACCESS-01 or MOD-PAYMENTS-01 complete yet.
+
+## Planned non-payment trial provenance
+
+The current SQL contract intentionally requires a verified payment
+receipt and a nonzero-price quote. It cannot represent a complimentary
+trial without misrepresenting provenance. The next common entitlement
+increment must explicitly distinguish administrator-issued trial grants
+from payment settlements, reuse the exact-resource and live ACL
+boundary, and retain atomic usage and revocation semantics. Any storage
+extension requires a reviewed migration, including backup/restore and
+the database candidate contract. Do not add a dummy settlement or
+substitute a permissive account role for a bounded trial. The trial
+implementation remains planned under ACCESS-SERVICES-03.
