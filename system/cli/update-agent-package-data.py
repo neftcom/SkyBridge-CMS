@@ -306,9 +306,12 @@ PG_CANDIDATE='cms_adapter_fixture_candidate'
 PG_PREVIOUS='cms_adapter_fixture_previous'
 PG_OWNER='cms_fixture_owner'
 PG_ADMIN='cms_fixture_admin'
+PG_STATE_DOMAIN=b'SkyBridge PostgreSQL update before-state v1\n'
+PG_BINDING_DOMAIN=b'SkyBridge PostgreSQL native generation binding v1\n'
+PG_FORWARD_DOMAIN=b'SkyBridge PostgreSQL native forward generation binding v2\n'
 
 
-def native_state(job,name,opened,budget=2*2**20):
+def native_state(job,name,opened,budget=2*2**20,*,verify=None,domain=PG_STATE_DOMAIN):
     record=checkpoint_member(job,name,opened,budget)
     role={'uid':os.geteuid(),'gid':Path(job).stat().st_gid}
     with opened(job,name,role,True) as (f,s):
@@ -319,42 +322,104 @@ def native_state(job,name,opened,budget=2*2**20):
     need(type(envelope) is dict and set(envelope)=={'payload','signature'} and
          type(envelope['signature']) is str and re.fullmatch(r'[a-f0-9]{128}',envelope['signature']),
          'Invalid native signed-state envelope')
-    # The native PHP fixture has already authenticated this evidence. This
-    # binding does not confer signature verification or production authority.
-    payload=json.loads(base64.b64decode(envelope['payload'],validate=True))
+    wire=base64.b64decode(envelope['payload'],validate=True)
+    if verify is not None:
+        # Trust is provided by the independently enrolled test controller,
+        # not by a journal, package, envelope or candidate database.
+        need(callable(verify),'Invalid native evidence verifier')
+        verify(domain+wire,bytes.fromhex(envelope['signature']))
+    payload=json.loads(wire)
     need(type(payload) is dict,'Invalid native state payload')
     return record,payload
 
 
-def generation_plan(job,j,cluster,source_oid,candidate_oid,opened):
+def native_json_digest(value):
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+
+def forward_binding(j,source,candidate,prior,target,observation,contract):
+    """The reviewed native 69 -> 70 transition only; no generic DDL claim.
+
+    The native signature attests the exact typed copy and receipt checks.
+    Independently bind those checks to the logical and physical migration
+    pins and the source/target states in the common transaction.
+    """
+    need(j.get('format')=='skybridge.cms.core-transaction/1' and 'core' not in j and
+         j['source']['schema']==69 and j['target']['schema']==70 and
+         type(contract) is dict and set(contract)=={'logical_sha256','physical_sha256'} and
+         all(digest(x) for x in contract.values()),'Reviewed native forward contract required')
+    migration=observation.get('migration')
+    need(type(migration) is dict and set(migration)=={'status','checkpoint_id','plan_id','logical_sha256',
+         'physical_sha256','state_sha256'} and migration['status']=='MIGRATED_FIXTURE_NOT_ADMITTED' and
+         type(migration['checkpoint_id']) is str and CHECKPOINT.fullmatch(migration['checkpoint_id']) and
+         all(migration[k]==v for k,v in contract.items()) and
+         migration['state_sha256']==native_json_digest(candidate['state']),
+         'Native migration receipt differs')
+    expected=native_json_digest({'format':1,'source_schema':69,'target_schema':70,
+        'operation_id':j['id'],'offer_sha256':j['offer_sha256'],'checkpoint_id':migration['checkpoint_id'],
+        'source_plan_sha256':source['plan_sha256'],'target_plan_sha256':candidate['plan_sha256'],
+        'before_state_sha256':prior['sha256'],'logical_sha256':contract['logical_sha256'],
+        'physical_sha256':contract['physical_sha256']})
+    need(migration['plan_id']==j['plan_id']==expected and
+         source['plan_sha256']!=candidate['plan_sha256'] and source['schema_sha256']!=candidate['schema_sha256'],
+         'Native forward plan identity differs')
+    before,after=source['state'],candidate['state']
+    old,new=before['tables'],after['tables']
+    changed={'core_paid_entitlements','core_paid_uses','core_schema_migrations','core_database_updates'}
+    need(set(new)==set(old)|{'core_service_trials'} and changed<=set(old) and
+         before['sequences']==after['sequences'] and
+         all(new[name]==row for name,row in old.items() if name not in changed) and
+         all(new[name]['rows']==old[name]['rows'] for name in ('core_paid_entitlements','core_paid_uses')) and
+         old['core_schema_migrations']['rows']==0 and new['core_schema_migrations']['rows']==1 and
+         new['core_database_updates']['rows']==old['core_database_updates']['rows']+1 and
+         new['core_service_trials']['rows']==0,'Native forward state preservation differs')
+    return migration
+
+
+def generation_plan(job,j,cluster,source_oid,candidate_oid,opened,*,verify_native=None,migration_contract=None):
     need(j['database_backend']=='postgresql' and j['mutating'] is True and
          type(cluster) is str and re.fullmatch(r'[1-9][0-9]{0,19}',cluster) and
          all(type(v) is int and 0<v<2**32 for v in (source_oid,candidate_oid)) and source_oid!=candidate_oid,
          'Invalid PostgreSQL generation identity')
     checkpoint=verify_checkpoint(job,j,'postgresql',opened)
     need(checkpoint is not None,'Missing PostgreSQL undo evidence')
-    prior,source=native_state(job,'before.json',opened)
-    target,candidate=native_state(job,'candidate.json',opened)
+    schema=journal_schema(j)
+    target_schema=j.get('target',{}).get('schema',schema) if 'core' not in j else schema
+    need(type(schema) is int and type(target_schema) is int,'Invalid generation schema pair')
+    forward=target_schema!=schema
+    need(not forward or (schema,target_schema)==(69,70) and callable(verify_native),
+         'Native forward signatures and reviewed schema pair required')
+    need(forward or migration_contract is None,'Unexpected files-only migration contract')
+    prior,source=native_state(job,'before.json',opened,verify=verify_native)
+    target,candidate=native_state(job,'candidate.json',opened,verify=verify_native)
     need(prior==checkpoint['members'][0] and source['backend']==candidate['backend']=='postgresql' and
          source['database']==PG_ACTIVE and candidate['database']==PG_CANDIDATE and
          source['operation_id']==candidate['operation_id']==j['id'] and
          source['offer_sha256']==candidate['offer_sha256']==j['offer_sha256'] and
-         source['logical_schema']==candidate['logical_schema']==journal_schema(j) and
+         source['logical_schema']==schema and candidate['logical_schema']==target_schema and
          source['site_id']==candidate['site_id'] and type(source['site_id']) is str and HEX32.fullmatch(source['site_id']) and
          source['roles']==candidate['roles']=={'owner':PG_OWNER,'runtime':'cms_fixture_runtime'} and
-         source['plan_sha256']==candidate['plan_sha256'] and digest(source['plan_sha256']) and
-         source['schema_sha256']==candidate['schema_sha256'] and digest(source['schema_sha256']) and
-         source['state']==candidate['state'],
-         'Native generation evidence differs from source-bound files-only plan')
-    identity,observation=native_state(job,'generation.json',opened)
-    need(observation=={'format':'skybridge.cms.native-generation-binding/1','operation_id':j['id'],
-         'offer_sha256':j['offer_sha256'],'source_oid':source_oid,'candidate_oid':candidate_oid,
-         'before_state_sha256':prior['sha256'],'candidate_state_sha256':target['sha256']},
-         'Native generation identity binding differs')
-    return {'format':PG_GENERATION,'backend':'postgresql','operation_id':j['id'],
+         all(digest(p[k]) for p in (source,candidate) for k in ('plan_sha256','schema_sha256')),
+         'Native generation context differs')
+    identity,observation=native_state(job,'generation.json',opened,verify=verify_native,
+        domain=PG_FORWARD_DOMAIN if forward else PG_BINDING_DOMAIN)
+    expected={'format':'skybridge.cms.native-generation-binding/2' if forward else 'skybridge.cms.native-generation-binding/1',
+         'operation_id':j['id'],'offer_sha256':j['offer_sha256'],'source_oid':source_oid,'candidate_oid':candidate_oid,
+         'before_state_sha256':prior['sha256'],'candidate_state_sha256':target['sha256']}
+    plan={'format':PG_GENERATION,'backend':'postgresql','operation_id':j['id'],
             'offer_sha256':j['offer_sha256'],'backup_sha256':j['backup_sha'],
             'cluster_id':cluster,'site_id':source['site_id'],'owner':PG_OWNER,
             'source_oid':source_oid,'candidate_oid':candidate_oid,'candidate_state':target,'native_binding':identity}
+    if forward:
+        migration=forward_binding(j,source,candidate,prior,target,observation,migration_contract)
+        expected['migration']=migration
+        plan.update(source_schema=schema,target_schema=target_schema,migration=migration)
+    else:
+        need(source['plan_sha256']==candidate['plan_sha256'] and
+             source['schema_sha256']==candidate['schema_sha256'] and source['state']==candidate['state'],
+             'Native generation evidence differs from files-only plan')
+    need(observation==expected,'Native generation identity binding differs')
+    return plan
 
 
 def generation_sql(plan,forward):
@@ -414,7 +479,7 @@ $cms_generation$;
 COMMIT;"""
 
 
-def switch_generation(job,j,forward,execute,opened):
+def switch_generation(job,j,forward,execute,opened,*,verify_native=None,migration_contract=None):
     """Replay the existing journal direction, not a second installer.
 
     Fixture-only maintenance executor is a trusted host callback. Do not
@@ -430,6 +495,7 @@ def switch_generation(job,j,forward,execute,opened):
         persisted=json.loads(f.read(16*2**20+1))
         need(persisted==j,'Generation decision was not durably recorded')
     plan=j['database_generation']
-    actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened)
+    actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened,
+                           verify_native=verify_native,migration_contract=migration_contract)
     need(actual==plan,'Protected generation plan differs')
     execute(generation_sql(plan,forward))

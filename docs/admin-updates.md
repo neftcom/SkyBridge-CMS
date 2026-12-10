@@ -1140,3 +1140,37 @@ publication, service recovery and unrelated data preservation.
 Production site enrollment, PostgreSQL deployment and release signing
 remain independently blocked pending qualification. No thematic
 module or block implementation is changed by this installer work.
+
+### Protocol 2 — bind the native forward PostgreSQL generation to the undo journal
+
+The existing fixture-only generation switch now supports the reviewed
+69-to-70 core migration, in addition to the identical-state files-only
+case. The caller must provide an independent native signature verifier
+and exact logical/physical migration digests for a cross-schema
+transition. The common journal binds source and target logical schema,
+operation/offer, checkpoint, native plan ID, signed before/after state,
+migration result, cluster and database OIDs. Verify both state signatures
+and the native forward binding, recompute the operation-bound plan ID,
+and check unchanged table/sequence inventory and exact allowed row-count
+changes. A different schema pair, signer, checkpoint, migration or
+candidate cannot be substituted through a replayed journal. The native
+PHP proof still owns the typed row comparison; the Python envelope does
+not independently interpret the SQL migration.
+
+The disposable parent controller supplies an ephemeral signer seed
+through stdin and pins the corresponding verification key before the
+native migration. The actual committed schema-70 candidate is sealed
+again, then the common durable switch is tested on its closed
+generations. Include invalid signatures, changed plan IDs, false
+files-only claims, wrong physical digest, wrong OIDs, forward and reverse
+interruption and idempotent replay. Reopening the fixture canonical
+database after each successful switch checks actual OID, logical schema,
+migration receipt, session and paid balance/use history. No production
+credentials or cluster are used.
+
+This is still a native qualification path, not admission of a production
+PostgreSQL host. The enrolled service continues to refuse PostgreSQL
+application; an independently authorized controller, runtime admission
+after a migrated generation, service fencing/recovery and signed
+publication must be qualified before opening that path. No thematic
+module or block is changed.

@@ -34,23 +34,36 @@ def reject(fn):
     else: raise AssertionError('Invalid native generation switch accepted')
 
 
-def exercise(job,execute,query,connection_probe,schema):
+def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migration_contract=None):
+    options={'verify_native':verify_native,'migration_contract':migration_contract}
+    forward=migration_contract is not None
     job=Path(job)
     native=json.loads((job/'native-receipt.json').read_bytes())
     before=D['checkpoint_record'](job,'postgresql',OP,PIN,schema,
                                   native['bytes']+(job/'before.json').stat().st_size,OPEN)
     ck(before['members'][0]['sha256']==native['state_sha256'] and
        before['members'][1]['sha256']==native['sha256'])
-    j={'id':OP,'offer_sha256':PIN,'core':{'schema':schema},'database_backend':'postgresql',
+    j={'id':OP,'offer_sha256':PIN,'database_backend':'postgresql',
        'database_checkpoint':before,'backup_sha':D['checkpoint_pin'](before),
        'mutating':True,'phase':'switching'}
+    if forward:
+        _,binding=D['native_state'](job,'generation.json',OPEN,verify=verify_native,domain=D['PG_FORWARD_DOMAIN'])
+        j.update(format='skybridge.cms.core-transaction/1',source={'schema':69},target={'schema':70},
+                 plan_id=binding['migration']['plan_id'])
+    else:
+        j['core']={'schema':schema}
     cluster=query('SELECT system_identifier::text FROM pg_catalog.pg_control_system()')
     def names():
         return json.loads(query("SELECT coalesce(json_object_agg(datname,oid::bigint),'{}'::json) "
             "FROM pg_catalog.pg_database WHERE datname IN ('"+ACTIVE+"','"+CANDIDATE+"','"+PREVIOUS+"')"))
     initial=names();ck(set(initial)=={ACTIVE,CANDIDATE})
     source,target=initial[ACTIVE],initial[CANDIDATE]
-    j['database_generation']=D['generation_plan'](job,j,cluster,source,target,OPEN)
+    if forward:
+        reject(lambda:D['generation_plan'](job,j,cluster,source,target,OPEN))
+        reject(lambda:D['generation_plan'](job,j,cluster,source,target,OPEN,verify_native=verify_native,
+            migration_contract=dict(migration_contract,physical_sha256='0'*64)))
+        reject(lambda:D['generation_plan'](job,dict(j,plan_id='0'*64),cluster,source,target,OPEN,**options))
+    j['database_generation']=D['generation_plan'](job,j,cluster,source,target,OPEN,**options)
     def persist(record):
         # The fixture writes the same common pending filename, atomically
         # and durably. The adapter opens that exact record before switching.
@@ -62,10 +75,10 @@ def exercise(job,execute,query,connection_probe,schema):
         fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
         try: os.fsync(fd)
         finally: os.close(fd)
-    reject(lambda:D['switch_generation'](job,j,True,execute,OPEN))
+    reject(lambda:D['switch_generation'](job,j,True,execute,OPEN,**options))
     def switch(forward=True,record=j,runner=execute):
         persist(record)
-        return D['switch_generation'](job,record,forward,runner,OPEN)
+        return D['switch_generation'](job,record,forward,runner,OPEN,**options)
     # Connection limit alone is insufficient; enforce ALLOW_CONNECTIONS false.
     reject(switch);ck(names()==initial)
     for name in (ACTIVE,CANDIDATE):
@@ -86,6 +99,16 @@ def exercise(job,execute,query,connection_probe,schema):
     raw=(job/'candidate.json').read_bytes()
     (job/'candidate.json').write_bytes(raw+b'\n')
     reject(switch);(job/'candidate.json').write_bytes(raw)
+    if forward:
+        # The plan is not allowed to select a different signer or turn a
+        # migrated target into an alleged files-only state.
+        path=job/'generation.json';wire=path.read_bytes()
+        bad=json.loads(wire);bad['signature']='0'*128
+        path.write_text(json.dumps(bad,separators=(',',':')))
+        reject(switch);path.write_bytes(wire)
+        bad=deepcopy(j);bad['target']['schema']=69;reject(lambda:switch(record=bad))
+        bad=deepcopy(j);bad['plan_id']='0'*64;reject(lambda:switch(record=bad))
+        ck(names()==initial)
     # Inject a real SQL exception between the two native renames. The
     # transaction must undo the first rename, not leave a missing name.
     def interrupt(sql):
@@ -118,4 +141,5 @@ def exercise(job,execute,query,connection_probe,schema):
     ck(connection_probe(ACTIVE,True,source))
     execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
     ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
-    print(f'POSTGRESQL_GENERATION_SWITCH=PASS checks={n}',flush=True)
+    label='POSTGRESQL_FORWARD_GENERATION_SWITCH' if forward else 'POSTGRESQL_GENERATION_SWITCH'
+    print(f'{label}=PASS checks={n}',flush=True)
