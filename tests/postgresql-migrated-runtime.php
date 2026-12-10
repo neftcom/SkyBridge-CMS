@@ -58,5 +58,32 @@ $run(static function(PDO $db)use($ck,$plan):void{
     $ck($db->query('SHOW transaction_read_only')->fetchColumn()==='on','read-only migrated runtime');
 },$proof);
 $reject(fn()=>CmsPostgresqlRuntimeCandidate::current($db));
+// Exercise the actual writable runtime boundary but abort before commit.
+// The controller will later compare the original retained generation.
+try {
+    CmsPostgresqlRuntimeCandidate::run($db,$plan,$baseline,$roles,$context,
+        static function(PDO $db)use($ck):void{
+            cms_database_reserve_writer($db);
+            $q=cms_query($db,"UPDATE mod_avatars__records SET payload=? WHERE record_key='migration.json'",
+                ['{"migration":"temporary"}']);
+            $ck($q->rowCount()===1,'ordinary restricted runtime write');
+            throw new LogicException('fixture-rollback');
+        },false,$proof);
+    throw new LogicException('Expected callback rollback.');
+} catch(LogicException $e) {
+    if($e->getMessage()!=='fixture-rollback')throw $e;
+}
+$run(static function(PDO $db)use($ck):void{
+    $ck($db->query("SELECT payload FROM mod_avatars__records WHERE record_key='migration.json'")->fetchColumn()===
+        '{"migration":"verified"}','runtime callback rollback preserved existing record');
+},$proof);
+try {
+    CmsPostgresqlRuntimeCandidate::run($db,$plan,$baseline,$roles,$context,
+        static fn(PDO $db)=>$db->exec('UPDATE core_schema_migrations SET applied_at=applied_at+1'),false,$proof);
+    throw new LogicException('Runtime changed protected migration history.');
+} catch(PDOException $e) {
+    $ck(($e->errorInfo[0]??null)==='42501','runtime cannot rewrite migration receipts');
+}
+$reject(fn()=>CmsPostgresqlRuntimeCandidate::current($db));
 $ck(!$db->inTransaction(),'no admission retained after callback');
 echo 'POSTGRESQL_MIGRATED_RUNTIME=PASS checks='.$n.PHP_EOL;
