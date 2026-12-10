@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "bf1deab5234aec996cc7cb4f615285ed62c1c31c",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected protocol 2 candidate command gateway, durable reservation/replay and operator recovery, owner-confirmed admin forms; trim external Unicode whitespace in login identities without changing passwords. Production service/slot enrollment and host adapters remain pending; PostgreSQL and specialized vendor qualification pending.",
-  "inventory_sha256": "f45f8f444899255192d95b22d730de496f82f1becb0f802df276ff31f7c02b13",
+  "base_code_commit": "2ca92d65f437ccfed2dfd63518aa997b9d8ba54a",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protocol 2 Linux host candidate, independent signed-slot operator bootstrap, exact baseline and catalogue receipts, shared Unix socket worker and systemd guard plan; core SQLite host path only. Actual FPM/service deployment, component host runners and PostgreSQL qualification remain pending.",
+  "inventory_sha256": "d3ab257219b11ff337508815f4b7c42749c215354012cca11bbc247465108451",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 3731,
-      "git_blob_sha1": "0f89dae781cb2507391ba096a67db8e0989a0850"
+      "bytes": 3907,
+      "git_blob_sha1": "c7c397548cf9796ce453215c3fcfac58c19cc118"
     },
     {
       "path": ".gitignore",
@@ -502,6 +502,11 @@
       "git_blob_sha1": "ae54bbfb9011ebf0cb90ae98e5a6f0f199200310"
     },
     {
+      "path": "docs/tools/launch-package-agent.py",
+      "bytes": 4280,
+      "git_blob_sha1": "87247e0674b97b33289d06d1df93bb3d0d28689e"
+    },
+    {
       "path": "docs/tools/managed-block-selection.php",
       "bytes": 5600,
       "git_blob_sha1": "9566a38bf547c14291ef7172e37f6bfc82d5c0a9"
@@ -653,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 27769,
-      "git_blob_sha1": "b42a41476662388628a0f8a00183ef2fee9b70fa"
+      "bytes": 31366,
+      "git_blob_sha1": "7c296a2fc9990e53a229e861a381c8c47ded8425"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2757,9 +2762,19 @@
       "git_blob_sha1": "de302bab9ba5cf1ea3fe1c3ee42aaf346731297e"
     },
     {
+      "path": "system/cli/update-agent-package-daemon.py",
+      "bytes": 12291,
+      "git_blob_sha1": "cef89b785b159c8d4b3801a490aaa4ceb8276d6b"
+    },
+    {
       "path": "system/cli/update-agent-package-data.py",
       "bytes": 7066,
       "git_blob_sha1": "38223aa1e8c02bfab5ee50e8b114422077e34868"
+    },
+    {
+      "path": "system/cli/update-agent-package-deployment.py",
+      "bytes": 13120,
+      "git_blob_sha1": "0fed4bad1f4f60827564daff378ebf7b86a1ecfd"
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
@@ -2778,8 +2793,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14880,
-      "git_blob_sha1": "46c11c5a99884312097bb8248099e363b84f06d4"
+      "bytes": 14965,
+      "git_blob_sha1": "3c480b878ce954e46230b324d0dcb5baa8cd0fd3"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -2823,8 +2838,8 @@
     },
     {
       "path": "system/cli/update-agent-package-service.py",
-      "bytes": 19893,
-      "git_blob_sha1": "8fb08fa162bb3113062c3cad6e5f1cf73df90f78"
+      "bytes": 20517,
+      "git_blob_sha1": "223ece90cdfa03009ff3d4701818f4f2fb6f5e67"
     },
     {
       "path": "system/cli/update-agent-package-stage.py",
@@ -9088,8 +9103,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5449,
-      "git_blob_sha1": "61755ae7532b8870f8cc62605ffc0f60dae492a6"
+      "bytes": 5500,
+      "git_blob_sha1": "494f4e8d5f1ba72eed86488aa8f63ebdd02c77b2"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11235,6 +11250,11 @@
       "path": "tests/update-agent-package-core.py",
       "bytes": 8201,
       "git_blob_sha1": "1cc748b4378758055d57bbc2bee1e50f4da6535a"
+    },
+    {
+      "path": "tests/update-agent-package-daemon.py",
+      "bytes": 15969,
+      "git_blob_sha1": "c72af00ed5e69e918b273a2b4691acdf411bebb8"
     },
     {
       "path": "tests/update-agent-package-fixture.py",
