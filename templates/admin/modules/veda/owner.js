@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: MIT
-import {mountVisualizerWorkspace} from './workspace.js';
-import {fetchViewport,viewportSelection} from './viewport-transport.js';
 const root=document.querySelector('[data-visualizer-workspace]'),template=document.querySelector('template[data-visualizer-model]'),
     fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
-let state=null,leaving=false;
-function fail(){
+let state=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
+function fail(reason='renderer-startup'){
     if(root){
-        root.dataset.rendererState='error';root.hidden=Boolean(fallback);
+        root.dataset.rendererState='error';root.dataset.rendererError=reason;root.hidden=Boolean(fallback);
         const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=document.querySelector('[data-veda-terrain-fallback]');
         const section=root.querySelector('[data-view-panel="terrain"]');
         if(root.hidden&&holder&&(terrain||section)){
@@ -16,7 +14,7 @@ function fail(){
         }
     }
     if(fallback)fallback.open=true;
-    if(status){status.hidden=false;status.textContent=status.dataset.failure;}
+    if(status){status.hidden=false;status.dataset.rendererError=reason;status.textContent=status.dataset.failure;}
 }
 window.addEventListener('pagehide',event=>{
     if(event.persisted)return;
@@ -49,10 +47,21 @@ async function updateViewport(request){
     }catch{fail();}
 }
 if(root&&template&&status&&fallback){
+    // Loading the dependency graph inside the guarded path also catches
+    // missing, outdated or invalid JS modules before renderer initialization.
     try{
-        const model=JSON.parse(template.content.textContent);template.remove();
-        state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
-        if(leaving){state.dispose();fail();}
-        else {status.hidden=true;fallback.open=false;}
-    }catch(e){fail();}
-}else fail();
+        const [workspace,transport]=await Promise.all([import('./workspace.js'),import('./viewport-transport.js')]);
+        mountVisualizerWorkspace=workspace.mountVisualizerWorkspace;
+        ({fetchViewport,viewportSelection}=transport);
+        if(typeof mountVisualizerWorkspace!=='function'||typeof fetchViewport!=='function'||typeof viewportSelection!=='function')
+            throw Error('Workspace asset contract');
+    }catch{mountVisualizerWorkspace=fetchViewport=viewportSelection=null;fail('asset-import');}
+    if(mountVisualizerWorkspace!==null){
+        try{
+            const model=JSON.parse(template.content.textContent);template.remove();
+            state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
+            if(leaving){state.dispose();fail();}
+            else {status.hidden=true;fallback.open=false;}
+        }catch{fail();}
+    }
+}else fail('markup-missing');

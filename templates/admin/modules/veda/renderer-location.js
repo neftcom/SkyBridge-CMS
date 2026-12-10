@@ -176,6 +176,16 @@ export function observerIconCanvas(create=()=>document.createElement('canvas')){
     c.beginPath();c.arc(28,13,9,0,2*Math.PI);c.fillStyle='#c2410c';c.fill();c.lineWidth=5;c.strokeStyle='#fff';c.stroke();
     return canvas;
 }
+// The sprite's transparent padding is not a selectable object. Three
+// raycasts return texture UVs with v=0 at the bottom of the canvas.
+export function observerIconHit(image,uv){
+    if(!image||!uv||!Number.isFinite(uv.x)||!Number.isFinite(uv.y)||
+        uv.x<0||uv.x>1||uv.y<0||uv.y>1||
+        !Number.isInteger(image.width)||image.width<1||!Number.isInteger(image.height)||image.height<1)return false;
+    const x=Math.min(image.width-1,Math.floor(uv.x*image.width)),
+        y=Math.min(image.height-1,Math.floor((1-uv.y)*image.height));
+    return (image.data?.[4*(y*image.width+x)+3]??0)>=32;
+}
 export function createObserverBillboard(C,scene,position,show=false,id){
     const billboards=scene.primitives.add(new C.BillboardCollection());
     return billboards.add({id,position,show,image:observerIconCanvas(),width:28,height:36,

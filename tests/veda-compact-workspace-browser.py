@@ -56,4 +56,24 @@ with sync_playwright() as pw:
             assert field.is_visible() and field.input_value()=='55.59'
             print(f'VEDA_COMPACT_WORKSPACE=PASS width={width} stage={before:.0f}->{after:.0f}')
             page.close()
+        # The real owner entrypoint must leave an authorized fallback usable
+        # when the dependency graph is missing or stale. Blob-relative
+        # imports are intentionally unavailable in this isolated test.
+        page=browser.new_page(viewport={'width':390,'height':900})
+        page.route('**/*',lambda route:route.abort())
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.set_content('<div data-visualizer-workspace></div><template data-visualizer-model>{}</template>'
+                         '<details data-visualizer-fallback><summary>Fallback</summary><p>Numeric result</p></details>'
+                         '<p data-visualizer-status data-failure="Unavailable">Loading</p>')
+        page.evaluate("""async source=>{
+            const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+            try{await import(url);}finally{URL.revokeObjectURL(url);}
+        }""",(UI/'owner.js').read_text())
+        assert page.locator('[data-visualizer-workspace]').get_attribute('data-renderer-error')=='asset-import'
+        assert page.locator('[data-visualizer-status]').inner_text()=='Unavailable'
+        assert page.locator('[data-visualizer-fallback]').get_attribute('open') is not None
+        assert page.locator('[data-visualizer-fallback] p').is_visible()
+        assert not errors,errors
+        print('VEDA_OWNER_ASSET_FAILURE_FALLBACK=PASS')
+        page.close()
     finally:browser.close()

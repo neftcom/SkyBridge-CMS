@@ -24,26 +24,40 @@ export async function decodeEarthPlaces(bytes,cryptography=globalThis.crypto){
     }
     return Object.freeze(d.places);
 }
+// One bounded revalidation attempt on a successful but invalid response.
+// Never accept unverified bytes, follow redirects or switch catalogue source.
+async function readPlacesResponse(r){
+    if(!r.ok||!r.body)return null;
+    const reader=r.body.getReader(),bytes=new Uint8Array(BYTES);let offset=0;
+    try{
+        for(;;){
+            const {done,value}=await reader.read();if(done)break;
+            if(offset+value.byteLength>BYTES)throw Error('Oversized place catalogue');
+            bytes.set(value,offset);offset+=value.byteLength;
+        }
+    }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+    if(offset!==BYTES)throw Error('Incomplete place catalogue');
+    return await decodeEarthPlaces(bytes);
+}
 let pending=null;
 export function loadEarthPlaces(){
-    if(!pending)pending=(async()=>{
+    if(pending)return pending;
+    const attempt=(async()=>{
         const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),8000);
         try{
-            const r=await fetch(EARTH_PLACES_URL,{credentials:'same-origin',redirect:'error',cache:'no-cache',signal:abort.signal});
-            if(!r.ok||!r.body)throw Error('Place catalogue unavailable');
-            const reader=r.body.getReader(),bytes=new Uint8Array(BYTES);let offset=0;
-            try{
-                for(;;){
-                    const {done,value}=await reader.read();if(done)break;
-                    if(offset+value.byteLength>BYTES)throw Error('Oversized place catalogue');
-                    bytes.set(value,offset);offset+=value.byteLength;
-                }
-            }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
-            if(offset!==BYTES)throw Error('Incomplete place catalogue');
-            return await decodeEarthPlaces(bytes);
+            for(const cache of ['no-cache','reload']){
+                const r=await fetch(EARTH_PLACES_URL,{credentials:'same-origin',redirect:'error',cache,signal:abort.signal});
+                if(!r.ok||!r.body)return null;
+                try{return await readPlacesResponse(r);}
+                catch{if(abort.signal.aborted)return null;}
+            }
+            return null;
         }catch{return null;}finally{clearTimeout(timeout);}
     })();
-    return pending;
+    pending=attempt;
+    // Do not permanently poison the catalogue on a transient failed load.
+    attempt.then(value=>{if(value===null&&pending===attempt)pending=null;});
+    return attempt;
 }
 export function earthPlaceName(p,lang){
     const l=typeof lang==='string'?lang.toLowerCase().split(/[-_]/,1)[0]:'';

@@ -62,7 +62,14 @@ check(select('sky-track-0')&&adapter.pathStrokeWidth('sky-track-0')===5.5,'path 
 check(select(null)&&adapter.pathStrokeWidth('sky-track-0')===4,'selection reset');
 const a=adapter.project('sky-point-0-0'),b=adapter.project('sky-point-1-0'),mid=a.map((v,i)=>(v+b[i])/2);
 check(adapter.pick(...mid)?.object_id==='sky-track-0','path centre pick');
-check(adapter.pick(mid[0],mid[1]+2)?.object_id==='sky-track-0','visible edge pick');
+// The enlarged observer icon overlaps the original midpoint. Its
+// painted silhouette wins, but transparent padding never steals a path.
+const observer=adapter.project('observer');
+check(adapter.pick(mid[0]+20,mid[1]+2)?.object_id==='sky-track-0','visible edge pick outside observer');
+check(adapter.pick(mid[0]+12,mid[1]+2)?.object_id==='sky-track-0','transparent observer padding');
+check(adapter.pick(mid[0],mid[1]+2)?.object_id==='observer','painted observer above overlapping path');
+check(adapter.pick(observer[0],observer[1]-29.5)?.object_id==='observer','visible observer head');
+check(adapter.pick(observer[0],observer[1]-17)?.object_id==='observer','visible observer body');
 const mask=adapter.spatialLayers();adapter.setSpatialLayers({...mask,tracks:false});
 check(adapter.pick(...mid)?.object_id!=='sky-track-0'&&!adapter.isSpatialObjectVisible('sky-track-0'),'hidden path pick');
 adapter.setSpatialLayers(mask);

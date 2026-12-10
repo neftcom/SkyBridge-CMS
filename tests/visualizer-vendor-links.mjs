@@ -46,7 +46,7 @@ assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([{a:'a',b:'b'},{a:'b',b:'a'}],['a','b'],linkPoints),null);
 assert.equal(visualizerActiveLinks([null],['a','b'],linkPoints),null);
-const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
+const {createLocationPreview,createEarthNavigation,earthViewHeight,attachEarthControls,earthDisplayShells,earthSkyProjection,earthOverviewOrientation,earthOverviewFitDistance,earthOverviewConstraint,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,observerIconCanvas,observerIconHit,referenceSphereLines,spatialLabelInk}=await import(dataUrl(locationSource));
 const point={show:false,disableDepthTestDistance:Infinity};let camera=null,renders=0,update=null,flights=0,cancels=0;
 class Cartesian3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}
@@ -218,3 +218,12 @@ assert.equal(spatialLabelInk('#ffffff'),'#9c9c9c');
 assert.equal(spatialLabelInk('#ff0000'),'#9c0000');
 assert.equal(spatialLabelInk('not a colour'),'#243746');
 console.log('VEDA_COMMON_GRID_AND_LABEL_INK=PASS');
+
+const alpha=new Uint8ClampedArray(16);alpha[3]=255;alpha[15]=31;
+const icon={width:2,height:2,data:alpha};
+assert(observerIconHit(icon,{x:.25,y:.75}));
+assert(!observerIconHit(icon,{x:.75,y:.75}));
+assert(!observerIconHit(icon,{x:.75,y:.25}));
+alpha[15]=32;assert(observerIconHit(icon,{x:1,y:0}));
+for(const uv of [null,{x:NaN,y:.5},{x:-.1,y:.5},{x:.5,y:1.1}])assert(!observerIconHit(icon,uv));
+console.log('VEDA_OBSERVER_ALPHA_PICK=PASS');

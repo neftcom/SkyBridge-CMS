@@ -3,7 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {regionalCameraOrbit} from '../../assets/core/terrain-region-selection.js';
 import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
-import {observerIconCanvas,earthLabelLayout,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {observerIconCanvas,observerIconHit,earthLabelLayout,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
@@ -51,12 +51,14 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     };
     const markById=new Map(),pathById=new Map(),labelById=new Map();
     const marked=materialFor('#ffff00');
-    let observerMaterial=null,observerTexture=null;
+    let observerMaterial=null,observerTexture=null,observerPixels=null;
     for(const [id,p] of positions){
         const style=appearance.point(id);if(id!=='observer'&&!style.marker)continue;
         let m;
         if(id==='observer'){
-            observerTexture=new T.CanvasTexture(observerIconCanvas());observerTexture.colorSpace=T.SRGBColorSpace;
+            const icon=observerIconCanvas();
+            observerPixels=icon.getContext('2d').getImageData(0,0,icon.width,icon.height);
+            observerTexture=new T.CanvasTexture(icon);observerTexture.colorSpace=T.SRGBColorSpace;
             observerMaterial=new T.SpriteMaterial({map:observerTexture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false});
             m=new T.Sprite(observerMaterial);m.center.set(.5,0);m.scale.set(.034,.044,1);m.renderOrder=100;
         }else {m=new T.Mesh(g,materialFor(style.color));m.scale.setScalar(style.size/12);}
@@ -239,8 +241,14 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         },
         resetCamera(){controls.reset();render();},project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
         pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
+            const hits=ray.intersectObjects(scene.children,false),observer=markById.get('observer');
+            // The observer is a depth-free overlay. Give only its visible
+            // silhouette precedence, never the entire rectangular sprite.
+            if(observer?.visible&&hits.some(h=>h.object===observer&&observerIconHit(observerPixels,h.uv)))
+                return {model_sha256:model.model_sha256,object_id:'observer'};
             let picked=null,best=Infinity;
-            for(const hit of ray.intersectObjects(scene.children,false)){
+            for(const hit of hits){
+                if(hit.object===observer)continue;
                 const id=hit.object===terrain?faceIds[hit.faceIndex]:hit.object.userData.id;
                 if(hit.object.visible&&isSpatialObjectVisible(id)){picked=id;best=hit.distance;break;}
             }
