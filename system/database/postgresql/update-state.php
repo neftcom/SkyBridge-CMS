@@ -145,6 +145,20 @@ final class CmsPostgresqlUpdateState {
         return new self($payload,$wire);
     }
 
+    // The operator owns the private transaction directory. The receipt is
+    // immutable and independent of the DB it describes.
+    public function persist(string $path): array {
+        return cms_file_publish_private_json($path,$this->bytes);
+    }
+
+    public static function load(string $path,string $publicKey,CmsPostgresqlSchemaPlan $plan,
+        CmsPostgresqlSignedReceipt $baseline,CmsPostgresqlRoles $roles,array $baselineContext,
+        string $operation,string $offerSha): self {
+        cms_file_private_json_path($path);
+        return self::verify(CmsSignedEvidence::read($path,self::MAX_BYTES),$publicKey,$plan,
+            $baseline,$roles,$baselineContext,$operation,$offerSha);
+    }
+
     public static function sealInside(PDO $db,CmsPostgresqlSchemaPlan $plan,
         CmsPostgresqlSignedReceipt $baseline,CmsPostgresqlRoles $roles,array $baselineContext,
         string $operation,string $offerSha,string $publicKey,callable $signer,

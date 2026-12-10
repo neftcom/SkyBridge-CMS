@@ -138,8 +138,12 @@ try {
         $db->exec('GRANT UPDATE ON cms_site.core_module_schema TO '.cms_pg_identifier($runtime));
         lc_reject(static fn()=>$verified->verifyInside($db,$plan,$roles,$context,false),'unexpected effective grant rejected');
     });
+    require_once __DIR__.'/postgresql-update-state.php';
+    $capture=static fn(PDO $db)=>CmsPostgresqlUpdateState::captureInside($db,$plan,$verified,$roles,$context,16*1024*1024,1024*1024);
+    lc_reject(static fn()=>cms_rollback_snapshot($admin,$capture),'open admission blocks full update-state evidence');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>cms_pg_fixture_reseed_inside($db,$plan,$reference)),'open connection admission blocks recovery');
     $admin->exec('ALTER DATABASE cms_adapter_fixture CONNECTION LIMIT 0');
+    lc_reject(static fn()=>cms_rollback_snapshot($admin,$capture),'connected runtime blocks full update-state evidence');
     lc_reject(static fn()=>cms_transaction($admin,static fn(PDO $db)=>cms_pg_fixture_reseed_inside($db,$plan,$reference)),'live second connection blocks identity recovery');
     // Explicitly terminate only this test login's own backend. The expected
     // transport failure is verified by observing server-side process exit;
@@ -162,7 +166,6 @@ try {
         echo 'FIXTURE_BACKEND_DRAIN_FAILURE '.lc_json(['runtime_pid'=>$clientPid,'remaining'=>$other]).PHP_EOL;
     }
     lc_check($drained,'runtime backend drained with admissions closed');
-    require_once __DIR__.'/postgresql-update-state.php';
     lc_update_state_checks($admin,$plan,$verified,$roles,$context,$id);
     // Explicit restored identifiers do not advance PostgreSQL sequences.
     // Recovery must keep both the surviving maximum and the current counter.
