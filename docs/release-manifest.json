@@ -2,14 +2,19 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "5d2307f4863b0206bee9b9ae31c96c57bdb7294a",
-  "local_candidate": "Integrated main development build 20261210040, logical schema 70 (base 69). Isolated PostgreSQL forward migration from pinned historical 69 through a signed full-state recovery into the separately restored candidate, exact current physical schema, typed paid history preservation and rollback tests. Changed historical module manifests, migrated runtime admission, cross-schema generation binding and production enrollment remain unqualified. Native and integrated qualification pending. No signed release or deployment; published packages unchanged.",
-  "inventory_sha256": "ee40447b30fb2fae836c63d4a3e56dffdf53dfecb73badba5b3364ef0f20e2c2",
+  "base_code_commit": "6e86ecdf5d161d09a1633f16df9d43440442cdc8",
+  "local_candidate": "Integrated main development build 20261210041, logical schema 70. Separate unsigned clean-install-only SQLite test package requested, excluding migration payload and old site data. Exact-source packaging with pinned Veda renderers/provider and targeted manual/Veda fresh-install smoke tests. Native tests and publication pending. PostgreSQL admission and future migration work remain separate; existing packages and signed channel unchanged.",
+  "inventory_sha256": "a02cfc1ce82569fbe2bbf50938d71ea135e01b71dd2a4be77e0f2bc4066bd1a8",
   "files": [
     {
       "path": ".github/qualification-target.txt",
       "bytes": 141,
       "git_blob_sha1": "2df6749330f7859aef00b3215163157e74528992"
+    },
+    {
+      "path": ".github/workflows/clean-schema70-install.yml",
+      "bytes": 5094,
+      "git_blob_sha1": "fd7c073bcadb0a314f07ec45053c45e7f7f74269"
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
@@ -49,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "ac88830b32af4f756f183b9df55a634cc9491fdd"
+      "git_blob_sha1": "82c0221951e5eb487097725917cc151fcae6ae5c"
     },
     {
       "path": "account.php",
@@ -158,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 72333,
-      "git_blob_sha1": "306392da2fc6fe1cdb40d286533dbc739916ad69"
+      "bytes": 73634,
+      "git_blob_sha1": "08a6906a402109657cde191d7221e5a096797e37"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -520,6 +525,11 @@
       "path": "docs/tools/check-source-version.py",
       "bytes": 4749,
       "git_blob_sha1": "9740eb722d2e4ddc6e78fdde9e41c382d661b41d"
+    },
+    {
+      "path": "docs/tools/clean-schema70-package.py",
+      "bytes": 10329,
+      "git_blob_sha1": "60085102ad8df876df990dabac4cd9c7dbf61c42"
     },
     {
       "path": "docs/tools/clean-site-candidate.py",
@@ -9440,6 +9450,11 @@
       "path": "tests/chat-search.py",
       "bytes": 2174,
       "git_blob_sha1": "bd4d28f74d595b034369447e793a7e74eeb96faa"
+    },
+    {
+      "path": "tests/clean-schema70-database.php",
+      "bytes": 1656,
+      "git_blob_sha1": "8f2f89bfda79df69bc5fc7034c9b6cc72991808f"
     },
     {
       "path": "tests/clean-site-candidate.py",
