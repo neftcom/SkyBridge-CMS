@@ -216,8 +216,9 @@ def check_analysis_views(page):
     page.evaluate('(index)=>fixture.timeline.setFrame(index)',before)
     lower('samples')
     view('terrain')
-    assert tabs()==['terrain','section-rays','info']
-    assert page.locator('[data-layer-toolbar] input:visible').count()==2
+    dynamic=page.locator('[data-section-shadow-toggle]').count()
+    assert tabs()==['terrain','section-rays']+(['section-shadow'] if dynamic else [])+['info']
+    assert page.locator('[data-layer-toolbar] input:visible').count()==2+dynamic
     assert page.locator('[data-layer-toolbar] [data-spatial-layer="bodies"]').is_visible()
     assert page.locator('[data-layer-toolbar] [data-section-ray-toggle]').is_visible()
     assert not page.locator('[data-plane-rays]').is_visible()
@@ -225,6 +226,9 @@ def check_analysis_views(page):
     assert page.locator('[data-fixture-section]').is_visible()
     assert page.locator('[data-fixture-terrain]').is_visible()
     check_section_overlay(page)
+    if dynamic:
+        from veda_solar_surface_browser import check_section_solar_timeline
+        check_section_solar_timeline(page)
     view('ground')
     extra=(['native-metrics','solar-cells'] if page.locator('[data-native-solar-map]').count() else [])
     assert tabs()==['ground']+extra+['terrain','info']

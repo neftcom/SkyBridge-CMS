@@ -2485,7 +2485,10 @@
       "solar_incidence_angle",
       "solar_analysis_bins",
       "solar_surface_layer",
-      "solar_surface_notice"
+      "solar_surface_notice",
+      "section_solar_dynamic",
+      "section_solar_dynamic_limit",
+      "section_solar_dynamic_notice"
     ],
     "shared": {
       "pause": -1750,

@@ -64,7 +64,8 @@
     "house-layer.php",
     "terrain-metrics.php",
     "README.md",
-    "terrain-solar.php"
+    "terrain-solar.php",
+    "section-solar-timeline.php"
   ],
   "template_files": [
     "templates/admin/modules/veda/panel.php",
@@ -119,6 +120,9 @@
     "templates/admin/modules/veda/terrain-solar.php",
     "templates/admin/modules/veda/terrain-solar-results.php",
     "templates/admin/modules/veda/terrain-solar-surface.js",
-    "templates/admin/modules/veda/terrain-solar-surface.php"
+    "templates/admin/modules/veda/terrain-solar-surface.php",
+    "templates/admin/modules/veda/section-solar-timeline.js",
+    "templates/admin/modules/veda/section-solar-timeline-legend.php",
+    "templates/admin/modules/veda/section-solar-timeline-results.php"
   ]
 }

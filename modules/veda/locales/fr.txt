@@ -136,3 +136,6 @@ Angle entre la direction du Soleil et la normale à la surface
 Intervalles temporels
 Couleurs solaires calculées sur le terrain
 Les couleurs montrent les valeurs échantillonnées au centre des cellules natives sur les deux triangles d'origine. Elles ne prouvent ni une ombre continue ni l'irradiance. La géométrie simplifiée ou absente n'est pas colorée.
+Ombres de coupe au curseur temporel
+Une coupe vérifiée est requise. Au plus 512 combinaisons point-temps et 8192 échantillons radiaux potentiels. Réduisez la période, augmentez le pas temporel ou réduisez le rayon.
+Les points colorés montrent les états échantillonnés des rayons solaires à l'UTC choisi. Les crochets en pointillés marquent des états opposés voisins, pas une frontière d'ombre continue. La flèche entrante projette la direction de l'observateur sur la coupe.

@@ -145,7 +145,9 @@ function attachTimeline(root,models,panels,select,signal){
     }
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
-        if(sectionTime&&!gridChanged)sectionTime.value=clock.textContent.slice(0,19);
+        // A dynamic packet is independent of the fixed fallback calculation.
+        // Keep its anchor unchanged so a camera viewport request remains physical-identical.
+        if(sectionTime&&!gridChanged&&(models.section_solar_timeline?.state!=='ready'||!sectionTime.value))sectionTime.value=clock.textContent.slice(0,19);
         if(stale)stale.hidden=!gridChanged&&section.dataset.sectionEpoch===String(v.epoch);
         if(viewStale)viewStale.hidden=!gridChanged&&section?.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
@@ -343,7 +345,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
             id=>select(1,panels[1].scene_sha256,id),signal);
         state.sectionOverlay=attachSectionOverlay(root,models,panels[1],
-            id=>select(1,panels[1].scene_sha256,id),signal);
+            id=>select(1,panels[1].scene_sha256,id),signal,timeline);
         state.terrainPlan=attachTerrainPlan(root,models,panels[1],
             id=>select(1,panels[1].scene_sha256,id),signal);
         attachNativeTerrainMetrics(root,models);

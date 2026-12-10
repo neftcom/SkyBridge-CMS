@@ -166,7 +166,7 @@ def browser_check(origin, model):
             slider.press('End')
             frame(len(model['timeline']['frames']) - 1)
             assert page.locator('[data-section-stale]').is_visible()
-            assert page.evaluate('() => Math.floor(Date.parse(document.querySelector(\'input[name="sky_section_time"]\').value+"Z")/1000)') == model['timeline']['frames'][-1]['epoch']
+            assert page.evaluate('() => Math.floor(Date.parse(document.querySelector(\'input[name="sky_section_time"]\').value+"Z")/1000)') == model['timeline']['frames'][1]['epoch']
             slider.press('Home')
             slider.press('ArrowRight')
             frame(1)
@@ -320,12 +320,12 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup = run('php', '-r',
-                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];$visualizerGroundAvailable=$visualizerNativeMetricsAvailable=$visualizerSolarAvailable=true;require $argv[2];',
+                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];$visualizerGroundAvailable=$visualizerNativeMetricsAvailable=$visualizerSolarAvailable=$visualizerSectionSolarAvailable=true;require $argv[2];',
                  LABELS+SOLAR_LABELS, ROOT / 'templates/admin/modules/veda/workspace.php',model['observation']['section_sha256'])
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
-            + b'<div data-veda-observer><form id="observer-form"><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
+            + b'<div data-veda-observer><form id="observer-form" data-region-navigation-form><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
             + b'<input name="sky_start"><input name="sky_hours"><input name="sky_minutes"></form>'
             + markup + ('<section data-section-solar data-section-epoch="%d"><p data-section-stale hidden>Stale</p></section></div>'
                         % model['timeline']['frames'][1]['epoch']).encode('ascii')

@@ -136,3 +136,6 @@ Angolo tra la direzione del Sole e la normale alla superficie
 Intervalli temporali
 Colori solari calcolati sul terreno
 I colori mostrano i valori campionati al centro delle celle native sui due triangoli originali. Non dimostrano ombra continua o irradianza. La geometria semplificata o mancante non viene colorata.
+Ombre della sezione al cursore temporale
+È richiesta una sezione verificata. Al massimo 512 combinazioni punto-tempo e 8192 campioni radiali potenziali. Ridurre il periodo, aumentare il passo temporale o ridurre il raggio.
+I punti colorati mostrano gli stati campionati dei raggi solari all'UTC selezionato. Le parentesi tratteggiate indicano stati opposti adiacenti, non un confine continuo dell'ombra. La freccia entrante proietta la direzione dell'osservatore sulla sezione.

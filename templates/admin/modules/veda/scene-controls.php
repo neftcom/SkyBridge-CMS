@@ -31,6 +31,9 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <label hidden><input type="checkbox" data-native-gradient-arrows checked disabled> <?=$vw('gradient_arrows')?></label>
         <?php endif; ?>
         <label hidden><input type="checkbox" data-plane-rays> <?=$vw('plane_rays')?></label>
+        <?php if(!empty($hasSectionSolar)): ?>
+        <label hidden><input type="checkbox" data-section-shadow-toggle checked disabled> <?=$vw('section_solar_dynamic')?></label>
+        <?php endif; ?>
         <?php if(!empty($hasSectionOverlay)): ?>
         <label hidden><input type="checkbox" data-section-ray-toggle checked> <?=$vw('plane_rays')?></label>
         <?php endif; ?>

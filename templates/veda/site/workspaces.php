@@ -96,7 +96,7 @@ function veda_workspace_viewport_payload(array $reviewed,array $result): ?array 
     $source=hash('sha256',cms_visualizer_dataset_bytes($mesh));
     if(!hash_equals($source,$surface['source_sha256'])||$surface['faces']!==count($mesh['faces']))return null;
     $physical=hash('sha256',cms_visualizer_dataset_bytes([$n['plan_sha256'],$observation,
-        $reviewed['input'],$reviewed['solar'],$reviewed['section_solar'],$result['solar_analysis_mode']??'off']));
+        $reviewed['input'],$reviewed['solar'],$reviewed['section_solar'],$result['solar_analysis_mode']??'off',$result['section_solar_dynamic']??false]));
     return ['format'=>1,'plan'=>$n['plan_sha256'],'physical'=>$physical,'source'=>$source,
         'viewport'=>$n['viewport'],'faces'=>array_map(static fn($f)=>
             [$mesh['node_indices'][$f['a']],$mesh['node_indices'][$f['b']],$mesh['node_indices'][$f['c']]],$mesh['faces']),

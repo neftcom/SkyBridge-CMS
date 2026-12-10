@@ -7,7 +7,9 @@ SOLAR_LABELS = (' native_metrics native_metrics_notice native_metric_limit nativ
                 'solar_analysis solar_analysis_limit solar_incidence_angle solar_clearance solar_shadow_map solar_duration_map '
                 'solar_shadow_help solar_duration_help solar_bins solar_distances solar_altitude solar_incidence_map solar_factor '
                 'solar_samples solar_lit solar_dark solar_unknown solar_clear solar_obstructed solar_back_facing solar_contact '
-                'solar_lit_fraction solar_surface_layer solar_surface_notice')
+                'solar_lit_fraction solar_surface_layer solar_surface_notice '
+                'section_solar_dynamic section_solar_dynamic_limit section_solar_dynamic_notice section_solar_dynamic_stale '
+                'section_solar_unavailable section_solar_boundary section_solar_distance section_solar_horizon section_solar_peak')
 
 
 def add_solar_fixture(model, camera_faces):
@@ -56,6 +58,30 @@ def add_solar_fixture(model, camera_faces):
         duration=dict(result_sha256='a'*64, bins=(total+step-1)//step, cells=duration),
         surface_binding=dict(format=1, source_sha256=source, columns=3, rows=3,
                              node_indices=nodes, cell_indices=cell_indices))
+    # Synthetic section shadows use the existing exact section point IDs.
+    points = [dict(point_id=f'section-point-{i}', distance_m=str(d), height_m=str(11+i),
+                   latitude='51.4779', longitude=str(lon), state='ok')
+              for i, (d, lon) in enumerate([(-25, -.001), (0, 0), (25, .001)])]
+    section_frames=[]
+    for i, epoch in enumerate(epochs):
+        states=[['sampled-clear','sampled-obstructed','unknown'],
+                ['sampled-obstructed','sampled-clear','sampled-clear'],
+                ['sampled-contact','sampled-contact','sampled-contact'],
+                ['unknown','unknown','unknown']][i]
+        rows=[]
+        for state in states:
+            known=state!='unknown'
+            rows.append(dict(solar_state=state,solar_altitude_degrees='45' if known else None,
+                solar_azimuth_degrees='90' if known else None,maximum_sampled_altitude_degrees='0' if known else None,
+                sampled_clearance_degrees={'sampled-clear':'45','sampled-obstructed':'-45','sampled-contact':'0'}.get(state),
+                peak_distance_m='100' if known else None,available_samples=2 if known else 0))
+        pairs=[[j-1,j] for j in range(1,len(states)) if
+               {states[j-1],states[j]}=={'sampled-clear','sampled-obstructed'}]
+        section_frames.append(dict(epoch=epoch,result_sha256='f'*64,rows=rows,boundaries=pairs))
+    model['section_solar_timeline']=dict(format=1,plan_sha256=common['plan_sha256'],dataset_sha256=dataset,
+        terrain_sha256=o['terrain_sha256'],section_sha256=o['section_sha256'],track_sha256=o['track_sha256'],
+        observation_sha256=model['binding']['observation_sha256'],engine=o['engine'],bearing=90,epochs=epochs,
+        points=points,state='ready',distances_m=['25','100'],frames=section_frames)
     return json.dumps(model, ensure_ascii=False).encode()
 
 
@@ -96,12 +122,12 @@ def check_solar_surface(page):
     assert page.locator('[data-native-solar-cell="0/0"] rect').get_attribute('fill') == '#a761a5'
     frame(3)
     assert page.locator('[data-native-solar-cell="0/0"] rect').get_attribute('fill') == '#aeb8bf'
-    page.locator('[data-solar-map-mode]').select_option('duration')
+    page.locator('select[data-solar-map-mode]').select_option('duration')
     select(None)
     paint('#9d9968')
     frame(0)
     paint('#9d9968')
-    page.locator('[data-solar-map-mode]').select_option('frames')
+    page.locator('select[data-solar-map-mode]').select_option('frames')
     page.locator('[data-view-tab="sphere"]').click()
     toggle.uncheck()
     paint('#668b63')
@@ -109,3 +135,36 @@ def check_solar_surface(page):
     frame(before)
     assert page.evaluate('() => [fixture.adapters.cesium.scene_sha256,fixture.adapters.three.scene_sha256]') == identity
     print('VEDA_SOLAR_SURFACE_BROWSER=PASS native palette, selection, time, duration and original colours')
+
+
+def check_section_solar_timeline(page):
+    before=page.evaluate('() => fixture.timeline.index()')
+    identity=page.locator('[data-section-trace]').get_attribute('points')
+    toggle=page.locator('input[data-section-shadow-toggle]')
+    assert toggle.is_enabled() and toggle.is_checked()
+    page.locator('[data-result-tab="section-shadow"]').click()
+    def frame(i):
+        assert page.evaluate('(i)=>fixture.timeline.setFrame(i)',i)
+        assert page.locator('[data-section-shadow-rows] tr').count()==3
+        assert page.locator('[data-section-trace]').get_attribute('points')==identity
+    frame(0)
+    assert page.locator('[data-section-shadow-state="sampled-clear"]').count()==1
+    assert page.locator('[data-section-shadow-state="sampled-obstructed"]').count()==1
+    assert page.locator('[data-section-shadow-state="unknown"]').count()==1
+    assert page.locator('[data-section-shadow-boundary]').count()==1
+    assert page.locator('[data-section-shadow-boundaries] li').count()==1
+    assert page.locator('[data-section-solar-incoming]').count()==1
+    frame(2)
+    assert page.locator('[data-section-shadow-state="sampled-contact"]').count()==3
+    assert page.locator('[data-section-shadow-boundary]').count()==0
+    frame(3)
+    assert page.locator('[data-section-shadow-state="unknown"]').count()==3
+    assert page.locator('[data-section-shadow-boundary]').count()==0
+    toggle.uncheck()
+    assert page.locator('[data-section-shadow-state]').count()==0
+    assert not page.locator('[data-section-shadow-legend]').is_visible()
+    assert page.locator('[data-section-shadow-rows] tr').count()==3
+    toggle.check()
+    frame(before)
+    page.locator('[data-result-tab="terrain"]').click()
+    print('VEDA_SECTION_SOLAR_TIMELINE_BROWSER=PASS exact time, markers, boundary brackets, toggle and unchanged section')

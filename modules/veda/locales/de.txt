@@ -136,3 +136,6 @@ Winkel zwischen Sonnenrichtung und Oberflächennormale
 Zeitintervalle
 Berechnete Solarfarben auf dem Gelände
 Die Farben zeigen Stichprobenwerte an den Mittelpunkten nativer Zellen auf den beiden ursprünglichen Geländedreiecken. Sie belegen weder kontinuierlichen Schatten noch Bestrahlungsstärke. Vereinfachte oder fehlende Geometrie wird nicht eingefärbt.
+Schnittschatten am Zeitcursor
+Ein geprüfter Schnitt ist erforderlich. Höchstens 512 Punkt-Zeit-Kombinationen und 8192 potenzielle radiale Stichproben. Verkürzen Sie den Zeitraum, erhöhen Sie den Zeitschritt oder verkleinern Sie den Radius.
+Farbige Punkte zeigen die Stichprobenzustände der Sonnenstrahlen zur gewählten UTC. Gestrichelte Klammern markieren benachbarte gegensätzliche Zustände, keine kontinuierliche Schattengrenze. Der einfallende Pfeil ist die in den Schnitt projizierte Beobachterrichtung.

@@ -10,7 +10,8 @@ const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JS
     .replace("'./analysis-presentation.js'",JSON.stringify(presentation)));
 const source=read('section-overlay.js').replace("'./renderer-shared.js'",JSON.stringify(shared))
     .replace("'./analysis-views.js'",JSON.stringify(analysis)).replace("'./renderer-location.js'",JSON.stringify(location))
-    .replace("'./analysis-presentation.js'",JSON.stringify(presentation));
+    .replace("'./analysis-presentation.js'",JSON.stringify(presentation))
+    .replace("'./section-solar-timeline.js'",JSON.stringify(url(read('section-solar-timeline.js'))));
 const {metricSectionProjection,metricSectionGeometry,metricSectionExtent,clipSectionDirection}=await import(url(source));
 const near=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-8);
 assert(near(metricSectionProjection([110,220,35],[10,20,5],0),[200,30,100]));
@@ -49,3 +50,5 @@ const ray=clipSectionDirection([.4,.8,Math.sqrt(.2)],ext);
 assert(Math.abs(ray[1]/ray[0]-2)<1e-10);
 assert(ray[0]<=ext.x&&ray[1]<=ext.y+1e-10);
 console.log('VEDA_METRIC_SECTION_OVERLAY=PASS gaps, exact receipt, scale and clipped directions');
+
+await import('./veda-section-solar-timeline.mjs');

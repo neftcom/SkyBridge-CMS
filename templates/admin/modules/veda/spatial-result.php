@@ -10,6 +10,7 @@ $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
 $visualizerSolarAvailable=is_array($workspace['native_terrain_solar']??null);
+$visualizerSectionSolarAvailable=is_array($workspace['section_solar_timeline']??null);
 // The Earth-centred sky is the primary view; local sky is optional.
 $visualizerInitialView='earth';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
@@ -52,6 +53,11 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'section_overlay'=>cms_mt('veda','section_overlay'),'section_overlay_notice'=>cms_mt('veda','section_overlay_notice'),
     'section_overlay_unavailable'=>cms_mt('veda','section_overlay_unavailable'),'section_profile'=>cms_mt('veda','section_profile'),
     'section_directions'=>cms_mt('veda','section_directions'),
+    'section_solar_dynamic'=>cms_mt('veda','section_solar_dynamic'),'section_solar_dynamic_limit'=>cms_mt('veda','section_solar_dynamic_limit'),
+    'section_solar_dynamic_notice'=>cms_mt('veda','section_solar_dynamic_notice'),'section_solar_dynamic_stale'=>cms_mt('veda','observation_stale'),
+    'section_solar_unavailable'=>cms_mt('veda','section_solar_unavailable'),'section_solar_boundary'=>cms_mt('veda','section_solar_boundary'),
+    'section_solar_distance'=>cms_t('visualizer_terrain_distance'),'section_solar_horizon'=>cms_mt('veda','section_solar_horizon'),
+    'section_solar_peak'=>cms_t('visualizer_terrain_solar_peak'),
     'scene_global'=>cms_mt('veda','scene_global'),'scene_planet'=>cms_mt('veda','scene_planet'),
     'scene_places_unavailable'=>cms_mt('veda','scene_places_unavailable'),
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
