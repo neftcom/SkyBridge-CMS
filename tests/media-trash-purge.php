@@ -67,7 +67,8 @@ $old=$counts();pt_reject(fn()=>cms_transaction($db,static fn(PDO $db)=>cms_media
 $db->exec('DROP TRIGGER fixture_fail_purge');pt_check($counts()===$old&&$review()['stamp']===$stamp,'failure rolls back entire subtree and payload release');
 $extra=fixture_media($db,'new.txt','new trash');$trash($extra['node_id']);
 pt_reject(fn()=>cms_media_trash_purge_apply($db,1,DR,['all'],$stamp));
-cms_transaction($db,static fn(PDO $db)=>cms_media_trash_restore_inside($db,1,[$token($extra['node_id'])]));
+$extraToken=$token($extra['node_id']);
+cms_transaction($db,static fn(PDO $db)=>cms_media_trash_restore_inside($db,1,[$extraToken]));
 pt_check($review()['stamp']===$stamp,'fresh review unchanged after removing unrelated trash root');
 $result=cms_media_trash_purge_apply($db,1,DR,['all'],$stamp);
 pt_check($result['state']==='PURGED'&&$result['counts']===$summary['counts']&&$review()['counts']['roots']===0,'explicit checkpointed purge completes');

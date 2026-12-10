@@ -15,19 +15,38 @@ import socket
 from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright
 
+# The wire vocabulary is mirrored by the PHP importer; unknown directives
+# are counted as "other", never retained as arbitrary strings.
+DIRECTIVES = ["script-src","script-src-elem","script-src-attr","style-src","style-src-elem","style-src-attr","default-src","connect-src","img-src","font-src","frame-src","child-src","frame-ancestors","media-src","worker-src","object-src","base-uri","form-action","manifest-src","require-trusted-types-for","trusted-types","other"]
 INIT = """() => {
-    const counts = {csp_enforced_violations: 0, csp_report_only_violations: 0,
-                    trusted_types_violations: 0};
+    if (window.top !== window) return;
+    const keys = """ + json.dumps(DIRECTIVES) + """;
+    const fresh = () => Object.fromEntries(keys.map(key => [key, 0]));
+    const counts = {enforce: fresh(), report: fresh()};
     document.addEventListener('securitypolicyviolation', event => {
-        if (event.effectiveDirective === 'require-trusted-types-for' ||
-            event.effectiveDirective === 'trusted-types') counts.trusted_types_violations++;
-        if (event.disposition === 'enforce') counts.csp_enforced_violations++;
-        else if (event.disposition === 'report') counts.csp_report_only_violations++;
+        if (!event.isTrusted || !Object.hasOwn(counts, event.disposition)) return;
+        const map = counts[event.disposition];
+        const key = Object.hasOwn(map, event.effectiveDirective) ? event.effectiveDirective : 'other';
+        map[key]++;
     }, true);
-    Object.defineProperty(globalThis, '__cmsDiagnosticCounts', {value: counts});
+    // Keep counters in the closure, not a mutable object shared with the
+    // observed page. This is still a measurement, not an attestation.
+    Object.defineProperty(globalThis, '__cmsDiagnosticSnapshot', {value: () => ({
+        enforce: {...counts.enforce}, report: {...counts.report}
+    })});
 }"""
 PROBE = """async () => {
-    const counts = {...(globalThis.__cmsDiagnosticCounts || {})};
+    // Snapshot ambient main-document events before deliberate test actions.
+    // The sample ends here; later asynchronous events are not attributed.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const detail = globalThis.__cmsDiagnosticSnapshot?.();
+    if (!detail) throw Error('Security counter unavailable');
+    const total = mode => Object.values(detail[mode]).reduce((sum, n) => sum + n, 0);
+    const counts = {csp_enforced_violations: total('enforce'), csp_report_only_violations: total('report'),
+        trusted_types_violations: ['enforce', 'report'].reduce((sum, mode) =>
+            sum + detail[mode]['require-trusted-types-for'] + detail[mode]['trusted-types'], 0)};
+    if (Object.values(counts).some(n => !Number.isSafeInteger(n) || n < 0 || n > 2147483647))
+        throw Error('Security counter out of range');
     let trusted_types = 'api-unavailable', inline_script = 'unavailable';
     if (globalThis.trustedTypes) {
         try {
@@ -60,9 +79,9 @@ PROBE = """async () => {
         } finally { document.removeEventListener('securitypolicyviolation', listener); }
     } catch (e) {} finally { script.remove(); delete globalThis[marker]; }
     const nav = performance.getEntriesByType('navigation')[0];
-    const webmcp = typeof document.modelContext?.registerTool === 'function' ?
-                   'api-present' : 'api-absent';
-    return {...counts, trusted_types, inline_script, webmcp,
+    const webmcp = typeof document.modelContext?.registerTool === 'function' ||
+                   typeof navigator.modelContext?.registerTool === 'function' ? 'api-present' : 'api-absent';
+    return {...counts, security_directives: detail, trusted_types, inline_script, webmcp,
         navigation_ttfb_ms: nav && nav.responseStart > 0 ? nav.responseStart : null,
         navigation_dom_ms: nav && nav.domContentLoadedEventEnd > 0 ? nav.domContentLoadedEventEnd : null,
         navigation_load_ms: nav && nav.loadEventEnd > 0 ? nav.loadEventEnd : null};
@@ -126,7 +145,7 @@ def collect(url, device, binary):
                 raise RuntimeError('Navigation unavailable.')
             runtime = probe_page(page)
             runtime['blocked_requests'] = count
-            return {'schema':'cms.browser.runtime/1','url':url,'final_url':page.url,
+            return {'schema':'cms.browser.runtime/2','url':url,'final_url':page.url,
                     'device':device,'browser_version':browser.version,
                     'observed_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                     'runtime':runtime}

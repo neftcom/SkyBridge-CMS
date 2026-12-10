@@ -109,7 +109,8 @@ function cms_diag_browser_lighthouse(array $raw,string $crawlId,array $crawl,int
 function cms_diag_browser_runtime(array $raw,string $crawlId,array $crawl,int $now): array {
     $origin=$crawl['origin'];$url=$raw['url']??null;$final=$raw['final_url']??null;
     $device=$raw['device']??null;$version=cms_diag_version($raw['browser_version']??null);
-    if(($raw['schema']??null)!=='cms.browser.runtime/1'||!is_string($url)||!is_string($final)||
+    $schema=$raw['schema']??null;
+    if(!in_array($schema,['cms.browser.runtime/1','cms.browser.runtime/2'],true)||!is_string($url)||!is_string($final)||
         cms_diag_url($url,$origin)!==$url||cms_diag_url($final,$origin)!==$final||
         cms_security_origin($url,true)!==$origin||cms_security_origin($final,true)!==$origin||
         !in_array($device,['mobile','desktop'],true)||$version===null)
@@ -128,6 +129,11 @@ function cms_diag_browser_runtime(array $raw,string $crawlId,array $crawl,int $n
         if(!is_int($n)||$n<0) throw new InvalidArgumentException('Invalid runtime counter.');
         $security[$key]=$n;
     }
+    $detail=null;
+    if ($schema==='cms.browser.runtime/2') {
+        $detail=cms_diag_browser_directive_counts($runtime['security_directives']??null,$security);
+        if ($detail===null) throw new InvalidArgumentException('Invalid directive-level runtime evidence.');
+    }
     $lab=[];
     foreach(['navigation_ttfb_ms','navigation_dom_ms','navigation_load_ms'] as $key) {
         $value=cms_diag_browser_number($runtime[$key]??null,600000);
@@ -138,7 +144,7 @@ function cms_diag_browser_runtime(array $raw,string $crawlId,array $crawl,int $n
     return cms_diag_fact($status,['version'=>1,'source'=>'owner-imported-chromium','origin'=>$origin,'crawl_snapshot'=>$crawlId,
         'url'=>$url,'final_url'=>$final,'observed_at'=>$at,'device'=>$device,'lighthouse_version'=>null,'browser_version'=>$version,
         'lab'=>$lab,'lab_coverage'=>'partial','field_url'=>null,'field_origin'=>null,'security'=>$security,'audits'=>[],
-        'trusted_types'=>$tt,'webmcp'=>$webmcp]);
+        'trusted_types'=>$tt,'webmcp'=>$webmcp]+($detail===null?[]:['security_directives'=>$detail]));
 }
 // Independent immutable snapshot; the original crawl is never rewritten.
 function cms_diag_browser_store(array $fact,?string $attempt=null): string {
@@ -160,7 +166,7 @@ function cms_diag_browser_import(string $crawlId,array $raw): string {
     try {
         $snapshot=cms_diag_snapshot($crawlId);$crawl=$snapshot['facts']['site_crawl']['value']??null;
         if(!is_array($crawl)) throw new InvalidArgumentException('A crawl snapshot is required.');
-        $now=time();$fact=($raw['schema']??null)==='cms.browser.runtime/1'?cms_diag_browser_runtime($raw,$crawlId,$crawl,$now):cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
+        $now=time();$fact=in_array($raw['schema']??null,['cms.browser.runtime/1','cms.browser.runtime/2'],true)?cms_diag_browser_runtime($raw,$crawlId,$crawl,$now):cms_diag_browser_lighthouse($raw,$crawlId,$crawl,$now);
         return cms_diag_browser_store($fact);
     } finally {fclose($lock);}
 }

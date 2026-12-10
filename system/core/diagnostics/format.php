@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/database-policy.php';
 require_once __DIR__.'/media-audit.php';
+require_once __DIR__.'/browser-directives.php';
 // Operational diagnostics: a closed vocabulary of measured facts. No raw
 // request, log, exception, credential, hostname or filesystem path is sent.
 function cms_diag_settings_format(array $raw): array {
@@ -83,6 +84,9 @@ function cms_diag_browser_public($value): ?array {
     }
     foreach(['csp_enforced_violations','csp_report_only_violations','trusted_types_violations','blocked_requests'] as $key) if(is_int($value['security'][$key]??null)&&$value['security'][$key]>=0) $out['security'][$key]=$value['security'][$key];
     if(is_bool($value['security']['csp_audit_passed']??null)) $out['security']['csp_audit_passed']=$value['security']['csp_audit_passed'];
+    if(in_array($value['security']['inline_script']??null,['blocked-inline','allowed-inline','unavailable'],true)) $out['security']['inline_script']=$value['security']['inline_script'];
+    $directives=cms_diag_browser_directive_counts($value['security_directives']??null,$value['security']??null);
+    if($directives!==null) $out['security_directives']=$directives;
     foreach(['lab_coverage'=>['complete','partial'],'trusted_types'=>['blocked-string-sink','allowed-string-sink','api-unavailable','unavailable'],'webmcp'=>['api-present','api-absent','unavailable']] as $key=>$allowed) if(in_array($value[$key]??null,$allowed,true)) $out[$key]=$value[$key];
     return $out;
 }
