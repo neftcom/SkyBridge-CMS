@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "2ca92d65f437ccfed2dfd63518aa997b9d8ba54a",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protocol 2 Linux host candidate, independent signed-slot operator bootstrap, exact baseline and catalogue receipts, shared Unix socket worker and systemd guard plan; core SQLite host path only. Actual FPM/service deployment, component host runners and PostgreSQL qualification remain pending.",
-  "inventory_sha256": "d3ab257219b11ff337508815f4b7c42749c215354012cca11bbc247465108451",
+  "base_code_commit": "f935a9c749867afa28a62e2be46ba190245eaa10",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native systemd/PHP-FPM qualification fixture for the unified core SQLite service, signed local test catalogue, patch, failed probe rollback and forward migration scenarios; optional pinned FPM build and explicit Veda slider selector. New native qualification pending; no deployment or component/PG admission change.",
+  "inventory_sha256": "f531975f3bc9aeaae19e6422e205ade127710ae96b8dbf743e6f5f171c961959",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 8163,
-      "git_blob_sha1": "2bb54c74db2f1ce237a6f9839de4a1f00be0344e"
+      "bytes": 8274,
+      "git_blob_sha1": "a6dfb618736d1e87f698d11754753654318a782c"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 3907,
-      "git_blob_sha1": "c7c397548cf9796ce453215c3fcfac58c19cc118"
+      "bytes": 4161,
+      "git_blob_sha1": "4a93ebc2e65ca806839ccc02655fa93c6bd8614d"
     },
     {
       "path": ".gitignore",
@@ -433,8 +433,8 @@
     },
     {
       "path": "docs/tools/acceptance-runtime.py",
-      "bytes": 13214,
-      "git_blob_sha1": "890a5a912b60e98975580a8e6efd9b4cfcfafcd9"
+      "bytes": 13738,
+      "git_blob_sha1": "0854215bdfec49c8424a81973e1b5699a8c1a6e3"
     },
     {
       "path": "docs/tools/allocate-build.py",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 31366,
-      "git_blob_sha1": "7c296a2fc9990e53a229e861a381c8c47ded8425"
+      "bytes": 32865,
+      "git_blob_sha1": "1d9fe76ba3be2ec3d8260958cc2f2e720ac15b08"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 12291,
-      "git_blob_sha1": "cef89b785b159c8d4b3801a490aaa4ceb8276d6b"
+      "bytes": 12655,
+      "git_blob_sha1": "75cf749eff8a8471a122e6ad7e43d5e9f82b33eb"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2838,8 +2838,8 @@
     },
     {
       "path": "system/cli/update-agent-package-service.py",
-      "bytes": 20517,
-      "git_blob_sha1": "223ece90cdfa03009ff3d4701818f4f2fb6f5e67"
+      "bytes": 20825,
+      "git_blob_sha1": "f8fcab163829f086f9a35e8a8bf93e825dbd6c4f"
     },
     {
       "path": "system/cli/update-agent-package-stage.py",
@@ -8428,8 +8428,8 @@
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
-      "bytes": 4029,
-      "git_blob_sha1": "af50b355092c42e782c7911bf5d524431f8a680a"
+      "bytes": 4221,
+      "git_blob_sha1": "e05d06ebe14ea2b7149e14d97963885b39409d61"
     },
     {
       "path": "tests/acceptance_storage_modules.py",
@@ -11253,8 +11253,8 @@
     },
     {
       "path": "tests/update-agent-package-daemon.py",
-      "bytes": 15969,
-      "git_blob_sha1": "c72af00ed5e69e918b273a2b4691acdf411bebb8"
+      "bytes": 15989,
+      "git_blob_sha1": "8e11d52de329cd12fcc06e1ba47f24ce82e889a2"
     },
     {
       "path": "tests/update-agent-package-fixture.py",
@@ -11265,6 +11265,16 @@
       "path": "tests/update-agent-package-host.py",
       "bytes": 22946,
       "git_blob_sha1": "3d0de120f737f472fcf9ae61e9fc269f9d4e267a"
+    },
+    {
+      "path": "tests/update-agent-package-linux-entry.py",
+      "bytes": 2852,
+      "git_blob_sha1": "0919f4469d5fe1af72be650d22d04b495344b9bd"
+    },
+    {
+      "path": "tests/update-agent-package-linux-native.py",
+      "bytes": 23242,
+      "git_blob_sha1": "a09f51386c6c9b4705b921e929d5b45529ab5fa2"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
@@ -11308,8 +11318,8 @@
     },
     {
       "path": "tests/update-agent-package-runtime-fixture.py",
-      "bytes": 7582,
-      "git_blob_sha1": "a559f0532be3906923465db502d9dfa221a91b82"
+      "bytes": 7961,
+      "git_blob_sha1": "1ec2fbcccad0ff3cb6fc695be51526abf4726497"
     },
     {
       "path": "tests/update-agent-package-service.py",
@@ -11463,8 +11473,8 @@
     },
     {
       "path": "tests/veda_places_browser.py",
-      "bytes": 12562,
-      "git_blob_sha1": "8495980bb2c9a3a9b9733004dd23036633db8a41"
+      "bytes": 12595,
+      "git_blob_sha1": "43be027e2985dc4be6d65039de581053de353b66"
     },
     {
       "path": "tests/vendor-catalog-intake.php",
