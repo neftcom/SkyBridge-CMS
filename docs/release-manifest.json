@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1ba958f2ea6b15a7ac74314297eddc9e39d2001c",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 fresh disposable systemd runtime roots, independent immutable reference verification, exact read-only code validation and safe post-stop cleanup. Real host qualification pending. Active v1 supervisor and production site unchanged.",
-  "inventory_sha256": "af6c1e70adfbe0dc1d92a5e35fd67509548841b49c14141045606344cd1928b3",
+  "base_code_commit": "6dcad1aa0d9143f26371fb6eb3293302cdbb1d65",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 real Linux static sandbox qualified on previous commit, minimal pinned PHP runtime dependency collector and signed native migration systemd integration fixture added. Actual PHP sandbox run pending; active v1 supervisor and production site unchanged.",
+  "inventory_sha256": "30ea54a7f72347e1fa4831c3d876678205479ac024cab151b117cfe1a1e75177",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 7586,
-      "git_blob_sha1": "4092544ecc1eaca3ae2e639b445606ec2a11d8ac"
+      "bytes": 8163,
+      "git_blob_sha1": "2bb54c74db2f1ce237a6f9839de4a1f00be0344e"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 21764,
-      "git_blob_sha1": "5db54f7f2ce21848b46d999d61d44fb8eef96a82"
+      "bytes": 22554,
+      "git_blob_sha1": "f709549fb662fad000f3df19cffac0d1e510f6d2"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2738,8 +2738,8 @@
     },
     {
       "path": "system/cli/update-agent-package-isolation.py",
-      "bytes": 23380,
-      "git_blob_sha1": "9e4e05bd17ddc86a2972084faf98baa01e47fde2"
+      "bytes": 23438,
+      "git_blob_sha1": "e5d52c94201a86951886b5468802aaa9dfee7dfa"
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
@@ -11148,13 +11148,18 @@
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
-      "bytes": 7793,
-      "git_blob_sha1": "cb7e0546d305a4bea149f92444b0d163b465cd72"
+      "bytes": 10558,
+      "git_blob_sha1": "daab987bef21be45adcbacef706a5f43ffe18744"
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
       "bytes": 10153,
       "git_blob_sha1": "21dd3260c03184d3af42a810626efb027767c9ed"
+    },
+    {
+      "path": "tests/update-agent-package-runtime-fixture.py",
+      "bytes": 6940,
+      "git_blob_sha1": "ef4dfac53ab45b6ae32fb9678f42da9d78763728"
     },
     {
       "path": "tests/update-agent-package-stage.py",
