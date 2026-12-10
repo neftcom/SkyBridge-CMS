@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import shutil
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -166,6 +167,19 @@ def native():
     core['VERSION']=b'0.2a.3-dev\n20261209023\n'
     with tempfile.TemporaryDirectory(prefix='cms-native-vendor-') as name:
         f=Fixture(Path(name),core)
+        Q=runpy.run_path(str(ROOT/'system/cli/update-agent-package-vendor-rehearsal.py'))
+        unrelated={'vendor/unrelated/library/file':b'preserve'}
+        for p,b in unrelated.items(): put(f.site,p,b)
+        snap=f.root/('snapshot-'+'a'*32+'.sqlite3')
+        db=sqlite3.connect(snap)
+        try:
+            db.execute('PRAGMA user_version=69')
+            db.execute('CREATE TABLE fixture(value TEXT)')
+            db.execute("INSERT INTO fixture VALUES('preserve')")
+            db.commit()
+        finally: db.close()
+        snap.chmod(0o600)
+        snapshot={'path':snap.name,'bytes':snap.stat().st_size,'sha256':M['sha'](snap.read_bytes())}
         old=package();stage=f.stage(old,[(None,{})])
         def verify_native(stage,source,target):
             work,e=f.prepare(stage,source);before=files(f.site)
@@ -177,6 +191,26 @@ def native():
             previous=php('check-installed',f.site,IDENT)
             ck(V['check_native_review'](e,review,compatible,previous)['state']=='VENDOR_NATIVE_REVIEW_MATCHED')
             ck(files(f.site)==before);verify(work,e,target)
+            def runner(baseline,candidate,archive,ident):
+                ck(baseline!=f.site and candidate!=f.site and not (baseline/'data').exists() and
+                   not (candidate/'data').exists())
+                def cli(*args):
+                    return json.loads(subprocess.check_output(['php','-d','opcache.enable_cli=0',
+                        str(baseline/'system/cli/vendor-package.php'),*map(str,args)],
+                        cwd=baseline,timeout=120))
+                return {'review':cli('review',archive),
+                        'compatible':cli('check-tree',candidate,baseline,ident),
+                        'previous':cli('check-installed',baseline,ident),
+                        'candidate':cli('check-installed',candidate,ident)}
+            rows=F['rows']({**unrelated,**(old if source is not None else {})})
+            selected={} if source is None else {('vendor',IDENT):source}
+            trial,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',selected,rows,
+                snapshot,f.der,f.openssl,runner,expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()))
+            ck(proof['state']=='ISOLATED_VENDOR_REHEARSAL_PASSED' and
+               proof['compatibility']['state']=='VENDOR_NATIVE_REVIEW_MATCHED')
+            ck(proof['snapshot_sha256']==proof['trial_database_sha256']==snapshot['sha256'])
+            ck(files(f.site)==before and M['sha'](snap.read_bytes())==snapshot['sha256'])
+            ck(not (trial/'baseline-site').exists() and not (trial/'trial-site').exists())
             return e['target']
         source=verify_native(stage,None,old)
         for p,b in old.items(): put(f.site,p,b)
@@ -185,6 +219,7 @@ def native():
     print(f'PASS: {n} actual native vendor archive, consumer compatibility, installed source and no-live-write assertions.')
 
 
-if sys.argv[1:]==[]: contracts()
-elif sys.argv[1:]==['--native']: native()
-else: raise SystemExit('Unexpected fixture option')
+if __name__=='__main__':
+    if sys.argv[1:]==[]: contracts()
+    elif sys.argv[1:]==['--native']: native()
+    else: raise SystemExit('Unexpected fixture option')

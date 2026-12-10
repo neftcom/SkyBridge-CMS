@@ -59,6 +59,7 @@ CORE = [
     ('python3', 'update-agent-package-module-transaction.py'),
     ('python3', 'update-agent-package-vendor.py'),
     ('python3', 'update-agent-package-vendor.py', '--native'),
+    ('python3', 'update-agent-package-vendor-transaction.py'),
     ('python3', 'update-agent-package-composition.py'),
     ('python3', 'update-agent-package-composition.py', '--native'),
     ('python3', 'update-agent-executor.py'),
