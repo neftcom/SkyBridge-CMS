@@ -157,6 +157,35 @@ class LinuxHost(A['Backend']):
         return H['apply_core_migration'](self,Path(self.cfg['handoff']),self.state,site,work,
                                          steps,self.dbrole,source,target,plan_id,limits)
 
+    def install_module_snapshot(self,site,image,sha):
+        """Install the independently verified module image through the DB UID.
+
+        The shared transaction owns the lock, stopped services and durable
+        undo decision. Bind the input to that decision before streaming
+        anything; the existing helper independently checks the digest and
+        uses SQLite's backup API. Never copy a trial file as root into data.
+        """
+        j=TX['protected_record'](self.state/TX['PENDING'])
+        need(Path(site)==self.site and self.admit_module() is True and
+             j is not None and j['format']==TX['FORMAT_BY_FAMILY']['module'] and
+             j['phase']=='migrating' and j['mutating'] is True and
+             j['effect'] in ('migration','configuration') and
+             j['module_after_sha256']==sha and P['digest'](sha) and
+             TX['fence_matches'](self.site/'.cms-update-fence',j['id']),
+             'Module database installation lacks durable admission')
+        tx=TX['Transaction'](self.p,self)
+        job,_=tx.validate(j)
+        need(Path(image)==tx.module_image(job,j),'Unexpected module database image')
+        # The helper is deliberately the same non-root snapshot restore
+        # primitive used by recovery, with the exact admitted SHA-256.
+        for unit in self.units:
+            need(A['ctl']('show','-p','ActiveState','--value',unit) in ('inactive','failed') and
+                 A['ctl']('show','-p','MainPID','--value',unit)=='0' and
+                 A['ctl']('show','-p','Job','--value',unit) in ('','0'),
+                 'Module database writer is not stopped')
+        self.idle(site)
+        self.restore(site,image,sha)
+
     def publish_core(self,receipt,journal):
         self.installation.publish_core(receipt,journal)
 
