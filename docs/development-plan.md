@@ -339,3 +339,19 @@ data and access invariants, disabled/absent components, recovery, native
 runtime and browser operation. Review external source licenses and do not
 publish credentials or private deployment data. Use the
 [verification procedures](acceptance-stand.md) and [version policy](versioning.md).
+
+### Integrated update centre — 2026-12-10
+
+Development continues on main from build 20261210038, logical schema
+70 (forward base 69). Keep the separate work branch as the historical
+schema-69 source and recovery reference; do not install it as a new site.
+The existing candidate 20261210016 remains the previously published
+schema-69 test package, not the integrated development source.
+
+Priorities: qualify the combined SQLite update centre against the real
+69-to-70 migration and schema-70 component lifecycle; finish PostgreSQL
+generation switching and the reviewed schema-70 forward migration,
+then the protected host admission, signed package publication and
+combined installation/rollback qualification. Do not mark the new
+database backend or components production-ready based on fixture
+results alone.

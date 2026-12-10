@@ -689,3 +689,31 @@ connection to the site, provide production database enrollment, or
 qualify core/module schema migrations. Production controller identity,
 privilege separation and service fencing must be bound before enabling
 the common transaction's PostgreSQL apply and recovery path.
+
+## Integrated main development baseline: schema 70
+
+Build 20261210038 is an unpublished integrated development source. The
+schema-70 service-trial and paid-usage work, visualization and historical
+published folder candidates from main are preserved. The complete update
+centre, AI/document/diagnostics and PostgreSQL qualification work from
+work-cms-update-center-20261209 is merged with both commit histories.
+
+The historical source of the real native 69-to-70 update fixture is the
+fixed schema-69 parent c1a52d8269eb3610d7c46dbdebdc81767b442faa.
+The exact reviewed SQL in install/update/core/000070.sql and its pinned
+current core contract supply the forward migration. No synthetic index
+migration masquerades as the production schema 70. The component service
+tests and native module/editor rehearsals instead use the current schema
+70 source. Migration tests retain a prior payment, consumed allowance
+and usage receipt; the service trial migration must not issue a trial
+or rewrite the old terms. The two sets of PostgreSQL recovery evidence
+are generated from the current reviewed physical schema plan. Forward
+PostgreSQL migration from 69 is still a qualification gate, not a
+production admission.
+
+Core locale slots already present in main retain their IDs; branch-only
+new keys are appended in their existing relative order, and all six
+dictionaries are reconstructed by symbolic key. Shared module references
+to the common earlier slots are preserved. Keep the existing published
+schema-69 candidate discovery and signed channel unchanged until the
+merged schema-70 source and complete deployment lifecycle qualify.

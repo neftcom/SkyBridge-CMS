@@ -121,6 +121,11 @@ $id=(int)$db->lastInsertId();
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),$id,'https://fixture.example.test',2000000000]);
 cms_query($db,'INSERT INTO mod_payments__services(service_id,origin,revision,title,currency,amount_minor,access_mode,duration_seconds,units,state,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('b',32),'https://fixture.example.test',1,'Fixture service','EUR',100,'once',0,1,'draft',1]);
+// Paid entitlement and prior use from schema 69 must survive the real
+// service-trial migration without minting another payment or allowance.
+cms_query($db,'INSERT INTO core_paid_entitlements(entitlement_id,receipt_sha256,account_id,origin,service_id,tariff_revision,quote_sha256,resource_kind,resource_id,access_mode,starts_at,issued_at,units_total,units_left) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [str_repeat('c',32),str_repeat('d',64),$id,'https://fixture.example.test',str_repeat('b',32),1,str_repeat('e',64),'calculation','fixture','metered',1,1,3,3]);
+cms_query($db,'INSERT INTO core_paid_uses(request_key,entitlement_id,used_at) VALUES(?,?,?)',[str_repeat('f',32),str_repeat('c',32),2]);
 echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
 """
     objects=json.loads(php(['-r',seed,str(site)],site))

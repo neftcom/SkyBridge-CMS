@@ -53,8 +53,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils libpq-dev postgresql
+          sudo apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update -q
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils libpq-dev postgresql
           work="$(mktemp -d "$RUNNER_TEMP/cms-native.XXXXXXXX")"
           chmod 700 "$work"
           mkdir "$work/archives"
